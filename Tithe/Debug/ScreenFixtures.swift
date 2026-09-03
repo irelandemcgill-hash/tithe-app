@@ -196,5 +196,93 @@ enum ScreenFixtures {
     /// (`obDayTen`) and the non-alert carried card, `Tithe Tabs.dc.html`'s
     /// own `carriedRemaining`/`carriedProgress` defaults.
     static let carriedRemainingLabel = fitnessStepTargetLabel  // "1,500 steps"
+
+    // MARK: - Phase 6 (session loop, 17 screens) — `screens/06-session-loop.md`
+
+    /// REPORTED FIXTURE DIVERGENCE. `05-VISUAL-VERIFICATION.md` §2 names
+    /// `2h 30m` as the section-wide duration fixture, and
+    /// `sessionDuration` above carries it. The prototype's own state
+    /// (`Tithe Prototype.dc.html:612`) is `durationMin: 180`, which its
+    /// `fmt()` renders as **"3h"** — and that is what
+    /// `reference/sessionComplete.png` ("3h reclaimed."),
+    /// `reference/exitPending.png` ("3h") and `reference/fitnessExit.png`
+    /// ("3h" on the second card) actually show, verified by direct
+    /// inspection. Ground truth wins per `07-DECISIONS.md` §1, so the
+    /// session-loop screens read THIS constant, not `sessionDuration.label`.
+    /// The two are deliberately separate rather than one being "corrected"
+    /// into the other: `2h 30m` is still what `sessionSetup`'s own Length
+    /// row shows (`SetTermsADark.dc.html:432`'s `win.mins = 150`), so both
+    /// numbers are real and they belong to different components.
+    static let sessionDurationLabel = "3h"
+
+    /// `exitPending`/`fitnessExit`'s remaining time. `startedAt` is 0 in the
+    /// prototype's own default state, so `leftMin == durationMin` and the
+    /// figure reads the full duration.
+    static let sessionRemainingLabel = sessionDurationLabel
+
+    /// `exitConfirm`'s headline for the default `method: 'future'`
+    /// (`Tithe Prototype.dc.html:1358`). The three-way table is kept here
+    /// rather than inside the screen so the money gate's own copy is one
+    /// lookup and a path can never silently pick up another path's line.
+    static let exitConfirmHeadline = exitConfirmHeadline(for: .future)
+
+    static func exitConfirmHeadline(for path: RedesignOnboardingPath) -> String {
+        switch path {
+        case .future: return "Into your savings, moved by you."
+        case .philanthropy: return "To American Red Cross, given by you."
+        case .fitness: return "Carried until you deliver it."
+        }
+    }
+
+    /// `conseqActive`/`conseqExpired`'s carried block
+    /// (`Tithe Prototype.dc.html:1400`, `:1416`): a literal `'1,100'` of the
+    /// 1,500-step target at a literal `'73%'`.
+    static let carriedDeliveredLabel = "1,100"
+    static let carriedFraction: Double = 0.73
+    /// `:1418` — `group(s.target - 1100) + ' ' + s.unit`.
+    static let carriedShortfallLabel = "400 steps"
+
+    /// `conseqConfirm` (`:1425`) — `'$' + s.stake + ' to ' + (s.cause ||
+    /// 'American Red Cross') + '.'`. `s.cause` is `''` in the default state,
+    /// so the fallback ships, and `reference/conseqConfirm.png` confirms it.
+    static let conseqConfirmHeadline = "\(futureAmountLabel) to American Red Cross."
+
+    /// A `commitReview` terms row. `Identifiable` so the cell list can be a
+    /// plain `ForEach` over the table rather than an index dance.
+    struct TermsCell: Identifiable, Equatable {
+        let key: String
+        let value: String
+        var id: String { key }
+    }
+
+    /// `Tithe Commit Flow.dc.html:567-571`'s own `reviewCells`, with
+    /// `dur == 2` so `end == 22`. Order is the source's order.
+    static let commitReviewCells: [TermsCell] = [
+        .init(key: "Time", value: "20:00 to 22:00"),
+        .init(key: "Shielded", value: "\(shieldedAppCount) apps"),
+        .init(key: "Tithe", value: futureAmountLabel),
+        .init(key: "Redirects to", value: "Future"),
+    ]
+
+    /// `shield`/`sessionActive` (`Tithe Commit Flow.dc.html:209-214`, `:580`).
+    /// The session name is a literal in the markup, not a state value.
+    static let shieldSessionName = "Evening"
+    static let shieldPathLine = "Redirecting to Future"
+    static let shieldClockLabel = "1:12"
+
+    /// `shieldConfirm` — `LINES.Future[0]` (`Tithe Shield.dc.html:139`). The
+    /// prototype passes no `lineVariant`, so index 0 ships. See
+    /// `ShieldPhaseScreens.swift`'s header for the reported spec divergence.
+    static let shieldConfirmLine = "The value of this time now goes somewhere it compounds."
+
+    /// `shieldEnded` — `endedDest` for the Future path (`:216`).
+    static let shieldEndedDestination = "to Future"
+
+    /// `commitUnlock` (`Tithe Commit Flow.dc.html:245`, `:582-583`) with
+    /// `dur == 2`: the figure is a literal `38m`; the tiles are
+    /// `fmtDur(2 * 60 * 4)` = "8h" and `fmtDur(2 * 60 * 52)` = "104h".
+    static let commitUnlockReclaimedLabel = "38m"
+    static let commitUnlockMonthLabel = "8h"
+    static let commitUnlockYearLabel = "104h"
 }
 #endif

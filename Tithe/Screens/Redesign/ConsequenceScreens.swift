@@ -1,0 +1,284 @@
+import SwiftUI
+
+// MARK: - Session-loop consequence states (Phase 6)
+//
+// `_claude_code/screens/06-session-loop.md`. Four nodes, all on
+// `Tithe Prototype.dc.html`'s own `isNew` shell (`:526-529` list them as
+// `'NEW'`); node definitions at `:1396-1427`.
+//
+// VOICE: the record states what happened and never judges the member for it.
+// `conseqExpired`'s footnote reports the shortfall as a fact ("400 steps was
+// not delivered. It stays on the record.") — no red, no exclamation, no
+// re-prompt. `conseqCompleted` recedes: no celebration, no green.
+//
+// BOUNDARY: router-only visual. Nothing here touches consequence execution,
+// `ConsequenceService`, or any money-path code — the "Done" CTAs take a
+// fixture callback.
+
+// MARK: - ConsequenceCarriedScreen (`conseqActive` / `conseqExpired`)
+
+/// One surface, two states — `Tithe Prototype.dc.html:1396-1419` differ only in
+/// headline, the `carried` block's window line, and the footnote. Built as a
+/// single view driven by state, per `06-SCREEN-INDEX.md`'s own "build the base
+/// surface once and drive the variant from state — do not fork the view."
+///
+/// Both are in the shell's `centeredFlow` list (`:748`), so the head is
+/// centred; both set `gutter: '24px'`; both keep the shell's default back
+/// button (`showBack = d.back !== false`, and neither sets `back`).
+struct ConsequenceCarriedScreen: View {
+
+    enum State: Equatable {
+        /// "The movement is open." — the window is still running.
+        case open
+        /// "The two days passed." — the window closed with a shortfall.
+        case expired
+    }
+
+    var state: State
+    var delivered: String = ScreenFixtures.carriedDeliveredLabel
+    var target: String = ScreenFixtures.fitnessStepTargetLabel
+    var fraction: Double = ScreenFixtures.carriedFraction
+    var shortfall: String = ScreenFixtures.carriedShortfallLabel
+    var doneAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .centered,
+                gutter: .dense,
+                justify: .fill
+            ) {
+                VStack(spacing: 0) {
+                    VStack(spacing: Metrics.headGap) {
+                        TitheMicroLabel(Copy.eyebrow, tone: .faint)
+                        Text(Copy.headline(for: state))
+                            .font(TitheTypography.headlineBold)
+                            .tracking(TitheTypography.RedesignTracking.headlineBold)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(Metrics.headlineLineSpacing)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(TitheColors.creamInk)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TitheCarriedBlock(
+                        value: delivered,
+                        ofLine: Copy.ofLine(target: target),
+                        fraction: fraction,
+                        windowLine: Copy.windowLine(for: state)
+                    )
+
+                    // BOTH the footnote and the CTA block carry
+                    // `margin-top:auto` in the shell (`:408`, `:412`). CSS
+                    // splits the free space EQUALLY between two auto margins;
+                    // two SwiftUI `Spacer`s do the same, which is why the
+                    // footnote floats rather than sitting on the CTA.
+                    Spacer(minLength: Metrics.gap)
+
+                    Text(Copy.footnote(for: state, shortfall: shortfall))
+                        .font(TitheTypography.subtitleSmall)
+                        .lineSpacing(Metrics.footnoteLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Spacer(minLength: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: doneAction)
+                        .padding(.top, Metrics.ctaBlockTopPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    /// Byte-identical to `:1396-1419`.
+    enum Copy {
+        static let eyebrow = "Carried"
+        static let cta = "Done"
+
+        static func headline(for state: State) -> String {
+            switch state {
+            case .open: return "The movement is open."
+            case .expired: return "The two days passed."
+            }
+        }
+
+        static func ofLine(target: String) -> String { "of \(target)" }
+
+        static func windowLine(for state: State) -> String {
+            switch state {
+            case .open: return "2 days remaining"
+            case .expired: return "Closed"
+            }
+        }
+
+        static func footnote(for state: State, shortfall: String) -> String {
+            switch state {
+            case .open:
+                return "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
+            case .expired:
+                // The record states what happened. It does not judge the
+                // member for it: a plain past-tense fact, no red, no
+                // exclamation, no re-prompt.
+                return "\(shortfall) was not delivered. It stays on the record."
+            }
+        }
+    }
+
+    enum Metrics {
+        /// Shell head gap, non-statement.
+        static let headGap: CGFloat = 11
+        /// Shell content gap, non-statement default.
+        static let gap: CGFloat = 28
+        static let headlineLineSpacing: CGFloat = 3
+        static let footnoteLineSpacing: CGFloat = 3
+        static let ctaBlockTopPadding: CGFloat = 20
+    }
+}
+
+// MARK: - ConsequenceCompletedScreen (`conseqCompleted`)
+
+/// `Tithe Prototype.dc.html:1405-1410`: `gutter: '24px'`, `low: true`
+/// (content top 583), `gap: '34px'`. It carries no content block, so the
+/// shell's own derived `stmt` flag is true (`:754`) — statement headline at 38,
+/// bottom-anchored, CTA flush under it with no padding-top. Settled recedes.
+struct ConsequenceCompletedScreen: View {
+    var target: String = ScreenFixtures.fitnessStepTargetLabel
+    var doneAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .low,
+                gutter: .dense,
+                justify: .bottom
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.headline(target: target))
+                        .font(TitheTypography.statementHeadline)
+                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk)
+
+                    Spacer().frame(height: Metrics.headGap)
+
+                    Text(Copy.sub)
+                        .font(TitheTypography.subLarge)
+                        .tracking(TitheTypography.RedesignTracking.subLarge)
+                        .lineSpacing(Metrics.subLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: doneAction)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    enum Copy {
+        static func headline(target: String) -> String { "\(target) delivered." }
+        static let sub = "Settled. Nothing is carried."
+        static let cta = "Done"
+    }
+
+    enum Metrics {
+        /// Statement head gap.
+        static let headGap: CGFloat = 16
+        /// The node's own `gap: '34px'`.
+        static let gap: CGFloat = 34
+        static let subLineSpacing: CGFloat = 4
+        static var subMeasure: CGFloat {
+            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
+        }
+    }
+}
+
+// MARK: - ConsequenceConfirmScreen (`conseqConfirm`)
+
+/// `Tithe Prototype.dc.html:1421-1427`: statement, photo `bedroom-tithe`,
+/// `gap: '30px'`, eyebrow "Transfer pending", headline "$25 to American Red
+/// Cross.", sub "Tithe is watching for it.", CTA "Done".
+///
+/// The eyebrow earns its place here (`03-PRIMITIVES.md` §4: "Eyebrows only
+/// when the state cannot be inferred from the screen") — nothing else on the
+/// screen says the transfer has not settled yet. Statement eyebrow ink is
+/// `rgba(245,241,234,0.62)` (`:860`), not `inkFaint`.
+struct ConsequenceConfirmScreen: View {
+    var headline: String = ScreenFixtures.conseqConfirmHeadline
+    var doneAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheStatementScreen(photo: Metrics.photoAsset) {
+                VStack(alignment: .leading, spacing: 0) {
+                    TitheMicroLabel(
+                        Copy.eyebrow,
+                        tone: .flat,
+                        ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
+                    )
+
+                    Spacer().frame(height: Metrics.headGap)
+
+                    Text(headline)
+                        .font(TitheTypography.statementHeadline)
+                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                        .lineSpacing(Metrics.headlineLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk)
+
+                    Spacer().frame(height: Metrics.headGap)
+
+                    Text(Copy.sub)
+                        .font(TitheTypography.subLarge)
+                        .tracking(TitheTypography.RedesignTracking.subLarge)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: doneAction)
+                }
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    enum Copy {
+        static let eyebrow = "Transfer pending"
+        static let sub = "Tithe is watching for it."
+        static let cta = "Done"
+    }
+
+    enum Metrics {
+        /// `assets/img/bedroom-tithe.png`.
+        static let photoAsset = "conseqConfirmGround-default"
+        static let headGap: CGFloat = 16
+        static let gap: CGFloat = 30
+        static let headlineLineSpacing: CGFloat = 1
+        /// `Tithe Prototype.dc.html:860` — statement eyebrow ink.
+        static let eyebrowOpacity: Double = 0.62
+        static var subMeasure: CGFloat {
+            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
+        }
+    }
+}
+
+#Preview("conseqActive") { ConsequenceCarriedScreen(state: .open) }
+#Preview("conseqExpired") { ConsequenceCarriedScreen(state: .expired) }
+#Preview("conseqCompleted") { ConsequenceCompletedScreen() }
+#Preview("conseqConfirm") { ConsequenceConfirmScreen() }

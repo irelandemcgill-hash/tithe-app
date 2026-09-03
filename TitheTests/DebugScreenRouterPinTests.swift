@@ -45,9 +45,18 @@ final class DebugScreenRouterPinTests: XCTestCase {
 
     /// A real, known-but-not-yet-rebuilt node id — distinct from homeIdle — resolves to the
     /// honest placeholder, carrying its own id through.
+    ///
+    /// 2026-09-03 DATED CORRECTION (Phase 6, session loop). This pin's second
+    /// example was `"shield"`, which Phase 6 built — so the pin failed, which is
+    /// exactly what it is for: a node moving from placeholder to real screen is
+    /// a deliberate change and must be seen. Replaced with `"ledger"`
+    /// (Phase 7, Obligation — still unbuilt). `"profile"` (Phase 10, Settings)
+    /// is unchanged and still unbuilt. Both were verified against
+    /// `DebugScreenRouter.resolve`'s own switch this session, not assumed from
+    /// the phase plan.
     func testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId() {
         XCTAssertEqual(DebugScreenRouter.resolve("profile"), .notYetRebuilt(nodeId: "profile"))
-        XCTAssertEqual(DebugScreenRouter.resolve("shield"), .notYetRebuilt(nodeId: "shield"))
+        XCTAssertEqual(DebugScreenRouter.resolve("ledger"), .notYetRebuilt(nodeId: "ledger"))
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still

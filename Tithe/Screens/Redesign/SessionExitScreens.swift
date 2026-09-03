@@ -1,0 +1,376 @@
+import SwiftUI
+
+// MARK: - Session-loop exit chain (Phase 6)
+//
+// `_claude_code/screens/06-session-loop.md`. Four nodes, all rendered by
+// `Tithe Prototype.dc.html`'s own `isNew` shell (their rows in that file's
+// screen table read `'NEW'`, `:522-525`), so the ground truth for their
+// scaffold is the shell markup at `:75-420` and for their content the node
+// definitions at `:1343-1394`.
+//
+// THE EXIT CHAIN, and the one thing this section's hard stop is for:
+//
+//     shield → commitUnlock → exitPending → exitConfirm → obPending
+//
+// `commitUnlock` shows the reclaimed time and what consistency compounds to,
+// and **no amount**. `exitPending` shows the time still yours and asks what it
+// is for, and **no amount**. `exitConfirm` is the FIRST and ONLY screen in the
+// chain where the amount owed appears. That ordering is the money gate: the
+// cost is disclosed after the decision is made, never used to bargain before
+// it. `SessionLoopPinTests` pins it as a source-level invariant across all
+// three screens, not as a comment.
+//
+// BOUNDARY: router-only visual. Nothing here imports or calls `SessionService`,
+// `SessionPhase`, `HomeStateResolver`, the exit-chain services, or any
+// money-path code. The hold gesture is `TitheHoldButton`'s own local visual
+// behaviour with a fixture callback; "Move it and step away" moves nothing.
+
+// MARK: - ExitPendingScreen (`exitPending` — early exit, gate 2)
+
+/// `Tithe Prototype.dc.html:1343-1352`: ground `#1E1515`, `back: false`,
+/// `gap: '44px'`, `contentTop: '170px'`, figure = remaining time with label
+/// `still yours`, headline "What will you spend it on?", and 00-SHELL's `hold`
+/// block. `exitPending` is in the shell's own `centeredFlow` list (`:748`), so
+/// the head is centred.
+struct ExitPendingScreen: View {
+    var remainingLabel: String = ScreenFixtures.sessionRemainingLabel
+    var keepGoingAction: () -> Void = {}
+    var stepAwayAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .custom(Metrics.contentTop),
+                justify: .fill
+            ) {
+                VStack(spacing: 0) {
+                    TitheHeroFigure(remainingLabel, label: Copy.figureLabel)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, Metrics.figureBlockBottomPadding)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    Text(Copy.headline)
+                        .font(TitheTypography.headlineBold)
+                        .tracking(TitheTypography.RedesignTracking.headlineBold)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(Metrics.headlineLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.creamInk)
+                        .frame(maxWidth: .infinity)
+
+                    // 00-SHELL's `hold` block is `margin-top:auto` — it is
+                    // pinned to the bottom of the content region and takes all
+                    // the free space above it.
+                    Spacer(minLength: Metrics.gap)
+
+                    VStack(spacing: Metrics.holdBlockGap) {
+                        TithePillButton(Copy.keepGoing, action: keepGoingAction)
+                        // 00-SHELL `hold`: the fill sweeps
+                        // `rgba(211,41,41,0.5)` over the 900ms hold, and the
+                        // label sits at `inkSoft`. This rouge fill and the
+                        // shield-failure state are the ONLY red in the app —
+                        // the section's own acceptance line.
+                        TitheHoldButton(
+                            Copy.holdToStepAway,
+                            fillColor: TitheColors.rouge,
+                            fillOpacity: Metrics.holdFillOpacity,
+                            labelInk: TitheColors.creamInk.opacity(TitheOpacity.soft),
+                            onComplete: stepAwayAction
+                        )
+                    }
+                    .padding(.top, Metrics.holdBlockTopPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(showBack: false)
+        }
+    }
+
+    /// Byte-identical to `Tithe Prototype.dc.html:1348-1350` and 00-SHELL's own
+    /// `hold` block (`:394`, `:397`). `figureLabel` is written lower-case in
+    /// the source and uppercased by CSS `text-transform` — `TitheMicroLabel`
+    /// is the only place `.textCase(.uppercase)` lives, so it is stored here
+    /// exactly as the source stores it.
+    enum Copy {
+        static let figureLabel = "still yours"
+        static let headline = "What will you spend it on?"
+        static let keepGoing = "Keep going"
+        static let holdToStepAway = "Hold to step away"
+    }
+
+    enum Metrics {
+        static let contentTop: CGFloat = 170
+        static let gap: CGFloat = 44
+        /// The shell's own figure block carries `padding-bottom:6px`.
+        static let figureBlockBottomPadding: CGFloat = 6
+        static let headlineLineSpacing: CGFloat = 3
+        /// 00-SHELL `hold`: "pinned to the bottom (`margin-top: auto`,
+        /// padding-top 30), gap 14."
+        static let holdBlockTopPadding: CGFloat = 30
+        static let holdBlockGap: CGFloat = 14
+        /// `rgba(211,41,41,0.5)` — the rouge token at 0.5.
+        static let holdFillOpacity: Double = 0.5
+    }
+}
+
+// MARK: - ExitConfirmScreen (`exitConfirm` — the money gate)
+
+/// `Tithe Prototype.dc.html:1354-1366`. THE FIRST AND ONLY SCREEN IN THE EXIT
+/// CHAIN THAT SHOWS THE AMOUNT. Figure = the amount owed, label
+/// `Your Tithe is due`; headline by path; CTA "Move it and step away",
+/// secondary "Go back".
+///
+/// "YOUR TITHE IS DUE" reads like a dunning line but is the prototype's own
+/// label, founder-reviewed and final — kept verbatim per the copy law. It is
+/// not on the banned-word list ("owed" is; "due" is the prototype's word).
+struct ExitConfirmScreen: View {
+    var amountLabel: String = ScreenFixtures.futureAmountLabel
+    var headline: String = ScreenFixtures.exitConfirmHeadline
+    var moveAction: () -> Void = {}
+    var goBackAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .custom(Metrics.contentTop),
+                justify: .fill
+            ) {
+                VStack(spacing: 0) {
+                    TitheHeroFigure(amountLabel, label: Copy.figureLabel)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, Metrics.figureBlockBottomPadding)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    Text(headline)
+                        .font(TitheTypography.headlineBold)
+                        .tracking(TitheTypography.RedesignTracking.headlineBold)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(Metrics.headlineLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.creamInk)
+                        .frame(maxWidth: .infinity)
+
+                    Spacer(minLength: Metrics.gap)
+
+                    VStack(spacing: Metrics.ctaBlockGap) {
+                        TithePillButton(Copy.primaryCTA, action: moveAction)
+                        TitheQuietLink(Copy.secondaryCTA, action: goBackAction)
+                    }
+                    .padding(.top, Metrics.ctaBlockTopPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(showBack: false)
+        }
+    }
+
+    /// Byte-identical to `:1357-1362`. The three path headlines live in
+    /// `ScreenFixtures.exitConfirmHeadline(for:)` so the money gate's own copy
+    /// table is one lookup, not three scattered conditionals.
+    enum Copy {
+        static let figureLabel = "Your Tithe is due"
+        static let primaryCTA = "Move it and step away"
+        static let secondaryCTA = "Go back"
+    }
+
+    enum Metrics {
+        static let contentTop: CGFloat = 170
+        static let gap: CGFloat = 44
+        static let figureBlockBottomPadding: CGFloat = 6
+        static let headlineLineSpacing: CGFloat = 3
+        /// 00-SHELL CTA block: `padding-top: 20`, `gap: 8`.
+        static let ctaBlockTopPadding: CGFloat = 20
+        static let ctaBlockGap: CGFloat = 8
+    }
+}
+
+// MARK: - SessionCompleteScreen (`sessionComplete` — reclaimed in full)
+
+/// `Tithe Prototype.dc.html:1368-1375`: statement, photo `tennis-court`,
+/// `gap: '30px'`, `back: false`. Headline is the RECLAIMED DURATION — the
+/// section's own acceptance line ("leads with the reclaimed duration, not with
+/// 'nothing is due'"), which is structural here: the headline parameter is the
+/// duration and the reassurance is the sub, in that order, in one VStack.
+struct SessionCompleteScreen: View {
+    var durationLabel: String = ScreenFixtures.sessionDurationLabel
+    var doneAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheStatementScreen(photo: Metrics.photoAsset) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.headline(duration: durationLabel))
+                        .font(TitheTypography.statementHeadline)
+                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk)
+
+                    Spacer().frame(height: Metrics.headGap)
+
+                    Text(Copy.sub)
+                        .font(TitheTypography.subLarge)
+                        .tracking(TitheTypography.RedesignTracking.subLarge)
+                        .lineSpacing(Metrics.subLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: doneAction)
+                }
+            }
+            TitheSessionChrome(showBack: false)
+        }
+    }
+
+    enum Copy {
+        /// `this.fmt(s.durationMin) + ' reclaimed.'` — the duration first.
+        static func headline(duration: String) -> String { "\(duration) reclaimed." }
+        static let sub = "Finished on its own. Nothing is due."
+        static let cta = "Done"
+    }
+
+    enum Metrics {
+        /// `assets/img/tennis-court.png`, already registered for this screen.
+        static let photoAsset = "sessionCompleteGround-default"
+        /// Statement head block gap.
+        static let headGap: CGFloat = 16
+        /// The node's own `gap: '30px'`.
+        static let gap: CGFloat = 30
+        static let subLineSpacing: CGFloat = 4
+        /// 00-SHELL sub measure, statement: 30ch of the Roman 19 sub face.
+        static var subMeasure: CGFloat {
+            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
+        }
+    }
+}
+
+// MARK: - FitnessExitScreen (`fitnessExit` — the Fitness settle decision)
+
+/// `Tithe Prototype.dc.html:1377-1394`: `back: false`, `gap: '20px'`, headline
+/// "How do you want to settle it?", and 00-SHELL's `swipeCards` deck with
+/// EXACTLY TWO cards, both in native units. `fitnessExit` is in the shell's own
+/// `centeredFlow` list, so the head is centred.
+///
+/// "Give instead" belongs to `obDebtSettle` at ten days and is deliberately
+/// absent — the card list is a fixed two-element array in `Copy.cards`, so
+/// adding a third is a visible, pin-catchable change rather than a quiet one.
+struct FitnessExitScreen: View {
+    var carryValue: String = ScreenFixtures.fitnessStepTargetLabel
+    var remainingLabel: String = ScreenFixtures.sessionRemainingLabel
+    var continueAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(ground: .dark, contentTop: .centered, justify: .fill) {
+                VStack(spacing: 0) {
+                    Text(Copy.headline)
+                        .font(TitheTypography.headlineBold)
+                        .tracking(TitheTypography.RedesignTracking.headlineBold)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(Metrics.headlineLineSpacing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.creamInk)
+                        .frame(maxWidth: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TitheSwipeDeck(cards: Copy.cards(carryValue: carryValue, remaining: remainingLabel))
+                        .frame(maxHeight: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: continueAction)
+                        .padding(.top, Metrics.ctaBlockTopPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(showBack: false)
+        }
+    }
+
+    enum Copy {
+        static let headline = "How do you want to settle it?"
+        static let cta = "Continue"
+
+        /// EXACTLY TWO, in the source's own order. Native units on the carry
+        /// card — never dollars for a Fitness obligation.
+        static func cards(carryValue: String, remaining: String) -> [TitheSwipeDeck.Card] {
+            [
+                .init(
+                    name: "Carry it forward",
+                    value: carryValue,
+                    // Embedded break at the reference's own measured wrap
+                    // point: inside the 230pt card's 186pt content box the
+                    // prototype breaks "Two days to deliver the / movement.",
+                    // and SwiftUI's own advances break one word earlier
+                    // ("Two days to deliver / the movement.") — measured on
+                    // iteration 1's capture. Same mechanism and precedent as
+                    // `CommitUnlockScreen.Copy.headline`; the words are
+                    // byte-identical to the prototype.
+                    line: "Two days to deliver the\nmovement.",
+                    icon: .carry
+                ),
+                .init(
+                    name: "Keep reclaiming",
+                    value: remaining,
+                    line: "Still to reclaim. Nothing is carried.",
+                    icon: .resume
+                ),
+            ]
+        }
+    }
+
+    enum Metrics {
+        static let gap: CGFloat = 20
+        static let headlineLineSpacing: CGFloat = 3
+        static let ctaBlockTopPadding: CGFloat = 20
+    }
+}
+
+// MARK: - TitheQuietLink
+
+/// 00-SHELL's CTA-block secondary: "height 44, padding 0 18, transparent,
+/// Roman 16, line 1.45, ink inkSoft" (`Tithe Prototype.dc.html:418`). Distinct
+/// from `TithePillButton.Style.quiet`, which is a 58pt Capsule carrying a Bold
+/// 17 `ctaLabel` — a different shape for a different role. Declared here
+/// rather than in `Components/Redesign/` because it is a shell affordance
+/// (00-SHELL), not one of the nine named primitives; same status as
+/// `GateQuietTextButton`/`TithePathCell`, and flagged as a promotion candidate.
+struct TitheQuietLink: View {
+    let title: String
+    var font: Font = TitheTypography.bodySmall
+    var action: () -> Void
+
+    init(_ title: String, font: Font = TitheTypography.bodySmall, action: @escaping () -> Void = {}) {
+        self.title = title
+        self.font = font
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(font)
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .frame(height: Metrics.height)
+                .padding(.horizontal, Metrics.horizontalPadding)
+        }
+        .buttonStyle(.plain)
+    }
+
+    enum Metrics {
+        static let height: CGFloat = TitheLayout.minTapTarget   // 44
+        static let horizontalPadding: CGFloat = 18
+    }
+}
+
+#Preview("exitPending") { ExitPendingScreen() }
+#Preview("exitConfirm") { ExitConfirmScreen() }
+#Preview("sessionComplete") { SessionCompleteScreen() }
+#Preview("fitnessExit") { FitnessExitScreen() }

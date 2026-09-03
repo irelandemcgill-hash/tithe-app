@@ -109,6 +109,27 @@ struct DebugScreenRouter: View {
         /// the Commit-Flow "isMoved" variant).
         case homeFailure, obOutstanding, obDayTen, homeActive, homeSoon,
              homeReclaimed, obPending, obVerified, homeEmpty, homeUnreadable
+        /// Phase 6 (Session loop, 17 screens) —
+        /// `_claude_code/screens/06-session-loop.md`. Router-only, exactly
+        /// like every phase above; see each screen file's own header for its
+        /// boundary trace and its reported spec/markup divergences.
+        ///
+        /// Two node-id pairs resolve to ONE view driven by state, per
+        /// `06-SCREEN-INDEX.md`'s "Cross-section variants" rule:
+        ///   - `sessionSetup` / `sessionSetupDark` -> `SessionSetupScreen`
+        ///     (`Variant.hostedInCommitFlow` / `.standalone`)
+        ///   - `sessionActive` / `shield` -> `ShieldScreen`. NOT a decision
+        ///     made here: `Tithe Prototype.dc.html:517-518` maps BOTH node ids
+        ///     to `Tithe Commit Flow` with `commitScreen: 'shield'`, and the
+        ///     two reference PNGs are the same picture. The spec's separate
+        ///     `sessionActive` description is a reported divergence, resolved
+        ///     in favour of the markup per `07-DECISIONS.md` §1.
+        /// A third pair — `conseqActive` / `conseqExpired` — shares
+        /// `ConsequenceCarriedScreen` for the same reason.
+        case sessionSetup, commitPaths, commitReview, sessionSetupDark,
+             sessionActive, shield, shieldConfirm, shieldEnded, commitUnlock,
+             exitPending, exitConfirm, sessionComplete, fitnessExit,
+             conseqActive, conseqCompleted, conseqExpired, conseqConfirm
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -206,6 +227,40 @@ struct DebugScreenRouter: View {
             return .homeEmpty
         case .homeUnreadable:
             return .homeUnreadable
+        case .sessionSetup:
+            return .sessionSetup
+        case .sessionSetupDark:
+            return .sessionSetupDark
+        case .commitPaths:
+            return .commitPaths
+        case .commitReview:
+            return .commitReview
+        case .sessionActive:
+            return .sessionActive
+        case .shield:
+            return .shield
+        case .shieldConfirm:
+            return .shieldConfirm
+        case .shieldEnded:
+            return .shieldEnded
+        case .commitUnlock:
+            return .commitUnlock
+        case .exitPending:
+            return .exitPending
+        case .exitConfirm:
+            return .exitConfirm
+        case .sessionComplete:
+            return .sessionComplete
+        case .fitnessExit:
+            return .fitnessExit
+        case .conseqActive:
+            return .conseqActive
+        case .conseqCompleted:
+            return .conseqCompleted
+        case .conseqExpired:
+            return .conseqExpired
+        case .conseqConfirm:
+            return .conseqConfirm
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -303,6 +358,58 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(state: .empty)
         case .homeUnreadable:
             RedesignHomeScreen(state: .unreadable)
+
+        // MARK: Phase 6 — session loop
+        case .sessionSetup:
+            SessionSetupScreen(variant: .hostedInCommitFlow)
+        case .sessionSetupDark:
+            SessionSetupScreen(variant: .standalone)
+        case .commitPaths:
+            CommitPathsScreen(selected: ScreenFixtures.redesignPath)
+        case .commitReview:
+            CommitReviewScreen(cells: ScreenFixtures.commitReviewCells)
+        case .sessionActive, .shield:
+            ShieldScreen(
+                sessionName: ScreenFixtures.shieldSessionName,
+                pathLine: ScreenFixtures.shieldPathLine,
+                clock: ScreenFixtures.shieldClockLabel
+            )
+        case .shieldConfirm:
+            ShieldConfirmScreen(consequenceLine: ScreenFixtures.shieldConfirmLine)
+        case .shieldEnded:
+            ShieldEndedScreen(
+                value: ScreenFixtures.futureAmountLabel,
+                destination: ScreenFixtures.shieldEndedDestination
+            )
+        case .commitUnlock:
+            CommitUnlockScreen(
+                reclaimedLabel: ScreenFixtures.commitUnlockReclaimedLabel,
+                monthLabel: ScreenFixtures.commitUnlockMonthLabel,
+                yearLabel: ScreenFixtures.commitUnlockYearLabel
+            )
+        case .exitPending:
+            ExitPendingScreen(remainingLabel: ScreenFixtures.sessionRemainingLabel)
+        case .exitConfirm:
+            ExitConfirmScreen(
+                amountLabel: ScreenFixtures.futureAmountLabel,
+                headline: ScreenFixtures.exitConfirmHeadline
+            )
+        case .sessionComplete:
+            SessionCompleteScreen(durationLabel: ScreenFixtures.sessionDurationLabel)
+        case .fitnessExit:
+            FitnessExitScreen(
+                carryValue: ScreenFixtures.fitnessStepTargetLabel,
+                remainingLabel: ScreenFixtures.sessionRemainingLabel
+            )
+        case .conseqActive:
+            ConsequenceCarriedScreen(state: .open)
+        case .conseqCompleted:
+            ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel)
+        case .conseqExpired:
+            ConsequenceCarriedScreen(state: .expired)
+        case .conseqConfirm:
+            ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline)
+
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

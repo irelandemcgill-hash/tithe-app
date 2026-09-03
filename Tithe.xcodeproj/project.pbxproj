@@ -419,6 +419,12 @@
 		P5OPSBF1 /* ObPendingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5OPSFR1 /* ObPendingScreen.swift */; };
 		P6SLCTBF /* SessionLoopControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SLCTFR /* SessionLoopControls.swift */; };
 		P6SLBLBF /* SessionLoopContentBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SLBLFR /* SessionLoopContentBlocks.swift */; };
+		P6SEXBF1 /* SessionExitScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SEXFR1 /* SessionExitScreens.swift */; };
+		P6CSQBF1 /* ConsequenceScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6CSQFR1 /* ConsequenceScreens.swift */; };
+		P6CFSBF1 /* CommitFlowSessionScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6CFSFR1 /* CommitFlowSessionScreens.swift */; };
+		P6SHPBF1 /* ShieldPhaseScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SHPFR1 /* ShieldPhaseScreens.swift */; };
+		P6SSTBF1 /* SessionSetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SSTFR1 /* SessionSetupScreen.swift */; };
+		P6PINBF1 /* SessionLoopPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6PINFR1 /* SessionLoopPinTests.swift */; };
 		P2CTSTBF /* OnboardingFinalScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2CTSTFR /* OnboardingFinalScreensPinTests.swift */; };
 		P3ABPTBF /* BranchesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P3ABPTFR /* BranchesPinTests.swift */; };
 		P4CPTBF1 /* ConvergencePinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4CPTFR1 /* ConvergencePinTests.swift */; };
@@ -898,6 +904,12 @@
 		P5OPSFR1 /* ObPendingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObPendingScreen.swift; path = Tithe/Screens/Redesign/ObPendingScreen.swift; sourceTree = SOURCE_ROOT; };
 		P6SLCTFR /* SessionLoopControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopControls.swift; path = Tithe/Components/Redesign/SessionLoopControls.swift; sourceTree = SOURCE_ROOT; };
 		P6SLBLFR /* SessionLoopContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopContentBlocks.swift; path = Tithe/Components/Redesign/SessionLoopContentBlocks.swift; sourceTree = SOURCE_ROOT; };
+		P6SEXFR1 /* SessionExitScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionExitScreens.swift; path = Tithe/Screens/Redesign/SessionExitScreens.swift; sourceTree = SOURCE_ROOT; };
+		P6CSQFR1 /* ConsequenceScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceScreens.swift; path = Tithe/Screens/Redesign/ConsequenceScreens.swift; sourceTree = SOURCE_ROOT; };
+		P6CFSFR1 /* CommitFlowSessionScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitFlowSessionScreens.swift; path = Tithe/Screens/Redesign/CommitFlowSessionScreens.swift; sourceTree = SOURCE_ROOT; };
+		P6SHPFR1 /* ShieldPhaseScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShieldPhaseScreens.swift; path = Tithe/Screens/Redesign/ShieldPhaseScreens.swift; sourceTree = SOURCE_ROOT; };
+		P6SSTFR1 /* SessionSetupScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupScreen.swift; path = Tithe/Screens/Redesign/SessionSetupScreen.swift; sourceTree = SOURCE_ROOT; };
+		P6PINFR1 /* SessionLoopPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopPinTests.swift; path = TitheTests/SessionLoopPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P2CTSTFR /* OnboardingFinalScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingFinalScreensPinTests.swift; path = TitheTests/OnboardingFinalScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P3ABPTFR /* BranchesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BranchesPinTests.swift; path = TitheTests/BranchesPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P4CPTFR1 /* ConvergencePinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConvergencePinTests.swift; path = TitheTests/ConvergencePinTests.swift; sourceTree = SOURCE_ROOT; };
@@ -1217,6 +1229,11 @@
 				P5HSCFR1 /* HomeScreen.swift */,
 				P5HCFFR1 /* HomeCommitFlowScreens.swift */,
 				P5OPSFR1 /* ObPendingScreen.swift */,
+				P6SEXFR1 /* SessionExitScreens.swift */,
+				P6CSQFR1 /* ConsequenceScreens.swift */,
+				P6CFSFR1 /* CommitFlowSessionScreens.swift */,
+				P6SHPFR1 /* ShieldPhaseScreens.swift */,
+				P6SSTFR1 /* SessionSetupScreen.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -1508,6 +1525,7 @@
 				P4CPTFR1 /* ConvergencePinTests.swift */,
 				P5RHTFR1 /* RedesignHomeStateTests.swift */,
 				P5HSPFR1 /* HomeScreensPinTests.swift */,
+				P6PINFR1 /* SessionLoopPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
@@ -2178,6 +2196,11 @@
 				P5OPSBF1 /* ObPendingScreen.swift in Sources */,
 				P6SLCTBF /* SessionLoopControls.swift in Sources */,
 				P6SLBLBF /* SessionLoopContentBlocks.swift in Sources */,
+				P6SEXBF1 /* SessionExitScreens.swift in Sources */,
+				P6CSQBF1 /* ConsequenceScreens.swift in Sources */,
+				P6CFSBF1 /* CommitFlowSessionScreens.swift in Sources */,
+				P6SHPBF1 /* ShieldPhaseScreens.swift in Sources */,
+				P6SSTBF1 /* SessionSetupScreen.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);
@@ -2310,6 +2333,7 @@
 				P4CPTBF1 /* ConvergencePinTests.swift in Sources */,
 				P5RHTBF1 /* RedesignHomeStateTests.swift in Sources */,
 				P5HSPBF1 /* HomeScreensPinTests.swift in Sources */,
+				P6PINBF1 /* SessionLoopPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
