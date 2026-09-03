@@ -109,6 +109,19 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(ScreenFixtures.reclaimedComparisonLabel, "+8h 12m from July")
     }
 
+    /// `obPendingHeadline` break point embedded at `reference/obPending.png`'s own measured
+    /// line break (`Tithe Commit Flow.dc.html:277`'s `movedLine` span, `text-wrap:pretty`,
+    /// no explicit max-width — the 402pt frame minus this screen's 26pt gutters wraps
+    /// "On its way to Vanguard / brokerage." in Chromium; SwiftUI's greedy wrap breaks one
+    /// word earlier without the embedded `\n`). FIXTURE-LEVEL ONLY — `ScreenFixtures.swift`
+    /// is entirely `#if DEBUG` (§5 above) and `ObPendingScreen.headline` takes an arbitrary
+    /// institution name in production, so this break point belongs only in the calibration
+    /// fixture, never in production copy. Named mutant target: dropping the `\n` back to a
+    /// single space (the pre-fix string) fails this pin.
+    func testObPendingHeadlineFixtureBreaksAtTheReferencesMeasuredPoint() {
+        XCTAssertEqual(ScreenFixtures.obPendingHeadline, "On its way to Vanguard\nbrokerage.")
+    }
+
     // MARK: - 6 · Router mapping (Task 6) — homeIdle renders the real screen
 
     /// `DebugScreenRouter.body`'s `.homeIdle` case constructs `HomeIdleScreen()`, not the

@@ -432,6 +432,68 @@ final class TithePrimitivesPinTests: XCTestCase {
         )
     }
 
+    // MARK: - TitheTabBar `.standard` custom glyphs (scoped fix, 2026-09-03)
+    //
+    // `Tithe Tabs.dc.html:789-801` — the `.standard` style's own ground truth — draws
+    // Schedule/Clarity/Community/Settings as hand-authored 23×23 stroke SVGs, not SF
+    // Symbols; `TitheTabGlyph.swift` ports each path, `TitheTabBar.standardGlyph(for:)`
+    // maps each of the four tabs to its shape. Source-scan (no ViewInspector in this
+    // project, same technique the blur test above uses) rather than a rendering pin.
+    // Two independently-scoped checks so two mutant classes both fail this: (1) mis-wiring
+    // one case in `standardGlyph(for:)`'s lookup table (e.g. `.schedule` remapped to
+    // `TitheTabGlyph.Clarity()`) and (2) reverting the `.standard` dispatch branch in
+    // `icon(for:isActive:)` itself back to `Image(systemName: tab.systemImage)`. The second
+    // check is scoped to ONLY the `.standard` branch (not the whole function) because
+    // `icon(for:isActive:)`'s `.commitFlow` fallback legitimately renders
+    // `Image(systemName: tab.systemImage)` — that branch is out of this fix's scope and
+    // must stay untouched. Named mutant (class 1, actually run): `.schedule` remapped to
+    // `TitheTabGlyph.Clarity()` — confirmed dead, then restored byte-identical (see the
+    // fix's own report).
+
+    func testTabBarStandardTabsUseCustomGlyphShapesNotSystemSymbols() throws {
+        let raw = try Self.primitivesSourceFile("Tithe/Components/Redesign/TitheTabBar.swift")
+        let source = Self.primitivesCodeOnly(raw)
+
+        // Check 1: the `.standard` dispatch branch of `icon(for:isActive:)` calls
+        // `standardGlyph(for:)` and never falls back to an SF Symbol.
+        guard let standardBranchStart = source.range(of: "} else if style == .standard {"),
+              let standardBranchEnd = source.range(
+                of: "} else {", range: standardBranchStart.upperBound..<source.endIndex
+              ) else {
+            XCTFail("could not locate TitheTabBar's `icon(for:isActive:)` `.standard` branch")
+            return
+        }
+        let standardBranch = source[standardBranchStart.upperBound..<standardBranchEnd.lowerBound]
+        XCTAssertTrue(
+            standardBranch.contains("standardGlyph(for: tab)"),
+            "`.standard`'s icon dispatch must call `standardGlyph(for:)`"
+        )
+        XCTAssertFalse(
+            standardBranch.contains("systemImage"),
+            "`.standard`'s icon dispatch must never fall back to an SF Symbol for the four non-Home tabs"
+        )
+
+        // Check 2: `standardGlyph(for:)`'s own lookup table maps each tab to its correct shape.
+        guard let tableStart = source.range(of: "private func standardGlyph(for tab: Tab) -> AnyShape {"),
+              let tableEnd = source.range(of: "private func label(for tab: Tab, isActive: Bool) -> some View {") else {
+            XCTFail("could not locate TitheTabBar's `standardGlyph(for:)` function")
+            return
+        }
+        let table = source[tableStart.upperBound..<tableEnd.lowerBound]
+        let expectations: [(tab: String, shape: String)] = [
+            (".schedule", "TitheTabGlyph.Schedule()"),
+            (".clarity", "TitheTabGlyph.Clarity()"),
+            (".community", "TitheTabGlyph.Community()"),
+            (".settings", "TitheTabGlyph.Settings()"),
+        ]
+        for (tab, shape) in expectations {
+            XCTAssertTrue(
+                table.contains("case \(tab): AnyShape(\(shape))"),
+                "`.standard`'s \(tab) tab must render \(shape), not an SF Symbol substitute"
+            )
+        }
+    }
+
     // MARK: - Style equality sanity (guards the mutant-target Equatable conformance)
 
     func testShapeKindEquatableDistinguishesCapsuleFromRoundedRect() {

@@ -555,7 +555,22 @@ struct RedesignHomeScreen: View {
 
     private enum Copy {
         static let failureEyebrow = "Nothing is shielded"
-        static let failureHeadline = "Screen Time access is off."
+        /// Break point embedded at the reference's own measured line break
+        /// (`Tithe Tabs.dc.html:198`: `font-weight:700;font-size:34px;
+        /// line-height:1.1;text-align:center;text-wrap:balance;max-width:
+        /// 300px` — Chromium's balanced wrap breaks "Screen Time / access is
+        /// off.", confirmed by direct inspection of `reference/homeFailure.
+        /// png`; SwiftUI `Text` wraps greedily and, at this font/width,
+        /// breaks one word later ("Screen Time access / is off.") without
+        /// this `\n` — same fix mechanism as `AuditIntroScreen.Copy.
+        /// headline`/`batch1-residual-diagnosis.md` Part 2's precedent: the
+        /// break point is embedded directly in the copy string used for
+        /// both rendering and any future pin, not held in a separate
+        /// display-only variant — there is no separate locked/canonical
+        /// source for this string elsewhere in the codebase (confirmed by
+        /// `grep -rn "Screen Time access is off"` before this edit), so
+        /// embedding the `\n` here changes no byte-for-byte copy pin.
+        static let failureHeadline = "Screen Time\naccess is off."
         static let failureSub = "Tithe can't shield anything without it."
         static let failureCTA = "Restore access"
 

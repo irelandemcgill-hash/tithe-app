@@ -165,7 +165,27 @@ enum ScreenFixtures {
     /// example "Chase Savings", a reported prose/ground-truth divergence,
     /// ground truth wins per `07-DECISIONS.md` §1), the attested timestamp.
     static let obPendingFigureLabel = "$25"
-    static let obPendingHeadline = "On its way to Vanguard brokerage."
+    /// Break point embedded at the reference's own measured line break
+    /// (`Tithe Commit Flow.dc.html:277`'s `movedLine` span: `font-weight:
+    /// 700;font-size:27px;text-wrap:pretty`, no explicit `max-width` — the
+    /// 402pt frame minus this screen's own 26pt gutters leaves ~350pt,
+    /// where Chromium's pretty-wrap breaks "On its way to Vanguard /
+    /// brokerage.", confirmed by direct inspection of
+    /// `reference/obPending.png`; SwiftUI `Text` wraps greedily and, at
+    /// this font/width, breaks one word earlier ("On its way to /
+    /// Vanguard brokerage.") without this `\n` — same embedded-break
+    /// mechanism as `AuditIntroScreen.Copy.headline`
+    /// (`batch1-residual-diagnosis.md` Part 2's precedent). FIXTURE-LEVEL
+    /// ONLY, deliberately: this file is entirely `#if DEBUG` (this file's
+    /// own header comment — "launch-arg-driven calibration values, never
+    /// real member data, zero release-path footprint") and
+    /// `ObPendingScreen.headline` takes an arbitrary institution-name
+    /// String in production (`ObPendingScreen.swift`'s own `headline`
+    /// parameter, not a locked constant) — a production `Text` call has no
+    /// way to know where a real bank name should wrap, so embedding a `\n`
+    /// belongs only in this calibration fixture, never in production copy
+    /// or in `ObPendingScreen`'s own rendering logic.
+    static let obPendingHeadline = "On its way to Vanguard\nbrokerage."
     static let obPendingAttestedValue = "Today 21:22"
 
     /// `obVerified` — the standard `hsSettled` figure (settled recedes;

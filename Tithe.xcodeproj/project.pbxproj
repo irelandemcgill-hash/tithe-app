@@ -371,6 +371,7 @@
 		RDSNDSBF /* TitheDecisionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNDSFR /* TitheDecisionScreen.swift */; };
 		RDSNTSBF /* TitheTermsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTSFR /* TitheTermsSheet.swift */; };
 		RDSNTBBF /* TitheTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTBFR /* TitheTabBar.swift */; };
+		RDSNTGBF /* TitheTabGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTGFR /* TitheTabGlyph.swift */; };
 		RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNPTFR /* TithePrimitivesPinTests.swift */; };
 		HMIDSCBF /* HomeIdleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDSCFR /* HomeIdleScreen.swift */; };
 		HMIDTSBF /* HomeIdleScreenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDTSFR /* HomeIdleScreenPinTests.swift */; };
@@ -849,6 +850,7 @@
 		RDSNDSFR /* TitheDecisionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheDecisionScreen.swift; path = Tithe/Components/Redesign/TitheDecisionScreen.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTSFR /* TitheTermsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTermsSheet.swift; path = Tithe/Components/Redesign/TitheTermsSheet.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTBFR /* TitheTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabBar.swift; path = Tithe/Components/Redesign/TitheTabBar.swift; sourceTree = SOURCE_ROOT; };
+		RDSNTGFR /* TitheTabGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabGlyph.swift; path = Tithe/Components/Redesign/TitheTabGlyph.swift; sourceTree = SOURCE_ROOT; };
 		HMIDSCFR /* HomeIdleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreen.swift; path = Tithe/Screens/Redesign/HomeIdleScreen.swift; sourceTree = SOURCE_ROOT; };
 		HMIDTSFR /* HomeIdleScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreenPinTests.swift; path = TitheTests/HomeIdleScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
 		GTSCSCFR /* GateScreenTimeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreen.swift; path = Tithe/Screens/Redesign/GateScreenTimeScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -1583,6 +1585,7 @@
 				RDSNDSFR /* TitheDecisionScreen.swift */,
 				RDSNTSFR /* TitheTermsSheet.swift */,
 				RDSNTBFR /* TitheTabBar.swift */,
+				RDSNTGFR /* TitheTabGlyph.swift */,
 				P2ACBFR1 /* OnboardingContentBlocks.swift */,
 				P2BACBFR /* AuditContentBlocks.swift */,
 				P3ABCFR /* BranchContentBlocks.swift */,
@@ -2129,6 +2132,7 @@
 				RDSNDSBF /* TitheDecisionScreen.swift in Sources */,
 				RDSNTSBF /* TitheTermsSheet.swift in Sources */,
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
+				RDSNTGBF /* TitheTabGlyph.swift in Sources */,
 				HMIDSCBF /* HomeIdleScreen.swift in Sources */,
 				GTSCSCBF /* GateScreenTimeScreen.swift in Sources */,
 				P2ACBBF1 /* OnboardingContentBlocks.swift in Sources */,

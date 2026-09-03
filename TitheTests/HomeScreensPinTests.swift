@@ -216,4 +216,14 @@ final class HomeScreensPinTests: XCTestCase {
             "static let contentRegionHeight: CGFloat = frameHeight - TitheTabBar.Metrics.height(for: .standard)"
         ))
     }
+
+    /// Break point embedded at `reference/homeFailure.png`'s own measured line break
+    /// (`Tithe Tabs.dc.html:198`'s `text-wrap:balance;max-width:300px` — same embedded-`\n`
+    /// mechanism as `AuditIntroScreen.Copy.headline`). Named mutant target: dropping the
+    /// `\n` back to a single space (the pre-fix string, which SwiftUI's greedy wrap breaks
+    /// one word later than the reference) fails this pin.
+    func testShieldFailureHeadlineBreaksAtTheReferencesMeasuredPoint() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains(#"static let failureHeadline = "Screen Time\naccess is off.""#))
+    }
 }

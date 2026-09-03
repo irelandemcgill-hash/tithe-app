@@ -56,12 +56,19 @@ import SwiftUI
 //   the Home tab's own icon swaps from the house SF Symbol to the real
 //   Tithe mask (`Image("TitheIcon")`, `mask-image:url(assets/logo/tithe-
 //   icon-cream.svg)` in the source, the SAME asset `HomeScreen.swift`'s
-//   header row already uses) — the other four tabs keep their existing SF
-//   Symbol substitutes (03-PRIMITIVES' own "SF Symbols acceptable where the
-//   shape matches" sanction; the source's own inline SVGs for those four
-//   are close enough in shape that swapping them was out of THIS fix's
-//   scope, per the dispatch's own bounded read: heights, label size/case,
-//   icon, alpha).
+//   header row already uses) — the other four tabs, at the time this round
+//   landed, kept their SF Symbol substitutes (03-PRIMITIVES' own "SF Symbols
+//   acceptable where the shape matches" sanction), scoped out of THIS
+//   round's own bounded read: heights, label size/case, icon, alpha.
+//
+// CORRECTION, 2026-09-03 (scoped fix round, `fix5-wraps-glyphs-report.md`):
+// the "close enough in shape" call above was never actually checked against
+// the source's own icon paths — a direct read of `Tithe Tabs.dc.html:789-
+// 801` found four hand-authored 23×23 stroke SVGs, ported point-for-point
+// to `TitheTabGlyph.swift` and wired into `icon(for:isActive:)` below.
+// `.commitFlow` draws a DIFFERENT, simpler path set at a different scale
+// (`Tithe Commit Flow.dc.html:467-473`) and is unchanged — see
+// `TitheTabGlyph.swift`'s own header for the comparison.
 //
 // The `.standard` label is a plain `Text`, NOT `TitheMicroLabel` — that
 // primitive's own header comment states "`.textCase(.uppercase)` lives
@@ -218,10 +225,37 @@ struct TitheTabBar: View {
                 .scaledToFit()
                 .frame(height: Metrics.iconSize)
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
+        } else if style == .standard {
+            // 2026-09-03 (scoped fix, `fix5-wraps-glyphs-report.md`): `Tithe
+            // Tabs.dc.html:789-801` — the `.standard` style's own ground
+            // truth — draws these four tabs as hand-authored 23×23 stroke
+            // SVGs, not SF Symbols. `TitheTabGlyph.swift` ports each path
+            // point-for-point; see that file's own header for why
+            // `.commitFlow` (a different, simpler path set at a different
+            // scale, `Tithe Commit Flow.dc.html:467-473`) is unchanged.
+            standardGlyph(for: tab)
+                .stroke(style: StrokeStyle(lineWidth: Metrics.glyphStrokeWidth, lineCap: .round, lineJoin: .round))
+                .frame(width: Metrics.iconSize, height: Metrics.iconSize)
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
         } else {
             Image(systemName: tab.systemImage)
                 .font(.system(size: Metrics.iconSize, weight: .light))
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : inactiveOpacity))
+        }
+    }
+
+    /// `AnyShape` (iOS 17+, this project's deployment floor per `CLAUDE.md`) type-erases
+    /// across the four distinct `TitheTabGlyph` shape types so this can return `some View`
+    /// via `.stroke(...)` below without a per-tab `@ViewBuilder` branch explosion. `.home`
+    /// is unreachable here — `icon(for:isActive:)` routes it to the Tithe mask above — the
+    /// case exists only so the switch stays exhaustive.
+    private func standardGlyph(for tab: Tab) -> AnyShape {
+        switch tab {
+        case .home: AnyShape(TitheTabGlyph.Schedule()) // unreachable, see doc comment
+        case .schedule: AnyShape(TitheTabGlyph.Schedule())
+        case .clarity: AnyShape(TitheTabGlyph.Clarity())
+        case .community: AnyShape(TitheTabGlyph.Community())
+        case .settings: AnyShape(TitheTabGlyph.Settings())
         }
     }
 
@@ -276,6 +310,10 @@ struct TitheTabBar: View {
         // nudge applies to the Tithe-mask icon for consistency across the
         // row.
         static let iconSize: CGFloat = 18
+        /// `Tithe Tabs.dc.html:789-801`'s own `stroke-width="1.5"` on every `.standard`
+        /// tab glyph (`TitheTabGlyph.swift`'s shapes) — unrelated to `iconSize`'s own
+        /// SF-Symbol visual-weight nudge above, which does not apply to these vector paths.
+        static let glyphStrokeWidth: CGFloat = 1.5
         static let indicatorWidth: CGFloat = 140
         static let indicatorHeight: CGFloat = 5
         static let indicatorRadius: CGFloat = 3
