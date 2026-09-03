@@ -228,6 +228,7 @@ final class HomeScreensPinTests: XCTestCase {
     }
 
     // MARK: - fix6 geometry round (2026-09-03)
+
     /// `Tithe Tabs.dc.html:783` anchors the standard tab bar `position:absolute;left:0;
     /// bottom:0;height:86px` — its top edge belongs at 874 - 86 = 788pt. Measured on
     /// `build/shots/homeEmpty.png` (1206x2622px @3x) before this fix, the bar's own 1pt top
@@ -267,6 +268,21 @@ final class HomeScreensPinTests: XCTestCase {
             after.contains(".frame(maxHeight: .infinity, alignment: .bottom)"),
             "the maxHeight-infinity form was measured this round and did not reach the frame bottom"
         )
+    }
+
+    /// `Tithe Tabs.dc.html:107-108` draws both `sessionActiveBlock` quiet links
+    /// ("View terms" / "End early") as `<button ... style="...padding:10px 0...">`. The
+    /// build had no vertical padding on that row, making it 20pt shorter than the
+    /// reference's; because the row sits at the bottom of the bottom-aligned
+    /// `min-height:472px` column, that 20pt pushed every element above it down by the same
+    /// amount. Measured on `reference/homeActive.png` vs `build/shots/homeActive.png`: the
+    /// terms-tile value ink to links ink distance was 81.50pt in the reference and 61.00pt
+    /// in the build — a 20.50pt shortfall. Named mutant target: setting
+    /// `quietLinkVerticalPadding` to 0 (the pre-fix behaviour) fails this.
+    func testSessionActiveQuietLinksCarryTheSourcesOwnVerticalPadding() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("static let quietLinkVerticalPadding: CGFloat = 10"))
+        XCTAssertTrue(code.contains(".padding(.vertical, Metrics.quietLinkVerticalPadding)"))
     }
 
     /// `Tithe Commit Flow.dc.html:272-273`: the `isMoved` content container is

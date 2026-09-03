@@ -400,6 +400,17 @@ struct RedesignHomeScreen: View {
                 termsTile(value: ScreenFixtures.futureAmountLabel, label: Copy.futureIfEndedLabel)
             }
             Spacer().frame(height: 4)
+            // 2026-09-03 fix6 geometry round. `Tithe Tabs.dc.html:107-108`
+            // draws both quiet links as `<button ... style="...padding:10px
+            // 0...">` — 10pt above and 10pt below the 15px line, inside the
+            // bottom-aligned `min-height:472px` column. The build had no
+            // vertical padding here, so this row was 20pt shorter than the
+            // reference's; because the column is bottom-aligned, that 20pt
+            // pushed everything ABOVE it down by the same amount. Measured
+            // on `reference/homeActive.png` vs `build/shots/homeActive.png`:
+            // the distance from the terms-tile value ink to the links ink
+            // was 81.50pt in the reference and 61.00pt in the build — a
+            // 20.50pt shortfall, this exact padding.
             HStack(spacing: 30) {
                 Text(Copy.viewTerms)
                     .font(TitheTypography.bodySmall)
@@ -408,6 +419,7 @@ struct RedesignHomeScreen: View {
                     .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.60))
             }
+            .padding(.vertical, Metrics.quietLinkVerticalPadding)
             .frame(maxWidth: .infinity, alignment: .center)
         }
     }
@@ -665,6 +677,11 @@ struct RedesignHomeScreen: View {
         /// `:242`/`:258`) for this different, LATER gap by mistake; the two
         /// are distinct values in the source, not one reused constant.
         static let recordCardGap: CGFloat = 56
+        /// `Tithe Tabs.dc.html:107-108` — the `padding:10px 0` both
+        /// `sessionActiveBlock` quiet links ("View terms" / "End early")
+        /// carry in the source. See that block's own dated comment for the
+        /// measurement that found it missing.
+        static let quietLinkVerticalPadding: CGFloat = 10
         /// The content column's own bottom clip — flush with `TitheTabBar`'s
         /// `.standard` top edge, reusing that style's own height constant
         /// rather than a second literal, so the two can't drift apart. See
