@@ -1182,8 +1182,22 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1537
+MIN_IOS_TESTS=1538
 MIN_BACKEND_TESTS=99
+# 2026-09-03 redesign scoped fix round, TitheTabBar.standard backdrop blur
+#   (scoreboard-after-primitives.md's own §Concerns item 1, closed): +1
+#   net-new pin — TithePrimitivesPinTests.testTabBarStandardBackgroundCarries
+#   BlurUnlessReduceTransparency (comment-stripped source-scan, no
+#   ViewInspector in this project) — asserting `TitheTabBar.swift`'s
+#   `background` computed property for `.standard` contains both
+#   `.ultraThinMaterial` and `reduceTransparency`, pinning the newly added
+#   `Rectangle().fill(.ultraThinMaterial)` layer (under the existing tint,
+#   gated off when Reduce Transparency is on) per `Tithe Tabs.dc.html:783`'s
+#   `backdrop-filter:blur(14px)`. Mutant (drop the material line, reverting
+#   to the tint-only fill) run and confirmed dead
+#   (`fix4-mutant-check.xcresult`), then restored byte-identical. xcresulttool
+#   test-results summary (`fix4-test-results-final.xcresult`): 1538 total
+#   (1534 passed, 4 skipped, 0 failed). Floor 1537 -> 1538.
 # 2026-09-03 redesign scoped fix round (scoreboard-after-primitives.md item 7 /
 #   concern 2, and concern 3 / cross-screen-diagnosis.md Part B on auditRatings):
 #   +4 net-new, one pin pair per named fix, each with a run-and-reverted mutant
