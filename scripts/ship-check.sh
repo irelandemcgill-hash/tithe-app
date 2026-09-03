@@ -1182,8 +1182,20 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1538
+MIN_IOS_TESTS=1541
 MIN_BACKEND_TESTS=99
+# 2026-09-03 redesign scoped fix round (fix5-wraps-glyphs-report.md): homeFailure/obPending
+#   headline wraps (embedded \n at the reference's own measured break point, same mechanism
+#   AuditIntroScreen.Copy.headline already established) + TitheTabGlyph.swift (new file) ports
+#   Tithe Tabs.dc.html:789-801's four custom 23x23 stroke SVGs into TitheTabBar.standard,
+#   replacing the SF Symbol substitutes for Schedule/Clarity/Community/Settings (Home's Tithe
+#   mask unchanged; .commitFlow unchanged — its own tab bar draws a different, simpler path
+#   set, Tithe Commit Flow.dc.html:467-473). +3 net-new pins: HomeScreensPinTests.
+#   testShieldFailureHeadlineBreaksAtTheReferencesMeasuredPoint, DebugScreenRouterPinTests.
+#   testObPendingHeadlineFixtureBreaksAtTheReferencesMeasuredPoint, TithePrimitivesPinTests.
+#   testTabBarStandardTabsUseCustomGlyphShapesNotSystemSymbols. xcresulttool test-results
+#   summary (fix5-full-test.xcresult): 1541 total (1537 passed, 4 skipped, 0 failed). Floor
+#   1538 -> 1541.
 # 2026-09-03 redesign scoped fix round, TitheTabBar.standard backdrop blur
 #   (scoreboard-after-primitives.md's own §Concerns item 1, closed): +1
 #   net-new pin — TithePrimitivesPinTests.testTabBarStandardBackgroundCarries
