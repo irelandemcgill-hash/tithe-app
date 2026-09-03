@@ -1182,8 +1182,51 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1533
+MIN_IOS_TESTS=1537
 MIN_BACKEND_TESTS=99
+# 2026-09-03 redesign scoped fix round (scoreboard-after-primitives.md item 7 /
+#   concern 2, and concern 3 / cross-screen-diagnosis.md Part B on auditRatings):
+#   +4 net-new, one pin pair per named fix, each with a run-and-reverted mutant
+#   this session.
+#   (1) obDayTen — HomeScreensPinTests.{testHomeScreenContentColumnIsClipped
+#   ToTheStandardTabBarInset, .testContentRegionHeightIsDerivedFromTheStandard
+#   TabBarHeightNotALiteral} — `RedesignHomeScreen`'s content column is now
+#   clipped to `Metrics.contentRegionHeight` (`Metrics.frameHeight -
+#   TitheTabBar.Metrics.height(for: .standard)`, 874-86=788) so the reclaimed
+#   record card no longer peeks into frame from behind the tab bar on
+#   obDayTen (the only standard-variant state that stacks both the `.alert`
+#   standing card and the record card). `_claude_code/00-SHELL.md` and every
+#   `.dc.html` prototype file are absent from this worktree (confirmed:
+#   worktree-wide find plus a machine-wide Spotlight search, both empty) —
+#   the exact clip value is inferred from a direct pixel measurement of
+#   `phase5-obDayTen-side-by-side.png`'s reference panel (no visible content,
+#   not even a blurred hint, behind the tab bar — ruling out a real backdrop
+#   blur, since `TitheTabBar.standard` is already a flat non-blurred
+#   translucent color) rather than read literally from the source markup; see
+#   the dated DIVERGENCE comment on `HomeScreen.swift`'s content `VStack` for
+#   the full reasoning. Mutant: delete the `.frame(height: Metrics.content
+#   RegionHeight...)` / `.clipped()` pair — reverted, killed exactly
+#   `testHomeScreenContentColumnIsClippedToTheStandardTabBarInset`'s two
+#   assertions (one test case, both its own).
+#   (2) auditRatings — AuditScreensPinTests.{testRateRowNameLineHeightReuses
+#   TheFactCellConstant, .testRateRowNameLineHeightIsAppliedInBody} —
+#   `TitheRateRow`'s own `name` `Text` (Medium 17, 1.32 per `00-SHELL.md`,
+#   quoted in this file's own header comment) shares the missing-line-height
+#   mechanism `cross-screen-diagnosis.md` Part B proved on `TitheChoiceRow`
+#   but could not confidently pixel-measure for this pill-based row; this
+#   session's own re-attempt against `phase2-auditRatings-side-by-side.png`
+#   hit the same noise floor, so the fix reuses `TitheFactCell.Metrics.
+#   labelLineHeight` (22.44 = 17 x 1.32, the same font size, already measured
+#   and pinned this same tree) via `.frame(minHeight:)` rather than a
+#   duplicate literal. Mutant: delete the `.frame(minHeight: TitheFactCell.
+#   Metrics.labelLineHeight...)` line — reverted, killed exactly
+#   `testRateRowNameLineHeightIsAppliedInBody`.
+#   Both mutants applied and tested together (`-only-testing:` against
+#   AuditScreensPinTests + HomeScreensPinTests), each killing exactly its own
+#   named pin and nothing else in that scoped run; then reverted and the full
+#   suite re-confirmed green. xcresulttool test-results summary
+#   (`fix3-test-results-authoritative.xcresult`): 1537 total (1533 passed, 4
+#   skipped, 0 failed). Floor 1533 -> 1537.
 # 2026-09-03 redesign primitive-fix round (cross-screen-diagnosis.md +
 #   phase5-report.md's "primitive changes needed" list): +12 net-new pins,
 #   one per named fix, each with a run-and-reverted mutant this session
