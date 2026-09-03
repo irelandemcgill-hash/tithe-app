@@ -19,6 +19,8 @@
 
 | FD-10 | Permissions counsel reconciliation: OLD RULINGS STAND (D8 code-true Health copy, D6/D15 reminders register, D11 ground). Prototype source to be corrected to the register's settled strings; reference regenerated. | Phase 2 permissions screen (pinned both ways until reconciled) |
 | FD-11 | Diff thresholds CALIBRATED: photo/statement ≤4.5%, text/utility ≤2.5%, band-by-band attribution mandatory for anything over 1.0%. | compare.mjs + every phase report from Phase 3 onward |
+| FD-12 | linkConsent CTA string: the drop's frame reads "Link financial account"; the counsel-locked shipped CopyBank.WitnessConsent CTA reads "Link savings or brokerage account." Rendered frame-verbatim in the redesign screen, pinned both directions. Which is current? (counsel-adjacent) | Phase 3 linkConsent + CopyBank.WitnessConsent |
+| FD-13 | charityPicker reference shows a full-color CTA on an unselected screen, contradicting the section's own written "CTA stays inert" rule; build follows the written rule (8.95% diff dominated by this). Regenerate/correct the reference, or is the colored CTA intended? | Phase 3 charityPicker |
 | FD-9 | Schedule permission takeover scope: review-verified facts (task-12-review.md) — calendar access powers ONLY session auto-start (CalendarService.fetchUpcomingEvents → triggerIfAllowed); the Schedule tab's own board/agenda/Rules never read EventKit. J.3's full-screen takeover therefore blocks a fully working board for the prior-grant-then-revoke population. Keep the takeover as designed, or scope it to the auto-start feature it actually protects? | Tabs Task 12 (shipped as J.3 specified; one-condition change if rescoped) |
 
 ## Resolved (dated)
