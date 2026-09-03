@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1541
+MIN_IOS_TESTS=1546
 MIN_BACKEND_TESTS=99
 # 2026-09-03 redesign scoped fix round (fix5-wraps-glyphs-report.md): homeFailure/obPending
 #   headline wraps (embedded \n at the reference's own measured break point, same mechanism
