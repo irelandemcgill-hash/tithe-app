@@ -1182,8 +1182,21 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1449
+MIN_IOS_TESTS=1478
 MIN_BACKEND_TESTS=99
+# 2026-09-02 redesign Phase 3 (the three branches — amountFuture, linkChoose,
+#   linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
+#   charityPicker): +29 net-new, all in TitheTests/BranchesPinTests.swift
+#   (router-resolution pins for the 9 new nodes; byte-verbatim copy pins per
+#   screen; the consent pin diffing linkConsent's copy against
+#   CopyBank.WitnessConsent and pinning the known CTA-string divergence;
+#   named mutants for stepper bounds (RedesignAmountPolicy.clamped/
+#   fillFraction, incl. fitTarget's deliberate fillMin asymmetry), unit
+#   selection (TitheSingleChoiceList's replace-not-toggle semantics), and the
+#   charityPicker inert-CTA-until-picked rule; the router-only-boundary
+#   source scan against the shipped amount-policy/Plaid/StoreKit files).
+#   xcresulttool test-results summary: 1478 total (1474 passed, 4 skipped,
+#   0 failed). Floor 1449 -> 1478.
 # 2026-09-02 redesign Phase 2 batch 3 fix round (signIn photo crop, per
 #   signin-crop-diagnosis.md): +1 net-new
 #   (testSignInPhotoCropMatchesTheDerivedPanFormula in
