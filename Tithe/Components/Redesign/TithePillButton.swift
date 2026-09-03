@@ -9,9 +9,20 @@ import SwiftUI
 // hide a disabled CTA.
 struct TithePillButton: View {
 
-    /// The five button styles the fill/ink table (`02-TOKENS.md` §5) names.
+    /// The five button styles the fill/ink table (`02-TOKENS.md` §5) names,
+    /// plus one the table does not:
+    ///
+    /// `cream` — a `statementInk` (`#F5F1EA`) fill with `espressoDeep`
+    /// (`#1E1515`) ink. `02-TOKENS.md` §5 lists only skye/clear fills, but
+    /// `SetTermsADark.dc.html:388-389` computes the terms builder's CTA as
+    /// `btnBg = bgIsDark ? '#F5F1EA' : '#1E1515'` with `btnFg` its contrast —
+    /// so on the dark terms ground the pill is CREAM, not skye, and
+    /// `reference/sessionSetup.png` / `reference/sessionSetupDark.png` both
+    /// show it. Added Phase 6 as an "add the parameter" case (a sixth row on
+    /// the fill/ink table), REPORTED as a token-table gap rather than resolved
+    /// in the doc. Every other geometry stays identical.
     enum Style {
-        case primary, quiet, outlineDark, outlineLight, destructive
+        case primary, quiet, outlineDark, outlineLight, destructive, cream
     }
 
     let title: String
@@ -115,9 +126,10 @@ struct TithePillButton: View {
             let base: Color
             switch style {
             case .primary: base = TitheColors.skye
+            case .cream: base = TitheColors.statementInk
             case .quiet, .outlineDark, .outlineLight, .destructive: base = .clear
             }
-            guard style == .primary else { return base }
+            guard style == .primary || style == .cream else { return base }
             return enabled ? base : base.opacity(TitheOpacity.disabled)
         }
 
@@ -125,7 +137,7 @@ struct TithePillButton: View {
             let base: Color
             let baseOpacity: Double
             switch style {
-            case .primary:
+            case .primary, .cream:
                 base = TitheColors.espressoDeep
                 baseOpacity = 1
             case .quiet:
@@ -149,7 +161,7 @@ struct TithePillButton: View {
             switch style {
             case .outlineDark: return TitheColors.creamInk
             case .outlineLight: return TitheColors.espressoDeep
-            case .primary, .quiet, .destructive: return .clear
+            case .primary, .quiet, .destructive, .cream: return .clear
             }
         }
 
@@ -157,14 +169,14 @@ struct TithePillButton: View {
             switch style {
             case .outlineDark: return TitheOpacity.light // 0.15
             case .outlineLight: return TitheOpacity.outlineBorderPaper // 0.14
-            case .primary, .quiet, .destructive: return 0
+            case .primary, .quiet, .destructive, .cream: return 0
             }
         }
 
         static func borderWidth(for style: Style) -> CGFloat {
             switch style {
             case .outlineDark, .outlineLight: return 1
-            case .primary, .quiet, .destructive: return 0
+            case .primary, .quiet, .destructive, .cream: return 0
             }
         }
 

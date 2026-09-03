@@ -417,6 +417,8 @@
 		P5HSCBF1 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HSCFR1 /* HomeScreen.swift */; };
 		P5HCFBF1 /* HomeCommitFlowScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HCFFR1 /* HomeCommitFlowScreens.swift */; };
 		P5OPSBF1 /* ObPendingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5OPSFR1 /* ObPendingScreen.swift */; };
+		P6SLCTBF /* SessionLoopControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SLCTFR /* SessionLoopControls.swift */; };
+		P6SLBLBF /* SessionLoopContentBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SLBLFR /* SessionLoopContentBlocks.swift */; };
 		P2CTSTBF /* OnboardingFinalScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2CTSTFR /* OnboardingFinalScreensPinTests.swift */; };
 		P3ABPTBF /* BranchesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P3ABPTFR /* BranchesPinTests.swift */; };
 		P4CPTBF1 /* ConvergencePinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4CPTFR1 /* ConvergencePinTests.swift */; };
@@ -894,6 +896,8 @@
 		P5HSCFR1 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreen.swift; path = Tithe/Screens/Redesign/HomeScreen.swift; sourceTree = SOURCE_ROOT; };
 		P5HCFFR1 /* HomeCommitFlowScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeCommitFlowScreens.swift; path = Tithe/Screens/Redesign/HomeCommitFlowScreens.swift; sourceTree = SOURCE_ROOT; };
 		P5OPSFR1 /* ObPendingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObPendingScreen.swift; path = Tithe/Screens/Redesign/ObPendingScreen.swift; sourceTree = SOURCE_ROOT; };
+		P6SLCTFR /* SessionLoopControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopControls.swift; path = Tithe/Components/Redesign/SessionLoopControls.swift; sourceTree = SOURCE_ROOT; };
+		P6SLBLFR /* SessionLoopContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopContentBlocks.swift; path = Tithe/Components/Redesign/SessionLoopContentBlocks.swift; sourceTree = SOURCE_ROOT; };
 		P2CTSTFR /* OnboardingFinalScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingFinalScreensPinTests.swift; path = TitheTests/OnboardingFinalScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P3ABPTFR /* BranchesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BranchesPinTests.swift; path = TitheTests/BranchesPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P4CPTFR1 /* ConvergencePinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConvergencePinTests.swift; path = TitheTests/ConvergencePinTests.swift; sourceTree = SOURCE_ROOT; };
@@ -1586,6 +1590,8 @@
 				RDSNTSFR /* TitheTermsSheet.swift */,
 				RDSNTBFR /* TitheTabBar.swift */,
 				RDSNTGFR /* TitheTabGlyph.swift */,
+				P6SLCTFR /* SessionLoopControls.swift */,
+				P6SLBLFR /* SessionLoopContentBlocks.swift */,
 				P2ACBFR1 /* OnboardingContentBlocks.swift */,
 				P2BACBFR /* AuditContentBlocks.swift */,
 				P3ABCFR /* BranchContentBlocks.swift */,
@@ -2170,6 +2176,8 @@
 				P5HSCBF1 /* HomeScreen.swift in Sources */,
 				P5HCFBF1 /* HomeCommitFlowScreens.swift in Sources */,
 				P5OPSBF1 /* ObPendingScreen.swift in Sources */,
+				P6SLCTBF /* SessionLoopControls.swift in Sources */,
+				P6SLBLBF /* SessionLoopContentBlocks.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);

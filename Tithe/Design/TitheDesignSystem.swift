@@ -1192,6 +1192,53 @@ enum TitheDark {
     /// Slate — secondary dark surface / alternate ground.
     static let slate = Color(hex: "1F2A31")
 
+    // MARK: - Phase 6 (session loop) grounds — `_claude_code/screens/06-session-loop.md`
+    //
+    // Additive only, same status as `homeGround`/`tabBarStandard` (Phase 5):
+    // literal hexes read off the prototype source, named once here so no
+    // screen file carries a `Color(hex:)`. Each cites its own source line.
+
+    /// The session-loop frame ground — `Tithe Commit Flow.dc.html:514`
+    /// (`frameBg: (s === 'paths' || 'review' || 'shield' || 'unlock') ?
+    /// '#100B0A' : '#1A1211'`), and the `commitPaths` column's own
+    /// `background:#100B0A` (`:141`).
+    // MERGE ATTENTION: same hex as `photoGround` below ("100B0A"), which the
+    // pre-redesign core-loop screens own. Named separately, following this
+    // file's own `inkOnBlue` / `exitGround` precedent: that one is a
+    // photo-backdrop ground with a brief-sanctioned exemption note attached;
+    // this one is the session-loop frame. Cross-ref only, not a shared token.
+    static let sessionFrame = Color(hex: "100B0A")
+
+    // The immersive radial ground —
+    // `radial-gradient(130% 90% at 50% 0%, #342624 0%, #1A1211 56%, #0E0908 100%)`
+    // (`Tithe Commit Flow.dc.html:167`, `:578`) — is ALREADY tokenised in this
+    // enum by the T-fixwave 2026-08-30 extraction below: `radialTopEspresso`,
+    // `radialTopUnlock`, `radialMid`, `radialBase`. Phase 6 reuses those four
+    // rather than declaring a parallel set, and adds only the accurate
+    // ELLIPTICAL renderer (`TitheRadialGround`) the CSS actually specifies —
+    // see that view for why `radial(top:)`'s circular approximation was not
+    // reused.
+
+    /// `SetTermsADark.dc.html:385`'s own default `bg` (`p.bgColor || '#16100F'`)
+    /// — the terms builder's ground, a fourth distinct dark in this family.
+    static let termsGround = Color(hex: "16100F")
+    /// That component's computed `sunkenBg`
+    /// (`__mix(bg, '#F5F1EA', 0.07)`, `:392`) — the "From your calendar" card.
+    /// Resolved arithmetically from the two hexes above, not eyeballed:
+    /// rgb(22,16,15) mixed 7% toward rgb(245,241,234) = rgb(38,32,30).
+    static let termsCard = Color(hex: "26201E")
+
+    /// `fitnessExit`/`obDebtSettle` deck card fill — `Tithe Prototype.dc.html:934`
+    /// (`bg: '#2A2420'`).
+    static let deckCard = Color(hex: "2A2420")
+
+    /// `shieldConfirm`'s cream confirmation pill and its knob —
+    /// `Tithe Shield.dc.html:124-126`
+    /// (`linear-gradient(180deg, #FBF6E3 0%, #EFE7CC 100%)`, knob `#241A16`).
+    static let confirmPillTop = Color(hex: "FBF6E3")
+    static let confirmPillBottom = Color(hex: "EFE7CC")
+    static let confirmKnob = Color(hex: "241A16")
+
     /// Flat exit-chain gate ground (`EarlyExitDecisionView`, `ExitConfirmView`,
     /// spec §4.6/§4.7) — same hex as `inkOnBlue` ("1E1515") but a DISTINCT
     /// semantic token: this is a full-bleed screen ground, not text-on-blue.

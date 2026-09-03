@@ -27,8 +27,15 @@ struct TitheGroundScreen<Content: View>: View {
     }
 
     /// Content region top inset: 124 default / 142 centered / 583 low.
-    enum ContentTop {
+    ///
+    /// Phase 6 adds `.custom` — `exitPending`/`exitConfirm` both set
+    /// `contentTop: '170px'` on their own node definitions
+    /// (`Tithe Prototype.dc.html:1346`, `:1358`), a row override 00-SHELL's own
+    /// content-region table explicitly allows ("row override wins"). "Add the
+    /// parameter" per 03-PRIMITIVES' own guidance, not a second scaffold.
+    enum ContentTop: Equatable {
         case standard, centered, low
+        case custom(CGFloat)
     }
 
     /// Screen gutter: 34 default / 24 dense-utility.
@@ -36,8 +43,20 @@ struct TitheGroundScreen<Content: View>: View {
         case standard, dense
     }
 
+    /// `top` / `bottom` mirror CSS `justify-content: flex-start` / `flex-end`.
+    ///
+    /// Phase 6 adds `fill`: the content column claims the WHOLE region and
+    /// distributes its own free space. Needed because several session-loop
+    /// nodes place `margin-top:auto` on an inner block (00-SHELL's `hold`
+    /// block, the `footnote` row, the CTA block) — and when two of those
+    /// appear on one screen CSS splits the free space EQUALLY between them
+    /// (`conseqActive`/`conseqExpired` do exactly this: footnote and CTA both
+    /// carry an auto margin). SwiftUI `Spacer`s already distribute that way,
+    /// so the faithful shape is "no scaffold spacer at all, the content owns
+    /// the column" — with `.top`'s own trailing spacer in place, the scaffold
+    /// would compete with the content's spacers and the split would be wrong.
     enum Justify {
-        case top, bottom
+        case top, bottom, fill
     }
 
     var ground: Ground
@@ -60,6 +79,7 @@ struct TitheGroundScreen<Content: View>: View {
                 if justify == .bottom { Spacer(minLength: 0) }
                 content()
                 if justify == .top { Spacer(minLength: 0) }
+                // `.fill` adds neither — see `Justify`'s own doc comment.
                 Spacer().frame(height: TitheSpacing.contentBottom)
             }
             .padding(.horizontal, Metrics.gutterValue(for: gutter))
@@ -109,6 +129,7 @@ struct TitheGroundScreen<Content: View>: View {
             case .standard: return TitheLayout.contentTopDefault  // 124
             case .centered: return TitheLayout.contentTopCentered // 142
             case .low: return TitheLayout.contentTopLow           // 583
+            case .custom(let value): return value
             }
         }
 

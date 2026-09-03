@@ -24,6 +24,14 @@ struct TitheHoldButton: View {
     let title: String
     var fillColor: Color = TitheColors.skye
     var fillOpacity: Double = Metrics.defaultFillOpacity
+    /// Label ink. Default full-strength `creamInk` preserves every existing
+    /// call site byte-for-byte. Phase 6 adds the parameter because 00-SHELL's
+    /// own `hold` block draws the label at `inkSoft`
+    /// (`Tithe Prototype.dc.html:401`: the inner div sets
+    /// `color:{{ inkSoft }}`, inheriting the button's `font-weight:700` and
+    /// overriding only the size to 16). "Add the parameter" per
+    /// `03-PRIMITIVES.md`'s own guidance, not a hand-rolled second button.
+    var labelInk: Color = TitheColors.creamInk
     var width: CGFloat? = nil
     let onComplete: () -> Void
 
@@ -36,12 +44,14 @@ struct TitheHoldButton: View {
         _ title: String,
         fillColor: Color = TitheColors.skye,
         fillOpacity: Double = Metrics.defaultFillOpacity,
+        labelInk: Color = TitheColors.creamInk,
         width: CGFloat? = nil,
         onComplete: @escaping () -> Void
     ) {
         self.title = title
         self.fillColor = fillColor
         self.fillOpacity = fillOpacity
+        self.labelInk = labelInk
         self.width = width
         self.onComplete = onComplete
     }
@@ -60,7 +70,7 @@ struct TitheHoldButton: View {
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-                .foregroundStyle(TitheColors.creamInk)
+                .foregroundStyle(labelInk)
         }
         .frame(maxWidth: width == nil ? .infinity : nil)
         .frame(width: width, height: Metrics.height)
