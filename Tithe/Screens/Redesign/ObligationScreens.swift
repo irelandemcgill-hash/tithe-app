@@ -56,9 +56,9 @@ struct ObLapsedScreen: View {
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
                         .titheLineBox(.statementHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.headGap)
 
@@ -66,12 +66,12 @@ struct ObLapsedScreen: View {
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
                         .titheLineBox(.subLargeStatement)
                         // `:869` — `stmt` derives true (see the type note), so
                         // the sub takes the 30ch branch.
                         .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -176,9 +176,9 @@ struct ObDebtSettleScreen: View {
                             .font(TitheTypography.statementHeadline)
                             .tracking(TitheTypography.RedesignTracking.statementHeadline)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(TitheColors.statementInk)
                             .titheLineBox(.statementHeadline)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity)
 
@@ -321,19 +321,19 @@ struct FulfillScreen: View {
                             .font(TitheTypography.headlineBold)
                             .tracking(TitheTypography.RedesignTracking.headlineBold)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(TitheColors.creamInk)
                             .titheLineBox(.headlineBold)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(Copy.sub(for: linkState))
                             .font(TitheTypography.subLarge)
                             .tracking(TitheTypography.RedesignTracking.subLarge)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                             .titheLineBox(.subLarge)
                             // `:869` — `stmt` false and `fulfill` is in the
                             // `centeredFlow` array, so 28ch.
                             .frame(maxWidth: TitheSubMeasure.centered.points, alignment: .center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity)
 
@@ -345,10 +345,10 @@ struct FulfillScreen: View {
 
                     Text(Copy.footnote)
                         .font(TitheTypography.subtitleSmall)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                         .titheLineBox(.subtitleSmall)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: Metrics.gap)
 
@@ -452,9 +452,9 @@ struct LedgerScreen: View {
                     Text(Copy.headline)
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
                         .titheLineBox(.headlineBold)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.gap)
 

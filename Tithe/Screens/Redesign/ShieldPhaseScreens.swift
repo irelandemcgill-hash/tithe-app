@@ -84,20 +84,20 @@ struct ShieldConfirmScreen: View {
                     .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                     .textCase(.uppercase)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.homeTitleHeadline)
                     .frame(maxWidth: Metrics.headlineMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer().frame(height: Metrics.headlineToLine)
 
                 Text(consequenceLine)
                     .font(TitheTypography.bodyMedium)   // Roman 17 — exact
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.lineOpacity))
                     .titheLineBox(.bodyMedium)
                     .frame(maxWidth: Metrics.lineMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 FlexibleGap(weight: Metrics.lowerFlex)
 
@@ -234,10 +234,10 @@ struct ShieldEndedScreen: View {
                     .font(TitheTypography.headlineBold)   // Bold 34 — exact
                     .tracking(TitheTypography.RedesignTracking.headlineBold)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.headlineBold)
                     .frame(maxWidth: Metrics.headlineMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer().frame(height: Metrics.headlineToValue)
 
@@ -259,10 +259,10 @@ struct ShieldEndedScreen: View {
                 Text(Copy.note)
                     .font(TitheTypography.bodySmall)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.noteOpacity))
                     .titheLineBox(.bodySmall)
                     .frame(maxWidth: Metrics.noteMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 FlexibleGap(weight: 1)
 

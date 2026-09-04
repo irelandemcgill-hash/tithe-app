@@ -181,10 +181,10 @@ struct CommitReviewScreen: View {
                     .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                     .textCase(.uppercase)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.homeTitleHeadline)
                     .frame(maxWidth: Metrics.headlineMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer().frame(height: Metrics.headlineToCells)
 
@@ -199,10 +199,10 @@ struct CommitReviewScreen: View {
                 Text(Copy.note)
                     .font(TitheTypography.subtitleSmall)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.noteOpacity))
                     .titheLineBox(.subtitleSmall)
                     .frame(maxWidth: Metrics.noteMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer().frame(height: Metrics.noteToSlide)
 
@@ -444,10 +444,10 @@ struct CommitUnlockScreen: View {
                     .font(TitheTypography.priceFigure)   // Bold 26 for a 27pt role — REPORTED
                     .tracking(TitheTypography.RedesignTracking.priceFigure)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.priceFigure)
                     .frame(maxWidth: Metrics.headlineMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer().frame(height: Metrics.headlineToTiles)
 
@@ -461,10 +461,10 @@ struct CommitUnlockScreen: View {
                 Text(Copy.consistencyLine(year: yearLabel))
                     .font(TitheTypography.bodySmall)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.lineOpacity))
                     .titheLineBox(.bodySmall)
                     .frame(maxWidth: Metrics.lineMeasure)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
 

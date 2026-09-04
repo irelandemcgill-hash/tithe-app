@@ -252,9 +252,9 @@ struct TitheSwipeDeck: View {
 
             Text(card.line)
                 .font(TitheTypography.subtitleSmall)
-                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.cardLineOpacity))
                 .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.vertical, Metrics.cardVerticalPadding)

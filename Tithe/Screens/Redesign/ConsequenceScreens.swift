@@ -57,9 +57,9 @@ struct ConsequenceCarriedScreen: View {
                             .font(TitheTypography.headlineBold)
                             .tracking(TitheTypography.RedesignTracking.headlineBold)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(TitheColors.creamInk)
                             .titheLineBox(.headlineBold)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity)
 
@@ -81,10 +81,10 @@ struct ConsequenceCarriedScreen: View {
 
                     Text(Copy.footnote(for: state, shortfall: shortfall))
                         .font(TitheTypography.subtitleSmall)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                         .titheLineBox(.subtitleSmall)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: Metrics.gap)
 
@@ -167,16 +167,15 @@ struct ConsequenceCompletedScreen: View {
                     Text(Copy.headline(target: target))
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
                         .titheLineBox(.statementHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.headGap)
 
                     Text(Copy.sub)
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
                         // 2026-09-03 DATED CORRECTION (Phase 7 Task 0c). Was
                         // `.subLarge` (1.45). `conseqCompleted` carries no
@@ -191,6 +190,7 @@ struct ConsequenceCompletedScreen: View {
                         // its own sake.
                         .titheLineBox(.subLargeStatement)
                         .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -252,19 +252,19 @@ struct ConsequenceConfirmScreen: View {
                     Text(headline)
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
                         .titheLineBox(.statementHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.headGap)
 
                     Text(Copy.sub)
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
                         .titheLineBox(.subLargeStatement)
                         .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.gap)
 

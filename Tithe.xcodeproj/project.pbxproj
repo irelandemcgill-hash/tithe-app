@@ -276,6 +276,8 @@
 		AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50118 /* FitnessProgressFreshnessSeamTests.swift */; };
 		AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50119 /* FitnessExitDecisionCopyTests.swift */; };
 		AAA50131 /* MiddleDotBanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50131 /* MiddleDotBanTests.swift */; };
+		P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9LBOFR /* LineBoxModifierOrderTests.swift */; };
+		P9NPIBF /* NodePairIdentityPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9NPIFR /* NodePairIdentityPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
 		AAA50121 /* SessionCompleteCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50121 /* SessionCompleteCopyTests.swift */; };
@@ -790,6 +792,8 @@
 		BBB50118 /* FitnessProgressFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/FitnessProgressFreshnessSeamTests.swift; sourceTree = "<group>"; };
 		BBB50119 /* FitnessExitDecisionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionCopyTests.swift; sourceTree = "<group>"; };
 		BBB50131 /* MiddleDotBanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddleDotBanTests.swift; sourceTree = "<group>"; };
+		P9LBOFR /* LineBoxModifierOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBoxModifierOrderTests.swift; sourceTree = "<group>"; };
+		P9NPIFR /* NodePairIdentityPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodePairIdentityPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
 		BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthReadVerificationFreshnessSeamTests.swift; sourceTree = "<group>"; };
@@ -1500,6 +1504,8 @@
 				BBB50118 /* FitnessProgressFreshnessSeamTests.swift */,
 				BBB50119 /* FitnessExitDecisionCopyTests.swift */,
 				BBB50131 /* MiddleDotBanTests.swift */,
+				P9LBOFR /* LineBoxModifierOrderTests.swift */,
+				P9NPIFR /* NodePairIdentityPinTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
 				BBB50121 /* SessionCompleteCopyTests.swift */,
@@ -2316,6 +2322,8 @@
 				AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */,
 				AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */,
 				AAA50131 /* MiddleDotBanTests.swift in Sources */,
+				P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */,
+				P9NPIBF /* NodePairIdentityPinTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
 				AAA50121 /* SessionCompleteCopyTests.swift in Sources */,

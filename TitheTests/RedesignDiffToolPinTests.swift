@@ -114,4 +114,70 @@ final class RedesignDiffToolPinTests: XCTestCase {
             "verify-parity.sh reports a missing drop as its own outcome, never as a pass"
         )
     }
+
+    // MARK: - 3 · the reference crop measures each reference, it does not assume
+
+    /// Phase 9a Task 0(b). Every reference PNG is 804 x 1750px where the design
+    /// frame is 402 x 874pt = 804 x 1748px, so two rows are a capture lip that
+    /// has to come off before any percentage means anything.
+    ///
+    /// THE FACT THIS PIN EXISTS TO HOLD: the lip is NOT always on the same end.
+    /// A census of all 99 references (centre column, first and last row of the
+    /// frame's own border ink) splits them 71 top-lip / 28 bottom-lip, and all
+    /// 99 measure exactly 1748 rows of frame. A fixed top crop — which both the
+    /// Phase 9a charter and this tool's own first draft specified — is wrong on
+    /// 28 references including nearly every Worthy Habits node, and is worse
+    /// there than not cropping at all: it drops two rows of real frame AND
+    /// keeps two rows of page ground.
+    ///
+    /// So the pin is on the MECHANISM, not on a number: the tool must locate
+    /// the frame by measuring, must crop both ends, and must fail loudly rather
+    /// than diff an unaligned pair.
+    func testReferenceCropIsMeasuredPerReferenceAndNeverAssumesTheLipsEnd() throws {
+        let source = try Self.repositoryFile("tools/redesign-diff/compare.mjs")
+
+        XCTAssertTrue(
+            source.contains("const FRAME_BORDER_INK = [29, 21, 21]"),
+            "the frame is located by its own border ink — a page-ground colour test cannot do "
+            + "this job, because the ground is rgb(240,238,230) on some sheets and "
+            + "rgb(250,248,240) on others and eight references carry both within one row"
+        )
+        XCTAssertTrue(
+            source.contains("function measureFrameRows(img)"),
+            "the crop MEASURES where the frame sits in each reference"
+        )
+        XCTAssertTrue(
+            source.contains("function cropRows(img, top, bottom)"),
+            "the crop takes rows off BOTH ends — a top-only crop is wrong on 28 of the 99 references"
+        )
+        XCTAssertTrue(
+            source.contains("cropReferenceToFrame(refRaw)"),
+            "`one()` crops the reference through the measured path, not a constant"
+        )
+        XCTAssertTrue(
+            source.contains("cannot align"),
+            "a reference whose frame cannot be located, or does not measure the expected "
+            + "height, is reported as an ERROR — never silently diffed against a shot it is "
+            + "not aligned to, which is the failure mode this whole block exists to stop"
+        )
+        XCTAssertTrue(
+            source.contains("Math.round(FRAME_PT.height * (img.width / FRAME_PT.width))"),
+            "the expected frame height is derived from FRAME_PT and the reference's own scale, "
+            + "not hardcoded to 1748"
+        )
+
+        // The crop is printed on every row for the same reason the mask is: a
+        // silent reference edit is the failure mode the two columns stop.
+        XCTAssertTrue(
+            source.contains("crop ${r.cropTop}t/${r.cropBottom}b"),
+            "every result row prints the crop that was applied to its reference"
+        )
+
+        // A crop is a row slice. The moment it becomes a resample, every
+        // percentage in every phase report since Phase 1 changes meaning.
+        XCTAssertTrue(
+            source.contains("img.data.copy(out.data, 0, top * stride, (img.height - bottom) * stride)"),
+            "the crop copies rows verbatim — it must never resample, filter or scale a reference"
+        )
+    }
 }

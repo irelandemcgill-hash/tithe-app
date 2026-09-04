@@ -55,10 +55,10 @@ struct ExitPendingScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
                         .titheLineBox(.headlineBold)
                         .frame(maxWidth: .infinity)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     // 00-SHELL's `hold` block is `margin-top:auto` — it is
                     // pinned to the bottom of the content region and takes all
@@ -152,10 +152,10 @@ struct ExitConfirmScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
                         .titheLineBox(.headlineBold)
                         .frame(maxWidth: .infinity)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: Metrics.gap)
 
@@ -208,19 +208,19 @@ struct SessionCompleteScreen: View {
                     Text(Copy.headline(duration: durationLabel))
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
                         .titheLineBox(.statementHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.headGap)
 
                     Text(Copy.sub)
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
                         .titheLineBox(.subLargeStatement)
                         .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -278,10 +278,10 @@ struct FitnessExitScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
                         .titheLineBox(.headlineBold)
                         .frame(maxWidth: .infinity)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer().frame(height: Metrics.gap)
 

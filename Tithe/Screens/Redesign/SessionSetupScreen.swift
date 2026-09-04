@@ -207,10 +207,10 @@ struct SessionSetupScreen: View {
 
             Text(Copy.consequence)
                 .font(TitheTypography.bodySmall)   // Roman 16 for a 15pt role — REPORTED
-                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.consequenceOpacity))
                 .titheLineBox(.bodySmall)
                 .padding(.top, Metrics.consequenceTopPadding)
+                .fixedSize(horizontal: false, vertical: true)
 
             suggestionCard
                 .padding(.top, Metrics.suggestionTopPadding)
@@ -260,9 +260,9 @@ struct SessionSetupScreen: View {
             )
             Text(Copy.suggestionText)
                 .font(TitheTypography.bodyMedium)
-                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.bodyMedium)
+                .fixedSize(horizontal: false, vertical: true)
             Text(Copy.suggestionCTA)
                 .font(TitheTypography.homeDateLabel)   // Medium 14 for a 15pt role — REPORTED
                 .foregroundStyle(TitheColors.statementInk)
