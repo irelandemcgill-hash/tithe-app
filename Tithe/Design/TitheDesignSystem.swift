@@ -630,6 +630,13 @@ struct TitheTypography {
     static let subtitleLarge = Font.custom(Face.roman, size: 17, relativeTo: .subheadline)
     static let subtitleMedium = Font.custom(Face.roman, size: 16, relativeTo: .subheadline)
     static let subtitleSmall = Font.custom(Face.roman, size: 14, relativeTo: .footnote)
+    /// Phase 9 — Roman 13. `Tithe Habits.dc.html:149` draws the habit-row
+    /// tenure column at `font-size:13px;line-height:1.4` with no
+    /// `font-weight`, i.e. the root Roman. 02-TOKENS §3 has no 13pt row at
+    /// all — a REPORTED table gap, named here rather than rounded up to
+    /// `subtitleSmall`'s 14, which would widen the column and lift its box by
+    /// 1.4pt. Its line box is `LineBox.caption13`.
+    static let subtitleSmall13 = Font.custom(Face.roman, size: 13, relativeTo: .caption)
 
     // Body — Inter Regular (interface font, 18pt optical cut).
     static let bodyLarge = Font.custom(Face.roman, size: 18, relativeTo: .body)
@@ -1158,6 +1165,23 @@ struct TitheTypography {
         /// carry — reported table gap, cited rather than rounded to 26.
         case statTile
 
+        // --- 2026-09-03 (Phase 9a). One more §3 TABLE GAP, read off
+        // `Tithe Habits.dc.html`. Every other rung the Habits component needs
+        // already exists: 34/1.10 is `headlineBold`, 30/1.10 is
+        // `homeTitleHeadline`, 32/1.10 is `takeoverHeadline`, 40/1.02 is
+        // `homeIdleHeadline`, 22/1.24 is `blockTitle`, 17/1.32 is
+        // `bodyMedium`, 16/1.45 is `bodySmall`, 15/1.45 is `bodyMedium15`,
+        // 14/1.40 is `subtitleSmall`, 11/1.20 Futura is `microLabel`. ---
+
+        /// The habit-row tenure column and the library's Add/Added pill —
+        /// **13 / 1.40** (`Tithe Habits.dc.html:149`,
+        /// `font-size:13px;line-height:1.4`, and `:326`,
+        /// `font-weight:500;font-size:13px;line-height:1.4`). 02-TOKENS §3's
+        /// smallest body rung is `subtitleSmall` at 14/1.40, so sharing it
+        /// would make every one of these boxes 1.4pt too tall. Reported table
+        /// gap, cited rather than rounded to 14.
+        case caption13
+
         /// The role's point size — the same number its `Font` token carries.
         var size: CGFloat {
             switch self {
@@ -1184,6 +1208,7 @@ struct TitheTypography {
             case .bodySmall: return 16
             case .bodyMedium15: return 15
             case .subtitleSmall, .homeDateLabel, .dayLetter: return 14
+            case .caption13: return 13
             case .microValue, .tabLabel: return 12
             case .microLabel, .tabEyebrow: return 11
             }
@@ -1200,7 +1225,7 @@ struct TitheTypography {
             case .blockTitle, .stepBody: return 1.24
             case .microLabel, .microValue, .ctaLabel, .tabLabel, .tabEyebrow, .dayLetter: return 1.20
             case .labelLarge, .labelMedium, .bodyMedium: return 1.32
-            case .subtitleSmall, .homeDateLabel: return 1.40
+            case .subtitleSmall, .homeDateLabel, .caption13: return 1.40
             case .subLarge, .bodySmall, .bodyMedium15: return 1.45
             case .subLargeStatement: return 1.50
             }
@@ -1235,7 +1260,7 @@ struct TitheTypography {
                  .tabEyebrow:
                 return Face.medium
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
-                 .subtitleSmall, .dayLetter:
+                 .subtitleSmall, .dayLetter, .caption13:
                 return Face.roman
             }
         }
@@ -1589,6 +1614,55 @@ enum TitheDark {
     /// other. Same reasoning `LineBox.tabLabel` vs `.microValue` already
     /// carries.
     static let plainBlock = ink.opacity(0.14)
+
+    // MARK: - Phase 9 (Worthy Habits) surface tints
+    //
+    // `Tithe Habits.dc.html:390-398`'s `THEME.espresso` block, which is the
+    // theme every `hab*` node resolves to (`Tithe Prototype.dc.html:801`,
+    // `habitsMode: node === 'habViewLight' ? 'paper' : 'espresso'`). The block
+    // shares `ground` / `sheetBg` / `ink` / `inkFaint` (0.70) / `inkFaintest`
+    // (0.62) / `rail` (0.30) with the Tabs theme above, so those reuse the
+    // rungs already declared. The three below are the ones the Tabs theme has
+    // no rung for, named here for the same reason every rung above is named:
+    // so no screen file carries a raw `.opacity()` on a surface.
+    /// `inkQuiet: 'rgba(245,241,234,0.55)'` (`:394`) — the habits footnote,
+    /// the tenure column, an inert CTA's label, a library group's rows.
+    /// 02-TOKENS §2's ink ladder has no 0.55 rung — reported gap, same class
+    /// as `inkFaintestAlpha`'s 0.62.
+    static let ink55 = ink.opacity(inkQuietAlpha)
+    /// `ink55`'s alpha as a `Double`, for the call sites that need the number
+    /// rather than the colour (`TitheMicroLabel.Tone.surfaceQuiet`).
+    static let inkQuietAlpha: Double = 0.55
+    /// `cellBg: 'rgba(245,241,234,0.07)'` (`:396`) — a habit row, a proposal
+    /// row, an unselected chip, the bind toggle row. NOT numerically any rung
+    /// above; 02-TOKENS §2's `cellFill` is 0.06, which is the Tabs/onboarding
+    /// value, and the Habits component draws 0.07. Reported divergence between
+    /// two theme blocks in the ground truth, not one introduced here.
+    static let habitCell = ink.opacity(0.07)
+    /// `cellBgAlt: 'rgba(245,241,234,0.10)'` (`:395`) — the "In the terms"
+    /// status cell, an inert CTA's fill, an "Added" library pill. Numerically
+    /// `gridLine`, and a separate name for the same reason `plainBlock` is
+    /// separate from `track`: different role, and a change to one must not
+    /// repaint the other.
+    static let habitCellAlt = ink.opacity(0.10)
+    /// `scrim: 'rgba(10,7,6,0.58)'` (`:397`) — the dim behind the library
+    /// sheet. A different base from `TitheColors.scrimBase` (`#140E0C`, the
+    /// photography scrim); applied at 0.58 at the call site, matching this
+    /// enum's own `homeGround`/`tabBarStandard` base-plus-call-site-alpha
+    /// pattern.
+    static let habitScrimBase = Color(hex: "0A0706")
+    /// The custom-habit field's PLACEHOLDER (`Tithe Habits.dc.html:252` — the
+    /// `<input placeholder="Take a 10-minute walk">`). The markup sets no
+    /// placeholder colour at all, so what the reference shows is the browser's
+    /// own UA default, NOT a design value: measured on
+    /// `reference/habCustom.png` across the placeholder's thickest strokes,
+    /// the brightest pixel is a NEUTRAL `rgb(117,117,117)` — neutral, where
+    /// every real ink rung on this ground composites warm (the "60 left" row
+    /// one line below it measures `rgb(147,140,136)`, exactly `ink55` over
+    /// `#1A1211`). Carried as its own token with the measurement rather than
+    /// snapped to `ink55`, which would render the placeholder 30 levels too
+    /// bright, and REPORTED: a real field needs a design decision here.
+    static let fieldPlaceholder = Color(white: 117.0 / 255.0)
 
     /// Accent blue — selection, progress fills, links.
     // MERGE ATTENTION: same hex as `TitheColors.skye` ("A8C8E6") — cross-ref only, not a shared token (this enum's own provenance, see file header).

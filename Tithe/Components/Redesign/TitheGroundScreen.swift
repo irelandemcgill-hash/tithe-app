@@ -24,6 +24,14 @@ struct TitheGroundScreen<Content: View>: View {
 
     enum Ground {
         case dark, immersive, paper, bone, insight
+        /// Phase 9 — the Worthy Habits ground. `Tithe Habits.dc.html:392`'s
+        /// `THEME.espresso.ground` is `#1A1211`, one step darker than the
+        /// onboarding/session `#1E1515` that `.dark` carries, and
+        /// `screens/09-worthy-habits.md` §2 makes it explicit ("Habits screens
+        /// use `#1A1211` (the deeper habits ground) rather than the onboarding
+        /// `#1E1515` ... That is deliberate; keep it"). Its own case rather
+        /// than a re-pointed `.dark`, so no existing screen moves.
+        case habits
     }
 
     /// Content region top inset: 124 default / 142 centered / 583 low.
@@ -41,6 +49,12 @@ struct TitheGroundScreen<Content: View>: View {
     /// Screen gutter: 34 default / 24 dense-utility.
     enum Gutter {
         case standard, dense
+        /// Phase 9 — `Tithe Habits.dc.html:50` gives the Habits content column
+        /// `padding:0 32px`, which is neither 34 nor 24. "Add the parameter"
+        /// per 03-PRIMITIVES' own guidance, and REPORTED as a 02-TOKENS §4
+        /// metric the table does not carry, rather than snapped to the nearest
+        /// rung: a 2pt gutter error moves every row on the screen.
+        case custom(CGFloat)
     }
 
     /// `top` / `bottom` mirror CSS `justify-content: flex-start` / `flex-end`.
@@ -108,6 +122,7 @@ struct TitheGroundScreen<Content: View>: View {
         static func groundColor(for ground: Ground) -> Color {
             switch ground {
             case .dark: return TitheColors.ground
+            case .habits: return TitheDark.ground
             case .immersive: return TitheColors.espressoDeepest
             case .paper: return TitheColors.paper
             case .bone: return TitheColors.creamDark
@@ -119,7 +134,7 @@ struct TitheGroundScreen<Content: View>: View {
         /// (system `.dark` color scheme) content, paper/bone get dark content.
         static func isDark(_ ground: Ground) -> Bool {
             switch ground {
-            case .dark, .immersive, .insight: return true
+            case .dark, .immersive, .insight, .habits: return true
             case .paper, .bone: return false
             }
         }
@@ -137,6 +152,7 @@ struct TitheGroundScreen<Content: View>: View {
             switch gutter {
             case .standard: return TitheSpacing.gutter      // 34
             case .dense: return TitheSpacing.gutterDense     // 24
+            case .custom(let value): return value
             }
         }
 

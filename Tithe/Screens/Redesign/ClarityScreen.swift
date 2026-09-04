@@ -39,6 +39,63 @@ struct RedesignClarityScreen: View {
 
     let state: State
 
+    // MARK: - Phase 9a — the Worthy Habits card and the record's own tail
+    //
+    // `Tithe Tabs.dc.html:559-628` continues the record column past the stat
+    // tiles Phase 8 stopped at: a 48pt gap, the Worthy Habits card, another
+    // 48, the insights block, another 48, The Audit card. `clarHabits` /
+    // `clarHabitsUnset` are that same column SCROLLED so the card leads.
+    //
+    // DIVERGENCE (reported, markup followed): `screens/09-worthy-habits.md`
+    // §"Where it plugs in" says the card sits "between the insights block and
+    // The Audit card". `:560` puts it BEFORE the insights, and
+    // `reference/clarHabitsUnset.png` shows the markup's order — card,
+    // insights, then The Audit.
+
+    /// `Tithe Prototype.dc.html:1309-1310` — `clarHabits` and
+    /// `clarHabitsUnset` both pass `clarityFocus: 'habits'`, which
+    /// `Tithe Tabs.dc.html:1088-1094` turns into a scroll:
+    /// `sc.scrollTop = max(0, el.offsetTop - 18)`.
+    enum Focus { case none, habits }
+
+    /// `Tithe Tabs.dc.html:1500-1508` — `habitsState` picks the card's body.
+    /// `chosen` is the default; `unset` replaces the rows with one sentence
+    /// and drops the count and the footnote entirely (never "0", never
+    /// "Not set up"). `bound` is the second half of this section.
+    enum HabitsState { case chosen, unset }
+
+    var focus: Focus = .none
+    var habitsState: HabitsState = .chosen
+
+    /// `Tithe Tabs.dc.html:1507` — the count is the EMPTY STRING when unset, so
+    /// the header simply has no trailing value. Not "0", not "Not set up":
+    /// 03-PRIMITIVES §5's "a cell with no truthful value is not rendered",
+    /// applied to a header. Pure and static so the rule is pinnable without
+    /// rendering the card.
+    static func showsHabitsCount(_ state: HabitsState) -> Bool { state == .chosen }
+
+    /// `:1503`/`:583` — "Marked on your word. Never verified." belongs to a
+    /// card that is listing habits. The unset card has none to attest to and
+    /// carries no footnote at all.
+    static func showsHabitsFootnote(_ state: HabitsState) -> Bool { state == .chosen }
+
+    /// Where the card's top sits inside the record column when the surface is
+    /// focused on it — `:1093`'s own `- 18`, applied inside the column's own
+    /// `padding:30px` (`:433`), and CHECKED against the references rather than
+    /// taken on the markup's word.
+    ///
+    /// MEASURED (row scan for the first full-width non-ground row across
+    /// x 60-340, each reference cropped to its own frame border box first):
+    /// `reference/clarHabits.png` 111.00pt, `reference/clarHabitsUnset.png`
+    /// 112.00pt. The card is a 20pt-radius rounded rectangle, so its actual
+    /// top edge is ~1pt above the first full-width row — 110 and 111.
+    ///
+    /// The arithmetic that has to land on 110: the tab surface's content
+    /// region starts at 62, `Metrics.columnTop` is `:433`'s own 30, and this
+    /// constant is `:1093`'s 18. 62 + 30 + 18 = 110. `clarHabitsUnset`'s extra
+    /// 1pt is inside tolerance and is NOT nudged.
+    static let habitsFocusInset: CGFloat = 18
+
     /// `Tithe Tabs.dc.html:1462` — `showStandard: lens === 'time' && scope ===
     /// 'month'`. `:1103-1104`'s initial state is `lens: 'time'`, `scope: 'all'`,
     /// so this is FALSE on `clarNormal`'s capture. Pure, so the acceptance line
@@ -78,21 +135,212 @@ struct RedesignClarityScreen: View {
     // MARK: - The record column (`:479-637`, the `clarityReady` branch)
 
     private var record: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            subTabs
-            Spacer().frame(height: Metrics.subTabsGap)
-            scopes
-            Spacer().frame(height: Metrics.scopesGap)
-            lensCard
-            Spacer().frame(height: Metrics.sectionGap)
-            whereItWent
-            Spacer().frame(height: Metrics.statsGap)
-            statTiles
-            Spacer(minLength: 0)
+        // TWO groups, not one column: `FocusScrollColumn` scrolls by placing
+        // the first group's bottom edge at the focus inset, which it can only
+        // do if the focused block starts the second group.
+        FocusScrollColumn(focusInset: focus == .habits ? Self.habitsFocusInset : nil) {
+            VStack(alignment: .leading, spacing: 0) {
+                subTabs
+                Spacer().frame(height: Metrics.subTabsGap)
+                scopes
+                Spacer().frame(height: Metrics.scopesGap)
+                lensCard
+                Spacer().frame(height: Metrics.sectionGap)
+                whereItWent
+                Spacer().frame(height: Metrics.statsGap)
+                statTiles
+                Spacer().frame(height: Metrics.tailGap)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                habitsCard
+                Spacer().frame(height: Metrics.tailGap)
+                insights
+                Spacer().frame(height: Metrics.tailGap)
+                auditCard
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.top, Metrics.columnTop)
         .padding(.horizontal, Metrics.gutter)
+        // A focused column starts ABOVE its own bounds. `:433`'s scroll
+        // container clips; so does this.
+        .clipped()
+    }
+
+    // MARK: - The Worthy Habits card (`:560-589`)
+
+    private var habitsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(Copy.habitsTitle)
+                    .font(Metrics.boldCardTitle)
+                    .tracking(TitheTypography.RedesignTracking.labelMedium)
+                    .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.labelMedium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // `:1507` — the count is the EMPTY STRING when unset. Not
+                // "0", not "Not set up": the row simply has no trailing value,
+                // which is 03-PRIMITIVES §5's "a cell with no truthful value
+                // is not rendered" applied to a header.
+                if Self.showsHabitsCount(habitsState) {
+                    Text(Copy.habitsCount)
+                        .font(TitheTypography.subtitleSmall)
+                        .monospacedDigit()
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.subtitleSmall)
+                }
+            }
+
+            switch habitsState {
+            case .unset:
+                Spacer().frame(height: Metrics.habitsUnsetGap)
+                Text(Copy.habitsUnsetLine)
+                    .font(Metrics.mediumRow)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.bodyMedium15)
+                    .frame(maxWidth: Metrics.habitsUnsetMeasure, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                habitsLink(Copy.habitsUnsetLink, topPadding: Metrics.habitsUnsetLinkTop)
+            case .chosen:
+                Spacer().frame(height: Metrics.habitsRowsGap)
+                VStack(spacing: 0) {
+                    ForEach(HabitsFixture.habits, id: \.id) { habit in
+                        HStack(spacing: Metrics.habitsRowGap) {
+                            HabitsMarkCircle(
+                                marked: HabitsFixture.markedHabits.contains(habit.id),
+                                size: Metrics.habitsCircle,
+                                glyph: Metrics.habitsCheckGlyph
+                            )
+                            Text(habit.label)
+                                .font(Metrics.mediumRow)
+                                .foregroundStyle(
+                                    HabitsFixture.markedHabits.contains(habit.id)
+                                        ? TitheDark.ink62 : TitheColors.statementInk
+                                )
+                                .titheLineBox(.bodyMedium15)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.vertical, Metrics.habitsRowPadV)
+                    }
+                }
+                if Self.showsHabitsFootnote(habitsState) {
+                    Spacer().frame(height: Metrics.habitsFootnoteGap)
+                    Text(Copy.habitsFootnote)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.subtitleSmall)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                habitsLink(Copy.habitsLink, topPadding: Metrics.habitsLinkTop)
+            }
+        }
+        .padding(Metrics.cardPad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // `:560` and `:602` carry `border:1px solid hairline` on an
+        // auto-height box and set no `box-sizing`, so the border ADDS 2pt to
+        // the card. A SwiftUI `.strokeBorder` overlay does not. Measured on
+        // `clarHabits`: the card was 366.3pt against the reference's 370.0.
+        .padding(Metrics.hairlineWidth)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.tailCardRadius)
+                .fill(TitheDark.tile)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.tailCardRadius)
+                .strokeBorder(TitheDark.hairline, lineWidth: Metrics.hairlineWidth)
+        )
+    }
+
+    /// `:586` / `:570` — a quiet link plus a 14pt forward arrow at gap 7.
+    private func habitsLink(_ label: String, topPadding: CGFloat) -> some View {
+        HStack(spacing: Metrics.habitsLinkGap) {
+            Text(label)
+                .font(Metrics.mediumRow)
+                .foregroundStyle(TitheDark.ink80)
+                .titheLineBox(.bodyMedium15)
+            HabitsForwardArrow()
+                .stroke(TitheDark.ink80,
+                        style: StrokeStyle(lineWidth: Metrics.arrowStroke, lineCap: .round, lineJoin: .round))
+                .frame(width: Metrics.habitsArrow, height: Metrics.habitsArrow)
+        }
+        .padding(.top, topPadding)
+    }
+
+    // MARK: - Insights (`:592-598`) and The Audit card (`:601-627`)
+
+    private var insights: some View {
+        VStack(alignment: .leading, spacing: Metrics.insightGap) {
+            ForEach(Fixture.insights, id: \.line) { insight in
+                VStack(alignment: .leading, spacing: Metrics.insightTextGap) {
+                    Text(insight.line)
+                        .font(Metrics.boldInsight)
+                        .tracking(TitheTypography.RedesignTracking.stepBody)
+                        .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.stepBody)
+                        .frame(maxWidth: Metrics.insightMeasure, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(insight.sub)
+                        .font(TitheTypography.subtitleMedium)
+                        .foregroundStyle(TitheDark.ink70)
+                        .titheLineBox(.bodySmall)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var auditCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(Copy.auditTitle)
+                    .font(Metrics.boldCardTitle)
+                    .tracking(TitheTypography.RedesignTracking.labelMedium)
+                    .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.labelMedium)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(Copy.auditRetake)
+                    .font(Metrics.mediumRow)
+                    .foregroundStyle(TitheDark.ink80)
+                    .titheLineBox(.bodyMedium15)
+                    .padding(.vertical, Metrics.auditRetakePadV)
+            }
+            Spacer().frame(height: Metrics.auditHeadGap)
+            VStack(alignment: .leading, spacing: Metrics.auditRowGap) {
+                ForEach(Fixture.auditRows, id: \.key) { row in
+                    HStack(alignment: .firstTextBaseline, spacing: Metrics.auditKeyGap) {
+                        Text(row.key)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheDark.ink70)
+                            .titheLineBox(.subtitleSmall)
+                            .frame(width: Metrics.auditKeyWidth, alignment: .leading)
+                        Text(row.value)
+                            .font(Metrics.mediumRow)
+                            .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.bodyMedium15)
+                    }
+                }
+            }
+            Spacer().frame(height: Metrics.auditTakenGap)
+            Text(Copy.auditTaken)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.subtitleSmall)
+        }
+        .padding(Metrics.cardPad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // `:560` and `:602` carry `border:1px solid hairline` on an
+        // auto-height box and set no `box-sizing`, so the border ADDS 2pt to
+        // the card. A SwiftUI `.strokeBorder` overlay does not. Measured on
+        // `clarHabits`: the card was 366.3pt against the reference's 370.0.
+        .padding(Metrics.hairlineWidth)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.tailCardRadius)
+                .fill(TitheDark.tile)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.tailCardRadius)
+                .strokeBorder(TitheDark.hairline, lineWidth: Metrics.hairlineWidth)
+        )
     }
 
     /// `:481-485` — "The record" / "Days", Bold 22 / 1.24 / −0.02em, the
@@ -314,6 +562,20 @@ struct RedesignClarityScreen: View {
         static let unreadableHeadline = "We can't read your Tithe history right now."
         static let unreadableSub = "Nothing is lost. It just can't be shown yet."
         static let unreadableCta = "Try again"
+
+        // --- Phase 9a: the record's tail (`:560-627`) ---
+        /// `:562`, `:1508` (2 of 5 marked, 5 habits), `:1503`, `:586`.
+        static let habitsTitle = "Worthy Habits"
+        static let habitsCount = "2 of 5 today"
+        static let habitsFootnote = "Marked on your word. Never verified."
+        static let habitsLink = "All habits"
+        /// `:567`, `:568` — the unset card. No count, no footnote.
+        static let habitsUnsetLine = "Three questions, and Tithe proposes a few. You keep what fits."
+        static let habitsUnsetLink = "Take the values quiz"
+        /// `:604`, `:605`, `:615`.
+        static let auditTitle = "The Audit"
+        static let auditRetake = "Retake"
+        static let auditTaken = "Taken 12 July"
     }
 
     // MARK: - Fixture (the prototype's own `recBars` / `splits` / `subStats`)
@@ -352,6 +614,33 @@ struct RedesignClarityScreen: View {
 
         /// `:1463`'s `standardPct: '84%'` as a fraction.
         static let standardFraction: CGFloat = 0.84
+
+        struct Insight {
+            let line: String
+            let sub: String
+        }
+
+        /// `:1520-1524` — the three insight pairs, in the source's order.
+        static let insights: [Insight] = [
+            .init(line: "Your attention is clearest before noon.",
+                  sub: "18h 34m reclaimed before noon this month."),
+            .init(line: "Instagram takes the most from your evenings.",
+                  sub: "11 of 14 evening sessions shield it."),
+            .init(line: "Your mornings stay yours more often than your evenings.",
+                  sub: "9 of 10 mornings ran to the end."),
+        ]
+
+        struct AuditRow {
+            let key: String
+            let value: String
+        }
+
+        /// `:1525-1529`.
+        static let auditRows: [AuditRow] = [
+            .init(key: "Most vulnerable", value: "Evenings, after 9"),
+            .init(key: "Where it goes", value: "Instagram, TikTok"),
+            .init(key: "What matters", value: "Writing, the early hours"),
+        ]
 
         /// `:1544-1547`.
         static let stats: [Stat] = [
@@ -410,9 +699,112 @@ struct RedesignClarityScreen: View {
         /// inline through §3's own escape hatch and the box is named.
         static let boldTile = Font.custom(TitheTypography.Face.bold, size: 28, relativeTo: .title)
         static let boldTileTracking: CGFloat = -0.728 // 28 × -0.026
+
+        // --- Phase 9a: the record's tail (`:559-627`) ---
+        /// `:559`, `:591`, `:600` — the three 48pt spacers.
+        static let tailGap: CGFloat = 48
+        /// `:560`, `:602` — `padding:20px;border-radius:20px`, 1pt hairline.
+        static let cardPad: CGFloat = 20
+        static let tailCardRadius: CGFloat = 20
+        /// `:572`, `:574`, `:583`, `:586`.
+        static let habitsRowsGap: CGFloat = 8
+        static let habitsRowPadV: CGFloat = 11
+        static let habitsRowGap: CGFloat = 13
+        static let habitsFootnoteGap: CGFloat = 12
+        static let habitsLinkTop: CGFloat = 12
+        /// `:576-577` — the card's circle is 26pt with a 13pt check, one step
+        /// smaller than the habits view's 28/14.
+        static let habitsCircle: CGFloat = 26
+        static let habitsCheckGlyph: CGFloat = 13
+        /// `:566`, `:568` — the unset body's own gaps.
+        static let habitsUnsetGap: CGFloat = 10
+        static let habitsUnsetLinkTop: CGFloat = 14
+        /// `:567` — `max-width:30ch` on the unset sentence, resolved against
+        /// its own Roman 15.
+        static var habitsUnsetMeasure: CGFloat {
+            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 15)
+        }
+        /// `:586` — the link's `gap:7` and its 14pt arrow at stroke 1.8.
+        static let habitsLinkGap: CGFloat = 7
+        static let habitsArrow: CGFloat = 14
+        static let arrowStroke: CGFloat = 1.8
+        /// `:592`, `:594`, `:595`.
+        static let insightGap: CGFloat = 26
+        static let insightTextGap: CGFloat = 6
+        static let insightMeasure: CGFloat = 310
+        /// `:605`, `:607`, `:609`, `:613`, `:614`.
+        static let auditRetakePadV: CGFloat = 6
+        static let auditHeadGap: CGFloat = 14
+        static let auditRowGap: CGFloat = 11
+        static let auditKeyGap: CGFloat = 14
+        static let auditKeyWidth: CGFloat = 128
+        static let auditTakenGap: CGFloat = 16
+
+        /// Bold 18 / 1.32 / −0.015em — "Worthy Habits" (`:562`) and "The
+        /// Audit" (`:604`). §3's 18pt row is `labelMedium`, Medium at the same
+        /// 1.32, whose box this borrows (both faces measure 1.000 em).
+        /// Reported §3 table gap.
+        static let boldCardTitle = Font.custom(TitheTypography.Face.bold, size: 18, relativeTo: .headline)
+        /// Bold 20 / 1.24 / −0.02em — an insight line (`:595`). §3's 20pt row
+        /// is `stepBody`, Medium at the same 1.24. Reported table gap.
+        static let boldInsight = Font.custom(TitheTypography.Face.bold, size: 20, relativeTo: .title3)
+        /// Medium 15 / 1.45 — every 15pt row on the card, the link, the audit
+        /// value. Box `.bodyMedium15`.
+        static let mediumRow = Font.custom(TitheTypography.Face.medium, size: 15, relativeTo: .subheadline)
+    }
+}
+
+// MARK: - The focus scroll
+//
+// `Tithe Tabs.dc.html:1088-1094` scrolls the record column so the Worthy
+// Habits card leads: `sc.scrollTop = max(0, el.offsetTop - 18)`.
+//
+// WHY A `Layout` AND NOT A GeometryReader. The first implementation of this
+// measured the card's top through a `PreferenceKey` and applied the result as
+// an `.offset` from `@State`. It measured correctly and the offset never
+// reached the rendered frame: `clarHabits` and `clarHabitsUnset` captured
+// BYTE-IDENTICAL, both showing the column's unscrolled top, and both scored
+// ~10% against references that show the card at 110pt. A two-pass measurement
+// that has to survive a preference round trip is a mechanism with a way to
+// silently do nothing; a `Layout` is single-pass and has none.
+//
+// The scroll is expressed as placement rather than as an offset: the group
+// above the focused block is placed so that its BOTTOM edge lands on the focus
+// inset, which puts the focused block's top exactly there. Unfocused, the two
+// groups stack normally. No state, no round trip, nothing to settle.
+private struct FocusScrollColumn: Layout {
+    /// `nil` = unscrolled (`clarNormal`). Otherwise the point at which the
+    /// second group's top edge is placed, measured inside this container.
+    let focusInset: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 0
+        let height = subviews.reduce(CGFloat(0)) {
+            $0 + $1.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        }
+        return CGSize(width: width, height: proposal.height ?? height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = bounds.width
+        let heights = subviews.map {
+            $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        }
+        // `max(0, …)` is `:1093`'s own clamp: a column short enough that the
+        // focused block already sits at or below the inset does not scroll.
+        let above = heights.first ?? 0
+        var y = bounds.minY
+        if let focusInset { y -= max(0, above - focusInset) }
+        for (index, view) in subviews.enumerated() {
+            view.place(at: CGPoint(x: bounds.minX, y: y),
+                       proposal: ProposedViewSize(width: width, height: heights[index]))
+            y += heights[index]
+        }
     }
 }
 
 #Preview("clarNormal") { RedesignClarityScreen(state: .normal) }
+#Preview("clarHabits") { RedesignClarityScreen(state: .normal, focus: .habits) }
+#Preview("clarHabitsUnset") { RedesignClarityScreen(state: .normal, focus: .habits, habitsState: .unset) }
 #Preview("clarEmpty") { RedesignClarityScreen(state: .empty) }
 #Preview("clarUnread") { RedesignClarityScreen(state: .unreadable) }

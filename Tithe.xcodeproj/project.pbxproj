@@ -276,8 +276,9 @@
 		AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50118 /* FitnessProgressFreshnessSeamTests.swift */; };
 		AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50119 /* FitnessExitDecisionCopyTests.swift */; };
 		AAA50131 /* MiddleDotBanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50131 /* MiddleDotBanTests.swift */; };
-		P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9LBOFR /* LineBoxModifierOrderTests.swift */; };
 		P9NPIBF /* NodePairIdentityPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9NPIFR /* NodePairIdentityPinTests.swift */; };
+		P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9LBOFR /* LineBoxModifierOrderTests.swift */; };
+		P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9WHPTFR /* WorthyHabitsPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
 		AAA50121 /* SessionCompleteCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50121 /* SessionCompleteCopyTests.swift */; };
@@ -378,6 +379,8 @@
 		P8CLRBF /* ClarityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8CLRFR /* ClarityScreen.swift */; };
 		P8SCHBF /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8SCHFR /* ScheduleScreen.swift */; };
 		P8TSBBF /* TabSurfaceBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8TSBFR /* TabSurfaceBlocks.swift */; };
+		P9HSCBF /* HabitsScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9HSCFR /* HabitsScreens.swift */; };
+		P9HCBBF /* HabitsContentBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9HCBFR /* HabitsContentBlocks.swift */; };
 		RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNPTFR /* TithePrimitivesPinTests.swift */; };
 		P8OTPBF /* OtherTabsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8OTPFR /* OtherTabsPinTests.swift */; };
 		HMIDSCBF /* HomeIdleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDSCFR /* HomeIdleScreen.swift */; };
@@ -792,8 +795,9 @@
 		BBB50118 /* FitnessProgressFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/FitnessProgressFreshnessSeamTests.swift; sourceTree = "<group>"; };
 		BBB50119 /* FitnessExitDecisionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionCopyTests.swift; sourceTree = "<group>"; };
 		BBB50131 /* MiddleDotBanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddleDotBanTests.swift; sourceTree = "<group>"; };
-		P9LBOFR /* LineBoxModifierOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBoxModifierOrderTests.swift; sourceTree = "<group>"; };
 		P9NPIFR /* NodePairIdentityPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodePairIdentityPinTests.swift; sourceTree = "<group>"; };
+		P9LBOFR /* LineBoxModifierOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBoxModifierOrderTests.swift; sourceTree = "<group>"; };
+		P9WHPTFR /* WorthyHabitsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorthyHabitsPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
 		BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthReadVerificationFreshnessSeamTests.swift; sourceTree = "<group>"; };
@@ -877,6 +881,8 @@
 		P8CLRFR /* ClarityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClarityScreen.swift; path = Tithe/Screens/Redesign/ClarityScreen.swift; sourceTree = SOURCE_ROOT; };
 		P8SCHFR /* ScheduleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleScreen.swift; path = Tithe/Screens/Redesign/ScheduleScreen.swift; sourceTree = SOURCE_ROOT; };
 		P8TSBFR /* TabSurfaceBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TabSurfaceBlocks.swift; path = Tithe/Components/Redesign/TabSurfaceBlocks.swift; sourceTree = SOURCE_ROOT; };
+		P9HSCFR /* HabitsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsScreens.swift; path = Tithe/Screens/Redesign/HabitsScreens.swift; sourceTree = SOURCE_ROOT; };
+		P9HCBFR /* HabitsContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsContentBlocks.swift; path = Tithe/Components/Redesign/HabitsContentBlocks.swift; sourceTree = SOURCE_ROOT; };
 		HMIDSCFR /* HomeIdleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreen.swift; path = Tithe/Screens/Redesign/HomeIdleScreen.swift; sourceTree = SOURCE_ROOT; };
 		HMIDTSFR /* HomeIdleScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreenPinTests.swift; path = TitheTests/HomeIdleScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
 		GTSCSCFR /* GateScreenTimeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreen.swift; path = Tithe/Screens/Redesign/GateScreenTimeScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -1262,6 +1268,7 @@
 				P7OBSCFR /* ObligationScreens.swift */,
 				P8CMYFR /* CommunityScreen.swift */,
 				P8CLRFR /* ClarityScreen.swift */,
+				P9HSCFR /* HabitsScreens.swift */,
 				P8SCHFR /* ScheduleScreen.swift */,
 			);
 			name = Redesign;
@@ -1504,8 +1511,9 @@
 				BBB50118 /* FitnessProgressFreshnessSeamTests.swift */,
 				BBB50119 /* FitnessExitDecisionCopyTests.swift */,
 				BBB50131 /* MiddleDotBanTests.swift */,
-				P9LBOFR /* LineBoxModifierOrderTests.swift */,
 				P9NPIFR /* NodePairIdentityPinTests.swift */,
+				P9LBOFR /* LineBoxModifierOrderTests.swift */,
+				P9WHPTFR /* WorthyHabitsPinTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
 				BBB50121 /* SessionCompleteCopyTests.swift */,
@@ -1644,6 +1652,7 @@
 				RDSNTBFR /* TitheTabBar.swift */,
 				RDSNTGFR /* TitheTabGlyph.swift */,
 				P8TSBFR /* TabSurfaceBlocks.swift */,
+				P9HCBFR /* HabitsContentBlocks.swift */,
 				P6SLCTFR /* SessionLoopControls.swift */,
 				P6SLBLFR /* SessionLoopContentBlocks.swift */,
 				P2ACBFR1 /* OnboardingContentBlocks.swift */,
@@ -2197,6 +2206,8 @@
 				P8CLRBF /* ClarityScreen.swift in Sources */,
 				P8SCHBF /* ScheduleScreen.swift in Sources */,
 				P8TSBBF /* TabSurfaceBlocks.swift in Sources */,
+				P9HSCBF /* HabitsScreens.swift in Sources */,
+				P9HCBBF /* HabitsContentBlocks.swift in Sources */,
 				HMIDSCBF /* HomeIdleScreen.swift in Sources */,
 				GTSCSCBF /* GateScreenTimeScreen.swift in Sources */,
 				P2ACBBF1 /* OnboardingContentBlocks.swift in Sources */,
@@ -2322,8 +2333,9 @@
 				AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */,
 				AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */,
 				AAA50131 /* MiddleDotBanTests.swift in Sources */,
-				P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */,
 				P9NPIBF /* NodePairIdentityPinTests.swift in Sources */,
+				P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */,
+				P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
 				AAA50121 /* SessionCompleteCopyTests.swift in Sources */,

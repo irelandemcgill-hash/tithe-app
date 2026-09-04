@@ -83,6 +83,14 @@ struct TitheMicroLabel: View {
     enum Tone {
         case soft, faint, half, tabActive, tabInactive, strongDark, flat
         case surfaceFaintest
+        /// Phase 9 — `Tithe Habits.dc.html:394`'s `inkQuiet` (ink @ 0.55), the
+        /// tone the proposal row's category eyebrow (`:113`), the custom
+        /// screen's "Where it belongs" (`:259`) and every library group
+        /// heading (`:322`) are drawn at. 02-TOKENS §2's ladder has no 0.55
+        /// rung — a REPORTED gap of the same class as `.surfaceFaintest`'s
+        /// 0.62, and resolved the same way, through `TitheDark`'s own named
+        /// rung rather than a literal minted here.
+        case surfaceQuiet
     }
 
     let text: String
@@ -155,6 +163,7 @@ struct TitheMicroLabel: View {
             case .strongDark: return TitheOpacity.strong
             case .flat: return TitheOpacity.full
             case .surfaceFaintest: return TitheDark.inkFaintestAlpha
+            case .surfaceQuiet: return TitheDark.inkQuietAlpha
             }
         }
     }

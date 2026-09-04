@@ -154,6 +154,23 @@ struct DebugScreenRouter: View {
         case schedNormal, schedEmpty, schedPerm, schedUnread
         case clarNormal, clarEmpty, clarUnread
         case commNormal, commQuiet
+
+        /// Phase 9a (`_claude_code/screens/09-worthy-habits.md`, whose full
+        /// per-screen spec is the drop's own `WORTHY_HABITS.md`): the first
+        /// eleven of the section's twenty-two nodes. `clarHabits` /
+        /// `clarHabitsUnset` are the CLARITY surface scrolled to the Worthy
+        /// Habits card (`Tithe Prototype.dc.html:1309-1310`), so they resolve
+        /// to `RedesignClarityScreen` with a focus, not to a habits screen.
+        /// The other nine are `Tithe Habits.dc.html`'s own single component
+        /// under nine `screen`/`marked`/`selection` prop combinations
+        /// (`Tithe Prototype.dc.html:799-806`).
+        ///
+        /// `habAll` renders the SAME view as `habView`/`habNone` with
+        /// `marked: .all` and is deliberately left to the second dispatch
+        /// along with the eleven bound/hold/light nodes.
+        case clarHabits, clarHabitsUnset
+        case habQuizValues, habQuizWeighs, habQuizPace, habQuizUnanswered
+        case habProposal, habView, habNone, habAdd, habCustom
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -311,6 +328,28 @@ struct DebugScreenRouter: View {
             return .commNormal
         case .commQuiet:
             return .commQuiet
+        case .clarHabits:
+            return .clarHabits
+        case .clarHabitsUnset:
+            return .clarHabitsUnset
+        case .habQuizValues:
+            return .habQuizValues
+        case .habQuizWeighs:
+            return .habQuizWeighs
+        case .habQuizPace:
+            return .habQuizPace
+        case .habQuizUnanswered:
+            return .habQuizUnanswered
+        case .habProposal:
+            return .habProposal
+        case .habView:
+            return .habView
+        case .habNone:
+            return .habNone
+        case .habAdd:
+            return .habAdd
+        case .habCustom:
+            return .habCustom
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -501,6 +540,30 @@ struct DebugScreenRouter: View {
             RedesignCommunityScreen(state: .normal)
         case .commQuiet:
             RedesignCommunityScreen(state: .quiet)
+
+        // MARK: Phase 9a — Worthy Habits (11 of 22)
+        case .clarHabits:
+            RedesignClarityScreen(state: .normal, focus: .habits, habitsState: .chosen)
+        case .clarHabitsUnset:
+            RedesignClarityScreen(state: .normal, focus: .habits, habitsState: .unset)
+        case .habQuizValues:
+            RedesignHabitsScreen(screen: .quizValues(selection: .some))
+        case .habQuizWeighs:
+            RedesignHabitsScreen(screen: .quizWeighs)
+        case .habQuizPace:
+            RedesignHabitsScreen(screen: .quizPace)
+        case .habQuizUnanswered:
+            RedesignHabitsScreen(screen: .quizValues(selection: .none))
+        case .habProposal:
+            RedesignHabitsScreen(screen: .proposal)
+        case .habView:
+            RedesignHabitsScreen(screen: .habits(marked: .some))
+        case .habNone:
+            RedesignHabitsScreen(screen: .habits(marked: .none))
+        case .habAdd:
+            RedesignHabitsScreen(screen: .addLibrary)
+        case .habCustom:
+            RedesignHabitsScreen(screen: .custom)
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)

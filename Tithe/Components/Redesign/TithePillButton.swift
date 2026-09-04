@@ -21,8 +21,19 @@ struct TithePillButton: View {
     /// show it. Added Phase 6 as an "add the parameter" case (a sixth row on
     /// the fill/ink table), REPORTED as a token-table gap rather than resolved
     /// in the doc. Every other geometry stays identical.
+    /// Phase 9 adds one more row the §5 table does not carry:
+    ///
+    /// `gated` — the INERT primary. `Tithe Habits.dc.html:499-501` computes a
+    /// blocked quiz CTA as `ctaBg: t.cellBgAlt` (ink @ 0.10) with
+    /// `ctaInk: t.inkQuiet` (ink @ 0.55) and `cursor:default`, and `:494-496`
+    /// / `:483-485` compute the same pair for `habCustom`'s empty field and
+    /// `habHold`'s outstanding count. That is a DIFFERENT treatment from this
+    /// primitive's own `enabled: false` (which dims the skye fill and the
+    /// espresso ink to `TitheOpacity.disabled`), so it is its own style rather
+    /// than a disabled `.primary` — and it keeps 03-PRIMITIVES §1's rule that
+    /// a dead CTA stays visible and never hides. REPORTED as a §5 table gap.
     enum Style {
-        case primary, quiet, outlineDark, outlineLight, destructive, cream
+        case primary, quiet, outlineDark, outlineLight, destructive, cream, gated
     }
 
     let title: String
@@ -137,6 +148,7 @@ struct TithePillButton: View {
             switch style {
             case .primary: base = TitheColors.skye
             case .cream: base = TitheColors.statementInk
+            case .gated: return TitheDark.habitCellAlt
             case .quiet, .outlineDark, .outlineLight, .destructive: base = .clear
             }
             guard style == .primary || style == .cream else { return base }
@@ -162,6 +174,9 @@ struct TithePillButton: View {
             case .destructive:
                 base = TitheColors.rouge
                 baseOpacity = 1
+            case .gated:
+                // Inert by construction — its own ink does not dim further.
+                return TitheDark.ink55
             }
             let opacity = enabled ? baseOpacity : TitheOpacity.disabled
             return base.opacity(opacity)
@@ -171,7 +186,7 @@ struct TithePillButton: View {
             switch style {
             case .outlineDark: return TitheColors.creamInk
             case .outlineLight: return TitheColors.espressoDeep
-            case .primary, .quiet, .destructive, .cream: return .clear
+            case .primary, .quiet, .destructive, .cream, .gated: return .clear
             }
         }
 
@@ -179,14 +194,14 @@ struct TithePillButton: View {
             switch style {
             case .outlineDark: return TitheOpacity.light // 0.15
             case .outlineLight: return TitheOpacity.outlineBorderPaper // 0.14
-            case .primary, .quiet, .destructive, .cream: return 0
+            case .primary, .quiet, .destructive, .cream, .gated: return 0
             }
         }
 
         static func borderWidth(for style: Style) -> CGFloat {
             switch style {
             case .outlineDark, .outlineLight: return 1
-            case .primary, .quiet, .destructive, .cream: return 0
+            case .primary, .quiet, .destructive, .cream, .gated: return 0
             }
         }
 

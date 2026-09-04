@@ -1,0 +1,697 @@
+import SwiftUI
+
+// MARK: - RedesignHabitsScreen (Phase 9a — nine of the twenty-two nodes)
+//
+// Ground truth `Tithe Habits.dc.html`, one component whose `screen` prop
+// switches surfaces; `Tithe Prototype.dc.html:799-806` is the node -> prop map
+// this enum transcribes:
+//
+//   habQuizValues / habQuizUnanswered -> 'quiz values'  (the latter with
+//                                        `selection: 'none'`, `:806`)
+//   habQuizWeighs -> 'quiz weighs' · habQuizPace -> 'quiz pace'
+//   habProposal   -> 'proposal'
+//   habView / habNone / habAll -> 'habits'  (`marked` some / none / all,
+//                                            `:802`)
+//   habAdd    -> 'add library' · habCustom -> 'custom'
+//
+// The section's three laws (`screens/09-worthy-habits.md`) are structural here,
+// not decorative:
+//
+//   1. ATTESTED, NEVER VERIFIED. The only sentence under the habit list is
+//      "Marked on your word. Never verified." and no count on these screens
+//      feeds a reclaimed-time or redirect figure.
+//   2. NO STREAKS, BADGES, CELEBRATION OR NAGGING. `habNone` ("0 of 5") and
+//      `habView` ("2 of 5") are the SAME screen with a different count and
+//      different circles — no colour changes, no prompt appears, and a marked
+//      row RECEDES (`:148`, ink 0.62) rather than lighting up. There is no red
+//      anywhere in this file.
+//   3. BINDING CHANGES ONLY WHEN THE SHIELD LIFTS — nothing in this half
+//      offers to change an amount, a path, an app list, or a schedule.
+//
+// BOUNDARY: router-only visual. Every value is a `HabitsFixture` constant read
+// off the markup's own tables; nothing reads `HabitsService`, the
+// recommendation engine, or a persisted habit. Taps are local closures with
+// fixture defaults.
+struct RedesignHabitsScreen: View {
+
+    /// `:436-449`'s own screen discriminators, plus the two props that make a
+    /// node a distinct picture (`marked`, `selection`).
+    enum Screen: Equatable {
+        case quizValues(selection: Selection)
+        case quizWeighs
+        case quizPace
+        case proposal
+        case habits(marked: Marked)
+        case addLibrary
+        case custom
+    }
+
+    /// `:457` — `selection === 'none'` forces every chip off, which is the only
+    /// difference between `habQuizValues` and `habQuizUnanswered`.
+    enum Selection { case some, none }
+
+    /// `:451-454` — `marked` picks the done map: `some` is the component's own
+    /// initial `{walk, write}`, `none` is empty, `all` is every habit.
+    enum Marked { case some, none, all }
+
+    let screen: Screen
+
+    var backAction: () -> Void = {}
+    var primaryAction: () -> Void = {}
+    var addAction: () -> Void = {}
+    var retakeAction: () -> Void = {}
+    var bindAction: () -> Void = {}
+    var customAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheHabitsShell(quizProgress: quizProgress, backAction: backAction) {
+                switch screen {
+                case .quizValues(let selection):
+                    quiz(
+                        step: Copy.stepOne, headline: Copy.valuesHeadline, sub: Copy.valuesSub,
+                        chips: HabitsFixture.categories,
+                        selected: selection == .none ? [] : HabitsFixture.selectedCategories,
+                        gated: Self.isGated(screen)
+                    )
+                case .quizWeighs:
+                    quiz(
+                        step: Copy.stepTwo, headline: Copy.weighsHeadline, sub: Copy.weighsSub,
+                        chips: HabitsFixture.weighs,
+                        selected: HabitsFixture.selectedWeighs,
+                        gated: Self.isGated(screen)
+                    )
+                case .quizPace:
+                    pace
+                case .proposal:
+                    proposal
+                case .habits(let marked):
+                    habitsColumn(marked: marked)
+                case .addLibrary:
+                    // `:449` — `showHabits = screen === 'habits' || isAdd`, so
+                    // the habits column stays mounted UNDER the sheet.
+                    habitsColumn(marked: .some)
+                case .custom:
+                    custom
+                }
+            }
+
+            if screen == .addLibrary {
+                // `:304` — `position:absolute;inset:0`, over the chrome too.
+                TitheDark.habitScrimBase.opacity(Metrics.scrimOpacity)
+                    .ignoresSafeArea()
+                library
+            }
+        }
+    }
+
+    /// `:503` — `quizPct: isValues ? '33%' : isWeighs ? '66%' : '100%'`, and
+    /// the rail is drawn only when `isQuiz` (`:44`).
+    ///
+    /// Static and pure, like `isGated` / `footnote` below, so the router's
+    /// per-node fixture is pinnable without rendering (`OtherTabsPinTests`'
+    /// `showsRules` / `weekEvents` precedent).
+    static func quizProgress(for screen: Screen) -> CGFloat? {
+        switch screen {
+        case .quizValues: return 0.33
+        case .quizWeighs: return 0.66
+        case .quizPace: return 1.00
+        default: return nil
+        }
+    }
+
+    /// `:499-501` — the CTA is INERT when the values quiz has nothing chosen
+    /// (`:457`) and when the custom field is empty (`:494-497`, and `:486`
+    /// starts it empty). Nowhere else.
+    static func isGated(_ screen: Screen) -> Bool {
+        switch screen {
+        case .quizValues(let selection): return selection == .none
+        case .custom: return true
+        default: return false
+        }
+    }
+
+    /// `:511-512` — a footnote appears under the CTA on exactly two screens:
+    /// the blocked quiz says how to unblock it, and the proposal says the
+    /// choice is reversible. Neither scolds, and the blocked one is the ONLY
+    /// thing that state adds.
+    static func footnote(for screen: Screen) -> String? {
+        switch screen {
+        case .quizValues(let selection): return selection == .none ? Copy.gatedFootnote : nil
+        case .proposal: return Copy.proposalFootnote
+        default: return nil
+        }
+    }
+
+    private var quizProgress: CGFloat? { Self.quizProgress(for: screen) }
+
+    // MARK: - The quiz (`:52-100`)
+
+    private func quiz(step: String, headline: String, sub: String,
+                      chips: [String], selected: Set<Int>, gated: Bool) -> some View {
+        HabitsFlexColumn {
+            HabitsEyebrowRow(eyebrow: Copy.quizEyebrow, trailing: step)
+            HabitsFlexSpacer(HabitsMetrics.quizEyebrowGap)
+            HabitsHeadline(text: headline)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: sub, measure: HabitsMetrics.subMeasure30)
+            HabitsFlexSpacer(HabitsMetrics.quizBlockGap)
+            HabitsFlowLayout(spacing: HabitsMetrics.chipGap) {
+                ForEach(Array(chips.enumerated()), id: \.offset) { index, label in
+                    HabitsChip(label: label, selected: selected.contains(index))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.habitsFlexRole(.auto)
+            HabitsCTABlock(
+                label: Copy.continueCta,
+                gated: gated,
+                // `:511-512` — the footnote is present when the CTA is
+                // blocked, and it is the ONLY thing that appears; no colour
+                // change, no error styling, nothing scolds.
+                footnote: Self.footnote(for: screen),
+                action: primaryAction
+            )
+        }
+    }
+
+    // MARK: - Pace (`:84-100`)
+
+    private var pace: some View {
+        HabitsFlexColumn {
+            HabitsEyebrowRow(eyebrow: Copy.quizEyebrow, trailing: Copy.stepThree)
+            HabitsFlexSpacer(HabitsMetrics.quizEyebrowGap)
+            HabitsHeadline(text: Copy.paceHeadline)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.paceSub, measure: HabitsMetrics.subMeasure30)
+            HabitsFlexSpacer(HabitsMetrics.quizBlockGap)
+            VStack(spacing: HabitsMetrics.paceGap) {
+                ForEach(Array(HabitsFixture.paces.enumerated()), id: \.offset) { index, row in
+                    paceRow(row, selected: index == HabitsFixture.selectedPace)
+                }
+            }
+            Color.clear.habitsFlexRole(.auto)
+            HabitsCTABlock(label: Copy.continueCta, action: primaryAction)
+        }
+    }
+
+    /// `:91-97`. Selected: accent fill, `#1E1515` name, `rgba(30,21,21,0.72)`
+    /// sub AND count (`:522` gives both the same `subFg`).
+    private func paceRow(_ row: HabitsFixture.Pace, selected: Bool) -> some View {
+        HStack(spacing: HabitsMetrics.paceRowGap) {
+            VStack(alignment: .leading, spacing: HabitsMetrics.paceTextGap) {
+                Text(row.name)
+                    .font(HabitsMetrics.boldTitle17)
+                    .tracking(HabitsMetrics.boldTitle17Tracking)
+                    .foregroundStyle(selected ? TitheDark.inkOnBlue : TitheDark.ink)
+                    .titheLineBox(.bodyMedium)
+                Text(row.sub)
+                    .font(HabitsMetrics.mediumBody15)
+                    .foregroundStyle(selected ? Metrics.inkOnAccentSub : TitheDark.ink62)
+                    .titheLineBox(.bodyMedium15)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(row.count)
+                .font(TitheTypography.subtitleSmall)
+                .monospacedDigit()
+                .foregroundStyle(selected ? Metrics.inkOnAccentSub : TitheDark.ink62)
+                .titheLineBox(.subtitleSmall)
+        }
+        .padding(.vertical, HabitsMetrics.pacePadV)
+        .padding(.horizontal, HabitsMetrics.pacePadH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: HabitsMetrics.paceRadius)
+                .fill(selected ? TitheDark.blue : TitheDark.habitCell)
+        )
+    }
+
+    // MARK: - Proposal (`:102-120`)
+
+    private var proposal: some View {
+        HabitsFlexColumn {
+            HabitsEyebrowRow(eyebrow: Copy.proposalEyebrow)
+            HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
+            HabitsHeadline(text: Copy.proposalHeadline)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.proposalSub, measure: HabitsMetrics.subMeasure32)
+            HabitsFlexSpacer(HabitsMetrics.proposalBlockGap)
+            VStack(spacing: HabitsMetrics.cellGap) {
+                ForEach(Array(HabitsFixture.proposals.enumerated()), id: \.offset) { _, row in
+                    proposalRow(row)
+                }
+            }
+            Color.clear.habitsFlexRole(.auto)
+            HabitsCTABlock(label: Copy.proposalCta, footnote: Self.footnote(for: .proposal),
+                           action: primaryAction)
+        }
+    }
+
+    /// `:111-117`. The category is a Futura 11 / 0.22em micro label at
+    /// `inkQuiet` (`:113`).
+    ///
+    /// DIVERGENCE (reported, markup followed): `WORTHY_HABITS.md` §4's type
+    /// scale calls this a "Sub-eyebrow (category…)" at Futura **10.5 / 0.16em**
+    /// and §5.05 repeats "category sub-eyebrow". `:113` draws the same 11 /
+    /// 0.22em rung as every other eyebrow in the file.
+    private func proposalRow(_ row: HabitsFixture.Proposal) -> some View {
+        HStack(spacing: HabitsMetrics.cellRowGap) {
+            VStack(alignment: .leading, spacing: HabitsMetrics.proposalTextGap) {
+                TitheMicroLabel(row.category, tone: .surfaceQuiet, ink: TitheDark.ink)
+                Text(row.label)
+                    .font(HabitsMetrics.mediumBody16)
+                    .foregroundStyle(TitheDark.ink)
+                    .titheLineBox(.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: {}) {
+                Text(Copy.swap)
+                    .font(HabitsMetrics.mediumCaption14)
+                    .foregroundStyle(TitheDark.ink62)
+                    .titheLineBox(.subtitleSmall)
+                    .padding(.vertical, HabitsMetrics.swapPadV)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, HabitsMetrics.proposalRowPadV)
+        .padding(.horizontal, HabitsMetrics.proposalRowPadH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: HabitsMetrics.cellRadius)
+                .fill(TitheDark.habitCell)
+        )
+    }
+
+    // MARK: - The habits view (`:122-169`)
+
+    private func habitsColumn(marked: Marked) -> some View {
+        let done = Self.doneSet(marked)
+        return HabitsFlexColumn {
+            HabitsHeadline(text: Copy.habitsTitle,
+                           box: .homeTitleHeadline,
+                           font: TitheTypography.homeTitleHeadline,
+                           tracking: TitheTypography.RedesignTracking.homeTitleHeadline)
+            HabitsFlexSpacer(Metrics.habitsHeadGap)
+            // `:125` sets NO `max-width` on this sub — the only sub in the
+            // file without one.
+            HabitsSub(text: Copy.habitsSub, measure: .infinity)
+            HabitsFlexSpacer(Metrics.habitsCountGap)
+            countRow(done: done)
+            HabitsFlexSpacer(Metrics.countToListGap)
+            VStack(spacing: HabitsMetrics.cellGap) {
+                ForEach(HabitsFixture.habits, id: \.id) { habit in
+                    HabitsHabitRow(label: habit.label, days: habit.days,
+                                   marked: done.contains(habit.id))
+                }
+            }
+            HabitsFlexSpacer(Metrics.listToInviteGap)
+            HabitsBorderedRow(title: Copy.inviteTitle, line: Copy.inviteLine, action: bindAction)
+            HabitsFlexSpacer(Metrics.inviteToFootnoteGap)
+            Text(Copy.habitsFootnote)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink55)
+                .titheLineBox(.subtitleSmall)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.habitsFlexRole(.auto)
+            // `:165-168` — `margin-top:auto;gap:6;padding-top:20`. The padding
+            // is NOT a flex item and does not shrink with the spacers.
+            VStack(spacing: Metrics.bottomStackGap) {
+                TithePillButton(Copy.addHabit, style: .outlineDark, action: addAction)
+                Button(action: retakeAction) {
+                    Text(Copy.retake)
+                        .font(HabitsMetrics.mediumBody15)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.bodyMedium15)
+                        .frame(maxWidth: .infinity, minHeight: Metrics.quietButtonHeight)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, HabitsMetrics.ctaBlockTop)
+        }
+    }
+
+    /// `:127-130` — baseline-aligned, gap 10, the figure Bold 40 / 1.02 /
+    /// −0.038em and tabular.
+    ///
+    /// The second law lives here: `habNone` reads "0 of 5" in exactly this
+    /// treatment, and `habAll` reads "5 of 5" in exactly this treatment. The
+    /// count states the fact and stops.
+    private func countRow(done: Set<String>) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.countGap) {
+            Text("\(done.count) of \(HabitsFixture.habits.count)")
+                .font(TitheTypography.homeIdleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                .monospacedDigit()
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeIdleHeadline)
+            Text(Copy.markedToday)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.subtitleSmall)
+        }
+    }
+
+    static func doneSet(_ marked: Marked) -> Set<String> {
+        switch marked {
+        case .some: return HabitsFixture.markedHabits
+        case .none: return []
+        case .all: return Set(HabitsFixture.habits.map(\.id))
+        }
+    }
+
+    // MARK: - The library sheet (`:303-336`)
+
+    private var library: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                // `:306` — a 36 x 4 grab handle in `rail`, 12pt from the top.
+                Capsule()
+                    .fill(TitheDark.plainRail)
+                    .frame(width: Metrics.handleWidth, height: Metrics.handleHeight)
+                    .padding(.top, Metrics.handleTop)
+
+                // `:307-311` — `padding:18px 26px 0`.
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.libraryTitle)
+                        .font(TitheTypography.blockTitle)
+                        .tracking(TitheTypography.RedesignTracking.blockTitle)
+                        .foregroundStyle(TitheDark.ink)
+                        .titheLineBox(.blockTitle)
+                    Spacer().frame(height: Metrics.libraryHeaderGap)
+                    Text(Copy.librarySub)
+                        .font(HabitsMetrics.mediumBody15)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.bodyMedium15)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, Metrics.libraryHeaderTop)
+                .padding(.horizontal, Metrics.libraryGutter)
+
+                // `:312` — `flex:1;overflow:auto;padding:20px 26px 8px;gap:26`.
+                //
+                // The `flex:1` half is carried by a zero-minimum `Color.clear`
+                // with the list as its top-aligned OVERLAY, not by putting
+                // `.frame(maxHeight: .infinity)` on the list itself. The list's
+                // own minimum height is its content — 22 rows in seven groups,
+                // far taller than the 74%-of-frame sheet — and a VStack cannot
+                // shrink a child below its minimum. The first build did exactly
+                // that and the list simply overflowed the sheet, pushing the
+                // pinned "Done" pill off the bottom of the screen entirely
+                // (habAdd 8.83% against a reference that shows the pill).
+                // `Color.clear` has a minimum of 0 and a maximum of infinity, so
+                // the VStack hands it precisely the space the header and the
+                // pinned footer leave — which is what `flex:1` means — and
+                // `.clipped()` is `overflow`.
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .top) {
+                        VStack(alignment: .leading, spacing: Metrics.libraryGroupGap) {
+                            HabitsBorderedRow(title: Copy.writeYourOwn, line: Copy.writeYourOwnLine,
+                                              padV: Metrics.libraryEntryPadV,
+                                              padH: Metrics.libraryEntryPadH,
+                                              action: customAction)
+                            ForEach(Array(HabitsFixture.library.enumerated()), id: \.offset) { _, group in
+                                libraryGroup(group)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .top)
+                        .padding(.top, Metrics.libraryScrollTop)
+                        .padding(.horizontal, Metrics.libraryGutter)
+                        .padding(.bottom, Metrics.libraryScrollBottom)
+                    }
+                    .clipped()
+
+                // `:332-334` — `padding:14px 26px 30px`.
+                TithePillButton(Copy.done, action: primaryAction)
+                    .padding(.top, Metrics.libraryFooterTop)
+                    .padding(.horizontal, Metrics.libraryGutter)
+                    .padding(.bottom, Metrics.libraryFooterBottom)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: Metrics.sheetHeight, alignment: .top)
+            .background(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: Metrics.sheetRadius,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: Metrics.sheetRadius
+                )
+                .fill(TitheDark.tile)
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    /// `:320-330` — a group heading with an 8pt bottom pad over rows of
+    /// `padding:10px 0`.
+    private func libraryGroup(_ group: HabitsFixture.LibraryGroup) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.libraryRowGap) {
+            TitheMicroLabel(group.name, tone: .surfaceQuiet, ink: TitheDark.ink)
+                .padding(.bottom, Metrics.libraryHeadingPad)
+            ForEach(group.rows, id: \.self) { label in
+                let added = HabitsFixture.addedLibraryLabels.contains(label)
+                HStack(spacing: HabitsMetrics.cellRowGap) {
+                    Text(label)
+                        .font(HabitsMetrics.mediumBody15)
+                        .foregroundStyle(added ? TitheDark.ink62 : TitheDark.ink)
+                        .titheLineBox(.bodyMedium15)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(added ? Copy.added : Copy.add)
+                        .font(HabitsMetrics.mediumCaption13)
+                        .foregroundStyle(added ? TitheDark.ink62 : TitheDark.ink)
+                        .titheLineBox(.caption13)
+                        .padding(.vertical, Metrics.libraryPillPadV)
+                        .padding(.horizontal, Metrics.libraryPillPadH)
+                        // `:326` is the one element in this file with a border
+                        // and NO `box-sizing:border-box` (`:550` gives it
+                        // `1px solid transparent` when added and `1px solid
+                        // rail` when not, so BOTH states carry it). Under the
+                        // CSS default content-box that border ADDS 2pt to the
+                        // pill, and a SwiftUI `.strokeBorder` overlay does not
+                        // — so this `.padding(1)` is the border's own box.
+                        //
+                        // MEASURED, because 1pt per row accumulates: the
+                        // reference's library pill pitch is 60 / 60 / 61pt and
+                        // the build's was 58.3 / 58.3 / 58.0, drifting ~7pt by
+                        // the fourth row and visibly doubling every row in the
+                        // diff. 34.2 (pill) + 2 (border) + 20 (row padding)
+                        // + 4 (group gap) = 60.2.
+                        .padding(1)
+                        .background(
+                            Capsule().fill(added ? TitheDark.habitCellAlt : Color.clear)
+                        )
+                        .overlay(
+                            Capsule().strokeBorder(added ? Color.clear : TitheDark.plainRail,
+                                                   lineWidth: 1)
+                        )
+                }
+                .padding(.vertical, Metrics.libraryRowPadV)
+            }
+        }
+    }
+
+    // MARK: - Write your own (`:245-269`)
+
+    private var custom: some View {
+        HabitsFlexColumn {
+            HabitsEyebrowRow(eyebrow: Copy.customEyebrow)
+            HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
+            HabitsHeadline(text: Copy.customHeadline)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.customSub, measure: HabitsMetrics.subMeasure32)
+            HabitsFlexSpacer(Metrics.customFieldGap)
+            // `:252` — no box, a 1pt `rail` bottom border, `padding:14px 0`.
+            // The field is EMPTY on this node (`:486`, `customText: ''`), so
+            // what renders is the placeholder.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(Copy.customPlaceholder)
+                    .font(HabitsMetrics.mediumField22)
+                    .tracking(TitheTypography.RedesignTracking.blockTitle)
+                    .foregroundStyle(TitheDark.fieldPlaceholder)
+                    .titheLineBox(.blockTitle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, Metrics.fieldPadV)
+                Rectangle()
+                    .fill(TitheDark.plainRail)
+                    .frame(height: 1)
+            }
+            HabitsFlexSpacer(Metrics.fieldToNoteGap)
+            HStack(alignment: .top, spacing: Metrics.customNoteGap) {
+                Text(Copy.customNote)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink55)
+                    .titheLineBox(.subtitleSmall)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(Copy.customRemaining)
+                    .font(TitheTypography.subtitleSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(TitheDark.ink55)
+                    .titheLineBox(.subtitleSmall)
+                    .fixedSize()
+            }
+            HabitsFlexSpacer(Metrics.noteToCategoriesGap)
+            TitheMicroLabel(Copy.whereItBelongs, tone: .surfaceQuiet, ink: TitheDark.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
+            HabitsFlowLayout(spacing: HabitsMetrics.customChipGap) {
+                ForEach(Array(HabitsFixture.categories.enumerated()), id: \.offset) { index, label in
+                    // `:489` — `customCatChosen` defaults to `'health'`, the
+                    // first category.
+                    HabitsChip(label: label, selected: index == 0, compact: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.habitsFlexRole(.auto)
+            // `:494-497` — inert until the field has non-whitespace content,
+            // which on this node it never does.
+            HabitsCTABlock(label: Copy.customCta, gated: Self.isGated(.custom), action: primaryAction)
+        }
+    }
+
+    // MARK: - Copy (verbatim — `Tithe Habits.dc.html`)
+    //
+    // Checked against the banned list (failure, punishment, fine, streak,
+    // discipline, guilt, owed) and against "window": none appears. No em dash,
+    // no exclamation, no emoji. Nothing celebrates and nothing scolds.
+
+    enum Copy {
+        /// `:54`.
+        static let quizEyebrow = "The values quiz"
+        /// `:502`.
+        static let stepOne = "1 of 3"
+        static let stepTwo = "2 of 3"
+        static let stepThree = "3 of 3"
+
+        /// `:61`, `:63`.
+        static let valuesHeadline = "What matters to you."
+        static let valuesSub = "Choose any. Your habits are drawn from these."
+        /// `:73`, `:75`.
+        static let weighsHeadline = "What weighs on you."
+        static let weighsSub = "Name it plainly. It shapes what's proposed."
+        /// `:85`, `:87`.
+        static let paceHeadline = "Your pace."
+        static let paceSub = "How much practice you want to hold."
+
+        /// `:510`.
+        static let continueCta = "Continue"
+        /// `:512` — the blocked-quiz footnote.
+        static let gatedFootnote = "Choose at least one to continue."
+
+        /// `:103`, `:105`, `:107`, `:510`, `:512`.
+        static let proposalEyebrow = "From your answers"
+        static let proposalHeadline = "Five habits, proposed."
+        static let proposalSub = "Keep what fits. Swap what doesn't."
+        static let proposalCta = "Keep these"
+        static let proposalFootnote = "Yours to change any time."
+        /// `:116`.
+        static let swap = "Swap"
+
+        /// `:123`, `:125`, `:129`, `:164`, `:166`, `:167`.
+        static let habitsTitle = "Your habits live here."
+        static let habitsSub = "Small, repeatable actions that compound."
+        static let markedToday = "marked today"
+        static let habitsFootnote = "Marked on your word. Never verified."
+        static let addHabit = "Add a habit"
+        static let retake = "Retake the values quiz"
+        /// `:157-158`.
+        static let inviteTitle = "Put them in the terms"
+        static let inviteLine = "Optional. The shield holds until they're marked."
+
+        /// `:308`, `:310`, `:315`, `:316`, `:333`, `:326`.
+        static let libraryTitle = "The library"
+        static let librarySub = "22 habits, written small on purpose."
+        static let writeYourOwn = "Write your own"
+        static let writeYourOwnLine = "Nothing here says it the way you would."
+        static let done = "Done"
+        static let add = "Add"
+        static let added = "Added"
+
+        /// `:246`, `:248`, `:250`, `:252`, `:255`, `:488`, `:259`, `:267`.
+        static let customEyebrow = "Your own words"
+        static let customHeadline = "Write your own."
+        static let customSub = "Small enough to do today. Worded however you'd say it."
+        static let customPlaceholder = "Take a 10-minute walk"
+        static let customNote = "Tithe can hold this, but never check it."
+        /// `:488` — `(60 - text.length) + ' left'` with an empty field.
+        static let customRemaining = "60 left"
+        static let whereItBelongs = "Where it belongs"
+        static let customCta = "Add to your habits"
+
+        /// `:252`'s `maxLength="{{ 60 }}"` on the input, and `:488`'s
+        /// `(60 - text.length) + ' left'` counter — the field's own maximum,
+        /// stated so the acceptance line ("`habCustom` accepts 60 characters")
+        /// is pinned on a value rather than on prose. (Corrected here: the
+        /// first draft of this comment cited `:216`, which is the habit row's
+        /// 28pt mark circle and carries no character limit.)
+        static let customCharacterLimit = 60
+    }
+
+    // MARK: - Metrics not already shared in `HabitsMetrics`
+
+    enum Metrics {
+        /// `:397` — `scrim: 'rgba(10,7,6,0.58)'`.
+        static let scrimOpacity: Double = 0.58
+
+        /// `:124` — the habits title's own 10pt head gap (12 everywhere else).
+        static let habitsHeadGap: CGFloat = 10
+        /// `:126`, `:141`, `:154`, `:163`.
+        static let habitsCountGap: CGFloat = 26
+        static let countToListGap: CGFloat = 20
+        static let listToInviteGap: CGFloat = 16
+        static let inviteToFootnoteGap: CGFloat = 14
+        /// `:127` — the count row's own gap.
+        static let countGap: CGFloat = 10
+        /// `:165` — the bottom stack's `gap:6`.
+        static let bottomStackGap: CGFloat = 6
+        /// `:167` — the quiet "Retake" button's `height:48px`.
+        /// `screens/09-worthy-habits.md` §2 keeps quiet secondaries at 44
+        /// elsewhere; this file's own button IS 48 and the reference shows it.
+        static let quietButtonHeight: CGFloat = 48
+        /// `:522` — `subFg` on a selected pace row, `rgba(30,21,21,0.72)`.
+        static let inkOnAccentSub = TitheDark.inkOnBlue.opacity(0.72)
+
+        // Library sheet (`:305-334`)
+        /// `:305` — `max-height:74%` of the 874pt frame.
+        static let sheetHeight: CGFloat = 874 * 0.74
+        static let sheetRadius: CGFloat = 28
+        static let handleWidth: CGFloat = 36
+        static let handleHeight: CGFloat = 4
+        static let handleTop: CGFloat = 12
+        static let libraryGutter: CGFloat = 26
+        static let libraryHeaderTop: CGFloat = 18
+        static let libraryHeaderGap: CGFloat = 6
+        static let libraryScrollTop: CGFloat = 20
+        static let libraryScrollBottom: CGFloat = 8
+        static let libraryGroupGap: CGFloat = 26
+        static let libraryRowGap: CGFloat = 4
+        static let libraryHeadingPad: CGFloat = 8
+        static let libraryRowPadV: CGFloat = 10
+        static let libraryPillPadV: CGFloat = 8
+        static let libraryPillPadH: CGFloat = 16
+        static let libraryEntryPadV: CGFloat = 16
+        static let libraryEntryPadH: CGFloat = 18
+        static let libraryFooterTop: CGFloat = 14
+        static let libraryFooterBottom: CGFloat = 30
+
+        // Write your own (`:251-260`)
+        static let customFieldGap: CGFloat = 30
+        static let fieldPadV: CGFloat = 14
+        static let fieldToNoteGap: CGFloat = 10
+        static let customNoteGap: CGFloat = 16
+        static let noteToCategoriesGap: CGFloat = 34
+    }
+}
+
+#Preview("habQuizValues") { RedesignHabitsScreen(screen: .quizValues(selection: .some)) }
+#Preview("habQuizUnanswered") { RedesignHabitsScreen(screen: .quizValues(selection: .none)) }
+#Preview("habQuizWeighs") { RedesignHabitsScreen(screen: .quizWeighs) }
+#Preview("habQuizPace") { RedesignHabitsScreen(screen: .quizPace) }
+#Preview("habProposal") { RedesignHabitsScreen(screen: .proposal) }
+#Preview("habView") { RedesignHabitsScreen(screen: .habits(marked: .some)) }
+#Preview("habNone") { RedesignHabitsScreen(screen: .habits(marked: .none)) }
+#Preview("habAdd") { RedesignHabitsScreen(screen: .addLibrary) }
+#Preview("habCustom") { RedesignHabitsScreen(screen: .custom) }
