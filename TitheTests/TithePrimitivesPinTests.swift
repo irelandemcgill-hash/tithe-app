@@ -376,14 +376,20 @@ final class TithePrimitivesPinTests: XCTestCase {
     /// the `.commitFlow` style's own 0.4 (`TitheOpacity.disabled`). Named mutant target:
     /// setting `standardInactiveOpacity` to `TitheOpacity.disabled` (the `.commitFlow` value)
     /// fails this.
+    ///
+    /// 2026-09-03 (Phase 8): `standardInactiveOpacity` became surface-keyed
+    /// when the nine Schedule / Clarity / Community nodes needed the OTHER
+    /// branch of the same source ternary (`t.tabIdle`, 0.66, `:1022`). Both
+    /// branches are pinned here, and the Home one is unchanged at 0.70.
     func testTabBarStandardInactiveOpacityIsNotTheCommitFlowValue() {
-        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity, 0.70, accuracy: 0.0001)
-        XCTAssertNotEqual(TitheTabBar.Metrics.standardInactiveOpacity, TitheOpacity.disabled, accuracy: 0.0001)
+        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .home), 0.70, accuracy: 0.0001)
+        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .tab), 0.66, accuracy: 0.0001)
+        XCTAssertNotEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .home), TitheOpacity.disabled, accuracy: 0.0001)
     }
 
     /// `rgba(24,17,14,0.86)` — `TitheDark.tabBarStandard` (a base hex) at this call-site alpha.
     func testTabBarStandardBackgroundOpacityAndToken() {
-        XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity, 0.86, accuracy: 0.0001)
+        XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity(for: .home), 0.86, accuracy: 0.0001)
         XCTAssertEqual(hex(TitheDark.tabBarStandard), "#18110E")
     }
 

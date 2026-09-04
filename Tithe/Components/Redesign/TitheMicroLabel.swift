@@ -9,10 +9,31 @@ import SwiftUI
 // nowhere else.
 struct TitheMicroLabel: View {
 
-    /// `.label` — 11pt / 0.22em (eyebrows, figure labels, terms keys).
-    /// `.value` — 12pt / 0.16em, record-cell trailing values only.
+    /// `.label` — Futura 11pt / 0.22em (eyebrows, figure labels, terms keys).
+    /// `.value` — Futura 12pt / 0.16em, record-cell trailing values only.
+    ///
+    /// 2026-09-03 (Phase 8) — two NEUE HAAS MEDIUM variants, and a dated
+    /// narrowing of this file's own header claim.
+    ///
+    /// The header says the tracked-caps micro label is Futura, full stop. On
+    /// the Tabs surfaces (`Tithe Tabs.dc.html`) that holds for exactly two
+    /// elements, both of which name the face explicitly: the Clarity lens
+    /// chips (`:497`) and the week-bar day letters (`:510`). Eleven other
+    /// tracked-caps elements on those same surfaces name NO family and inherit
+    /// the frame root's Neue Haas (`:31`) — the agenda day label, SHIELDED,
+    /// RULES, AUGUST / ALL TIME, WHERE IT WENT, HISTORY, a history row's
+    /// state, RECLAIMED DAYS, THIS WEEK, a feed item's member name, SHARE.
+    /// A 4x crop of `reference/clarNormal.png` shows the two faces stacked one
+    /// above the other, so this is visible in the picture and not only in the
+    /// markup. Full citation list on `TitheTypography.LineBox.tabEyebrow`.
+    ///
+    /// `.surfaceEyebrow` — Medium 11pt / 0.22em.
+    /// `.surfaceValue` — Medium 12pt / 0.16em.
+    ///
+    /// The header's OTHER claim — that `.textCase(.uppercase)` lives here and
+    /// nowhere else — is unaffected: these are still uppercase, still here.
     enum Variant {
-        case label, value
+        case label, value, surfaceEyebrow, surfaceValue
     }
 
     /// Ink alpha: `.soft` (0.66) or `.faint` (0.58) per row. Task 6 adds
@@ -49,8 +70,19 @@ struct TitheMicroLabel: View {
     /// also 1.0 but is scoped by its own doc comment to the tab bar's active
     /// item — a semantic collision, not a shared role, and merging them would
     /// make a tab-bar opacity change silently repaint a gold eyebrow.
+    /// 2026-09-03 (Phase 8): adds `.surfaceFaintest` — `THEME.espresso`'s
+    /// `inkFaintest: 'rgba(245,241,234,0.62)'` (`Tithe Tabs.dc.html:1021`),
+    /// the alpha the Tabs surfaces give a receded tracked-caps value
+    /// (a history row's state at `:632`, an unshielded agenda row's at
+    /// `:413`). 0.62 has no rung in 02-TOKENS §2's ink ladder at all —
+    /// a REPORTED gap, same class as `.strongDark`'s 0.70 above. Unlike that
+    /// one there is no pre-existing general-purpose `TitheOpacity` constant at
+    /// this value to reuse, so it resolves through `TitheDark.ink62`, which
+    /// is `TitheDark`'s own named fourth ladder step for exactly this alpha —
+    /// a named rung, not a literal minted here.
     enum Tone {
         case soft, faint, half, tabActive, tabInactive, strongDark, flat
+        case surfaceFaintest
     }
 
     let text: String
@@ -85,14 +117,22 @@ struct TitheMicroLabel: View {
             switch variant {
             case .label: return TitheTypography.microLabel
             case .value: return TitheTypography.microValue
+            case .surfaceEyebrow: return TitheTypography.tabEyebrow
+            case .surfaceValue: return TitheTypography.tabLabel
             }
         }
 
-        /// 02-TOKENS §3's Line column for the two micro rungs — both 1.20.
+        /// 02-TOKENS §3's Line column for the two Futura micro rungs — both
+        /// 1.20 — and, for the two Neue Haas surface rungs, the markup's own
+        /// `line-height:1.2` at every one of the eleven sites cited on
+        /// `LineBox.tabEyebrow`. All four are 1.20; only the FACE differs, and
+        /// that is exactly why they are four cases and not two.
         static func lineBox(for variant: Variant) -> TitheTypography.LineBox {
             switch variant {
             case .label: return .microLabel
             case .value: return .microValue
+            case .surfaceEyebrow: return .tabEyebrow
+            case .surfaceValue: return .tabLabel
             }
         }
 
@@ -100,6 +140,8 @@ struct TitheMicroLabel: View {
             switch variant {
             case .label: return TitheTypography.RedesignTracking.microLabel
             case .value: return TitheTypography.RedesignTracking.microValue
+            case .surfaceEyebrow: return TitheTypography.RedesignTracking.tabEyebrow
+            case .surfaceValue: return TitheTypography.RedesignTracking.tabValue
             }
         }
 
@@ -112,6 +154,7 @@ struct TitheMicroLabel: View {
             case .tabInactive: return TitheOpacity.disabled
             case .strongDark: return TitheOpacity.strong
             case .flat: return TitheOpacity.full
+            case .surfaceFaintest: return TitheDark.inkFaintestAlpha
             }
         }
     }

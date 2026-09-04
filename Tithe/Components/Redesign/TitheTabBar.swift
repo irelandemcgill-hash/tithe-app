@@ -87,6 +87,35 @@ struct TitheTabBar: View {
         case commitFlow, standard
     }
 
+    /// Which tab the bar is currently sitting on. NOT a second style — the
+    /// geometry, glyphs, label font and height are identical. The shell tints
+    /// the bar itself differently on Home than on the other four tabs, and
+    /// 03-PRIMITIVES' own rule for this ("if a screen seems to need a tenth
+    /// primitive, it is usually one of these with a parameter missing — add
+    /// the parameter") makes that a parameter rather than a new `Style`.
+    ///
+    /// `Tithe Tabs.dc.html`, four ternaries, all keyed on the same `tab ===
+    /// 'home'` / `onHome`:
+    ///
+    /// | | `.home` | `.tab` | source |
+    /// |---|---|---|---|
+    /// | bar fill | `rgba(24,17,14,0.86)` | `t.tabBarBg` = `rgba(26,18,17,0.94)` | `:1275`, `:1021` |
+    /// | top hairline | `rgba(245,241,234,0.14)` | `t.hairline` = `…,0.15` | `:1276`, `:1023` |
+    /// | inactive item | `rgba(245,241,234,0.70)` | `t.tabIdle` = `…,0.66` | `:1207`, `:1022` |
+    /// | home indicator | `rgba(245,241,234,0.42)` | `t.homeBarBg` = `…,0.36` | `:1277`, `:1026` |
+    ///
+    /// (`t` is `THEME.espresso`, `:1018-1030`: these nine nodes pass no `mode`
+    /// prop, and `:1175` reads `p.mode === 'paper' ? paper : espresso`.)
+    ///
+    /// REPORTED, NOT CHANGED: `.home`'s indicator ships at `TitheOpacity.medium`
+    /// (0.30), which is `.commitFlow`'s own ground truth, not the 0.42 the line
+    /// above gives it on this variant. Correcting it would move all seven
+    /// standard-variant Home screens, which is a Phase 5 re-diff, not a
+    /// parameter addition — named in `phase8-report.md` instead.
+    enum Surface {
+        case home, tab
+    }
+
     enum Tab: String, CaseIterable, Identifiable {
         case home, schedule, clarity, community, settings
 
@@ -119,6 +148,9 @@ struct TitheTabBar: View {
 
     let active: Tab
     var style: Style = .commitFlow
+    /// Only consulted by `.standard`; `.commitFlow` renders Home and nothing
+    /// else, so its own fill/hairline/indicator are unconditional.
+    var surface: Surface = .home
 
     /// Reduce Transparency: `.standard`'s blur (added below) falls back to an
     /// opaque fill when this is on, per this file's own `background` comment.
@@ -142,7 +174,7 @@ struct TitheTabBar: View {
         .overlay(alignment: .top) {
             if style == .standard {
                 Rectangle()
-                    .fill(TitheColors.creamInk.opacity(TitheOpacity.hairline))
+                    .fill(TitheColors.creamInk.opacity(Metrics.hairlineOpacity(for: surface)))
                     .frame(height: Metrics.hairlineWidth)
             }
         }
@@ -154,7 +186,7 @@ struct TitheTabBar: View {
             // Unchanged between styles — the source's own `home-indicator`
             // geometry does not branch on `isHome`.
             RoundedRectangle(cornerRadius: Metrics.indicatorRadius)
-                .fill(TitheColors.statementInk.opacity(TitheOpacity.medium))
+                .fill(TitheColors.statementInk.opacity(Metrics.indicatorOpacity(for: style, surface: surface)))
                 .frame(width: Metrics.indicatorWidth, height: Metrics.indicatorHeight)
                 .padding(.bottom, Metrics.indicatorBottom)
         }
@@ -198,11 +230,12 @@ struct TitheTabBar: View {
             // material, no translucency — so a member who has that setting
             // on never gets scrolled content swimming through the bar.
             if reduceTransparency {
-                TitheDark.tabBarStandard
+                Metrics.standardBackgroundBase(for: surface)
             } else {
                 ZStack {
                     Rectangle().fill(.ultraThinMaterial)
-                    TitheDark.tabBarStandard.opacity(Metrics.standardBackgroundOpacity)
+                    Metrics.standardBackgroundBase(for: surface)
+                        .opacity(Metrics.standardBackgroundOpacity(for: surface))
                 }
             }
         }
@@ -225,7 +258,7 @@ struct TitheTabBar: View {
                 .resizable()
                 .scaledToFit()
                 .frame(height: Metrics.iconSize(for: style))
-                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity(for: surface)))
         } else if style == .standard {
             // 2026-09-03 (scoped fix, `fix5-wraps-glyphs-report.md`): `Tithe
             // Tabs.dc.html:789-801` — the `.standard` style's own ground
@@ -237,7 +270,7 @@ struct TitheTabBar: View {
             standardGlyph(for: tab)
                 .stroke(style: StrokeStyle(lineWidth: Metrics.glyphStrokeWidth, lineCap: .round, lineJoin: .round))
                 .frame(width: Metrics.iconSize(for: style), height: Metrics.iconSize(for: style))
-                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity(for: surface)))
         } else {
             Image(systemName: tab.systemImage)
                 .font(.system(size: Metrics.iconSize(for: style), weight: .light))
@@ -292,13 +325,13 @@ struct TitheTabBar: View {
                 // it — the same ordering rule the line-height round's
                 // mid-round catch established.
                 .titheLineBox(.tabLabel)
-                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity(for: surface)))
                 .fixedSize()
         }
     }
 
     private var inactiveOpacity: Double {
-        style == .standard ? Metrics.standardInactiveOpacity : TitheOpacity.disabled
+        style == .standard ? Metrics.standardInactiveOpacity(for: surface) : TitheOpacity.disabled
     }
 
     enum Metrics {
@@ -359,13 +392,55 @@ struct TitheTabBar: View {
         static let indicatorRadius: CGFloat = 3
         static let indicatorBottom: CGFloat = 9
         static let hairlineWidth: CGFloat = 1
-        /// `rgba(24,17,14,0.86)` — `TitheDark.tabBarStandard`'s own call-site alpha.
-        static let standardBackgroundOpacity: Double = 0.86
-        /// `rgba(245,241,234,0.70)` (`Tithe Tabs.dc.html:1207`) — reused
-        /// directly rather than through `TitheMicroLabel.Tone.strongDark`
-        /// since the icon here is a plain `Image`, not a `TitheMicroLabel`.
-        /// Same numeric value, same measured source.
-        static let standardInactiveOpacity: Double = TitheOpacity.strong
+        /// `.home` — `rgba(24,17,14,0.86)` (`Tithe Tabs.dc.html:1275`), the
+        /// base `TitheDark.tabBarStandard` already carries.
+        /// `.tab` — `t.tabBarBg` = `rgba(26,18,17,0.94)` (`:1021`), i.e. the
+        /// espresso page ground itself at 0.94, which is why it resolves to
+        /// `TitheDark.ground` rather than a new hex.
+        static func standardBackgroundBase(for surface: Surface) -> Color {
+            switch surface {
+            case .home: return TitheDark.tabBarStandard
+            case .tab: return TitheDark.ground
+            }
+        }
+        static func standardBackgroundOpacity(for surface: Surface) -> Double {
+            switch surface {
+            case .home: return 0.86
+            case .tab: return 0.94
+            }
+        }
+        /// `.home` — `rgba(245,241,234,0.14)` (`Tithe Tabs.dc.html:1276`).
+        /// `.tab` — `t.hairline` = `rgba(245,241,234,0.15)` (`:1023`).
+        static func hairlineOpacity(for surface: Surface) -> Double {
+            switch surface {
+            case .home: return TitheOpacity.hairline
+            case .tab: return 0.15
+            }
+        }
+        /// `.home` — `rgba(245,241,234,0.70)` (`Tithe Tabs.dc.html:1207`),
+        /// reused directly rather than through `TitheMicroLabel.Tone
+        /// .strongDark` since the icon here is a plain `Image`, not a
+        /// `TitheMicroLabel`. Same numeric value, same measured source.
+        /// `.tab` — `t.tabIdle` = `rgba(245,241,234,0.66)` (`:1022`).
+        static func standardInactiveOpacity(for surface: Surface) -> Double {
+            switch surface {
+            case .home: return TitheOpacity.strong
+            case .tab: return TitheOpacity.soft
+            }
+        }
+        /// `.commitFlow` keeps its own `rgba(245,241,234,0.3)`. On `.standard`,
+        /// `Tithe Tabs.dc.html:1277` gives the indicator `rgba(245,241,234,
+        /// 0.42)` on Home and `t.homeBarBg` = `rgba(245,241,234,0.36)` (`:1026`)
+        /// on the other four tabs.
+        ///
+        /// REPORTED, NOT CHANGED: `.standard` + `.home` stays at 0.30 rather
+        /// than taking the 0.42 above, because moving it re-diffs all seven
+        /// standard-variant Home screens and this round's charter is the nine
+        /// Phase 8 nodes. See `Surface`'s own doc comment.
+        static func indicatorOpacity(for style: Style, surface: Surface) -> Double {
+            guard style == .standard, surface == .tab else { return TitheOpacity.medium }
+            return 0.36
+        }
         /// 0.16em x 12pt, measured from `Tithe Tabs.dc.html`'s own tab
         /// label span (`letter-spacing:0.16em`) — see this file's header
         /// comment for why this is a new constant, not the pre-redesign

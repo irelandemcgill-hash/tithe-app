@@ -70,7 +70,26 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
     func testProblemCopyIsByteVerbatim() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/ProblemScreen.swift")
         XCTAssertTrue(source.contains(#"static let headline = "Every app was\ndesigned by\nsomeone who\nprofits when\nyou stay.""#))
-        XCTAssertTrue(source.contains(#"static let sub = "They set the price. You have been paying it.""#))
+        // 2026-09-03 (Phase 8 Task 0c). The sub gained an embedded break at the
+        // reference's own measured wrap point, the same layout treatment this
+        // screen's HEADLINE has carried since Phase 2 and for the same measured
+        // reason (`text-wrap: pretty`, which SwiftUI has no equivalent for).
+        // The WORDS are unchanged, which is what "byte verbatim" protects, so
+        // the pin asserts both: the exact literal INCLUDING the break, and the
+        // words with the break removed.
+        XCTAssertTrue(source.contains(#"static let sub = "They set the price. You have been\npaying it.""#))
+        // …and the SENTENCE, read back out of the same source with the escape
+        // sequence collapsed, so the words are pinned independently of where
+        // the break sits.
+        guard let range = source.range(of: #"static let sub = "[^"]*""#, options: .regularExpression) else {
+            return XCTFail("ProblemScreen no longer declares `static let sub`")
+        }
+        let literal = String(source[range])
+            .replacingOccurrences(of: #"static let sub = ""#, with: "")
+            .replacingOccurrences(of: "\\n", with: " ")
+        XCTAssertEqual(String(literal.dropLast()),
+                       "They set the price. You have been paying it.",
+                       "the break is a wrap decision; the sentence itself must not drift")
     }
 
     // MARK: - 4 · howItWorks (headline + steps table)

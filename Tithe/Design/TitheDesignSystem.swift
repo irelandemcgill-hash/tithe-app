@@ -895,6 +895,20 @@ struct TitheTypography {
     /// rather than fighting the wrap with a narrower frame.
     static let homeIdleHeadline = Font.custom(Face.bold, size: 40, relativeTo: .title)
 
+    /// Phase 8 — the Tabs surfaces' tracked-caps eyebrow: **Neue Haas Medium**
+    /// 11pt, not Futura. See `LineBox.tabEyebrow`'s doc comment for the eleven
+    /// call sites, the two that ARE Futura, and the reference crop that
+    /// confirms the two faces really are both on that screen. Its 12pt sibling
+    /// is `tabLabel` above, already Medium at the same 0.16em the tab bar and
+    /// these surfaces' value labels share. 02-TOKENS §3 has no Neue Haas 11pt
+    /// row — reported table gap, not an amendment.
+    static let tabEyebrow = Font.custom(Face.medium, size: 11, relativeTo: .caption)
+
+    /// Phase 8 — the Tabs surfaces' degraded-state takeover headline, Bold 32
+    /// (`Tithe Tabs.dc.html:340`, `:437`). The unreadable takeovers are 30 and
+    /// reuse `homeTitleHeadline`. See `LineBox.takeoverHeadline`.
+    static let takeoverHeadline = Font.custom(Face.bold, size: 32, relativeTo: .title)
+
     // MARK: Redesign tracking values (pt) — 02-TOKENS §3: "SwiftUI takes
     // tracking in points, not em: tracking(size × em)." Computed size × em for
     // every redesign token above; apply with `.tracking()` at the call site.
@@ -919,6 +933,16 @@ struct TitheTypography {
         static let ctaLabel: CGFloat = 0.34           // 17 × 0.02
         static let microLabel: CGFloat = 2.42         // 11 × 0.22 (doc's own worked example)
         static let microValue: CGFloat = 1.92         // 12 × 0.16
+        /// Phase 8 — `Tithe Tabs.dc.html:402`'s `letter-spacing:0.22em` on a
+        /// Neue Haas Medium 11pt eyebrow (and the ten sibling sites listed on
+        /// `LineBox.tabEyebrow`). Numerically `microLabel`, declared separately
+        /// because it belongs to a different face's rung — the same separation
+        /// `tabValue`/`microValue` below carry.
+        static let tabEyebrow: CGFloat = 2.42         // 11 × 0.22
+        /// Phase 8 — `Tithe Tabs.dc.html:413`'s `letter-spacing:0.16em` on a
+        /// Neue Haas Medium 12pt tracked-caps value (SHIELDED, RULES, HISTORY,
+        /// a history row's state, a feed item's member name, SHARE).
+        static let tabValue: CGFloat = 1.92           // 12 × 0.16
         // Home Act I/II (Task 6) — see the doc comments on the fonts above.
         static let homeCommitHero: CGFloat = -1.596   // 42 × -0.038
         static let recordFigure: CGFloat = -2.43      // 54 × -0.045
@@ -927,6 +951,7 @@ struct TitheTypography {
         static let homeDateLabel: CGFloat = 0
         /// Phase 5 — see `homeTitleHeadline`'s own doc comment.
         static let homeTitleHeadline: CGFloat = -0.9   // 30 × -0.030
+        static let takeoverHeadline: CGFloat = -0.96  // 32 × -0.030
         /// Phase 5 — see `homeIdleHeadline`'s own doc comment.
         static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
     }
@@ -1070,6 +1095,69 @@ struct TitheTypography {
         /// the size at 20, so the 21 is a table gap, not a size minted here.
         case dealSentence
 
+        // --- 2026-09-03 (Phase 8). A FOURTH 02-TOKENS §3 table gap, and the
+        // one with the largest visual consequence, because it is a FACE
+        // difference rather than a metric one.
+        //
+        // §3 and 03-PRIMITIVES §4 both say the tracked-caps micro label is
+        // FuturaCyrillicBook and that it is the only uppercase text in the
+        // app. On the Tabs surfaces that is true of only SOME of them. Two
+        // elements name the face explicitly — `Tithe Tabs.dc.html:497` (the
+        // Clarity lens chips) and `:510` (the week-bar day letters) both carry
+        // `font-family:'Futura Cyrillic',Helvetica,Arial,sans-serif`. Every
+        // OTHER tracked-caps element on those surfaces carries NO
+        // `font-family` at all and therefore inherits the frame root's
+        // `font-family:'Neue Haas Grotesk Display Pro'` (`:31`): `:402`
+        // (Schedule's agenda day label), `:413` (SHIELDED), `:424` (RULES),
+        // `:490` (Clarity's AUGUST / ALL TIME scopes), `:526` (WHERE IT WENT),
+        // `:621` (HISTORY), `:632` (a history row's state), `:640` (RECLAIMED
+        // DAYS), `:673` (THIS WEEK), `:695` (a feed item's member name),
+        // `:701` (SHARE).
+        //
+        // VERIFIED IN THE PICTURE, not only in the markup: a 4x crop of
+        // `reference/clarNormal.png` across y 130-240pt shows "AUGUST"/"ALL
+        // TIME" and "TIME"/"SESSIONS" one above the other in two visibly
+        // different faces — the first pair with Neue Haas's spurred G and
+        // flat-sided U, the second with Futura's geometric circles and pointed
+        // M. Building all of them from `TitheMicroLabel` would have put Futura
+        // on eleven elements the source draws in Neue Haas.
+        //
+        /// The Tabs surfaces' tracked-caps eyebrow — Medium 11 / **1.20** /
+        /// 0.22em, Neue Haas, NOT Futura. Numerically identical to `microLabel`
+        /// and a separate case for exactly the reason `tabLabel` is separate
+        /// from `microValue`: same numbers, different face, and merging them
+        /// would let a change to one repaint the other in the wrong typeface.
+        /// 02-TOKENS §3 has no Neue Haas 11pt row — reported table gap.
+        case tabEyebrow
+
+        /// The Tabs surfaces' degraded-state takeover headline — Bold 32 /
+        /// 1.10 / −0.03em (`Tithe Tabs.dc.html:340`, the "Calendar access is
+        /// off." block, and identically at `:437` for Clarity's empty state).
+        /// `screens/08-other-tabs.md` names the same 32.
+        ///
+        /// The UNREADABLE takeovers are a different size — `:349` and `:446`
+        /// both draw 30 — and take `homeTitleHeadline` (Bold 30 / 1.10), which
+        /// this file already carries. `08-other-tabs.md` describes all three
+        /// degraded states as one shared 32pt block; the markup does not.
+        /// Reported divergence, markup followed.
+        /// 02-TOKENS §3 has no 32pt row — reported table gap.
+        case takeoverHeadline
+
+        /// The Schedule week strip's day letter — Roman 14 / **1.20** /
+        /// 0.14em (`Tithe Tabs.dc.html:376`). 02-TOKENS §3's only 14pt row is
+        /// `subtitleSmall` at 1.40, so this is the same size at a different
+        /// line height, on the same face — a reported table gap, and a
+        /// separate case because sharing `subtitleSmall`'s box would make the
+        /// day strip 2.8pt taller per row than the source draws it.
+        case dayLetter
+
+        /// Clarity's two stat tiles, and Community's presence figure — Bold
+        /// 28 / **1.16** / −0.026em (`Tithe Tabs.dc.html:545` and `:684`, the
+        /// same rung in both places). 02-TOKENS §3's "Card price / deck value"
+        /// row is Bold 26 at the same 1.16, so this is a size §3 does not
+        /// carry — reported table gap, cited rather than rounded to 26.
+        case statTile
+
         /// The role's point size — the same number its `Font` token carries.
         var size: CGFloat {
             switch self {
@@ -1082,8 +1170,10 @@ struct TitheTypography {
             case .homeIdleHeadline: return 40
             case .statementHeadline: return 38
             case .headlineBold: return 34
+            case .takeoverHeadline: return 32
             case .homeTitleHeadline: return 30
             case .priceFigure: return 26
+            case .statTile: return 28
             case .cellFigure: return 24
             case .blockTitle: return 22
             case .dealSentence: return 21
@@ -1093,9 +1183,9 @@ struct TitheTypography {
             case .bodyMedium, .ctaLabel: return 17
             case .bodySmall: return 16
             case .bodyMedium15: return 15
-            case .subtitleSmall, .homeDateLabel: return 14
+            case .subtitleSmall, .homeDateLabel, .dayLetter: return 14
             case .microValue, .tabLabel: return 12
-            case .microLabel: return 11
+            case .microLabel, .tabEyebrow: return 11
             }
         }
 
@@ -1104,11 +1194,11 @@ struct TitheTypography {
             switch self {
             case .amountFigure, .clockFigure, .heroFigure, .recordFigure: return 0.92
             case .displayHeadline, .statementHeadline, .homeCommitHero, .homeIdleHeadline: return 1.02
-            case .headlineBold, .homeTitleHeadline: return 1.10
-            case .priceFigure, .cellFigure: return 1.16
+            case .headlineBold, .homeTitleHeadline, .takeoverHeadline: return 1.10
+            case .priceFigure, .cellFigure, .statTile: return 1.16
             case .dealMoneyValue, .dealSentence: return 1.22
             case .blockTitle, .stepBody: return 1.24
-            case .microLabel, .microValue, .ctaLabel, .tabLabel: return 1.20
+            case .microLabel, .microValue, .ctaLabel, .tabLabel, .tabEyebrow, .dayLetter: return 1.20
             case .labelLarge, .labelMedium, .bodyMedium: return 1.32
             case .subtitleSmall, .homeDateLabel: return 1.40
             case .subLarge, .bodySmall, .bodyMedium15: return 1.45
@@ -1137,13 +1227,15 @@ struct TitheTypography {
             case .amountFigure, .clockFigure, .heroFigure, .dealMoneyValue,
                  .recordFigure, .displayHeadline, .homeCommitHero,
                  .homeIdleHeadline, .statementHeadline, .headlineBold,
-                 .homeTitleHeadline, .priceFigure, .blockTitle, .ctaLabel:
+                 .homeTitleHeadline, .priceFigure, .blockTitle, .ctaLabel,
+                 .takeoverHeadline, .statTile:
                 return Face.bold
             case .cellFigure, .stepBody, .dealSentence, .labelLarge,
-                 .labelMedium, .bodyMedium15, .homeDateLabel, .tabLabel:
+                 .labelMedium, .bodyMedium15, .homeDateLabel, .tabLabel,
+                 .tabEyebrow:
                 return Face.medium
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
-                 .subtitleSmall:
+                 .subtitleSmall, .dayLetter:
                 return Face.roman
             }
         }
@@ -1457,11 +1549,46 @@ enum TitheDark {
     /// Tertiary / supporting text. Alpha 0.70.
     static let ink70 = ink.opacity(0.70)
     /// Quaternary — the most-receded text still meant to read. Alpha 0.62.
-    static let ink62 = ink.opacity(0.62)
+    static let ink62 = ink.opacity(inkFaintestAlpha)
+    /// `ink62`'s alpha as a `Double`, for the call sites that need the number
+    /// rather than the colour (`TitheMicroLabel.Tone.surfaceFaintest`, which
+    /// applies its own ink). One declaration, so the two cannot drift.
+    /// 02-TOKENS §2's ink ladder has no 0.62 rung — reported gap; this is
+    /// `THEME.espresso`'s `inkFaintest` (`Tithe Tabs.dc.html:1021`).
+    static let inkFaintestAlpha: Double = 0.62
 
     /// Hairline borders and dividers — ink at 15%. Its own named rung (not
     /// one of the four ladder steps above) built the same way.
     static let hairline = ink.opacity(0.15)
+
+    // MARK: - Phase 8 (Schedule / Clarity / Community) surface tints
+    //
+    // `Tithe Tabs.dc.html:1018-1030`'s `THEME.espresso` block, which is the
+    // theme these nine nodes resolve to: they pass no `mode` prop and `:1175`
+    // reads `p.mode === 'paper' ? paper : espresso`. Every rung below is one
+    // literal from that block, named once here so no screen file carries a raw
+    // `.opacity()` on a surface. Same status and same construction as `ink80`/
+    // `ink70`/`ink62`/`hairline` above.
+    /// `gridLine: 'rgba(245,241,234,0.10)'` (`:1022`) — the Schedule week
+    /// grid's hour rules.
+    static let gridLine = ink.opacity(0.10)
+    /// `trackBg: 'rgba(245,241,234,0.14)'` (`:1022`) — the unfilled part of a
+    /// progress track, and the empty bar in Clarity's week row.
+    static let track = ink.opacity(0.14)
+    /// `segTrack: 'rgba(245,241,234,0.08)'` (`:1023`) — the segmented
+    /// control's own track, and the Schedule rules row / Community share row.
+    static let segTrack = ink.opacity(0.08)
+    /// `selCol: 'rgba(245,241,234,0.05)'` (`:1025`) — the selected day's
+    /// column wash behind the Schedule week grid.
+    static let selectedColumn = ink.opacity(0.05)
+    /// `plainRail: 'rgba(245,241,234,0.30)'` (`:1027`).
+    static let plainRail = ink.opacity(0.30)
+    /// `plainBg: 'rgba(245,241,234,0.14)'` (`:1027`) — an unshielded event
+    /// block in the week grid. Numerically `track`, and a separate name
+    /// because it is a different role: a change to one must not repaint the
+    /// other. Same reasoning `LineBox.tabLabel` vs `.microValue` already
+    /// carries.
+    static let plainBlock = ink.opacity(0.14)
 
     /// Accent blue — selection, progress fills, links.
     // MERGE ATTENTION: same hex as `TitheColors.skye` ("A8C8E6") — cross-ref only, not a shared token (this enum's own provenance, see file header).

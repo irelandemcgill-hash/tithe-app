@@ -248,6 +248,15 @@ final class RedesignTokenPinTests: XCTestCase {
         (.bodyMedium15,       15, 1.45),   // Tithe Tabs.dc.html:236
         (.tabLabel,           12, 1.20),   // Tithe Tabs.dc.html:786
         (.dealSentence,       21, 1.22),   // Tithe Prototype.dc.html:321 + :1064
+        // --- Phase 8: four more §3 TABLE GAPS, each read off the markup and
+        // cited on its own enum case. `tabEyebrow` is the important one: it is
+        // numerically identical to `microLabel` and is a SEPARATE role because
+        // it is Neue Haas Medium where `microLabel` is Futura — a face
+        // difference the reference shows in the picture. ---
+        (.tabEyebrow,         11, 1.20),   // Tithe Tabs.dc.html:402 (+10 sites)
+        (.takeoverHeadline,   32, 1.10),   // Tithe Tabs.dc.html:340, :437
+        (.dayLetter,          14, 1.20),   // Tithe Tabs.dc.html:376
+        (.statTile,           28, 1.16),   // Tithe Tabs.dc.html:545, :684
     ]
 
     /// One assertion per role: the line box IS `size × line-height` from the

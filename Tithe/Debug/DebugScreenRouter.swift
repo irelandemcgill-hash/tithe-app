@@ -145,6 +145,15 @@ struct DebugScreenRouter: View {
         /// the section is `obLapsed`, `obDebtSettle`, `fulfill`, `ledger`.
         /// `setData`/`setDelete` stay `.notYetRebuilt` (Phase 10).
         case obLapsed, obDebtSettle, fulfill, ledger
+
+        /// Phase 8 (`_claude_code/screens/08-other-tabs.md`): the nine
+        /// Schedule / Clarity / Community nodes the index places in this
+        /// section. `profile` is described in the same section's prose but
+        /// `06-SCREEN-INDEX.md` and `screen-index.json` both place it in
+        /// Phase 10 (the Settings sheet), so it is deliberately NOT here.
+        case schedNormal, schedEmpty, schedPerm, schedUnread
+        case clarNormal, clarEmpty, clarUnread
+        case commNormal, commQuiet
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -284,6 +293,24 @@ struct DebugScreenRouter: View {
             return .fulfill
         case .ledger:
             return .ledger
+        case .schedNormal:
+            return .schedNormal
+        case .schedEmpty:
+            return .schedEmpty
+        case .schedPerm:
+            return .schedPerm
+        case .schedUnread:
+            return .schedUnread
+        case .clarNormal:
+            return .clarNormal
+        case .clarEmpty:
+            return .clarEmpty
+        case .clarUnread:
+            return .clarUnread
+        case .commNormal:
+            return .commNormal
+        case .commQuiet:
+            return .commQuiet
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -453,6 +480,27 @@ struct DebugScreenRouter: View {
             )
         case .ledger:
             LedgerScreen(rows: RedesignLedgerRow.fixture)
+
+        case .schedNormal:
+            RedesignScheduleScreen(state: .normal)
+        case .schedEmpty:
+            RedesignScheduleScreen(state: .empty)
+        case .schedPerm:
+            RedesignScheduleScreen(state: .permission)
+        case .schedUnread:
+            RedesignScheduleScreen(state: .unreadable)
+
+        case .clarNormal:
+            RedesignClarityScreen(state: .normal)
+        case .clarEmpty:
+            RedesignClarityScreen(state: .empty)
+        case .clarUnread:
+            RedesignClarityScreen(state: .unreadable)
+
+        case .commNormal:
+            RedesignCommunityScreen(state: .normal)
+        case .commQuiet:
+            RedesignCommunityScreen(state: .quiet)
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)

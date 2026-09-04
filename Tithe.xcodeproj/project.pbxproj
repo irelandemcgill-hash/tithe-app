@@ -372,7 +372,12 @@
 		RDSNTSBF /* TitheTermsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTSFR /* TitheTermsSheet.swift */; };
 		RDSNTBBF /* TitheTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTBFR /* TitheTabBar.swift */; };
 		RDSNTGBF /* TitheTabGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTGFR /* TitheTabGlyph.swift */; };
+		P8CMYBF /* CommunityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8CMYFR /* CommunityScreen.swift */; };
+		P8CLRBF /* ClarityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8CLRFR /* ClarityScreen.swift */; };
+		P8SCHBF /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8SCHFR /* ScheduleScreen.swift */; };
+		P8TSBBF /* TabSurfaceBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8TSBFR /* TabSurfaceBlocks.swift */; };
 		RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNPTFR /* TithePrimitivesPinTests.swift */; };
+		P8OTPBF /* OtherTabsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8OTPFR /* OtherTabsPinTests.swift */; };
 		HMIDSCBF /* HomeIdleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDSCFR /* HomeIdleScreen.swift */; };
 		HMIDTSBF /* HomeIdleScreenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDTSFR /* HomeIdleScreenPinTests.swift */; };
 		GTSCSCBF /* GateScreenTimeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = GTSCSCFR /* GateScreenTimeScreen.swift */; };
@@ -864,6 +869,10 @@
 		RDSNTSFR /* TitheTermsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTermsSheet.swift; path = Tithe/Components/Redesign/TitheTermsSheet.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTBFR /* TitheTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabBar.swift; path = Tithe/Components/Redesign/TitheTabBar.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTGFR /* TitheTabGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabGlyph.swift; path = Tithe/Components/Redesign/TitheTabGlyph.swift; sourceTree = SOURCE_ROOT; };
+		P8CMYFR /* CommunityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommunityScreen.swift; path = Tithe/Screens/Redesign/CommunityScreen.swift; sourceTree = SOURCE_ROOT; };
+		P8CLRFR /* ClarityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClarityScreen.swift; path = Tithe/Screens/Redesign/ClarityScreen.swift; sourceTree = SOURCE_ROOT; };
+		P8SCHFR /* ScheduleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleScreen.swift; path = Tithe/Screens/Redesign/ScheduleScreen.swift; sourceTree = SOURCE_ROOT; };
+		P8TSBFR /* TabSurfaceBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TabSurfaceBlocks.swift; path = Tithe/Components/Redesign/TabSurfaceBlocks.swift; sourceTree = SOURCE_ROOT; };
 		HMIDSCFR /* HomeIdleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreen.swift; path = Tithe/Screens/Redesign/HomeIdleScreen.swift; sourceTree = SOURCE_ROOT; };
 		HMIDTSFR /* HomeIdleScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreenPinTests.swift; path = TitheTests/HomeIdleScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
 		GTSCSCFR /* GateScreenTimeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreen.swift; path = Tithe/Screens/Redesign/GateScreenTimeScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -927,6 +936,7 @@
 		P7TOOLFR /* RedesignDiffToolPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignDiffToolPinTests.swift; path = TitheTests/RedesignDiffToolPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGTFR01 /* DebugScreenRouterPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouterPinTests.swift; path = TitheTests/DebugScreenRouterPinTests.swift; sourceTree = SOURCE_ROOT; };
 		RDSNPTFR /* TithePrimitivesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TithePrimitivesPinTests.swift; path = TitheTests/TithePrimitivesPinTests.swift; sourceTree = SOURCE_ROOT; };
+		P8OTPFR /* OtherTabsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OtherTabsPinTests.swift; path = TitheTests/OtherTabsPinTests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1246,6 +1256,9 @@
 				P6SSTFR1 /* SessionSetupScreen.swift */,
 				P7OBCBFR /* ObligationContentBlocks.swift */,
 				P7OBSCFR /* ObligationScreens.swift */,
+				P8CMYFR /* CommunityScreen.swift */,
+				P8CLRFR /* ClarityScreen.swift */,
+				P8SCHFR /* ScheduleScreen.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -1527,6 +1540,7 @@
 				9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */,
 				43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */,
 				RDSNPTFR /* TithePrimitivesPinTests.swift */,
+				P8OTPFR /* OtherTabsPinTests.swift */,
 				DBGTFR01 /* DebugScreenRouterPinTests.swift */,
 				HMIDTSFR /* HomeIdleScreenPinTests.swift */,
 				GTSCTSFR /* GateScreenTimeScreenPinTests.swift */,
@@ -1623,6 +1637,7 @@
 				RDSNTSFR /* TitheTermsSheet.swift */,
 				RDSNTBFR /* TitheTabBar.swift */,
 				RDSNTGFR /* TitheTabGlyph.swift */,
+				P8TSBFR /* TabSurfaceBlocks.swift */,
 				P6SLCTFR /* SessionLoopControls.swift */,
 				P6SLBLFR /* SessionLoopContentBlocks.swift */,
 				P2ACBFR1 /* OnboardingContentBlocks.swift */,
@@ -2172,6 +2187,10 @@
 				RDSNTSBF /* TitheTermsSheet.swift in Sources */,
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
 				RDSNTGBF /* TitheTabGlyph.swift in Sources */,
+				P8CMYBF /* CommunityScreen.swift in Sources */,
+				P8CLRBF /* ClarityScreen.swift in Sources */,
+				P8SCHBF /* ScheduleScreen.swift in Sources */,
+				P8TSBBF /* TabSurfaceBlocks.swift in Sources */,
 				HMIDSCBF /* HomeIdleScreen.swift in Sources */,
 				GTSCSCBF /* GateScreenTimeScreen.swift in Sources */,
 				P2ACBBF1 /* OnboardingContentBlocks.swift in Sources */,
@@ -2340,6 +2359,7 @@
 				B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */,
 				9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */,
 				RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */,
+				P8OTPBF /* OtherTabsPinTests.swift in Sources */,
 				DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */,
 				HMIDTSBF /* HomeIdleScreenPinTests.swift in Sources */,
 				GTSCTSBF /* GateScreenTimeScreenPinTests.swift in Sources */,
