@@ -1182,7 +1182,8 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1321
+# 2026-09-07: worthy-habits non-visual port onto mainline (HabitsService, SchemaV5 inert, isolation sweep adapted from 6d97832, library copy from 0f78232) — xcresulttool total 1349 (1345 passed, 4 skipped, 0 failed)
+MIN_IOS_TESTS=1349
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
