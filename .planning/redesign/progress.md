@@ -297,3 +297,10 @@ to verify-parity.sh. compare.mjs --all on existing shots: 22 not passing → 77/
 check memo (main checkout .planning/redesign-setdata-claims-check.md): 1 FALSE, 3 PARTLY TRUE; counsel
 flags (privacy manifest vs "on device"; delete leaves history + billing; Export has no implementation)
 — founder + engineering cross-check in progress; copy locked, untouched. Scoped re-review dispatched.
+2026-09-07 — Scoped re-review 61c9585: APPROVE (0 CRITICAL / 0 HIGH; 3 new MEDIUM, 5 LOW).
+H-1 closed (note: the 900ms dwell is bypassed on the assistive path — `confirmWithoutHold()` —
+FOUNDER DECISION filed); H-2 closed as scoped (7 `chevron.left` back controls remain outside the
+pin → polish round); H-3 partly (fulfill/habHold/commitReview AX5 residuals handed on); H-4, H-5
+closed. 77/99 with FD-16. ROUTER-LEVEL VISUAL LAYER COMPLETE. Next: integration reconnaissance
+(read-only) → founder proposal (approaches + recommendation) → spec → plan. Polish round items:
+7 chevrons, 3 AX5 residuals, 3 new MEDIUM, 5 LOW.
