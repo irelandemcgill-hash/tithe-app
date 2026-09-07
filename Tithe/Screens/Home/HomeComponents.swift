@@ -675,6 +675,17 @@ enum HomeStanding: Equatable {
     case carried(progressText: String, fraction: Double, window: String)
     /// e.g. "1,500 steps delivered."
     case settled(line: String)
+    /// Day-10 escalation. Comp: `#FFF6D0` fill, tappable, chevron — distinct from
+    /// the calm outline-only `.carried` card. R2 ("Carried is a state, not a
+    /// judgment... never an alert badge") is about JUDGMENT color — destructive
+    /// red, an overdue-bill register — not about visual weight. `.alert` stays on
+    /// the warm/cream ladder (the SAME hex as the comp's alert fill — an
+    /// existing token, not a new saturated color) and never reaches
+    /// `TitheColors.destructive`. Flagged for founder awareness at the gate
+    /// walk: this is the first Home standing card with a filled (not outline)
+    /// treatment, a deliberate escalation beyond R2's original "calm only"
+    /// framing for the specific Day-10 case the comp requires.
+    case alert(remainingText: String, window: String)
 }
 
 struct HomeStandingCard: View {
@@ -686,6 +697,8 @@ struct HomeStandingCard: View {
             carried(progressText: progressText, fraction: fraction, window: window)
         case let .settled(line):
             settled(line: line)
+        case let .alert(remainingText, window):
+            alert(remainingText: remainingText, window: window)
         }
     }
 
@@ -750,6 +763,40 @@ struct HomeStandingCard: View {
         .overlay(
             RoundedRectangle(cornerRadius: HomeComponentMetrics.standingRadius, style: .continuous)
                 .strokeBorder(HomeOnPhoto.settledBorder, lineWidth: 1)
+        )
+    }
+
+    /// Day-10 escalation (comp `showCarriedAlert`). Filled `TitheTabsTheme`
+    /// `future*` roles — the SAME #FFF6D0/#2B1F14(→R8 #1E1515)/rgba family the
+    /// comp's alert card itself uses, already transcribed and dark-mode-safe
+    /// (this file's "Future" destination-card role, unused until now). Not
+    /// `TitheColors.cream`, which is a flat non-adaptive constant that would
+    /// blow out in dark mode — `futureFill` carries the comp's own espresso
+    /// variant (a 14% wash) for the identical hex.
+    private func alert(remainingText: String, window: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(remainingText)
+                .font(HomeType.tileValue)
+                .tracking(HomeType.tileValueTracking)
+                .foregroundStyle(TitheTabsTheme.futureInk)
+            Text(window)
+                .font(HomeType.captionTile)
+                .foregroundStyle(TitheTabsTheme.futureInk.opacity(0.66))
+            Spacer().frame(height: 12)
+            HStack(alignment: .center, spacing: 8) {
+                Text(CopyBank.Home.alertSettleCaption)
+                    .font(HomeType.captionSmall)
+                    .foregroundStyle(TitheTabsTheme.futureInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(TitheTypography.iconChevron)
+                    .foregroundStyle(TitheTabsTheme.futureKicker)
+            }
+        }
+        .padding(18)
+        .background(
+            TitheTabsTheme.futureFill,
+            in: RoundedRectangle(cornerRadius: HomeComponentMetrics.standingRadius, style: .continuous)
         )
     }
 }

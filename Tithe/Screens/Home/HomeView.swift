@@ -135,6 +135,11 @@ struct HomeView: View {
     @State private var presetAppNames: [String] = []
     @State private var showLedgerFromReceipt = false
     @State private var showLedgerFromLine = false
+    /// Set by a tap on the Day-10 alert card (Task 1) — the ONE tappable
+    /// standing card (comp: only `showCarriedAlert` has an `onClick`). No
+    /// destination is attached yet: Task 4 (obDebtSettle — the Day-10
+    /// destination, NOT-BUILT → build) owns wiring this to `DebtSettleView`.
+    @State private var isPresentingDebtSettle = false
     @State private var showSchedule = false
     @State private var showClarityFromInsight = false
     @State private var showUpsellModal = false
@@ -193,9 +198,11 @@ struct HomeView: View {
     ///   transferSettled       ← TransferEngineGate.transferSettled (§8.10)
     ///   upcomingSession       ← nextUpcoming(...) presence (§8.21 rank 7)
     ///   fitnessStanding       ← FitnessDebtManager.loadStoredDebt(), carried
-    ///                           only while its window is open (§8.7; a
-    ///                           SECTION, not a page state — resolver ignores
-    ///                           it by design)
+    ///                           once its window closes too — deletion at
+    ///                           `endDate` was removed (Task 1) — through the
+    ///                           Day-10 alert threshold, where it escalates to
+    ///                           `.alert` (§8.7; a SECTION, not a page state —
+    ///                           resolver ignores it by design)
     ///   ledgerUnreadable      ← ConsequenceStore().isUnreadable (§8.19)
     ///   noHistory             ← ledgerNarrative.reclaimed.isEmpty (§8.18 —
     ///                           the R4 hero's own emptiness rule; false
@@ -218,10 +225,19 @@ struct HomeView: View {
             startingSoonMinutes: minutesToImminent(upcoming, now: now),
             justReclaimed: phase == .completed,
             upcomingSession: upcoming.map { _ in .stub },
-            fitnessStanding: (debt.map { now < $0.endDate } ?? false) ? .carried : .none,
+            fitnessStanding: Self.fitnessStanding(for: debt, now: now),
             ledgerUnreadable: ledgerUnreadable,
             noHistory: reclaimedIsEmpty
         )
+    }
+
+    /// A debt no longer stops being a standing once its 2-day earn-back window
+    /// closes (Task 1 — `expireStaleFitnessDebtIfNeeded` stops deleting it at
+    /// `endDate`); it stays `.carried` until the Day-10 escalation, then
+    /// `.alert`. No debt at all is the only `.none`.
+    static func fitnessStanding(for debt: FitnessDebt?, now: Date) -> FitnessStandingKind {
+        guard let debt else { return .none }
+        return debt.isPastAlertThreshold(now: now) ? .alert : .carried
     }
 
     // MARK: - State → layout (pure)
@@ -371,13 +387,19 @@ struct HomeView: View {
     /// `delivered` values are today's HealthKit reads for each metric
     /// (`dayValue(for:)` — the same source the earn-back flow polls), so the
     /// bar states delivered-against-owed, never a fabricated fraction.
+    ///
+    /// Stops rendering the detailed progress card once the debt escalates past
+    /// the Day-10 threshold (Task 1) — NOT at `endDate` any more, since the
+    /// debt is carried well past its 2-day window now. The alert card
+    /// (`alertStanding`) takes over at that point; `recordSection` renders
+    /// exactly one of the two, never both.
     static func standingCards(
         debt: FitnessDebt?,
         deliveredPrimary: Double,
         deliveredSecondary: Double,
         now: Date
     ) -> [HomeStanding] {
-        guard let debt, now < debt.endDate else { return [] }
+        guard let debt, !debt.isPastAlertThreshold(now: now) else { return [] }
         var cards: [HomeStanding] = []
         if debt.carriedDailyGap > 0 {
             cards.append(carriedStanding(
@@ -424,6 +446,25 @@ struct HomeView: View {
             fraction: max(0, delivered) / dailyGap,
             window: window
         )
+    }
+
+    /// The Day-10 alert card (Task 1, spec §3 L-tier obDayTen). One card, the
+    /// primary metric only — the comp's `showCarriedAlert` renders a single
+    /// `carriedRemaining` figure, not a per-metric list like `.carried`.
+    static func alertStanding(debt: FitnessDebt) -> HomeStanding {
+        .alert(
+            remainingText: LedgerNarrative.movementPhrase(
+                goalType: debt.goalType, amount: debt.remainingDeficit
+            ),
+            window: CopyBank.Home.carriedDaysLabel(Self.daysCarried(debt, now: Date()))
+        )
+    }
+
+    /// Whole days since the debt started — grows without bound once a debt is
+    /// no longer deleted at `endDate` (Task 1), unlike `carriedStanding`'s
+    /// `daysLeft`, which counts down and caps at `carryForwardDays`.
+    static func daysCarried(_ debt: FitnessDebt, now: Date) -> Int {
+        max(0, Calendar.current.dateComponents([.day], from: debt.startDate, to: now).day ?? 0)
     }
 
     /// The quiet unsettled standing line, or nil when there is nothing to
@@ -788,11 +829,27 @@ struct HomeView: View {
         )
         let metric = Self.metricModel(from: ledgerNarrative)
         let destinations = ledgerNarrative.map { Self.destinations(from: $0.reclaimed) } ?? []
+        // Mutually exclusive with `cards`: `standingCards` already returns []
+        // once the debt is past the Day-10 threshold (Task 1), so at most one
+        // of `cards`/`alertCard` is non-empty for any given debt.
+        let alertCard: HomeStanding? = storedDebt.flatMap { debt in
+            debt.isPastAlertThreshold(now: now) ? Self.alertStanding(debt: debt) : nil
+        }
 
         VStack(alignment: .leading, spacing: 0) {
-            if !cards.isEmpty {
+            if !cards.isEmpty || alertCard != nil {
                 Spacer().frame(height: 26)
                 VStack(spacing: 12) {
+                    if let alertCard {
+                        // Comp: only `showCarriedAlert`'s div carries an
+                        // `onClick` — `.carried`/`.settled` stay non-interactive.
+                        Button {
+                            isPresentingDebtSettle = true
+                        } label: {
+                            HomeStandingCard(standing: alertCard)
+                        }
+                        .buttonStyle(.plain)
+                    }
                     ForEach(Array(cards.enumerated()), id: \.offset) { _, standing in
                         HomeStandingCard(standing: standing)
                     }

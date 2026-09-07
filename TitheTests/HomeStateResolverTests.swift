@@ -70,10 +70,19 @@ final class HomeStateResolverTests: XCTestCase {
     }
 
     func testCarriedStandingIsOrthogonalToTheState() {
-        // fitnessStanding (none/carried/settled) is a SECTION, not a page
-        // state — carried renders high on the page in any non-critical state.
+        // fitnessStanding (none/carried/settled/alert) is a SECTION, not a
+        // page state — carried renders high on the page in any non-critical
+        // state.
         let r = HomeStateResolver.resolve(.init(fitnessStanding: .carried))
         XCTAssertEqual(r, .idle, "standing does not change the page state")
+    }
+
+    /// Task 1: the Day-10 escalation (`.alert`) is still just a section, same
+    /// as `.carried` above — the resolver ignores `fitnessStanding` entirely
+    /// regardless of which non-`.none` case it holds.
+    func testAlertStandingIsAlsoOrthogonalToTheState() {
+        let r = HomeStateResolver.resolve(.init(fitnessStanding: .alert))
+        XCTAssertEqual(r, .idle, "the Day-10 escalation does not change the page state either")
     }
 
     func testTheSurfaceDrivesTheTransferStates() {
