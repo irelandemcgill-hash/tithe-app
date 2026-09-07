@@ -64,3 +64,32 @@ lip crop 71 top / 28 bottom; state variants) · 4367d5f Phase 9a (11 screens, Wo
 2026-09-07 — worktree re-created from the branch at 4367d5f (`git worktree add`). Ledger
 reconstructed here. Next: verify 4367d5f (suite via xcresulttool, floor bump), produce the
 Phase 9a composites + report, then Phase 9b.
+
+2026-09-07 — **Phase 9a closed.** Built `4367d5f` in the pinned lane, re-captured all eleven
+nodes from a fresh build (binary `shasum 291301cd…`, landmark-measured, 0 failing of 82) and
+re-diffed: the eleven reproduce the commit body's numbers to two decimals — nine inside the
+2.5 gate, `clarHabits` 3.84 and `clarHabitsUnset` 4.43 over it and band-attributed (§2.1 of
+`phase9a-report.md`: geometry on the reference, shift minimum at +0.5pt worth 0.3pp, a 0.53%
+tab-bar floor, and a per-glyph set-width residual that is 2.1% narrower on one measured line
+and 0.4% wider on another — which CORRECTS `4367d5f`'s "uniformly 2.9-3.7% narrower"). The
+82-node scoreboard reads **61 of 82** within gate. The lost Phase 9a report is NOT
+RECOVERABLE and nothing from it is restated; the isolated "54 -> 59" crop measurement and the
+isolated effect of the 28-site `.fixedSize` sweep are marked not recoverable too.
+
+The suite was RED at `4367d5f`: `caption13` was added to the `LineBox` enum without a row in
+`RedesignTokenPinTests.lineBoxTable`, and the adjacency guard caught it. Fixed in `4245655`.
+Floor 1611 -> **1645** in `35dfdfb` (+34 = 28 WorthyHabits + 2 LineBoxModifierOrder + 3
+NodePairIdentity + 1 RedesignDiffTool; `git diff 5295bff HEAD -- TitheTests/` shows 34 added
+`func test` and none removed). All 30 pins in the two named classes re-verified with 30 named
+mutants in six batches, every file restored `shasum`- and `diff`-verified.
+
+Two process rules learned the hard way and now pinned:
+* **Never build this suite with `CODE_SIGNING_ALLOWED=NO`** — it strips entitlements and eight
+  keychain tests fail on `errSecMissingEntitlement`. They are green on an ordinary signed
+  simulator build and are not a regression.
+* **Mutants that share a detector are not disjoint.** Batch E ran the `obLapsed` modifier-order
+  mutant beside the scanner mutant; the scanner mutant blinded the detector and the first read
+  as SURVIVING. Re-run alone (batch F) it fails its pin with exactly one failure.
+
+Commits: `4245655` (caption13 table row) · `35dfdfb` (floor) · this report. Next: Phase 9b,
+the eleven remaining Worthy Habits nodes.
