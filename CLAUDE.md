@@ -123,7 +123,7 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 
 ## Intelligence Briefs
 
-Canonical location: `.planning/intelligence/` with dated filenames (`YYYY-MM-DD-brief.md`). Never write briefs to repo-root `intelligence/` or `intelligence-briefs/` — those were session-cwd drift, consolidated 2026-07-20.
+Canonical location: `tithe-intelligence-briefs/` with dated filenames (`YYYY-MM-DD-brief.md`). Updated 2026-09-02 per founder instruction — all briefs now save here. `.planning/intelligence/` is the prior location; do not write new briefs there.
 
 ## Parallel Work Rules
 

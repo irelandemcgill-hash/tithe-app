@@ -662,3 +662,12 @@ branch holding every founder-gated merge: session engine, core-loop, purge, tele
 Branching literal main would discard gated engine work §2 says to port intact. RULING: the
 redesign branch `redesign-2026-09` branches from ui-ux-audit-polish (the mainline tip). Cost if
 wrong: a re-branch, no work lost. Veto reverses it.
+
+
+## N · Redesign Phase 5 (Home) approved — 2026-09-03
+
+Founder: "phase 5 looks good, proceed", after the Phase 5 hard-stop packet (11 Home composites), fix rounds 4-6 (TabBar blur; wraps + glyphs; obPending geometry + tab-bar 10pt safe-area fix + glyph box 23 + quiet-link padding), and FD-15 ("Reference Screens (standalone)" ruled an artifact; prototype authoritative). Phase 6 (Session loop; money gate) released; hard stop after per 07-DECISIONS §4. Open: line-box design-system decision (CoreText ≈1.0em vs prototype line-heights 0.92–1.45) — proposal owed.
+
+## O · Redesign Phase 6 (Session loop) approved — 2026-09-03
+
+Founder: "looks great keep progressing" on the Phase 6 packet (17 composites; 8/17 pass, 9 attributed; exit chain verified: no amount before exitConfirm; slide-to-commit; 900ms hold). Divergences awaiting spec reconciliation: shield CTA 338pt in Session Loop markup vs spec's 272; sessionActive routes to the shield panel; sessionSetup prose vs markup; 3h fixture. Controller rulings under the go-ahead: corner mask in compare.mjs; line-height treatment in TitheTypography (prototype line boxes) with program-wide re-diff. Photo-tier list unchanged (FD-11 territory). Phases 7-10 proceed on green diffs.
