@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1773
+MIN_IOS_TESTS=1791
 MIN_BACKEND_TESTS=99
 # 2026-09-07 redesign POLISH ROUND (fix-round re-review residuals):
 #   floor 1764 -> 1773, +9, matching `git diff 5dd7515 HEAD -- TitheTests/` exactly
@@ -1213,6 +1213,39 @@ MIN_BACKEND_TESTS=99
 #   ALL KILLED, none surviving. No two mutants in a batch share a detector;
 #   every mutated file restored and shasum-verified; the executed-test count and the
 #   named detector were read out of the result bundle on every run, never the verdict.
+# 2026-09-07 redesign GLYPH-METRICS + A11Y-CORPUS ROUND (polish round's open list,
+#   items 3, 4 and 5): floor 1773 -> 1791, +18, matching `git diff 83167a9 HEAD --
+#   TitheTests/` exactly (18 added `func test`, 0 removed — 6 in the amended
+#   BackGlyphPinTests, 12 in the new RedesignCorpusAccessibilityTests). Measured with
+#   xcresulttool test-results summary on a pinned result bundle: 1791 total, 1787
+#   passed, 4 skipped, 0 failed.
+#   The 18:
+#     +6  BackGlyphPinTests 9 -> 15 (glyph metrics) — the six back controls whose own
+#         markup draws Lucide `chevron-left` and PermissionsScreen's "Later"
+#         `arrow-right` are now PORTED rather than drawn as SF Symbols, so: the
+#         chevron shape has no shaft (6 viewBox units against the arrow's 14); the
+#         arrow-right's head is at the shaft's FAR end, asserted from the path's own
+#         vertices because a bounding box cannot tell left from right; both of the
+#         corpus's stroke widths (1.6 and 1.7) resolve through the viewBox transform;
+#         each of the six sites draws the ported glyph the right NUMBER of times at
+#         its own cited size and width; SF `arrow.right` is confined to a two-way
+#         allow-list of the two remaining component sites, each cited; and the "Later"
+#         affordance's positive claim is pinned separately. The `chevron.left`
+#         allow-list is now EMPTY and still asserted both ways.
+#     +12 RedesignCorpusAccessibilityTests (new) — the prototype's own accessibility
+#         specification, checked against the build for the first time. 64 semantic
+#         attributes across the 25 `.dc.html` files; 14 misses found and fixed. These
+#         are HOSTED-VIEW tests on the H-1 template: real views in a
+#         UIHostingController, the live UIAccessibility surface, nothing asserted
+#         against Swift source, so a modifier that does not reach UIKit fails.
+#   11 named mutants run in 4 batches: ALL KILLED. No two in a batch share a detector;
+#   every mutated file restored and shasum-verified; the executed-test count and the
+#   named detectors were read out of the result bundle on every run, never the verdict.
+#   THREE tests were strengthened because a mutant survived them first (two computed
+#   their expectation from the constant under test), and ONE survivor is recorded
+#   rather than counted: removing `.accessibilityAddTraits(.isImage)` from the
+#   Community feed leaves its pin green because SwiftUI's Image confers the trait
+#   itself — same class as H-1's own recorded survivor.
 # 2026-09-07 redesign FIX ROUND (whole-branch review H-1..H-5 + MEDIUM):
 #   floor 1729 -> 1764, +35, matching `git diff 48d52ac HEAD -- TitheTests/` exactly
 #   (36 added `func test`, 1 removed — the removal is a SIGNATURE CHANGE, not a
