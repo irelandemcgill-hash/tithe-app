@@ -53,6 +53,32 @@ struct TithePillButton: View {
     /// `nil` = full width. `TitheLayout.shieldCTAWidth` (272) for the Shield
     /// panel's sanctioned exception — never hardcode 272 at the call site.
     var width: CGFloat? = nil
+    /// PER-NODE BORDER ALPHA (Phase 10 Task 0(b)).
+    ///
+    /// `02-TOKENS.md §5` gives one number for the outline-on-dark pill: "1pt
+    /// `creamInk` @ 0.15". **The markup is not one number.** A census of every
+    /// `border-radius:999px` pill carrying a `border:1px solid` across the ten
+    /// live `.dc.html` sources finds FIVE distinct alphas on the same nominal
+    /// style:
+    ///
+    /// | Source | Node | Border |
+    /// |---|---|---|
+    /// | `Tithe Tabs.dc.html:1023` (`hairline`) | the four degraded tab states | 0.15 |
+    /// | `Tithe Tabs.dc.html:190` | `obVerified` "Done" | **0.40** |
+    /// | `Tithe Tabs.dc.html:218` | `homeUnreadable` "Try again" | **0.40** |
+    /// | `Tithe Manifesto.dc.html:128` | manifesto beats 1-4 "Continue" | **0.55** |
+    /// | `Tithe Sign In.dc.html:102` | `signIn` "Create an account" | 0.62 |
+    /// | `Tithe Habits.dc.html:166` / `:288` (`rail`) | "Add a habit" / "Try again" | 0.30 |
+    ///
+    /// Only 0.15 is the token table's. Phase 9b fixed the Habits pair by
+    /// minting two styles, because those also change the INK; where only the
+    /// alpha differs, a style per node would be six styles for one number, so
+    /// this is a parameter instead. `nil` means "use the style's own table
+    /// value" — the default stays 02-TOKENS §5 and no unlisted call site moves.
+    ///
+    /// REPORTED, NOT RESOLVED: the §5 gap itself. The table names one alpha
+    /// where the prototypes draw five.
+    var borderAlpha: Double? = nil
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -63,12 +89,14 @@ struct TithePillButton: View {
         style: Style = .primary,
         enabled: Bool = true,
         width: CGFloat? = nil,
+        borderAlpha: Double? = nil,
         action: @escaping () -> Void
     ) {
         self.title = title
         self.style = style
         self.enabled = enabled
         self.width = width
+        self.borderAlpha = borderAlpha
         self.action = action
     }
 
@@ -95,7 +123,7 @@ struct TithePillButton: View {
                 .overlay(
                     Metrics.shape
                         .stroke(
-                            Metrics.borderColorResolved(for: style),
+                            Metrics.borderColorResolved(for: style, alpha: borderAlpha),
                             lineWidth: Metrics.borderWidth(for: style)
                         )
                 )
@@ -229,7 +257,16 @@ struct TithePillButton: View {
         }
 
         static func borderColorResolved(for style: Style) -> Color {
-            borderColor(for: style).opacity(borderOpacity(for: style))
+            borderColorResolved(for: style, alpha: nil)
+        }
+
+        /// `alpha` overrides the style's table value with the CALLING NODE's own
+        /// markup value. It is deliberately ignored on the styles that draw no
+        /// border at all: a `borderAlpha:` passed to `.primary` must not
+        /// conjure a stroke onto a filled pill.
+        static func borderColorResolved(for style: Style, alpha: Double?) -> Color {
+            guard borderWidth(for: style) > 0 else { return borderColor(for: style) }
+            return borderColor(for: style).opacity(alpha ?? borderOpacity(for: style))
         }
     }
 }

@@ -144,17 +144,25 @@ struct ManifestoScreen: View {
 
     // MARK: - CTA block — beats 1-4 outline "Continue"; beat 5 filled "Set the terms"
     //
-    // COLOR DIVERGENCE (reported, not resolved): beats 1-4 want a transparent pill with a 1pt
-    // `rgba(237,231,211,0.55)` border and `#EDE7D3` ink. `TithePillButton.Style.outlineDark` —
-    // the closest existing style — actually renders `creamInk` (`#F1F1EB`) border at
-    // `TitheOpacity.light` (0.15) and full-opacity `creamInk` ink, not this exact color/alpha
-    // pair. Not resolved by adding a new `Style` case in this task (that is a primitive-contract
-    // change affecting every other call site); used as the closest match, flagged here per the
-    // honesty rule, and left to the measured diff loop to size the actual visual cost.
+    // COLOR DIVERGENCE, HALF-RESOLVED — read this whole note before changing it.
+    // `Tithe Manifesto.dc.html:128` computes the non-final beat's border as
+    // `'1px solid rgba(237,231,211,0.55)'` with `#EDE7D3` ink. `TithePillButton.Style
+    // .outlineDark` carries `creamInk` (`#F1F1EB`) at `TitheOpacity.light` (**0.15**).
+    //
+    // The ALPHA half is now correct: Phase 10 Task 0(b) added `borderAlpha:`, and the value
+    // below is `:128`'s own. The alpha was the dominant term — 0.15 against 0.55 is nearly
+    // four times the stroke ink.
+    //
+    // The COLOR half is still a divergence and is still REPORTED, not resolved: this pill's
+    // border ink is `#F1F1EB` where the markup says `#EDE7D3`, a difference of
+    // (4, 10, 24)/255 on a 1pt stroke. Fixing it means a `borderColor:` parameter or a
+    // `flowCreamDark` outline style, and neither is worth minting for a delta this size until
+    // a measured diff asks for it.
     private var ctaBlock: some View {
         TithePillButton(
             isLastBeat ? Copy.finalCTA : Copy.continueCTA,
             style: isLastBeat ? .primary : .outlineDark,
+            borderAlpha: isLastBeat ? nil : Metrics.beatOutlineBorderAlpha,
             action: advance
         )
         .padding(.horizontal, Metrics.ctaHorizontalPadding)
@@ -298,6 +306,10 @@ struct ManifestoScreen: View {
         static let ctaHorizontalPadding: CGFloat = 35
         static let ctaBottomPadding: CGFloat = 40
         static let ctaGap: CGFloat = 24
+        /// `Tithe Manifesto.dc.html:128` — `ctaBorder: last ? '0' : '1px solid
+        /// rgba(237,231,211,0.55)'`. `02-TOKENS.md §5`'s outline-on-dark row says
+        /// 0.15; this node says 0.55, and the node wins (`07-DECISIONS.md §1`).
+        static let beatOutlineBorderAlpha: Double = 0.55
         static let dotsBottomPadding: CGFloat = 40
 
         // Dots: "active 22 × wide at opacity 1, inactive 5pt at 0.34."

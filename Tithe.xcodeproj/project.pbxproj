@@ -279,6 +279,7 @@
 		P9NPIBF /* NodePairIdentityPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9NPIFR /* NodePairIdentityPinTests.swift */; };
 		P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9LBOFR /* LineBoxModifierOrderTests.swift */; };
 		P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9WHPTFR /* WorthyHabitsPinTests.swift */; };
+		P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
 		AAA50121 /* SessionCompleteCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50121 /* SessionCompleteCopyTests.swift */; };
@@ -798,6 +799,7 @@
 		P9NPIFR /* NodePairIdentityPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodePairIdentityPinTests.swift; sourceTree = "<group>"; };
 		P9LBOFR /* LineBoxModifierOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBoxModifierOrderTests.swift; sourceTree = "<group>"; };
 		P9WHPTFR /* WorthyHabitsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorthyHabitsPinTests.swift; sourceTree = "<group>"; };
+		P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlinePillBorderAlphaPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
 		BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthReadVerificationFreshnessSeamTests.swift; sourceTree = "<group>"; };
@@ -1514,6 +1516,7 @@
 				P9NPIFR /* NodePairIdentityPinTests.swift */,
 				P9LBOFR /* LineBoxModifierOrderTests.swift */,
 				P9WHPTFR /* WorthyHabitsPinTests.swift */,
+				P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
 				BBB50121 /* SessionCompleteCopyTests.swift */,
@@ -2336,6 +2339,7 @@
 				P9NPIBF /* NodePairIdentityPinTests.swift in Sources */,
 				P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */,
 				P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */,
+				P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
 				AAA50121 /* SessionCompleteCopyTests.swift in Sources */,

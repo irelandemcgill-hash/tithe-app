@@ -203,6 +203,17 @@ struct TitheDegradedBlock: View {
             case .filled(let title):
                 TithePillButton(title, style: .primary, action: tap)
             case .outline(let title):
+                // NO `borderAlpha:` OVERRIDE, AND THAT IS THE MEASURED ANSWER.
+                // Phase 10 Task 0(b) drove every outline pill's border off its own
+                // node's markup. These four degraded tab states are the one family
+                // where `02-TOKENS.md §5`'s 0.15 is already right: `Tithe Tabs
+                // .dc.html:353` (`calUnreadable`) and `:450` (`clarUnreadable`) draw
+                // `border:1px solid {{ hairline }}`, and the sheet's own theme puts
+                // `hairline` at `rgba(245,241,234,0.15)` (`:1023`, dark) /
+                // `rgba(43,31,20,0.14)` (`:1011`, light). Home's two outline pills
+                // (`obVerified` `:190`, `homeUnreadable` `:218`) draw a 0.40 LITERAL
+                // instead — same shape, twice
+                // the stroke, different node. Checked, not assumed.
                 TithePillButton(title, style: .outlineDark, action: tap)
             }
         }

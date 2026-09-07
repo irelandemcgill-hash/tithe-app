@@ -543,7 +543,10 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk.opacity(0.68))
                 .titheLineBox(.subtitleSmall)
             Spacer().frame(height: 26)
-            TithePillButton(Copy.doneCTA, style: .outlineDark) {}
+            // `Tithe Tabs.dc.html:190` — `border:1px solid rgba(245,241,234,0.40)`,
+            // NOT the 0.15 hairline `02-TOKENS.md §5` names for the outline pill.
+            TithePillButton(Copy.doneCTA, style: .outlineDark,
+                            borderAlpha: Metrics.homeOutlineBorderAlpha) {}
         }
     }
 
@@ -594,7 +597,12 @@ struct RedesignHomeScreen: View {
                 .titheLineBox(.homeTitleHeadline)
                 .frame(maxWidth: 300, alignment: .leading)
             Spacer().frame(height: 26)
-            TithePillButton(Copy.tryAgainCTA, style: .outlineDark) {}
+            // `Tithe Tabs.dc.html:218` — the same 0.40 the settled state's "Done"
+            // draws at `:190`. The four DEGRADED TAB states are a different pill and
+            // stay at 0.15: `:353`/`:450` draw `{{ hairline }}`, which `:1023`
+            // resolves to `rgba(245,241,234,0.15)`. See `TabSurfaceBlocks`.
+            TithePillButton(Copy.tryAgainCTA, style: .outlineDark,
+                            borderAlpha: Metrics.homeOutlineBorderAlpha) {}
         }
     }
 
@@ -748,6 +756,13 @@ struct RedesignHomeScreen: View {
         static let frameHeight: CGFloat = 874
         static let photoAssetName = "homeStandardGround-default"
         static let gutter: CGFloat = 26
+        /// `Tithe Tabs.dc.html:190` (`hsSettled` = the `obVerified` node's "Done")
+        /// and `:218` (`hsUnreadable` = `homeUnreadable`'s "Try again")
+        /// both draw
+        /// `border:1px solid rgba(245,241,234,0.40)` — a literal in the markup,
+        /// not the sheet's `{{ hairline }}` token, which `:1023` puts at 0.15.
+        /// `02-TOKENS.md §5` names only the 0.15; these two nodes say 0.40.
+        static let homeOutlineBorderAlpha: Double = 0.40
         /// `Tithe Tabs.dc.html:55,61`: the scrollable content container
         /// itself is `position:absolute;top:62px` (below the status-bar
         /// chrome), THEN a `height:18px` spacer, THEN the header row — 80
