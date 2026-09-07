@@ -133,18 +133,25 @@ struct LinkConsentScreen: View {
                 // = `#F5F1EA` on this screen's dark ground (`:118`,
                 // `p.inkColor || (bgIsDark ? '#F5F1EA' : '#1E1515')`).
                 //
-                // REPORTED, not changed here (its own defect, measured in the
-                // glyph-metrics report): this whole row renders at y ~4 — under
-                // the status bar — because it carries `.padding(.top, 4)` alone
-                // where the content column below gets `statusRowHeight +
-                // backRowHeight`. The source puts the button at the flow
-                // position that lands its glyph at y 84..95 in the reference.
+                // Nav-geometry round, 2026-09-07 — FIXED. This whole row used
+                // to render at y ~4, under the real status bar and the dynamic
+                // island, because it carried `.padding(.top, 4)` alone where
+                // the content column below it already got `statusRowHeight +
+                // backRowHeight`. The row is the SECOND child of the frame's
+                // own flex column (`Tithe Link Account.dc.html:28`), so its own
+                // top edge is the 62pt status row (`:30`,
+                // `height:62px;flex:none`) plus the row's `padding:4px 24px 0`
+                // (`:39`) — `Metrics.backRowTop`. Measured: the glyph's ink
+                // centre moved 26.17pt -> 88.00pt against the reference PNG's
+                // 89.50pt; the residual is the reference's own 1pt frame
+                // border, which offsets every element on all 99 references
+                // equally (nav-geometry round report §1).
                 TitheChevronBackGlyph(
                     size: Metrics.backGlyphSize,
                     strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
                     ink: TitheDark.ink
                 )
-                .frame(width: 44, height: 44)
+                .frame(width: Metrics.backButtonSize, height: Metrics.backButtonSize)
             }
             .buttonStyle(.plain)
             .padding(.leading, -12)
@@ -156,7 +163,7 @@ struct LinkConsentScreen: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, 4)
+        .padding(.top, Metrics.backRowTop)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
     }
@@ -297,8 +304,22 @@ struct LinkConsentScreen: View {
     }
 
     private enum Metrics {
+        /// `Tithe Link Account.dc.html:30` — the frame's first column child is
+        /// `height:62px;flex:none`. Nothing is drawn into it (the real
+        /// simulator status bar occupies it); it is a pure layout offset.
         static let statusRowHeight: CGFloat = 62
-        static let backRowHeight: CGFloat = 4 + 44 // padding-top 4 + the 44pt back button
+        /// `Tithe Link Account.dc.html:39` — the back/progress row's own
+        /// `padding:4px 24px 0`.
+        static let backRowPaddingTop: CGFloat = 4
+        /// `Tithe Link Account.dc.html:40` — `width:44px;height:44px`.
+        static let backButtonSize: CGFloat = 44
+        /// The row's own top edge inside the frame's column: it is the SECOND
+        /// child, so it starts below the status row. The nav-geometry round's
+        /// defect was that the row's overlay was offset by
+        /// `backRowPaddingTop` alone, 62pt short.
+        static let backRowTop: CGFloat = statusRowHeight + backRowPaddingTop
+        /// The whole row's height — what the content column below it clears.
+        static let backRowHeight: CGFloat = backRowPaddingTop + backButtonSize
         /// `Tithe Link Account.dc.html:41` — `width="19" height="19"`,
         /// `stroke-width="1.7"`.
         static let backGlyphSize: CGFloat = 19
