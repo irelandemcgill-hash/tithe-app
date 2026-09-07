@@ -424,3 +424,14 @@ that node's residual, and a tap-target question too); manifesto draws no Tithe w
 `:46` puts one at 155/106, 92 x 11.56. PROCESS: a second writer committed `f1b8949` onto
 `redesign-2026-09` while this round was running — disjoint files, but a one-writer-per-branch
 exception, recorded. Report: `.planning/redesign/nav-geometry-round-report.md`.
+2026-09-07 — Nav-chrome geometry round 8469842..17f171b (floor→1798, +7, 7/7 mutants killed).
+linkConsent back/progress row 26→88pt (ref 89.5), 4.27→4.09; manifesto beat-0 back hidden + Skip
+chrome to :48, 2.73→2.67. Defect 3 DISPROVED: the four chevrons match markup exactly; the 2pt is the
+reference's own frame offset. PROGRAM-WIDE TOOL FINDING: compare.mjs crops the 2-row page lip but
+keeps the frame's 1px border rows → every node compares ~1pt misregistered vertically (the "~1pt
+high" residual carried since Phase 5). Controller ruling (same class as island/corner/lip masks):
+crop the border rows too, isolate before/after on existing shots, re-diff — next visual round.
+Measured follow-ups: linkConsent row Text lacks .titheLineBox (15 vs 21.75pt pitch, 54.67pt by
+row 3); manifesto dots row missing :69's 44pt button height (dots 18pt / CTA 37.8pt low; tap-target
+issue); manifesto missing the Tithe wordmark at :46 (155/106, 92×11.56). One-writer exception on
+record: controller docs commits f1b8949/48885fe landed during the round (disjoint files).
