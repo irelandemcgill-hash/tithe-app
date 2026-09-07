@@ -421,3 +421,74 @@ one.
 
 **Suite:** `Passed`, **1748 total · 1744 passed · 4 skipped · 0 failed** (1744 + the 4 pins).
 **Program pass count: unchanged at 75 of 99** — as it must be, since nothing moved.
+
+---
+
+## H-4 · The eleven Home states had no copy pin — FIXED
+
+### What was wrong
+
+Of the 99 node ids, 89 appeared in at least one assertion. The ten that did not were **all of
+Phase 5 except `homeIdle`**. Phase 5 carries 37 pins, but every one is a state-machine,
+geometry or token pin: there was no `testXCopyIsByteVerbatim` for any Home state. Someone
+could rewrite `homeFailure`'s headline or `obPending`'s sub-line and nothing would fail — and
+the only other tripwire is the pixel diff, which is not a reliable signal here. Five of these
+eleven are over gate, and **H-2 measured directly that a plainly wrong glyph moves the diff by
+0.01pp**, which is the strongest possible argument for this finding.
+
+### What changed
+
+`TitheTests/HomeCopyPinTests.swift`, 4 tests over a **45-row table** covering all eleven
+nodes. Every string was extracted from the prototype corpus in this session and carries its
+own citation — `Tabs` = `Tithe Tabs.dc.html`, `Commit` = `Tithe Commit Flow.dc.html`. A
+sample of the table:
+
+| node | string | source |
+|---|---|---|
+| `homeIdle` | `Decide where your attention goes.` | Commit:521 |
+| `homeIdle` | `And what it’s worth.` | Commit:524 |
+| `homeFailure` | `Screen Time access is off.` | Tabs:198 |
+| `homeFailure` | `Tithe can't shield anything without it.` | Tabs:200 |
+| `obOutstanding` | `Complete the transfer you set.` | Tabs:138 |
+| `obDayTen` | `Keep it open, or settle it another way` | Tabs:236 |
+| `obPending` | `Attested from your side now. Your bank confirms within two business days, and only then does it read as verified.` | Commit:586 |
+| `obVerified` | `reached Future` | Tabs:186 |
+| `homeEmpty` | `Start with what your attention is worth.` | Tabs:208 |
+| `homeUnreadable` | `We can't read your Tithe history right now.` | Tabs:216 |
+| `homeReclaimed` | `Finished at 21:22.` | Commit:526 |
+
+Two things about the comparison, both deliberate and both stated in the file:
+
+* **Embedded `\n` normalises to a space.** Three of these strings carry a line break that pins
+  the reference's own measured wrap (`heroLine`, `failureHeadline`, `obPendingHeadline`) — a
+  layout decision recorded in the copy, not a copy change. `\u{...}` escapes resolve for the
+  same reason: `And what it’s worth.` is `\u{2019}` in Swift and `’` in the prototype's JS.
+* The scan runs over `codeOnly(...)`, so a string surviving only in a comment does not satisfy
+  its pin.
+
+**Four strings are template-derived** and are labelled as such, with the template cited rather
+than a literal — `14 apps will be shielded until 22:00.` (Commit:525),
+`moved to Future — pending` (Commit:531), `On its way to Vanguard brokerage.` (Commit:585
+with `dest` at Commit:393). A fourth test asserts that set has not changed, so a literal that
+becomes a template (or the reverse) is caught as the copy-provenance change it is.
+
+**All 45 rows verified against the corpus in this session.** Two fixture values are
+arithmetic, not copy, and are excluded with the reason recorded: `2h 52m`
+(`homeActiveRemainingLabel`) and the `$25` figure.
+
+### Evidence
+
+Test-only change; no screen moved and none was re-captured.
+
+**Mutants — 3, all killed, three batches, files restored `shasum`-verified:**
+
+| mutant | verdict |
+|---|---|
+| one character removed from `HomeScreen.Copy.failureSub` ("can't" → "cant") | KILLED — `testEveryHomeStateCarriesItsPrototypeCopyByteVerbatim` |
+| one character removed from `ScreenFixtures.homeSoonSubLine` ("22:00." → "22:0.") | KILLED — same pin |
+| the curly apostrophe removed from `HomeIdleScreen.Copy.subLine` | KILLED — same pin |
+
+The second test exists so the first cannot be defeated by deleting rows: it asserts all eleven
+node ids are covered and that the table has not shrunk below 45 rows.
+
+**Suite:** `Passed`, **1752 total · 1748 passed · 4 skipped · 0 failed** (1748 + the 4 pins).
