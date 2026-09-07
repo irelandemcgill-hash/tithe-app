@@ -340,3 +340,15 @@ first pass, five more at 0 on re-capture, `splash` the documented animation nois
 `polish-permissions-back-glyph.png`. Still open: the assistive dwell (founder),
 `commitReview`'s scrim, the corpus a11y pass, the six SF-vs-Lucide chevrons, Permissions' "Later"
 `arrow.right`, and the 22 screens over gate.
+2026-09-07 — Polish round 4dca549..78f04bd (floor→1773, +9, 10/10 mutants killed). Back glyphs:
+review premise wrong — corpus draws BOTH Lucide arrow-left and chevron-left; only PermissionsScreen
+was a defect (ported); six chevron sites kept with citations, two-way allow-listed pin. AX5 fallback
+(shipped ExitGateBody pattern) on fulfill/habHold → reachable, 0.0000% at L/XL; commitReview's AX5
+"residual" is contrast on the unscrimmed photo (scrim = design decision), not clipping. RR-1 founder
+decision written (3 options; controller put option 1 to the founder). 77/99 unchanged; all 99
+re-captured at 0 px. Integration recon 0c7e14d: 83 shipped counterparts / 16 new surfaces; old lanes
+123 commits (70 non-visual / 16 mixed / 37 visual); mainline merge = 1 docs conflict; recommendation
+(C) mainline-first put to the founder — AWAITING APPROACH RULING. TITHE.md amount range corrected on
+mainline (9c64b30). Follow-ups in scope: port Lucide chevron-left metrics on the six kept sites +
+Permissions "Later" arrow-right; accessibility pass against the corpus's aria-* spec (tab bar, spine,
+splash progressbar, manifesto tablist) — never checked.
