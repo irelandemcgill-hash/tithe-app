@@ -1182,8 +1182,37 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1764
+MIN_IOS_TESTS=1773
 MIN_BACKEND_TESTS=99
+# 2026-09-07 redesign POLISH ROUND (fix-round re-review residuals):
+#   floor 1764 -> 1773, +9, matching `git diff 5dd7515 HEAD -- TitheTests/` exactly
+#   (9 added `func test`, 0 removed). Measured with xcresulttool test-results summary
+#   on a pinned result bundle: 1773 total, 1769 passed, 4 skipped, 0 failed.
+#   The 9:
+#     +3  BackGlyphPinTests (H-2 residual) — a runtime disk sweep of Screens/Redesign
+#         + Components/Redesign (66 files): the non-empty-sweep guard, a TWO-WAY
+#         allow-list forbidding `chevron.left` outside four CITED files, and the
+#         positive claim that PermissionsScreen draws the ported Lucide arrow at the
+#         source's own 20pt. The corpus carries BOTH Lucide shapes, so only one of
+#         the seven surviving sites was wrong; the other six cite their own markup.
+#     +5  AccessibilitySizeFallbackPinTests (H-3 residual) — the AX5 fallback on
+#         fulfill / habHold / commitReview. The gate is pinned as BEHAVIOUR
+#         (`Gate.usesFallback` false for all seven standard sizes, true for all five
+#         accessibility sizes) because `05-VISUAL-VERIFICATION` §5's binding line is
+#         "one step up does not clip" and the DESIGNED layout must survive `.xLarge`;
+#         the pattern rule requires the `else` branch to return content UNTOUCHED,
+#         which is what makes the default rendering unchanged by construction; and
+#         the site list is two-way, so a fourth screen also fails.
+#     +1  RedesignDesignLinterTests (RR-3) — the duration ceiling now SWEEPS every
+#         `static let …Duration…` out of the tree at runtime (9 today) instead of
+#         reading five named constants, with the 900ms hold keyed by `file:constant`
+#         as the single sanctioned exception. The gap was real: reverting
+#         PermissionsScreen.Metrics.stepDuration 0.42 -> 0.44 left the OLD rule green
+#         and only the swept one red.
+#   10 named mutants run in 6 batches (H-2 4 in 3, H-3 4 in 2, MEDIUM 2 in 1):
+#   ALL KILLED, none surviving. No two mutants in a batch share a detector;
+#   every mutated file restored and shasum-verified; the executed-test count and the
+#   named detector were read out of the result bundle on every run, never the verdict.
 # 2026-09-07 redesign FIX ROUND (whole-branch review H-1..H-5 + MEDIUM):
 #   floor 1729 -> 1764, +35, matching `git diff 48d52ac HEAD -- TitheTests/` exactly
 #   (36 added `func test`, 1 removed — the removal is a SIGNATURE CHANGE, not a
