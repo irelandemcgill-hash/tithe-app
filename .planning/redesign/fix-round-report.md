@@ -492,3 +492,86 @@ The second test exists so the first cannot be defeated by deleting rows: it asse
 node ids are covered and that the table has not shrunk below 45 rows.
 
 **Suite:** `Passed`, **1752 total · 1748 passed · 4 skipped · 0 failed** (1748 + the 4 pins).
+
+---
+
+## H-5 · Attribution for all 24 over-gate screens — DONE, two measured fixes
+
+The full register is `.planning/redesign/attribution-register.md` — 24 rows, one per over-gate
+screen, each with its band histogram (tenths, % of diff), its dominant band read
+reference-against-build in the gate's own geometry, and its mechanism named in one of the
+standard forms.
+
+**Method.** The histogram is read off the gate's OWN diff image (`build/diff/<node>.png`,
+magenta = differing), so the numbers reconcile with `compare.mjs` by construction rather than
+by re-implementing its mask and crop. The dominant band is then cropped reference-against-build
+with the reference's lip rows dropped exactly as `compare.mjs` drops them and the 3x shot
+resampled to the 2x grid by the same rule, and read — by row-ink run extents, by cream-run
+scans for cards, and by eye.
+
+### What it changes about the ledger's reconstructed class summary
+
+Measured, the summary is mostly right and materially incomplete. **Photography is 8 of 24, not
+six.** **Per-glyph / registration is 6.** And **three classes it did not contain at all account
+for 8 of the 24**: a `+13.5pt` offset of the shared `amount` block on `amountFuture` /
+`amountCause` / `fitTarget`; glyph substitution still live in the Link family (`linkChoose`,
+`linkConsent`) — the same defect class H-2 fixed for the back arrow; and one-off block offsets
+on `commitUnlock` and `sessionSetup` / `sessionSetupDark`. And **`charityPicker`, the worst
+number in the program at 8.09, is not a residual at all** — 61.9% of its diff is one
+full-width pill's fill tone, the M-11 state divergence, with the pill's geometry identical
+(top −1.0pt, height 57.5pt in both).
+
+### The one screen this round moved: `paywall` 3.59 → 2.74
+
+Two defects in the dominant band, each with a markup value and a source line:
+
+* `TithePlanCard.Metrics.nameToNoteGap` stood at **18** — a superseded pre-line-box nudge. The
+  markup is `gap:5px` (`Tithe Prototype.dc.html:342`). `PaywallScreen`'s own `Metrics` block
+  had its nudges removed in the 2026-09-03 line-height round with a comment saying so; this one
+  was missed because it lives in `ConvergenceContentBlocks.swift`, not the screen file.
+* `Tithe Prototype.dc.html:339` gives the plans wrapper its own `margin-top:8px` on top of the
+  row gap. It was absent, and the whole block sat 9pt high.
+
+Measured, cream-run scan at x=44pt in the gate's own geometry:
+
+```
+reference           228.0..317.5    height  89.5
+build, before       219.5..319.5    height 100.0     3.59%
+build, gap fixed    219.5..306.5    height  87.0     4.62%   <- WORSE
+build, both fixed   227.5..314.5    height  87.0     2.74%
+```
+
+**Correcting the gap alone made the screen measure worse** — the over-tall card had been
+accidentally aligning its BOTTOM edge with the reference, so one defect was masking the other.
+That middle row is recorded in the pin file as well as here, because it is the kind of result
+that gets a correct fix reverted. Same class as Phase 10 Task 0(b), except the second
+correction pays it back. `paywall` is still 0.24pp over gate; the residual is the card at 87.0
+against 89.5, a line-box-versus-CSS-leading difference.
+
+Pin: `TitheTests/PlanCardGeometryPinTests.swift` (3), including a pin on the markup's own
+height arithmetic. **Mutants: 2, both killed** (`nameToNoteGap` 5 → 18;
+`plansMarginTop` 8 → 0), files restored.
+
+### What was deliberately NOT fixed, and why
+
+* **The `amount` block's +13.5pt offset** (3 screens, ~12% of the program's failing diff).
+  Measured to the tenth of a point — figure +13.5, caption +14.5, track +13.5, min/max +15.0,
+  steppers +12.5, with heights matching, while the head above (−0.5pt) and the CTA below
+  (−1.0pt) are correct. But **no constant is wrong**: `outerGap 34`, `figureGap 8`,
+  `trackGap 12`, `stepperGap 12` and the `amountFigure` line box (88 × 0.92) all match
+  `Tithe Prototype.dc.html:276-292`. Without a wrong value there is nothing to correct, and the
+  program's own rule forbids an unsourced nudge — this is exactly what `clarNormal`'s "no
+  source for a nudge" means. Handed on with its numbers.
+* **Glyph substitution in the Link family.** `Tithe Link Account.dc.html` draws hand-authored
+  paths (the eye `M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z`, the history glyph
+  `M3 12a9 9 0 1 0 2.7-6.4` + `M3 4v5h5` + `M12 8v4.5l3 1.8`, and Lucide `trending-up`);
+  `LinkConsentScreen.swift:180,209` draws SF Symbols. Same class as H-2 and the same fix — but
+  H-2's fix was justified by a measured ink-box mismatch per glyph, and that measurement has
+  not been made here. Fixing blind would move `linkChecking` (1.72) and `linkComplete` (1.74),
+  both inside gate.
+* **`charityPicker`'s CTA state (M-11).** Needs a founder or design decision: either the
+  reference was captured with a cause selected, or `CharityPickerScreen.swift:11`'s inert-CTA
+  rule contradicts the reference. Not a Swift defect to fix blind.
+
+Eight of the 24 rows have a measured offset and a named band but **no wrong constant**. The
+register says so rather than dressing a mechanism up as a diagnosis.

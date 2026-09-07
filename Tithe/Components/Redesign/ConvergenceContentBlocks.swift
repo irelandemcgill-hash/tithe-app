@@ -158,18 +158,30 @@ struct TithePlanCard: View {
         static let radius: CGFloat = 22 // new literal — not on the TitheRadius ladder (lg 20 / pill 24 neighbor it)
         static let borderWidth: CGFloat = 1
         static let gap: CGFloat = 8
-        /// MEASURED CORRECTION (iterations 1→3): `compare.mjs` iteration 1 measured the
-        /// reference's own Annual card at 90pt tall (`_claude_code/reference/paywall.png`,
-        /// pixel-scanned row-brightness transition at x=60pt) against this build's 76pt —
-        /// SwiftUI's default `labelMedium`/`subtitleSmall` VStack spacing renders measurably
-        /// tighter than the reference's own row height, the same cross-renderer leading class
-        /// `batch1-residual-diagnosis.md`/`ThesisScreen`'s own "bundled-font leading nudge"
-        /// already documented. `.lineSpacing()` on `name`/`note` (iteration 2) had NO effect —
-        /// both are single-line `Text`, and `.lineSpacing()` only inserts space BETWEEN wrapped
-        /// lines within one `Text`, never around it; removed rather than left as dead code.
-        /// Closed instead by widening this VStack's own inter-row spacing, measured against
-        /// the actual deficit (iteration 2's residual: 80pt vs 90pt, +10) rather than guessed.
-        static let nameToNoteGap: CGFloat = 18
+        /// `Tithe Prototype.dc.html:342` — the plan card's own inner column is
+        /// `gap:5px`.
+        ///
+        /// 2026-09-07 DATED CORRECTION (H-5, the attribution register). This
+        /// stood at **18** — a measured nudge from iterations 1→3, when the
+        /// build's card came out 76pt against the reference's 90 because the
+        /// type had no line boxes and SwiftUI's default stacking rendered
+        /// tighter than the reference's own row height. That nudge was
+        /// correct for its moment and is SUPERSEDED: the 2026-09-03
+        /// line-height round gave every rung its own `.titheLineBox(_:)` from
+        /// 02-TOKENS §3's Line column, and `PaywallScreen`'s own `Metrics`
+        /// block had its ad-hoc nudges removed then with exactly that
+        /// reasoning. This one was missed, because it lives here rather than
+        /// in the screen file.
+        ///
+        /// MEASURED, `reference/paywall.png` vs the build at 2x, cream-run
+        /// scan at x=44pt with the gate's own crop: the reference's Annual
+        /// card is **228.0..317.5 — 89.5pt**; the build's was
+        /// **219.5..319.5 — 100.0pt**, 10.5pt too tall, and that overshoot is
+        /// 32.3% of `paywall`'s whole diff (the 175-262pt band). The markup's
+        /// own arithmetic agrees with the reference to within measurement:
+        /// padding 20+20, border 1+1, and a left column of
+        /// `18 x 1.32 + 5 + 14 x 1.4 = 48.36` gives 90.36pt.
+        static let nameToNoteGap: CGFloat = 5
         /// `rgba(43,31,20,0.66)` — 0.66 matches `TitheOpacity.soft`'s numeric value, but that
         /// token's own doc comment scopes it to `creamInk`; applied here to `inkLightMode`
         /// instead (a different ink), so shipped as its own named literal rather than reusing

@@ -51,6 +51,14 @@ struct PaywallScreen: View {
                         .foregroundStyle(TitheColors.creamInk)
                         .titheLineBox(.headlineBold)
                     TithePlansBlock(plans: RedesignPlan.allCases, selection: $selection, priceLabel: priceLabel)
+                        // H-5 (2026-09-07). `Tithe Prototype.dc.html:339` gives
+                        // the plans wrapper its own `margin-top:8px` ON TOP OF
+                        // the row gap; it was absent, so the whole plans block
+                        // sat 9pt high. MEASURED on `reference/paywall.png` vs
+                        // the build at 2x: the headline's two lines align to
+                        // -0.5pt, and the first card's top edge was 219.0
+                        // against the reference's 228.0.
+                        .padding(.top, Metrics.plansMarginTop)
                     // "footnoteTight: true" (`Tithe Prototype.dc.html:1262`) — margin-top 0,
                     // sits directly under the plans block rather than being pushed to the
                     // bottom by the footnote's own default auto-margin (`00-SHELL.md`'s
@@ -102,6 +110,9 @@ struct PaywallScreen: View {
     }
 
     private enum Metrics {
+        /// `Tithe Prototype.dc.html:339` — `margin-top:8px` on the plans
+        /// wrapper, which the row gap below does not include.
+        static let plansMarginTop: CGFloat = 8
         static let gap: CGFloat = 20 // row override — matches CharityPickerScreen's own
         // "headline-to-block" gap precedent for a `04-*.md` row that names "gap 20"
         // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
