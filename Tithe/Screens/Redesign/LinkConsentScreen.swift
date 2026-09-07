@@ -124,10 +124,27 @@ struct LinkConsentScreen: View {
     private var backAndProgressRow: some View {
         HStack(spacing: 14) {
             Button(action: backAction) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(TitheDark.ink)
-                    .frame(width: 44, height: 44)
+                // Glyph-metrics round, 2026-09-07 — SF `chevron.left` at 17pt
+                // replaced by the ported Lucide `chevron-left` at the source's
+                // own nineteen. `Tithe Link Account.dc.html:41`: `width="19"
+                // height="19" viewBox="0 0 24 24" stroke-width="1.7"` round
+                // cap/join, `d="M15 18l-6-6 6-6"`, in the `width:44px;height:44px;
+                // margin-left:-12px` button at `:40` whose `color` is `{{ ink }}`
+                // = `#F5F1EA` on this screen's dark ground (`:118`,
+                // `p.inkColor || (bgIsDark ? '#F5F1EA' : '#1E1515')`).
+                //
+                // REPORTED, not changed here (its own defect, measured in the
+                // glyph-metrics report): this whole row renders at y ~4 — under
+                // the status bar — because it carries `.padding(.top, 4)` alone
+                // where the content column below gets `statusRowHeight +
+                // backRowHeight`. The source puts the button at the flow
+                // position that lands its glyph at y 84..95 in the reference.
+                TitheChevronBackGlyph(
+                    size: Metrics.backGlyphSize,
+                    strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                    ink: TitheDark.ink
+                )
+                .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .padding(.leading, -12)
@@ -282,6 +299,10 @@ struct LinkConsentScreen: View {
     private enum Metrics {
         static let statusRowHeight: CGFloat = 62
         static let backRowHeight: CGFloat = 4 + 44 // padding-top 4 + the 44pt back button
+        /// `Tithe Link Account.dc.html:41` — `width="19" height="19"`,
+        /// `stroke-width="1.7"`.
+        static let backGlyphSize: CGFloat = 19
+        static let backGlyphStrokeWidth: CGFloat = 1.7
     }
 }
 

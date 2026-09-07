@@ -143,7 +143,27 @@ struct PermissionsScreen: View {
                 Button(action: advance) {
                     HStack(spacing: 7) {
                         Text(Copy.later)
-                        Image(systemName: "arrow.right").font(.system(size: 15))
+                        // Glyph-metrics round, 2026-09-07. This drew SF
+                        // `Image(systemName: "arrow.right")` at
+                        // `.system(size: 15)`. `Tithe Permissions.dc.html:42`
+                        // draws the Lucide `arrow-right` at seventeen:
+                        //
+                        //   <svg width="17" height="17" viewBox="0 0 24 24"
+                        //        fill="none" stroke="currentColor"
+                        //        stroke-width="1.7" stroke-linecap="round"
+                        //        stroke-linejoin="round">
+                        //     <path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        //
+                        // `stroke="currentColor"` inside the `:39` button whose
+                        // own `color` is `{{ inkMuted }}`, so the glyph takes
+                        // the label's ink — passed explicitly here rather than
+                        // inherited, so the value is one expression the pin can
+                        // read at both sites.
+                        TitheForwardGlyph(
+                            size: Metrics.laterGlyphSize,
+                            strokeWidthInViewBox: Metrics.laterGlyphStrokeWidth,
+                            ink: TitheColors.statementInk.opacity(TitheOpacity.faint)
+                        )
                     }
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.faint))
@@ -494,6 +514,10 @@ struct PermissionsScreen: View {
         static let tapTarget: CGFloat = 48
         /// `Tithe Permissions.dc.html:38`'s own `width="20" height="20"`.
         static let backGlyphSize: CGFloat = 20
+        /// `Tithe Permissions.dc.html:42` — `width="17" height="17"`,
+        /// `stroke-width="1.7"`, on the "Later" affordance's forward glyph.
+        static let laterGlyphSize: CGFloat = 17
+        static let laterGlyphStrokeWidth: CGFloat = 1.7
         static let chromeInset: CGFloat = 16
         static let chromeTop: CGFloat = 64
         static let entryRise: CGFloat = 10

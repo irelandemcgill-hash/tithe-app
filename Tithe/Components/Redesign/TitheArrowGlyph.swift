@@ -55,11 +55,66 @@ enum TitheArrowGlyph {
         }
     }
 
+    /// The Lucide `chevron-left` path `M15 18l-6-6 6-6` (the corpus also writes
+    /// it lowercase, `m15 18-6-6 6-6` — the same curve), in the SVG's own 0–24
+    /// space: a bare two-segment open polyline from (15, 18) to the point at
+    /// (9, 12) and back up to (15, 6). **No shaft** — that single fact is what
+    /// separates it from `Left` above, and is what `BackGlyphPinTests` measures
+    /// (6 viewBox units of width against the arrow's 14).
+    ///
+    /// Ported 2026-09-07 (glyph-metrics round) for the six back controls whose
+    /// own markup draws this shape rather than the arrow — each cited at its
+    /// call site and in `BackGlyphPinTests.chevronSites`. They previously drew
+    /// SF Symbols' `chevron.left`, which is the right family and the wrong
+    /// metrics: measured at 20pt it draws a 9.67 × 17.00pt ink box where these
+    /// sources want 6.33 × 11.33.
+    struct ChevronLeft: Shape {
+        func path(in rect: CGRect) -> Path {
+            let s = rect.width / 24
+            var p = Path()
+            p.move(to: CGPoint(x: 15 * s, y: 18 * s))
+            p.addLine(to: CGPoint(x: 9 * s, y: 12 * s))
+            p.addLine(to: CGPoint(x: 15 * s, y: 6 * s))
+            return p
+        }
+    }
+
+    /// The Lucide `arrow-right` path `M5 12h14M13 6l6 6-6 6`, in the SVG's own
+    /// 0–24 space — `Left` mirrored: the shaft left-to-right along the vertical
+    /// centre, then the head as a single open two-segment subpath so
+    /// `stroke-linejoin="round"` rounds its point.
+    ///
+    /// Ported 2026-09-07 (glyph-metrics round) for `PermissionsScreen`'s
+    /// "Later" affordance (`Tithe Permissions.dc.html:42`), which drew SF
+    /// `arrow.right` at `.system(size: 15)`.
+    struct Right: Shape {
+        func path(in rect: CGRect) -> Path {
+            let s = rect.width / 24
+            var p = Path()
+            p.move(to: CGPoint(x: 5 * s, y: 12 * s))
+            p.addLine(to: CGPoint(x: 19 * s, y: 12 * s))
+            p.move(to: CGPoint(x: 13 * s, y: 6 * s))
+            p.addLine(to: CGPoint(x: 19 * s, y: 12 * s))
+            p.addLine(to: CGPoint(x: 13 * s, y: 18 * s))
+            return p
+        }
+    }
+
     /// `stroke-width="1.7"` in the 24-unit viewBox, resolved for a glyph drawn
     /// into a `size`-point box, with the source's own round cap and join.
     static func strokeStyle(forGlyphSize size: CGFloat) -> StrokeStyle {
+        strokeStyle(forGlyphSize: size, strokeWidthInViewBox: Metrics.strokeWidthInViewBox)
+    }
+
+    /// The same resolution for a source whose own `stroke-width` is not 1.7.
+    /// The corpus's chevron back controls are drawn at **1.6** on four of the
+    /// six sites and 1.7 on the other two, so the width is a per-site value
+    /// read at the source rather than a constant — see `Metrics`' two named
+    /// widths and each call site's citation.
+    static func strokeStyle(forGlyphSize size: CGFloat,
+                            strokeWidthInViewBox width: CGFloat) -> StrokeStyle {
         StrokeStyle(
-            lineWidth: Metrics.strokeWidthInViewBox * size / Metrics.viewBox,
+            lineWidth: width * size / Metrics.viewBox,
             lineCap: .round,
             lineJoin: .round
         )
@@ -68,6 +123,10 @@ enum TitheArrowGlyph {
     enum Metrics {
         static let viewBox: CGFloat = 24
         static let strokeWidthInViewBox: CGFloat = 1.7
+        /// `stroke-width="1.6"` — the width the four session/statement chevron
+        /// back controls are drawn at (`Tithe Manifesto.dc.html:49`,
+        /// `Tithe Shield.dc.html:110`, `Tithe Commit Flow.dc.html:146/172/240`).
+        static let chevronStrokeWidthInViewBox: CGFloat = 1.6
     }
 }
 
@@ -89,10 +148,59 @@ struct TitheBackGlyph: View {
     }
 }
 
+// MARK: - TitheChevronBackGlyph
+
+/// The bare-chevron back control's glyph — the six sites whose own markup draws
+/// Lucide `chevron-left` rather than `arrow-left`. Same reasoning as
+/// `TitheBackGlyph`: a view, not a bare `Shape`, so no call site can pick its
+/// own stroke width or substitute an SF Symbol. `strokeWidthInViewBox` is a
+/// parameter because the corpus genuinely draws this glyph at two widths (1.6
+/// and 1.7) — each call site passes its own source's value.
+struct TitheChevronBackGlyph: View {
+    var size: CGFloat
+    var strokeWidthInViewBox: CGFloat
+    var ink: Color
+
+    var body: some View {
+        TitheArrowGlyph.ChevronLeft()
+            .stroke(style: TitheArrowGlyph.strokeStyle(forGlyphSize: size,
+                                                       strokeWidthInViewBox: strokeWidthInViewBox))
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - TitheForwardGlyph
+
+/// The forward affordance's glyph (Lucide `arrow-right`). Same construction as
+/// `TitheBackGlyph` — see that type for why this is a view rather than a shape.
+struct TitheForwardGlyph: View {
+    var size: CGFloat
+    var strokeWidthInViewBox: CGFloat = TitheArrowGlyph.Metrics.strokeWidthInViewBox
+    var ink: Color
+
+    var body: some View {
+        TitheArrowGlyph.Right()
+            .stroke(style: TitheArrowGlyph.strokeStyle(forGlyphSize: size,
+                                                       strokeWidthInViewBox: strokeWidthInViewBox))
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
 #Preview("Back glyph") {
     VStack(spacing: 24) {
         TitheBackGlyph(size: 20, ink: TitheColors.creamInk)
         TitheBackGlyph(size: 21, ink: TitheColors.creamInk)
+        TitheChevronBackGlyph(size: 20,
+                              strokeWidthInViewBox: TitheArrowGlyph.Metrics.chevronStrokeWidthInViewBox,
+                              ink: TitheColors.creamInk)
+        TitheChevronBackGlyph(size: 19,
+                              strokeWidthInViewBox: TitheArrowGlyph.Metrics.strokeWidthInViewBox,
+                              ink: TitheColors.creamInk)
+        TitheForwardGlyph(size: 17, ink: TitheColors.creamInk)
     }
     .padding(40)
     .background(TitheColors.ground)

@@ -113,10 +113,18 @@ struct ShieldConfirmScreen: View {
             .ignoresSafeArea()
 
             Button(action: backAction) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: Metrics.backGlyphSize, weight: .regular))
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.backInkOpacity))
-                    .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // Glyph-metrics round, 2026-09-07 — SF `chevron.left` replaced
+                // by the ported Lucide `chevron-left`. `Tithe Shield.dc.html:110`:
+                // `width="20" height="20" viewBox="0 0 24 24" stroke-width="1.6"`
+                // round cap/join, `d="M15 18l-6-6 6-6"`, inside the
+                // `left:20px;top:118px;width:42px;height:42px` button at `:109`
+                // whose `color` is `rgba(245,241,234,0.82)`.
+                TitheChevronBackGlyph(
+                    size: Metrics.backGlyphSize,
+                    strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                    ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                )
+                .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
             }
             .padding(.leading, Metrics.backLeading)
             .padding(.top, Metrics.backTop)
@@ -196,6 +204,8 @@ struct ShieldConfirmScreen: View {
         static let backTop: CGFloat = 118
         static let backTapTarget: CGFloat = 42
         static let backGlyphSize: CGFloat = 20
+        /// `Tithe Shield.dc.html:110` — `stroke-width="1.6"`.
+        static let backGlyphStrokeWidth: CGFloat = 1.6
         static let backInkOpacity: Double = 0.82
         static let grainTile: CGFloat = 150
         static let grainOpacity: Double = 0.22

@@ -120,10 +120,31 @@ struct ManifestoScreen: View {
     private var chromeRow: some View {
         HStack {
             Button(action: { if beatIndex > 0 { beatIndex -= 1 } }) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 20, weight: .regular))
-                    .foregroundStyle(Color.white)
-                    .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // Glyph-metrics round, 2026-09-07. This drew SF
+                // `Image(systemName: "chevron.left")` at 20pt in `Color.white`.
+                // `Tithe Manifesto.dc.html:49` draws the Lucide `chevron-left`
+                // at nineteen, stroke 1.6, round cap and join, inside the
+                // `left:14px;top:88px;width:48px;height:48px` button at `:48`
+                // whose own `color` is `#EDE7D3` — so the shape, the size, the
+                // stroke and the ink are all the source's, read there:
+                //
+                //   <svg width="19" height="19" viewBox="0 0 24 24" fill="none"
+                //        stroke="currentColor" stroke-width="1.6"
+                //        stroke-linecap="round" stroke-linejoin="round">
+                //     <path d="m15 18-6-6 6-6"/></svg>
+                //
+                // REPORTED, not changed here (each its own defect, measured in
+                // the glyph-metrics report): the button's position is
+                // `chromeTop`/`chromeHorizontal` = 64/16 where the source says
+                // 88/14; and the source's `opacity:{{ prevOpacity }}` is 0 on
+                // the first beat (`:121`, `i === 0 ? 0 : 0.72`), so the
+                // reference PNG draws no ink here at all while this build does.
+                TitheChevronBackGlyph(
+                    size: Metrics.backGlyphSize,
+                    strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                    ink: TitheColors.flowCreamDark.opacity(Metrics.backInkOpacity)
+                )
+                .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
             }
             .accessibilityLabel("Back")
 
@@ -298,6 +319,12 @@ struct ManifestoScreen: View {
         static let chromeTop: CGFloat = 64
         static let chromeHorizontal: CGFloat = 16
         static let backTapTarget: CGFloat = 48
+        /// `Tithe Manifesto.dc.html:49` — `width="19" height="19"`,
+        /// `stroke-width="1.6"`; `:48` — `color:#EDE7D3`, `:121` —
+        /// `prevOpacity: i === 0 ? 0 : 0.72` (the non-first-beat value).
+        static let backGlyphSize: CGFloat = 19
+        static let backGlyphStrokeWidth: CGFloat = 1.6
+        static let backInkOpacity: Double = 0.72
         static let skipHeight: CGFloat = 48
         static let skipHorizontalPadding: CGFloat = 14
         static let skipOpacity: Double = 0.72

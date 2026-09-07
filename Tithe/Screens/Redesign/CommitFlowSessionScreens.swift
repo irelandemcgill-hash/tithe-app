@@ -56,10 +56,19 @@ struct CommitPathsScreen: View {
 
                 HStack(spacing: Metrics.headerGap) {
                     Button(action: backAction) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: Metrics.backGlyphSize, weight: .regular))
-                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.backInkOpacity))
-                            .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                        // Glyph-metrics round, 2026-09-07 — SF `chevron.left`
+                        // replaced by the ported Lucide `chevron-left`.
+                        // `Tithe Commit Flow.dc.html:146`: `width="20" height="20"
+                        // viewBox="0 0 24 24" stroke-width="1.6"` round cap/join,
+                        // `d="M15 18l-6-6 6-6"`, in the `width:34px;height:34px;
+                        // margin-left:-9px` button at `:145`, `color:
+                        // rgba(245,241,234,0.82)`.
+                        TitheChevronBackGlyph(
+                            size: Metrics.backGlyphSize,
+                            strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                            ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                        )
+                        .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
                     }
                     .padding(.leading, Metrics.backPull)
                     .accessibilityLabel("Back")
@@ -120,6 +129,8 @@ struct CommitPathsScreen: View {
         static let headerGap: CGFloat = 8
         static let backTapTarget: CGFloat = 34
         static let backGlyphSize: CGFloat = 20
+        /// `Tithe Commit Flow.dc.html:146` — `stroke-width="1.6"`.
+        static let backGlyphStrokeWidth: CGFloat = 1.6
         /// The source's own `margin-left:-9px` on the back button.
         static let backPull: CGFloat = -9
         static let backInkOpacity: Double = 0.82
@@ -247,10 +258,17 @@ struct CommitReviewScreen: View {
 
     private var backButton: some View {
         Button(action: backAction) {
-            Image(systemName: "chevron.left")
-                .font(.system(size: Metrics.backGlyphSize, weight: .regular))
-                .foregroundStyle(TitheColors.statementInk.opacity(Metrics.backInkOpacity))
-                .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+            // Glyph-metrics round, 2026-09-07 — SF `chevron.left` replaced by the
+            // ported Lucide `chevron-left`. `Tithe Commit Flow.dc.html:172`:
+            // `width="20" height="20" viewBox="0 0 24 24" stroke-width="1.6"`
+            // round cap/join, `d="M15 18l-6-6 6-6"`, in the `left:16px;top:66px;
+            // width:42px;height:42px` button at `:171`, `color:rgba(245,241,234,0.82)`.
+            TitheChevronBackGlyph(
+                size: Metrics.backGlyphSize,
+                strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+            )
+            .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
         }
         .padding(.leading, Metrics.backLeading)
         .padding(.top, Metrics.backTop)
@@ -288,6 +306,8 @@ struct CommitReviewScreen: View {
         static let backTop: CGFloat = 66
         static let backTapTarget: CGFloat = 42
         static let backGlyphSize: CGFloat = 20
+        /// `Tithe Commit Flow.dc.html:172` — `stroke-width="1.6"`.
+        static let backGlyphStrokeWidth: CGFloat = 1.6
         static let backInkOpacity: Double = 0.82
         static let grainTile: CGFloat = 150
         static let grainOpacity: Double = 0.20
@@ -485,10 +505,17 @@ struct CommitUnlockScreen: View {
             .ignoresSafeArea()
 
             Button(action: backAction) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: Metrics.backGlyphSize, weight: .regular))
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.backInkOpacity))
-                    .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // Glyph-metrics round, 2026-09-07 — SF `chevron.left` replaced by
+                // the ported Lucide `chevron-left`. `Tithe Commit Flow.dc.html:240`:
+                // `width="20" height="20" viewBox="0 0 24 24" stroke-width="1.6"`
+                // round cap/join, `d="M15 18l-6-6 6-6"`, in the `left:16px;top:66px;
+                // width:42px;height:42px` button at `:239`, `color:rgba(245,241,234,0.82)`.
+                TitheChevronBackGlyph(
+                    size: Metrics.backGlyphSize,
+                    strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                    ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                )
+                .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
             }
             .padding(.leading, Metrics.backLeading)
             .padding(.top, Metrics.backTop)
@@ -545,6 +572,8 @@ struct CommitUnlockScreen: View {
         static let backTop: CGFloat = 66
         static let backTapTarget: CGFloat = 42
         static let backGlyphSize: CGFloat = 20
+        /// `Tithe Commit Flow.dc.html:240` — `stroke-width="1.6"`.
+        static let backGlyphStrokeWidth: CGFloat = 1.6
         static let backInkOpacity: Double = 0.82
         static let grainTile: CGFloat = 150
         static let grainOpacity: Double = 0.20
