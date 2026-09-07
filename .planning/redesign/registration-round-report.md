@@ -313,3 +313,184 @@ copy (`compare.mjs 4bed6bc92d1bde7b`, was `3224b42c16fcc438`; `capture-reference
 are correct as shot, and the registration belongs to the reader, not the shooter. No reference
 PNG was regenerated or edited. No screen file, no test, no simulator capture was touched by
 Part A.
+
+---
+
+## PART B · the three measured layout defects
+
+### B.0 Lane reproduction
+
+The lane's build product was rebuilt from the Part A tree
+(`Tithe.app/Tithe shasum f3f32a09…`; Swift builds are not byte-reproducible, so the binary
+hash differs from the nav round's and the CAPTURES are what is checked), installed, the
+status bar overridden to the documented values, `simctl terminate` run before every launch,
+and **all 99 nodes recaptured** into `build/shots-reg-entry/`. All 99 pass `p9-landmark.mjs`
+(real screens, not springboard PNGs). Against the committed `build/shots/`:
+
+```
+94 of 99 nodes: 0 differing pixels
+splash          1,806 px (0.0571%)  — the known elapsed-time progress fill (nav round §4)
+commNormal        165 px (0.0052%)  |
+celebration       122 px (0.0039%)  |  max channel delta <= 7 — settle noise
+clarHabitsUnset    46 px (0.0015%)  |
+shieldConfirm       1 px (0.0000%)  |
+```
+
+**One process finding, recorded because it invalidates a naive capture.** At the 1.6s settle
+the earlier rounds' loops used, `linkConsent` was captured MID-ANIMATION: two consecutive
+captures from the same binary differed by **3,119,790 px (98.66%)**, an amplified-difference
+image showing the whole content column at a uniform low delta — a global opacity, i.e. the
+screen's own entrance fade still running. At a **4.0s** settle the same node reproduces at
+**0 px** against both a repeat capture and the committed shot. Every capture in this round
+uses the 4.0s settle.
+
+### B.1 `linkConsent` — the row and head line boxes · CLOSED
+
+#### What the markup says, read at the line
+
+* `:49` — the head, `padding:26px 34px 0`, `text-align:center`.
+* `:50` — `font-weight:700;font-size:32px;line-height:1.1;letter-spacing:-0.03em` -> a
+  **35.20pt** line box.
+* `:51` — a `height:12px` spacer, then `:52`'s 16/1.45 subtitle (which already had its box).
+* `:57` — the rows column, `padding:34px 24px 0`, `gap:24px`.
+* `:60` — each row's text column, `gap:4px` — the gap measures from the title's BOX.
+* `:61`/`:71`/`:81` — the row titles, `font-weight:500;font-size:17px;line-height:1.32`
+  -> a **22.44pt** box.
+* `:62`/`:72`/`:82` — the row bodies, `font-size:15px;line-height:1.45` (no `font-weight`,
+  so the frame root's Roman) -> a **21.75pt** box.
+
+#### The defect
+
+Three `Text`s carried the size and none of them carried a line box, so each rendered at the
+face's natural 1.000 em: the head at 32.00pt against 35.20, the row titles at 17.00 against
+22.44, the row bodies at 15.00 against 21.75. Because row 2 wraps to three lines, the error
+compounded down the column.
+
+Fixed by applying the house treatment at each site: `.titheLineBox(.takeoverHeadline)`
+(Bold 32/1.10), `.titheLineBox(.bodyMedium)` (17/1.32) and `.titheLineBox(.bodyMedium15)`
+(15/1.45). **No `LineBox` case was minted.** `bodyMedium`'s `face` reads Roman where the row
+title is Medium and `bodyMedium15`'s reads Medium where the row body is Roman; that field is
+consulted only for the natural em, which this file's own CoreText measurement puts at
+**1.000 for all three Neue Haas faces**, so the boxes are identical to the point. The
+precedent for minting a twin (`tabLabel` vs `microValue`, `tabEyebrow` vs `microLabel`) is
+explicitly a metric one — "same numbers, opposite sign" across Futura's 1.282 em — and there
+is no such difference here to prove.
+
+#### Measured — ink-band tops in screen points (`zzr-lines.mjs`; build 3x, reference 2x)
+
+| landmark | build BEFORE | build AFTER | reference | markup |
+|---|---|---|---|---|
+| head line pitch | **32.00** | **35.33** | 35.00 | 32 x 1.1 = 35.20 |
+| head line 1 top | 138.00 | 141.00 | 140.00 | — |
+| row 1 body line pitch | **15.00** | **22.00** | 22.00 | 15 x 1.45 = 21.75 |
+| row 1 title top | 294.33 | 303.33 | 303.00 | — |
+| row 1 body line 1 top | 315.33 | 330.67 | 329.50 | — |
+| row 2 title top | 369.33 | 397.67 | 396.00 | — |
+| row 2 body line 3 top | 420.33 | 468.33 | 466.50 | — |
+| **row 3 title top** | **459.33** | **513.67** | **512.00** | — |
+
+**The accumulated error at row 3 closes from 54.67pt to 1.67pt.** Every one of the ten ink
+bands in the rows region now tracks the reference band-for-band; before the fix the build had
+drifted a whole row's worth by the bottom of the column.
+
+#### Diff
+
+`node compare.mjs linkConsent`: **3.76% -> 2.69%** (52,691 -> 37,649 differing px) on the
+registered grid. Still over the 2.5% text gate. (For continuity with the nav round's own
+number: 4.09% was this node under the OLD registration; Part A alone took it to 3.76%.)
+
+**Band attribution (FD-11, REQUIRED — over 1.0%).** `zzr-attrib.mjs`, 50pt bands of screen
+points, before and after:
+
+```
+band          BEFORE    AFTER    delta    what is in it
+150-200pt      8,232    3,681   -4,551    head line 2
+450-500pt      7,725    4,054   -3,671    row 2 body
+350-400pt      5,322    1,709   -3,613    row 1 body / row 2 head
+300-350pt      9,231    6,828   -2,403    row 1
+400-450pt      7,253    5,997   -1,256    row 2 body
+250-300pt      1,595      621     -974    subtitle / rows top
+200-250pt      4,603    3,495   -1,108    subtitle
+500-550pt      5,031    6,391   +1,360    row 3  <- see below
+550-600pt      1,084    2,230   +1,146    row 3 body
+ 50-100pt      1,203    1,203       +0    the back/progress row
+700-750pt         23       23       +0    |
+750-800pt        382      382       +0    |  the bottom block, CTA and
+800-850pt        705      705       +0    |  home indicator
+850-872pt          6        6       +0    |
+  0- 50pt          0        0       +0
+600-700pt          0        0       +0
+```
+
+Every band outside the head-and-rows column is **byte-identical**, which is this fix's own
+scope proof. The two bands that grew are row 3, which the fix MOVED 54pt down into them from
+where it had collapsed — the pixels there are new content, not a regression, and the node's
+total falls by 15,042.
+
+**Where the residual 2.69% is, measured rather than guessed.** Two causes, neither a line box:
+
+1. **A ~1.0-1.7pt build-side offset on top-anchored text**, visible at every landmark in the
+   table above (head 141.00 vs 140.00; row 3 title 513.67 vs 512.00). It is program-wide, not
+   this screen's: Part A §A.1 measured the same sign and size on `homeIdle`'s date label while
+   that screen's two GEOMETRIC landmarks registered to 0.00pt. Filed in §D.
+2. **A wrap divergence on row 2.** The source carries `text-wrap:pretty` and breaks
+   "…we do not keep your / transaction history."; SwiftUI's greedy wrap breaks
+   "…we do not keep your transaction / history." Visible in the evidence panel. Copy is
+   founder-locked, so this is a layout question, not a string one, and it is not fixed here.
+
+Evidence: `redesign-phase0-evidence/reg-linkConsent-side-by-side.png` — **reference | build
+before | build after**, screen points x 20..382, y 130..580, the reference panel taken under
+this round's own registration so all three are in one coordinate space.
+
+#### Sibling check
+
+`grep -rn "size: 15" Tithe/Screens/Redesign/ Tithe/Components/Redesign/` returns nine hits:
+three are `.system(size: 15)` SF-symbol sizings, two are `Font` constants in files
+(`ClarityScreen.Fonts.mediumRow`, `HabitsContentBlocks`' two 15pt rungs) whose call sites
+already carry `.bodyMedium15`, one is a `TitheMeasure.ch` width, and one is this screen's own
+row body. **No sibling `Text` carries this defect.**
+
+#### The pin
+
+`TitheTests/RegistrationLayoutPinTests.swift` (new), 3 tests for this unit, each scoped by a
+source SLICE to ONE view so a box applied to the wrong element cannot satisfy the pin for the
+right one:
+
+* `testLinkConsentHeadTakesItsMarkupsThirtyTwoOverOnePointOneLineBox`
+* `testLinkConsentRowTitleTakesItsMarkupsSeventeenOverOnePointThreeTwoLineBox` — which also
+  asserts the two Neue Haas faces share a natural line, because the reuse above is only sound
+  while they do.
+* `testLinkConsentRowBodyTakesItsMarkupsFifteenOverOnePointFourFiveLineBox` — which names the
+  nearest wrong rung (`subtitleSmall`, 14/1.40 = 19.60pt) so a silent downgrade fails here.
+
+**Mutants — 3, one batch, disjoint detectors, all KILLED.** Executed-case count read out of
+the result bundle on both runs (1803 of 1803).
+
+| mutant | verdict |
+|---|---|
+| the head's `.titheLineBox(.takeoverHeadline)` deleted | KILLED — `testLinkConsentHead…` **only** |
+| the row body's `.bodyMedium15` -> `.subtitleSmall` | KILLED — `testLinkConsentRowBody…` **only** |
+| the row title's `.titheLineBox(.bodyMedium)` deleted | KILLED — `testLinkConsentRowTitle…` **only** |
+
+Exactly 3 failures on the batch run, one per mutant. File restored and `shasum`-verified:
+`LinkConsentScreen.swift 32a05f42216dbcd8df711c46943bebf8c2ebd008`.
+
+#### Nothing else moved
+
+All 99 nodes recaptured from the restored build (`build/shots-reg-fix1all/`), all 99 passing
+`p9-landmark.mjs`. Against `build/shots-reg-entry/`:
+
+```
+94 of 99 nodes: 0 differing pixels
+linkConsent  219,960 px (6.9561%)  — this fix, intended
+splash         1,806 px            — the elapsed-time progress fill
+shieldEnded       54 px  |
+tagline           58 px  |  max channel delta <= 9 — settle noise
+shieldConfirm      1 px  |
+```
+
+**Program pass count 81 of 99 — unchanged**; `linkConsent` was one of the 18 over gate and
+still is.
+
+**Suite after this unit: 1803 total · 1799 passed · 4 skipped · 0 failed**
+(`xcrun xcresulttool get test-results summary` on `/tmp/reg-r1.xcresult`).

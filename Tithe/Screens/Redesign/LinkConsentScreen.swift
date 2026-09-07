@@ -177,6 +177,16 @@ struct LinkConsentScreen: View {
                 .tracking(32 * -0.03) // "-0.03em" — Tithe Link Account.dc.html:50
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheDark.ink)
+                // Registration round, 2026-09-07 — the head carried NO line box, so
+                // its two lines rendered at the face's natural 32.00pt pitch against
+                // the source's `line-height:1.1` (`Tithe Link Account.dc.html:50`,
+                // `font-weight:700;font-size:32px;line-height:1.1`) = 35.20pt. The
+                // reference's own pitch measures 35.00. `.takeoverHeadline` IS Bold
+                // 32 / 1.10 — same size, same multiplier, same face — so the box is
+                // this markup line's exactly; the case is named for the Tabs
+                // takeovers it was first read off (`Tithe Tabs.dc.html:340`) and is
+                // reused here rather than minting a numerically identical twin.
+                .titheLineBox(.takeoverHeadline)
             Text(Copy.subtitle)
                 .font(TitheTypography.bodySmall) // Roman 16, line 1.45
                 .multilineTextAlignment(.center)
@@ -210,6 +220,21 @@ struct LinkConsentScreen: View {
                 Text(title)
                     .font(Font.custom(TitheTypography.Face.medium, size: 17, relativeTo: .body))
                     .foregroundStyle(TitheDark.ink)
+                    // `Tithe Link Account.dc.html:61`/`:71`/`:81` —
+                    // `font-weight:500;font-size:17px;line-height:1.32`, so the
+                    // title's own box is 22.44pt and the `gap:4px` below it
+                    // (`:60`) starts from the BOX's bottom, not the glyphs'. With
+                    // no box the title measured 17.00 and pulled the body 5.44pt
+                    // up inside every row. `.bodyMedium` is 17 / 1.32; its `face`
+                    // field reads Roman where this rung is Medium, and that field
+                    // is consulted only for the natural em — measured 1.000 for
+                    // ALL THREE Neue Haas faces in this file's own CoreText table
+                    // — so the resulting box is identical to the point. A
+                    // numerically- and metrically-identical second case would be
+                    // the redundancy `testOnlyTheHeroFiguresAndTheFuturaMicroRungs
+                    // CarryACompressedLineBox` exists to disprove for `tabLabel`,
+                    // and here there is no such difference to prove.
+                    .titheLineBox(.bodyMedium)
                 Text(body)
                     // "font-size:15px;line-height:1.45" (`Tithe Link Account.dc.html:62/72/82`)
                     // — no 15pt rung exists on the central ramp (`02-TOKENS §3`'s table has 14
@@ -218,6 +243,18 @@ struct LinkConsentScreen: View {
                     // rung already established.
                     .font(Font.custom(TitheTypography.Face.roman, size: 15, relativeTo: .subheadline))
                     .foregroundStyle(TitheDark.ink62)
+                    // Registration round, 2026-09-07 — this `Text` carried no line
+                    // box at all, so it rendered at the face's natural 15.00pt
+                    // pitch against the source's 15 x 1.45 = 21.75
+                    // (`Tithe Link Account.dc.html:62`/`:72`/`:82`,
+                    // `font-size:15px;line-height:1.45`). The reference's own row-1
+                    // body pitch measures 22.00. Row 2 wraps to three lines here,
+                    // so the shortfall compounded down the column to 54.67pt by row
+                    // 3 (nav-geometry round report §5 item 1). `.bodyMedium15` is
+                    // the 15 / 1.45 rung this file already carries — see the
+                    // title's note above for why its Medium `face` label does not
+                    // change the box for a Roman run.
+                    .titheLineBox(.bodyMedium15)
             }
         }
     }

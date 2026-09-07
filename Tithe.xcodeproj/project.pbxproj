@@ -305,6 +305,7 @@
 		BB0011AA22CC33DD44EE5622 /* AccessibilitySizeFallbackPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5621 /* AccessibilitySizeFallbackPinTests.swift */; };
 		BB0011AA22CC33DD44EE5722 /* RedesignCorpusAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5721 /* RedesignCorpusAccessibilityTests.swift */; };
 		BB0011AA22CC33DD44EE5724 /* NavChromeGeometryPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5723 /* NavChromeGeometryPinTests.swift */; };
+		BB0011AA22CC33DD44EE5734 /* RegistrationLayoutPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5733 /* RegistrationLayoutPinTests.swift */; };
 		BB0011AA22CC33DD44EE5502 /* HoldControlAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5501 /* HoldControlAccessibilityTests.swift */; };
 		B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
@@ -634,6 +635,7 @@
 		BB0011AA22CC33DD44EE5621 /* AccessibilitySizeFallbackPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AccessibilitySizeFallbackPinTests.swift; path = AccessibilitySizeFallbackPinTests.swift; sourceTree = "<group>"; };
 		BB0011AA22CC33DD44EE5721 /* RedesignCorpusAccessibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignCorpusAccessibilityTests.swift; path = RedesignCorpusAccessibilityTests.swift; sourceTree = "<group>"; };
 		BB0011AA22CC33DD44EE5723 /* NavChromeGeometryPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NavChromeGeometryPinTests.swift; path = NavChromeGeometryPinTests.swift; sourceTree = "<group>"; };
+		BB0011AA22CC33DD44EE5733 /* RegistrationLayoutPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RegistrationLayoutPinTests.swift; path = RegistrationLayoutPinTests.swift; sourceTree = "<group>"; };
 		BB0011AA22CC33DD44EE5501 /* HoldControlAccessibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HoldControlAccessibilityTests.swift; path = HoldControlAccessibilityTests.swift; sourceTree = "<group>"; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerNarrative.swift; sourceTree = "<group>"; };
@@ -1621,6 +1623,7 @@
 				BB0011AA22CC33DD44EE5621 /* AccessibilitySizeFallbackPinTests.swift */,
 				BB0011AA22CC33DD44EE5721 /* RedesignCorpusAccessibilityTests.swift */,
 				BB0011AA22CC33DD44EE5723 /* NavChromeGeometryPinTests.swift */,
+				BB0011AA22CC33DD44EE5733 /* RegistrationLayoutPinTests.swift */,
 				BB0011AA22CC33DD44EE5501 /* HoldControlAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 				BBB9IM04 /* ImagerySlotTests.swift */,
@@ -2467,6 +2470,7 @@
 				BB0011AA22CC33DD44EE5622 /* AccessibilitySizeFallbackPinTests.swift in Sources */,
 				BB0011AA22CC33DD44EE5722 /* RedesignCorpusAccessibilityTests.swift in Sources */,
 				BB0011AA22CC33DD44EE5724 /* NavChromeGeometryPinTests.swift in Sources */,
+				BB0011AA22CC33DD44EE5734 /* RegistrationLayoutPinTests.swift in Sources */,
 				BB0011AA22CC33DD44EE5502 /* HoldControlAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
 			);
