@@ -304,3 +304,39 @@ pin → polish round); H-3 partly (fulfill/habHold/commitReview AX5 residuals ha
 closed. 77/99 with FD-16. ROUTER-LEVEL VISUAL LAYER COMPLETE. Next: integration reconnaissance
 (read-only) → founder proposal (approaches + recommendation) → spec → plan. Polish round items:
 7 chevrons, 3 AX5 residuals, 3 new MEDIUM, 5 LOW.
+2026-09-07 — Polish round `5dd7515..HEAD`: every re-review residual closed or filed.
+**H-2 back glyphs — the review's premise was wrong and the markup says so.** The corpus carries
+BOTH Lucide shapes, so only ONE of the seven surviving `chevron.left` back controls was the
+defect: `Tithe Permissions.dc.html:38` draws `arrow-left` (ported to `TitheBackGlyph`); the other
+six draw `chevron-left` at `Tithe Manifesto.dc.html:49`, `Tithe Shield.dc.html:110`,
+`Tithe Commit Flow.dc.html:146/172/240` and `Tithe Link Account.dc.html:41`, each now on a CITED,
+two-way allow-list in `BackGlyphPinTests`' new disk sweep. The `permissions` node captures at
+`step == .screenTime` where the back control is not drawn, so no reference pictures the fix; it
+was verified by driving the screen to step 2 — ink box 13.33x11.33pt against an expected
+13.08x11.42, centred at (39.83, 87.83) against (40, 88).
+**H-3 AX5 residuals — reachable.** New `TitheAccessibilitySizeFallback` (the house `ExitGateBody`
+pattern) on `fulfill`, `habHold`, `commitReview`. Bottom-inset ink at AX5: fulfill 5,359→0,
+habHold 12,920→0. L and XL are 0.0000% before vs after on all three — the modifier returns its
+content untouched below `isAccessibilitySize`, so the default is unchanged BY CONSTRUCTION.
+Reachability driven on the simulator, not inferred; `TitheSlideToCommit`'s DragGesture confirmed
+still live inside the AX5 ScrollView. **`commitReview` is NOT clipped at any size** — measured;
+its residual is the note's contrast on the unscrimmed photograph, a SCRIM DECISION, filed.
+**RR-1 the assistive dwell: behaviour untouched, record corrected, FOUNDER DECISION written up
+with three options** (polish-round-report §4). **RR-2** the "corpus carries exactly one
+accessibility string" claim was false in shipped source — dated correction with a fresh count
+(54 `aria-*`, 25 distinct `aria-label`); H-1's conclusion survives, checked not assumed; the
+corpus's own a11y spec is now a named open pass. **RR-3** the duration ceiling now SWEEPS the
+tree (9 constants) instead of reading five named ones — the gap was demonstrated, not asserted:
+reverting `stepDuration` 0.42→0.44 left the old rule green. LOW 1-5 all fixed, including four
+citation drifts each re-read at the source and corrected with a dated, visible note (LOW-4 also
+corrects the "45-row" copy table to 46 in the report, in `ship-check.sh` and in the assertion).
+Floor 1764→1773 (+9, exact: 9 added `func test`, 0 removed). 10 mutants in 6 batches, ALL KILLED,
+no shared detectors, every file restored shasum-verified, executed-count + detector name read out
+of the result bundle on every run. Suite 1773 · 1769 passed · 4 skipped · 0 failed.
+**Program 77/99 unchanged — no node moved at the captured size** (all 99 re-captured; 93 at 0px
+first pass, five more at 0 on re-capture, `splash` the documented animation noise, `shieldConfirm`
+1px). `verify-parity.sh` OK on all three tracked files. Evidence:
+`polish-dynamic-type-grid.png`, `polish-ax5-reachability-fulfill-habHold.png`,
+`polish-permissions-back-glyph.png`. Still open: the assistive dwell (founder),
+`commitReview`'s scrim, the corpus a11y pass, the six SF-vs-Lucide chevrons, Permissions' "Later"
+`arrow.right`, and the 22 screens over gate.
