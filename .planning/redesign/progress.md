@@ -189,3 +189,55 @@ habHold       3.68  ✗   ->   1.87  ✓      (habHoldClear 1.17, habLifted 0.96
 1.81pp of the old number was the stale reference. The residual 0.45pp over Phase 9b's
 line-suppressed 1.42 is the added sentence's own per-glyph residual, now present on both
 sides.
+
+2026-09-07 — **Phase 10 CLOSED, and the program is built: 99 of 99 nodes on the
+router, 75 of 99 within gate.** Task 0(b) `8025555` (outline pill border alpha
+per node — 02-TOKENS §5 names one value where the markup draws five: 0.15 for
+the four degraded tab states, 0.30/0.28 Habits, 0.40 `obVerified`/`homeUnreadable`,
+0.55 Manifesto beats, 0.62 signIn; `borderAlpha:` parameter, `nil` = the table).
+`626e02b` profile 2.62 / setLinked 1.29 / setPresets 0.79, `0ea4f33` setHistory
+1.03 / setData 2.19 / setDelete 1.48 — **six of six inside gate**. Floor
+1674 -> **1729** in `49e312f` (+55 = 9 + 24 + 22), 56 mutants in eight batches.
+Full account in `phase10-report.md`.
+
+Three findings worth carrying past the program:
+
+* **Correcting a token can COST pixels, and that is not a regression.** Task
+  0(b)'s three corrected pills each measured WORSE after the fix (manifesto
+  2.71 -> 2.74, obVerified 4.56 -> 4.61, homeUnreadable 4.40 -> 4.45) while
+  direct ink sampling proves the fix right (reference stroke peak 122 vs a build
+  that went 62 -> 115). A 0.15 stroke is too faint for the program's standing
+  ~0.5-1pt registration residual to register as a differing pixel; a 0.40 one is
+  not. No screen changed pass/fail.
+* **A 1.00% screen can be plainly wrong.** `setHistory` repeats the label "Deep
+  work" and the first build keyed its list on the label, so SwiftUI drew row 1
+  twice — wrong duration, wrong date, "stepped away" absent — at a PASSING 1.00%.
+  Caught by reading the side-by-side. The fix costs 0.03pp and is worth it.
+  `RedesignLedgerRow` had carried a UUID for this exact reason since Phase 7.
+* **A mutant that does not compile has proved nothing.** Two of the 56 failed to
+  build and were replaced rather than counted, and one (the `borderWidth > 0`
+  guard) SURVIVED because `Color.clear.opacity(0.9)` is still clear — the guard
+  is defensive, not load-bearing, and the pin was re-aimed at the invariant it
+  actually holds. Same class as 9b's K3/L1.
+
+The program's oldest tripwire — `DebugScreenRouterPinTests`' "a known node still
+resolves to the placeholder" — took its fourth and last dated correction and was
+retired into its opposite: every one of the 99 `ScreenNode` cases now resolves to
+a real screen, and `DebugScreenRouter.resolve`'s `default:` arm is gone, so the
+switch is exhaustive by construction.
+
+Divergences added to the standing list: 02-TOKENS §5's single outline alpha and
+its Destructive row (rouge FILL, paper ink, per markup + reference +
+10-settings.md); the profile chevron's `viewBox` (declared 24-unit, rendered at
+scale 1.0 in its 8x14 box); no 0.56 ink rung; no 14pt radius; no Bold-19 rung;
+the "Sign out" pill's 0.80 ink; `profileMeta`'s props-blob default vs its
+component fallback; 10-settings.md's CAPS row values vs the source's sentence
+case; and `06-SCREEN-INDEX.md`'s Phase 7 table still listing setData/setDelete.
+FLAGGED FOR THE FOUNDER: `setData`'s four storage claims are reproduced from the
+prototype and are NOT-YET-CHECKED against the shipping services, which this lane
+is forbidden to read.
+
+Next: the whole-branch review + coverage matrix + engine port-forward plan, and
+the 24 screens still over gate (six of them the Phase 5 placeholder-photography
+item, three the Clarity-family residual, the rest the standing per-glyph and
+registration residuals).
