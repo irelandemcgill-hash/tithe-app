@@ -494,3 +494,148 @@ still is.
 
 **Suite after this unit: 1803 total · 1799 passed · 4 skipped · 0 failed**
 (`xcrun xcresulttool get test-results summary` on `/tmp/reg-r1.xcresult`).
+
+### B.2 / B.3 `manifesto` — the dots row's 44pt buttons and the missing wordmark · CLOSED
+
+Both defects live in the same file and the same capture, so they were measured, fixed and
+re-diffed as one unit with four pins and one mutant batch. They remain two distinct source
+lines and are reported as two.
+
+#### B.2 · the dots row, read at the line
+
+* `:65` — the bottom block, `padding:0 35px 40px;flex-direction:column;gap:24px;align-items:center`.
+* `:66` — the CTA, `height:58px`.
+* `:67` — the `role="tablist"` row, `display:flex;flex-direction:row;**gap:0**`.
+* `:69` — **every dot is a `width:44px;height:44px` button**…
+* `:70` — …containing a `height:5px` bar, centred by the button's own
+  `align-items:center;justify-content:center`.
+
+`ManifestoScreen.dots` drew the bars alone at a `dotGap: 6` the source does not have. That is
+wrong **three** ways at once, and only the first had been reported:
+
+1. **The row's HEIGHT.** The 44pt button is what holds the bar 19.5pt clear of `:65`'s
+   `padding-bottom:40`. Without it the bars sat on the padding.
+2. **The row's PITCH.** Five 44pt buttons at gap 0 make a 220pt row whose dot centres are
+   44.00pt apart. 22 + 4x5 bars at a 6pt gap make a 66pt row.
+3. **The tap TARGET.** The gesture was on the bar: 5pt tall, and 5pt wide on four of the five
+   dots. `:69`'s 44 x 44 is the WCAG 2.5.8 target as much as the layout, so the frame now
+   carries `.contentShape(Rectangle())` and the gesture moved onto it.
+
+#### B.3 · the wordmark, read at the line
+
+`:46` — `<img src="assets/logo/tithe-wordmark-white.svg" alt="Tithe"
+style="position:absolute;left:155px;top:106px;width:92px;height:11.56px;opacity:0.9"/>`.
+The build drew **nothing** there.
+
+**No asset was needed and nothing was hand-drawn.** `grep -rn "wordmark"` found
+`TitheWordmark` (`SignInScreen.swift:515`) — the type `SignInScreen`, `PermissionsScreen` and
+both Shield phases already draw for this same SVG. Its `height` parameter is the INK height
+and it derives its width from the asset's own `viewBox="241 502 597 75"`:
+**11.56 x 597/75 = 92.02pt**, which is `:46`'s 92 to a hundredth.
+`TitheMarkAccessibility.swift:19` already NAMED this markup line as one of its sites — the
+a11y round had listed the wordmark; the drawing was the part missing.
+`left:155` + `width:92` centres on 201, the frame's own centre, so it is a centred overlay.
+Ink: `Color.white`, because the asset is `#FFFFFF` and this screen's own headline already
+takes `:55`'s `color:#FFFFFF` (the Shield screens approximate it with `statementInk` and
+report that as a divergence precisely because they carry no white elsewhere).
+
+#### Measured — ink, in screen points (`zzr-cols.mjs` / `zzr-lines.mjs` / `zzr-landmark2.mjs`)
+
+| landmark | build BEFORE | build AFTER | reference | markup |
+|---|---|---|---|---|
+| dot bar, vertical | 829.00..834.00 | **809.67..814.67** | 809.00..814.00 | 874 − 40 − 44 + 19.5 = 809.5 |
+| dot centres, x | 179.00 (66pt row) | **113.00 · 157.17 · 201.17 · 245.17 · 289.17** | 113.00 · 157.50 · 201.50 · 245.50 · 289.50 | 5 x 44 at gap 0, centred |
+| CTA label ink top | 769.33 | **730.33** | 729.50 | — |
+| CTA pill box | 747..805 | **708..766** | 708..766 | 874 − 40 − 44 − 24 − 58 |
+| wordmark ink, y | **NO INK** | **106.00..117.67** | 106.00..117.00 | top 106, 11.56 tall |
+| wordmark ink, x | **NO INK** | **155.00..247.00** | 155.00..247.00 | left 155, 92.02 wide |
+| wordmark glyph runs, x centres | — | 162.00 · 179.00 · 196.67 · 219.33 · 240.83 | 162.00 · 179.00 · 196.50 · 219.50 · 240.75 | — |
+
+The dots moved **19.33pt** up, the CTA label **39.00pt** up, and the wordmark went from
+nothing to within **0.33pt** of the reference on both axes.
+
+#### Diff
+
+`node compare.mjs manifesto`: **1.74% -> 1.13%** (24,460 -> 15,896 differing px). Passing on
+the photo tier before and after. (Continuity: 2.67% was this node under the OLD registration;
+Part A alone took it to 1.74%.)
+
+**Band attribution (FD-11, REQUIRED — over 1.0%).** `zzr-attrib.mjs`, 50pt bands, before/after:
+
+```
+band          BEFORE    AFTER    delta    what is in it
+700-750pt      4,063    1,535   -2,528    the CTA pill
+750-800pt      3,638      941   -2,697    the CTA pill / label
+800-850pt      2,158      199   -1,959    the dots row
+100-150pt      2,238      858   -1,380    the wordmark
+every other band (0-100, 150-700, 850-872)  BYTE-IDENTICAL, 0 delta
+```
+
+**Four bands moved, and they are exactly the three elements this unit touched.** Nothing else
+on the screen did — including the whole 300-450pt headline block, which carries 10,433 px of
+photography-and-type residual unchanged. That is this unit's scope proof.
+
+**Where the residual 1.13% is.** 6,923 + 1,885 + 1,625 px in bands 300-450 — the beat-1
+headline over placeholder photography, the photo-tier allowance's own subject — plus a
+sub-point offset at each landmark above (dots 0.67pt, CTA label 0.83pt, wordmark 0.67pt at the
+ink bottom), which is §D's program-wide text/edge residual and not a placement error.
+
+#### Every manifesto beat node on the router
+
+`Tithe/Debug/DebugScreenRouter.swift` exposes `manifesto` and no per-beat node, and
+`_claude_code/screen-index.json` contains exactly one `manifesto` entry. **There is no second
+beat node to re-diff** — the same finding the nav round recorded, re-checked here rather than
+carried forward. The pins cover the other four beats structurally: the dots row and the
+wordmark are beat-independent (neither reads `beatIndex`), so a single capture holds them.
+
+Evidence: `redesign-phase0-evidence/reg-manifesto-side-by-side.png` — **reference | build
+before | build after**, two bands (screen y 96..128, the wordmark; y 700..850, the CTA and
+dots), x 60..342 at 2x.
+
+#### The pins
+
+`RegistrationLayoutPinTests` grows by 4 — two per defect, split so a wrongly-placed element
+fails on its own line rather than sharing a detector with a missing one:
+
+* `testManifestoDotsRowWrapsEveryDotInTheSourcesFortyFourPointButton` — the 44 x 44 frame, the
+  `contentShape`, and an ORDER assertion that the gesture sits on the frame and not on the bar.
+* `testManifestoDotsRowCarriesTheSourcesOwnZeroRowGap` — `:67`'s gap 0, plus a negative on
+  `dotGap` ever coming back.
+* `testManifestoDrawsTheWordmarkItsMarkupPlacesOnTheScreen` — the wordmark in the body, the
+  reuse of `TitheWordmark`, and `:46`'s 11.56pt ink height.
+* `testManifestoWordmarkSitsAtItsMarkupsOwnTopAndOpacity` — `:46`'s 106 and 0.9, with 88 (the
+  CHROME row's top) named so the two rows cannot be collapsed.
+
+**Mutants — 4, one batch, disjoint detectors, all KILLED.** Executed-case count read out of
+the result bundle on both runs (1807 of 1807).
+
+| mutant | verdict |
+|---|---|
+| `dotTapTarget` 44 -> 5 | KILLED — `testManifestoDotsRowWrapsEveryDot…` **only** |
+| `HStack(spacing: Metrics.dotRowGap)` -> `HStack(spacing: 6)` | KILLED — `testManifestoDotsRowCarriesTheSourcesOwnZeroRowGap` **only** |
+| `wordmark` deleted from the ZStack body | KILLED — `testManifestoDrawsTheWordmark…` **only** |
+| `wordmarkTop` 106 -> 88 (the chrome row's top) | KILLED — `testManifestoWordmarkSitsAtItsMarkupsOwnTop…` **only** |
+
+Exactly 4 failures on the batch run, one per mutant. File restored and `shasum`-verified:
+`ManifestoScreen.swift cb2025e946a468db7f7944972c1989d7f62c71e9`.
+
+#### Nothing else moved
+
+All 99 nodes recaptured from the restored build (`build/shots-reg-final/`), all 99 passing
+`p9-landmark.mjs`. Against `build/shots-reg-fix1all/` (the post-B.1 set):
+
+```
+95 of 99 nodes: 0 differing pixels
+manifesto    25,828 px (0.8168%)  — this unit, intended
+habViewLight    148 px  |
+tagline          58 px  |  max channel delta <= 9 — settle noise
+shieldEnded      54 px  |
+```
+
+`node compare.mjs --all` on the final set against the entry set: **three rows move at all** —
+`linkConsent` 3.76 -> 2.69, `manifesto` 1.74 -> 1.13, and `splash` 0.29 -> 0.33 (its
+elapsed-time progress fill). **Program pass count 81 of 99, unchanged**, and the 18 over gate
+are unchanged in membership.
+
+**Suite after this unit: 1807 total · 1803 passed · 4 skipped · 0 failed**
+(`/tmp/reg-r2.xcresult`).

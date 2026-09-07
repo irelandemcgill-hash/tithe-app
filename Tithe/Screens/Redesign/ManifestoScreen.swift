@@ -33,6 +33,8 @@ struct ManifestoScreen: View {
             GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTileSize)
                 .allowsHitTesting(false)
 
+            wordmark
+
             textBlock
                 .id(beatIndex) // forces the fade+rise transition on beat change
 
@@ -87,6 +89,39 @@ struct ManifestoScreen: View {
             .offset(y: Metrics.liftTop_Y)
         }
         .allowsHitTesting(false)
+    }
+
+    // MARK: - Wordmark
+
+    /// `Tithe Manifesto.dc.html:46` —
+    /// `<img src="assets/logo/tithe-wordmark-white.svg" alt="Tithe"
+    ///  style="position:absolute;left:155px;top:106px;width:92px;height:11.56px;opacity:0.9"/>`
+    ///
+    /// Registration round, 2026-09-07 — the build drew NO wordmark at all, where
+    /// the reference carries its ink at screen x 155.00..247.00, y 106.00..117.56.
+    /// `left:155` with `width:92` centres on 201, which is the frame's own centre,
+    /// so this is a centred overlay rather than a left-offset one.
+    ///
+    /// `TitheWordmark`'s `height` parameter is the INK height and the type derives
+    /// its width from the asset's own `viewBox="241 502 597 75"` — 11.56 x 597/75 =
+    /// **92.02**, which is `:46`'s 92 to a hundredth. Nothing is hand-drawn and no
+    /// new asset is needed; this is the same type `SignInScreen`,
+    /// `PermissionsScreen` and both Shield phases already draw, and
+    /// `TitheMarkAccessibility.swift:19` already names THIS markup line as one of
+    /// its sites (the a11y round listed it; the drawing was the part missing).
+    ///
+    /// INK. The source asset is pure `#FFFFFF`. `ShieldPhaseScreens` renders the
+    /// same asset in `statementInk` and reports that as a divergence, because the
+    /// Shield screens carry no pure white anywhere else. This screen does — its
+    /// own headline is `Color.white` from `:55`'s `color:#FFFFFF` — so the source's
+    /// own white is used here rather than importing the Shield's approximation.
+    private var wordmark: some View {
+        TitheWordmark(height: Metrics.wordmarkInkHeight)
+            .foregroundStyle(Color.white)
+            .opacity(Metrics.wordmarkOpacity)
+            .padding(.top, Metrics.wordmarkTop)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(false)
     }
 
     // MARK: - Text block — "box left 35, top 84, 332×600, centered both axes"
@@ -219,12 +254,33 @@ struct ManifestoScreen: View {
 
     // MARK: - Dots — active 22pt wide, inactive 5pt, tappable
 
+    // Registration round, 2026-09-07 — the row had no BUTTONS, only bars.
+    // `Tithe Manifesto.dc.html:69` wraps every dot in a
+    // `width:44px;height:44px` button with the `height:5px` bar (`:70`)
+    // centred in it, and `:67` gives the row `gap:0`. The build drew the bars
+    // alone at a 6pt gap, which was wrong on BOTH axes and on the tap target:
+    //
+    //   * vertically the 44pt row is what holds the bar 19.5pt clear of the
+    //     bottom block's `padding-bottom:40` (`:65`), so the bars sat 20.00pt
+    //     low (build 829.00..834.00 against a reference 809.00..814.00) and,
+    //     because the CTA sits one `gap:24` above the ROW, the CTA sat ~39pt
+    //     low with it;
+    //   * horizontally 5 x 44 at gap 0 makes a 220pt row whose dot centres are
+    //     44pt apart — measured on the reference at 113.00 / 157.50 / 201.50 /
+    //     245.50 / 289.50 — where 22 + 4x5 + 4x6 made a 66pt row with the
+    //     first dot's centre at 179.00;
+    //   * and the tap target WAS the bar: 5pt tall, and 5pt wide on four of the
+    //     five dots. `:69`'s 44 x 44 is the WCAG 2.5.8 target as well as the
+    //     layout, so the frame carries `contentShape` and the gesture moves
+    //     onto it.
     private var dots: some View {
-        HStack(spacing: Metrics.dotGap) {
+        HStack(spacing: Metrics.dotRowGap) {
             ForEach(Copy.beats.indices, id: \.self) { i in
                 Capsule()
                     .fill(Color.white.opacity(i == beatIndex ? 1 : Metrics.dotInactiveOpacity))
                     .frame(width: i == beatIndex ? Metrics.dotActiveWidth : Metrics.dotInactiveWidth, height: Metrics.dotHeight)
+                    .frame(width: Metrics.dotTapTarget, height: Metrics.dotTapTarget)
+                    .contentShape(Rectangle())
                     .onTapGesture { beatIndex = i }
             }
         }
@@ -412,7 +468,22 @@ struct ManifestoScreen: View {
         static let dotInactiveWidth: CGFloat = 5
         static let dotHeight: CGFloat = 5
         static let dotInactiveOpacity: Double = 0.34
-        static let dotGap: CGFloat = 6
+        /// `Tithe Manifesto.dc.html:69` — every dot is a `width:44px;height:44px`
+        /// button with the bar centred in it. That 44 is the row's HEIGHT and its
+        /// per-dot PITCH, and it is the WCAG 2.5.8 tap target; the build had none
+        /// of the three. Replaces a `dotGap: 6` that the source does not have.
+        static let dotTapTarget: CGFloat = 44
+        /// `Tithe Manifesto.dc.html:67` — the `role="tablist"` row is
+        /// `display:flex;flex-direction:row;gap:0`. The spacing between BARS comes
+        /// from the 44pt buttons, not from a row gap.
+        static let dotRowGap: CGFloat = 0
+        /// `Tithe Manifesto.dc.html:46` — the wordmark img,
+        /// `left:155px;top:106px;width:92px;height:11.56px;opacity:0.9`. 11.56 is
+        /// the INK height; `TitheWordmark` derives the 92.02pt width from the
+        /// asset's own viewBox.
+        static let wordmarkTop: CGFloat = 106
+        static let wordmarkInkHeight: CGFloat = 11.56
+        static let wordmarkOpacity: Double = 0.9
 
         // Entry: "fade + 10pt rise, 440ms." Scrim/photo: "transition 320ms ease."
         //
