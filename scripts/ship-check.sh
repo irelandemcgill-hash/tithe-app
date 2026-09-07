@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1791
+MIN_IOS_TESTS=1798
 MIN_BACKEND_TESTS=99
 # 2026-09-07 redesign POLISH ROUND (fix-round re-review residuals):
 #   floor 1764 -> 1773, +9, matching `git diff 5dd7515 HEAD -- TitheTests/` exactly
@@ -1213,6 +1213,42 @@ MIN_BACKEND_TESTS=99
 #   ALL KILLED, none surviving. No two mutants in a batch share a detector;
 #   every mutated file restored and shasum-verified; the executed-test count and the
 #   named detector were read out of the result bundle on every run, never the verdict.
+# 2026-09-07 redesign NAV-CHROME GEOMETRY ROUND (glyph/a11y round's open list,
+#   items 4, 5, 6 and 7): floor 1791 -> 1798, +7, matching
+#   `git diff 31c6211 HEAD -- TitheTests/` exactly (7 added `func test`, 0 removed,
+#   all in the new NavChromeGeometryPinTests). Measured with xcresulttool
+#   test-results summary on a pinned result bundle: 1798 total, 1794 passed,
+#   4 skipped, 0 failed.
+#   The 7, all in NavChromeGeometryPinTests (new):
+#     +2  `linkConsent`'s back/progress row. It is the SECOND child of the frame's
+#         own flex column (`Tithe Link Account.dc.html:28`), so its top edge is the
+#         62pt status row (`:30`) plus its own `padding:4px` (`:39`); it carried the
+#         4 alone and rendered under the real status bar and the dynamic island.
+#         The composed constant is pinned, the bare `.padding(.top, 4)` literal is
+#         forbidden, and the four box-model constants are pinned to their lines.
+#         Measured: chevron ink centre 26.17pt -> 88.17pt; node 4.27% -> 4.09%.
+#     +3  `manifesto`'s chrome. `chromeTop`/`chromeHorizontal` were 64/16 out of
+#         `02-onboarding.md`'s row, which gives one row two origins;
+#         `Tithe Manifesto.dc.html:48`/`:52` say 88/14 and the node outranks the
+#         section doc. And `:121` is `prevOpacity: i === 0 ? 0 : 0.72`, so the back
+#         control is invisible on the beat the reference captures — the build drew
+#         it on every beat. The visibility rule is pinned through the TYPE
+#         (`backInkOpacity(atBeat:)` over every beat, with a `beatCount > 1` guard)
+#         plus a call-site scan so it cannot be correct and orphaned.
+#         Measured: Skip ink centre 88.50pt -> 112.50pt; node 2.73% -> 2.67%.
+#     +2  The four commit/shield back controls — the defect that was NOT one. The
+#         glyph round recorded them "2pt above their reference positions"; measured
+#         in BOTH axes they are their markup's exactly (139.00/79.00/87.00/87.00 for
+#         a markup 139/79/87/87) and the horizontal column agrees to the hundredth.
+#         The 2pt is the reference PNG's own frame offset (1pt page-ground lip + the
+#         `[data-screen-label]` element's 1px border), measured from the live DOM,
+#         from the reference's pixel structure, and from every other top-anchored
+#         element on those screens. Nothing changed; the constants are pinned to
+#         their source lines so a later round cannot "fix" the phantom.
+#   7 named mutants in 3 batches: ALL KILLED, none surviving. No two mutants in a
+#   batch share a detector; every mutated file restored and shasum-verified; the
+#   executed-test count and the failing tests' own names were read out of the result
+#   bundle on every run, never the verdict.
 # 2026-09-07 redesign GLYPH-METRICS + A11Y-CORPUS ROUND (polish round's open list,
 #   items 3, 4 and 5): floor 1773 -> 1791, +18, matching `git diff 83167a9 HEAD --
 #   TitheTests/` exactly (18 added `func test`, 0 removed — 6 in the amended

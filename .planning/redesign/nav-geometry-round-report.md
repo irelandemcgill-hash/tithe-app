@@ -398,3 +398,130 @@ Exactly 2 failures on the batch run, one per mutant. Files restored and `shasum`
 `CommitFlowSessionScreens.swift a549f523b3112d7f3e24fb25c06e54da7cf2ac6a`.
 
 **Suite after this unit: 1798 total · 1794 passed · 4 skipped · 0 failed** (`/tmp/nav-r3.xcresult`).
+
+---
+
+## 4 · Whole-programme verification
+
+**All 99 nodes re-captured from the round's final build** (`Tithe.app/Tithe`
+`shasum a9161a623b8795a53723c04269be755cb58ad1a7`), into `build/shots-nav-all/`, all 99 passing
+`p9-landmark.mjs`. Against the pre-round set (the committed `build/shots/` with `linkConsent`
+and `manifesto` taken from `build/shots-nav-entry/`, the reproduced entry captures):
+
+```
+96 of 99 nodes: 0 differing pixels
+linkConsent  12,735 px (0.4027%)   — §1, intended
+manifesto     2,167 px (0.0685%)   — §2, intended
+splash        1,639 px (0.0518%)   — NOT this round's; located and explained below
+```
+
+**`splash`.** Nothing in this round touches it: `git diff 31c6211 f35be91 --stat` is
+`LinkConsentScreen.swift`, `ManifestoScreen.swift`, `NavChromeGeometryPinTests.swift`,
+`project.pbxproj` and this report, and no `SplashView` among them (it is outside this lane's
+allowed paths in any case). Located rather than asserted — `zzn-whereis.mjs` puts every one of
+the 1,639 pixels in **`x 151.3..250.3, y 816.0..817.7`**: a 99 x 1.7pt band, which is the
+splash progress bar's fill (`Tithe Splash.dc.html:51`, `role="progressbar"`). Its width is the
+elapsed-time fraction at the instant of capture. The glyph round recorded the same screen at
+632 px for the same reason. Two captures from the FINAL binary agree at 0 px, so the phase is
+stable within a build and drifts between them.
+
+**Consistency.** `build/shots-nav-all` vs the per-unit captures: `linkConsent` 0 px against
+`build/shots-nav-fix1`, `manifesto` 0 px against `build/shots-nav-fix2`, and the four
+commit/shield nodes 0 px against `build/shots-nav-entry` — so the mutant runs that rebuilt the
+binary in between changed nothing that survived the restores.
+
+**`node compare.mjs --all`:**
+
+| node | before | after |
+|---|---|---|
+| `linkConsent` | 4.27% | **4.09%** |
+| `manifesto` | 2.73% | **2.67%** |
+| `shieldConfirm` | 2.01% | 2.01% |
+| `commitPaths` | 2.82% | 2.82% |
+| `commitReview` | 2.77% | 2.77% |
+| `commitUnlock` | 3.67% | 3.67% |
+
+**Program pass count: 77 of 99 — unchanged, and the 22 over gate are unchanged in
+membership.** `linkConsent` was already one of the 22 and still is; `manifesto` was already
+passing on the photo tier and still is. 92 print the FD-11 band-attribution notice.
+
+**Parity.** `tools/redesign-diff/verify-parity.sh` — OK on all three tracked files
+(`compare.mjs 3224b42c16fcc438`, `capture-references.mjs 956b1a94432b8466`,
+`photo-screens.json de2e830df9132114`). Nothing in `tools/redesign-diff/` was touched. The four
+probes this round needed (`zzn-domgeo.mjs`, `zzn-attrib.mjs`, `zzn-sbs.mjs`, `zzn-whereis.mjs`)
+live in `_claude_code/tools/` beside the earlier rounds' `zz*`/`zzg*` probes and are not
+parity-tracked.
+
+**Project registration.** `Tithe.xcodeproj/project.pbxproj` gained exactly one file —
+`NavChromeGeometryPinTests.swift` — as `PBXBuildFile` + `PBXFileReference` + group + Sources
+entries, following the previous round's own pattern. No target, phase, or setting changed.
+
+**Floor.** 1791 -> **1798, +7, exact.** `git diff 31c6211 HEAD -- TitheTests/` gives 7 added
+`func test` and 0 removed, all in `NavChromeGeometryPinTests.swift`, and the measured suite
+total is 1798 — the floor equals the measurement rather than merely not exceeding it.
+
+**Suite: 1798 total · 1794 passed · 4 skipped · 0 failed**, one foreground run per unit,
+`xcrun xcresulttool get test-results summary` on a pinned result bundle each time.
+Per-class: `NavChromeGeometryPinTests 7 (new)`.
+
+**Mutants: 7 across the round, in 3 batches, ALL KILLED, no survivors.** No two mutants in a
+batch share a detector; every mutated file was restored and `shasum`-verified; on every run the
+executed-case count and the failing tests' own names were read out of the result bundle, never
+the verdict.
+
+**Evidence**, in `/Users/irelandmcgill/Tithe/scratchpad/redesign-phase0-evidence/`:
+`geo-linkConsent-side-by-side.png` and `geo-manifesto-side-by-side.png`, each **reference |
+build before | build after**, cropped to the chrome band (linkConsent y 0..130 at 3x, manifesto
+y 60..140 at 4x). The linkConsent panel shows the before-state's chevron and bars struck
+through the "9:41" and swallowed by the island, and the after-state's clear of both. The
+manifesto panel shows the reference's bare chrome band, the before-state's chevron, and the
+after-state with no chevron and Skip at the reference's own height.
+
+---
+
+## 5 · What this round measured and did NOT fix
+
+Each is a real defect, each measured this session, none of them nav chrome. In descending order
+of measured cost:
+
+1. **`linkConsent`'s type leading — the whole of its remaining 4.09%.** Its head renders at a
+   32.00pt line pitch against the source's 35.2 (`:50` `font-size:32px;line-height:1.1`), and
+   the three row bodies at **15.00pt against 21.75** (`:62`/`:72`/`:82`
+   `font-size:15px;line-height:1.45`) — `LinkConsentScreen.row`'s 15pt `.custom` `Text` carries
+   no `.titheLineBox(_:)` at all, so it renders at the bundled font's natural leading. The
+   error accumulates down the column to **54.67pt** by row 3 (reference 514.00, build 459.33).
+   Bands 150-550pt, 47,000+ px.
+2. **`manifesto`'s dots row is missing its 44pt height — 13,165 px, 35% of that node's
+   residual.** `Tithe Manifesto.dc.html:69` wraps every dot in a `width:44px;height:44px`
+   button, so the row is 44pt tall with the 5pt bar centred in it. `ManifestoScreen.dots` draws
+   the capsules with no such row, which puts the dots **18.00pt low** (ref 811.00..816.00,
+   build 829.00..834.00) and — because the CTA sits one `gap:24` above the row — the CTA
+   **37.83pt low** (ref 731.50..744.00, build 769.33..782.00). It is also a tap-target
+   question, not only a geometry one, so it deserves its own unit.
+3. **`manifesto` does not draw the Tithe wordmark at all.** `:46` is
+   `<img alt="Tithe" style="left:155px;top:106px;width:92px;height:11.56px;opacity:0.9">` and
+   the reference carries its ink at **x 155.00..247.00, y 108.00..119.00**; the build has none
+   (measured: no ink above luminance 150 in `x 140..270, y 90..130`). It is the dominant part
+   of the 2,753 px still in that node's 100-150pt band. Note it is also row 24-27's neighbour
+   in the a11y corpus — the a11y round fixed six brand marks and this screen has none to fix.
+4. **The reference frame's 1pt residual is program-wide, and `compare.mjs` owns it.** §0
+   measures the reference's screen origin at raw pt 2 (1pt lip + 1pt border) where the tool
+   crops 1pt (the lip) and keeps the other. Every one of the 99 nodes therefore compares 1pt
+   misregistered in the vertical only. The tool's own header records the crop-x-shift sweep
+   that chose the border box, so this is a known and deliberate state — but it is worth
+   1pt of edge on every text run in the programme, and no screen-level fix can remove it.
+   `tools/redesign-diff/` is parity-tracked; changing it is a founder-scoped decision.
+
+Carried forward unchanged from the glyph/a11y round's own open list: RR-1 (the assistive
+dwell), `commitReview`'s AX5 contrast, the 22 screens over gate, the two cited SF `arrow.right`
+sites, the `Tithe Tabs.dc.html:788` "Calendar"/"Schedule" WCAG 2.5.3 divergence FOR THE
+FOUNDER, and the shipped `SplashView`'s unimplemented `role="progressbar"`.
+
+## 6 · One process note
+
+While this round was running, a second writer committed `f1b8949`
+(`docs(redesign): integration design spec — approach C`) onto `redesign-2026-09` on top of this
+round's third commit. Nothing of this round's is affected — it is a single new `.planning/`
+file and my three commits' file lists are disjoint from it — but it is a **one-writer-per-branch
+exception** (`ENGINEERING-METHOD.md` §Multi-session governance) and is recorded here rather
+than left to be discovered from the log.
