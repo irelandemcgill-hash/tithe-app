@@ -177,7 +177,11 @@ struct RedesignCommunityScreen: View {
         .frame(width: Metrics.photoWidth, height: item.height)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: Metrics.photoRadius))
+        // A11y-corpus round, 2026-09-07: the label was here already; the
+        // `role="img"` half of `Tithe Tabs.dc.html:692` was not, so the feed
+        // photograph announced its alt text without saying it was an image.
         .accessibilityLabel(item.alt)
+        .accessibilityAddTraits(.isImage)
     }
 
     /// `:699-702`. No count, no reaction — one line and a verb.

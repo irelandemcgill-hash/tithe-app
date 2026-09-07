@@ -146,7 +146,11 @@ struct ManifestoScreen: View {
                 )
                 .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
             }
-            .accessibilityLabel("Back")
+            // A11y-corpus round, 2026-09-07: this read "Back". Every other back
+            // control in the corpus is `aria-label="Back"`; this one is not —
+            // `Tithe Manifesto.dc.html:48` says `aria-label="Previous"`, because
+            // it steps between beats rather than leaving the screen.
+            .accessibilityLabel(A11y.previousLabel)
 
             Spacer()
 
@@ -212,10 +216,44 @@ struct ManifestoScreen: View {
             }
         }
         .padding(.top, Metrics.ctaGap)
+        // A11y-corpus round, 2026-09-07. `Tithe Manifesto.dc.html:67` gives this
+        // row `role="tablist" aria-label="Progress"`, and each dot inside it
+        // `aria-label="{{ d.label }}"` (`:69`), where `d.label` is
+        // `'Beat ' + (n + 1) + ' of ' + BEATS.length` (`:131`). The row was
+        // grouped and labelled with the CURRENT beat, which lost the container's
+        // own name. Both strings are now the source's, byte for byte: the
+        // container's `aria-label` is the LABEL, the current dot's is the VALUE
+        // — the idiomatic split for a grouped indicator, and the one that keeps
+        // the announcement stable as the beat changes.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Beat \(beatIndex + 1) of \(Copy.beats.count)")
+        .accessibilityLabel(A11y.progressLabel)
+        .accessibilityValue(A11y.beatLabel(beatIndex, of: Copy.beats.count))
         .accessibilityAddTraits(.isTabBar)
     }
+
+    /// The strings this screen's own markup gives its accessibility semantics,
+    /// kept in one place so `ManifestoAccessibilityPinTests` can read them
+    /// rather than duplicating the literals.
+    enum A11y {
+        /// `Tithe Manifesto.dc.html:67` — `aria-label="Progress"` on the
+        /// `role="tablist"` row.
+        static let progressLabel = "Progress"
+        /// `Tithe Manifesto.dc.html:48` — the back control's own
+        /// `aria-label="Previous"`. It is NOT "Back": this screen steps between
+        /// beats, and the source names it accordingly.
+        static let previousLabel = "Previous"
+        /// `Tithe Manifesto.dc.html:131` — `label: 'Beat ' + (n + 1) + ' of ' +
+        /// BEATS.length`, reproduced verbatim.
+        static func beatLabel(_ index: Int, of count: Int) -> String {
+            "Beat \(index + 1) of \(count)"
+        }
+    }
+
+    /// `BEATS.length` — the copy table's own count, exposed so the pin reads it
+    /// rather than hard-coding a number that a copy edit would silently break.
+    /// `Copy` is `private`, deliberately (it is member-facing copy); this is the
+    /// one derived fact the accessibility layer needs.
+    static var beatCount: Int { Copy.beats.count }
 
     // MARK: - Copy (verbatim — `Tithe Prototype.dc.html`'s `case 'manifesto'`)
 

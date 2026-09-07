@@ -226,6 +226,12 @@ struct RedesignScheduleScreen: View {
                         .frame(height: event.height)
                         .padding(.horizontal, Metrics.eventInset)
                         .offset(y: event.top)
+                        // A11y-corpus round, 2026-09-07: these blocks were
+                        // unlabelled shapes, so the whole week grid read as
+                        // nothing. `Tithe Tabs.dc.html:393` gives each event
+                        // `aria-label="{{ e.title }}"` — the same `title` the
+                        // fixture already carries from `:1049-1066`.
+                        .accessibilityLabel(event.title)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

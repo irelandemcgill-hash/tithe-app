@@ -100,10 +100,13 @@ struct TitheSessionChrome: View {
 
     var body: some View {
         ZStack {
+            // A11y-corpus round, 2026-09-07: was `.accessibilityHidden(true)`.
+            // `Tithe Prototype.dc.html:91` — the same shared-shell mark block the
+            // session chrome renders — is `role="img" aria-label="Tithe"`.
             Monogram(color: TitheColors.skye.opacity(Metrics.markOpacity), height: Metrics.markHeight)
                 .padding(.top, Metrics.markTop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .accessibilityHidden(true)
+                .titheMarkAccessibility()
 
             if showBack {
                 // H-2, second site (whole-branch review, 2026-09-07). The

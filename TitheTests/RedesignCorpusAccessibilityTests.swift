@@ -1,0 +1,293 @@
+import XCTest
+@testable import Tithe
+import SwiftUI
+import UIKit
+
+// MARK: - RedesignCorpusAccessibilityTests
+//
+// The a11y-corpus pin (glyph + a11y round, 2026-09-07).
+//
+// The polish round's RR-2 established that the prototype corpus carries a real
+// accessibility specification — 54 `aria-*` occurrences and 10 `role`s across
+// the 25 `.dc.html` files, 51 `aria-label`s with 25 distinct values — and that
+// the build had never been checked against it. It has now been, row by row.
+// These pins hold the rows that were MISSES and are now fixed:
+//
+//   `Tithe Tabs.dc.html:784/788/792/796/800`  the five tab items had NO
+//       accessibility semantics at all — no grouping, no name, no selected
+//       state — on every tab-shell node.
+//   `Tithe Manifesto.dc.html:48`  the back control announced "Back"; the source
+//       names it "Previous".
+//   `Tithe Manifesto.dc.html:67` + `:69`/`:131`  the progress row was labelled
+//       with the current beat and lost the container's own name, "Progress".
+//   `Tithe Prototype.dc.html:91`, `Tithe Habits.dc.html:36`,
+//   `Tithe Commit Flow.dc.html:210`, `Tithe Sign In.dc.html:43`  every brand
+//       mark was `.accessibilityHidden(true)` where the source declares it a
+//       NAMED content image (`role="img" aria-label="Tithe"`).
+//   `Tithe Tabs.dc.html:393`  the week grid's event blocks were unlabelled
+//       shapes.
+//   `Tithe Tabs.dc.html:692`  the Community feed photograph carried its alt
+//       text but not the `role="img"` half.
+//
+// These tests host the REAL views in a `UIHostingController` inside a window —
+// the shape `HoldControlAccessibilityTests` (H-1) and `TabShellAccessibilityTests`
+// established — and read the LIVE `UIAccessibility` surface. Nothing here
+// asserts against the Swift source, so a modifier that does not reach UIKit
+// fails.
+final class RedesignCorpusAccessibilityTests: XCTestCase {
+
+    // MARK: - Harness (H-1's, verbatim in shape)
+
+    private var window: UIWindow?
+
+    /// SwiftUI builds no accessibility tree until an assistive technology is
+    /// attached. Same switch, same `dlsym` resolution, same assertion in
+    /// `setUp` so a future OS that drops the symbol turns these RED rather than
+    /// vacuously green — see `HoldControlAccessibilityTests` for the full note.
+    private static let automationEnabled: Bool = {
+        guard let handle = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
+              let symbol = dlsym(handle, "_AXSSetAutomationEnabled") else { return false }
+        typealias SetAutomationEnabled = @convention(c) (Bool) -> Void
+        unsafeBitCast(symbol, to: SetAutomationEnabled.self)(true)
+        return true
+    }()
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        XCTAssertTrue(Self.automationEnabled,
+                      "could not attach the accessibility automation switch — these pins would pass vacuously")
+    }
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    private func host<V: View>(_ root: V) {
+        let controller = UIHostingController(rootView: root.frame(width: 402, height: 874))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+        self.window = window
+    }
+
+    private func elements() -> [NSObject] {
+        guard let window else { return [] }
+        var found: [NSObject] = []
+        var seen = Set<ObjectIdentifier>()
+
+        func walk(_ node: NSObject) {
+            guard seen.insert(ObjectIdentifier(node)).inserted else { return }
+            if node.isAccessibilityElement { found.append(node) }
+            if let children = node.accessibilityElements as? [NSObject] {
+                for child in children { walk(child) }
+            }
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound && count > 0 {
+                for index in 0..<count {
+                    if let child = node.accessibilityElement(at: index) as? NSObject { walk(child) }
+                }
+            }
+            if let view = node as? UIView {
+                for sub in view.subviews { walk(sub) }
+            }
+        }
+
+        walk(window)
+        return found
+    }
+
+    private func labels() -> [String] {
+        elements().compactMap(\.accessibilityLabel)
+    }
+
+    private func element(labelled label: String,
+                         file: StaticString = #filePath,
+                         line: UInt = #line) throws -> NSObject {
+        let all = elements()
+        let matches = all.filter { $0.accessibilityLabel == label }
+        XCTAssertEqual(matches.count, 1,
+                       "expected exactly one element labelled \"\(label)\", found \(matches.count) "
+                       + "(present: \(all.map { $0.accessibilityLabel ?? "<nil>" }))",
+                       file: file, line: line)
+        return try XCTUnwrap(matches.first, file: file, line: line)
+    }
+
+    // MARK: - 1 · The tab bar (`Tithe Tabs.dc.html:784-802`)
+
+    /// The largest miss in the corpus check: the bar exposed nothing. Each of
+    /// the five items must now be ONE element carrying the source's own
+    /// `aria-label`.
+    ///
+    /// `.schedule`'s expected name is **"Calendar"**, not "Schedule". `:788` is
+    /// `<button aria-label="Calendar">` around `<span>Schedule</span>` — the
+    /// accessible name and the visible name are different strings in the ground
+    /// truth, and the redesign's rule is that the ground truth wins. Reported as
+    /// a WCAG 2.5.3 divergence to reconcile in the prototype source; asserted
+    /// here as what the source says.
+    func testTheTabBarNamesEveryItemWithTheSourcesOwnAriaLabel() throws {
+        host(TitheTabBar(active: .home, style: .standard))
+
+        for tab in TitheTabBar.Tab.allCases {
+            _ = try element(labelled: tab.accessibilityLabel)
+        }
+        XCTAssertEqual(TitheTabBar.Tab.schedule.accessibilityLabel, "Calendar",
+                       "`Tithe Tabs.dc.html:788` is `aria-label=\"Calendar\"` on the tab whose visible label is "
+                       + "\"Schedule\" — the source's own two strings, reproduced verbatim")
+        XCTAssertEqual(TitheTabBar.Tab.schedule.label, "Schedule",
+                       "the VISIBLE label is unchanged by the accessibility fix — this round is pixel-neutral")
+    }
+
+    /// Grouping, asserted separately from naming: the item is one element, so
+    /// the glyph and the visible label are not read as loose siblings beside
+    /// it. If `children: .ignore` were dropped, "Schedule" would appear as its
+    /// own element next to "Calendar".
+    func testEachTabBarItemIsOneGroupedElementNotALooseGlyphAndLabel() {
+        host(TitheTabBar(active: .home, style: .standard))
+
+        let all = labels()
+        XCTAssertEqual(all.filter { $0 == "Calendar" }.count, 1)
+        XCTAssertFalse(all.contains("Schedule"),
+                       "the visible label surfaced as its own element — the tab item is not grouped "
+                       + "(labels present: \(all))")
+    }
+
+    /// The source expresses the active tab as a colour (`{{ tabHome }}` vs the
+    /// faded rest). A colour is not an accessible state, so the active item
+    /// carries `.selected` — and only the active one does.
+    func testOnlyTheActiveTabCarriesTheSelectedTrait() throws {
+        host(TitheTabBar(active: .clarity, style: .standard))
+
+        let active = try element(labelled: TitheTabBar.Tab.clarity.accessibilityLabel)
+        XCTAssertTrue(active.accessibilityTraits.contains(.selected),
+                      "the active tab does not announce as selected")
+        for tab in TitheTabBar.Tab.allCases where tab != .clarity {
+            let other = try element(labelled: tab.accessibilityLabel)
+            XCTAssertFalse(other.accessibilityTraits.contains(.selected),
+                           "\(tab.accessibilityLabel) announces as selected while \(TitheTabBar.Tab.clarity.accessibilityLabel) is active")
+        }
+    }
+
+    // MARK: - 2 · The brand mark (`role="img" aria-label="Tithe"`)
+
+    /// The corpus's own string, written out here rather than read from
+    /// `TitheMarkAccessibility.label`: an expectation computed from the constant
+    /// under test agrees with itself when the constant is wrong. (Measured — a
+    /// mutant that renamed the constant left all three hosted tests GREEN until
+    /// this literal replaced them.)
+    private static let markLabelInTheSource = "Tithe"
+
+    /// `Tithe Prototype.dc.html:91` — the shared shell's mark, rendered by BOTH
+    /// the onboarding spine chrome (23 nodes) and the session chrome. It was
+    /// hidden; the source names it.
+    func testBothSharedShellChromesAnnounceTheMarkAsTheSourcesNamedImage() throws {
+        for chrome in ["spine", "session"] {
+            if chrome == "spine" {
+                host(TitheOnboardingSpineChrome(index: 0))
+            } else {
+                host(TitheSessionChrome())
+            }
+            let mark = try element(labelled: Self.markLabelInTheSource)
+            XCTAssertTrue(mark.accessibilityTraits.contains(.image),
+                          "the \(chrome) chrome's mark does not announce as an image — "
+                          + "`Tithe Prototype.dc.html:91` is `role=\"img\"`")
+        }
+    }
+
+    /// `Tithe Habits.dc.html:36`, same shape, a different shell.
+    func testTheHabitsChromeAnnouncesTheMarkAsTheSourcesNamedImage() throws {
+        host(TitheHabitsChrome())
+        let mark = try element(labelled: Self.markLabelInTheSource)
+        XCTAssertTrue(mark.accessibilityTraits.contains(.image))
+    }
+
+    /// `Tithe Sign In.dc.html:43`. This one was doubly wrong: `TitheWordmark`
+    /// carried the label, and the call site's own `.accessibilityHidden(true)`
+    /// suppressed it, so the threshold's wordmark was silent.
+    func testTheSignInWordmarkIsNotHiddenFromAssistiveTechnology() throws {
+        host(SignInScreen())
+        let mark = try element(labelled: Self.markLabelInTheSource)
+        XCTAssertTrue(mark.accessibilityTraits.contains(.image))
+    }
+
+    /// The label is the corpus's own string and there is exactly one of it, so
+    /// no site can spell it differently.
+    func testTheMarkLabelIsTheCorpusOwnString() {
+        XCTAssertEqual(TitheMarkAccessibility.label, "Tithe")
+    }
+
+    // MARK: - 3 · The manifesto (`Tithe Manifesto.dc.html:48`, `:67`, `:131`)
+
+    /// The one back control in the corpus that is NOT `aria-label="Back"`.
+    func testTheManifestoBackControlAnnouncesPreviousNotBack() throws {
+        host(ManifestoScreen())
+
+        _ = try element(labelled: ManifestoScreen.A11y.previousLabel)
+        XCTAssertFalse(labels().contains("Back"),
+                       "the manifesto's back control announces \"Back\"; `Tithe Manifesto.dc.html:48` says "
+                       + "`aria-label=\"Previous\"`")
+        XCTAssertEqual(ManifestoScreen.A11y.previousLabel, "Previous")
+    }
+
+    /// The progress row: the container's own name is the LABEL, the current
+    /// beat is the VALUE, both byte-identical to the source, and the row
+    /// announces as a tab bar for the source's `role="tablist"`.
+    func testTheManifestoProgressRowCarriesTheSourcesLabelAndTheCurrentBeatAsItsValue() throws {
+        host(ManifestoScreen())
+
+        let row = try element(labelled: ManifestoScreen.A11y.progressLabel)
+        XCTAssertEqual(ManifestoScreen.A11y.progressLabel, "Progress",
+                       "`Tithe Manifesto.dc.html:67` is `aria-label=\"Progress\"`")
+        // The literal, NOT `A11y.beatLabel(0, of:)` — computing the expectation
+        // from the function under test would let an off-by-one in that function
+        // agree with itself. (Measured: it did, until this line was a literal.)
+        XCTAssertEqual(row.accessibilityValue, "Beat 1 of \(ManifestoScreen.beatCount)",
+                       "the row's value must be the current dot's own `aria-label` (`:131`)")
+        XCTAssertTrue(row.accessibilityTraits.contains(.tabBar),
+                      "`Tithe Manifesto.dc.html:67` is `role=\"tablist\"`")
+    }
+
+    /// `:131` is `'Beat ' + (n + 1) + ' of ' + BEATS.length` — one-based, and
+    /// the count is the beat array's own length.
+    func testTheBeatLabelIsTheSourcesOwnOneBasedFormat() {
+        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(0, of: 5), "Beat 1 of 5")
+        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(4, of: 5), "Beat 5 of 5")
+        XCTAssertGreaterThan(ManifestoScreen.beatCount, 1,
+                             "the beat count must come from the copy table, not a literal")
+    }
+
+    // MARK: - 4 · The week grid and the Community feed
+
+    /// `Tithe Tabs.dc.html:393` — every event block is a named control. They
+    /// were unlabelled shapes, so the densest screen in the app read as nothing.
+    func testTheWeekGridNamesEveryEventWithItsOwnTitle() {
+        host(RedesignScheduleScreen(state: .normal))
+
+        let all = Set(labels())
+        let titles = Set(RedesignScheduleScreen.weekEvents(.normal).map(\.title))
+        XCTAssertFalse(titles.isEmpty, "the fixture produced no events; the assertion below would be vacuous")
+        for title in titles {
+            XCTAssertTrue(all.contains(title),
+                          "the week grid exposes no element named \"\(title)\" — "
+                          + "`Tithe Tabs.dc.html:393` is `aria-label=\"{{ e.title }}\"`")
+        }
+    }
+
+    /// `Tithe Tabs.dc.html:692` — `role="img" aria-label="{{ f.alt }}"`. The
+    /// alt text was already there; the image trait was not.
+    func testTheCommunityFeedPhotographsAnnounceAsNamedImages() throws {
+        host(RedesignCommunityScreen(state: .normal))
+
+        let alts = RedesignCommunityScreen.Fixture.items.map(\.alt)
+        XCTAssertEqual(alts.count, 3, "the fixture changed; the per-alt assertions below follow it")
+        for alt in alts {
+            let photo = try element(labelled: alt)
+            XCTAssertTrue(photo.accessibilityTraits.contains(.image),
+                          "the feed photograph named \"\(alt)\" does not announce as an image — "
+                          + "`Tithe Tabs.dc.html:692` is `role=\"img\" aria-label=\"{{ f.alt }}\"`")
+        }
+    }
+}

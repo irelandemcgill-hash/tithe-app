@@ -91,10 +91,14 @@ struct TitheOnboardingSpineChrome: View {
 
     var body: some View {
         ZStack {
+            // A11y-corpus round, 2026-09-07: was `.accessibilityHidden(true)`.
+            // `Tithe Prototype.dc.html:91` draws this mark as
+            // `<div role="img" aria-label="Tithe">` — a named content image, not
+            // a decorative one. See `TitheMarkAccessibility`.
             Monogram(color: TitheColors.skye.opacity(Metrics.markOpacity), height: Metrics.markHeight)
                 .padding(.top, Metrics.markTop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .accessibilityHidden(true)
+                .titheMarkAccessibility()
 
             if showBack {
                 // H-2 (whole-branch review, 2026-09-07). This drew

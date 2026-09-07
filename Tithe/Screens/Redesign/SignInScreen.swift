@@ -177,12 +177,16 @@ struct SignInScreen: View {
     /// this fix because it uses `scaledToFit` at content-driven full width, never a fixed
     /// content-box frame).
     private var wordmark: some View {
+        // A11y-corpus round, 2026-09-07: this `.accessibilityHidden(true)`
+        // overrode `TitheWordmark`'s own label, so the threshold's wordmark was
+        // silent. `Tithe Sign In.dc.html:43` is
+        // `<svg role="img" aria-label="Tithe">`.
         TitheWordmark(height: Metrics.wordmarkHeight)
             .foregroundStyle(Color.white.opacity(Metrics.wordmarkOpacity))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.leading, Metrics.wordmarkLeft)
             .padding(.top, Metrics.wordmarkTop)
-            .accessibilityHidden(true)
+            .titheMarkAccessibility()
     }
 
     // MARK: - Threshold view (default)
@@ -526,7 +530,10 @@ struct TitheWordmark: View {
             .frame(width: canvas, height: canvas)
             .frame(width: width, height: height)
             .clipped()
-            .accessibilityLabel("Tithe")
+            // A11y-corpus round, 2026-09-07: the label was here already; the
+            // `role="img"` half of `Tithe Sign In.dc.html:43` /
+            // `Tithe Permissions.dc.html:73` / `Tithe Shield.dc.html:55` was not.
+            .titheMarkAccessibility()
     }
 }
 

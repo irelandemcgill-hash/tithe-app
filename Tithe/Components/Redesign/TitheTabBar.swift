@@ -131,6 +131,27 @@ struct TitheTabBar: View {
             }
         }
 
+        /// The source's own `aria-label` for this item
+        /// (`Tithe Tabs.dc.html:784/788/792/796/800`), byte for byte.
+        ///
+        /// **`.schedule` is the one that differs from `label`, and it differs in
+        /// the SOURCE.** `:788` is `<button aria-label="Calendar">` around a
+        /// `<span>Schedule</span>` — the accessible name and the visible name
+        /// are different strings in the ground truth. Reproduced verbatim per
+        /// the redesign's own "ground truth wins" rule (`07-DECISIONS.md` §1),
+        /// and REPORTED: an accessible name that does not contain the visible
+        /// label is a WCAG 2.5.3 (Label in Name) failure, so this is a
+        /// divergence to reconcile in the prototype source, not in Swift.
+        var accessibilityLabel: String {
+            switch self {
+            case .home: return "Home"
+            case .schedule: return "Calendar"
+            case .clarity: return "Clarity"
+            case .community: return "Community"
+            case .settings: return "Settings"
+            }
+        }
+
         /// SF Symbol standing in for the prototype's hand-drawn Lucide-style
         /// glyph, per 03-PRIMITIVES' own sanction ("SF Symbols are
         /// acceptable where the shape matches"). `.standard`'s Home item
@@ -251,6 +272,21 @@ struct TitheTabBar: View {
             icon(for: tab, isActive: isActive)
             label(for: tab, isActive: isActive)
         }
+        // A11y-corpus round, 2026-09-07. The bar carried NO accessibility
+        // semantics at all: VoiceOver read five loose glyph/label pairs with no
+        // grouping, no name and no selected state, on every tab-shell node.
+        // `Tithe Tabs.dc.html:784/788/792/796/800` draws each item as a
+        // `<button aria-label="…">`, so each is grouped and named here, and the
+        // active one carries `.isSelected` for the source's own active tint.
+        //
+        // NOT `.isButton`, deliberately. This bar takes no action closure — it
+        // renders `active` and nothing else — and a trait that promises an
+        // activation the control does not have is exactly the defect
+        // `TitheHoldButton`'s own dated correction records. When the bar is
+        // wired to real navigation, add the trait in the same commit.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tab.accessibilityLabel)
+        .accessibilityAddTraits(isActive ? [.isSelected] : [])
     }
 
     @ViewBuilder

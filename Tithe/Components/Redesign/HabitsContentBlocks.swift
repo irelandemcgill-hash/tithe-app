@@ -432,11 +432,13 @@ struct TitheHabitsChrome: View {
 
     var body: some View {
         ZStack {
+            // A11y-corpus round, 2026-09-07: was `.accessibilityHidden(true)`.
+            // `Tithe Habits.dc.html:36` is `role="img" aria-label="Tithe"`.
             Monogram(color: theme.ink.opacity(HabitsMetrics.markOpacity),
                      height: HabitsMetrics.markHeight)
                 .padding(.top, HabitsMetrics.markTop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .accessibilityHidden(true)
+                .titheMarkAccessibility()
 
             if showBack {
                 Button(action: backAction) {

@@ -341,8 +341,10 @@ struct ShieldScreen: View {
             VStack(spacing: 0) {
                 Spacer().frame(height: Metrics.markTop)
 
+                // A11y-corpus round, 2026-09-07: was `.accessibilityHidden(true)`.
+                // `Tithe Commit Flow.dc.html:210` is `role="img" aria-label="Tithe"`.
                 Monogram(color: TitheColors.skye.opacity(Metrics.markOpacity), height: Metrics.markHeight)
-                    .accessibilityHidden(true)
+                    .titheMarkAccessibility()
 
                 Spacer().frame(height: Metrics.markToName)
 
