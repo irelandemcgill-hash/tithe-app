@@ -466,3 +466,19 @@ catches linkConsent mid-fade (98.66% between two captures of one binary); 4.0s r
 PROCESS: RedesignDiffToolPinTests pins compare.mjs by source substring, so the Part A rename broke
 it; the pin update was folded into the Part A commit by amend rather than left red in history.
 Report: `.planning/redesign/registration-round-report.md`.
+2026-09-07 — Registration round 128941c..22a385e (floor→1807, +9; 10/10 mutants). MEASURED: the
+reference frame is border-box 402×874 with the imported screen at top 1/left 0 → crop 1744 rows
+from the screen origin (4t/2b or 2t/4b per lip side), NO column crop (left border overpaints, does
+not displace; shift sweep minimises at 0). Isolated on existing shots: 77/99 → 81/99 (photo 29→30,
+text 48→51; 89 improved / 10 worsened ≤0.16pp; four flips to pass: clarNormal, habBind, obVerified,
+paywall). SVG landmarks now 0.00pt; TEXT landmarks +0.83..+1.67pt program-wide → SwiftUI glyph
+placement in the line box vs CSS — belongs to TitheLineBoxModifier; measure against CoreText ascent
+before nudging (next visual item, Part 2). Part B: linkConsent 4.09→2.69 (over; text-wrap:pretty on
+row 2 next); manifesto 2.67→1.13 (dots 44pt = WCAG 2.5.8 tap target; TitheWordmark restored).
+Given up: the screen's last 2pt (frame clips them) — recovering needs capture-references to shoot
+the imported screen (founder-scoped). Capture settle must be 4.0s (1.6s caught a mid-fade).
+INTEGRATION PART 1 (SDD ledger mirrored): Task 2 complete c5ad04d/920316f; Task 3 complete 97574d4/
+7f3ee96 (rulings R1/R2: sweep adapted, library copy + 3 pins, 8 quiz tests deferred); Task 4 complete
+5a0e81e/b90b2b3; C1 FAST-FORWARDED into ui-ux-audit-polish (d518134→b90b2b3, floor 1349, no push).
+Task 5 (community rules) running on port/community-rules. Task 1 (Release boundary) starting on
+this branch now that the registration writer is done.
