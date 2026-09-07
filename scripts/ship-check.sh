@@ -1182,8 +1182,43 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1729
+MIN_IOS_TESTS=1764
 MIN_BACKEND_TESTS=99
+# 2026-09-07 redesign FIX ROUND (whole-branch review H-1..H-5 + MEDIUM):
+#   floor 1729 -> 1764, +35, matching `git diff 48d52ac HEAD -- TitheTests/` exactly
+#   (36 added `func test`, 1 removed — the removal is a SIGNATURE CHANGE, not a
+#   deletion: `testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen` gained
+#   `throws` when M-6 re-aimed it from a tautology at the two router resolutions,
+#   so the old signature line reads as removed and the new one as added; same class
+#   as the documented renames in b596c24 and 49e312f).
+#   The 36:
+#     +9  HoldControlAccessibilityTests (H-1) — hosts the REAL TitheHoldButton /
+#         TitheSlideToCommit / TitheKnobConfirm in a UIHostingController and drives
+#         the LIVE UIAccessibility surface (accessibilityActivate + the custom
+#         action handler). SwiftUI builds no accessibility tree until an assistive
+#         technology attaches, so the harness attaches _AXSSetAutomationEnabled by
+#         dlsym (TEST TARGET ONLY) and setUpWithError asserts it resolved, so the
+#         pins cannot pass vacuously.
+#     +6  BackGlyphPinTests (H-2) — the Lucide arrow-left port; the load-bearing pin
+#         separates arrow from chevron by bounding width in the 24-viewBox (14 vs 6).
+#     +4  TabBarDynamicTypePinTests (H-3) — the conditional fixedSize, its ceiling
+#         and ramp, and the measured reference geometry the choice rests on.
+#     +4  HomeCopyPinTests (H-4) — a 45-row byte-verbatim copy table over all eleven
+#         Home states, every string cited into Tithe Tabs / Tithe Commit Flow.
+#     +3  PlanCardGeometryPinTests (H-5) — the two measured paywall fixes plus the
+#         markup's own card-height arithmetic.
+#     +9  RedesignDesignLinterTests (M-7) — the program-wide design linter, sweeping
+#         Screens/Redesign + Components/Redesign + Debug ENUMERATED FROM DISK.
+#     +1  RedesignSourceScan.swift carries no tests (shared helper, L-6).
+#   29 named mutants run in 15 batches (H-1 3, H-2 1, H-3 3, H-4 3, H-5 2, MEDIUM 3):
+#   28 killed, 1 recorded as SURVIVING with its measured reason — removing
+#   TitheHoldButton's explicit `.accessibilityAddTraits(.isButton)` is a no-op
+#   because `.accessibilityAction` confers the trait itself. Every mutated file
+#   restored and shasum-verified.
+#   xcodebuild test -scheme Tithe -destination id=23488B64-3DF9-4381-A8D9-678B29E32A29
+#   -derivedDataPath ~/Library/Developer/Xcode/DerivedData/tithe-redesign-fixR,
+#   xcresulttool test-results summary: 1764 total (1760 passed, 4 skipped, 0 failed).
+#   Floor 1729 -> 1764.
 # 2026-09-07 redesign Phase 10 (Settings, the program's LAST section) + its Task 0:
 #   floor 1674 -> 1729, +55, matching `git diff 9182a44 HEAD -- TitheTests/` exactly
 #   (56 added `func test`, 1 removed — the removal is a RENAME, not a deletion: the
