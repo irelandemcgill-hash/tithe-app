@@ -1,5 +1,42 @@
 import SwiftUI
 
+// MARK: - TitheConfirmAccessibility
+//
+// H-1 (whole-branch review, 2026-09-07). The assistive vocabulary shared by
+// the three drag-only confirm controls — `TitheHoldButton` (hold to confirm),
+// `TitheSlideToCommit` (slide to commit) and `TitheKnobConfirm` (knob to
+// confirm). None of these strings has a prototype source: the `.dc.html`
+// corpus carries exactly one accessibility string (`aria-label="Back"` on the
+// onboarding spine's back button), so the copy law's "reproduce the prototype
+// verbatim" has nothing to reproduce here. They are written to the voice law
+// instead — state the act, never judge the person; no banned word, no em dash,
+// no exclamation point, no emoji — and kept in ONE place so a second control
+// cannot mint a third phrasing.
+enum TitheConfirmAccessibility {
+    /// Hint for the 900ms hold controls.
+    static let holdHint = "Double tap to confirm."
+    /// Hint for the slide-to-commit control.
+    static let slideHint = "Double tap to commit."
+    /// The named custom action, so VoiceOver's rotor lists it explicitly and
+    /// the control is reachable even where the default activate is consumed.
+    static let confirmActionName = "Confirm"
+    static let commitActionName = "Commit"
+
+    /// The control's progress, as a VoiceOver value.
+    ///
+    /// `nil` below `progressFloor` — an idle control announcing "0 percent"
+    /// on every focus is noise, and the assistive path goes idle → complete
+    /// with no intermediate state. A value appears only once a touch drag has
+    /// actually moved the control, which is the only way to reach one.
+    static func progressValue(for progress: Double) -> String? {
+        guard progress > progressFloor else { return nil }
+        let percent = Int((min(max(progress, 0), 1) * 100).rounded())
+        return "\(percent) percent"
+    }
+
+    static let progressFloor: Double = 0.001
+}
+
 // MARK: - TitheHoldButton
 //
 // Redesign primitive #2 (`_claude_code/03-PRIMITIVES.md` §2). Hold-to-confirm
@@ -95,8 +132,39 @@ struct TitheHoldButton: View {
                 .onChanged { _ in beginHold() }
                 .onEnded { _ in endHold() }
         )
+        // H-1 (whole-branch review, 2026-09-07). Before this, the ONLY
+        // interaction was the `DragGesture` above. VoiceOver does not
+        // synthesise a drag for a double-tap activation, so `beginHold()`
+        // never fired and this control was INERT under VoiceOver — on
+        // `exitPending` ("Hold to step away"), `setDelete` ("Hold to delete")
+        // and the `habHold` variants. The `.isButton` trait promised an
+        // activation the control did not implement.
+        //
+        // The 900ms hold's INTENT is "a deliberate act, never an accident".
+        // That intent is honoured here by requiring an explicit assistive
+        // ACTION — VoiceOver's own activate, or the named custom action —
+        // and NOT by adding a `TapGesture`: the touch path is byte-unchanged,
+        // a stray tap still does nothing, and `HoldState` still fires
+        // `onComplete` exactly once per confirmation.
+        .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(title)
+        .accessibilityHint(TitheConfirmAccessibility.holdHint)
+        .accessibilityValue(TitheConfirmAccessibility.progressValue(for: Double(progress)) ?? "")
+        .accessibilityAction { confirmFromAssistiveAction() }
+        .accessibilityAction(named: Text(TitheConfirmAccessibility.confirmActionName)) { confirmFromAssistiveAction() }
+    }
+
+    /// The assistive activation path (H-1). Runs the SAME one-shot
+    /// `HoldState` contract the timed hold runs, so "completion fires exactly
+    /// once" is one machine, not two.
+    private func confirmFromAssistiveAction() {
+        guard state.confirmWithoutHold() else { return }
+        completionWorkItem?.cancel()
+        completionWorkItem = nil
+        progress = 0
+        TitheHaptics.play(.consequence)
+        onComplete()
     }
 
     private func beginHold() {
@@ -156,6 +224,22 @@ struct TitheHoldButton: View {
 
         mutating func release() {
             isHolding = false
+        }
+
+        /// One discrete confirmation with NO hold phase — the assistive
+        /// activation path (H-1). Returns `true` exactly once per call, and
+        /// leaves the machine idle, so an assistive confirm can neither
+        /// double-fire nor strand `isHolding` true for the touch path.
+        ///
+        /// Named mutant target: `return complete()` → `return false`
+        /// (`HoldControlAccessibilityTests` and
+        /// `testHoldStateAssistiveConfirmFiresExactlyOnceAndLeavesTheMachineIdle`).
+        @discardableResult
+        mutating func confirmWithoutHold() -> Bool {
+            begin()
+            let fired = complete()
+            release()
+            return fired
         }
     }
 

@@ -281,8 +281,28 @@ struct TitheSlideToCommit: View {
             )
         }
         .frame(height: Metrics.height)
-        .accessibilityLabel(idleLabel)
+        // H-1 (whole-branch review, 2026-09-07). The `DragGesture` above was
+        // the only interaction; VoiceOver synthesises no drag, so
+        // `commitReview`'s "Slide to commit" was unreachable and the
+        // `.isButton` trait promised an activation that did not exist.
+        // The assistive path requires an explicit ACTION — no `TapGesture` is
+        // added, so the section's own "a tap does nothing" acceptance line
+        // still holds structurally for touch.
+        .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(idleLabel)
+        .accessibilityHint(TitheConfirmAccessibility.slideHint)
+        .accessibilityValue(TitheConfirmAccessibility.progressValue(for: fraction) ?? "")
+        .accessibilityAction { commitFromAssistiveAction() }
+        .accessibilityAction(named: Text(TitheConfirmAccessibility.commitActionName)) { commitFromAssistiveAction() }
+    }
+
+    /// The assistive activation path (H-1). Leaves `fraction` at rest so the
+    /// control does not strand itself armed after an assistive commit.
+    private func commitFromAssistiveAction() {
+        fraction = 0
+        dragging = false
+        onCompleted()
     }
 
     /// Byte-identical to `Tithe Commit Flow.dc.html:576`'s own
@@ -369,8 +389,22 @@ struct TitheKnobConfirm: View {
                     if completed { onCompleted() }
                 }
         )
-        .accessibilityLabel(label)
+        // H-1 (whole-branch review, 2026-09-07) — same defect and same fix as
+        // `TitheSlideToCommit` above: drag-only, so `shieldConfirm`'s knob was
+        // inert under VoiceOver.
+        .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(label)
+        .accessibilityHint(TitheConfirmAccessibility.holdHint)
+        .accessibilityValue(TitheConfirmAccessibility.progressValue(for: Double(offsetX) / Double(Metrics.travel)) ?? "")
+        .accessibilityAction { confirmFromAssistiveAction() }
+        .accessibilityAction(named: Text(TitheConfirmAccessibility.confirmActionName)) { confirmFromAssistiveAction() }
+    }
+
+    /// The assistive activation path (H-1).
+    private func confirmFromAssistiveAction() {
+        offsetX = 0
+        onCompleted()
     }
 
     enum Metrics {
