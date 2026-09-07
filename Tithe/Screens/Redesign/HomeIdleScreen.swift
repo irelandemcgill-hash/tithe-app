@@ -67,17 +67,20 @@ struct HomeIdleScreen: View {
     private var actI: some View {
         ZStack(alignment: .topLeading) {
             photoLayer
-                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .frame(height: Metrics.photoHeight)
+                .containerRelativeFrame(.horizontal)
                 .clipped()
             scrimLayer
-                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .frame(height: Metrics.photoHeight)
+                .containerRelativeFrame(.horizontal)
                 .allowsHitTesting(false)
             // Diagnostic (iteration 5): grain disabled measured 6.67% vs
             // 6.67% with it on — zero measurable contribution at this
             // opacity/threshold, so it stays on per spec (00-SHELL.md's
             // grain layer, §2 opacity 0.05).
             GrainLayer(opacity: Metrics.grainOpacity)
-                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .frame(height: Metrics.photoHeight)
+                .containerRelativeFrame(.horizontal)
                 .allowsHitTesting(false)
 
             dateLabelView
@@ -138,7 +141,8 @@ struct HomeIdleScreen: View {
                 .padding(.top, Metrics.ctaTopMargin)
         }
         .padding(.horizontal, Metrics.heroGutter)
-        .frame(width: Metrics.frameWidth, height: Metrics.heroBlockHeight, alignment: .bottomLeading)
+        .frame(height: Metrics.heroBlockHeight, alignment: .bottomLeading)
+        .containerRelativeFrame(.horizontal, alignment: .bottomLeading)
         .offset(y: Metrics.heroTop)
     }
 
@@ -174,7 +178,8 @@ struct HomeIdleScreen: View {
         .padding(.top, Metrics.sheetPaddingTop)
         .padding(.horizontal, Metrics.sheetGutter)
         .padding(.bottom, Metrics.sheetPaddingBottom)
-        .frame(width: Metrics.frameWidth, height: Metrics.sheetHeight, alignment: .top)
+        .frame(height: Metrics.sheetHeight, alignment: .top)
+        .containerRelativeFrame(.horizontal, alignment: .top)
         .background(TitheDark.ground)
         .clipShape(
             UnevenRoundedRectangle(

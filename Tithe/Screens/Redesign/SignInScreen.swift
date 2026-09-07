@@ -121,7 +121,14 @@ struct SignInScreen: View {
             .resizable()
             .frame(width: Metrics.photoDisplayWidth, height: Metrics.photoDisplayHeight)
             .offset(x: -Metrics.photoOffsetX, y: -Metrics.photoOffsetY)
-            .frame(width: 402, height: 874, alignment: .topLeading)
+            // H-3(ii) (whole-branch review, 2026-09-07): was
+            // `.frame(width: 402, height: 874, alignment: .topLeading)` — the
+            // photo's crop box pinned to one device's frame. The width now
+            // comes from the container; the 874 stays, because it is the
+            // design frame's HEIGHT and the crop depends on it (a separate
+            // measurement, not bundled here).
+            .frame(height: 874, alignment: .topLeading)
+            .containerRelativeFrame(.horizontal, alignment: .topLeading)
             .clipped()
     }
 

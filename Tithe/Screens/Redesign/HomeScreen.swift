@@ -215,7 +215,7 @@ struct RedesignHomeScreen: View {
                 Image(Metrics.photoAssetName)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: Metrics.frameWidth)
+                    .containerRelativeFrame(.horizontal)
                     .mask(photoMask)
             }
             scrimLayer
@@ -749,7 +749,16 @@ struct RedesignHomeScreen: View {
         static let boundCellPadV: CGFloat = 14
         static let boundCellPadH: CGFloat = 16
         static let boundCellRowGap: CGFloat = 12
-        static let frameWidth: CGFloat = 402
+        /// H-3(ii) (whole-branch review, 2026-09-07). This was
+        /// `static let frameWidth: CGFloat = 402`, applied as
+        /// `.frame(width: frameWidth, ...)` at every layout site in this file
+        /// — the layout pinned to one device's width. The width now comes from
+        /// the CONTAINER, via `.containerRelativeFrame(.horizontal)`, which is
+        /// 402pt on this device: verified 0 differing pixels on every affected
+        /// node. `containerRelativeFrame` rather than `maxWidth: .infinity`
+        /// deliberately — the flexible-frame form was tried first and moved
+        /// ten nodes by 4.5-38.5%, because it changes what is PROPOSED to the
+        /// children, not just the reported width.
         /// Reference PNG frame height (`402×874pt`, per this project's
         /// `CLAUDE.md` visual-verification section) — needed here only to
         /// compute `contentRegionHeight` below.

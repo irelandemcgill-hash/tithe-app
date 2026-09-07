@@ -156,6 +156,9 @@ struct TitheTabBar: View {
     /// opaque fill when this is on, per this file's own `background` comment.
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
+    /// H-3(i) (whole-branch review, 2026-09-07). See `labelFixedSizeCeiling`.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
@@ -302,7 +305,9 @@ struct TitheTabBar: View {
             // mirrors that; without it SwiftUI wraps "COMMUNITY" inside its
             // 78pt column.
             TitheMicroLabel(tab.label, tone: isActive ? .tabActive : .tabInactive, ink: TitheColors.statementInk)
-                .fixedSize()
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.labelMinimumScaleFactor)
+                .fixedSize(horizontal: dynamicTypeSize <= Metrics.labelFixedSizeCeiling, vertical: true)
         case .standard:
             // Sentence case, NOT `TitheMicroLabel` — see this file's own
             // header comment for why. `Metrics.standardLabelTracking` below
@@ -326,7 +331,9 @@ struct TitheTabBar: View {
                 // mid-round catch established.
                 .titheLineBox(.tabLabel)
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity(for: surface)))
-                .fixedSize()
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.labelMinimumScaleFactor)
+                .fixedSize(horizontal: dynamicTypeSize <= Metrics.labelFixedSizeCeiling, vertical: true)
         }
     }
 
@@ -345,6 +352,45 @@ struct TitheTabBar: View {
             style == .standard ? 5 : 6
         }
         static let paddingHorizontal: CGFloat = 6
+        /// H-3(i) (whole-branch review, 2026-09-07). Both label sites carried a
+        /// bare `.fixedSize()`, which makes a `Text` ignore the width it is
+        /// offered. At Dynamic Type XL the five labels grew past their 78pt
+        /// slots and collided — measured on `homeIdle-XL.png`:
+        /// `COMMUNITY` and `SETTINGS` touched, and `SETTINGS` ran to the right
+        /// edge of the frame.
+        ///
+        /// MEASURED FIRST, on `reference/homeIdle.png` at 2x, the reference's
+        /// own tab-label ink boxes and the build's, in points:
+        ///
+        ///     tab         reference        build          slot centre
+        ///     Home        37.00 @ 42.75    37.00 @ 42.67   45
+        ///     Schedule    64.50 @ 119.00   64.33 @ 118.67  123
+        ///     Clarity     50.50 @ 195.00   51.00 @ 195.00  201
+        ///     Community   83.00 @ 275.75   82.67 @ 275.83  279
+        ///     Settings    61.00 @ 356.25   61.67 @ 356.67  357
+        ///
+        /// That measurement is what rules out the obvious fix. The slot is
+        /// `(402 - 2 x 6) / 5 = 78pt`, and **the reference's own `Community`
+        /// label is 83pt** — it already overflows its slot by 5pt at the
+        /// default size, by design. So `lineLimit(1)` plus a
+        /// `minimumScaleFactor` against the slot would shrink `Community` at
+        /// the DEFAULT size and move the 402pt rendering, which is not
+        /// allowed.
+        ///
+        /// The fix therefore makes `fixedSize` CONDITIONAL. At or below
+        /// `.large` (the default) the modifier is exactly what it was —
+        /// `.fixedSize(horizontal: true, vertical: true)` is what a bare
+        /// `.fixedSize()` means — so the default rendering is unchanged by
+        /// construction, not by a measurement that happened to come out even.
+        /// Above `.large` the label accepts its 78pt slot and shrinks into it.
+        static let labelFixedSizeCeiling: DynamicTypeSize = .large
+        /// Chosen against the measurement, not by taste. One step up (XL) needs
+        /// `78 / 92.8 = 0.84` for `Community`; anything at or below that clears
+        /// the collision `05-VISUAL-VERIFICATION §5` actually forbids. At AX5
+        /// the label would need `~0.30` to fit, which would draw the tab bar at
+        /// an unreadable 3pt, so the ramp stops here and AX5 truncates inside
+        /// its own slot instead — no collision, nothing off the frame edge.
+        static let labelMinimumScaleFactor: CGFloat = 0.6
         /// 2026-09-03 fix6 geometry round — the per-item `padding:6px 0 0`
         /// every `.standard` tab `<button>` carries in `Tithe Tabs.dc.html:
         /// 784-801`, on top of the bar's own `padding:10px 6px 0` (`:783`).

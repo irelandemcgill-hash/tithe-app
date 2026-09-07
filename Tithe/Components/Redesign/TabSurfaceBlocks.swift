@@ -46,7 +46,8 @@ struct TitheTabSurface<Content: View>: View {
             TitheDark.ground.ignoresSafeArea()
 
             content()
-                .frame(width: Metrics.frameWidth, height: Metrics.contentRegionHeight, alignment: .topLeading)
+                .frame(height: Metrics.contentRegionHeight, alignment: .topLeading)
+                .containerRelativeFrame(.horizontal, alignment: .topLeading)
                 .clipped()
                 .padding(.top, Metrics.contentRegionTop)
 
@@ -68,6 +69,17 @@ struct TitheTabSurface<Content: View>: View {
 
 enum TitheTabSurfaceMetrics {
     /// The 402×874 design frame (`Tithe Tabs.dc.html:31`, 02-TOKENS §4).
+    ///
+    /// H-3(ii) (whole-branch review, 2026-09-07): this is now a DESIGN-FRAME
+    /// REFERENCE, not a layout width. `TitheTabSurface` lays its content out
+    /// at the CONTAINER's width (`.containerRelativeFrame(.horizontal)`), not
+    /// at this literal. The constant survives for two reasons, both real:
+    /// `contentRegionHeight` beside it is derived from `frameHeight`, and
+    /// `CommunityScreen.Metrics.photoWidth` needs a FIXED box for
+    /// `scaledToFill` to overflow and be clipped against — that one is
+    /// measured and documented at its own site, and converting it is a
+    /// separate change with its own measurement, deliberately NOT bundled
+    /// here.
     static let frameWidth: CGFloat = 402
     static let frameHeight: CGFloat = 874
     /// `top:62px` — the status-bar strip the frame draws above the content

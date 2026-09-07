@@ -106,13 +106,16 @@ struct HomeCommitFlowLayout: View {
     private var actI: some View {
         ZStack(alignment: .topLeading) {
             photoLayer
-                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .frame(height: Metrics.photoHeight)
+                .containerRelativeFrame(.horizontal)
                 .clipped()
             scrimLayer
-                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .frame(height: Metrics.photoHeight)
+                .containerRelativeFrame(.horizontal)
                 .allowsHitTesting(false)
             GrainLayer(opacity: Metrics.grainOpacity)
-                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .frame(height: Metrics.photoHeight)
+                .containerRelativeFrame(.horizontal)
                 .allowsHitTesting(false)
 
             Text(dateLabel)
@@ -172,7 +175,8 @@ struct HomeCommitFlowLayout: View {
             }
         }
         .padding(.horizontal, Metrics.heroGutter)
-        .frame(width: Metrics.frameWidth, height: Metrics.heroBlockHeight, alignment: .bottomLeading)
+        .frame(height: Metrics.heroBlockHeight, alignment: .bottomLeading)
+        .containerRelativeFrame(.horizontal, alignment: .bottomLeading)
         .offset(y: Metrics.heroTop)
     }
 
@@ -210,7 +214,8 @@ struct HomeCommitFlowLayout: View {
         .padding(.top, 12)
         .padding(.horizontal, 26)
         .padding(.bottom, 80)
-        .frame(width: Metrics.frameWidth, height: Metrics.sheetHeight, alignment: .top)
+        .frame(height: Metrics.sheetHeight, alignment: .top)
+        .containerRelativeFrame(.horizontal, alignment: .top)
         .background(TitheDark.ground)
         .clipShape(
             UnevenRoundedRectangle(
@@ -249,7 +254,16 @@ struct HomeCommitFlowLayout: View {
     }
 
     enum Metrics {
-        static let frameWidth: CGFloat = 402
+        /// H-3(ii) (whole-branch review, 2026-09-07). This was
+        /// `static let frameWidth: CGFloat = 402`, applied as
+        /// `.frame(width: frameWidth, ...)` at every layout site in this file
+        /// — the layout pinned to one device's width. The width now comes from
+        /// the CONTAINER, via `.containerRelativeFrame(.horizontal)`, which is
+        /// 402pt on this device: verified 0 differing pixels on every affected
+        /// node. `containerRelativeFrame` rather than `maxWidth: .infinity`
+        /// deliberately — the flexible-frame form was tried first and moved
+        /// ten nodes by 4.5-38.5%, because it changes what is PROPOSED to the
+        /// children, not just the reported width.
         static let photoAssetName = "homeIdleGround-default"
         static let photoHeight: CGFloat = 620
         static let grainOpacity: Double = 0.05

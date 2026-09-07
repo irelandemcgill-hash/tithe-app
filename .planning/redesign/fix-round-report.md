@@ -251,3 +251,173 @@ carries the bare chevron `M15 18l-6-6 6-6` 11 times as well as the arrow 7 times
 screens may legitimately want a chevron — but they draw an SF substitute rather than the
 ported path, which is the same *mechanism* that made the session shell's arrow 38% too wide.
 Measured per screen in the attribution register (§H-5) rather than changed blind.
+
+---
+
+## H-3 · Dynamic Type — FIXED, with a corrected root cause and two residuals
+
+### (i) The tab bar's labels
+
+**What was wrong.** Both `TitheTabBar` label sites carried a bare `.fixedSize()`, which makes a
+`Text` ignore the width it is offered. Ink extents per 78pt slot at XL, measured on the
+simulator from a signed build, BEFORE:
+
+```
+Home       6..84     19.33..82.67
+Schedule  84..162    86.67..161.67
+Clarity  162..240   162.00..239.67   <- touches Schedule and Community
+Community 240..318  240.00..317.67   <- touches Clarity and Settings
+Settings 318..396   318.00..392.00
+```
+
+Every label filled its slot edge to edge; adjacent labels met with a 0.33pt gap. At AX5 the
+bar's ink ran **0.00..401.67** — off both frame edges.
+
+**The measurement that came first, and what it ruled out.** The work order says to measure the
+reference tab-bar label box before choosing a fix. Doing so changed the answer:
+
+| style | reference Community ink | vs the 78pt slot |
+|---|---|---|
+| `.commitFlow` (`reference/homeIdle.png`) | 234.50..317.00 — **82.50pt** | **overflows by 5.5pt** |
+| `.standard` (`reference/schedNormal.png`) | 240.00..315.50 — **76.00pt** | fits, 2pt to spare |
+
+The build reproduces both to within a third of a point (`.commitFlow` 82.67; `.standard`
+76.00 exactly). So on the `.commitFlow` bar the obvious fix — `lineLimit(1)` plus a
+`minimumScaleFactor` against the slot — would have shrunk `Community` at the DEFAULT size and
+moved the 402pt rendering. It was rejected on that measurement.
+
+**What changed.** The label keeps `lineLimit(1)` and a `minimumScaleFactor`, but `fixedSize`
+became CONDITIONAL: `.fixedSize(horizontal: dynamicTypeSize <= Metrics.labelFixedSizeCeiling,
+vertical: true)`, ceiling `.large`. At or below the default, `.fixedSize(horizontal: true,
+vertical: true)` is exactly what a bare `.fixedSize()` means, so the default rendering is
+unchanged **by construction**, not by a measurement that happened to come out even. Above the
+default the label accepts its slot. `labelMinimumScaleFactor` is 0.6: one step up needs
+`78 / 92.8 = 0.84` for `Community`, and AX5 would need ~0.30, which would draw the bar at an
+unreadable 3pt — so the ramp stops short and AX5 truncates inside its own slot instead.
+
+**Evidence — default identity.** 8 tab-bar screens across BOTH styles re-captured and diffed
+against the pre-change set: `homeIdle`, `homeActive`, `homeSoon`, `schedNormal`, `clarNormal`,
+`commNormal`, `setPresets`, `profile` — **0 differing pixels each**.
+
+**Evidence — XL and AX5.** Per-slot ink after the fix:
+
+```
+                XL                          AX5
+Home       23.00..64.67   (41.67)     15.33..72.67   (57.33)
+Schedule   85.33..158.00  (72.67)     85.33..158.00  (72.67)
+Clarity   171.33..228.00  (56.67)    163.33..236.33  (73.00)
+Community 241.00..314.67  (73.67)    240.67..314.33  (73.67)
+Settings  321.00..390.00  (69.00)    319.00..392.33  (73.33)
+extents      23.00..390.00               15.33..392.33
+```
+
+Every label strictly inside its own slot; smallest gap between neighbours 6.33pt at XL and
+4.33pt at AX5; nothing outside the bar's own 6…396 padding box at either size. Verified the
+same way on the `.standard` style (`schedNormal` at XL and AX5).
+
+### (ii) The hard-coded 402pt frames
+
+**What changed.** The five `frameWidth: CGFloat = 402` layout literals are gone.
+`HomeIdleScreen`, `HomeScreen` and `HomeCommitFlowScreens` (the review named the first two;
+the third is the same family and carried the same constant and five more use sites) now lay
+out at `.containerRelativeFrame(.horizontal)`; so do `TitheTabSurface` and `SignInScreen`'s
+photo box.
+
+**`containerRelativeFrame`, not `maxWidth: .infinity`, and that is a measured choice.** The
+flexible-frame form was tried first and it is NOT equivalent: it changes what is *proposed* to
+the children, not just the reported width, and it moved ten nodes badly — `signIn` 38.5%,
+`obDayTen` 19.0%, `homeActive` 18.1%, `homeEmpty` 17.4%, `obOutstanding` 17.2%,
+`homeActiveBound` 17.2%, `obVerified` 16.3%, `homeUnreadable` 15.3%, `homeReclaimed` 5.3%,
+`homeIdle` 5.2%. That attempt was reverted in full before anything was committed.
+
+**Evidence.** All **99 nodes** re-captured from a fresh signed build
+(`Tithe.app/Tithe` `shasum dc01f7f5f53f15309d422901b8749ede601224a9`) and diffed against the
+pre-change set: **0 differing pixels on all 99.**
+
+`TitheTabSurfaceMetrics.frameWidth` survives as a documented DESIGN-FRAME REFERENCE (not a
+layout width) because `contentRegionHeight` derives from `frameHeight` beside it and because
+`CommunityScreen.Metrics.photoWidth` needs a fixed box for `scaledToFill` to be clipped
+against — that one is measured and documented at its own site and converting it is a separate
+change with its own measurement. Stated rather than quietly left.
+
+### The root cause the review named is CORRECTED
+
+The review attributed the AX5 Home clipping to the fixed 402pt frames. **It was the tab bar.**
+
+Measured: `homeIdle-AX5.png` is byte-identical (`shasum 56d187ea5574`) across (a) the tab-bar
+fix alone, (b) the tab-bar fix plus `HomeIdleScreen`'s container-width change, and (c) the tab
+bar fix plus all five container-width changes — and all three differ from the pre-fix shot
+(`b5287ceea3ba`). The container-width change moves the AX5 rendering by nothing at all.
+
+The mechanism: `TitheTabBar` is a sibling of the Home content inside the screen's root
+`ZStack`. At AX5 its `.fixedSize()` labels made the BAR wider than 402, the ZStack takes the
+width of its widest child, and the whole stack was then centred by the screen — which is why
+every line lost its LEFT edge while the layout inside was intact. Fixing the labels fixed the
+Home family. The container-width change is still the right structural change and is kept; it
+is simply not what closed this defect.
+
+### Clipping status per screen, at Dynamic Type L / XL / AX5
+
+Ten screens, 30 shots before and 30 after, from signed builds. "Edge" = rows whose first or
+last pixel column carries ink; "bottom inset" = ink in the 836…874pt band with the home
+indicator's own pill excluded.
+
+| screen | L | XL | AX5 before | AX5 after |
+|---|---|---|---|---|
+| `setHistory` | clean | clean | clean | **clean** |
+| `sessionComplete` | clean | clean | clean | **clean** |
+| `exitConfirm` | clean | clean | clean | **clean** |
+| `setDelete` | clean | clean | clean | **clean** |
+| `shield` | clean | clean | 81px in the bottom inset | **81px, unchanged (marginal)** |
+| `homeIdle` | clean | tab labels collide | **567 rows clipped at the left edge** | **clean — 0 rows** |
+| `homeActive` | clean | tab labels collide | **36 left / 18 right rows clipped** | **clean — 0 rows** |
+| `habHold` | clean | clean | 12,920px in the bottom inset | **unchanged — NOT FIXED** |
+| `fulfill` | clean | clean | 5,359px in the bottom inset, from 845.3pt | **unchanged — NOT FIXED** |
+| `commitReview` | photo reaches the frame edges at every size (by design) | same | slide control low, prose on the unscrimmed photograph | **unchanged — NOT FIXED** |
+
+Three residuals, all read by eye on the after shots and all needing a **design decision**, not
+a layout literal:
+
+* **`fulfill` at AX5** — "Confirm on my word", the secondary CTA, is cut off by the bottom
+  frame edge. The review named this one. It is a sheet, not the Home family, and nothing in
+  H-3's scope touches it. The decision is whether the sheet scrolls at accessibility sizes,
+  drops the secondary to a smaller rung, or caps its own type size.
+* **`habHold` at AX5** — the same shape, not named by the review: 12,920px of content in the
+  bottom inset where L has none.
+* **`commitReview` at AX5** — "Nothing moves unless you end early." sits on the unscrimmed
+  part of the photograph and the slide control is pushed low. The decision is whether the
+  scrim grows with the type size.
+
+The review's own summary line — that `setHistory`, `setDelete`, `sessionComplete`, `shield`
+and `exitConfirm` reflow correctly at AX5 — is confirmed measured.
+
+### Pins and mutants
+
+`TitheTests/TabBarDynamicTypePinTests.swift`, 4 tests: the slot arithmetic and the two
+reference measurements the choice rests on, the two constants (including that the ramp reaches
+the 0.84 XL requires), and two `codeOnly` source scans holding the mechanism at both label
+sites.
+
+**What this pin deliberately does NOT do, because three attempts at it were vacuous.** Three
+rasterising harnesses were built and all three were rejected, each for a measured reason: an
+off-window `drawHierarchy` renders a partial tree (it reported a 17.5pt "Community label" — it
+was reading the glyph row); `ImageRenderer` ignores `.environment(\.dynamicTypeSize,)` for
+font scaling, so **the pin passed with the fix reverted**; and a windowed `drawHierarchy` with
+`traitOverrides.preferredContentSizeCategory` returned the same 93.5pt for every category
+asked of it. A pin that passes with its own fix removed is worse than no pin, so none shipped.
+The mechanism is pinned here; the rendering is verified on the simulator by the capture loop —
+the same division of labour the rest of the program uses. This is a real gap and is named as
+one.
+
+**Mutants — 4, all killed, three batches** (files restored, `TitheTabBar.swift`
+`shasum 7d8924e4da4876948fb23a627b7407433d69233b`):
+
+| mutant | verdict |
+|---|---|
+| `labelFixedSizeCeiling` `.large` → `.accessibility5` | KILLED — `testLabelScalingConstantsAreTheMeasuredOnes` |
+| `labelMinimumScaleFactor` 0.6 → 1.0 | KILLED — same pin's ramp assertion |
+| a bare `.fixedSize()` restored on the `.standard` label | KILLED — `testNeitherLabelSiteCarriesAnUnconditionalFixedSize` |
+| `.lineLimit(1)` removed from the `.commitFlow` label | KILLED — `testBothLabelSitesCarryTheSingleLineAndScaleModifiers` |
+
+**Suite:** `Passed`, **1748 total · 1744 passed · 4 skipped · 0 failed** (1744 + the 4 pins).
+**Program pass count: unchanged at 75 of 99** — as it must be, since nothing moved.
