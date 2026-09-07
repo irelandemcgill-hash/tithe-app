@@ -698,3 +698,84 @@ lives in `TitheTests/WorthyHabitsPhase9bPinTests` (the file holds three classes)
 result read as a SURVIVING mutant. It was caught by reading the executed-test count — 28,
 when the class the pin lives in has 17 — not by reading the verdict. Same family as the Phase
 9a batch-E masking and Phase 9b's K3: **read which pin ran, not whether the run was green.**
+
+---
+
+## Gate, floor, and evidence
+
+**Floor 1729 → 1764 (+35), and the arithmetic is exact.**
+`git diff 48d52ac HEAD -- TitheTests/` shows **36 added `func test` and 1 removed**. The
+removal is a SIGNATURE CHANGE, not a deletion:
+`testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen` gained `throws` when M-6 re-aimed
+it, so the old signature line reads as removed and the new one as added — the same class as the
+documented renames in `b596c24` and `49e312f`. Net +35, and 1764 − 1729 = 35.
+
+| file | tests |
+|---|---|
+| `HoldControlAccessibilityTests.swift` (H-1) | 9 |
+| `BackGlyphPinTests.swift` (H-2) | 6 |
+| `TabBarDynamicTypePinTests.swift` (H-3) | 4 |
+| `HomeCopyPinTests.swift` (H-4) | 4 |
+| `PlanCardGeometryPinTests.swift` (H-5) | 3 |
+| `RedesignDesignLinterTests.swift` (M-7) | 9 |
+| `RedesignSourceScan.swift` (L-6, shared helper) | 0 |
+
+**Mutants: 29 in 15 batches — 28 killed, 1 recorded as surviving with its measured reason.**
+Every mutated file restored and `shasum`-verified against its pre-mutant value. Batches were
+composed so no two mutants in a batch share a detector, and one (H-1 batch B) was run alone
+precisely because it would have blinded another's detector.
+
+**Program pass count: 75 of 99 at entry, 75 of 99 at exit.** One screen moved materially
+(`paywall` 3.59 → 2.74) and four by 0.01pp; nothing regressed. Against the handoff's own
+published gate (`05-VISUAL-VERIFICATION §1`, 1.0 / 2.0) the count is unchanged too — this
+round did not close a screen, and says so.
+
+**Evidence**, in `/Users/irelandmcgill/Tithe/scratchpad/redesign-phase0-evidence/`:
+
+* `fixR-<node>-side-by-side.png` — **37 composites**, one per screen whose pixels moved
+  (23 onboarding-spine nodes and 13 session-chrome nodes from H-2, `paywall` from H-5, and
+  `splash`, whose 147px is capture noise on an animating screen and is included for
+  completeness rather than because anything changed).
+* `fixR-scoreboard.png` — all 99 nodes, before → after, with the gate verdict.
+* `fixR-dynamic-type-grid.png` — the ten review screens at L / XL / AX5 after H-3.
+
+---
+
+## Two things that would have shipped as false claims, and how they were caught
+
+Both are recorded because the mechanism that produced them is general.
+
+**1. A pin that passed with its own fix reverted.** The first `TabBarDynamicTypePinTests`
+harness used `ImageRenderer` with `.environment(\.dynamicTypeSize, .xLarge)`. It rendered the
+labels at their DEFAULT size, so `testEveryTabLabelStaysInsideItsOwnSlotOneStepUp` passed with
+`labelFixedSizeCeiling` set to `.accessibility5` — i.e. with the H-3 fix switched off. It was
+caught by running the mutant, not by the pin being green. Two further harnesses failed the same
+way for different reasons. None shipped, and the file says so.
+
+**2. A mutant that read as SURVIVING because the test never ran.** `-only-testing:` with a
+mistyped class name executes zero tests and reports `TEST SUCCEEDED`. The M-6 mutant was first
+run against `TitheTests/WorthyHabitsPinTests` when the pin lives in
+`TitheTests/WorthyHabitsPhase9bPinTests` — the file holds three classes. Caught by reading the
+executed-test count (28, where the right class has 17), not the verdict. Same family as the
+Phase 9a batch-E masking and Phase 9b's K3: **read which pin ran, not whether the run was
+green.**
+
+---
+
+## What a next round should take first
+
+1. **`charityPicker`'s CTA state** (M-11) — one ruling closes 61.9% of the worst number in the
+   program.
+2. **The `amount` block's +13.5pt offset** — three screens, one block, a number measured to the
+   tenth of a point and no constant to correct. It wants a fresh read of
+   `Tithe Prototype.dc.html:276`'s flex arithmetic against SwiftUI's, not another nudge.
+3. **The Link family's glyph substitution** — the same fix H-2 shipped, needing only the
+   per-glyph ink-box measurement first, and two of its four screens are inside gate so the
+   measurement has to come before the port.
+4. **`fulfill` / `habHold` / `commitReview` at AX5** — three design decisions, measured and
+   pictured in `fixR-dynamic-type-grid.png`.
+5. **M-4 and M-8** — the two `02-TOKENS` table questions (does §3 gain the ~15 measured type
+   rungs; are the five gutter values markup-true). Both are design decisions blocking real
+   cleanups.
+6. **CLAUDE.md's sanctioned-shadow line** (M-9) — a one-line rubric correction this round was
+   not permitted to make.

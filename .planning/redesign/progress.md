@@ -241,3 +241,46 @@ Next: the whole-branch review + coverage matrix + engine port-forward plan, and
 the 24 screens still over gate (six of them the Phase 5 placeholder-photography
 item, three the Clarity-family residual, the rest the standing per-glyph and
 registration residuals).
+
+2026-09-07 — **Fix round on the whole-branch review (`48d52ac`).** Five HIGH closed, six
+MEDIUM fixed, five MEDIUM stated as decisions, one out of bounds. Commits: `5f396c6` H-1
+(VoiceOver actions on the three drag-only confirm controls; pixel-neutral, 0 differing px on
+all five affected nodes) · `b0a530d` H-2 (Lucide `arrow-left` ported as a `Shape`, on BOTH back
+chromes — the review named one; reference ink box 13.00 x 11.00pt, build was 9.67 x 17.00
+(spine chevron) and 18.00 x 14.67 (session SF arrow), now 13.00 x 11.33) · `d15316d` H-3
+(conditional `fixedSize` on the tab labels; five `frameWidth = 402` literals to
+`containerRelativeFrame`) · `cca6f16` H-4 (45-row byte-verbatim Home copy table) · `20254aa`
+H-5 (the attribution register + two measured paywall fixes) · `d9193f3` MEDIUM · `c67ea29`
+floor 1729 -> **1764**.
+
+Program **75 of 99 at entry and at exit** — `paywall` 3.59 -> 2.74 is the only material move
+and it remains 0.24pp over. Nothing regressed.
+
+Four corrections to the review itself, each measured:
+
+* **H-2 does NOT move the numbers.** `charityPicker` stays 8.09 and `appSelection` stays 3.37;
+  in the glyph region each went 134 -> 124 differing pixels. A chevron and an arrow's head
+  occupy nearly the same ink, so a defect obvious to the eye is worth ~0.01pp. That is the
+  strongest argument in the round for H-4's copy pins.
+* **The AX5 Home clipping was the TAB BAR, not the 402pt frames.** `homeIdle-AX5.png` is
+  byte-identical (`shasum 56d187ea55`) with the tab-bar fix alone, with it plus one container
+  change, and with it plus all five. `TitheTabBar` is a sibling of the Home content in the
+  root `ZStack`; its `.fixedSize()` labels made the BAR wider than 402, the ZStack took that
+  width, and the screen centred the lot — which is why every line lost its LEFT edge.
+* **`maxWidth: .infinity` is NOT equivalent to `frame(width:)`.** Tried first for H-3(ii), it
+  moved ten nodes by 4.5-38.5% because it changes what is PROPOSED to children.
+  `containerRelativeFrame(.horizontal)` is 0 differing px on all 99.
+* **The ledger's residual class summary was incomplete.** Photography is 8 of 24, not six, and
+  three classes it did not contain account for 8 more. Full table in
+  `.planning/redesign/attribution-register.md`.
+
+Two process rules learned the hard way and now pinned:
+
+* **A rasterising pin can pass with its own fix reverted.** Three Dynamic Type harnesses were
+  built and all three rejected as vacuous — one read the glyph row, one ignored
+  `.environment(\.dynamicTypeSize,)` for font scaling and passed with the fix OFF, one returned
+  the same number for every size category. What shipped pins the mechanism; the rendering is
+  verified by the capture loop.
+* **A mistyped `-only-testing:` class name runs ZERO tests and reports `TEST SUCCEEDED`.** The
+  M-6 mutant first read as surviving for exactly that reason, and was caught by reading the
+  executed-test count, not the verdict.
