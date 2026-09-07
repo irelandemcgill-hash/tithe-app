@@ -75,4 +75,56 @@ final class NavChromeGeometryPinTests: XCTestCase {
                        + "`Metrics.backButtonSize` so the row's offset arithmetic and the tap target "
                        + "cannot drift apart")
     }
+
+    // MARK: - 2 · `manifesto`'s chrome (`Tithe Manifesto.dc.html:48`, `:52`, `:121`)
+
+    private static let manifesto = "Tithe/Screens/Redesign/ManifestoScreen.swift"
+
+    /// `:48` is `left:14px;top:88px;width:48px;height:48px` and `:52` is
+    /// `right:14px;top:88px;height:48px` — one row, one origin. The build
+    /// carried 64, out of `02-onboarding.md`'s own row, which gives the back
+    /// control and Skip TWO different origins and neither of them the node's.
+    /// The node wins (`07-DECISIONS.md` §1).
+    func testManifestoChromeSitsAtTheSourcesOwnEightyEightPointTop() throws {
+        let source = try code(Self.manifesto)
+        XCTAssertTrue(source.contains("static let chromeTop: CGFloat = 88"),
+                      "`Tithe Manifesto.dc.html:48`/`:52` both say `top:88px`. 64 is "
+                      + "`02-onboarding.md`'s number, and the node outranks the section doc.")
+        XCTAssertFalse(source.contains("static let chromeTop: CGFloat = 64"),
+                       "the 64 the nav-geometry round removed is back")
+    }
+
+    /// The horizontal half of the same two lines: `left:14px` / `right:14px`.
+    func testManifestoChromeUsesTheSourcesOwnFourteenPointGutter() throws {
+        let source = try code(Self.manifesto)
+        XCTAssertTrue(source.contains("static let chromeHorizontal: CGFloat = 14"),
+                      "`Tithe Manifesto.dc.html:48` is `left:14px` and `:52` is `right:14px`")
+        XCTAssertFalse(source.contains("static let chromeHorizontal: CGFloat = 16"),
+                       "the 16 the nav-geometry round removed is back")
+    }
+
+    /// `:121` — `prevOpacity: i === 0 ? 0 : 0.72`. The reference PNG captures
+    /// beat 0 and carries NO ink in the control's region (measured at
+    /// luminance 60 over `x 25..52, y 100..126`: none, in the reference and in
+    /// the fixed build alike); the build drew an 11.00pt chevron there.
+    ///
+    /// Pinned through the type, not by scanning for a literal — a behaviour pin
+    /// outranks a text scan — with a scan for the CALL SITE so the function
+    /// cannot be left correct and orphaned.
+    func testManifestoHidesItsBackControlOnTheFirstBeatOnly() throws {
+        XCTAssertEqual(ManifestoScreen.backInkOpacity(atBeat: 0), 0, accuracy: 0.0001,
+                       "`Tithe Manifesto.dc.html:121` is `prevOpacity: i === 0 ? 0 : 0.72` — the "
+                       + "control is invisible on the first beat, which is the beat "
+                       + "`reference/manifesto.png` captures")
+        for beat in 1..<ManifestoScreen.beatCount {
+            XCTAssertEqual(ManifestoScreen.backInkOpacity(atBeat: beat), 0.72, accuracy: 0.0001,
+                           "`:121`'s non-first value is 0.72; beat \(beat) is not the first")
+        }
+        XCTAssertGreaterThan(ManifestoScreen.beatCount, 1,
+                             "a one-beat manifesto would make the rule above vacuous")
+        let source = try code(Self.manifesto)
+        XCTAssertTrue(source.contains("Self.backInkOpacity(atBeat: beatIndex)"),
+                      "the chrome row no longer asks `backInkOpacity(atBeat:)` for its ink — the "
+                      + "beat-0 rule is correct and unused")
+    }
 }

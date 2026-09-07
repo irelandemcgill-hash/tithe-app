@@ -205,3 +205,115 @@ Exactly 2 failures on the batch run, one per mutant. File restored and `shasum`-
 
 **Suite after this unit: 1793 total · 1789 passed · 4 skipped · 0 failed** (`xcrun
 xcresulttool get test-results summary` on `/tmp/nav-r1.xcresult`).
+
+---
+
+## 2 · `manifesto`'s chrome — defects (5) and (6), CLOSED
+
+### What the markup says
+
+* `:48` — `<button aria-label="Previous" disabled="{{ atStart }}" style="position:absolute;
+  left:14px;top:88px;width:48px;height:48px;…;color:#EDE7D3;opacity:{{ prevOpacity }}">`
+* `:52` — Skip, `position:absolute;right:14px;top:88px;height:48px;padding:0 14px`
+* `:121` — `prevOpacity: i === 0 ? 0 : 0.72`
+
+One row, one origin: **top 88, gutter 14 on both sides**, and the back control **invisible on
+the first beat** — which is the beat `reference/manifesto.png` captures.
+
+`ManifestoScreen.Metrics` carried `chromeTop = 64` / `chromeHorizontal = 16`, from
+`02-onboarding.md`'s own row ("back 48x48 at left16/top64; Skip at right14/top88") — which
+gives the two controls in ONE row two different origins, and neither pair is the node's. The
+node outranks the section doc (`07-DECISIONS.md` §1). And the ink opacity was
+`Metrics.backInkOpacity` (0.72) unconditionally.
+
+### What changed
+
+* `chromeTop` 64 -> **88**, `chromeHorizontal` 16 -> **14**, each carrying `:48`/`:52` and the
+  reason the section doc's numbers were not used.
+* `Metrics.backHiddenOpacity = 0` (`:121`'s first-beat value) and a new
+  `ManifestoScreen.backInkOpacity(atBeat:)` — the source's own ternary, exposed rather than
+  inlined so the pin can assert the behaviour through the type (`Metrics` is `private`).
+* `:48`'s `disabled="{{ atStart }}"` needed nothing: the action was already beat-guarded
+  (`if beatIndex > 0`), which the glyph round had already recorded.
+
+### Measured — ink, in points
+
+| landmark | build BEFORE | build AFTER | raw reference | markup |
+|---|---|---|---|---|
+| back chevron, old position (`x 25..52, y 76..102`, lum 60) | **6.33 x 11.00 @ (40.17, 88.17)** | — | — | — |
+| back chevron, source position (`x 25..52, y 100..126`, lum 60) | no ink | **NO INK** | **NO INK** | opacity 0 at beat 0 |
+| Skip ink centre y | 88.50 | **112.50** | 113.50 | 88 + 24 = 112 |
+| Skip ink x span | 342.33..371.33 | **344.67..373.33** | 345.00..373.50 | right 14 + padding 14 |
+
+The back control is gone from the beat the reference captures, and Skip moved 24.00pt down and
+2.33pt right. Both land within §0's 1pt frame constant of the reference.
+
+### Diff
+
+`node compare.mjs manifesto`: **2.73% -> 2.67%** (38,367 -> 37,496 px). PASSING (photo tier,
+<= 4.5%) before and after; the band notice still applies.
+
+**Band attribution (FD-11).** `zzn-attrib.mjs` (`p9-attrib.mjs` with the top-8 cut removed and
+sorted by y), every 50pt band, before and after:
+
+```
+band          BEFORE     AFTER     delta   what is in it
+50-100pt         772       142      -630   the chrome row's OLD position
+100-150pt      2,994     2,753      -241   the chrome row's SOURCE position + the wordmark
+(every other band, 150-900pt)  BYTE-IDENTICAL, 0 delta
+```
+
+Two bands moved, both chrome, and nothing else on the screen did. That is this unit's scope
+proof.
+
+**Where the residual 2.67% is** — measured, not guessed:
+
+| landmark | raw reference | build | delta |
+|---|---|---|---|
+| beat-1 headline, 3 lines | 341.50 / 378.50 / 415.50 | 340.33 / 377.33 / 414.33 | **1.17** (the frame constant) |
+| CTA label ink | 731.50..744.00 | 769.33..782.00 | **37.83 LOW** |
+| dots | 811.00..816.00 | 829.00..834.00 | **18.00 LOW** |
+| Tithe wordmark (`:46`, `left:155;top:106;92 x 11.56`) | ink 108.00..119.00 | **not drawn** | — |
+
+* The text block is right to the frame constant, so bands 200-700pt are photograph and type
+  rendering, not position.
+* Bands 700-850pt (13,165 px, **35% of the whole residual**) are the CTA and the dots. Cause,
+  read at the line: `:69` wraps every dot in a `width:44px;height:44px` button, so the dots
+  ROW is 44pt tall and the 5pt bar is centred in it. `ManifestoScreen.dots` draws the 5pt
+  capsules with no such row, which puts the dots 18pt low and — because the CTA sits one
+  `gap:24` above the row — the CTA 39pt low. Filed in §5; it is a distinct defect from the
+  chrome row and deserves its own measured unit.
+* Band 100-150pt's residual 2,753 px is dominated by the wordmark at `:46` that the build does
+  not draw at all. Also §5.
+
+### Every manifesto beat node on the router
+
+`Tithe/Debug/DebugScreenRouter.swift` exposes `manifesto` and no per-beat node; the 99-node
+capture set contains exactly one manifesto entry. **There is no second beat node to re-diff.**
+The pin covers the other four beats by asserting `backInkOpacity(atBeat:)` over
+`1..<ManifestoScreen.beatCount`.
+
+### The pin
+
+`NavChromeGeometryPinTests` grows by 3:
+
+* `testManifestoChromeSitsAtTheSourcesOwnEightyEightPointTop` — 88 asserted, 64 forbidden.
+* `testManifestoChromeUsesTheSourcesOwnFourteenPointGutter` — 14 asserted, 16 forbidden.
+* `testManifestoHidesItsBackControlOnTheFirstBeatOnly` — through the TYPE: 0 at beat 0 and
+  0.72 at every one of the other `beatCount - 1` beats, plus a `beatCount > 1` guard so the
+  rule cannot go vacuous, plus a scan for the call site so the function cannot be left correct
+  and orphaned.
+
+**Mutants — 3, one batch, disjoint detectors, all KILLED.** Executed-case count read out of
+the bundle on both runs (1796 of 1796).
+
+| mutant | verdict |
+|---|---|
+| `chromeTop` 88 -> 64 | KILLED — `testManifestoChromeSitsAtTheSourcesOwnEightyEightPointTop` **only** |
+| `chromeHorizontal` 14 -> 16 | KILLED — `testManifestoChromeUsesTheSourcesOwnFourteenPointGutter` **only** |
+| `backInkOpacity(atBeat:)` returns `Metrics.backInkOpacity` unconditionally | KILLED — `testManifestoHidesItsBackControlOnTheFirstBeatOnly` **only** |
+
+Exactly 3 failures on the batch run, one per mutant. File restored and `shasum`-verified:
+`ManifestoScreen.swift 728926bd2cfdc09d346de5813e3202791c825885`.
+
+**Suite after this unit: 1796 total · 1792 passed · 4 skipped · 0 failed** (`/tmp/nav-r2.xcresult`).

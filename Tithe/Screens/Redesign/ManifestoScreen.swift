@@ -133,16 +133,29 @@ struct ManifestoScreen: View {
                 //        stroke-linecap="round" stroke-linejoin="round">
                 //     <path d="m15 18-6-6 6-6"/></svg>
                 //
-                // REPORTED, not changed here (each its own defect, measured in
-                // the glyph-metrics report): the button's position is
-                // `chromeTop`/`chromeHorizontal` = 64/16 where the source says
-                // 88/14; and the source's `opacity:{{ prevOpacity }}` is 0 on
-                // the first beat (`:121`, `i === 0 ? 0 : 0.72`), so the
-                // reference PNG draws no ink here at all while this build does.
+                // Nav-geometry round, 2026-09-07 — both of the defects that
+                // paragraph reported are now FIXED, to the same two lines.
+                //
+                //  * POSITION. `Metrics.chromeTop`/`chromeHorizontal` were
+                //    64/16, from `02-onboarding.md`'s own row ("back 48x48 at
+                //    left16/top64"). `:48` says `left:14px;top:88px` and `:52`
+                //    says `right:14px;top:88px` for Skip — one row, one pair of
+                //    numbers. The node wins over the section doc
+                //    (`07-DECISIONS.md` §1). Measured: Skip's ink centre moved
+                //    88.50pt -> 112.50pt against the reference's 113.50pt.
+                //  * VISIBILITY. `:121` is `prevOpacity: i === 0 ? 0 : 0.72`
+                //    and `:48` is `disabled="{{ atStart }}"`; the control is
+                //    drawn on every beat and INVISIBLE on the first. The build
+                //    drew it at 0.72 on every beat, so `reference/manifesto.png`
+                //    (beat 0) carries no ink in that region while the build
+                //    carried an 11pt chevron. `Self.backInkOpacity(atBeat:)`
+                //    is the source's own ternary; the ACTION was already
+                //    beat-guarded (`if beatIndex > 0`), so `disabled` needed
+                //    nothing.
                 TitheChevronBackGlyph(
                     size: Metrics.backGlyphSize,
                     strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
-                    ink: TitheColors.flowCreamDark.opacity(Metrics.backInkOpacity)
+                    ink: TitheColors.flowCreamDark.opacity(Self.backInkOpacity(atBeat: beatIndex))
                 )
                 .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
             }
@@ -249,6 +262,15 @@ struct ManifestoScreen: View {
         }
     }
 
+    /// The back control's ink opacity for a beat — `Tithe Manifesto.dc.html:121`'s
+    /// own ternary, `prevOpacity: i === 0 ? 0 : 0.72`, reproduced rather than
+    /// paraphrased. Exposed (rather than inlined) so the pin asserts the
+    /// BEHAVIOUR through the type instead of scanning for a literal; `Metrics`
+    /// is `private`, deliberately.
+    static func backInkOpacity(atBeat beat: Int) -> Double {
+        beat == 0 ? Metrics.backHiddenOpacity : Metrics.backInkOpacity
+    }
+
     /// `BEATS.length` — the copy table's own count, exposed so the pin reads it
     /// rather than hard-coding a number that a copy edit would silently break.
     /// `Copy` is `private`, deliberately (it is member-facing copy); this is the
@@ -353,9 +375,15 @@ struct ManifestoScreen: View {
         static let grainTileSize: CGFloat = 180
         static let grainOpacity: Double = 0.14
 
-        // Chrome: back 48×48 at left16/top64; Skip at right14/top88, height48, padding0/14.
-        static let chromeTop: CGFloat = 64
-        static let chromeHorizontal: CGFloat = 16
+        // Chrome. `02-onboarding.md`'s own row reads "back 48x48 at left16/top64;
+        // Skip at right14/top88" — TWO different origins for one row, and neither
+        // pair is the node's. `Tithe Manifesto.dc.html:48` puts the back button at
+        // `left:14px;top:88px;width:48px;height:48px` and `:52` puts Skip at
+        // `right:14px;top:88px;height:48px;padding:0 14px`: one row, one origin.
+        // The node wins (`07-DECISIONS.md` §1). Corrected in the nav-geometry
+        // round, 2026-09-07 — these were 64 and 16.
+        static let chromeTop: CGFloat = 88
+        static let chromeHorizontal: CGFloat = 14
         static let backTapTarget: CGFloat = 48
         /// `Tithe Manifesto.dc.html:49` — `width="19" height="19"`,
         /// `stroke-width="1.6"`; `:48` — `color:#EDE7D3`, `:121` —
@@ -363,6 +391,8 @@ struct ManifestoScreen: View {
         static let backGlyphSize: CGFloat = 19
         static let backGlyphStrokeWidth: CGFloat = 1.6
         static let backInkOpacity: Double = 0.72
+        /// `Tithe Manifesto.dc.html:121` — `prevOpacity`'s first-beat value.
+        static let backHiddenOpacity: Double = 0
         static let skipHeight: CGFloat = 48
         static let skipHorizontalPadding: CGFloat = 14
         static let skipOpacity: Double = 0.72
