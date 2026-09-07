@@ -352,3 +352,32 @@ re-captured at 0 px. Integration recon 0c7e14d: 83 shipped counterparts / 16 new
 mainline (9c64b30). Follow-ups in scope: port Lucide chevron-left metrics on the six kept sites +
 Permissions "Later" arrow-right; accessibility pass against the corpus's aria-* spec (tab bar, spine,
 splash progressbar, manifesto tablist) — never checked.
+2026-09-07 — Glyph-metrics + a11y-corpus round 83167a9..HEAD (floor 1773→1791, +18; 19 mutants in 7
+batches ALL KILLED + 1 recorded survivor). **Glyphs:** the six kept chevrons and Permissions' "Later"
+arrow-right ported as Shapes at each site's own cited size/stroke (1.6 on four, 1.7 on three — the
+corpus draws two widths); ink boxes go 9.67×17.00 → 6.00×11.33 against a 6.00×11.00 reference on the
+four commit/shield sites, 8.00×14.33 → 6.33×11.00 on linkConsent, 13.67×11.00 → 11.00×9.67 on the
+forward glyph (measured by driving Permissions to step 2, since the node captures step 1 and draws
+neither control). Six nodes moved 325–561 px each (0.010–0.018%); compare.mjs moves 0.01pp on five
+and 0.00 on two — H-2's "the percentage is a poor detector for a wrong drawing" reproduced. Pass
+count **77/99 unchanged**, 22-over-gate membership unchanged. Chevron allow-list now EMPTY, still
+two-way; a second two-way list confines SF `arrow.right` to the two cited component sites (spine
+Skip, slide knob — the knob's markup is a DIFFERENT path, `M5 12h13…`). **A11y:** the corpus's own
+spec extracted (64 semantic attributes: 54 aria-* / 51 aria-label / 25 distinct values / 10 roles,
+reproducing RR-2's counts) and checked row by row — 25 out of scope (5 shipped SplashView, 3
+prototype harness, 17 controls not built), 39 in scope: **20 already met, 19 fixed**. Biggest hole:
+the tab bar carried NO semantics at all on every tab-shell node (now grouped + named + `.isSelected`;
+deliberately NOT `.isButton`, since the bar has no action closure). Also fixed: manifesto's back is
+"Previous" not "Back" (`:48`), its progress row's container name "Progress" + per-beat value; every
+brand mark was `.accessibilityHidden` where the source declares `role="img" aria-label="Tithe"` (new
+`TitheMarkAccessibility`, 6 sites — SignIn's was doubly wrong); the week grid's 16 event blocks were
+unlabelled shapes; the Community feed lacked the image trait. **Pixel-neutral proved: 99/99 at 0 px,
+splash included.** FOR THE FOUNDER: `Tithe Tabs.dc.html:788` names the Schedule tab "Calendar" — the
+accessible and visible names differ IN THE SOURCE, a WCAG 2.5.3 failure, reproduced verbatim per
+"ground truth wins" and flagged for reconciliation in the prototype, not in Swift. New residuals,
+each measured: linkConsent's back/progress row renders 62pt too high (under the status bar) where the
+reference draws it at y 84..95; manifesto draws its back control on beat 0 where the source sets
+`prevOpacity: 0`; manifesto's chrome sits 24pt high / 2pt left of `:48`; the four commit/shield
+chevrons sit 2pt above their reference positions (unchanged by this round); the shipped SplashView
+implements neither the corpus's only `role="progressbar"` nor its lockup's `role="img"` — outside
+this lane's allowed paths. Report: `.planning/redesign/glyph-a11y-round-report.md`.
