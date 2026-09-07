@@ -291,7 +291,8 @@ final class WorthyHabitsPinTests: XCTestCase {
             XCTAssertEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
                            "\(node) is the second dispatch and must not be silently wired")
         }
-        XCTAssertEqual(built.count + Self.phase9bBuiltNodes.count + Self.secondHalfNodes.count, 22,
+        XCTAssertEqual(built.count + Self.phase9bBuiltNodes.count
+                        + Self.sessionEndNodes.count + Self.secondHalfNodes.count, 22,
                        "09-worthy-habits.md names twenty-two nodes")
     }
 
@@ -459,11 +460,11 @@ final class WorthyHabitsPinTests: XCTestCase {
     /// "not built, and not half-built": nothing in this round's source binds a
     /// habit to a session or offers to end one.
     ///
-    /// ⚠️ 2026-09-07 (Phase 9b, first dispatch). `habBind`, `habViewBound` and
-    /// `clarHabitsBound` are now built; the session-ending half
-    /// (`homeActiveBound`, `habHold`, `habHoldClear`, `habLifted`) is not. The
-    /// list below is what remains, and the BOUNDARY scan under it is unchanged
-    /// and is the half of this pin that never depended on the round.
+    /// ⚠️ 2026-09-07 (Phase 9b, both dispatches). Every node this pin used to
+    /// list as unbuilt IS built, so `secondHalfNodes` is empty and the loop
+    /// below is vacuous by design — the acceptance line itself is now held by
+    /// `WorthyHabitsSessionEndPinTests`. What survives here, and is the half
+    /// that never depended on the round, is the BOUNDARY scan under it.
     func testAcceptanceSevenTheBoundFlowIsNotBuiltAndNothingHereTouchesTheSessionEngine() throws {
         for node in Self.secondHalfNodes {
             XCTAssertEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
@@ -488,20 +489,20 @@ final class WorthyHabitsPinTests: XCTestCase {
     /// ACCEPTANCE 8 — "Engineering brings a real number for the shield-hold
     /// ceiling (`WORTHY_HABITS.md §8`) before the bound flow ships."
     ///
-    /// SECOND HALF, SKIPPED BY NAME, but the number is no longer open:
-    /// `07-DECISIONS.md §5` resolves FD-5 at **10 minutes**, and says reaching
-    /// the ceiling creates no obligation. Recorded here as a tripwire so the
-    /// second dispatch cannot re-open a settled decision — the ceiling is not a
-    /// constant this half is allowed to invent, and no file in this half
-    /// carries one.
+    /// ⚠️ 2026-09-07 (Phase 9b). This pin used to assert that NO file carried
+    /// the ceiling, because the hold screen did not exist. It does now, and
+    /// FD-5's line is on it, so the assertion that survives is the one that was
+    /// always the point: the ceiling is a COPY constant with FD-5's own number,
+    /// minted nowhere else and computed by nothing. The full statement of it is
+    /// `WorthyHabitsSessionEndPinTests.testFDFiveTheCeilingLineIsStatedOnceAndOnlyWhileTheShieldHolds`.
     func testAcceptanceEightTheHoldCeilingIsSettledAtTenMinutesAndNotMintedHere() throws {
+        XCTAssertEqual(RedesignHabitsScreen.Copy.holdCeilingLine,
+                       "The shield lifts in 10 minutes either way.")
         for (path, text) in try Self.phase9aSources() {
-            XCTAssertFalse(text.contains("holdCeiling"),
-                           "\(path) mints a hold ceiling; 07-DECISIONS §5 owns that number")
-            XCTAssertFalse(text.lowercased().contains("lifts in 10 minutes"),
-                           "\(path) carries habHold copy, which is the second dispatch's")
+            XCTAssertFalse(text.contains("holdCeiling ="),
+                           "\(path) mints a hold ceiling constant; 07-DECISIONS §5 owns that number")
         }
-        XCTAssertEqual(DebugScreenRouter.resolve("habHold"), .notYetRebuilt(nodeId: "habHold"))
+        XCTAssertEqual(DebugScreenRouter.resolve("habHold"), .habHold)
     }
 
     // =====================================================================
@@ -645,9 +646,17 @@ final class WorthyHabitsPinTests: XCTestCase {
     /// list ever appears on a Habits surface it is Future -> Fitness ->
     /// Philanthropy, and right now none appears at all.
     func testLawThreeNothingHereChangesAnAmountAPathAnAppListOrASchedule() throws {
+        // ⚠️ 2026-09-07 (Phase 9b). "End now instead" was on this list, which
+        // was right while the bound flow was unbuilt: nothing in Phase 9a had
+        // any business offering to end a session. It is now the SANCTIONED
+        // escape hatch on `habHold` — `09-worthy-habits.md`'s third law names
+        // it as the escape hatch, and `WORTHY_HABITS.md §6.20` says ending
+        // that way "is not a failure and costs nothing beyond the terms the
+        // member already set". It moved from forbidden to REQUIRED, and
+        // `WorthyHabitsSessionEndPinTests` is where it is required.
         let forbidden = ["Change the amount", "Change your amount", "Edit the terms",
                          "Change the path", "Choose a path", "Edit apps", "Change apps",
-                         "Edit the schedule", "Change the schedule", "End now instead"]
+                         "Edit the schedule", "Change the schedule"]
         for (path, text) in try Self.phase9aSources() {
             for phrase in forbidden {
                 XCTAssertFalse(text.contains(phrase),
@@ -768,8 +777,16 @@ final class WorthyHabitsPinTests: XCTestCase {
         "habBind", "habViewBound", "clarHabitsBound",
     ]
 
-    /// What is still unbuilt. Four, after Phase 9b's first dispatch.
-    static let secondHalfNodes = [
+    /// What is still unbuilt. EMPTY after Phase 9b's second dispatch — all
+    /// twenty-two of `09-worthy-habits.md`'s nodes are on the router. Kept as
+    /// a constant rather than deleted so the pins below still read as the
+    /// arithmetic they are, and so a node added to the section without a
+    /// screen has somewhere to be listed.
+    static let secondHalfNodes: [String] = []
+
+    /// Phase 9b's second dispatch — the session-ending half, pinned by
+    /// `WorthyHabitsSessionEndPinTests`.
+    static let sessionEndNodes = [
         "homeActiveBound", "habHold", "habHoldClear", "habLifted",
     ]
 
@@ -1213,4 +1230,268 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
         out += H.Copy.bindFacts.flatMap { [$0.key, $0.value] }
         return out
     }()
+}
+
+// MARK: - WorthyHabitsSessionEndPinTests
+//
+// Phase 9b, SECOND dispatch — `homeActiveBound`, `habHold`, `habHoldClear`,
+// `habLifted`. The section's twenty-two nodes are complete at this class.
+//
+// This is the half `09-worthy-habits.md` files under "In the terms", and it is
+// the half where the section's laws are easiest to break: a screen that says a
+// shield is holding is one word away from saying the member failed. Every pin
+// that could be written as a value is written as a value; the rest are source
+// scans for words that must never appear.
+//
+// FD-5 (`_claude_code/07-DECISIONS.md §5`) settles the hold at TEN MINUTES and
+// gives the copy. Its ceiling line is the one string in this section that is
+// not in `Tithe Habits.dc.html` — the markup and `reference/habHold.png` both
+// predate the ruling. It ships, because a dated founder decision outranks an
+// older capture, and the cost is measured and reported rather than hidden:
+// `habHold` is 3.68% with the line and 1.42% without it, against a reference
+// that has yet to be regenerated.
+//
+// NAMED MUTANTS — every pin here has one; the list is in `phase9b-report.md`.
+final class WorthyHabitsSessionEndPinTests: XCTestCase {
+
+    private typealias H = RedesignHabitsScreen
+
+    /// The last four nodes resolve, and the section is complete: every one of
+    /// `09-worthy-habits.md`'s twenty-two is reachable.
+    func testTheSecondDispatchCompletesTheTwentyTwoNodes() {
+        XCTAssertEqual(DebugScreenRouter.resolve("homeActiveBound"), .homeActiveBound)
+        XCTAssertEqual(DebugScreenRouter.resolve("habHold"), .habHold)
+        XCTAssertEqual(DebugScreenRouter.resolve("habHoldClear"), .habHoldClear)
+        XCTAssertEqual(DebugScreenRouter.resolve("habLifted"), .habLifted)
+        XCTAssertTrue(WorthyHabitsPinTests.secondHalfNodes.isEmpty,
+                      "nothing in this section is unbuilt any more")
+        for node in Self.allTwentyTwo {
+            XCTAssertNotEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
+                              "\(node) must be reachable")
+        }
+        XCTAssertEqual(Self.allTwentyTwo.count, 22)
+        XCTAssertEqual(Set(Self.allTwentyTwo).count, 22, "no duplicate node ids")
+    }
+
+    /// `Tithe Habits.dc.html:205`, `:224`, `:226`, `:227`, `:487-488`.
+    func testHabHoldCopyIsByteIdenticalToTheMarkup() {
+        XCTAssertEqual(H.Copy.holdEyebrow, "Shield holding")
+        XCTAssertEqual(H.Copy.holdCaptionMany, "habits left to mark")
+        XCTAssertEqual(H.Copy.holdCaptionOne, "habit left to mark")
+        XCTAssertEqual(H.Copy.holdLineOutstanding,
+                       "The time is done. Your habits are still in the terms.")
+        XCTAssertEqual(H.Copy.holdLineClear, "All five marked. The shield can lift.")
+        XCTAssertEqual(H.Copy.holdFootnote, "Marked on your word. Tithe never checks.")
+        XCTAssertEqual(H.Copy.holdCta, "Lift the shield")
+        XCTAssertEqual(H.Copy.endNow, "End now instead")
+    }
+
+    /// `:459-460`, `:487-488` — everything on the hold screen is a function of
+    /// the outstanding count, so the two nodes are ONE view with two done maps.
+    /// The singular caption is reachable only through the Int overload, which
+    /// is why that overload exists.
+    func testTheHoldScreenIsDerivedEntirelyFromTheOutstandingCount() {
+        XCTAssertEqual(H.holdOutstanding(.none), 5)
+        XCTAssertEqual(H.holdOutstanding(.all), 0)
+        XCTAssertEqual(H.holdOutstanding(.some), 3)
+        XCTAssertEqual(H.holdCaption(.none), "habits left to mark")
+        XCTAssertEqual(H.holdCaption(outstanding: 1), "habit left to mark")
+        XCTAssertEqual(H.holdCaption(outstanding: 0), "habits left to mark")
+        XCTAssertEqual(H.holdCaption(outstanding: 2), "habits left to mark")
+        XCTAssertEqual(H.holdLine(.none), H.Copy.holdLineOutstanding)
+        XCTAssertEqual(H.holdLine(.all), H.Copy.holdLineClear)
+        // `habHoldClear` is `habHold` with a different done map — one case,
+        // two nodes, and the pin says so.
+        XCTAssertNotEqual(H.Screen.hold(marked: .none), H.Screen.hold(marked: .all))
+        XCTAssertEqual(H.Screen.hold(marked: .all), H.Screen.hold(marked: .all))
+    }
+
+    /// `:463` / `:489-491` — the CTA is inert until the count reaches zero, in
+    /// the SAME inert style the blocked quiz uses (`cellBgAlt` / `inkQuiet`),
+    /// never a dimmed primary and never a red one.
+    func testTheLiftCtaIsInertUntilZeroAndUsesTheSameInertStyleAsTheBlockedQuiz() {
+        XCTAssertTrue(H.holdCtaIsGated(.none))
+        XCTAssertTrue(H.holdCtaIsGated(.some))
+        XCTAssertFalse(H.holdCtaIsGated(.all))
+        XCTAssertEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
+                       TitheDark.habitCellAlt)
+        XCTAssertEqual(TithePillButton.Metrics.ink(for: .gated, enabled: false), TitheDark.ink55)
+        XCTAssertNotEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
+                          TithePillButton.Metrics.fill(for: .primary, enabled: false))
+        XCTAssertEqual(TithePillButton.Metrics.height, 58)
+    }
+
+    /// ACCEPTANCE 7 — "Bound sessions hold the shield only past the scheduled
+    /// end, and 'End now instead' runs the ordinary early-exit chain." The
+    /// escape hatch is ALWAYS on screen: it is not gated by the count, it is
+    /// not styled as destructive, and `Tithe Prototype.dc.html:805` routes it
+    /// to `exitConfirm` — the existing chain, never a new penalty.
+    func testAcceptanceSevenEndNowInsteadIsAlwaysAvailableAndIsTheOrdinaryExit() throws {
+        XCTAssertEqual(H.Copy.endNow, "End now instead")
+        XCTAssertEqual(H.Metrics.quietButtonHeight, 48)
+        for (path, text) in try Self.sources() {
+            XCTAssertFalse(text.contains("destructive"),
+                           "\(path) styles an exit as destructive — ending early is not a failure")
+        }
+        // The bind screen states the same promise in words, and the two must
+        // not drift apart.
+        let ifYouEndNow = H.Copy.bindFacts[2].value.replacingOccurrences(of: "\n", with: " ")
+        XCTAssertEqual(ifYouEndNow, "The terms you set apply, the same as any early exit.")
+    }
+
+    /// FD-5, `07-DECISIONS.md §5`. The bound is stated ONCE and only while the
+    /// shield is actually holding: at zero outstanding the line beside it
+    /// already says the shield can lift, and a ceiling sentence there would
+    /// contradict it.
+    ///
+    /// This pin is also the record of a DIVERGENCE. The string is not in
+    /// `Tithe Habits.dc.html` and not in `reference/habHold.png`; both predate
+    /// the ruling. Measured cost, so nobody has to guess: `habHold` is 3.68%
+    /// with the line and 1.42% without it.
+    func testFDFiveTheCeilingLineIsStatedOnceAndOnlyWhileTheShieldHolds() {
+        XCTAssertEqual(H.Copy.holdCeilingLine, "The shield lifts in 10 minutes either way.")
+        XCTAssertTrue(H.showsHoldCeilingLine(.none))
+        XCTAssertTrue(H.showsHoldCeilingLine(.some))
+        XCTAssertFalse(H.showsHoldCeilingLine(.all),
+                       "at zero the line beside it already says the shield can lift")
+        // Stated once: it appears in exactly one Copy constant, and the number
+        // in it is FD-5's ten.
+        XCTAssertTrue(H.Copy.holdCeilingLine.contains("10 minutes"))
+        XCTAssertFalse(H.Copy.holdLineOutstanding.contains("10 minutes"))
+        XCTAssertFalse(H.Copy.holdLineClear.contains("10 minutes"))
+        XCTAssertFalse(H.Copy.holdFootnote.contains("10 minutes"))
+    }
+
+    /// ACCEPTANCE 8 — "Engineering brings a real number for the shield-hold
+    /// ceiling before the bound flow ships." It did: FD-5 is ten minutes, and
+    /// reaching it "is not a failure and creates no obligation". So the ceiling
+    /// is a COPY constant and nothing else — no timer, no countdown, no
+    /// duration arithmetic anywhere in this section.
+    func testAcceptanceEightTheCeilingIsFDFivesNumberAndNothingComputesIt() throws {
+        for (path, text) in try Self.sources() {
+            for symbol in ["Timer", "TimeInterval", "DispatchQueue", "Date()", "holdDeadline"] {
+                XCTAssertFalse(text.contains(symbol),
+                               "\(path) computes a hold; 07-DECISIONS §5 owns that number")
+            }
+        }
+    }
+
+    /// `:233-239` — `habLifted`.
+    func testHabLiftedCopyIsByteIdenticalToTheMarkup() {
+        XCTAssertEqual(H.Copy.liftedFigure, "2h 30m")
+        XCTAssertEqual(H.Copy.liftedCaption, "reclaimed")
+        XCTAssertEqual(H.Copy.liftedHeadline, "The shield lifts.")
+        XCTAssertEqual(H.Copy.liftedSub, "Five habits marked, on your word. Nothing redirected.")
+        XCTAssertEqual(H.Copy.liftedCta, "Done")
+    }
+
+    /// "The gain is the hero; the habits are the supporting line, never the
+    /// trophy" (`WORTHY_HABITS.md §6.22`). Held structurally: the figure is the
+    /// reclaimed DURATION, and the habits appear only in a 16pt sub.
+    ///
+    /// `07-DECISIONS §5` also names a second sub for the ceiling route —
+    /// "Three of five marked, on your word." — which has NO node of its own in
+    /// the twenty-two. Recorded here as a reported gap rather than invented:
+    /// `habLifted` is the all-marked node and keeps the markup's sentence.
+    func testNothingOnTheLiftedScreenCelebrates() {
+        XCTAssertTrue(H.Copy.liftedFigure.contains("h "), "the hero is a duration, not a count")
+        XCTAssertEqual(H.Copy.liftedCaption, "reclaimed")
+        XCTAssertFalse(H.Copy.liftedHeadline.lowercased().contains("congrat"))
+        XCTAssertFalse(H.Copy.liftedSub.lowercased().contains("well done"))
+        XCTAssertFalse(H.Copy.liftedSub.contains("!"))
+        // The sub reports and stops. It says what was marked and what was not
+        // taken, and nothing about the member.
+        XCTAssertTrue(H.Copy.liftedSub.hasSuffix("Nothing redirected."))
+        XCTAssertFalse(H.Copy.liftedCta.lowercased().contains("celebrate"))
+        XCTAssertEqual(H.Copy.liftedCta, "Done")
+    }
+
+    /// `:214-220` — the hold list is the habits list WITHOUT the tenure
+    /// column. The parameter already existed on the row; this pin is what
+    /// stops a later edit re-adding "12 days" beside a habit the member is
+    /// being asked to mark right now.
+    func testTheHoldListCarriesNoTenureColumn() throws {
+        let source = try Self.sources().first { $0.0.hasSuffix("HabitsScreens.swift") }?.1
+        let text = try XCTUnwrap(source)
+        XCTAssertTrue(text.contains("showsTenure: false"),
+                      "the hold list must opt out of the tenure column")
+        // And the habits view still HAS it, so the parameter is doing work.
+        XCTAssertTrue(text.contains("marked: done.contains(habit.id))"))
+    }
+
+    /// `Tithe Tabs.dc.html:98-104` — `homeActiveBound` ADDS a third cell and
+    /// moves nothing. "View terms" and "End early" stay exactly where they
+    /// are, both existing terms cells keep their strings, and the count is a
+    /// count: no colour, no warning, nothing that reads as owed.
+    func testHomeActiveBoundAddsACellAndMovesNothing() throws {
+        XCTAssertEqual(ScreenFixtures.homeActiveBoundHabitsLeft, "3")
+        XCTAssertEqual(ScreenFixtures.homeActiveAppCount, 4)
+        XCTAssertEqual(ScreenFixtures.homeActiveRemainingLabel, "2h 52m")
+        let home = try Self.sources().first { $0.0.hasSuffix("HomeScreen.swift") }?.1
+        let text = try XCTUnwrap(home)
+        XCTAssertTrue(text.contains("habits to mark before the shield lifts"))
+        XCTAssertTrue(text.contains("if habitsBound {"),
+                      "the cell is conditional; the unbound Home is untouched")
+        // The bound cell is the ONLY thing gated on `habitsBound` — if a
+        // second `if habitsBound` appears, this state has started forking the
+        // screen instead of adding to it.
+        XCTAssertEqual(text.components(separatedBy: "if habitsBound {").count - 1, 1)
+    }
+
+    /// The copy law over the strings this dispatch adds, including the
+    /// feature's own narrower list.
+    func testEverySessionEndStringObeysTheCopyLaw() {
+        let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "window"]
+        let neverSaid = ["incomplete", "failed", "you still owe", "requirement", "locked out", "you must",
+                         "you didn't finish"]
+        for text in Self.allStrings {
+            for word in banned {
+                XCTAssertFalse(text.lowercased().contains(word), "\"\(text)\" carries a banned word: \(word)")
+            }
+            for phrase in neverSaid {
+                XCTAssertFalse(text.lowercased().contains(phrase),
+                               "\"\(text)\" says \"\(phrase)\", which this feature never says")
+            }
+            XCTAssertFalse(text.contains("—"), "no em dash: \(text)")
+            XCTAssertFalse(text.contains("!"), "no exclamation point: \(text)")
+            XCTAssertFalse(text.contains("·"), "no middle-dot separator: \(text)")
+            XCTAssertFalse(text.unicodeScalars.contains { $0.properties.isEmoji && $0.value > 0x238C },
+                           "no emoji: \(text)")
+        }
+        XCTAssertGreaterThan(Self.allStrings.count, 12)
+    }
+
+    // MARK: - Sources and census
+
+    private static func sources() throws -> [(String, String)] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let relative = [
+            "Tithe/Screens/Redesign/HabitsScreens.swift",
+            "Tithe/Components/Redesign/HabitsContentBlocks.swift",
+            "Tithe/Screens/Redesign/HomeScreen.swift",
+        ]
+        return try relative.map { path in
+            let raw = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            return (path, WorthyHabitsPinTests.strippingComments(raw))
+        }
+    }
+
+    private static let allStrings: [String] = [
+        H.Copy.holdEyebrow, H.Copy.holdCaptionMany, H.Copy.holdCaptionOne,
+        H.Copy.holdLineOutstanding, H.Copy.holdLineClear, H.Copy.holdCeilingLine,
+        H.Copy.holdFootnote, H.Copy.holdCta, H.Copy.endNow,
+        H.Copy.liftedFigure, H.Copy.liftedCaption, H.Copy.liftedHeadline,
+        H.Copy.liftedSub, H.Copy.liftedCta,
+    ]
+
+    private static let allTwentyTwo = [
+        "clarHabits", "habQuizValues", "habQuizWeighs", "habQuizPace", "habProposal",
+        "habView", "habAdd", "habCustom",
+        "clarHabitsUnset", "habQuizUnanswered", "habNone", "habAll", "habEmpty",
+        "habUnreadable", "habViewLight",
+        "habBind", "habViewBound", "clarHabitsBound", "homeActiveBound",
+        "habHold", "habHoldClear", "habLifted",
+    ]
 }

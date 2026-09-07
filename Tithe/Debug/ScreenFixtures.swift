@@ -139,6 +139,11 @@ enum ScreenFixtures {
     /// discipline every other fixture in this file already follows).
     static let homeActiveRemainingLabel = "2h 52m"
     static let homeActiveAppCount = 4
+    /// `homeActiveBound` — `Tithe Tabs.dc.html:1501` derives `boundLeft` from
+    /// the tab surface's own five-habit table with two marked, i.e. THREE
+    /// outstanding, and `reference/homeActiveBound.png` shows "3". Read off
+    /// the reference the same way the two values above were.
+    static let homeActiveBoundHabitsLeft = "3"
 
     /// `homeSoon` — the Commit Flow variant `05-home.md` §4 names and
     /// `reference/homeSoon.png` confirms (not the non-commit "Deep Work /

@@ -42,6 +42,12 @@ struct RedesignHomeScreen: View {
     var fitnessStanding: RedesignFitnessStanding = .none
     var dateLabel: String = ScreenFixtures.homeStandardDateLabel
     var monogram: String = ScreenFixtures.homeMonogram
+    /// Phase 9b — `Tithe Tabs.dc.html:98`'s `habitsBound`, which
+    /// `Tithe Prototype.dc.html:1315` sets on `homeActiveBound` and nowhere
+    /// else. A STATE of the active-session card, not a second card: the two
+    /// existing terms cells, "View terms" and "End early" all stay exactly
+    /// where they are and a third cell appears below them.
+    var habitsBound: Bool = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -409,6 +415,10 @@ struct RedesignHomeScreen: View {
                 termsTile(value: "\(ScreenFixtures.homeActiveAppCount) apps", label: Copy.shieldedLabel)
                 termsTile(value: ScreenFixtures.futureAmountLabel, label: Copy.futureIfEndedLabel)
             }
+            if habitsBound {
+                Spacer().frame(height: Metrics.boundCellGap)
+                boundHabitsCell
+            }
             Spacer().frame(height: 4)
             // 2026-09-03 fix6 geometry round. `Tithe Tabs.dc.html:107-108`
             // draws both quiet links as `<button ... style="...padding:10px
@@ -434,6 +444,42 @@ struct RedesignHomeScreen: View {
             .padding(.vertical, Metrics.quietLinkVerticalPadding)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+    }
+
+    /// `Tithe Tabs.dc.html:99-104` — the third cell. Same glass treatment as
+    /// the two above it (1pt ink @ 0.20 border, 16pt radius, `espressoDeep` @
+    /// 0.38), but a ROW rather than a stack: a Bold 17 tabular figure and a
+    /// 14pt line beside it, gap 12, padding 14/16.
+    ///
+    /// The count is a count and nothing else. It carries no colour, no
+    /// warning, and nothing that reads as owed — `09-worthy-habits.md`'s
+    /// second law, applied to the one Home surface habits reach.
+    private var boundHabitsCell: some View {
+        HStack(spacing: Metrics.boundCellRowGap) {
+            Text(ScreenFixtures.homeActiveBoundHabitsLeft)
+                .font(HabitsMetrics.boldTitle17)
+                .tracking(HabitsMetrics.boldTitle17Tracking)
+                .monospacedDigit()
+                .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.bodyMedium)
+            Text(Copy.boundHabitsLine)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.74))
+                .titheLineBox(.subtitleSmall)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, Metrics.boundCellPadV)
+        .padding(.horizontal, Metrics.boundCellPadH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(TitheColors.espressoDeep.opacity(0.38))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(TitheColors.statementInk.opacity(0.20), lineWidth: 1)
+                )
+        )
     }
 
     private func termsTile(value: String, label: String) -> some View {
@@ -634,6 +680,8 @@ struct RedesignHomeScreen: View {
     // MARK: - Locked copy — byte-verbatim, `Tithe Tabs.dc.html`'s own defaults
 
     private enum Copy {
+        /// `Tithe Tabs.dc.html:102` — Phase 9b's one Home string.
+        static let boundHabitsLine = "habits to mark before the shield lifts"
         static let failureEyebrow = "Nothing is shielded"
         /// Break point embedded at the reference's own measured line break
         /// (`Tithe Tabs.dc.html:198`: `font-weight:700;font-size:34px;
@@ -687,6 +735,12 @@ struct RedesignHomeScreen: View {
     // MARK: - Metrics
 
     private enum Metrics {
+        /// `Tithe Tabs.dc.html:99-101` — the bound cell's own `height:10px`
+        /// spacer above it, and its `padding:14px 16px` / `gap:12px`.
+        static let boundCellGap: CGFloat = 10
+        static let boundCellPadV: CGFloat = 14
+        static let boundCellPadH: CGFloat = 16
+        static let boundCellRowGap: CGFloat = 12
         static let frameWidth: CGFloat = 402
         /// Reference PNG frame height (`402×874pt`, per this project's
         /// `CLAUDE.md` visual-verification section) — needed here only to

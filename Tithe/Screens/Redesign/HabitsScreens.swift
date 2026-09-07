@@ -47,6 +47,13 @@ struct RedesignHabitsScreen: View {
         // --- Phase 9b (`:442-448`) ---
         /// `habBind` — `screen === 'bind'` (`:442`).
         case bind
+        /// `habHold` / `habHoldClear` — `screen === 'hold'` (`:443`) with
+        /// `marked` `none` / `all` (`Tithe Prototype.dc.html:802`). One case,
+        /// because the two nodes differ ONLY in the done map: the count, the
+        /// line and whether the CTA is live are all derived from it.
+        case hold(marked: Marked)
+        /// `habLifted` — `screen === 'lifted'` (`:444`).
+        case lifted
         /// `habEmpty` — `screen === 'empty'` (`:447`).
         case empty
         /// `habUnreadable` — `screen === 'unreadable'` (`:448`). A SEPARATE
@@ -88,6 +95,9 @@ struct RedesignHabitsScreen: View {
     var retakeAction: () -> Void = {}
     var bindAction: () -> Void = {}
     var customAction: () -> Void = {}
+    /// `:466` — `goEndNow`, which `Tithe Prototype.dc.html:805` routes to
+    /// `exitConfirm`: the ORDINARY early-exit chain, never a new penalty.
+    var endNowAction: () -> Void = {}
 
     private var theme: HabitsTheme { mode.theme }
 
@@ -117,6 +127,10 @@ struct RedesignHabitsScreen: View {
                     habitsColumn(marked: marked)
                 case .bind:
                     bindColumn
+                case .hold(let marked):
+                    holdColumn(marked: marked)
+                case .lifted:
+                    liftedColumn
                 case .empty:
                     emptyColumn
                 case .unreadable:
@@ -564,14 +578,143 @@ struct RedesignHabitsScreen: View {
     }
 
     // =====================================================================
-    // MARK: - Phase 9b · habEmpty / habUnreadable (`:271-290`)
+    // MARK: - Phase 9b · habHold / habHoldClear (`:204-229`)
+    // =====================================================================
+
+    /// `:459-460` — `holdLeft = HABITS.length - doneCount`, and every other
+    /// value on the screen is a function of it. Pure and static, so the whole
+    /// hold state is pinnable without a view tree.
+    static func holdOutstanding(_ marked: Marked) -> Int {
+        HabitsFixture.habits.count - doneSet(marked).count
+    }
+    /// `:487` — the caption is singular at exactly one. Taken as an Int as
+    /// well as a `Marked`, because none of the three `Marked` cases produces
+    /// exactly one outstanding habit and the singular branch would otherwise
+    /// be unreachable from a test — an unpinned branch is an unbuilt one.
+    static func holdCaption(outstanding: Int) -> String {
+        outstanding == 1 ? Copy.holdCaptionOne : Copy.holdCaptionMany
+    }
+    static func holdCaption(_ marked: Marked) -> String {
+        holdCaption(outstanding: holdOutstanding(marked))
+    }
+    /// `:488`.
+    static func holdLine(_ marked: Marked) -> String {
+        holdOutstanding(marked) == 0 ? Copy.holdLineClear : Copy.holdLineOutstanding
+    }
+    /// `:463` / `:489-491` — the CTA is inert until the count reaches zero, and
+    /// it is the SAME inert style the blocked quiz uses.
+    static func holdCtaIsGated(_ marked: Marked) -> Bool { holdOutstanding(marked) > 0 }
+    /// FD-5 (`07-DECISIONS.md §5`) — the bound is stated once, and only while
+    /// the shield is actually holding. At zero outstanding the line beside it
+    /// already says the shield can lift, so a ceiling sentence there would
+    /// contradict it.
+    static func showsHoldCeilingLine(_ marked: Marked) -> Bool { holdOutstanding(marked) > 0 }
+
+    private func holdColumn(marked: Marked) -> some View {
+        let done = Self.doneSet(marked)
+        return HabitsFlexColumn {
+            HabitsEyebrowRow(eyebrow: Copy.holdEyebrow)
+            HabitsFlexSpacer(Metrics.holdEyebrowGap)
+            TitheHeroFigure("\(Self.holdOutstanding(marked))", ink: theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HabitsFlexSpacer(Metrics.holdFigureGap)
+            HabitsSub(text: Self.holdCaption(marked), measure: .infinity)
+            if Self.showsHoldCeilingLine(marked) {
+                // FD-5, `07-DECISIONS.md §5`. NOT in `Tithe Habits.dc.html` and
+                // NOT in `reference/habHold.png`, both of which predate the
+                // ruling — see `phase9b-report.md` §Divergences, which carries
+                // the measured cost of adding it.
+                HabitsFlexSpacer(Metrics.holdCeilingGap)
+                Text(Copy.holdCeilingLine)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(theme.inkQuiet)
+                    .titheLineBox(.subtitleSmall)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HabitsFlexSpacer(Metrics.holdCaptionGap)
+            Text(Self.holdLine(marked))
+                .font(TitheTypography.priceFigure)
+                .tracking(TitheTypography.RedesignTracking.priceFigure)
+                .foregroundStyle(theme.ink)
+                .titheLineBox(.priceFigure)
+                .frame(maxWidth: Metrics.holdLineMeasure, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HabitsFlexSpacer(Metrics.holdLineGap)
+            VStack(spacing: HabitsMetrics.cellGap) {
+                ForEach(HabitsFixture.habits, id: \.id) { habit in
+                    // `:214-220` — the hold list carries NO tenure column.
+                    HabitsHabitRow(label: habit.label, days: habit.days,
+                                   marked: done.contains(habit.id), showsTenure: false)
+                }
+            }
+            HabitsFlexSpacer(Metrics.holdFootnoteGap)
+            Text(Copy.holdFootnote)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(theme.inkQuiet)
+                .titheLineBox(.subtitleSmall)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Color.clear.habitsFlexRole(.auto)
+            VStack(spacing: 0) {
+                TithePillButton(
+                    Copy.holdCta,
+                    style: Self.holdCtaIsGated(marked) ? .gated : .primary,
+                    enabled: !Self.holdCtaIsGated(marked),
+                    action: primaryAction
+                )
+                // `:227` — always available, and it runs the ORDINARY early
+                // exit. Ending this way is not a failure and costs nothing
+                // beyond the terms the member already set.
+                Button(action: endNowAction) {
+                    Text(Copy.endNow)
+                        .font(HabitsMetrics.mediumBody15)
+                        .foregroundStyle(theme.inkFaintest)
+                        .titheLineBox(.bodyMedium15)
+                        .frame(maxWidth: .infinity, minHeight: Metrics.quietButtonHeight)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.top, HabitsMetrics.ctaBlockTop)
+        }
+    }
+
+    // =====================================================================
+    // MARK: - Phase 9b · habLifted / habEmpty / habUnreadable (`:231-290`)
     // =====================================================================
     //
-    // Both are the same shape: `flex:1; justify-content:flex-end;
+    // All three are the same shape: `flex:1; justify-content:flex-end;
     // padding-bottom:10px` inside the content column, i.e. a block pinned to
     // the bottom of the region with a 10pt tail. The `auto` item is the
     // `justify-content:flex-end`, and the tail is a CONTENT block so it does
     // not shrink with the spacers above it.
+
+    /// `:231-243`. The gain is the hero; the habits are the supporting line.
+    /// Nothing here celebrates — no confetti, no green, no "well done".
+    private var liftedColumn: some View {
+        HabitsFlexColumn {
+            Color.clear.habitsFlexRole(.auto)
+            TitheHeroFigure(Copy.liftedFigure, ink: theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HabitsFlexSpacer(Metrics.holdFigureGap)
+            HabitsSub(text: Copy.liftedCaption, measure: .infinity)
+            HabitsFlexSpacer(Metrics.holdCaptionGap)
+            Text(Copy.liftedHeadline)
+                .font(TitheTypography.priceFigure)
+                .tracking(TitheTypography.RedesignTracking.priceFigure)
+                .foregroundStyle(theme.ink)
+                .titheLineBox(.priceFigure)
+                .frame(maxWidth: Metrics.holdLineMeasure, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.liftedSub, measure: HabitsMetrics.subMeasure30)
+            HabitsFlexSpacer(Metrics.tailCtaGap)
+            TithePillButton(Copy.liftedCta, action: primaryAction)
+            Color.clear.frame(height: Metrics.bottomAnchorPad)
+        }
+    }
 
     /// `:271-280`. NOT the same screen as `.unreadable`: different headline,
     /// different sub, different actions. `WORTHY_HABITS.md §7` — "Empty and
@@ -950,6 +1093,36 @@ struct RedesignHabitsScreen: View {
             .init(key: "What Tithe sees", value: "Only that you marked them. It never checks the act."),
         ]
 
+        /// `:205` — rendered uppercase by the micro-label rung, which is what
+        /// `07-DECISIONS.md §5`'s "eyebrow **SHIELD HOLDING**" names.
+        static let holdEyebrow = "Shield holding"
+        /// `:487`.
+        static let holdCaptionMany = "habits left to mark"
+        static let holdCaptionOne = "habit left to mark"
+        /// `:488`.
+        static let holdLineOutstanding = "The time is done. Your habits are still in the terms."
+        static let holdLineClear = "All five marked. The shield can lift."
+        /// **FD-5** (`_claude_code/07-DECISIONS.md §5`, "Copy, final"). This is
+        /// the one Phase 9b string that is NOT in `Tithe Habits.dc.html`: the
+        /// markup and `reference/habHold.png` both predate the ruling that
+        /// bounded the hold at ten minutes, and the ruling says the bound is
+        /// "stated once beneath" the figure and its caption. Reported as a
+        /// REFERENCE divergence with its measured diff cost rather than
+        /// silently dropped — a founder decision outranks an older capture.
+        static let holdCeilingLine = "The shield lifts in 10 minutes either way."
+        /// `:224`.
+        static let holdFootnote = "Marked on your word. Tithe never checks."
+        /// `:226` / `:227`.
+        static let holdCta = "Lift the shield"
+        static let endNow = "End now instead"
+
+        /// `:233-239` — `habLifted`.
+        static let liftedFigure = "2h 30m"
+        static let liftedCaption = "reclaimed"
+        static let liftedHeadline = "The shield lifts."
+        static let liftedSub = "Five habits marked, on your word. Nothing redirected."
+        static let liftedCta = "Done"
+
         /// `:273-278` — `habEmpty`.
         static let emptyHeadline = "Nothing chosen yet."
         static let emptySub = "The values quiz proposes a few. You keep what fits."
@@ -1046,10 +1219,26 @@ struct RedesignHabitsScreen: View {
         static let bindFactGap: CGFloat = 14
         static let bindFactKeyWidth: CGFloat = 118
 
-        /// `:276` / `:286` — the 28pt gap above the tail CTA on both
-        /// bottom-anchored screens.
+        /// `:206` / `:208` / `:210` / `:212`.
+        static let holdEyebrowGap: CGFloat = 20
+        static let holdFigureGap: CGFloat = 10
+        static let holdCaptionGap: CGFloat = 24
+        static let holdLineGap: CGFloat = 26
+        /// `:223` — the gap between the hold list and its footnote.
+        static let holdFootnoteGap: CGFloat = 14
+        /// FD-5's line sits under the caption; the gap matches the figure's own
+        /// 10pt rung rather than inventing a new one.
+        static let holdCeilingGap: CGFloat = 10
+        /// `:212` / `:236` — `max-width:22ch` on the hold and lifted lines,
+        /// resolved from the shipped Bold face at its own 26pt.
+        static var holdLineMeasure: CGFloat {
+            TitheMeasure.ch(22, face: TitheTypography.Face.bold, size: 26)
+        }
+
+        /// `:238` / `:276` / `:286` — the 28pt gap above the tail CTA on all
+        /// three bottom-anchored screens.
         static let tailCtaGap: CGFloat = 28
-        /// `:272` / `:283` — `padding-bottom:10px` on the anchored
+        /// `:232` / `:272` / `:283` — `padding-bottom:10px` on the anchored
         /// block. A CONTENT block, not a spacer: CSS padding does not shrink.
         static let bottomAnchorPad: CGFloat = 10
         /// `:273` — `max-width:14ch` at Bold 32.

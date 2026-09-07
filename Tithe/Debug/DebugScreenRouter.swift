@@ -175,7 +175,8 @@ struct DebugScreenRouter: View {
         case habProposal, habView, habNone, habAdd, habCustom
         // --- Phase 9b ---
         case habAll, habEmpty, habUnreadable, habViewLight
-        case habBind, habViewBound, clarHabitsBound
+        case habBind, habViewBound, clarHabitsBound, homeActiveBound
+        case habHold, habHoldClear, habLifted
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -369,6 +370,14 @@ struct DebugScreenRouter: View {
             return .habViewBound
         case .clarHabitsBound:
             return .clarHabitsBound
+        case .homeActiveBound:
+            return .homeActiveBound
+        case .habHold:
+            return .habHold
+        case .habHoldClear:
+            return .habHoldClear
+        case .habLifted:
+            return .habLifted
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -602,6 +611,18 @@ struct DebugScreenRouter: View {
             RedesignHabitsScreen(screen: .habits(marked: .some), bound: true)
         case .clarHabitsBound:
             RedesignClarityScreen(state: .normal, focus: .habits, habitsState: .bound)
+        case .homeActiveBound:
+            // `:1315` — `{ homeState: 'active', habitsState: 'bound' }`: the
+            // active card with a third cell, not a different card.
+            RedesignHomeScreen(state: .sessionActive, habitsBound: true)
+        case .habHold:
+            // `:802` — `habHold` is `marked: 'none'`, so five outstanding.
+            RedesignHabitsScreen(screen: .hold(marked: .none))
+        case .habHoldClear:
+            // `:802` — `habHoldClear` is `marked: 'all'`, so zero.
+            RedesignHabitsScreen(screen: .hold(marked: .all))
+        case .habLifted:
+            RedesignHabitsScreen(screen: .lifted)
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
