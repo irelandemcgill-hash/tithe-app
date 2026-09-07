@@ -69,7 +69,7 @@ decision, not an implementation detail.
 
 | Thing | Value | Source |
 |---|---|---|
-| Tithe amount range | **$10 – $100** | [OnboardingStore.swift:10](Tithe/Services/OnboardingStore.swift#L10) |
+| Tithe amount range | **$10 – $200** (corrected 2026-09-07: this row read "$10 – $100" against `OnboardingStore.swift:10`; the code sets `TitheAmountPolicy.floor = 10`, `cap = 200` per founder ruling F2a, 2026-08-13) | [OnboardingStore.swift:26-27](Tithe/Services/OnboardingStore.swift#L26) |
 | Free trial | **14 days** | [SubscriptionService.swift:65](Tithe/Services/SubscriptionService.swift#L65) |
 | Products | monthly + annual | [SubscriptionService.swift:60](Tithe/Services/SubscriptionService.swift#L60) |
 | Fitness goals | steps 8,000–30,000 · active minutes 30–180 | [OnboardingStore.swift:16](Tithe/Services/OnboardingStore.swift#L16) |
