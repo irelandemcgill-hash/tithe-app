@@ -127,4 +127,67 @@ final class NavChromeGeometryPinTests: XCTestCase {
                       "the chrome row no longer asks `backInkOpacity(atBeat:)` for its ink — the "
                       + "beat-0 rule is correct and unused")
     }
+
+    // MARK: - 3 · The four commit/shield back controls — the defect that was NOT one
+
+    // `glyph-a11y-round-report.md` §4 item 7 recorded that these four chevrons
+    // "sit 2pt above their reference positions" and called it a `backTop`
+    // question. Measured this round, at luminance 120, build 3x vs raw
+    // reference 2x:
+    //
+    //   node            markup top + half-box   build centre   raw ref centre   x (build = ref)
+    //   shieldConfirm   118 + 21 = 139          139.00         141.00           41.00
+    //   commitPaths     56 + 6 + 17 =  79        79.00          81.00           32.00
+    //   commitReview     66 + 21 =  87           87.00          89.00           37.00
+    //   commitUnlock     66 + 21 =  87           87.00          89.00           37.00
+    //
+    // The build is its markup's, exactly, on all four and in BOTH axes. The 2pt
+    // is §0's reference-frame offset — a 1pt lip plus the frame's own 1px
+    // border — which every top-anchored element on every reference carries
+    // equally (the shieldConfirm wordmark: ref ink 134.00..147.00, build
+    // 132.00..145.00, markup `Tithe Shield.dc.html:113` `height:132px`). Note
+    // the horizontal column: reference and build agree to the hundredth, which
+    // a real `backTop` defect would not explain and the frame offset does — the
+    // raster carries no horizontal lip.
+    //
+    // So these constants are NOT changed. They are pinned instead, because the
+    // failure mode this round actually found is a future round "fixing" the
+    // phantom 2pt by nudging them off their own source lines.
+
+    /// `Tithe Shield.dc.html:109` — `left:20px;top:118px;width:42px;height:42px`.
+    func testShieldConfirmBackControlSitsAtItsMarkupsOwnOneEighteen() throws {
+        let source = try code("Tithe/Screens/Redesign/ShieldPhaseScreens.swift")
+        for (constant, cite) in [
+            ("static let backTop: CGFloat = 118", "`:109` `top:118px`"),
+            ("static let backLeading: CGFloat = 20", "`:109` `left:20px`"),
+            ("static let backTapTarget: CGFloat = 42", "`:109` `width:42px;height:42px`"),
+        ] {
+            XCTAssertTrue(source.contains(constant),
+                          "ShieldPhaseScreens no longer carries `\(constant)` — \(cite). The build's "
+                          + "chevron ink centre measures (41.00, 139.00), which IS 118 + 21; the "
+                          + "reference's 141.00 is the reference frame's own 2pt offset, not a defect.")
+        }
+    }
+
+    /// `Tithe Commit Flow.dc.html:143`/`:144`/`:145` (in-flow, `commitPaths`) and
+    /// `:171`/`:239` (absolute, `commitReview`/`commitUnlock`).
+    func testTheThreeCommitFlowBackControlsSitAtTheirMarkupsOwnTops() throws {
+        let source = try code("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift")
+        for (constant, cite) in [
+            ("static let topInset: CGFloat = 56", "`:143` `height:56px;flex:none`"),
+            ("static let headerTopPadding: CGFloat = 6", "`:144` `padding:6px 24px 18px`"),
+            ("static let backTapTarget: CGFloat = 34", "`:145` `width:34px;height:34px`"),
+            ("static let backPull: CGFloat = -9", "`:145` `margin-left:-9px`"),
+            ("static let backLeading: CGFloat = 16", "`:171`/`:239` `left:16px`"),
+        ] {
+            XCTAssertTrue(source.contains(constant),
+                          "CommitFlowSessionScreens no longer carries `\(constant)` — \(cite)")
+        }
+        let absoluteTops = source.components(separatedBy: "static let backTop: CGFloat = 66").count - 1
+        XCTAssertEqual(absoluteTops, 2,
+                       "`Tithe Commit Flow.dc.html:171` and `:239` are both `top:66px`, and this file "
+                       + "declares \(absoluteTops) `backTop = 66` rather than 2. The builds' chevron "
+                       + "ink centres measure 87.00 on both, which IS 66 + 21; the reference's 89.00 is "
+                       + "the reference frame's own 2pt offset.")
+    }
 }

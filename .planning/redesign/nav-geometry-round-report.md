@@ -317,3 +317,84 @@ Exactly 3 failures on the batch run, one per mutant. File restored and `shasum`-
 `ManifestoScreen.swift 728926bd2cfdc09d346de5813e3202791c825885`.
 
 **Suite after this unit: 1796 total · 1792 passed · 4 skipped · 0 failed** (`/tmp/nav-r2.xcresult`).
+
+---
+
+## 3 · The four commit/shield back controls — defect (7) DISPROVED, and pinned
+
+`glyph-a11y-round-report.md` §4 item 7 recorded that these four chevrons "sit 2pt above their
+reference positions … a `backTop`/flow-position question, not a glyph one." The work order
+asked for the markup's back-control top for those nodes, a fix, a measurement and a re-diff.
+**Reading the markup and measuring both axes says there is nothing to fix: the build is its
+source's, exactly, and the 2pt is §0's reference-frame offset.**
+
+### Read at the line, then measured
+
+| node | markup | markup ink centre | build ink centre | raw reference | x, build | x, reference |
+|---|---|---|---|---|---|---|
+| `shieldConfirm` | `Tithe Shield.dc.html:109` `left:20px;top:118px;width:42px;height:42px` | 139 | **139.00** | 141.00 | **41.00** | **41.00** |
+| `commitPaths` | `Commit Flow:143` `height:56px` + `:144` `padding:6px` + `:145` `height:34px` | 79 | **79.00** | 81.00 | **32.00** | **32.00** |
+| `commitReview` | `Commit Flow:171` `left:16px;top:66px;width:42px;height:42px` | 87 | **87.00** | 89.00 | **37.00** | **37.00** |
+| `commitUnlock` | `Commit Flow:239` `left:16px;top:66px;width:42px;height:42px` | 87 | **87.00** | 89.00 | **37.00** | **37.00** |
+
+(`zzg-probe.mjs`, luminance 120; build at 3x from `build/shots-nav-entry/`, reference at 2x.
+The chevron's ink is vertically centred in its own SVG box and the box is centred in the tap
+circle, so "markup ink centre" is `top + height/2`.)
+
+**Four independent reasons the 2pt is the reference frame, not the build:**
+
+1. It is exactly §0's measured constant — 1pt page-ground lip plus 1pt frame border — arrived
+   at from the DOM and from the reference's own pixels, without reference to these four nodes.
+2. **The horizontal column agrees to the hundredth.** A `backTop` defect explains a vertical
+   error and says nothing about x. The frame offset does: the raster carries a vertical lip
+   and no horizontal one, and the DOM reports `left` = markup and `top` = markup + 1 on every
+   frame probed.
+3. It is not confined to the back controls. Non-chrome landmarks on the same screens carry it
+   too — `shieldConfirm`'s Tithe wordmark (`Tithe Shield.dc.html:113-114`, a `height:132px`
+   spacer then `height:13px` of ink) measures **ref 134.00..147.00 vs build 132.00..145.00**.
+4. It is uniform in size across four different layout mechanisms — two absolutely-positioned
+   buttons, one in-flow header row, and one flex column — which a per-screen constant error
+   would not be.
+
+### Consequence
+
+**No production constant is changed by this unit.** Nudging `backTop` by 2 would move each
+chevron 2pt off its own cited source line and 1pt PAST the reference inside `compare.mjs`'s
+grid (which crops the lip and keeps the border), and would misalign it against every other
+element on its own screen, all of which carry the same frame offset. The lip/border question
+belongs to `tools/redesign-diff/compare.mjs`, which already documents it, already ran a crop x
+shift sweep over it, and is parity-tracked and out of this round's scope.
+
+### Diff
+
+`node compare.mjs` on the four, before and after this round: **unchanged, to the hundredth**
+— `shieldConfirm` 2.01%, `commitPaths` 2.82%, `commitReview` 2.77%, `commitUnlock` 3.67% —
+and 0 differing pixels between the entry captures and the final ones (§4).
+
+### The pin
+
+Two tests, and they exist precisely because the failure mode this round found is a future
+round "fixing" the phantom 2pt:
+
+* `testShieldConfirmBackControlSitsAtItsMarkupsOwnOneEighteen` — 118 / 20 / 42, with the
+  measurement in the failure message.
+* `testTheThreeCommitFlowBackControlsSitAtTheirMarkupsOwnTops` — 56 / 6 / 34 / −9 / 16, plus a
+  COUNT assertion that `backTop = 66` appears exactly twice (`:171` and `:239`), so nudging
+  either one fails.
+
+The measured table above is carried in the file's own comment, so the disproof travels with
+the constants.
+
+**Mutants — 2, one batch, disjoint detectors, both KILLED.** Executed-case count read out of
+the bundle on both runs (1798 of 1798).
+
+| mutant | verdict |
+|---|---|
+| `ShieldPhaseScreens.Metrics.backTop` 118 -> 120 (the "correction") | KILLED — `testShieldConfirmBackControlSitsAtItsMarkupsOwnOneEighteen` **only** |
+| both `CommitFlowSessionScreens` `backTop` 66 -> 68 | KILLED — `testTheThreeCommitFlowBackControlsSitAtTheirMarkupsOwnTops` **only** |
+
+Exactly 2 failures on the batch run, one per mutant. Files restored and `shasum`-verified:
+`ShieldPhaseScreens.swift 05cb7aa04b97eb0b0379a0be70f8236f631b6cef`,
+`CommitFlowSessionScreens.swift a549f523b3112d7f3e24fb25c06e54da7cf2ac6a`.
+
+**Suite after this unit: 1798 total · 1794 passed · 4 skipped · 0 failed** (`/tmp/nav-r3.xcresult`).
