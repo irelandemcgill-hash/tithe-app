@@ -15,7 +15,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_DROP="/Users/irelandmcgill/Tithe/scratchpad/design-drop-2026-09-02b/design_handoff_tithe_app/_claude_code/tools"
 DROP="${1:-${REDESIGN_DROP_TOOLS:-$DEFAULT_DROP}}"
 
-FILES=(compare.mjs capture-references.mjs)
+FILES=(compare.mjs capture-references.mjs photo-screens.json)
 
 if [ ! -d "$DROP" ]; then
   echo "verify-parity: CANNOT CHECK — canonical drop tools dir not found:"

@@ -284,3 +284,16 @@ Two process rules learned the hard way and now pinned:
 * **A mistyped `-only-testing:` class name runs ZERO tests and reports `TEST SUCCEEDED`.** The
   M-6 mutant first read as surviving for exactly that reason, and was caught by reading the
   executed-test count, not the verdict.
+2026-09-07 — Whole-branch review 48d52ac: WARN (0 CRITICAL, 5 HIGH, 12 MEDIUM, 9 LOW). Fix round
+5f396c6..6089b68: all 5 HIGH closed (VoiceOver actions on hold/slide; Lucide arrow-left back glyph;
+Dynamic Type tab labels + containerRelativeFrame; 45 Home copy pins; attribution register for all 24
+over-gate nodes), 6 MEDIUM fixed, 5 deferred as named decisions (M-4 type rungs, M-5 pill row, M-8
+gutters, M-10 file split, M-11 charityPicker CTA = FD-13), M-9 CLAUDE.md correction filed. Floor
+1729→1764 (+35; 28/29 mutants killed, 1 recorded no-op). Program 75/99 unchanged by the round
+(paywall 3.59→2.74). AX5 NOT fixed on fulfill, habHold, commitReview (bottom inset / unscrimmed
+photo) — open. FD-16 APPLIED (founder 2026-09-07 "re-tier the four"): photo-screens.json +
+shieldConfirm/conseqConfirm/commitPaths/commitReview; tracked copy added to tools/redesign-diff and
+to verify-parity.sh. compare.mjs --all on existing shots: 22 not passing → 77/99. Your Data claims
+check memo (main checkout .planning/redesign-setdata-claims-check.md): 1 FALSE, 3 PARTLY TRUE; counsel
+flags (privacy manifest vs "on device"; delete leaves history + billing; Export has no implementation)
+— founder + engineering cross-check in progress; copy locked, untouched. Scoped re-review dispatched.
