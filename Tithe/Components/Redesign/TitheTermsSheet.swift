@@ -14,6 +14,8 @@ struct TitheTermsSheet: View {
     var cells: [TitheFactCell.Config]
     let onDone: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(spacing: Metrics.stackGap) {
             TitheLogo(size: Metrics.iconSize, color: TitheColors.creamInk)
@@ -91,7 +93,29 @@ extension View {
                 .transition(.move(edge: .bottom))
             }
         }
-        .animation(TitheAnimation.standard, value: isPresented.wrappedValue)
+        // M-1 (whole-branch review, 2026-09-07): this was
+        // `.animation(TitheAnimation.standard, value:)`, and
+        // `TitheAnimation.standard` is a plain `Animation`, not the
+        // reduce-motion-aware helper — so the sheet animated regardless of the
+        // setting. This is a `View` EXTENSION, which cannot read the
+        // environment directly, hence the modifier below rather than a bare
+        // `@Environment` (the shape SwiftUI requires, not ceremony).
+        .modifier(TermsSheetPresentationAnimation(value: isPresented.wrappedValue))
+    }
+}
+
+/// Applies the sheet's presentation animation through
+/// `TitheAnimation.motion(_:reduceMotion:)`, which returns `nil` under Reduce
+/// Motion — and `.animation(nil, value:)` is SwiftUI's own "do not animate".
+private struct TermsSheetPresentationAnimation<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(
+            TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion),
+            value: value
+        )
     }
 }
 

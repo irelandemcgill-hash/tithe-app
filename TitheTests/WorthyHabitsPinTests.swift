@@ -1020,8 +1020,27 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
     /// `habViewLight` is `habView` with `mode: .paper` (`Tithe Prototype.dc
     /// .html:800-801`) — the SAME `Screen` value, so the router cannot fork it
     /// by accident.
-    func testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen() {
-        XCTAssertEqual(H.Screen.habits(marked: .some), H.Screen.habits(marked: .some))
+    ///
+    /// 2026-09-07 DATED CORRECTION (M-6, whole-branch review). The first
+    /// assertion here was
+    /// `XCTAssertEqual(H.Screen.habits(marked: .some), H.Screen.habits(marked: .some))`
+    /// — a TAUTOLOGY. `Screen` is an `Equatable` enum, so `case(a) == case(a)`
+    /// is true by synthesis and no mutant can fail it: repointing
+    /// `DebugScreenRouter`'s `habViewLight` arm to `.habits(marked: .all)`
+    /// would draw five ticks instead of two and the pin stayed GREEN. The
+    /// claim in the doc comment above is about the two ROUTER resolutions, so
+    /// it is now held against them, in the falsifiable form
+    /// `NodePairIdentityPinTests` already uses for its three pairs.
+    func testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen() throws {
+        let router = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(router.contains("RedesignHabitsScreen(screen: .habits(marked: .some))"),
+                      "habView no longer resolves to .habits(marked: .some)")
+        XCTAssertTrue(router.contains("RedesignHabitsScreen(screen: .habits(marked: .some), mode: .paper)"),
+                      "habViewLight must be the SAME screen value as habView with mode: .paper — "
+                      + "a different `marked:` here forks the node and draws the wrong tick count")
+        XCTAssertEqual(router.components(separatedBy: "mode: .paper").count - 1, 1,
+                       "exactly one node passes mode: .paper")
         XCTAssertEqual(H.Mode.paper.theme, HabitsTheme.paper)
         XCTAssertEqual(H.Mode.espresso.theme, HabitsTheme.espresso)
         XCTAssertNotEqual(HabitsTheme.paper, HabitsTheme.espresso)
@@ -1303,7 +1322,11 @@ final class WorthyHabitsSessionEndPinTests: XCTestCase {
         // `habHoldClear` is `habHold` with a different done map — one case,
         // two nodes, and the pin says so.
         XCTAssertNotEqual(H.Screen.hold(marked: .none), H.Screen.hold(marked: .all))
-        XCTAssertEqual(H.Screen.hold(marked: .all), H.Screen.hold(marked: .all))
+        // M-6 (2026-09-07): the line that stood here,
+        // `XCTAssertEqual(H.Screen.hold(marked: .all), H.Screen.hold(marked: .all))`,
+        // was a tautology on a synthesised `Equatable` and carried no load —
+        // the assertion above it is what holds this pin. Deleted rather than
+        // left as decoration.
     }
 
     /// `:463` / `:489-491` — the CTA is inert until the count reaches zero, in

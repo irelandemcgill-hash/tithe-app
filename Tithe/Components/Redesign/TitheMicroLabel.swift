@@ -5,7 +5,8 @@ import SwiftUI
 // Redesign primitive #4 (`_claude_code/03-PRIMITIVES.md` §4). FuturaCyrillicBook
 // 11pt uppercase, tracking 0.22em (eyebrows, figure labels, terms keys). The
 // 12pt / 0.16em variant is used only for record-cell trailing values. This is
-// the ONLY uppercase text in the app — `.textCase(.uppercase)` lives here and
+// the ONLY uppercase text in the app in the Tithe TYPE VOICE —
+// `.textCase(.uppercase)` in the ramp lives here and
 // nowhere else.
 struct TitheMicroLabel: View {
 
@@ -31,7 +32,22 @@ struct TitheMicroLabel: View {
     /// `.surfaceValue` — Medium 12pt / 0.16em.
     ///
     /// The header's OTHER claim — that `.textCase(.uppercase)` lives here and
-    /// nowhere else — is unaffected: these are still uppercase, still here.
+    /// nowhere else — is unaffected by THIS change: these are still uppercase,
+    /// still here.
+    ///
+    /// 2026-09-07 DATED CORRECTION (M-3, whole-branch review): that claim was
+    /// NEVER TRUE as an absolute. Seven other sites apply
+    /// `.textCase(.uppercase)` — `ShieldPhaseScreens.swift`,
+    /// `CommitFlowSessionScreens.swift` (x2) and
+    /// `SessionLoopContentBlocks.swift` at display weights the markup itself
+    /// asks for, `SignInScreen.swift` (x2) at a Medium 13 / 0.16em rung
+    /// `02-TOKENS §3` does not carry, and `PermissionsScreen.swift` inside its
+    /// mock OS dialog, which is San Francisco and not a Tithe face at all. A
+    /// reviewer who trusted this header and grepped only this file would have
+    /// missed all seven, which is exactly what happened. The truth is now held
+    /// executably, with a reason per site, by
+    /// `RedesignDesignLinterTests.testUppercaseIsConfinedToItsAllowList` —
+    /// this comment is a pointer to it, not the record itself.
     enum Variant {
         case label, value, surfaceEyebrow, surfaceValue
     }

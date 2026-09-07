@@ -67,6 +67,8 @@ struct SignInScreen: View {
 
     private enum Field { case email, password }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack(alignment: .bottom) {
             photoLayer
@@ -85,7 +87,14 @@ struct SignInScreen: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
-        .animation(.easeOut(duration: 0.22), value: view)
+        // M-1 (whole-branch review, 2026-09-07): was unguarded. CLAUDE.md's
+        // Animation Rules require imperative animation to be wrapped in
+        // `TitheAnimation.motion(_:reduceMotion:)`, which returns `nil` when
+        // Reduce Motion is on — and `.animation(nil, value:)` is the correct
+        // way to say "no animation" to SwiftUI.
+        .animation(TitheAnimation.motion(.easeOut(duration: Metrics.viewSwapDuration),
+                                         reduceMotion: reduceMotion),
+                   value: view)
     }
 
     // MARK: - Layers
@@ -329,6 +338,8 @@ struct SignInScreen: View {
                 Image(systemName: revealPassword ? "eye.slash" : "eye")
                     .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.revealIconOpacity))
                     .frame(width: 40, height: 40)
+                    // M-12: 44pt hit region without moving the 40pt visual box.
+                    .contentShape(Rectangle().inset(by: Metrics.revealTapTargetInset))
             }
             .buttonStyle(.plain)
             .padding(.trailing, 8)
@@ -476,6 +487,17 @@ struct SignInScreen: View {
         static let fieldBorderOpacity: Double = 0.24
         static let placeholderOpacity: Double = 0.38
         static let revealIconOpacity: Double = 0.55
+        /// The cross-fade between the two sign-in views. Unchanged value; it
+        /// is named here so M-1's `TitheAnimation.motion(_:)` wrap reads as a
+        /// wrap and not as a retune.
+        static let viewSwapDuration: Double = 0.22
+        /// M-12 (whole-branch review, 2026-09-07). The reveal control's VISUAL
+        /// box is 40pt, which `05-VISUAL-VERIFICATION §5` fails at ≥44. The
+        /// box is not grown — that would move the icon 2pt in its
+        /// trailing-aligned slot — the HIT REGION is, by insetting the content
+        /// shape negatively: 40 + 2 x 2 = 44. Zero layout change by
+        /// construction.
+        static let revealTapTargetInset: CGFloat = -2
     }
 }
 

@@ -1,0 +1,280 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - RedesignDesignLinterTests
+//
+// M-7 (whole-branch review, 2026-09-07).
+//
+// "There is **no design linter in this repo.** `scripts/` contains only
+// `ship-check.sh`, and `ship-check.sh` contains no token check. Token
+// discipline is held only by per-phase source-scan pins over hard-coded file
+// lists (e.g. `SettingsPinTests.swift:374-378` scans exactly two files). That
+// is the mechanism by which the findings below survived."
+//
+// This is that linter. It lives in the test target rather than in `scripts/`
+// on purpose: it then runs on every suite invocation, it is counted by the
+// floor, and its allow-lists sit beside the reasoning that justifies them
+// instead of in a shell script nobody reads. It sweeps every file under
+// `Tithe/Screens/Redesign/`, `Tithe/Components/Redesign/` and `Tithe/Debug/`
+// **enumerated from disk**, not from a hard-coded list — which is the whole
+// point, and is guarded by a floor on how many files the sweep actually
+// visited so a broken enumeration fails loudly instead of passing vacuously.
+//
+// EVERY RULE CARRIES AN EXPLICIT ALLOW-LIST OF THE KNOWN, REPORTED
+// DIVERGENCES, transcribed with its reason. The linter is therefore a
+// tripwire for anything NEW, and the allow-lists are the branch's reported
+// divergence register in executable form: shrinking one is a fix, growing one
+// is a decision that has to be written down here.
+//
+// Named mutants (each verified to fail, then restored byte-identical):
+// - a `Color(hex: "…")` added to a screen file → `testNoScreenMintsAColourLiteral` dies.
+// - a `.shadow(` added to a second site → `testTheSanctionedShadowIsTheDeckCardAndNothingElse` dies.
+// - a `.textCase(.uppercase)` added to a screen file → `testUppercaseIsConfinedToItsAllowList` dies.
+final class RedesignDesignLinterTests: XCTestCase {
+
+    // MARK: - The sweep
+
+    private static let sweptDirectories = [
+        "Tithe/Screens/Redesign",
+        "Tithe/Components/Redesign",
+        "Tithe/Debug",
+    ]
+
+    /// Every swept file, as `(repo-relative path, comment-stripped source)`.
+    private func sweep() throws -> [(path: String, code: String)] {
+        var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: root.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = root.deletingLastPathComponent()
+            guard parent.path != root.path else {
+                XCTFail("could not locate Tithe.xcodeproj — the sweep would scan nothing")
+                return []
+            }
+            root = parent
+        }
+
+        var out: [(String, String)] = []
+        for directory in Self.sweptDirectories {
+            let url = root.appendingPathComponent(directory)
+            let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
+                .filter { $0.hasSuffix(".swift") }
+                .sorted()
+            // `Tithe/Debug` holds two files; the two Redesign directories hold
+            // dozens. The real guard on a broken enumeration is the TOTAL
+            // floor in `testTheSweepVisitsTheWholeRedesignTree`; this one only
+            // catches a directory that vanished.
+            XCTAssertGreaterThanOrEqual(names.count, 2,
+                                        "\(directory) enumerated \(names.count) files — the sweep is broken")
+            for name in names {
+                let source = try String(contentsOf: url.appendingPathComponent(name), encoding: .utf8)
+                out.append(("\(directory)/\(name)", RedesignSourceScan.codeOnly(source)))
+            }
+        }
+        return out
+    }
+
+    /// The sweep must actually visit the tree. Without this every rule below
+    /// passes on an empty list.
+    func testTheSweepVisitsTheWholeRedesignTree() throws {
+        let files = try sweep()
+        XCTAssertGreaterThanOrEqual(files.count, 60,
+                                    "the design sweep visited only \(files.count) files; it visited 68 when written")
+        XCTAssertTrue(files.contains { $0.path.hasSuffix("/HomeScreen.swift") })
+        XCTAssertTrue(files.contains { $0.path.hasSuffix("/TitheMicroLabel.swift") })
+        XCTAssertTrue(files.contains { $0.path.hasSuffix("/DebugScreenRouter.swift") })
+    }
+
+    // MARK: - Rule 1 · colour literals (M-2)
+
+    /// `CLAUDE.md`: "`TitheColors.*` and `TitheTypography.*` only — never
+    /// `Color(hex:)` or `.custom("…")` in Screens/, Views/, Components/."
+    /// The rule is absolute and the allow-list is EMPTY: M-2's single site
+    /// (`PermissionsScreen`'s `groundColor`) was closed by pointing it at
+    /// `TitheColors.inkLightMode`, which is the same value, so the reported
+    /// D11 divergence survives without a literal.
+    func testNoScreenMintsAColourLiteral() throws {
+        for file in try sweep() where file.code.contains("Color(hex:") {
+            XCTFail("\(file.path) mints a colour literal — `TitheColors` only, and every hex the "
+                    + "redesign needs is already on the ladder")
+        }
+    }
+
+    // MARK: - Rule 2 · type faces (M-4)
+
+    /// `Font.custom` is allowed here — the redesign's faces are bundled, not
+    /// system — but only through `TitheTypography.Face.*`. A string literal is
+    /// a new face, minted in a screen file.
+    func testEveryCustomFontGoesThroughTheFaceConstants() throws {
+        for file in try sweep() where file.code.contains("Font.custom(\"") {
+            XCTFail("\(file.path) names a font FACE by string literal — use `TitheTypography.Face.*`")
+        }
+    }
+
+    // MARK: - Rule 3 · `.system(size:)` (M-3's tail)
+
+    /// `CLAUDE.md`: "`.system(size:)` only for `Image(systemName:)`."
+    ///
+    /// ALLOW-LIST, with its reason: `PermissionsScreen`'s mock iOS
+    /// notification and Health dialogs deliberately depict the OS's OWN
+    /// chrome, which is San Francisco and not a Tithe face. Rendering those in
+    /// Neue Haas would be the bug. Five sites, and the count is frozen so a
+    /// sixth — or one anywhere else — fails.
+    func testSystemSizeIsOnlyForSFSymbolsOrTheMockOSChrome() throws {
+        var offenders: [String] = []
+        for file in try sweep() {
+            let lines = file.code.components(separatedBy: "\n")
+            for (index, line) in lines.enumerated() where line.contains(".system(size:") {
+                let context = lines[max(0, index - 3)...index].joined(separator: "\n")
+                if !context.contains("systemName") {
+                    offenders.append("\(file.path):\(index + 1)")
+                }
+            }
+        }
+        for offender in offenders {
+            XCTAssertTrue(offender.contains("PermissionsScreen.swift"),
+                          "\(offender) uses `.system(size:)` on Tithe-voice text — only `Image(systemName:)` "
+                          + "and PermissionsScreen's mock OS dialogs may")
+        }
+        XCTAssertEqual(offenders.count, 5,
+                       "the mock-OS-chrome allow-list is exactly five sites in PermissionsScreen; found \(offenders.count): \(offenders)")
+    }
+
+    // MARK: - Rule 4 · uppercase (M-3)
+
+    /// `TitheMicroLabel.swift:8` claimed `.textCase(.uppercase)` "lives here
+    /// and nowhere else". It never did — the review found seven other sites.
+    /// The claim is corrected at its own site; the TRUTH is held here.
+    ///
+    /// ALLOW-LIST. Four of the seven are display-type uppercase that the
+    /// markup itself asks for and are defensible under "ground truth wins";
+    /// three are new uppercase rungs `02-TOKENS §3` does not carry and are
+    /// reported divergences. Both kinds are listed so a NEW one fails, and so
+    /// that closing one is a visible deletion here.
+    private static let uppercaseAllowList: Set<String> = [
+        "Tithe/Components/Redesign/TitheMicroLabel.swift",         // the primitive itself
+        "Tithe/Screens/Redesign/ShieldPhaseScreens.swift",         // Bold 30 display — markup
+        "Tithe/Screens/Redesign/CommitFlowSessionScreens.swift",   // Bold 30 x2 — markup
+        "Tithe/Components/Redesign/SessionLoopContentBlocks.swift",// Bold 26 (priceFigure) — markup
+        "Tithe/Screens/Redesign/SignInScreen.swift",               // REPORTED: Medium 13 / 0.16em, no §3 rung
+        "Tithe/Screens/Redesign/PermissionsScreen.swift",          // mock OS chrome, `.system(size: 12)`
+    ]
+
+    func testUppercaseIsConfinedToItsAllowList() throws {
+        var seen: Set<String> = []
+        for file in try sweep() where file.code.contains(".textCase(.uppercase)") {
+            seen.insert(file.path)
+            XCTAssertTrue(Self.uppercaseAllowList.contains(file.path),
+                          "\(file.path) applies `.textCase(.uppercase)` outside `TitheMicroLabel` and outside the "
+                          + "reported allow-list. Micro labels are the only uppercase in the app; if the markup "
+                          + "genuinely asks for another, add it HERE with its citation.")
+        }
+        XCTAssertEqual(seen, Self.uppercaseAllowList,
+                       "the uppercase allow-list no longer matches the tree — a site was removed (delete its row) "
+                       + "or the sweep changed")
+    }
+
+    // MARK: - Rule 5 · shadows (M-9)
+
+    /// `00-SHELL.md:152` on the `swipeCards` box-shadow: "this is the one
+    /// sanctioned shadow in the app". Exactly one, and it is the exit-deck
+    /// card.
+    ///
+    /// REPORTED, and NOT fixable from this lane: `CLAUDE.md` says the single
+    /// sanctioned exception is "the Shield panel", and the Shield panel draws
+    /// no shadow. The code follows ground truth and the rubric is stale.
+    /// `CLAUDE.md` is outside this round's permitted paths, so the correction
+    /// is filed rather than made — and this pin is what stops a future
+    /// reviewer acting on the stale rubric by adding a shadow to the Shield
+    /// panel.
+    func testTheSanctionedShadowIsTheDeckCardAndNothingElse() throws {
+        var sites: [String] = []
+        for file in try sweep() {
+            let count = file.code.components(separatedBy: ".shadow(").count - 1
+            if count > 0 { sites.append("\(file.path) x\(count)") }
+        }
+        XCTAssertEqual(sites, ["Tithe/Components/Redesign/SessionLoopContentBlocks.swift x1"],
+                       "the app has exactly ONE shadow, on the exit-deck card (00-SHELL.md:152). "
+                       + "Elevation is surface tone, hairlines and spacing — never a drop shadow. "
+                       + "NOTE: CLAUDE.md's own rubric says 'the Shield panel', which is stale; the Shield "
+                       + "panel draws no shadow and must not gain one.")
+    }
+
+    // MARK: - Rule 7 · Reduce Motion and the duration ceiling (M-1)
+
+    /// `CLAUDE.md`: "Respect Reduce Motion: wrap imperative animation in
+    /// `TitheAnimation.motion(_:reduceMotion:)`." The review found 8 of 11
+    /// sites honouring it. All of them do now, and this holds it: every
+    /// `.animation(` and `withAnimation(` in the swept tree must reach the
+    /// helper — or the equivalent `reduceMotion ?` ternary, which
+    /// `ManifestoScreen` uses and which is correct if hand-rolled.
+    func testEveryImperativeAnimationIsReduceMotionAware() throws {
+        var sites = 0
+        for file in try sweep() {
+            let lines = file.code.components(separatedBy: "\n")
+            for (index, line) in lines.enumerated()
+            where line.contains(".animation(") || line.contains("withAnimation(") {
+                sites += 1
+                // The call can wrap over three lines; read the statement, not the line.
+                let statement = lines[index..<min(lines.count, index + 3)].joined(separator: " ")
+                XCTAssertTrue(statement.contains("TitheAnimation.motion(") || statement.contains("reduceMotion ?"),
+                              "\(file.path):\(index + 1) animates without asking Reduce Motion — "
+                              + "wrap it in `TitheAnimation.motion(_:reduceMotion:)`")
+            }
+        }
+        XCTAssertGreaterThanOrEqual(sites, 10,
+                                    "the animation sweep found only \(sites) sites; it found 10 when written")
+    }
+
+    /// `CLAUDE.md`'s Animation Rules: "Durations 140-420ms". The review found
+    /// `PermissionsScreen`'s step cross-fade at 440.
+    ///
+    /// ONE SANCTIONED EXCEPTION, and it is a gesture rather than an animation:
+    /// `TitheHoldButton.Metrics.holdDuration` is the 900ms hold-to-confirm the
+    /// Animation Rules name in their own next line. It is asserted here at its
+    /// own value so the exception cannot quietly become a ceiling breach.
+    func testEveryAnimationDurationIsInsideTheHouseCeiling() {
+        let ceiling = 0.42
+        let floor = 0.14
+        let durations: [(String, Double)] = [
+            ("TitheAnimation.durationStandard", Double(TitheAnimation.durationStandard)),
+            ("TithePillButton.pressDuration", Double(TithePillButton.Metrics.pressDuration)),
+            ("TitheHoldButton.releaseDrainDuration", TitheHoldButton.Metrics.releaseDrainDuration),
+            ("TitheSlideToCommit.settleDuration", TitheSlideToCommit.Metrics.settleDuration),
+            ("TitheKnobConfirm.snapBackDuration", TitheKnobConfirm.Metrics.snapBackDuration),
+        ]
+        for (name, value) in durations {
+            XCTAssertLessThanOrEqual(value, ceiling + 0.0001, "\(name) is \(value * 1000)ms, past the 420ms ceiling")
+            XCTAssertGreaterThanOrEqual(value, floor - 0.0001, "\(name) is \(value * 1000)ms, under the 140ms floor")
+        }
+        XCTAssertEqual(TitheHoldButton.Metrics.holdDuration, 0.9, accuracy: 0.0001,
+                       "the 900ms hold is the ONE sanctioned duration outside the 140-420ms band")
+    }
+
+    // MARK: - Rule 6 · tap targets (M-12)
+
+    /// `05-VISUAL-VERIFICATION §5` requires ≥ 44pt. The one interactive
+    /// control that failed it was `SignInScreen`'s password reveal (40x40).
+    /// It is fixed by insetting the CONTENT SHAPE negatively rather than
+    /// growing the box, so the 40pt visual is untouched and the hit region is
+    /// 44 — and this pin holds that, because a plain frame check cannot see
+    /// the difference between a decorative 40pt icon and an interactive one.
+    func testTheOnlySub44InteractiveControlCarriesAnExpandedHitRegion() throws {
+        let signIn = try sweep().first { $0.path.hasSuffix("/SignInScreen.swift") }
+        let code = try XCTUnwrap(signIn?.code)
+        XCTAssertTrue(code.contains(".contentShape(Rectangle().inset(by: Metrics.revealTapTargetInset))"),
+                      "the password reveal's 40pt box no longer carries its expanded hit region")
+        XCTAssertEqual(SignInTapTargetProbe.revealTapTargetInset, -2,
+                       "40 + 2 x 2 = 44; a different inset no longer reaches the 44pt floor")
+    }
+}
+
+/// `SignInScreen.Metrics` is `private`; the constant is read from the screen's
+/// own source rather than by widening its access for a test.
+private enum SignInTapTargetProbe {
+    static var revealTapTargetInset: CGFloat {
+        let code = (try? RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")) ?? ""
+        let stripped = RedesignSourceScan.codeOnly(code)
+        guard let range = stripped.range(of: "static let revealTapTargetInset: CGFloat = ") else { return .nan }
+        let tail = stripped[range.upperBound...].prefix { $0.isNumber || $0 == "." || $0 == "-" }
+        return CGFloat(Double(tail) ?? .nan)
+    }
+}

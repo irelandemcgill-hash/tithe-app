@@ -575,3 +575,126 @@ height arithmetic. **Mutants: 2, both killed** (`nameToNoteGap` 5 → 18;
 
 Eight of the 24 rows have a measured offset and a named band but **no wrong constant**. The
 register says so rather than dressing a mechanism up as a diagnosis.
+
+---
+
+## MEDIUM findings — 6 fixed, 5 stated as decisions, 1 out of bounds
+
+Pixel-neutral: all 99 nodes re-captured from a fresh signed build
+(`shasum 1396baf9cccca480f8a3c22dd01459e04de91349`) after this round and diffed against the
+pre-round set — **0 differing pixels on all 99.**
+
+### Fixed
+
+**M-1 · Reduce Motion at three unguarded sites, and a 440ms animation.**
+`SignInScreen.swift:88` and `PermissionsScreen.swift:105` animated unguarded, and
+`TitheTermsSheet.swift:94` used `TitheAnimation.standard`, a plain `Animation` rather than the
+reduce-motion-aware helper. All three now go through
+`TitheAnimation.motion(_:reduceMotion:)`. `PermissionsScreen`'s step cross-fade also came in
+from **440ms to 420ms**, CLAUDE.md's own ceiling. The terms sheet needed a `ViewModifier`
+rather than a bare `@Environment`, because its call site is a `View` extension, which cannot
+read the environment — the shape SwiftUI requires, noted at the site so it does not read as
+ceremony. **All 10 animation sites in the tree now honour Reduce Motion** (9 through the
+helper, 1 through `ManifestoScreen`'s equivalent hand-rolled ternary).
+
+**M-2 · The one `Color(hex:)` in a screen file.**
+`PermissionsScreen.swift:450`'s `groundColor` is now `TitheColors.inkLightMode`, which is
+`Color(hex: "2B1F14")` at `TitheDesignSystem.swift:523` — **the same value**. The 14-line
+dated DIVERGENCE above it stands word for word: this screen still renders the warm brown the
+reference shows and NOT the D11-ruled `TitheColors.ground`. It simply does not need a literal
+to say so. Verified 0 differing pixels on `permissions`.
+
+**M-3 · `TitheMicroLabel`'s claim that uppercase "lives here and nowhere else".**
+The claim was never true as an absolute — seven other sites apply it. Corrected at its own
+site with a dated correction that names all seven and why each is there, and the truth is now
+held **executably** by the linter's allow-list rather than by a comment.
+
+**M-6 · Two tautologies, one of them load-bearing.**
+`WorthyHabitsPhase9bPinTests`' `habViewLight` identity assertion was
+`XCTAssertEqual(H.Screen.habits(marked: .some), H.Screen.habits(marked: .some))` — true by
+`Equatable` synthesis, unfailable. Re-aimed at the two **router resolutions**, the falsifiable
+form `NodePairIdentityPinTests` already uses. **The review's own named mutant now kills it**:
+repointing `DebugScreenRouter`'s `habViewLight` arm to `.habits(marked: .all)` fails
+`testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen`, measured. The second tautology
+(`WorthyHabitsSessionEndPinTests:1306`) is deleted, with a comment saying which assertion
+carries that pin's load.
+
+**M-7 · The program-wide design linter the process had been assuming existed.**
+`TitheTests/RedesignDesignLinterTests.swift`, 9 tests. It sweeps every file under
+`Screens/Redesign`, `Components/Redesign` and `Debug` **enumerated from disk** — not a
+hard-coded list, which was the review's whole point — guarded by a floor on how many files the
+sweep visited so a broken enumeration fails loudly rather than passing vacuously. Seven rules:
+colour literals (M-2), string-literal font faces (M-4), `.system(size:)` off SF Symbols (M-3),
+uppercase (M-3), shadows (M-9), tap targets (M-12), and Reduce Motion plus the duration
+ceiling (M-1).
+
+It lives in the test target rather than `scripts/` deliberately: it then runs on every suite
+invocation, it is counted by the floor, and **its allow-lists sit beside the reasoning that
+justifies them**. Each rule carries the known, reported divergences transcribed with a reason,
+so the linter is a tripwire for anything NEW and the allow-lists are the branch's reported
+divergence register in executable form — shrinking one is a fix, growing one is a decision
+that has to be written down there.
+
+**M-12 · A tap target below 44pt.**
+`SignInScreen`'s password reveal was 40×40. The box is **not** grown — that would move the
+icon 2pt in its trailing-aligned slot — the HIT REGION is, by
+`.contentShape(Rectangle().inset(by: -2))`: 40 + 2×2 = 44, zero layout change by construction,
+and verified at 0 differing pixels on `signIn`.
+
+### Stated as decisions, not fixed
+
+* **M-4 · 32 `Font.custom` sites minting ~15 off-table rungs.** The mechanism is wrong (the
+  scale lives in 12 places) but the correction is to ADD the rungs to `TitheTypography`'s
+  canonical table with their citations — which is a `02-TOKENS §3` table change, i.e. a design
+  decision, and a 32-site edit whose pixel risk is real. The linter now holds the part that is
+  unambiguous: no face may be named by string literal. **Decision needed: does §3 gain the ~15
+  measured rungs, or do the screens?**
+* **M-5 · Hand-rolled buttons and fields in `SignInScreen`.** `03-PRIMITIVES`' sanctioned
+  answer is "add the parameter", and Phase 10 Task 0(b) proved the mechanism. But the fill/ink
+  pair `SignInScreen` needs is genuinely not on `TithePillButton`'s style table, so this is a
+  new style row — a design decision, and one that moves the one screen a member sees before
+  they have an account. **Decision needed: which style row, at what fill/ink?**
+* **M-8 · Eleven files mint their own gutter at five values (32 ×5, 30 ×3, 26 ×2, 34, 24).**
+  These probably follow their own markup, which would make them a reported divergence class
+  rather than a bug — but nobody reported them and `TitheSpacing.gutter` is now decorative.
+  **Decision needed: are the five values markup-true (in which case §4's two-value table is
+  wrong and should carry all five), or is this drift?** Not fixable without that ruling; a
+  blind normalisation would move eleven screens.
+* **M-10 · Six files over the repo's own 800-line maximum.** A split is a large mechanical
+  refactor across `TitheDesignSystem.swift` (2,799), `WorthyHabitsPinTests.swift` (1,497),
+  `HabitsScreens.swift` (1,263), `HabitsContentBlocks.swift` (947), `ClarityScreen.swift`
+  (826) and `HomeScreen.swift` (814). Deliberately not bundled with a behavioural fix round —
+  it would make every other diff in this round unreadable.
+* **M-11 · `charityPicker`'s CTA state.** Measured in the attribution register: 61.9% of the
+  worst number in the program is one pill's fill tone, with the pill's geometry identical.
+  Needs a founder or design ruling, not a Swift edit.
+
+### Out of bounds
+
+* **M-9 · CLAUDE.md's sanctioned-shadow line is stale** — it says "the Shield panel", and the
+  Shield panel draws no shadow; `00-SHELL.md:152` names the exit-deck card. **`CLAUDE.md` is
+  outside this round's permitted paths**, so the correction is filed rather than made. What
+  IS done: the linter's shadow rule carries the correction in its own failure message, so a
+  future reviewer acting on the stale rubric — by adding a shadow to the Shield panel — turns
+  the suite red.
+
+### LOW
+
+* **L-6 · duplicated test helpers** — first instalment shipped with H-2:
+  `TitheTests/RedesignSourceScan.swift`, one `sourceFile` / `codeOnly` with the correct
+  (block-comment-aware) stripper, used by every test added in this round. Migrating the
+  existing 13 copies is mechanical and would touch every pin file at once; deliberately not
+  bundled here.
+* **L-1, L-2, L-3, L-4, L-5, L-7, L-8, L-9** — not fixed. L-2 (two wrap-point divergences on
+  `ledger` and `habView`) is the only one with a known mechanism and both screens are inside
+  gate at 1.32 and 1.93; changing a wrap point is a layout-in-copy edit with the same
+  founder-adjacent character as FD-5, so it is left for a round that can measure it properly.
+
+### One process note worth carrying
+
+A mistyped `-only-testing:` class name **runs zero tests and reports `TEST SUCCEEDED`**.
+The M-6 mutant was first run against `TitheTests/WorthyHabitsPinTests` when the test actually
+lives in `TitheTests/WorthyHabitsPhase9bPinTests` (the file holds three classes), and the
+result read as a SURVIVING mutant. It was caught by reading the executed-test count — 28,
+when the class the pin lives in has 17 — not by reading the verdict. Same family as the Phase
+9a batch-E masking and Phase 9b's K3: **read which pin ran, not whether the run was green.**

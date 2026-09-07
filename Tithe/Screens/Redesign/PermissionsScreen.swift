@@ -60,6 +60,8 @@ struct PermissionsScreen: View {
 
     @State private var step: Step = .screenTime
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             Metrics.groundColor.ignoresSafeArea()
@@ -102,7 +104,13 @@ struct PermissionsScreen: View {
             chrome
         }
         .preferredColorScheme(.dark)
-        .animation(.easeOut(duration: 0.44), value: step)
+        // M-1 (whole-branch review, 2026-09-07): was unguarded AND 440ms,
+        // outside CLAUDE.md's own 140-420ms ceiling. Both corrected: wrapped
+        // in `TitheAnimation.motion(_:reduceMotion:)` and brought to the
+        // ceiling itself.
+        .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
+                                         reduceMotion: reduceMotion),
+                   value: step)
     }
 
     // MARK: - Chrome (back / Later — no spine progress bar on this screen)
@@ -447,7 +455,20 @@ struct PermissionsScreen: View {
         /// gate measures something meaningful. Flagged prominently in the phase report for
         /// prototype-source reconciliation; do not "fix" this to `TitheColors.ground` without
         /// re-confirming D11 against a re-generated reference first.
-        static let groundColor = Color(hex: "2B1F14")
+        /// M-2 (whole-branch review, 2026-09-07). This was
+        /// `Color(hex: "2B1F14")` — the one `Color(hex:)` left in a screen
+        /// file, against CLAUDE.md's absolute rule. The DIVERGENCE above still
+        /// stands word for word: this screen renders the warm brown the
+        /// reference shows, NOT the D11-ruled `TitheColors.ground`. It simply
+        /// does not need a literal to do it — `TitheColors.inkLightMode` is
+        /// `Color(hex: "2B1F14")` at `TitheDesignSystem.swift:523`, the same
+        /// value, so the token expresses the divergence exactly and the
+        /// rendering is unchanged (verified: 0 differing pixels on
+        /// `permissions`).
+        static let groundColor = TitheColors.inkLightMode
+        /// The step cross-fade. 420ms is CLAUDE.md's own ceiling; this stood
+        /// at 440 (M-1).
+        static let stepDuration: Double = 0.42
         static let contentTop: CGFloat = 142 // "centered-decision" content top
         static let contentBottom: CGFloat = 40
         static let gutter: CGFloat = 34
