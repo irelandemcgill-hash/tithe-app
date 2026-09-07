@@ -149,3 +149,43 @@ final copy to the prototype source (`Tithe Habits.dc.html`, habHold node, .pre-f
 regenerate `habHold.png` only → Phase 10 Task 0. Outline-border alphas: drive from each node's
 markup value, measured program-wide → Phase 10 Task 0. Next: Phase 10 Settings (6), then the
 whole-branch review + coverage matrix + engine port-forward plan.
+
+2026-09-07 — **Phase 10 Task 0(a): FD-5 applied to the `habHold` prototype node; `habHold.png`
+regenerated.** Sanctioned source edit under the controller ruling recorded above (precedent
+FD-14, `07-DECISIONS §1` reconcile-in-the-source rule). `Tithe Habits.dc.html` backed up to
+`Tithe Habits.dc.html.pre-fd5.bak` (`shasum f7b841db0084e0e7a5887f986fde1d8f6b6d0405`, the
+pre-edit file). Two edits, both inside the `isHold` node:
+
+```
+  after :209 (the caption line)
+      <sc-if value="{{ holdHasCeiling }}" hint-placeholder-val="{{ false }}">
+        <div style="height:10px"></div>
+        <div style="font-size:14px;line-height:1.4;color:{{ inkQuiet }};text-wrap:pretty">The shield lifts in 10 minutes either way.</div>
+      </sc-if>
+  after `holdCount: String(holdLeft),`
+      holdHasCeiling: holdLeft > 0,
+```
+
+The styling is the node's OWN sub-line rung, copied from `:223` in the same block
+(`font-size:14px;line-height:1.4;color:{{ inkQuiet }};text-wrap:pretty` — "Marked on your
+word. Tithe never checks."), and the 10px gap is the figure's own rung at `:208`. The
+`sc-if` is required, not decorative: `habHoldClear` renders the same node at `holdLeft === 0`
+where FD-5 gives no ceiling line and the line beside it already says the shield can lift —
+the same condition the build's `showsHoldCeilingLine` carries.
+
+`node capture-references.mjs "Worthy Habits"` regenerates the whole sheet, so all 22 were
+re-shot and then pixel-diffed against pre-edit copies: **21 of 22 are pixel-identical
+(0 differing pixels each)** and only `habHold` moved (43,505 px, 3.09% of its own raster).
+The 22 shasums all changed — PNG encoder non-determinism, not pixels — so the 21 were
+RESTORED byte-for-byte from the backup and re-verified by `shasum`, along with
+`reference/captured.json`, which the script rewrites to the filtered sheet.
+
+Measured, same build (binary `shasum b5a82dda2225144e69747650b1803f24fffb1af9`), same lane:
+
+```
+habHold       3.68  ✗   ->   1.87  ✓      (habHoldClear 1.17, habLifted 0.96, habBind 3.20 — all unchanged)
+```
+
+1.81pp of the old number was the stale reference. The residual 0.45pp over Phase 9b's
+line-suppressed 1.42 is the added sentence's own per-glyph residual, now present on both
+sides.
