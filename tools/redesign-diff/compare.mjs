@@ -85,84 +85,87 @@ const MASK_TOP_FRACTION = 0.07;
 // it is the correct region, and it stays correct if MASK_TOP_FRACTION ever changes.
 const FRAME_PT = { width: 402, height: 874, radius: 40 };
 
-// --- Reference lip crop (Phase 9a Task 0(b), 2026-09-03) -------------------------------
-// Every one of the 99 reference PNGs is 804 x 1750px. 804px is exactly 402pt @2x, but
-// 1750px is 875pt — one point MORE than the 874pt design frame the capture script's own
-// header claims to write ("402x874pt ... 804x1748px") and one point more than the
-// simulator capture (1206 x 2622px = 402 x 874pt @3x). `phase8-report.md` §6.1 reported
-// the discrepancy and left the tool alone; this is the fix.
+// --- Reference registration (registration round, 2026-09-07) ---------------------------
+// Supersedes the "Reference lip crop" block. The crop this file used to apply landed the
+// reference on the frame's BORDER BOX; the screen the simulator shoots starts one CSS px
+// lower than that, so every node compared 1pt misregistered in the vertical. The nav-chrome
+// geometry round measured that residual from the app side and handed it here. It is measured
+// again below, from the tool side, and fixed.
 //
-// THE LIP IS TWO ROWS, BUT WHICH END IT SITS ON VARIES PER REFERENCE — measured, never
-// assumed. The `[data-screen-label]` element the capture script shoots carries a 1px
-// border, and depending on where the frame sits in its flow row the raster starts 1 CSS px
-// (2 device rows @2x) above the frame's content box, or ends 1 CSS px below it.
+// WHAT A REFERENCE PNG ACTUALLY CONTAINS — measured, three ways, on homeIdle /
+// shieldConfirm / setHistory (2026-09-07).
 //
-//   reference/clarNormal.png   rows 0-1    page ground, rows 2..1749 frame   -> lip on TOP
-//   reference/habProposal.png  rows 0..1747 frame, rows 1748-1749 page ground -> lip on BOTTOM
+// (a) THE LIVE DOM, rendered through the same server, viewport and waits
+//     capture-references.mjs uses. The `[data-screen-label]` element is
+//     `width:402px;height:874px;border:1px solid rgba(30,21,21,0.14);overflow:hidden` under
+//     the sheet's `box-sizing:border-box`, so:
+//         border box  402 x 874      clientLeft/clientTop  1 / 1
+//         content box 400 x 872      padding  0
+//     and the imported screen inside it (the `<dc-import hint-size="402px,874px">` subtree)
+//     measures, in the frame's own border-box coordinates:
+//         top 1   left 0   402 x 874
+//     — i.e. it is its full 402pt WIDE and sits flush with the border box's left edge (the
+//     1px left border is painted OVER its first column), but it is pushed DOWN one px by the
+//     top border and then clipped at 874. That asymmetry is the whole defect.
 //
-// A CENSUS of all 99 references (centre column x=402, first and last row whose pixel is the
-// frame's own border ink rgb(29,21,21)) splits them 71 top-lip / 28 bottom-lip, and every
-// one of the 99 yields exactly 1748 rows of frame — which is the census's own self-check.
-// The 28 bottom-lip references are almost entirely this section's:
+// (b) THE RASTER'S OWN PIXELS. Playwright shoots the element's bounding box, so the PNG is
+//     the BORDER box plus a rounding lip. Column/row profiles of the first and last six of
+//     each (`zzr-profile.mjs`):
+//         rows 0-1     page ground rgb(240,238,230) / rgb(250,248,240)   the lip
+//         rows 2-3     frame border ink rgb(29,21,21)
+//         rows 4..1747 the screen                                        1744 rows = 872pt
+//         rows 1748-9  frame border ink                                  (over screen 872..873)
+//         cols 0-1     frame border ink  |  cols 2..801 screen  |  cols 802-3 border ink
+//     804 = 402pt @2x with NOTHING left over, and 1748 border-box rows = 874pt @2x with
+//     nothing left over: the scale is exactly 2 px/pt on both axes. There is no misfit to
+//     resample away, only a truncation (below).
 //
-//   amountCause charityPicker clarHabits clarHabitsBound clarHabitsUnset fulfill habAdd
-//   habAll habBind habCustom habEmpty habHold habHoldClear habLifted habNone habProposal
-//   habQuizPace habQuizUnanswered habQuizValues habQuizWeighs habUnreadable habView
-//   habViewBound habViewLight homeActiveBound ledger obDebtSettle obLapsed
+// (c) LANDMARKS, reference vs build (`zzr-landmark2.mjs`, ink box top / box mid / luminance
+//     centroid; build 3x, reference 2x). Deltas are ref-minus-build, in points:
+//                                          OLD (border box)      NEW (screen origin)
+//       shieldConfirm  Tithe wordmark svg   top +1.00 mid +1.00   top 0.00 mid  0.00 cen +0.17
+//       setHistory     back chevron svg     top +0.67 mid +1.00   top -0.33 mid 0.00 cen +0.01
+//       homeIdle       "Thursday, Aug 28"   top  0.00 cen +0.12   top -1.00 cen -0.88
+//     The two GEOMETRIC landmarks (svg artwork, no font metrics on either side) register to
+//     0.00pt at the new origin and carried the full 1pt error at the old one. homeIdle's only
+//     top-anchored landmark is a text run and reads the other way; a per-100pt-band shift
+//     sweep (`zzr-bandshift.mjs`) separates the two causes — homeIdle's 70-170, 170-270 and
+//     270-370pt bands ALL minimise at the new origin (1.09%, 0.03%, 0.17%) and its whole-frame
+//     minimum is there too (2.15% -> 1.30%), so the screen is registered and that one label is
+//     drawn ~0.9pt low by the BUILD. Stated rather than hidden: this crop does not fix it.
 //
-// (This corrects BOTH the Phase 9a charter's "crop to the top 1748 rows" AND the first
-// draft of this block, which measured `homeIdle`/`clarNormal` — two top-lip references —
-// and generalised "the rows to drop are the TOP two" from them. On a bottom-lip reference
-// a fixed top crop drops two rows of real frame AND keeps two rows of page ground, which
-// is worse than not cropping at all: it introduces a 1pt error in the opposite direction
-// on top of the 1pt error it was meant to remove.)
+// (d) THE HORIZONTAL AXIS carries the same 1px border and needs NO crop, because the border
+//     overpaints the screen instead of displacing it (see (a): the screen is left:0, 402 wide,
+//     inside a 400-wide content box). A column-shift sweep (`zzr-colshift.mjs`) over the
+//     top-registered band puts the minimum at shift 0 on all three measured nodes —
+//     homeIdle 1.07% at 0 against 5.39% / 4.87% at ±1 — so cropping columns would CREATE a
+//     horizontal error. No column is cropped. The four columns of border ink that overpaint
+//     the screen's own edges are left in the diff as the honest cost they are.
 //
-// A page-ground colour test cannot do this job: the ground is rgb(240,238,230) on some
-// sheets and rgb(250,248,240) on others, and eight references straddle two flow columns
-// and carry BOTH within a single row. The frame's own border ink is the invariant.
+// SO THE CROP IS: find the frame's border box by its border ink on the centre column (as
+// before — the lip is on the TOP of 71 references and the BOTTOM of 28, and a page-ground
+// colour test cannot tell them apart because the ground is two different creams and eight
+// references carry both in one row), then take the 1744 rows that start ONE CSS PX below the
+// border box's top edge. That is the screen's own origin, and 872 of its 874 points.
 //
-// WHY THE BORDER BOX AND NOT THE CONTENT BOX. Each reference actually has FOUR zones:
-// a 2-row lip, a 2-row border stroke, 1744 rows of screen, and a 2-row border stroke. So
-// the border box is 1748 rows (874pt) and the drawn screen inside it is 1744 (872pt),
-// while the simulator shot is a flat 874pt of screen. Cropping to the CONTENT box was
-// tried and is worse at its own best alignment than cropping to the border box
-// (homeIdle 2.28 vs 2.21, clarNormal 3.20 vs 2.59), i.e. the sheet draws its 1px frame
-// border INSET over the screen's own edge rather than outside it. Border box it is.
+// WHAT IS GIVEN UP, PLAINLY. The frame clips the screen at border-box 874 = screen 873, and
+// its bottom border stroke overpaints screen 872..873, so the reference has never held the
+// screen's last 2pt in a comparable form. Under the old border-box crop those 2pt WERE
+// compared — against the wrong rows, since everything was 1pt out. They are now dropped, the
+// same way the lip, the island band and the corner lunes are dropped: 402 x 2pt of the frame
+// that the reference cannot answer for. The compared grid is 804 x 1744 (402 x 872pt).
 //
-// CONFIRMED by a crop x shift sweep (`shiftprobe.mjs`): for each of four references the
-// shot was resampled at every vertical offset from -3 to +3 reference rows against five
-// croppings (none / top2 / bot2 / border box / content box), and in all four the border
-// box's minimum IS the global minimum of the grid:
-//
-//   homeIdle       (top lip)     box -2: 2.21   best none 2.53   best bot2 2.47
-//   clarNormal     (top lip)     box -1: 2.59   best none 2.48*  best bot2 2.68
-//   habProposal    (bottom lip)  box -1: 2.41   best none 2.50   best top2 2.51
-//   habQuizValues  (bottom lip)  box -2: 1.42   best none 1.67   best top2 1.52
-//   (* clarNormal's uncropped -2 reading of 2.48 is 0.11 under the box minimum and is the
-//      one exception; every other cell in that row is worse than the box's.)
-//
-// STATED HONESTLY — WHAT THE CROP DOES NOT FIX. The sweep's minima do not sit at zero
-// shift: after cropping, every screen measured still wants a further -0.5 to -1.0pt, which
-// is the "everything measures ~1-1.8pt high" residual the reports have carried since
-// Phase 5. The crop removes the reference's framing error; the residual is on the BUILD
-// side and survives it. An earlier draft of this block claimed the crop accounted for that
-// 1.00pt via landmark arithmetic — it does not, and no shift is applied here to hide it.
-//
-// A CONSEQUENCE, ALSO STATED PLAINLY. Uncropped, a bottom-lip reference's off-by-one
-// sampling ran in the OPPOSITE direction to that build-side residual and partly cancelled
-// it. So at zero shift the correct crop makes a few bottom-lip screens read slightly WORSE
-// than the wrong one did (habProposal 2.52 -> 2.65, habQuizValues 1.67 -> 1.90) even
-// though the geometry is now right. Program-wide the crop is strongly positive: on one
-// fixed set of 82 shots it moves the passing count 54 -> 59.
+// The shot is handled symmetrically and WITHOUT a resample of the reference: it is sampled to
+// the frame's full 804 x 1748 at the exact integer 2 px/pt, then its bottom 4 rows are sliced
+// off so both sides hold screen points 0..872 at the same scale with the same origin.
 //
 // This is a CROP, never a resample: no reference pixel is resampled, filtered or scaled.
-// The lip and border rows outside the border box are discarded and the rest used verbatim.
 
 /// The frame's own 1px border stroke, as it rasterises at 2x on the centre column.
 const FRAME_BORDER_INK = [29, 21, 21];
 
-/// First and last row of the frame within `img`, found by its border ink on the centre
-/// column. Returns `null` when the ink is not found at all, so a caller can fail loudly
+/// First and last row of the frame's BORDER BOX within `img`, found by its border ink on the
+/// centre column. Returns `null` when the ink is not found at all, so a caller can fail loudly
 /// rather than silently diffing an unaligned pair.
 function measureFrameRows(img) {
   const cx = img.width >> 1;
@@ -189,49 +192,68 @@ function cropRows(img, top, bottom) {
   return out;
 }
 
-/// Crop a reference down to exactly the design frame, or explain why it could not.
-function cropReferenceToFrame(img) {
-  const expected = Math.round(FRAME_PT.height * (img.width / FRAME_PT.width));
-  if (img.height === expected) return { img, top: 0, bottom: 0 };
+/// Register a reference onto the imported screen's own origin, or explain why it could not.
+/// Returns the cropped image, the rows taken off each end, and `frameTopRow` — where the
+/// frame's border box now sits in the cropped grid (always negative), which the mask needs.
+function registerReferenceToScreen(img) {
+  const scale = img.width / FRAME_PT.width;                    // 2 for the 804px references
+  const frameRows = Math.round(FRAME_PT.height * scale);       // 1748: the border box
+  const borderPx = Math.round(scale);                          // the 1px border, in device rows
   const rows = measureFrameRows(img);
   if (!rows) {
-    return { error: `reference is ${img.height}px, expected ${expected}px, and the frame's `
-                  + `border ink was not found on the centre column — cannot align` };
+    return { error: `the frame's border ink was not found on the centre column of a `
+                  + `${img.width}x${img.height} reference — cannot align` };
   }
   const measured = rows.bottom - rows.top + 1;
-  if (measured !== expected) {
+  if (measured !== frameRows) {
     return { error: `reference frame measures ${measured}px (rows ${rows.top}..${rows.bottom}) `
-                  + `but the ${FRAME_PT.height}pt design frame is ${expected}px — cannot align` };
+                  + `but the ${FRAME_PT.height}pt design frame is ${frameRows}px — cannot align` };
   }
-  return { img: cropRows(img, rows.top, img.height - 1 - rows.bottom),
-           top: rows.top, bottom: img.height - 1 - rows.bottom };
+  // The screen starts one CSS px below the border box's top edge and is clipped at its
+  // bottom edge; its last comparable row is the one above the bottom border stroke.
+  const top = rows.top + borderPx;
+  const height = frameRows - 2 * borderPx;                     // 1744 = 872pt
+  if (top + height > img.height) {
+    return { error: `the screen's ${height} rows do not fit below row ${top} in a `
+                  + `${img.height}px reference — cannot align` };
+  }
+  return { img: cropRows(img, top, img.height - top - height),
+           top, bottom: img.height - top - height, frameTopRow: -borderPx };
 }
 
 /// Boolean mask of every pixel that is NOT inside the reference's rounded frame, plus the
 /// island band. `true` = excluded from the diff. Returns the mask and its component counts so
 /// the report can print them (a silent mask is the failure mode this printout exists to stop).
-function buildMask(width, height) {
+///
+/// `frameTopRow` is where the frame's BORDER BOX top edge sits in this (screen-registered)
+/// grid — negative, because the grid starts one CSS px below it. Both the island band and the
+/// corner arcs are anchored to the border box, so they cover exactly the physical region they
+/// covered before the registration change; only the grid they are expressed in moved.
+function buildMask(width, height, frameTopRow) {
   const scale = width / FRAME_PT.width;               // 2 for the 804px-wide references
   const radius = FRAME_PT.radius * scale;             // 80px
-  const top = height - Math.round(FRAME_PT.height * scale); // 1750 - 1748 = 2
-  const islandBottomY = Math.round(height * MASK_TOP_FRACTION);
+  const frameHeight = Math.round(FRAME_PT.height * scale);  // 1748
+  const top = frameTopRow;                            // -2: the border box's own top edge
+  const bottom = frameTopRow + frameHeight;           // 1746, i.e. below the 1744-row grid
+  const islandBottomY = frameTopRow + Math.round(frameHeight * MASK_TOP_FRACTION);
 
   const mask = new Uint8Array(width * height);
   let island = 0, corner = 0;
 
-  for (let y = 0; y < islandBottomY; y++) {
+  for (let y = Math.max(0, top); y < Math.min(height, islandBottomY); y++) {
     for (let x = 0; x < width; x++) { mask[y * width + x] = 1; island++; }
   }
 
-  // Outside the rounded rect: the lip above `top`, and the four corner lunes. Pixel centres.
+  // Outside the rounded rect: anything above/below the border box, and the four corner
+  // lunes. Pixel centres.
   for (let y = 0; y < height; y++) {
     const py = y + 0.5;
-    const cy = py < top + radius ? top + radius : (py > height - radius ? height - radius : null);
+    const cy = py < top + radius ? top + radius : (py > bottom - radius ? bottom - radius : null);
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       if (mask[i]) continue;
       const px = x + 0.5;
-      let outside = py < top;
+      let outside = py < top || py > bottom;
       if (!outside && cy !== null) {
         const cx = px < radius ? radius : (px > width - radius ? width - radius : null);
         if (cx !== null) {
@@ -272,16 +294,24 @@ async function one(node) {
   if (!existsSync(shotPath)) return { node, error: 'no screenshot — capture the simulator first' };
 
   const refRaw = await load(refPath);
-  const cropped = cropReferenceToFrame(refRaw);
-  if (cropped.error) return { node, error: cropped.error };
-  const ref = cropped.img;
+  const reg = registerReferenceToScreen(refRaw);
+  if (reg.error) return { node, error: reg.error };
+  const ref = reg.img;
+
+  // The shot is sampled to the frame's FULL height at the reference's own exact 2 px/pt and
+  // only then sliced to the reference's rows, so the sampling scale stays an exact integer
+  // ratio and the two sides share an origin. Sampling straight to `ref.height` would stretch
+  // 874pt of build over 872pt of grid and re-introduce a drifting error.
+  const scale = ref.width / FRAME_PT.width;
+  const frameRows = Math.round(FRAME_PT.height * scale);
   let shot = await load(shotPath);
-  if (shot.width !== ref.width || shot.height !== ref.height) shot = resampleTo(shot, ref.width, ref.height);
+  if (shot.width !== ref.width || shot.height !== frameRows) shot = resampleTo(shot, ref.width, frameRows);
+  if (shot.height !== ref.height) shot = cropRows(shot, 0, shot.height - ref.height);
 
   // Apply the masks (island band + rounded-frame corners): overwrite every masked pixel in
   // `shot` with the corresponding `ref` pixel so pixelmatch sees identical data there —
   // masked pixels are counted as matching and never appear in the diff image.
-  const m = buildMask(ref.width, ref.height);
+  const m = buildMask(ref.width, ref.height, reg.frameTopRow);
   for (let p = 0; p < m.mask.length; p++) {
     if (!m.mask[p]) continue;
     const i = p * 4;
@@ -297,7 +327,7 @@ async function one(node) {
   await mkdir(DIFF, { recursive: true });
   await writeFile(join(DIFF, `${node}.png`), PNG.sync.write(diff));
   return { node, pct, pass: pct < limit(node), mask: m,
-           cropTop: cropped.top, cropBottom: cropped.bottom, refHeight: ref.height };
+           cropTop: reg.top, cropBottom: reg.bottom, refHeight: ref.height };
 }
 
 const args = process.argv.slice(2);
@@ -324,9 +354,11 @@ for (const n of nodes) {
   // can see exactly how many pixels were excluded and in which of the two bands.
   const px = v => v.toLocaleString('en-US');
   const maskCol = `mask ${px(r.mask.total)}px (island ${px(r.mask.island)} + corner ${px(r.mask.corner)})`;
-  // The crop is printed on every row for the same reason the mask is: a silent
-  // reference edit is the failure mode these two columns exist to stop.
-  const cropCol = `crop ${r.cropTop}t/${r.cropBottom}b -> ref ${r.refHeight}px`;
+  // The registration crop is printed on every row for the same reason the mask is: a
+  // silent reference edit is the failure mode these two columns exist to stop. `4t/2b`
+  // is a top-lip reference, `2t/4b` a bottom-lip one; both leave the same 1744 rows of
+  // screen, starting at the screen's own origin (see the registration block above).
+  const cropCol = `crop ${r.cropTop}t/${r.cropBottom}b -> screen ${r.refHeight}px`;
   console.log(`${n.padEnd(20)} ${r.pct.toFixed(2)}%  ${(r.pass ? '✓' : `✗ over ${limit(n).toFixed(1)}%`).padEnd(14)} ${cropCol}  ${maskCol}`);
   if (r.pct > BAND_ATTRIBUTION_FLOOR) {
     printBandAttribution(n);

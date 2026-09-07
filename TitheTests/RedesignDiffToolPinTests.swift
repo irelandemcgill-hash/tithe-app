@@ -151,7 +151,7 @@ final class RedesignDiffToolPinTests: XCTestCase {
             "the crop takes rows off BOTH ends — a top-only crop is wrong on 28 of the 99 references"
         )
         XCTAssertTrue(
-            source.contains("cropReferenceToFrame(refRaw)"),
+            source.contains("registerReferenceToScreen(refRaw)"),
             "`one()` crops the reference through the measured path, not a constant"
         )
         XCTAssertTrue(
@@ -161,7 +161,8 @@ final class RedesignDiffToolPinTests: XCTestCase {
             + "not aligned to, which is the failure mode this whole block exists to stop"
         )
         XCTAssertTrue(
-            source.contains("Math.round(FRAME_PT.height * (img.width / FRAME_PT.width))"),
+            source.contains("const scale = img.width / FRAME_PT.width")
+            && source.contains("const frameRows = Math.round(FRAME_PT.height * scale)"),
             "the expected frame height is derived from FRAME_PT and the reference's own scale, "
             + "not hardcoded to 1748"
         )
@@ -180,4 +181,78 @@ final class RedesignDiffToolPinTests: XCTestCase {
             "the crop copies rows verbatim — it must never resample, filter or scale a reference"
         )
     }
+
+    // MARK: - 4 · the crop lands on the SCREEN's origin, not the frame's border box
+
+    /// Registration round (2026-09-07). The crop above used to stop at the
+    /// frame's BORDER BOX. Measured three ways — the live DOM, the raster's own
+    /// row/column profile, and two geometric landmarks — the imported screen
+    /// starts ONE CSS px below that edge (`[data-screen-label]` is
+    /// `border-box` 402x874 with a 1px border and a 400x872 content box, and
+    /// the screen inside it measures `top 1, left 0, 402 x 874`). Cropping to
+    /// the border box therefore compared every one of the 99 nodes ~1pt
+    /// misregistered in the vertical.
+    ///
+    /// The two facts this pin holds, because reverting either one silently
+    /// re-introduces that error on every screen at once:
+    ///
+    ///   * the crop starts `borderPx` rows BELOW the first border-ink row, and
+    ///   * it keeps `frameRows - 2 * borderPx` rows — the 872pt the reference
+    ///     actually carries, the frame's own bottom border stroke excluded.
+    ///
+    /// And the negative: the HORIZONTAL axis is NOT cropped. The side borders
+    /// overpaint the screen's own edge columns instead of displacing them (the
+    /// screen is `left: 0` and its full 402pt wide inside a 400-wide content
+    /// box), and a column-shift sweep put the minimum at shift 0 on every
+    /// unambiguous node — so a column crop would CREATE a horizontal error
+    /// where none exists. `cropRows` is the only slicing primitive in the file.
+    func testReferenceIsRegisteredOntoTheScreensOwnOriginNotTheFrameBorderBox() throws {
+        let source = try Self.repositoryFile("tools/redesign-diff/compare.mjs")
+
+        XCTAssertTrue(
+            source.contains("const borderPx = Math.round(scale)"),
+            "the 1 CSS px frame border is expressed in device rows at the reference's own scale"
+        )
+        XCTAssertTrue(
+            source.contains("const top = rows.top + borderPx"),
+            "the screen starts one CSS px below the frame's border-box top — cropping to "
+            + "`rows.top` is the ~1pt program-wide misregistration this round measured and fixed"
+        )
+        XCTAssertTrue(
+            source.contains("const height = frameRows - 2 * borderPx"),
+            "the reference carries 872pt of screen, not 874: the frame clips at its border box "
+            + "and its bottom border stroke overpaints the last 1pt"
+        )
+        XCTAssertFalse(
+            source.contains("cropCols"),
+            "no column is cropped — the side borders overpaint the screen rather than "
+            + "displacing it, so a horizontal crop would create an error that does not exist"
+        )
+    }
+
+    // MARK: - 5 · the shot is sliced at an exact scale, never stretched to fit
+
+    /// The reference is now 1744 rows where the build frame is 874pt = 1748
+    /// rows at 2x. Sampling the shot straight to 1744 would stretch 874pt of
+    /// build over 872pt of grid — a 2 device-row drift accumulating down the
+    /// screen, which is a worse error than the one the crop removes and would
+    /// be invisible at the top of every node.
+    ///
+    /// So the shot is sampled to the frame's FULL height at the exact integer
+    /// ratio and only then row-sliced to the reference's height.
+    func testShotIsSampledAtTheFramesFullHeightThenSlicedNotStretched() throws {
+        let source = try Self.repositoryFile("tools/redesign-diff/compare.mjs")
+
+        XCTAssertTrue(
+            source.contains("if (shot.width !== ref.width || shot.height !== frameRows) shot = resampleTo(shot, ref.width, frameRows)"),
+            "the shot is sampled to the FRAME's height (1748 rows), never to the cropped "
+            + "reference's — sampling to ref.height would rescale the build by 872/874"
+        )
+        XCTAssertTrue(
+            source.contains("if (shot.height !== ref.height) shot = cropRows(shot, 0, shot.height - ref.height)"),
+            "and is then row-sliced to the reference's rows, so both sides hold screen points "
+            + "0..872 at the same scale from the same origin"
+        )
+    }
+
 }
