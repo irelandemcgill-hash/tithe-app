@@ -63,8 +63,22 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// Note the correction is made HERE and not by weakening the assertion:
     /// the pin's whole value is that it fails, loudly, every time a phase
     /// lands a screen.
+    ///
+    /// 2026-09-07 DATED CORRECTION #3 (Phase 10, Settings, first dispatch). The
+    /// pin fired a third time, on `"profile"`, for the same good reason.
+    /// Replaced with `"setData"`; `"setHistory"` is unchanged and still
+    /// unbuilt. Both re-verified against `DebugScreenRouter.resolve`'s own
+    /// switch this session.
+    ///
+    /// ⚠️ THIS PIN IS ABOUT TO RUN OUT OF SUBJECT. Phase 10 is the program's
+    /// last section, and its second dispatch builds `setHistory`, `setData`
+    /// and `setDelete` — the last three unbuilt node ids in the 99. When it
+    /// lands there is no node left to point at, and the honest replacement is
+    /// not a weaker example but the OPPOSITE assertion: that no node id
+    /// resolves to the placeholder any more. That is a stronger statement and
+    /// it belongs here, in this class, when it becomes true.
     func testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId() {
-        XCTAssertEqual(DebugScreenRouter.resolve("profile"), .notYetRebuilt(nodeId: "profile"))
+        XCTAssertEqual(DebugScreenRouter.resolve("setData"), .notYetRebuilt(nodeId: "setData"))
         XCTAssertEqual(DebugScreenRouter.resolve("setHistory"), .notYetRebuilt(nodeId: "setHistory"))
     }
 

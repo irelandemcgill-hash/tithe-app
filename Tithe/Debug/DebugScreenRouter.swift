@@ -177,6 +177,17 @@ struct DebugScreenRouter: View {
         case habAll, habEmpty, habUnreadable, habViewLight
         case habBind, habViewBound, clarHabitsBound, homeActiveBound
         case habHold, habHoldClear, habLifted
+
+        /// Phase 10 (`_claude_code/screens/10-settings.md`), the program's last
+        /// section. `profile` is the Settings TAB ROOT and renders from
+        /// `Tithe Tabs.dc.html:707-780` (see `ProfileScreen.swift`); the five
+        /// sub-screens are shared-shell nodes from
+        /// `Tithe Prototype.dc.html:1484-1538`. Four of those five are ONE
+        /// view under a case (`SettingsRecordScreen`) because the markup makes
+        /// them one — same gutter, same gap, same `rows` block, different
+        /// content. `setDelete` is the exception and has its own view.
+        case profile
+        case setLinked, setPresets
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -378,6 +389,12 @@ struct DebugScreenRouter: View {
             return .habHoldClear
         case .habLifted:
             return .habLifted
+        case .profile:
+            return .profile
+        case .setLinked:
+            return .setLinked
+        case .setPresets:
+            return .setPresets
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -623,6 +640,19 @@ struct DebugScreenRouter: View {
             RedesignHabitsScreen(screen: .hold(marked: .all))
         case .habLifted:
             RedesignHabitsScreen(screen: .lifted)
+
+        // MARK: Phase 10 — Settings
+        case .profile:
+            // `Tithe Prototype.dc.html:1299` — the node's whole state is
+            // `{ fitnessStanding: 'carried' }`, which `Tithe Tabs.dc.html:1391`
+            // turns into `hasBalance: true`. Passed explicitly rather than
+            // relying on the view's default, so the capture exercises the state
+            // the reference shows.
+            RedesignProfileScreen(showsBalance: true)
+        case .setLinked:
+            SettingsRecordScreen(node: .setLinked)
+        case .setPresets:
+            SettingsRecordScreen(node: .setPresets)
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)

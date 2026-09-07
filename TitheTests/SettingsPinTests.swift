@@ -1,0 +1,451 @@
+import XCTest
+@testable import Tithe
+import SwiftUI
+import UIKit
+
+// MARK: - SettingsPinTests
+//
+// Redesign Phase 10 (`_claude_code/screens/10-settings.md`), first dispatch:
+// `profile`, `setLinked`, `setPresets`. The remaining three are pinned by
+// `SettingsRecordPinTests` in the second dispatch.
+//
+// Same technique as every phase before it: value pins on pure lookups, and
+// comment-stripped source scans where the value lives on a `private enum
+// Metrics` or where the thing being held is an ABSENCE.
+final class SettingsPinTests: XCTestCase {
+
+    // MARK: - Helpers
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = directory.deletingLastPathComponent()
+            guard parent.path != directory.path else { throw SourceScanError.rootNotFound(filePath) }
+            directory = parent
+        }
+        return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    static func codeOnly(_ source: String) -> String {
+        var result = ""
+        var inBlockComment = false
+        for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+            if inBlockComment {
+                if let range = line.range(of: "*/") {
+                    result += line[range.upperBound...] + "\n"
+                    inBlockComment = false
+                }
+                continue
+            }
+            var working = String(line)
+            if let blockStart = working.range(of: "/*") {
+                if let blockEnd = working.range(of: "*/", range: blockStart.upperBound..<working.endIndex) {
+                    working.removeSubrange(blockStart.lowerBound..<blockEnd.upperBound)
+                } else {
+                    working = String(working[working.startIndex..<blockStart.lowerBound])
+                    inBlockComment = true
+                }
+            }
+            if let commentRange = working.range(of: "//") {
+                working = String(working[working.startIndex..<commentRange.lowerBound])
+            }
+            result += working + "\n"
+        }
+        return result
+    }
+
+    /// `codeOnly` with double-quoted STRING LITERALS blanked as well. The
+    /// boundary scan needs it: `Tithe Tabs.dc.html:1570`'s own copy is
+    /// "Attested by you. Verified through Plaid." — a member-facing sentence
+    /// that must be reproduced verbatim (07-DECISIONS §1) and that contains a
+    /// money-path vendor's NAME. A boundary pin is about what the code CALLS,
+    /// not what it says; stripping the literals is what keeps the two apart.
+    static func codeOnlyNoStrings(_ source: String) -> String {
+        var result = ""
+        for line in codeOnly(source).split(separator: "\n", omittingEmptySubsequences: false) {
+            var working = ""
+            var inString = false
+            var previous: Character? = nil
+            for character in line {
+                if character == "\"" && previous != "\\" { inString.toggle(); working.append("\""); previous = character; continue }
+                working.append(inString ? " " : character)
+                previous = character
+            }
+            result += working + "\n"
+        }
+        return result
+    }
+
+    /// The two files this dispatch adds.
+    static let touchedFiles = [
+        "Tithe/Screens/Redesign/ProfileScreen.swift",
+        "Tithe/Screens/Redesign/SettingsScreens.swift",
+    ]
+
+    // MARK: - 1 · Router
+
+    /// `Flow - Settings.dc.html` lays out six frames. Three are built in this
+    /// dispatch and three are not; the router must say so honestly rather than
+    /// rendering a blank screen for either group.
+    func testTheFirstThreeSettingsNodesResolveAndTheOtherThreeDoNotYet() {
+        XCTAssertEqual(DebugScreenRouter.resolve("profile"), .profile)
+        XCTAssertEqual(DebugScreenRouter.resolve("setLinked"), .setLinked)
+        XCTAssertEqual(DebugScreenRouter.resolve("setPresets"), .setPresets)
+
+        for node in ["setHistory", "setData", "setDelete"] {
+            XCTAssertEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
+                           "\(node) belongs to the second dispatch")
+        }
+    }
+
+    /// `Tithe Prototype.dc.html:820` — `node === 'profile' ? 'profile' : …`.
+    /// The Settings tab is the active one, and it is the ONLY tab root in this
+    /// section: the five sub-screens are shell screens with a back button, not
+    /// tabs.
+    func testProfileIsTheSettingsTabRootAndTheSubScreensAreNot() throws {
+        XCTAssertEqual(RedesignProfileScreen.activeTab, .settings)
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
+        XCTAssertFalse(code.contains("TitheTabSurface"), "the sub-screens are shell screens, not tabs")
+        XCTAssertTrue(code.contains("TitheSessionChrome"), "each carries the shell's back chrome")
+    }
+
+    // MARK: - 2 · profile copy (`Tithe Tabs.dc.html:1558-1578`, verbatim)
+
+    func testProfileHeaderAndFutureCardCopyIsVerbatim() {
+        XCTAssertEqual(RedesignProfileScreen.Fixture.name, "Ireland")
+        XCTAssertEqual(RedesignProfileScreen.Fixture.meta, "Reclaiming since March 2026")
+        XCTAssertEqual(RedesignProfileScreen.Fixture.futureLine,
+                       "A quiet place to write, and the hours to fill it.")
+        XCTAssertEqual(RedesignProfileScreen.Copy.futureKicker, "Your Future")
+        // `:1559` is the fallback that renders; `:1006`'s editor default says
+        // "Redirecting since March 2026" and never reaches the DOM. Pinned as a
+        // NOT, so a later "correction" toward the props blob fails here.
+        XCTAssertNotEqual(RedesignProfileScreen.Fixture.meta, "Redirecting since March 2026")
+    }
+
+    func testProfileSectionLabelsAreTheFourTheMarkupDraws() {
+        XCTAssertEqual(RedesignProfileScreen.Copy.connectedLabel, "Connected")
+        XCTAssertEqual(RedesignProfileScreen.Copy.openLabel, "Open")
+        XCTAssertEqual(RedesignProfileScreen.Copy.settingsLabel, "Settings")
+        XCTAssertEqual(RedesignProfileScreen.Copy.yourDataLabel, "Your data")
+    }
+
+    /// `:1561-1565`. Three rows, in order, and only the two live ones take the
+    /// accent hue — "Connect" is an invitation, not a state.
+    func testProfileConnectionRowsAreVerbatimAndOnlyTheLiveOnesAreTinted() {
+        let rows = RedesignProfileScreen.Fixture.connections
+        XCTAssertEqual(rows.map(\.name), ["Screen Time", "Google Calendar", "Apple Health"])
+        XCTAssertEqual(rows.map(\.state), ["On", "On", "Connect"])
+        XCTAssertEqual(rows.map(\.isConnected), [true, true, false])
+    }
+
+    /// `:1572-1578`, in the source's own order. `10-settings.md` §"Also in
+    /// Settings" requires the Worthy habits row and its standing readout.
+    func testProfileSettingsRowsAreVerbatimAndCarryTheWorthyHabitsStanding() {
+        let rows = RedesignProfileScreen.Fixture.settingsRows
+        XCTAssertEqual(rows.map(\.name), [
+            "Redirect destinations", "Defaults", "Shield rules", "Worthy habits", "Notifications",
+        ])
+        XCTAssertEqual(rows.map(\.value), [
+            "Future, Fitness, Philanthropy",
+            "60 min, 6 apps",
+            "3 recurring events",
+            "5 chosen, in the terms",
+            "Shield only",
+        ])
+        // Paths in Future -> Fitness -> Philanthropy order (CLAUDE.md Do-NOT #11).
+        XCTAssertEqual(rows[0].value, "Future, Fitness, Philanthropy")
+    }
+
+    /// `:1566-1571`. Below the captured frame and built anyway — pinned so the
+    /// set cannot be quietly dropped as "invisible".
+    func testProfileDataRowsAreVerbatim() {
+        let rows = RedesignProfileScreen.Fixture.dataRows
+        XCTAssertEqual(rows.map(\.name), ["Screen Time", "Calendar", "Health", "Transfers"])
+        XCTAssertEqual(rows[0].value, "Read on this device. It never leaves it.")
+        XCTAssertEqual(rows[1].value, "Event names and times. Read only.")
+        XCTAssertEqual(rows[2].value, "Steps, calories, minutes and workouts, read from Apple Health.")
+        XCTAssertEqual(rows[3].value, "Attested by you. Verified through Plaid.")
+        XCTAssertEqual(RedesignProfileScreen.Copy.exportOrDelete, "Export or delete your record")
+        XCTAssertEqual(RedesignProfileScreen.Copy.signOut, "Sign out")
+    }
+
+    /// `08-other-tabs.md`'s own acceptance line: "Profile hides the Fitness
+    /// balance row when nothing is carried." The row is behind `showsBalance`,
+    /// and the standing is in NATIVE UNITS — steps, never a dollar figure
+    /// (CLAUDE.md Do-NOT #12, and 05-VISUAL-VERIFICATION §5's own checklist).
+    func testProfileBalanceRowIsConditionalAndReadsInNativeUnits() throws {
+        XCTAssertEqual(RedesignProfileScreen.Copy.balanceName, "Fitness balance")
+        XCTAssertEqual(RedesignProfileScreen.Copy.balanceCarried, "1,500 steps carried")
+        XCTAssertEqual(RedesignProfileScreen.Copy.settle, "Settle")
+        XCTAssertFalse(RedesignProfileScreen.Copy.balanceCarried.contains("$"))
+
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ProfileScreen.swift"))
+        XCTAssertTrue(code.contains("if showsBalance {"),
+                      "the Open section must be behind the flag, not always drawn")
+    }
+
+    // MARK: - 3 · profile geometry (`Tithe Tabs.dc.html:709-780`)
+
+    func testProfileMetricsMatchTheMarkup() {
+        let m = RedesignProfileScreen.Metrics.self
+        XCTAssertEqual(m.gutter, 30)                 // `:709` padding 30px
+        XCTAssertEqual(m.columnTop, 30)
+        XCTAssertEqual(m.headerGap, 16)              // `:710`
+        XCTAssertEqual(m.avatarSize, 60)             // `:711`
+        XCTAssertEqual(m.nameToMeta, 4)              // `:715`
+        XCTAssertEqual(m.sectionGap, 26)             // `:718` / `:723`
+        XCTAssertEqual(m.laterSectionGap, 24)        // `:733` / `:745` / `:761`
+        XCTAssertEqual(m.labelToRows, 12)
+        XCTAssertEqual(m.futureCardGap, 8)           // `:719`
+        XCTAssertEqual(m.futureCardPadding, 20)
+        XCTAssertEqual(m.futureCardRadius, 20)
+        XCTAssertEqual(m.rowGap, 2)                  // `:726` / `:751` / `:765`
+        XCTAssertEqual(m.rowInnerGap, 12)
+        XCTAssertEqual(m.rowPaddingHorizontal, 16)
+        XCTAssertEqual(m.connectionRowHeight, 52)    // `:727`
+        XCTAssertEqual(m.settingsRowHeight, 56)      // `:752`
+        XCTAssertEqual(m.balanceRowMinHeight, 56)    // `:738`
+        XCTAssertEqual(m.balanceRowPaddingVertical, 10)
+        XCTAssertEqual(m.dataRowGap, 3)              // `:766`
+        XCTAssertEqual(m.dataRowPaddingVertical, 14)
+        XCTAssertEqual(m.signOutGap, 22)             // `:776`
+    }
+
+    /// The 14pt row radius is a REPORTED 02-TOKENS §4 gap: the metric table
+    /// carries 16 / 18 / 22 / 24 and no 14. Pinned as a NOT-16 so a later
+    /// "use the token" tidy-up cannot round nine rows by 2pt each.
+    func testProfileRowRadiusIsFourteenAndNotTheSixteenTokenTable() {
+        XCTAssertEqual(RedesignProfileScreen.Metrics.rowRadius, 14)
+        XCTAssertNotEqual(RedesignProfileScreen.Metrics.rowRadius, TitheRadius.card)
+    }
+
+    /// The two gaps around the "Your Future" card are the only 26s; every later
+    /// section break is 24. Pinned as a DIFFERENCE, because the failure mode is
+    /// collapsing them into one constant.
+    func testProfileSectionGapsAreTwoDifferentNumbers() {
+        XCTAssertNotEqual(RedesignProfileScreen.Metrics.sectionGap,
+                          RedesignProfileScreen.Metrics.laterSectionGap)
+    }
+
+    /// The chevron's own measured geometry — see `ProfileChevron`'s doc comment
+    /// for why the reference, not the declared viewBox, sets the scale.
+    func testProfileChevronIsEightByFourteenAtOnePointFive() {
+        XCTAssertEqual(ProfileChevron.Metrics.width, 8)
+        XCTAssertEqual(ProfileChevron.Metrics.height, 14)
+        XCTAssertEqual(ProfileChevron.Metrics.strokeWidth, 1.5)
+        XCTAssertEqual(ProfileChevron.Metrics.declaredViewBox, 24)
+    }
+
+    /// `futureKicker: 'rgba(245,241,234,0.56)'` (`Tithe Tabs.dc.html:1027`).
+    /// 02-TOKENS §2's ink ladder has no 0.56 rung — a REPORTED gap, named once
+    /// on `TitheDark` and reached through a `TitheMicroLabel.Tone`, never a
+    /// literal at the call site.
+    func testTheInsightKickerRungIsFiftySixAndIsItsOwnNamedStep() {
+        XCTAssertEqual(TitheDark.insightKickerAlpha, 0.56, accuracy: 0.0001)
+        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .surfaceInsightKicker), 0.56, accuracy: 0.0001)
+        // Not any of its neighbours on the ladder.
+        XCTAssertNotEqual(TitheMicroLabel.Metrics.opacity(for: .surfaceInsightKicker),
+                          TitheMicroLabel.Metrics.opacity(for: .surfaceQuiet))
+        XCTAssertNotEqual(TitheMicroLabel.Metrics.opacity(for: .surfaceInsightKicker),
+                          TitheMicroLabel.Metrics.opacity(for: .faint))
+    }
+
+    // MARK: - 4 · setLinked / setPresets (`Tithe Prototype.dc.html:1484-1503`)
+
+    func testSetLinkedCopyIsVerbatim() {
+        XCTAssertEqual(SettingsRecordScreen.headline(.setLinked), "Linked accounts.")
+        XCTAssertEqual(SettingsRecordScreen.cta(.setLinked), "Relink")
+        XCTAssertEqual(SettingsRecordScreen.secondary(.setLinked), "Unlink both")
+        XCTAssertEqual(SettingsRecordScreen.footnote(.setLinked),
+                       "Unlinking removes the account Tithe watches. Open Tithes stay open.")
+        XCTAssertNil(SettingsRecordScreen.sub(.setLinked))
+
+        let rows = SettingsRecordScreen.rows(.setLinked)
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows[0], .init(label: "Chase Checking", value: "Source", note: "Ending 4289"))
+        XCTAssertEqual(rows[1], .init(label: "Chase Savings", value: "Destination", note: "Ending 7714"))
+    }
+
+    /// "Unlinking is not destructive to obligations, and the footnote is the
+    /// only place that is said" (`10-settings.md`). So the footnote exists on
+    /// `setLinked` and on no other node in this dispatch.
+    func testOnlySetLinkedCarriesAFootnote() {
+        XCTAssertNotNil(SettingsRecordScreen.footnote(.setLinked))
+        XCTAssertNil(SettingsRecordScreen.footnote(.setPresets))
+    }
+
+    func testSetPresetsCopyIsVerbatimAndHasNoSecondary() {
+        XCTAssertEqual(SettingsRecordScreen.headline(.setPresets), "Presets.")
+        XCTAssertEqual(SettingsRecordScreen.cta(.setPresets), "New preset")
+        // `10-settings.md`: "CTA 'New preset'. No secondary."
+        XCTAssertNil(SettingsRecordScreen.secondary(.setPresets))
+        XCTAssertNil(SettingsRecordScreen.sub(.setPresets))
+
+        let rows = SettingsRecordScreen.rows(.setPresets)
+        XCTAssertEqual(rows, [
+            .init(label: "Morning routine", value: "1h 30m", note: "6 apps shielded"),
+            .init(label: "Deep work", value: "3h", note: "14 apps shielded"),
+            .init(label: "Gym", value: "1h", note: "8 apps shielded"),
+        ])
+    }
+
+    /// "Durations read `1h 30m` / `3h` — never `90 min`, never `1.5 hours`"
+    /// (`10-settings.md`), and 02-TOKENS §3's own "durations read 2h 30m".
+    func testPresetDurationsUseTheHouseFormatAndNeverMinutesOrDecimals() {
+        for row in SettingsRecordScreen.rows(.setPresets) {
+            XCTAssertFalse(row.value.contains("min"), "\(row.value) must not read in minutes")
+            XCTAssertFalse(row.value.contains("."), "\(row.value) must not be a decimal hour")
+            XCTAssertFalse(row.value.lowercased().contains("hour"))
+            XCTAssertTrue(row.value.contains("h"), "\(row.value) must carry the hour unit")
+        }
+    }
+
+    // MARK: - 5 · Record grammar (05-VISUAL-VERIFICATION §5, "Structural")
+
+    /// "Record (list) — heading, then surface-tone cells with `gap`, no
+    /// hairline-divider rows" (02-TOKENS §6). The four record nodes compose
+    /// `TitheFactCell(style: .tile)`, never `.hairline`, and never a
+    /// hand-rolled row.
+    func testTheRecordScreensUseTileCellsWithAGapAndNoHairlineRows() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
+        XCTAssertTrue(code.contains("style: .tile"))
+        XCTAssertFalse(code.contains(".hairline"))
+        XCTAssertTrue(code.contains("VStack(spacing: Metrics.rowGap)"))
+        XCTAssertEqual(SettingsRecordScreen.Metrics.rowGap, 9)    // `:354`
+        XCTAssertEqual(SettingsRecordScreen.Metrics.contentGap, 20)
+        XCTAssertEqual(SettingsRecordScreen.Metrics.headGap, 11)  // stmt is false
+        XCTAssertEqual(SettingsRecordScreen.Metrics.ctaBlockGap, 8)
+        XCTAssertEqual(SettingsRecordScreen.Metrics.ctaBlockTopPadding, 20)
+    }
+
+    /// Not a statement screen. `Tithe Prototype.dc.html:763-764` derives `stmt`
+    /// from the ABSENCE of a block, and these carry `rows` — so the headline is
+    /// the 34pt title rung, not the 38pt statement rung, and the sub takes the
+    /// 1.45 line rather than 1.50.
+    func testTheRecordScreensTakeTheTitleRungNotTheStatementRung() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
+        XCTAssertTrue(code.contains("TitheTypography.headlineBold"))
+        XCTAssertFalse(code.contains("statementHeadline"))
+        XCTAssertTrue(code.contains(".titheLineBox(.subLarge)"))
+        XCTAssertFalse(code.contains(".subLargeStatement"))
+        XCTAssertTrue(code.contains("TitheSubMeasure.standard"))
+    }
+
+    /// Built from primitives; no hand-rolled button or cell (05 §5,
+    /// "Structural"), and no drop shadow anywhere.
+    func testBothDispatchFilesComposePrimitivesAndDrawNoShadow() throws {
+        for file in Self.touchedFiles {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(code.contains(".shadow("), "\(file) must draw no shadow")
+            XCTAssertFalse(code.contains("Color(hex:"), "\(file) must not mint a colour")
+        }
+        let settings = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
+        XCTAssertTrue(settings.contains("TithePillButton("))
+        XCTAssertTrue(settings.contains("TitheFactCell("))
+        XCTAssertTrue(settings.contains("TitheQuietTextButton("))
+    }
+
+    // MARK: - 6 · Voice law
+
+    /// The banned list (CLAUDE.md, and 05-VISUAL-VERIFICATION §5's own copy
+    /// block), plus the retired "window", em dashes, exclamation points and
+    /// emoji. Scanned over every member-facing string this dispatch adds.
+    func testNoBannedWordNoWindowNoEmDashNoExclamationInTheNewCopy() {
+        var strings: [String] = [
+            RedesignProfileScreen.Fixture.name,
+            RedesignProfileScreen.Fixture.meta,
+            RedesignProfileScreen.Fixture.futureLine,
+            RedesignProfileScreen.Copy.connectedLabel,
+            RedesignProfileScreen.Copy.openLabel,
+            RedesignProfileScreen.Copy.settingsLabel,
+            RedesignProfileScreen.Copy.yourDataLabel,
+            RedesignProfileScreen.Copy.futureKicker,
+            RedesignProfileScreen.Copy.balanceName,
+            RedesignProfileScreen.Copy.balanceCarried,
+            RedesignProfileScreen.Copy.settle,
+            RedesignProfileScreen.Copy.signOut,
+            RedesignProfileScreen.Copy.exportOrDelete,
+        ]
+        strings += RedesignProfileScreen.Fixture.connections.flatMap { [$0.name, $0.state] }
+        strings += RedesignProfileScreen.Fixture.settingsRows.flatMap { [$0.name, $0.value] }
+        strings += RedesignProfileScreen.Fixture.dataRows.flatMap { [$0.name, $0.value] }
+        for node in [SettingsRecordScreen.Node.setLinked, .setPresets] {
+            strings.append(SettingsRecordScreen.headline(node))
+            strings.append(SettingsRecordScreen.cta(node))
+            if let sub = SettingsRecordScreen.sub(node) { strings.append(sub) }
+            if let footnote = SettingsRecordScreen.footnote(node) { strings.append(footnote) }
+            if let secondary = SettingsRecordScreen.secondary(node) { strings.append(secondary) }
+            strings += SettingsRecordScreen.rows(node).flatMap { [$0.label, $0.value, $0.note] }
+        }
+
+        let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "window"]
+        for string in strings {
+            let lowered = string.lowercased()
+            for word in banned {
+                XCTAssertFalse(lowered.contains(word), "\"\(string)\" contains the banned word \"\(word)\"")
+            }
+            XCTAssertFalse(string.contains("\u{2014}"), "\"\(string)\" contains an em dash")
+            XCTAssertFalse(string.contains("!"), "\"\(string)\" contains an exclamation point")
+            XCTAssertFalse(string.unicodeScalars.contains { $0.properties.isEmoji && $0.value > 0x238C },
+                           "\"\(string)\" contains an emoji")
+            // No middle-dot separators (CLAUDE.md's brand-voice rule).
+            XCTAssertFalse(string.contains("\u{00B7}"), "\"\(string)\" uses a middle dot")
+        }
+    }
+
+    /// Nothing celebrates and nothing scolds. A negative scan over the two
+    /// files' own literals, so a future copy edit cannot slip a cheer in.
+    func testNothingInThisDispatchCelebratesOrScolds() throws {
+        let forbidden = [
+            "Great job", "Well done", "Nice work", "Congrat", "You did it",
+            "You failed", "Try harder", "Missed", "Behind",
+        ]
+        for file in Self.touchedFiles {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            for phrase in forbidden {
+                XCTAssertFalse(code.contains(phrase), "\(file) must not say \"\(phrase)\"")
+            }
+        }
+    }
+
+    // MARK: - 7 · Boundary
+
+    /// Router-only visual, like every phase before it. Neither file may reach a
+    /// service, an engine, the money path, or observable app state — and
+    /// `setLinked`'s and `setData`'s CTAs are the ones this matters most for.
+    func testTheSettingsScreensStayRouterOnlyVisual() throws {
+        let forbidden = [
+            "Dwolla", "Plaid", "StoreKit", "SessionEngine", "ShieldService", "Firestore",
+            "SettlementService", "LinkedAccountStore", "AccountDeletion", "DataExport",
+            "@StateObject", "@EnvironmentObject", "URLSession",
+        ]
+        for file in Self.touchedFiles {
+            let code = Self.codeOnlyNoStrings(try Self.sourceFile(file))
+            for symbol in forbidden {
+                XCTAssertFalse(code.contains(symbol), "\(file) must not reference \(symbol)")
+            }
+        }
+    }
+
+    /// The other half of the same point, stated positively so it cannot be read
+    /// as an oversight: the vendor's name DOES appear on this screen, as copy,
+    /// and it is the prototype's own sentence.
+    func testTheOneVendorNameOnProfileIsCopyAndNotACallSite() throws {
+        XCTAssertEqual(RedesignProfileScreen.Fixture.dataRows[3].value,
+                       "Attested by you. Verified through Plaid.")
+        let stripped = Self.codeOnlyNoStrings(
+            try Self.sourceFile("Tithe/Screens/Redesign/ProfileScreen.swift"))
+        XCTAssertFalse(stripped.contains("Plaid"),
+                       "Plaid may appear in a string and nowhere else")
+    }
+}

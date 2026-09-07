@@ -91,6 +91,13 @@ struct TitheMicroLabel: View {
         /// 0.62, and resolved the same way, through `TitheDark`'s own named
         /// rung rather than a literal minted here.
         case surfaceQuiet
+        /// Phase 10 — `Tithe Tabs.dc.html:1027`'s `futureKicker`
+        /// (`rgba(245,241,234,0.56)`), the "YOUR FUTURE" eyebrow on `profile`'s
+        /// slate card. Another 02-TOKENS §2 ladder gap of the same class as
+        /// `.surfaceFaintest` (0.62) and `.surfaceQuiet` (0.55), resolved the
+        /// same way — through a named rung on `TitheDark`, never a literal
+        /// minted at a call site.
+        case surfaceInsightKicker
     }
 
     let text: String
@@ -164,6 +171,7 @@ struct TitheMicroLabel: View {
             case .flat: return TitheOpacity.full
             case .surfaceFaintest: return TitheDark.inkFaintestAlpha
             case .surfaceQuiet: return TitheDark.inkQuietAlpha
+            case .surfaceInsightKicker: return TitheDark.insightKickerAlpha
             }
         }
     }

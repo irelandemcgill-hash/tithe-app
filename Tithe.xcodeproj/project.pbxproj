@@ -280,6 +280,7 @@
 		P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9LBOFR /* LineBoxModifierOrderTests.swift */; };
 		P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9WHPTFR /* WorthyHabitsPinTests.swift */; };
 		P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */; };
+		P10SETPTBF /* SettingsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SETPTFR /* SettingsPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
 		AAA50121 /* SessionCompleteCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50121 /* SessionCompleteCopyTests.swift */; };
@@ -437,6 +438,8 @@
 		P6SSTBF1 /* SessionSetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SSTFR1 /* SessionSetupScreen.swift */; };
 		P7OBCBBF /* ObligationContentBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7OBCBFR /* ObligationContentBlocks.swift */; };
 		P7OBSCBF /* ObligationScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7OBSCFR /* ObligationScreens.swift */; };
+		P10SETSBF /* SettingsScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SETSFR /* SettingsScreens.swift */; };
+		P10PROFBF /* ProfileScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10PROFFR /* ProfileScreen.swift */; };
 		P6PINBF1 /* SessionLoopPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6PINFR1 /* SessionLoopPinTests.swift */; };
 		P2CTSTBF /* OnboardingFinalScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2CTSTFR /* OnboardingFinalScreensPinTests.swift */; };
 		P3ABPTBF /* BranchesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P3ABPTFR /* BranchesPinTests.swift */; };
@@ -800,6 +803,7 @@
 		P9LBOFR /* LineBoxModifierOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBoxModifierOrderTests.swift; sourceTree = "<group>"; };
 		P9WHPTFR /* WorthyHabitsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorthyHabitsPinTests.swift; sourceTree = "<group>"; };
 		P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlinePillBorderAlphaPinTests.swift; sourceTree = "<group>"; };
+		P10SETPTFR /* SettingsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
 		BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthReadVerificationFreshnessSeamTests.swift; sourceTree = "<group>"; };
@@ -937,6 +941,8 @@
 		P6SSTFR1 /* SessionSetupScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupScreen.swift; path = Tithe/Screens/Redesign/SessionSetupScreen.swift; sourceTree = SOURCE_ROOT; };
 		P7OBCBFR /* ObligationContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationContentBlocks.swift; path = Tithe/Components/Redesign/ObligationContentBlocks.swift; sourceTree = SOURCE_ROOT; };
 		P7OBSCFR /* ObligationScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationScreens.swift; path = Tithe/Screens/Redesign/ObligationScreens.swift; sourceTree = SOURCE_ROOT; };
+		P10SETSFR /* SettingsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsScreens.swift; path = Tithe/Screens/Redesign/SettingsScreens.swift; sourceTree = SOURCE_ROOT; };
+		P10PROFFR /* ProfileScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProfileScreen.swift; path = Tithe/Screens/Redesign/ProfileScreen.swift; sourceTree = SOURCE_ROOT; };
 		P6PINFR1 /* SessionLoopPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopPinTests.swift; path = TitheTests/SessionLoopPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P2CTSTFR /* OnboardingFinalScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingFinalScreensPinTests.swift; path = TitheTests/OnboardingFinalScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P3ABPTFR /* BranchesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BranchesPinTests.swift; path = TitheTests/BranchesPinTests.swift; sourceTree = SOURCE_ROOT; };
@@ -1268,6 +1274,8 @@
 				P6SSTFR1 /* SessionSetupScreen.swift */,
 				P7OBCBFR /* ObligationContentBlocks.swift */,
 				P7OBSCFR /* ObligationScreens.swift */,
+				P10SETSFR /* SettingsScreens.swift */,
+				P10PROFFR /* ProfileScreen.swift */,
 				P8CMYFR /* CommunityScreen.swift */,
 				P8CLRFR /* ClarityScreen.swift */,
 				P9HSCFR /* HabitsScreens.swift */,
@@ -1517,6 +1525,7 @@
 				P9LBOFR /* LineBoxModifierOrderTests.swift */,
 				P9WHPTFR /* WorthyHabitsPinTests.swift */,
 				P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */,
+				P10SETPTFR /* SettingsPinTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
 				BBB50121 /* SessionCompleteCopyTests.swift */,
@@ -2257,6 +2266,8 @@
 				P6SSTBF1 /* SessionSetupScreen.swift in Sources */,
 				P7OBCBBF /* ObligationContentBlocks.swift in Sources */,
 				P7OBSCBF /* ObligationScreens.swift in Sources */,
+				P10SETSBF /* SettingsScreens.swift in Sources */,
+				P10PROFBF /* ProfileScreen.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);
@@ -2340,6 +2351,7 @@
 				P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */,
 				P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */,
 				P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */,
+				P10SETPTBF /* SettingsPinTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
 				AAA50121 /* SessionCompleteCopyTests.swift in Sources */,

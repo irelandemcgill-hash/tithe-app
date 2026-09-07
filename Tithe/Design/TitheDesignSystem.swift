@@ -1715,6 +1715,15 @@ enum TitheDark {
     static let gold = Color(hex: "E3C87E")
     /// Slate — secondary dark surface / alternate ground.
     static let slate = Color(hex: "1F2A31")
+    /// `futureKicker: 'rgba(245,241,234,0.56)'` (`Tithe Tabs.dc.html:1027`) —
+    /// the "YOUR FUTURE" eyebrow inside `profile`'s slate card. 02-TOKENS §2's
+    /// ink ladder has NO 0.56 rung (its neighbours are 0.55 and 0.58), and no
+    /// pre-existing general-purpose `TitheOpacity` constant sits at this value
+    /// either — so it is named HERE, once, with its own citation, exactly the
+    /// way `inkFaintestAlpha` (0.62) and `inkQuietAlpha` (0.55) already are.
+    /// REPORTED as a §2 ladder gap, not rounded to a neighbour: the card is
+    /// the one slate surface in the app and its eyebrow is its own rung.
+    static let insightKickerAlpha: Double = 0.56
 
     // MARK: - Phase 6 (session loop) grounds — `_claude_code/screens/06-session-loop.md`
     //
