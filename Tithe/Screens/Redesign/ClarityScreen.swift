@@ -61,8 +61,11 @@ struct RedesignClarityScreen: View {
     /// `Tithe Tabs.dc.html:1500-1508` — `habitsState` picks the card's body.
     /// `chosen` is the default; `unset` replaces the rows with one sentence
     /// and drops the count and the footnote entirely (never "0", never
-    /// "Not set up"). `bound` is the second half of this section.
-    enum HabitsState { case chosen, unset }
+    /// "Not set up"). `bound` (Phase 9b) keeps the rows and the count and
+    /// swaps ONLY the footnote (`:1502-1504`) — a state of the same card,
+    /// which is why the two predicates below read "not unset" rather than
+    /// "is chosen".
+    enum HabitsState { case chosen, unset, bound }
 
     var focus: Focus = .none
     var habitsState: HabitsState = .chosen
@@ -72,12 +75,20 @@ struct RedesignClarityScreen: View {
     /// 03-PRIMITIVES §5's "a cell with no truthful value is not rendered",
     /// applied to a header. Pure and static so the rule is pinnable without
     /// rendering the card.
-    static func showsHabitsCount(_ state: HabitsState) -> Bool { state == .chosen }
+    static func showsHabitsCount(_ state: HabitsState) -> Bool { state != .unset }
 
     /// `:1503`/`:583` — "Marked on your word. Never verified." belongs to a
     /// card that is listing habits. The unset card has none to attest to and
     /// carries no footnote at all.
-    static func showsHabitsFootnote(_ state: HabitsState) -> Bool { state == .chosen }
+    static func showsHabitsFootnote(_ state: HabitsState) -> Bool { state != .unset }
+
+    /// `:1502-1504` — the ONE thing binding changes on this card. Not the
+    /// count, not the rows, not the link: the sentence that says how the
+    /// shield behaves. Pure and static, so the swap is pinnable without
+    /// rendering the card.
+    static func habitsFootnote(_ state: HabitsState) -> String {
+        state == .bound ? Copy.habitsBoundFootnote : Copy.habitsFootnote
+    }
 
     /// Where the card's top sits inside the record column when the surface is
     /// focused on it — `:1093`'s own `- 18`, applied inside the column's own
@@ -201,7 +212,7 @@ struct RedesignClarityScreen: View {
                     .frame(maxWidth: Metrics.habitsUnsetMeasure, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                 habitsLink(Copy.habitsUnsetLink, topPadding: Metrics.habitsUnsetLinkTop)
-            case .chosen:
+            case .chosen, .bound:
                 Spacer().frame(height: Metrics.habitsRowsGap)
                 VStack(spacing: 0) {
                     ForEach(HabitsFixture.habits, id: \.id) { habit in
@@ -225,7 +236,7 @@ struct RedesignClarityScreen: View {
                 }
                 if Self.showsHabitsFootnote(habitsState) {
                     Spacer().frame(height: Metrics.habitsFootnoteGap)
-                    Text(Copy.habitsFootnote)
+                    Text(Self.habitsFootnote(habitsState))
                         .font(TitheTypography.subtitleSmall)
                         .foregroundStyle(TitheDark.ink62)
                         .titheLineBox(.subtitleSmall)
@@ -568,6 +579,11 @@ struct RedesignClarityScreen: View {
         static let habitsTitle = "Worthy Habits"
         static let habitsCount = "2 of 5 today"
         static let habitsFootnote = "Marked on your word. Never verified."
+        /// `Tithe Tabs.dc.html:1503` — the bound card's footnote. The card's
+        /// count, rows and link are untouched; this sentence is the whole of
+        /// what binding changes here.
+        static let habitsBoundFootnote =
+            "In the terms. The shield holds past the time until all five are marked."
         static let habitsLink = "All habits"
         /// `:567`, `:568` — the unset card. No count, no footnote.
         static let habitsUnsetLine = "Three questions, and Tithe proposes a few. You keep what fits."

@@ -140,6 +140,102 @@ enum HabitsFixture {
     static var libraryRowCount: Int { library.reduce(0) { $0 + $1.rows.count } }
 }
 
+// MARK: - HabitsTheme (`Tithe Habits.dc.html:389-406`)
+//
+// `THEME` is a two-key object and every Habits surface reads its colours out of
+// whichever key `mode` selects (`:429` — `THEME[p.mode === 'paper' ? 'paper' :
+// 'espresso']`). `habViewLight` is the one node that passes `paper`
+// (`Tithe Prototype.dc.html:801`), and `09-worthy-habits.md`'s screen table
+// files it under **States**, not under the flow — so it is a STATE of `habView`
+// and not a second screen, exactly as the two grounds are one theme object and
+// not two components.
+//
+// Threaded through the Environment rather than passed down every block's
+// initialiser: the blocks below are the same views on both grounds, and a
+// parameter on each would be eleven parameters that must never disagree.
+// `.espresso` is the default, so every screen built before this one renders
+// byte-for-byte what it rendered before.
+//
+// Two rungs are the same on both grounds and are properties here anyway, so a
+// block never reaches past the theme for a colour: `accent` (`#A8C8E6`) and
+// `inkOnAccent` (`#1E1515`), which `:397`'s comment calls out as shared.
+struct HabitsTheme: Equatable {
+    let ground: Color
+    let sheet: Color
+    let ink: Color
+    let inkFaint: Color
+    let inkFaintest: Color
+    let inkQuiet: Color
+    let rail: Color
+    let hair: Color
+    let cellBg: Color
+    let cellBgAlt: Color
+    let scrimBase: Color
+    let scrimAlpha: Double
+    /// The `<input>` placeholder, which the markup leaves to the browser's UA
+    /// default on both grounds — see `TitheDark.fieldPlaceholder`'s own note.
+    let fieldPlaceholder: Color
+    /// The outline-pill style this ground's "Add a habit" / "Try again" uses.
+    let outlinePill: TithePillButton.Style
+    /// Which `TitheGroundScreen.Ground` the shell should paint. A flag rather
+    /// than the case itself: `Ground` is nested inside the generic
+    /// `TitheGroundScreen<Content>`, so it is not nameable outside a
+    /// specialisation, and the shell resolves it where it already has one.
+    let isPaper: Bool
+
+    /// Shared across both grounds (`:397`, and `WORTHY_HABITS.md §4`: "Accent
+    /// `#A8C8E6` and its ink `#1E1515` are the same in both grounds").
+    var accent: Color { TitheDark.blue }
+    var inkOnAccent: Color { TitheDark.inkOnBlue }
+
+    static let espresso = HabitsTheme(
+        ground: TitheDark.ground,
+        sheet: TitheDark.tile,
+        ink: TitheDark.ink,
+        inkFaint: TitheDark.ink70,
+        inkFaintest: TitheDark.ink62,
+        inkQuiet: TitheDark.ink55,
+        rail: TitheDark.plainRail,
+        hair: TitheDark.hairline,
+        cellBg: TitheDark.habitCell,
+        cellBgAlt: TitheDark.habitCellAlt,
+        scrimBase: TitheDark.habitScrimBase,
+        scrimAlpha: 0.58,
+        fieldPlaceholder: TitheDark.fieldPlaceholder,
+        outlinePill: .outlineHabits,
+        isPaper: false
+    )
+
+    static let paper = HabitsTheme(
+        ground: TitheDark.paperGround,
+        sheet: TitheDark.paperSheet,
+        ink: TitheDark.paperInk,
+        inkFaint: TitheDark.paperInk68,
+        inkFaintest: TitheDark.paperInk62,
+        inkQuiet: TitheDark.paperInk55,
+        rail: TitheDark.paperRail,
+        hair: TitheDark.paperHairline,
+        cellBg: TitheDark.paperCell,
+        cellBgAlt: TitheDark.paperCellAlt,
+        scrimBase: TitheDark.paperScrimBase,
+        scrimAlpha: TitheDark.paperScrimAlpha,
+        fieldPlaceholder: TitheDark.fieldPlaceholder,
+        outlinePill: .outlineHabitsPaper,
+        isPaper: true
+    )
+}
+
+private struct HabitsThemeKey: EnvironmentKey {
+    static let defaultValue = HabitsTheme.espresso
+}
+
+extension EnvironmentValues {
+    var habitsTheme: HabitsTheme {
+        get { self[HabitsThemeKey.self] }
+        set { self[HabitsThemeKey.self] = newValue }
+    }
+}
+
 // MARK: - Shared metrics
 
 /// Every number the Habits surfaces share. One place, so a gutter or a content
@@ -248,6 +344,11 @@ enum HabitsMetrics {
     /// Medium 15 / 1.45 — chips (`:67`), the pace sub (`:94`), the library
     /// rows (`:325`), every 15pt row. Box `.bodyMedium15`.
     static let mediumBody15 = Font.custom(TitheTypography.Face.medium, size: 15, relativeTo: .subheadline)
+    /// Roman 15 — `Tithe Habits.dc.html:180`'s bind state line, which sets no
+    /// `font-weight` and therefore inherits the root Roman where the title one
+    /// line above it is Bold. 02-TOKENS §3 has no Roman-15 rung (its 15 is
+    /// `bodyMedium15`'s line box only) — REPORTED table gap, cited not rounded.
+    static let romanBody15 = Font.custom(TitheTypography.Face.roman, size: 15, relativeTo: .subheadline)
     /// Bold 17 / 1.32 / −0.015em — a pace row's name (`:93`) and the bind
     /// toggle's title (`:180`). §3's 17pt Bold row is `ctaLabel` at 1.20;
     /// this is 1.32, which is `bodyMedium`'s box on the Roman rung — borrowed
@@ -322,6 +423,7 @@ struct HabitsCheck: Shape {
 // on `TitheOnboardingSpineChrome` (which also draws a 16-step progress track
 // this section has no use for).
 struct TitheHabitsChrome: View {
+    @Environment(\.habitsTheme) private var theme
     /// `nil` hides the quiz rail. `:46` — `width:{{ quizPct }}`, which `:503`
     /// resolves to 33% / 66% / 100%.
     var quizProgress: CGFloat? = nil
@@ -330,7 +432,7 @@ struct TitheHabitsChrome: View {
 
     var body: some View {
         ZStack {
-            Monogram(color: TitheDark.ink.opacity(HabitsMetrics.markOpacity),
+            Monogram(color: theme.ink.opacity(HabitsMetrics.markOpacity),
                      height: HabitsMetrics.markHeight)
                 .padding(.top, HabitsMetrics.markTop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -339,7 +441,7 @@ struct TitheHabitsChrome: View {
             if showBack {
                 Button(action: backAction) {
                     HabitsBackArrow()
-                        .stroke(TitheDark.ink,
+                        .stroke(theme.ink,
                                 style: StrokeStyle(lineWidth: HabitsMetrics.backStroke,
                                                    lineCap: .round, lineJoin: .round))
                         .frame(width: HabitsMetrics.backGlyph, height: HabitsMetrics.backGlyph)
@@ -356,10 +458,10 @@ struct TitheHabitsChrome: View {
                     let width = geo.size.width - HabitsMetrics.railInset * 2
                     ZStack(alignment: .leading) {
                         Rectangle()
-                            .fill(TitheDark.hairline)
+                            .fill(theme.hair)
                             .frame(height: HabitsMetrics.railHeight)
                         Rectangle()
-                            .fill(TitheDark.blue)
+                            .fill(theme.accent)
                             .frame(width: width * quizProgress, height: HabitsMetrics.railHeight)
                     }
                     .frame(width: width)
@@ -380,6 +482,10 @@ struct TitheHabitsChrome: View {
 // `:27` (the ground) + `:50` (the content column). The one scaffold every
 // Habits screen sits in.
 struct TitheHabitsShell<Content: View>: View {
+    /// `:429` — the ground and every ink rung come from `THEME[mode]`. The
+    /// shell is where the choice is made and published, so no block below it
+    /// carries the mode as a parameter.
+    var theme: HabitsTheme = .espresso
     var quizProgress: CGFloat? = nil
     var showBack: Bool = true
     var backAction: () -> Void = {}
@@ -388,7 +494,7 @@ struct TitheHabitsShell<Content: View>: View {
     var body: some View {
         ZStack(alignment: .top) {
             TitheGroundScreen(
-                ground: .habits,
+                ground: theme.isPaper ? .paper : .habits,
                 contentTop: .centered,                       // 142 (`:50`)
                 gutter: .custom(HabitsMetrics.gutter),       // 32  (`:50`)
                 justify: .fill
@@ -397,6 +503,7 @@ struct TitheHabitsShell<Content: View>: View {
             }
             TitheHabitsChrome(quizProgress: quizProgress, showBack: showBack, backAction: backAction)
         }
+        .environment(\.habitsTheme, theme)
     }
 }
 
@@ -451,6 +558,7 @@ struct HabitsFlowLayout: Layout {
 // `:67` / `:79` / `:263` — selected is the accent fill with `#1E1515` ink,
 // unselected is `cellBg` with full ink. No border in either state.
 struct HabitsChip: View {
+    @Environment(\.habitsTheme) private var theme
     let label: String
     var selected: Bool
     /// `habCustom`'s chips are the smaller rung (`:263`).
@@ -461,14 +569,14 @@ struct HabitsChip: View {
         Button(action: action) {
             Text(label)
                 .font(HabitsMetrics.mediumBody15)
-                .foregroundStyle(selected ? TitheDark.inkOnBlue : TitheDark.ink)
+                .foregroundStyle(selected ? theme.inkOnAccent : theme.ink)
                 .titheLineBox(.bodyMedium15)
                 .padding(.vertical, compact ? HabitsMetrics.customChipPadV : HabitsMetrics.chipPadV)
                 .padding(.horizontal, compact ? HabitsMetrics.customChipPadH : HabitsMetrics.chipPadH)
                 .background(
                     RoundedRectangle(cornerRadius: compact ? HabitsMetrics.customChipRadius
                                                            : HabitsMetrics.chipRadius)
-                        .fill(selected ? TitheDark.blue : TitheDark.habitCell)
+                        .fill(selected ? theme.accent : theme.cellBg)
                 )
         }
         .buttonStyle(.plain)
@@ -482,6 +590,7 @@ struct HabitsChip: View {
 // with a 1.5pt `rail` ring. NEVER a red or warning treatment — the section's
 // second law ("no negative state").
 struct HabitsMarkCircle: View {
+    @Environment(\.habitsTheme) private var theme
     var marked: Bool
     var size: CGFloat = HabitsMetrics.circleSize
     var glyph: CGFloat = HabitsMetrics.checkGlyph
@@ -489,14 +598,14 @@ struct HabitsMarkCircle: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(marked ? TitheDark.blue : Color.clear)
+                .fill(marked ? theme.accent : Color.clear)
             if !marked {
                 Circle()
-                    .strokeBorder(TitheDark.plainRail, lineWidth: HabitsMetrics.circleStroke)
+                    .strokeBorder(theme.rail, lineWidth: HabitsMetrics.circleStroke)
             }
             if marked {
                 HabitsCheck()
-                    .stroke(TitheDark.inkOnBlue,
+                    .stroke(theme.inkOnAccent,
                             style: StrokeStyle(lineWidth: HabitsMetrics.checkStroke,
                                                lineCap: .round, lineJoin: .round))
                     .frame(width: glyph, height: glyph)
@@ -511,6 +620,7 @@ struct HabitsMarkCircle: View {
 // `:144-150` — the habits view's own row. `:214-220` is the same row without
 // the tenure column (the hold screen); `showsTenure` is that parameter.
 struct HabitsHabitRow: View {
+    @Environment(\.habitsTheme) private var theme
     let label: String
     let days: String
     var marked: Bool
@@ -526,7 +636,7 @@ struct HabitsHabitRow: View {
                     .multilineTextAlignment(.leading)
                     // `:148` — a marked label RECEDES to `inkFaintest`. It
                     // does not gain a colour, a strike, or a badge.
-                    .foregroundStyle(marked ? TitheDark.ink62 : TitheDark.ink)
+                    .foregroundStyle(marked ? theme.inkFaintest : theme.ink)
                     .titheLineBox(.bodySmall)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -534,7 +644,7 @@ struct HabitsHabitRow: View {
                     Text(days)
                         .font(TitheTypography.subtitleSmall13)
                         .monospacedDigit()
-                        .foregroundStyle(TitheDark.ink55)
+                        .foregroundStyle(theme.inkQuiet)
                         .titheLineBox(.caption13)
                         .fixedSize()
                 }
@@ -544,7 +654,7 @@ struct HabitsHabitRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: HabitsMetrics.cellRadius)
-                    .fill(TitheDark.habitCell)
+                    .fill(theme.cellBg)
             )
         }
         .buttonStyle(.plain)
@@ -558,6 +668,7 @@ struct HabitsHabitRow: View {
 // two-line text column and a trailing 16pt forward arrow. One view, two call
 // sites, per 03-PRIMITIVES' "add the parameter" rule.
 struct HabitsBorderedRow: View {
+    @Environment(\.habitsTheme) private var theme
     let title: String
     let line: String
     /// `:158` draws the invitation's line at `inkQuiet`; `:316` draws the
@@ -572,17 +683,17 @@ struct HabitsBorderedRow: View {
                 VStack(alignment: .leading, spacing: HabitsMetrics.paceTextGap) {
                     Text(title)
                         .font(HabitsMetrics.mediumBody15)
-                        .foregroundStyle(TitheDark.ink)
+                        .foregroundStyle(theme.ink)
                         .titheLineBox(.bodyMedium15)
                     Text(line)
                         .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheDark.ink55)
+                        .foregroundStyle(theme.inkQuiet)
                         .titheLineBox(.subtitleSmall)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HabitsForwardArrow()
-                    .stroke(TitheDark.ink62, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .stroke(theme.inkFaintest, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                     .frame(width: 16, height: 16)
             }
             .padding(.vertical, padV)
@@ -598,7 +709,7 @@ struct HabitsBorderedRow: View {
             .padding(1)
             .background(
                 RoundedRectangle(cornerRadius: HabitsMetrics.cellRadius)
-                    .strokeBorder(TitheDark.hairline, lineWidth: 1)
+                    .strokeBorder(theme.hair, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -614,6 +725,7 @@ struct HabitsBorderedRow: View {
 // each screen directly into its own column.
 
 struct HabitsEyebrowRow: View {
+    @Environment(\.habitsTheme) private var theme
     let eyebrow: String
     /// The quiz screens put a right-aligned step count on the same baseline
     /// (`:53-56`); the proposal and custom screens carry the eyebrow alone.
@@ -621,13 +733,13 @@ struct HabitsEyebrowRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            TitheMicroLabel(eyebrow, tone: .surfaceFaintest, ink: TitheDark.ink)
+            TitheMicroLabel(eyebrow, tone: .surfaceFaintest, ink: theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let trailing {
                 Text(trailing)
                     .font(TitheTypography.subtitleSmall)
                     .monospacedDigit()
-                    .foregroundStyle(TitheDark.ink62)
+                    .foregroundStyle(theme.inkFaintest)
                     .titheLineBox(.subtitleSmall)
             }
         }
@@ -635,6 +747,7 @@ struct HabitsEyebrowRow: View {
 }
 
 struct HabitsHeadline: View {
+    @Environment(\.habitsTheme) private var theme
     let text: String
     var box: TitheTypography.LineBox = .headlineBold
     var font: Font = TitheTypography.headlineBold
@@ -644,7 +757,7 @@ struct HabitsHeadline: View {
         Text(text)
             .font(font)
             .tracking(tracking)
-            .foregroundStyle(TitheDark.ink)
+            .foregroundStyle(theme.ink)
             .titheLineBox(box)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -652,6 +765,7 @@ struct HabitsHeadline: View {
 }
 
 struct HabitsSub: View {
+    @Environment(\.habitsTheme) private var theme
     let text: String
     /// `.infinity` where the source sets no `max-width` (`:125` is the only
     /// sub in the file without one).
@@ -660,7 +774,7 @@ struct HabitsSub: View {
     var body: some View {
         Text(text)
             .font(TitheTypography.bodySmall)
-            .foregroundStyle(TitheDark.ink70)
+            .foregroundStyle(theme.inkFaint)
             .titheLineBox(.bodySmall)
             .frame(maxWidth: measure, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -673,6 +787,7 @@ struct HabitsSub: View {
 // `:292-299` — `margin-top:auto;padding-top:20px`, the pill, then an optional
 // centred footnote at `padding-top:14px`.
 struct HabitsCTABlock: View {
+    @Environment(\.habitsTheme) private var theme
     let label: String
     /// `:499-501` — a gated CTA is `cellBgAlt` / `inkQuiet` / `cursor:default`.
     var gated: Bool = false
@@ -686,7 +801,7 @@ struct HabitsCTABlock: View {
                 Spacer().frame(height: HabitsMetrics.ctaFootnoteTop)
                 Text(footnote)
                     .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheDark.ink55)
+                    .foregroundStyle(theme.inkQuiet)
                     .titheLineBox(.subtitleSmall)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)

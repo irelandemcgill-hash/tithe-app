@@ -166,11 +166,16 @@ struct DebugScreenRouter: View {
         /// (`Tithe Prototype.dc.html:799-806`).
         ///
         /// `habAll` renders the SAME view as `habView`/`habNone` with
-        /// `marked: .all` and is deliberately left to the second dispatch
-        /// along with the eleven bound/hold/light nodes.
+        /// `marked: .all`; Phase 9b adds it and the ten remaining nodes below,
+        /// none of which is a new screen — every one is a PROP on a view that
+        /// already existed (`marked`, `mode`, `bound`, `habitsState`,
+        /// `habitsBound`), which is what `09-worthy-habits.md` files them as.
         case clarHabits, clarHabitsUnset
         case habQuizValues, habQuizWeighs, habQuizPace, habQuizUnanswered
         case habProposal, habView, habNone, habAdd, habCustom
+        // --- Phase 9b ---
+        case habAll, habEmpty, habUnreadable, habViewLight
+        case habBind, habViewBound, clarHabitsBound
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -350,6 +355,20 @@ struct DebugScreenRouter: View {
             return .habAdd
         case .habCustom:
             return .habCustom
+        case .habAll:
+            return .habAll
+        case .habEmpty:
+            return .habEmpty
+        case .habUnreadable:
+            return .habUnreadable
+        case .habViewLight:
+            return .habViewLight
+        case .habBind:
+            return .habBind
+        case .habViewBound:
+            return .habViewBound
+        case .clarHabitsBound:
+            return .clarHabitsBound
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -564,6 +583,25 @@ struct DebugScreenRouter: View {
             RedesignHabitsScreen(screen: .addLibrary)
         case .habCustom:
             RedesignHabitsScreen(screen: .custom)
+
+        // --- Phase 9b (`Tithe Prototype.dc.html:800-806`) ---
+        case .habAll:
+            RedesignHabitsScreen(screen: .habits(marked: .all))
+        case .habEmpty:
+            RedesignHabitsScreen(screen: .empty)
+        case .habUnreadable:
+            RedesignHabitsScreen(screen: .unreadable)
+        case .habViewLight:
+            // `:801` — the ONE node that passes `mode: 'paper'`. Same screen,
+            // same `marked: 'some'`, same everything else.
+            RedesignHabitsScreen(screen: .habits(marked: .some), mode: .paper)
+        case .habBind:
+            RedesignHabitsScreen(screen: .bind)
+        case .habViewBound:
+            // `:803` — `bound` is TRUE on this node alone.
+            RedesignHabitsScreen(screen: .habits(marked: .some), bound: true)
+        case .clarHabitsBound:
+            RedesignClarityScreen(state: .normal, focus: .habits, habitsState: .bound)
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)

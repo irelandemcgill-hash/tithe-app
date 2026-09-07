@@ -1664,6 +1664,47 @@ enum TitheDark {
     /// bright, and REPORTED: a real field needs a design decision here.
     static let fieldPlaceholder = Color(white: 117.0 / 255.0)
 
+    // MARK: - Phase 9b — `THEME.paper` (`Tithe Habits.dc.html:399-406`)
+    //
+    // The SECOND ground `Tithe Habits.dc.html` ships. `mode="paper"` swaps the
+    // whole block; `Tithe Prototype.dc.html:801` sets it on exactly one node
+    // (`habViewLight`), which is why these rungs live beside the espresso ones
+    // rather than in a parallel file: they are the same eleven roles on a
+    // different base, and `HabitsTheme` is what selects between them.
+    //
+    // NOT re-pointed at `TitheColors.paper`/`.inkLightMode` even where the hex
+    // agrees — same MERGE ATTENTION convention the espresso rungs above use.
+    /// `ground: '#FAF8F0'` (`:400`).
+    // MERGE ATTENTION: same hex as `TitheColors.paper` ("FAF8F0") — cross-ref only.
+    static let paperGround = Color(hex: "FAF8F0")
+    /// `sheetBg: '#F1F1EB'` (`:400`) — the library sheet on paper.
+    static let paperSheet = Color(hex: "F1F1EB")
+    /// `ink: '#2B1F14'` (`:400`).
+    // MERGE ATTENTION: same hex as `TitheColors.inkLightMode` ("2B1F14") — cross-ref only.
+    static let paperInk = Color(hex: "2B1F14")
+    /// `inkFaint: 'rgba(43,31,20,0.68)'` (`:401`). NOTE the espresso rung is
+    /// 0.70 and this one is 0.68 — the two grounds are not one ladder, and the
+    /// difference is the markup's, not a rounding here.
+    static let paperInk68 = paperInk.opacity(0.68)
+    /// `inkFaintest: 'rgba(43,31,20,0.62)'` (`:401`).
+    static let paperInk62 = paperInk.opacity(inkFaintestAlpha)
+    /// `inkQuiet: 'rgba(43,31,20,0.55)'` (`:402`).
+    static let paperInk55 = paperInk.opacity(inkQuietAlpha)
+    /// `rail: 'rgba(43,31,20,0.28)'` (`:402`) — 0.28, where espresso's is 0.30.
+    static let paperRail = paperInk.opacity(0.28)
+    /// `hair: 'rgba(43,31,20,0.14)'` (`:403`) — 0.14, where espresso's is 0.15.
+    static let paperHairline = paperInk.opacity(0.14)
+    /// `cellBg: 'rgba(43,31,20,0.06)'` (`:404`) — 0.06, where espresso's
+    /// `habitCell` is 0.07.
+    static let paperCell = paperInk.opacity(0.06)
+    /// `cellBgAlt: 'rgba(43,31,20,0.10)'` (`:403`) — the one rung the two
+    /// grounds share exactly.
+    static let paperCellAlt = paperInk.opacity(0.10)
+    /// `scrim: 'rgba(30,21,21,0.42)'` (`:405`).
+    static let paperScrimBase = Color(hex: "1E1515")
+    /// `:405`'s own alpha, so the call site does not carry the number.
+    static let paperScrimAlpha: Double = 0.42
+
     /// Accent blue — selection, progress fills, links.
     // MERGE ATTENTION: same hex as `TitheColors.skye` ("A8C8E6") — cross-ref only, not a shared token (this enum's own provenance, see file header).
     static let blue = Color(hex: "A8C8E6")

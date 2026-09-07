@@ -34,6 +34,17 @@ struct TithePillButton: View {
     /// a dead CTA stays visible and never hides. REPORTED as a §5 table gap.
     enum Style {
         case primary, quiet, outlineDark, outlineLight, destructive, cream, gated
+        /// Phase 9b — the Worthy Habits outline pill ("Add a habit" `:166`,
+        /// "Try again" `:287`). `outlineDark`'s border is `TitheOpacity.light`
+        /// (0.15, the hairline rung); these two draw `border:1px solid
+        /// {{ rail }}`, which `Tithe Habits.dc.html:393` resolves to ink @
+        /// **0.30**. Its own case rather than a re-pointed `outlineDark`, so
+        /// no screen outside this section moves.
+        case outlineHabits
+        /// The same pill on the paper ground — `THEME.paper`'s `ink`
+        /// (`#2B1F14`, NOT `espressoDeep`, which is what `outlineLight`
+        /// carries) over `rail` at 0.28.
+        case outlineHabitsPaper
     }
 
     let title: String
@@ -149,7 +160,8 @@ struct TithePillButton: View {
             case .primary: base = TitheColors.skye
             case .cream: base = TitheColors.statementInk
             case .gated: return TitheDark.habitCellAlt
-            case .quiet, .outlineDark, .outlineLight, .destructive: base = .clear
+            case .quiet, .outlineDark, .outlineLight, .destructive,
+                 .outlineHabits, .outlineHabitsPaper: base = .clear
             }
             guard style == .primary || style == .cream else { return base }
             return enabled ? base : base.opacity(TitheOpacity.disabled)
@@ -171,6 +183,12 @@ struct TithePillButton: View {
             case .outlineLight:
                 base = TitheColors.espressoDeep
                 baseOpacity = 1
+            case .outlineHabits:
+                base = TitheDark.ink
+                baseOpacity = 1
+            case .outlineHabitsPaper:
+                base = TitheDark.paperInk
+                baseOpacity = 1
             case .destructive:
                 base = TitheColors.rouge
                 baseOpacity = 1
@@ -186,6 +204,8 @@ struct TithePillButton: View {
             switch style {
             case .outlineDark: return TitheColors.creamInk
             case .outlineLight: return TitheColors.espressoDeep
+            case .outlineHabits: return TitheDark.ink
+            case .outlineHabitsPaper: return TitheDark.paperInk
             case .primary, .quiet, .destructive, .cream, .gated: return .clear
             }
         }
@@ -194,13 +214,16 @@ struct TithePillButton: View {
             switch style {
             case .outlineDark: return TitheOpacity.light // 0.15
             case .outlineLight: return TitheOpacity.outlineBorderPaper // 0.14
+            // `Tithe Habits.dc.html:393`/`:402` — `rail`, not `hair`.
+            case .outlineHabits: return 0.30
+            case .outlineHabitsPaper: return 0.28
             case .primary, .quiet, .destructive, .cream, .gated: return 0
             }
         }
 
         static func borderWidth(for style: Style) -> CGFloat {
             switch style {
-            case .outlineDark, .outlineLight: return 1
+            case .outlineDark, .outlineLight, .outlineHabits, .outlineHabitsPaper: return 1
             case .primary, .quiet, .destructive, .cream, .gated: return 0
             }
         }

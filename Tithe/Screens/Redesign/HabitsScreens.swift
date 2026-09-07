@@ -44,6 +44,25 @@ struct RedesignHabitsScreen: View {
         case habits(marked: Marked)
         case addLibrary
         case custom
+        // --- Phase 9b (`:442-448`) ---
+        /// `habBind` — `screen === 'bind'` (`:442`).
+        case bind
+        /// `habEmpty` — `screen === 'empty'` (`:447`).
+        case empty
+        /// `habUnreadable` — `screen === 'unreadable'` (`:448`). A SEPARATE
+        /// case from `.empty` and a separate screen, never a shared "no
+        /// content" state: `WORTHY_HABITS.md §7` is explicit that the two
+        /// "must never collapse into one another".
+        case unreadable
+    }
+
+    /// `:429` — `THEME[p.mode === 'paper' ? 'paper' : 'espresso']`. A PROP on
+    /// the component, not a screen: `habViewLight` is `screen: 'habits'` with
+    /// `mode: 'paper'` (`Tithe Prototype.dc.html:800-801`), which is why it is
+    /// a state of `habView` rather than a fork of it.
+    enum Mode: Equatable {
+        case espresso, paper
+        var theme: HabitsTheme { self == .paper ? .paper : .espresso }
     }
 
     /// `:457` — `selection === 'none'` forces every chip off, which is the only
@@ -56,6 +75,13 @@ struct RedesignHabitsScreen: View {
 
     let screen: Screen
 
+    /// `:429` / `Tithe Prototype.dc.html:801`.
+    var mode: Mode = .espresso
+    /// `:455` / `:464` — `bound && screen === 'habits'`. The prop is the
+    /// component's, not the screen's, which is why `habViewBound` is
+    /// `screen: 'habits'` with `bound: true` and not its own case.
+    var bound: Bool = false
+
     var backAction: () -> Void = {}
     var primaryAction: () -> Void = {}
     var addAction: () -> Void = {}
@@ -63,9 +89,11 @@ struct RedesignHabitsScreen: View {
     var bindAction: () -> Void = {}
     var customAction: () -> Void = {}
 
+    private var theme: HabitsTheme { mode.theme }
+
     var body: some View {
         ZStack {
-            TitheHabitsShell(quizProgress: quizProgress, backAction: backAction) {
+            TitheHabitsShell(theme: theme, quizProgress: quizProgress, backAction: backAction) {
                 switch screen {
                 case .quizValues(let selection):
                     quiz(
@@ -87,6 +115,12 @@ struct RedesignHabitsScreen: View {
                     proposal
                 case .habits(let marked):
                     habitsColumn(marked: marked)
+                case .bind:
+                    bindColumn
+                case .empty:
+                    emptyColumn
+                case .unreadable:
+                    unreadableColumn
                 case .addLibrary:
                     // `:449` — `showHabits = screen === 'habits' || isAdd`, so
                     // the habits column stays mounted UNDER the sheet.
@@ -98,7 +132,7 @@ struct RedesignHabitsScreen: View {
 
             if screen == .addLibrary {
                 // `:304` — `position:absolute;inset:0`, over the chrome too.
-                TitheDark.habitScrimBase.opacity(Metrics.scrimOpacity)
+                theme.scrimBase.opacity(theme.scrimAlpha)
                     .ignoresSafeArea()
                 library
             }
@@ -203,18 +237,18 @@ struct RedesignHabitsScreen: View {
                 Text(row.name)
                     .font(HabitsMetrics.boldTitle17)
                     .tracking(HabitsMetrics.boldTitle17Tracking)
-                    .foregroundStyle(selected ? TitheDark.inkOnBlue : TitheDark.ink)
+                    .foregroundStyle(selected ? theme.inkOnAccent : theme.ink)
                     .titheLineBox(.bodyMedium)
                 Text(row.sub)
                     .font(HabitsMetrics.mediumBody15)
-                    .foregroundStyle(selected ? Metrics.inkOnAccentSub : TitheDark.ink62)
+                    .foregroundStyle(selected ? Metrics.inkOnAccentSub : theme.inkFaintest)
                     .titheLineBox(.bodyMedium15)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(row.count)
                 .font(TitheTypography.subtitleSmall)
                 .monospacedDigit()
-                .foregroundStyle(selected ? Metrics.inkOnAccentSub : TitheDark.ink62)
+                .foregroundStyle(selected ? Metrics.inkOnAccentSub : theme.inkFaintest)
                 .titheLineBox(.subtitleSmall)
         }
         .padding(.vertical, HabitsMetrics.pacePadV)
@@ -222,7 +256,7 @@ struct RedesignHabitsScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: HabitsMetrics.paceRadius)
-                .fill(selected ? TitheDark.blue : TitheDark.habitCell)
+                .fill(selected ? theme.accent : theme.cellBg)
         )
     }
 
@@ -257,10 +291,10 @@ struct RedesignHabitsScreen: View {
     private func proposalRow(_ row: HabitsFixture.Proposal) -> some View {
         HStack(spacing: HabitsMetrics.cellRowGap) {
             VStack(alignment: .leading, spacing: HabitsMetrics.proposalTextGap) {
-                TitheMicroLabel(row.category, tone: .surfaceQuiet, ink: TitheDark.ink)
+                TitheMicroLabel(row.category, tone: .surfaceQuiet, ink: theme.ink)
                 Text(row.label)
                     .font(HabitsMetrics.mediumBody16)
-                    .foregroundStyle(TitheDark.ink)
+                    .foregroundStyle(theme.ink)
                     .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -268,7 +302,7 @@ struct RedesignHabitsScreen: View {
             Button(action: {}) {
                 Text(Copy.swap)
                     .font(HabitsMetrics.mediumCaption14)
-                    .foregroundStyle(TitheDark.ink62)
+                    .foregroundStyle(theme.inkFaintest)
                     .titheLineBox(.subtitleSmall)
                     .padding(.vertical, HabitsMetrics.swapPadV)
             }
@@ -279,7 +313,7 @@ struct RedesignHabitsScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: HabitsMetrics.cellRadius)
-                .fill(TitheDark.habitCell)
+                .fill(theme.cellBg)
         )
     }
 
@@ -298,6 +332,15 @@ struct RedesignHabitsScreen: View {
             HabitsSub(text: Copy.habitsSub, measure: .infinity)
             HabitsFlexSpacer(Metrics.habitsCountGap)
             countRow(done: done)
+            // `:131-140` — the bound status cell sits BETWEEN the count and
+            // the list, where the invitation sits below it. The two are
+            // mutually exclusive (`:464-465`: `isBound` and `notBound` are
+            // both `&& screen === 'habits'`), so a bound view never offers
+            // the invitation and an unbound one never claims the terms.
+            if Self.showsStatusCell(bound: bound) {
+                HabitsFlexSpacer(Metrics.countToStatusGap)
+                statusCell
+            }
             HabitsFlexSpacer(Metrics.countToListGap)
             VStack(spacing: HabitsMetrics.cellGap) {
                 ForEach(HabitsFixture.habits, id: \.id) { habit in
@@ -305,23 +348,30 @@ struct RedesignHabitsScreen: View {
                                    marked: done.contains(habit.id))
                 }
             }
-            HabitsFlexSpacer(Metrics.listToInviteGap)
-            HabitsBorderedRow(title: Copy.inviteTitle, line: Copy.inviteLine, action: bindAction)
+            if Self.showsInviteRow(bound: bound) {
+                HabitsFlexSpacer(Metrics.listToInviteGap)
+                HabitsBorderedRow(title: Copy.inviteTitle, line: Copy.inviteLine, action: bindAction)
+            }
             HabitsFlexSpacer(Metrics.inviteToFootnoteGap)
             Text(Copy.habitsFootnote)
                 .font(TitheTypography.subtitleSmall)
-                .foregroundStyle(TitheDark.ink55)
+                .foregroundStyle(theme.inkQuiet)
                 .titheLineBox(.subtitleSmall)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.habitsFlexRole(.auto)
             // `:165-168` — `margin-top:auto;gap:6;padding-top:20`. The padding
             // is NOT a flex item and does not shrink with the spacers.
             VStack(spacing: Metrics.bottomStackGap) {
-                TithePillButton(Copy.addHabit, style: .outlineDark, action: addAction)
+                // `:166` — `border:1px solid {{ rail }}`, i.e. ink @ 0.30 on
+                // espresso and 0.28 on paper. `.outlineDark`'s border is
+                // `TitheOpacity.light` (0.15) and its ink is always CREAM,
+                // which on the paper ground rendered this pill invisible;
+                // `theme.outlinePill` is the ground's own rung.
+                TithePillButton(Copy.addHabit, style: theme.outlinePill, action: addAction)
                 Button(action: retakeAction) {
                     Text(Copy.retake)
                         .font(HabitsMetrics.mediumBody15)
-                        .foregroundStyle(TitheDark.ink62)
+                        .foregroundStyle(theme.inkFaintest)
                         .titheLineBox(.bodyMedium15)
                         .frame(maxWidth: .infinity, minHeight: Metrics.quietButtonHeight)
                 }
@@ -343,11 +393,11 @@ struct RedesignHabitsScreen: View {
                 .font(TitheTypography.homeIdleHeadline)
                 .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
                 .monospacedDigit()
-                .foregroundStyle(TitheDark.ink)
+                .foregroundStyle(theme.ink)
                 .titheLineBox(.homeIdleHeadline)
             Text(Copy.markedToday)
                 .font(TitheTypography.subtitleSmall)
-                .foregroundStyle(TitheDark.ink62)
+                .foregroundStyle(theme.inkFaintest)
                 .titheLineBox(.subtitleSmall)
         }
     }
@@ -360,6 +410,223 @@ struct RedesignHabitsScreen: View {
         }
     }
 
+
+    // =====================================================================
+    // MARK: - Phase 9b · the bound status cell (`:131-140`)
+    // =====================================================================
+
+    /// `:464-465` — `isBound` and `notBound` are BOTH `&& screen === 'habits'`,
+    /// so exactly one of the status cell and the invitation is ever on screen
+    /// and neither appears anywhere else. Pure and static so the exclusivity is
+    /// pinnable without rendering either.
+    static func showsStatusCell(bound: Bool) -> Bool { bound }
+    static func showsInviteRow(bound: Bool) -> Bool { !bound }
+
+    /// `:133-139`. `cellBgAlt` (not `cellBg`) — the one place in the file that
+    /// uses the alternate fill for a row, which is how a bound view reads as
+    /// settled rather than tappable.
+    private var statusCell: some View {
+        HStack(spacing: Metrics.statusRowGap) {
+            VStack(alignment: .leading, spacing: Metrics.statusTextGap) {
+                Text(Copy.statusTitle)
+                    .font(HabitsMetrics.mediumBody15)
+                    .foregroundStyle(theme.ink)
+                    .titheLineBox(.bodyMedium15)
+                Text(Copy.statusLine)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(theme.inkFaintest)
+                    .titheLineBox(.subtitleSmall)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: bindAction) {
+                Text(Copy.statusChange)
+                    .font(HabitsMetrics.mediumCaption14)
+                    .foregroundStyle(theme.inkFaintest)
+                    .titheLineBox(.subtitleSmall)
+                    .padding(.vertical, Metrics.changePadV)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, Metrics.statusPadV)
+        .padding(.horizontal, Metrics.statusPadH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: HabitsMetrics.cellRadius)
+                .fill(theme.cellBgAlt)
+        )
+    }
+
+    // =====================================================================
+    // MARK: - Phase 9b · habBind (`:171-202`)
+    // =====================================================================
+
+    /// `:455` — the toggle reads the component's own `bound` prop, and
+    /// `Tithe Prototype.dc.html:803` sets it only on `habViewBound`, so the
+    /// opt-in screen itself renders in the OFF state. That is deliberate: the
+    /// member arrives at the opt-in with habits not yet in the terms, and
+    /// `WORTHY_HABITS.md §7` makes `habitsBound` "default false".
+    private var bindColumn: some View {
+        HabitsFlexColumn {
+            HabitsEyebrowRow(eyebrow: Copy.bindEyebrow)
+            HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
+            HabitsHeadline(text: Copy.bindHeadline)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.bindSub, measure: HabitsMetrics.subMeasure32)
+            HabitsFlexSpacer(Metrics.bindToggleGap)
+            bindToggleRow
+            HabitsFlexSpacer(Metrics.bindToggleGap)
+            // `:187` — this eyebrow is `inkQuiet`, where every other eyebrow in
+            // the file is `inkFaintest`. The markup's own difference.
+            TitheMicroLabel(Copy.bindHowItReads, tone: .surfaceQuiet, ink: theme.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HabitsFlexSpacer(Metrics.bindFactsGap)
+            VStack(spacing: Metrics.bindFactRowGap) {
+                ForEach(Copy.bindFacts, id: \.key) { fact in
+                    bindFactRow(fact)
+                }
+            }
+            Color.clear.habitsFlexRole(.auto)
+            VStack(spacing: 0) {
+                TithePillButton(Copy.bindCta, action: primaryAction)
+                Spacer().frame(height: HabitsMetrics.ctaFootnoteTop)
+                Text(Copy.bindFootnote)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(theme.inkQuiet)
+                    .titheLineBox(.subtitleSmall)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, HabitsMetrics.ctaBlockTop)
+        }
+    }
+
+    /// `:177-185`. The switch is a 52 x 32 track with a 3pt inset and a 26pt
+    /// knob; OFF is `cellBgAlt` track with a `rail` knob, left-justified.
+    private var bindToggleRow: some View {
+        HStack(spacing: Metrics.bindToggleRowGap) {
+            VStack(alignment: .leading, spacing: Metrics.bindToggleTextGap) {
+                Text(Copy.bindToggleTitle)
+                    .font(HabitsMetrics.boldTitle17)
+                    .tracking(HabitsMetrics.boldTitle17Tracking)
+                    .foregroundStyle(theme.ink)
+                    .titheLineBox(.bodyMedium)
+                // `:180` sets no `font-weight`, so this line is the root
+                // Roman where the title above it is Bold.
+                Text(Copy.bindStateLabel(bound: bound))
+                    .font(HabitsMetrics.romanBody15)
+                    .foregroundStyle(theme.inkFaintest)
+                    .titheLineBox(.bodyMedium15)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            bindSwitch
+        }
+        .padding(.vertical, Metrics.bindTogglePadV)
+        .padding(.horizontal, Metrics.bindTogglePadH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.bindToggleRadius)
+                .fill(theme.cellBg)
+        )
+    }
+
+    private var bindSwitch: some View {
+        Capsule()
+            .fill(bound ? theme.accent : theme.cellBgAlt)
+            .frame(width: Metrics.switchWidth, height: Metrics.switchHeight)
+            .overlay(alignment: bound ? .trailing : .leading) {
+                Circle()
+                    .fill(bound ? theme.inkOnAccent : theme.rail)
+                    .frame(width: Metrics.switchKnob, height: Metrics.switchKnob)
+                    .padding(Metrics.switchInset)
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// `:190-195` — a 118pt key column at `inkFaintest` 14, and a Medium 15
+    /// value that wraps.
+    private func bindFactRow(_ fact: Copy.Fact) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.bindFactGap) {
+            Text(fact.key)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(theme.inkFaintest)
+                .titheLineBox(.subtitleSmall)
+                .frame(width: Metrics.bindFactKeyWidth, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(fact.value)
+                .font(HabitsMetrics.mediumBody15)
+                .foregroundStyle(theme.ink)
+                .titheLineBox(.bodyMedium15)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // =====================================================================
+    // MARK: - Phase 9b · habEmpty / habUnreadable (`:271-290`)
+    // =====================================================================
+    //
+    // Both are the same shape: `flex:1; justify-content:flex-end;
+    // padding-bottom:10px` inside the content column, i.e. a block pinned to
+    // the bottom of the region with a 10pt tail. The `auto` item is the
+    // `justify-content:flex-end`, and the tail is a CONTENT block so it does
+    // not shrink with the spacers above it.
+
+    /// `:271-280`. NOT the same screen as `.unreadable`: different headline,
+    /// different sub, different actions. `WORTHY_HABITS.md §7` — "Empty and
+    /// unreadable are different states and must never collapse into one
+    /// another." There is no permission-denied state here and none is invented.
+    private var emptyColumn: some View {
+        HabitsFlexColumn {
+            Color.clear.habitsFlexRole(.auto)
+            Text(Copy.emptyHeadline)
+                .font(TitheTypography.takeoverHeadline)
+                .tracking(TitheTypography.RedesignTracking.takeoverHeadline)
+                .foregroundStyle(theme.ink)
+                .titheLineBox(.takeoverHeadline)
+                .frame(maxWidth: Metrics.emptyHeadMeasure, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.emptySub, measure: HabitsMetrics.subMeasure30)
+            HabitsFlexSpacer(Metrics.tailCtaGap)
+            VStack(spacing: Metrics.bottomStackGap) {
+                TithePillButton(Copy.emptyCta, action: retakeAction)
+                Button(action: addAction) {
+                    Text(Copy.emptyQuiet)
+                        .font(HabitsMetrics.mediumBody15)
+                        .foregroundStyle(theme.inkFaintest)
+                        .titheLineBox(.bodyMedium15)
+                        .frame(maxWidth: .infinity, minHeight: Metrics.quietButtonHeight)
+                }
+                .buttonStyle(.plain)
+            }
+            Color.clear.frame(height: Metrics.bottomAnchorPad)
+        }
+    }
+
+    /// `:282-290`. One outline pill and nothing else — no retry count, no
+    /// error code, no red.
+    private var unreadableColumn: some View {
+        HabitsFlexColumn {
+            Color.clear.habitsFlexRole(.auto)
+            Text(Copy.unreadableHeadline)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(theme.ink)
+                .titheLineBox(.homeTitleHeadline)
+                .frame(maxWidth: Metrics.unreadableHeadMeasure, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HabitsFlexSpacer(HabitsMetrics.headGap)
+            HabitsSub(text: Copy.unreadableSub, measure: HabitsMetrics.subMeasure30)
+            HabitsFlexSpacer(Metrics.tailCtaGap)
+            TithePillButton(Copy.unreadableCta, style: theme.outlinePill, action: primaryAction)
+            Color.clear.frame(height: Metrics.bottomAnchorPad)
+        }
+    }
+
     // MARK: - The library sheet (`:303-336`)
 
     private var library: some View {
@@ -368,7 +635,7 @@ struct RedesignHabitsScreen: View {
             VStack(spacing: 0) {
                 // `:306` — a 36 x 4 grab handle in `rail`, 12pt from the top.
                 Capsule()
-                    .fill(TitheDark.plainRail)
+                    .fill(theme.rail)
                     .frame(width: Metrics.handleWidth, height: Metrics.handleHeight)
                     .padding(.top, Metrics.handleTop)
 
@@ -377,12 +644,12 @@ struct RedesignHabitsScreen: View {
                     Text(Copy.libraryTitle)
                         .font(TitheTypography.blockTitle)
                         .tracking(TitheTypography.RedesignTracking.blockTitle)
-                        .foregroundStyle(TitheDark.ink)
+                        .foregroundStyle(theme.ink)
                         .titheLineBox(.blockTitle)
                     Spacer().frame(height: Metrics.libraryHeaderGap)
                     Text(Copy.librarySub)
                         .font(HabitsMetrics.mediumBody15)
-                        .foregroundStyle(TitheDark.ink62)
+                        .foregroundStyle(theme.inkFaintest)
                         .titheLineBox(.bodyMedium15)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -438,7 +705,7 @@ struct RedesignHabitsScreen: View {
                     bottomTrailingRadius: 0,
                     topTrailingRadius: Metrics.sheetRadius
                 )
-                .fill(TitheDark.tile)
+                .fill(theme.sheet)
             )
         }
         .ignoresSafeArea()
@@ -448,20 +715,20 @@ struct RedesignHabitsScreen: View {
     /// `padding:10px 0`.
     private func libraryGroup(_ group: HabitsFixture.LibraryGroup) -> some View {
         VStack(alignment: .leading, spacing: Metrics.libraryRowGap) {
-            TitheMicroLabel(group.name, tone: .surfaceQuiet, ink: TitheDark.ink)
+            TitheMicroLabel(group.name, tone: .surfaceQuiet, ink: theme.ink)
                 .padding(.bottom, Metrics.libraryHeadingPad)
             ForEach(group.rows, id: \.self) { label in
                 let added = HabitsFixture.addedLibraryLabels.contains(label)
                 HStack(spacing: HabitsMetrics.cellRowGap) {
                     Text(label)
                         .font(HabitsMetrics.mediumBody15)
-                        .foregroundStyle(added ? TitheDark.ink62 : TitheDark.ink)
+                        .foregroundStyle(added ? theme.inkFaintest : theme.ink)
                         .titheLineBox(.bodyMedium15)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(added ? Copy.added : Copy.add)
                         .font(HabitsMetrics.mediumCaption13)
-                        .foregroundStyle(added ? TitheDark.ink62 : TitheDark.ink)
+                        .foregroundStyle(added ? theme.inkFaintest : theme.ink)
                         .titheLineBox(.caption13)
                         .padding(.vertical, Metrics.libraryPillPadV)
                         .padding(.horizontal, Metrics.libraryPillPadH)
@@ -481,10 +748,10 @@ struct RedesignHabitsScreen: View {
                         // + 4 (group gap) = 60.2.
                         .padding(1)
                         .background(
-                            Capsule().fill(added ? TitheDark.habitCellAlt : Color.clear)
+                            Capsule().fill(added ? theme.cellBgAlt : Color.clear)
                         )
                         .overlay(
-                            Capsule().strokeBorder(added ? Color.clear : TitheDark.plainRail,
+                            Capsule().strokeBorder(added ? Color.clear : theme.rail,
                                                    lineWidth: 1)
                         )
                 }
@@ -510,31 +777,31 @@ struct RedesignHabitsScreen: View {
                 Text(Copy.customPlaceholder)
                     .font(HabitsMetrics.mediumField22)
                     .tracking(TitheTypography.RedesignTracking.blockTitle)
-                    .foregroundStyle(TitheDark.fieldPlaceholder)
+                    .foregroundStyle(theme.fieldPlaceholder)
                     .titheLineBox(.blockTitle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, Metrics.fieldPadV)
                 Rectangle()
-                    .fill(TitheDark.plainRail)
+                    .fill(theme.rail)
                     .frame(height: 1)
             }
             HabitsFlexSpacer(Metrics.fieldToNoteGap)
             HStack(alignment: .top, spacing: Metrics.customNoteGap) {
                 Text(Copy.customNote)
                     .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheDark.ink55)
+                    .foregroundStyle(theme.inkQuiet)
                     .titheLineBox(.subtitleSmall)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Text(Copy.customRemaining)
                     .font(TitheTypography.subtitleSmall)
                     .monospacedDigit()
-                    .foregroundStyle(TitheDark.ink55)
+                    .foregroundStyle(theme.inkQuiet)
                     .titheLineBox(.subtitleSmall)
                     .fixedSize()
             }
             HabitsFlexSpacer(Metrics.noteToCategoriesGap)
-            TitheMicroLabel(Copy.whereItBelongs, tone: .surfaceQuiet, ink: TitheDark.ink)
+            TitheMicroLabel(Copy.whereItBelongs, tone: .surfaceQuiet, ink: theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
             HabitsFlowLayout(spacing: HabitsMetrics.customChipGap) {
@@ -628,14 +895,77 @@ struct RedesignHabitsScreen: View {
         /// first draft of this comment cited `:216`, which is the habit row's
         /// 28pt mark circle and carries no character limit.)
         static let customCharacterLimit = 60
+
+        // =================================================================
+        // Phase 9b — every string below is byte-identical to the markup it
+        // cites, and the one exception says so in its own comment.
+        // =================================================================
+
+        /// `:135` / `:136` / `:138` — the bound status cell.
+        static let statusTitle = "In the terms"
+        static let statusLine = "The shield holds past the time until all five are marked."
+        static let statusChange = "Change"
+
+        /// `:172-176` — `habBind`.
+        static let bindEyebrow = "Optional"
+        static let bindHeadline = "Put your habits in the terms."
+        static let bindSub =
+            "The shield holds past the time until you've marked them. Your Tithe stays exactly as you set it."
+        /// `:179` / `:180` / `:468`.
+        static let bindToggleTitle = "Habits in the terms"
+        static let bindStateOn = "On. Five habits, every session."
+        static let bindStateOff = "Off. Your Tithe holds the terms alone."
+        static func bindStateLabel(bound: Bool) -> String { bound ? bindStateOn : bindStateOff }
+        /// `:187`.
+        static let bindHowItReads = "How it reads"
+        /// `:473` — the CTA follows the switch, which on this node is OFF.
+        static let bindCtaOn = "Keep it on"
+        static let bindCtaOff = "Leave it off"
+        static let bindCta = bindCtaOff
+        /// `:200`. Embedded break at the reference's own wrap point, same
+        /// reason and same pin treatment as `bindFacts` above.
+        static let bindFootnote =
+            "You can end a session early at any time. The terms you\nset still apply."
+
+        struct Fact: Identifiable {
+            let key: String
+            let value: String
+            var id: String { key }
+        }
+
+        /// `:474-479`, in the markup's own order.
+        ///
+        /// TWO EMBEDDED BREAKS, at the reference's OWN measured wrap points —
+        /// the precedent `problem` set and Phase 8 repeated. `:194`'s value
+        /// column is `text-wrap:pretty` inside a 206pt measure and `:192`'s key
+        /// column is a fixed 118pt; the build's set width is a little narrower
+        /// than the browser's, so "you" and "ends" both came up onto the line
+        /// above. The words are unchanged and the pin asserts them BOTH ways:
+        /// with the break removed (the sentence) and with it in place (the
+        /// literal).
+        static let bindFacts: [Fact] = [
+            .init(key: "During a session", value: "Nothing changes. The apps\nyou chose stay shielded."),
+            .init(key: "When the time\nends", value: "The shield holds until you've marked all five."),
+            .init(key: "If you end now", value: "The terms you set apply, the same as any early exit."),
+            .init(key: "What Tithe sees", value: "Only that you marked them. It never checks the act."),
+        ]
+
+        /// `:273-278` — `habEmpty`.
+        static let emptyHeadline = "Nothing chosen yet."
+        static let emptySub = "The values quiz proposes a few. You keep what fits."
+        static let emptyCta = "Take the values quiz"
+        static let emptyQuiet = "Choose from the library instead"
+
+        /// `:284-288` — `habUnreadable`. A DIFFERENT screen from `habEmpty`,
+        /// and the strings are what make it different.
+        static let unreadableHeadline = "We can't read your habits right now."
+        static let unreadableSub = "Nothing is lost. It just can't be shown yet."
+        static let unreadableCta = "Try again"
     }
 
     // MARK: - Metrics not already shared in `HabitsMetrics`
 
     enum Metrics {
-        /// `:397` — `scrim: 'rgba(10,7,6,0.58)'`.
-        static let scrimOpacity: Double = 0.58
-
         /// `:124` — the habits title's own 10pt head gap (12 everywhere else).
         static let habitsHeadGap: CGFloat = 10
         /// `:126`, `:141`, `:154`, `:163`.
@@ -652,6 +982,8 @@ struct RedesignHabitsScreen: View {
         /// elsewhere; this file's own button IS 48 and the reference shows it.
         static let quietButtonHeight: CGFloat = 48
         /// `:522` — `subFg` on a selected pace row, `rgba(30,21,21,0.72)`.
+        /// Named off `TitheDark.inkOnBlue` rather than the theme because
+        /// `HabitsTheme` documents this rung as identical on both grounds.
         static let inkOnAccentSub = TitheDark.inkOnBlue.opacity(0.72)
 
         // Library sheet (`:305-334`)
@@ -683,6 +1015,51 @@ struct RedesignHabitsScreen: View {
         static let fieldToNoteGap: CGFloat = 10
         static let customNoteGap: CGFloat = 16
         static let noteToCategoriesGap: CGFloat = 34
+
+        // ----- Phase 9b -----
+
+        /// `:132` — the gap above the bound status cell.
+        static let countToStatusGap: CGFloat = 18
+        /// `:133`.
+        static let statusPadV: CGFloat = 16
+        static let statusPadH: CGFloat = 18
+        static let statusTextGap: CGFloat = 4
+        static let statusRowGap: CGFloat = 14
+        /// `:138` — the "Change" button's own `padding:8px 0`.
+        static let changePadV: CGFloat = 8
+
+        /// `:177` / `:186` — 30 above the toggle and 30 below it.
+        static let bindToggleGap: CGFloat = 30
+        static let bindToggleRadius: CGFloat = 18
+        static let bindTogglePadV: CGFloat = 18
+        static let bindTogglePadH: CGFloat = 20
+        static let bindToggleRowGap: CGFloat = 16
+        static let bindToggleTextGap: CGFloat = 4
+        /// `:182-184` — 52 x 32 track, 3pt inset, 26pt knob.
+        static let switchWidth: CGFloat = 52
+        static let switchHeight: CGFloat = 32
+        static let switchInset: CGFloat = 3
+        static let switchKnob: CGFloat = 26
+        /// `:188` / `:189` / `:191`.
+        static let bindFactsGap: CGFloat = 16
+        static let bindFactRowGap: CGFloat = 14
+        static let bindFactGap: CGFloat = 14
+        static let bindFactKeyWidth: CGFloat = 118
+
+        /// `:276` / `:286` — the 28pt gap above the tail CTA on both
+        /// bottom-anchored screens.
+        static let tailCtaGap: CGFloat = 28
+        /// `:272` / `:283` — `padding-bottom:10px` on the anchored
+        /// block. A CONTENT block, not a spacer: CSS padding does not shrink.
+        static let bottomAnchorPad: CGFloat = 10
+        /// `:273` — `max-width:14ch` at Bold 32.
+        static var emptyHeadMeasure: CGFloat {
+            TitheMeasure.ch(14, face: TitheTypography.Face.bold, size: 32)
+        }
+        /// `:284` — `max-width:20ch` at Bold 30.
+        static var unreadableHeadMeasure: CGFloat {
+            TitheMeasure.ch(20, face: TitheTypography.Face.bold, size: 30)
+        }
     }
 }
 

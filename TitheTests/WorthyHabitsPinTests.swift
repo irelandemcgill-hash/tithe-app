@@ -258,10 +258,16 @@ final class WorthyHabitsPinTests: XCTestCase {
     // MARK: - 2 · The DEBUG router
     // =====================================================================
 
-    /// Every one of the eleven resolves to its own arm, and the eleven that
-    /// belong to the SECOND dispatch still resolve to `.notYetRebuilt` — so
-    /// this pin fails both if an arm is deleted and if a half-built screen is
-    /// wired up ahead of its round.
+    /// Every one of the eleven resolves to its own arm, and the nodes that
+    /// still belong to a LATER dispatch resolve to `.notYetRebuilt` — so this
+    /// pin fails both if an arm is deleted and if a half-built screen is wired
+    /// up ahead of its round.
+    ///
+    /// ⚠️ 2026-09-07 (Phase 9b, first dispatch). `secondHalfNodes` was eleven
+    /// when this pin was written and is now four: the seven view-state and
+    /// bound nodes are BUILT, and `WorthyHabitsPhase9bPinTests` holds them.
+    /// The list shrinking is the intended change; this pin still fails if any
+    /// of the four remaining is wired ahead of its round.
     func testTheElevenPhaseNineANodesResolveAndTheOtherElevenDoNotYet() {
         let built: [String: DebugScreenRouter.Resolution] = [
             "clarHabits": .clarHabits,
@@ -285,7 +291,7 @@ final class WorthyHabitsPinTests: XCTestCase {
             XCTAssertEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
                            "\(node) is the second dispatch and must not be silently wired")
         }
-        XCTAssertEqual(built.count + Self.secondHalfNodes.count, 22,
+        XCTAssertEqual(built.count + Self.phase9bBuiltNodes.count + Self.secondHalfNodes.count, 22,
                        "09-worthy-habits.md names twenty-two nodes")
     }
 
@@ -365,15 +371,16 @@ final class WorthyHabitsPinTests: XCTestCase {
     /// ACCEPTANCE 3 — "`habEmpty` and `habUnreadable` read differently and
     /// neither shows a zero-filled count."
     ///
-    /// SECOND HALF, SKIPPED BY NAME. `habEmpty` and `habUnreadable` are both in
-    /// `09-worthy-habits.md`'s States row and neither is built in this round;
-    /// this pin asserts only that they are still unbuilt, so the acceptance
-    /// line cannot be quietly marked done by a later screen that does not
-    /// separate them.
+    /// ⚠️ 2026-09-07 (Phase 9b). Both screens are now BUILT, so the half this
+    /// pin used to hold ("still unbuilt") is gone and the acceptance line
+    /// itself is testable. It is held in full by
+    /// `WorthyHabitsPhase9bPinTests.testAcceptanceThreeEmptyAndUnreadableAreDifferentScreens`;
+    /// what stays here is the half that always belonged to this round — that
+    /// `habNone`'s zero count is rendered in the ordinary treatment and that
+    /// the unset Clarity card renders no count at all.
     func testAcceptanceThreeHabEmptyAndHabUnreadableBelongToTheSecondDispatch() {
-        XCTAssertEqual(DebugScreenRouter.resolve("habEmpty"), .notYetRebuilt(nodeId: "habEmpty"))
-        XCTAssertEqual(DebugScreenRouter.resolve("habUnreadable"),
-                       .notYetRebuilt(nodeId: "habUnreadable"))
+        XCTAssertEqual(DebugScreenRouter.resolve("habEmpty"), .habEmpty)
+        XCTAssertEqual(DebugScreenRouter.resolve("habUnreadable"), .habUnreadable)
         // The zero-filled-count half IS testable now, on the node that has a
         // zero count: `habNone` reads "0 of 5" in the ordinary treatment and
         // adds nothing. `clarHabitsUnset` renders no count at all.
@@ -451,11 +458,16 @@ final class WorthyHabitsPinTests: XCTestCase {
     /// `habHoldClear`, `habLifted`) is in the second dispatch. Pinned only as
     /// "not built, and not half-built": nothing in this round's source binds a
     /// habit to a session or offers to end one.
+    ///
+    /// ⚠️ 2026-09-07 (Phase 9b, first dispatch). `habBind`, `habViewBound` and
+    /// `clarHabitsBound` are now built; the session-ending half
+    /// (`homeActiveBound`, `habHold`, `habHoldClear`, `habLifted`) is not. The
+    /// list below is what remains, and the BOUNDARY scan under it is unchanged
+    /// and is the half of this pin that never depended on the round.
     func testAcceptanceSevenTheBoundFlowIsNotBuiltAndNothingHereTouchesTheSessionEngine() throws {
-        for node in ["habBind", "habViewBound", "clarHabitsBound", "homeActiveBound",
-                     "habHold", "habHoldClear", "habLifted"] {
+        for node in Self.secondHalfNodes {
             XCTAssertEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
-                           "\(node) is the bound flow and belongs to the second dispatch")
+                           "\(node) is the session-ending half and belongs to the next dispatch")
         }
         // The invitation row exists and is exactly that — an invitation.
         XCTAssertEqual(RedesignHabitsScreen.Copy.inviteTitle, "Put them in the terms")
@@ -749,11 +761,16 @@ final class WorthyHabitsPinTests: XCTestCase {
         "habQuizUnanswered", "habProposal", "habView", "habNone", "habAdd", "habCustom",
     ]
 
-    /// `09-worthy-habits.md`'s other eleven — the second dispatch.
-    private static let secondHalfNodes = [
+    /// Phase 9b's first dispatch — built 2026-09-07, pinned by
+    /// `WorthyHabitsPhase9bPinTests`.
+    static let phase9bBuiltNodes = [
         "habAll", "habEmpty", "habUnreadable", "habViewLight",
-        "habBind", "habViewBound", "clarHabitsBound", "homeActiveBound",
-        "habHold", "habHoldClear", "habLifted",
+        "habBind", "habViewBound", "clarHabitsBound",
+    ]
+
+    /// What is still unbuilt. Four, after Phase 9b's first dispatch.
+    static let secondHalfNodes = [
+        "homeActiveBound", "habHold", "habHoldClear", "habLifted",
     ]
 
     private static let allStrings: [String] = {
@@ -783,6 +800,417 @@ final class WorthyHabitsPinTests: XCTestCase {
         out += HabitsFixture.library.flatMap { [$0.name] + $0.rows }
         out += RedesignClarityScreen.Fixture.insights.flatMap { [$0.line, $0.sub] }
         out += RedesignClarityScreen.Fixture.auditRows.flatMap { [$0.key, $0.value] }
+        return out
+    }()
+}
+
+// MARK: - WorthyHabitsPhase9bPinTests
+//
+// Redesign Phase 9b — the ELEVEN remaining nodes of
+// `_claude_code/screens/09-worthy-habits.md`, in two dispatches.
+//
+//   first  (2026-09-07): habAll · habEmpty · habUnreadable · habViewLight
+//                        habBind · habViewBound · clarHabitsBound
+//   second (2026-09-07): homeActiveBound · habHold · habHoldClear · habLifted
+//
+// NOT ONE OF THESE IS A NEW SCREEN. Every one is a PROP on a view that already
+// existed — `marked`, `mode`, `bound`, `habitsState`, `habitsBound` — which is
+// how `09-worthy-habits.md` files them (its table has a Flow row, a States row
+// and an "In the terms" row, and only the Flow row is screens). The pins below
+// are written to hold that: several assert that two nodes are the SAME view,
+// because the failure mode here is a fork, not a missing screen.
+//
+// Ground truth is the markup: `Tithe Habits.dc.html` for the habits nodes and
+// `Tithe Tabs.dc.html` for `clarHabitsBound` / `homeActiveBound`. The ONE
+// string that is not in the markup is FD-5's ceiling line, which
+// `_claude_code/07-DECISIONS.md §5` settles and which carries its own pin and
+// its own divergence note.
+//
+// NAMED MUTANTS — every pin here has one; each was applied, run, seen to FAIL
+// its own pin, and the file restored diff-verified byte-identical. The list is
+// in `phase9b-report.md` §Tests.
+final class WorthyHabitsPhase9bPinTests: XCTestCase {
+
+    private typealias H = RedesignHabitsScreen
+    private typealias C = RedesignClarityScreen
+
+    // =====================================================================
+    // MARK: - 1 · The router
+    // =====================================================================
+
+    /// The seven first-dispatch nodes resolve to their own arms. Written as a
+    /// map rather than a loop over ids so a deleted arm names itself.
+    func testTheFirstDispatchNodesResolveToTheirOwnArms() {
+        let built: [String: DebugScreenRouter.Resolution] = [
+            "habAll": .habAll,
+            "habEmpty": .habEmpty,
+            "habUnreadable": .habUnreadable,
+            "habViewLight": .habViewLight,
+            "habBind": .habBind,
+            "habViewBound": .habViewBound,
+            "clarHabitsBound": .clarHabitsBound,
+        ]
+        XCTAssertEqual(built.count, 7)
+        for (node, expected) in built {
+            XCTAssertEqual(DebugScreenRouter.resolve(node), expected, "\(node) must resolve to its own arm")
+        }
+        XCTAssertEqual(Set(WorthyHabitsPinTests.phase9bBuiltNodes), Set(built.keys),
+                       "the two lists of what this dispatch built must agree")
+    }
+
+    // =====================================================================
+    // MARK: - 2 · Copy, byte-identical to the markup
+    // =====================================================================
+
+    /// `habAll` — `Tithe Prototype.dc.html:802` gives it `marked: 'all'` and
+    /// NOTHING else. Asserted as an identity: `habAll` introduces no string of
+    /// its own, which is the section's second law in its strongest form. There
+    /// is no "all done" sentence, no badge and no celebration to assert,
+    /// because there is none to write.
+    func testHabAllIntroducesNoCopyOfItsOwn() {
+        XCTAssertEqual(H.doneSet(.all).count, HabitsFixture.habits.count)
+        XCTAssertEqual(H.doneSet(.all), Set(HabitsFixture.habits.map(\.id)))
+        // Same screen, same strings, same treatment as `habNone` and `habView`.
+        XCTAssertEqual(H.Copy.habitsTitle, "Your habits live here.")
+        XCTAssertEqual(H.Copy.markedToday, "marked today")
+        XCTAssertEqual(H.Copy.habitsFootnote, "Marked on your word. Never verified.")
+        // `habAll` is NOT bound, so it still carries the invitation.
+        XCTAssertTrue(H.showsInviteRow(bound: false))
+    }
+
+    /// `habEmpty` — `Tithe Habits.dc.html:273-278`.
+    func testHabEmptyCopyIsByteIdenticalToTheMarkup() {
+        XCTAssertEqual(H.Copy.emptyHeadline, "Nothing chosen yet.")
+        XCTAssertEqual(H.Copy.emptySub, "The values quiz proposes a few. You keep what fits.")
+        XCTAssertEqual(H.Copy.emptyCta, "Take the values quiz")
+        XCTAssertEqual(H.Copy.emptyQuiet, "Choose from the library instead")
+    }
+
+    /// `habUnreadable` — `:284-288`.
+    func testHabUnreadableCopyIsByteIdenticalToTheMarkup() {
+        XCTAssertEqual(H.Copy.unreadableHeadline, "We can't read your habits right now.")
+        XCTAssertEqual(H.Copy.unreadableSub, "Nothing is lost. It just can't be shown yet.")
+        XCTAssertEqual(H.Copy.unreadableCta, "Try again")
+    }
+
+    /// `habBind` — `:172-200`, plus `:468-473`'s derived labels.
+    func testHabBindCopyIsByteIdenticalToTheMarkup() {
+        XCTAssertEqual(H.Copy.bindEyebrow, "Optional")
+        XCTAssertEqual(H.Copy.bindHeadline, "Put your habits in the terms.")
+        XCTAssertEqual(H.Copy.bindSub,
+                       "The shield holds past the time until you've marked them. "
+                       + "Your Tithe stays exactly as you set it.")
+        XCTAssertEqual(H.Copy.bindToggleTitle, "Habits in the terms")
+        XCTAssertEqual(H.Copy.bindHowItReads, "How it reads")
+        XCTAssertEqual(H.Copy.bindStateOn, "On. Five habits, every session.")
+        XCTAssertEqual(H.Copy.bindStateOff, "Off. Your Tithe holds the terms alone.")
+        XCTAssertEqual(H.Copy.bindCtaOn, "Keep it on")
+        XCTAssertEqual(H.Copy.bindCtaOff, "Leave it off")
+    }
+
+    /// `:474-479`, and the two embedded breaks. Asserted BOTH ways — the words
+    /// with the break removed, and the literal with it in place — which is the
+    /// treatment `problem` established and Phase 8 repeated. A break moved or
+    /// dropped fails the second assertion; a WORD changed fails the first.
+    func testTheBindFactsAreTheFourRowsInTheMarkupsOrderWithTheReferencesOwnWraps() {
+        let flat = H.Copy.bindFacts.map {
+            ($0.key.replacingOccurrences(of: "\n", with: " "),
+             $0.value.replacingOccurrences(of: "\n", with: " "))
+        }
+        XCTAssertEqual(flat.map(\.0),
+                       ["During a session", "When the time ends", "If you end now", "What Tithe sees"])
+        XCTAssertEqual(flat.map(\.1), [
+            "Nothing changes. The apps you chose stay shielded.",
+            "The shield holds until you've marked all five.",
+            "The terms you set apply, the same as any early exit.",
+            "Only that you marked them. It never checks the act.",
+        ])
+        XCTAssertEqual(H.Copy.bindFacts[0].value, "Nothing changes. The apps\nyou chose stay shielded.")
+        XCTAssertEqual(H.Copy.bindFacts[1].key, "When the time\nends")
+        XCTAssertEqual(H.Copy.bindFootnote,
+                       "You can end a session early at any time. The terms you\nset still apply.")
+        XCTAssertEqual(H.Copy.bindFootnote.replacingOccurrences(of: "\n", with: " "),
+                       "You can end a session early at any time. The terms you set still apply.")
+    }
+
+    /// `:455` / `:468-473` — the opt-in screen renders in the OFF state, and
+    /// every label on it follows the switch rather than being written twice.
+    /// `WORTHY_HABITS.md §7` makes `habitsBound` default false, so OFF is what
+    /// the member arrives to.
+    func testTheBindSwitchIsOffOnThisNodeAndEveryLabelFollowsIt() {
+        XCTAssertEqual(H.Copy.bindStateLabel(bound: false), H.Copy.bindStateOff)
+        XCTAssertEqual(H.Copy.bindStateLabel(bound: true), H.Copy.bindStateOn)
+        XCTAssertEqual(H.Copy.bindCta, H.Copy.bindCtaOff,
+                       "the node the router renders is the OFF state")
+        XCTAssertNotEqual(H.Copy.bindCtaOn, H.Copy.bindCtaOff)
+    }
+
+    /// The house copy law over every string this dispatch adds. Same sweep as
+    /// Phase 9a's, over a different census.
+    func testEveryPhaseNineBStringObeysTheCopyLaw() {
+        let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "window"]
+        for raw in Self.allStrings {
+            let text = raw.replacingOccurrences(of: "\n", with: " ")
+            for word in banned {
+                XCTAssertFalse(text.lowercased().contains(word), "\"\(text)\" carries a banned word: \(word)")
+            }
+            XCTAssertFalse(text.contains("—"), "no em dash: \(text)")
+            XCTAssertFalse(text.contains("!"), "no exclamation point: \(text)")
+            XCTAssertFalse(text.contains("·"), "no middle-dot separator: \(text)")
+            XCTAssertFalse(text.unicodeScalars.contains { $0.properties.isEmoji && $0.value > 0x238C },
+                           "no emoji: \(text)")
+        }
+        // The feature's OWN voice constraints (`WORTHY_HABITS.md §6`), which
+        // are narrower than the house list and are the ones a bound-session
+        // screen is most likely to break.
+        let neverSaid = ["incomplete", "failed", "you still owe", "requirement", "locked out", "you must"]
+        for raw in Self.allStrings {
+            for phrase in neverSaid {
+                XCTAssertFalse(raw.lowercased().contains(phrase),
+                               "\"\(raw)\" says \"\(phrase)\", which this feature never says")
+            }
+        }
+        XCTAssertGreaterThan(Self.allStrings.count, 20,
+                             "a sweep that scans almost nothing passes for the wrong reason")
+    }
+
+    // =====================================================================
+    // MARK: - 3 · The states are states, not forks
+    // =====================================================================
+
+    /// ACCEPTANCE 3 — "`habEmpty` and `habUnreadable` read differently and
+    /// neither shows a zero-filled count." Held in full now that both exist.
+    func testAcceptanceThreeEmptyAndUnreadableAreDifferentScreens() {
+        XCTAssertNotEqual(H.Screen.empty, H.Screen.unreadable)
+        XCTAssertNotEqual(DebugScreenRouter.resolve("habEmpty"), DebugScreenRouter.resolve("habUnreadable"))
+        // No string is shared between them — not the headline, not the sub,
+        // not the CTA. `WORTHY_HABITS.md §7`: they "must never collapse into
+        // one another".
+        let empty: Set<String> = [H.Copy.emptyHeadline, H.Copy.emptySub, H.Copy.emptyCta, H.Copy.emptyQuiet]
+        let unread: Set<String> = [H.Copy.unreadableHeadline, H.Copy.unreadableSub, H.Copy.unreadableCta]
+        XCTAssertTrue(empty.isDisjoint(with: unread), "the two states share no sentence")
+        // Neither is zero-filled: neither carries a count at all, and neither
+        // mentions a number.
+        for text in empty.union(unread) {
+            XCTAssertFalse(text.contains("0"), "\"\(text)\" zero-fills a count")
+        }
+        // And there is no permission-denied state here — §7 says habits need
+        // no system permission and one must not be invented.
+        XCTAssertEqual(DebugScreenRouter.resolve("habPermission"),
+                       .notYetRebuilt(nodeId: "habPermission"))
+    }
+
+    /// `habViewLight` is `habView` with `mode: .paper` (`Tithe Prototype.dc
+    /// .html:800-801`) — the SAME `Screen` value, so the router cannot fork it
+    /// by accident.
+    func testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen() {
+        XCTAssertEqual(H.Screen.habits(marked: .some), H.Screen.habits(marked: .some))
+        XCTAssertEqual(H.Mode.paper.theme, HabitsTheme.paper)
+        XCTAssertEqual(H.Mode.espresso.theme, HabitsTheme.espresso)
+        XCTAssertNotEqual(HabitsTheme.paper, HabitsTheme.espresso)
+        XCTAssertTrue(HabitsTheme.paper.isPaper)
+        XCTAssertFalse(HabitsTheme.espresso.isPaper)
+    }
+
+    /// `:389-406`'s two theme blocks, rung by rung. The two grounds are NOT
+    /// one ladder at two brightnesses: `inkFaint` is 0.70 / 0.68, `rail` is
+    /// 0.30 / 0.28, `hair` 0.15 / 0.14 and `cellBg` 0.07 / 0.06, while
+    /// `inkFaintest`, `inkQuiet` and `cellBgAlt` agree exactly. Pinned as the
+    /// exact set that differs, so a later "tidy-up" cannot regularise them.
+    func testTheTwoGroundsDifferExactlyWhereTheMarkupSaysTheyDo() {
+        let e = HabitsTheme.espresso, p = HabitsTheme.paper
+        // Shared by construction (`WORTHY_HABITS.md §4`: the accent and its
+        // ink "are the same in both grounds").
+        XCTAssertEqual(e.accent, p.accent)
+        XCTAssertEqual(e.inkOnAccent, p.inkOnAccent)
+        XCTAssertEqual(e.accent, TitheDark.blue)
+        // The rungs that agree numerically across the two blocks.
+        XCTAssertEqual(TitheDark.inkFaintestAlpha, 0.62, accuracy: 0.0001)
+        XCTAssertEqual(TitheDark.inkQuietAlpha, 0.55, accuracy: 0.0001)
+        XCTAssertEqual(e.inkFaintest, TitheDark.ink.opacity(TitheDark.inkFaintestAlpha))
+        XCTAssertEqual(p.inkFaintest, TitheDark.paperInk.opacity(TitheDark.inkFaintestAlpha))
+        // The rungs that do NOT.
+        XCTAssertEqual(e.inkFaint, TitheDark.ink.opacity(0.70))
+        XCTAssertEqual(p.inkFaint, TitheDark.paperInk.opacity(0.68))
+        XCTAssertEqual(e.rail, TitheDark.ink.opacity(0.30))
+        XCTAssertEqual(p.rail, TitheDark.paperInk.opacity(0.28))
+        XCTAssertEqual(e.hair, TitheDark.ink.opacity(0.15))
+        XCTAssertEqual(p.hair, TitheDark.paperInk.opacity(0.14))
+        XCTAssertEqual(e.cellBg, TitheDark.ink.opacity(0.07))
+        XCTAssertEqual(p.cellBg, TitheDark.paperInk.opacity(0.06))
+        XCTAssertEqual(e.cellBgAlt, TitheDark.ink.opacity(0.10))
+        XCTAssertEqual(p.cellBgAlt, TitheDark.paperInk.opacity(0.10))
+        // The two grounds themselves.
+        XCTAssertEqual(e.ground, TitheDark.ground)
+        XCTAssertEqual(p.ground, TitheDark.paperGround)
+        XCTAssertEqual(e.ink, TitheDark.ink)
+        XCTAssertEqual(p.ink, TitheDark.paperInk)
+    }
+
+    /// `:166` draws the outline pill's border as `rail`, which is 0.30 on
+    /// espresso and 0.28 on paper. `.outlineDark` — what this pill used before
+    /// Phase 9b — is `TitheOpacity.light` (0.15) with a permanently CREAM ink,
+    /// which rendered "Add a habit" INVISIBLE on the paper ground. This pin is
+    /// that bug's tripwire.
+    func testTheHabitsOutlinePillDrawsTheRailRungAndTheGroundsOwnInk() {
+        XCTAssertEqual(HabitsTheme.espresso.outlinePill, .outlineHabits)
+        XCTAssertEqual(HabitsTheme.paper.outlinePill, .outlineHabitsPaper)
+        XCTAssertEqual(TithePillButton.Metrics.borderOpacity(for: .outlineHabits), 0.30, accuracy: 0.0001)
+        XCTAssertEqual(TithePillButton.Metrics.borderOpacity(for: .outlineHabitsPaper), 0.28, accuracy: 0.0001)
+        XCTAssertEqual(TithePillButton.Metrics.borderWidth(for: .outlineHabits), 1)
+        XCTAssertEqual(TithePillButton.Metrics.borderWidth(for: .outlineHabitsPaper), 1)
+        // `.opacity(1)` is applied by `ink(for:enabled:)` itself, so the
+        // expected side carries it too — `Color` equality is structural.
+        XCTAssertEqual(TithePillButton.Metrics.ink(for: .outlineHabits, enabled: true),
+                       TitheDark.ink.opacity(1))
+        XCTAssertEqual(TithePillButton.Metrics.ink(for: .outlineHabitsPaper, enabled: true),
+                       TitheDark.paperInk.opacity(1))
+        // The rung it is NOT, and the reason.
+        XCTAssertNotEqual(TithePillButton.Metrics.borderOpacity(for: .outlineHabits),
+                          TithePillButton.Metrics.borderOpacity(for: .outlineDark))
+        XCTAssertNotEqual(TithePillButton.Metrics.ink(for: .outlineHabitsPaper, enabled: true),
+                          TithePillButton.Metrics.ink(for: .outlineDark, enabled: true))
+    }
+
+    /// `:464-465` — `isBound` and `notBound` are both `&& screen === 'habits'`,
+    /// so exactly one of the status cell and the invitation is on screen. A
+    /// bound view never offers to opt in and an unbound one never claims the
+    /// terms; the failure this guards is BOTH appearing, which a diff on a
+    /// screen this dense would not obviously catch.
+    func testHabViewBoundReplacesTheInvitationRatherThanAddingToIt() {
+        XCTAssertTrue(H.showsStatusCell(bound: true))
+        XCTAssertFalse(H.showsInviteRow(bound: true))
+        XCTAssertFalse(H.showsStatusCell(bound: false))
+        XCTAssertTrue(H.showsInviteRow(bound: false))
+        XCTAssertNotEqual(H.showsStatusCell(bound: true), H.showsInviteRow(bound: true))
+        XCTAssertNotEqual(H.showsStatusCell(bound: false), H.showsInviteRow(bound: false))
+        // `:135-136` — the status cell's own two strings.
+        XCTAssertEqual(H.Copy.statusTitle, "In the terms")
+        XCTAssertEqual(H.Copy.statusLine, "The shield holds past the time until all five are marked.")
+        XCTAssertEqual(H.Copy.statusChange, "Change")
+    }
+
+    /// `Tithe Tabs.dc.html:1502-1504` — binding swaps the Clarity card's
+    /// FOOTNOTE and nothing else. Not the count, not the rows, not the link.
+    /// The section's third law on the one tab surface habits reach.
+    func testClarHabitsBoundSwapsTheFootnoteAndNothingElse() {
+        XCTAssertEqual(C.habitsFootnote(.bound),
+                       "In the terms. The shield holds past the time until all five are marked.")
+        XCTAssertEqual(C.habitsFootnote(.chosen), "Marked on your word. Never verified.")
+        XCTAssertNotEqual(C.habitsFootnote(.bound), C.habitsFootnote(.chosen))
+        // The count and the rows are the chosen card's, unchanged.
+        XCTAssertTrue(C.showsHabitsCount(.bound))
+        XCTAssertTrue(C.showsHabitsFootnote(.bound))
+        XCTAssertEqual(C.Copy.habitsCount, "2 of 5 today")
+        XCTAssertEqual(C.Copy.habitsLink, "All habits")
+        // And the unset card still renders neither, which is the pin the
+        // bound state must not have loosened.
+        XCTAssertFalse(C.showsHabitsCount(.unset))
+        XCTAssertFalse(C.showsHabitsFootnote(.unset))
+    }
+
+    // =====================================================================
+    // MARK: - 4 · Laws and boundary
+    // =====================================================================
+
+    /// LAW 3 — "Binding changes only when the shield lifts. Not the amount,
+    /// not the path, not the app list, not the schedule." The bind screen is
+    /// where that promise is made, so it is where the words are pinned: all
+    /// four facts describe the SHIELD, and the sub says the Tithe is untouched.
+    func testLawThreeBindingChangesWhenTheShieldLiftsAndNothingElse() throws {
+        XCTAssertTrue(H.Copy.bindSub.contains("Your Tithe stays exactly as you set it."))
+        let values = H.Copy.bindFacts.map { $0.value.replacingOccurrences(of: "\n", with: " ") }
+        XCTAssertTrue(values[1].contains("The shield holds"))
+        XCTAssertTrue(values[2].contains("the same as any early exit"),
+                      "ending early applies the terms already set, never a new penalty")
+        let forbidden = ["Change the amount", "Change your amount", "Edit the terms",
+                         "Change the path", "Choose a path", "Edit apps", "Change apps",
+                         "Edit the schedule", "Change the schedule"]
+        for (path, text) in try Self.sources() {
+            for phrase in forbidden {
+                XCTAssertFalse(text.contains(phrase), "\(path) offers \"\(phrase)\" — law 3 forbids it")
+            }
+        }
+    }
+
+    /// LAW 2 over the code this dispatch adds — the same chromatic scan Phase
+    /// 9a runs, re-run because the bound surfaces are exactly where a "you
+    /// still have three left" warning tint would be reached for.
+    ///
+    /// Two lists, deliberately. The COLOUR tokens are scanned over all four
+    /// files; the WORD tokens only over the three Habits files, because
+    /// `HomeScreen.swift` legitimately carries `RedesignFitnessStanding.alert`
+    /// — a Phase 5 STATE name, not a tint, and nothing this dispatch added.
+    /// Widening the word list to that file would have failed on a symbol the
+    /// law has nothing to say about, which is a scan lying about its subject.
+    func testLawTwoNothingInThisDispatchAddsARedAGreenOrAWarningTint() throws {
+        let tints = ["rouge", "TitheColors.red", "Color.red", "Color.green", ".orange", ".yellow"]
+        let words = ["success", "danger", "warning", "celebrat", "congrat", "badge", "streak"]
+        let sources = try Self.sources()
+        for (path, text) in sources {
+            for token in tints {
+                XCTAssertFalse(text.contains(token),
+                               "\(path) uses \(token) — law 2 forbids a success or failure tint")
+            }
+        }
+        for (path, text) in sources where path != "Tithe/Screens/Redesign/HomeScreen.swift" {
+            let lower = text.lowercased()
+            for word in words {
+                XCTAssertFalse(lower.contains(word), "\(path) mentions \"\(word)\" — law 2 forbids it")
+            }
+        }
+        XCTAssertEqual(sources.count, 4)
+    }
+
+    /// BOUNDARY. Router-only visual, same scan and same list as Phase 9a's,
+    /// extended to the two tab-surface files this dispatch touches.
+    func testNothingInThisDispatchReadsAServiceAnEngineOrAPersistedHabit() throws {
+        let engines = ["HabitsService", "SessionEngine", "ShieldService", "Firestore",
+                       "Dwolla", "Plaid", "StoreKit", "@EnvironmentObject", "@StateObject"]
+        let sources = try Self.sources()
+        XCTAssertEqual(sources.count, 4, "four Phase 9b source files, all found")
+        for (path, text) in sources {
+            for symbol in engines {
+                XCTAssertFalse(text.contains(symbol), "\(path) references \(symbol) — this is router-only visual")
+            }
+            XCTAssertGreaterThan(text.count, 2_000, "\(path) stripped implausibly small")
+        }
+    }
+
+    // =====================================================================
+    // MARK: - Sources and the string census
+    // =====================================================================
+
+    /// The files this dispatch adds to, comment-stripped by Phase 9a's own
+    /// stripper (which has its own pin), so a scan cannot fail on the sentences
+    /// that document the very laws it enforces.
+    private static func sources() throws -> [(String, String)] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let relative = [
+            "Tithe/Screens/Redesign/HabitsScreens.swift",
+            "Tithe/Components/Redesign/HabitsContentBlocks.swift",
+            "Tithe/Screens/Redesign/ClarityScreen.swift",
+            "Tithe/Screens/Redesign/HomeScreen.swift",
+        ]
+        return try relative.map { path in
+            let raw = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+            return (path, WorthyHabitsPinTests.strippingComments(raw))
+        }
+    }
+
+    private static let allStrings: [String] = {
+        var out: [String] = [
+            H.Copy.statusTitle, H.Copy.statusLine, H.Copy.statusChange,
+            H.Copy.bindEyebrow, H.Copy.bindHeadline, H.Copy.bindSub,
+            H.Copy.bindToggleTitle, H.Copy.bindStateOn, H.Copy.bindStateOff,
+            H.Copy.bindHowItReads, H.Copy.bindCtaOn, H.Copy.bindCtaOff, H.Copy.bindFootnote,
+            H.Copy.emptyHeadline, H.Copy.emptySub, H.Copy.emptyCta, H.Copy.emptyQuiet,
+            H.Copy.unreadableHeadline, H.Copy.unreadableSub, H.Copy.unreadableCta,
+            C.Copy.habitsBoundFootnote,
+        ]
+        out += H.Copy.bindFacts.flatMap { [$0.key, $0.value] }
         return out
     }()
 }
