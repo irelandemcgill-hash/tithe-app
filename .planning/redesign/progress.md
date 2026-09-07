@@ -1,0 +1,66 @@
+# Redesign ledger — plan: .planning/plans/2026-09-02-redesign-phase0.md (branch redesign-2026-09)
+
+> RECONSTRUCTED 2026-09-07. The original SDD ledger and every phase report lived in the
+> worktree's git-ignored `.superpowers/sdd/2026-09-02-redesign-phase0/` and were lost when the
+> worktree directory `.claude/worktrees/redesign` was removed (fs timestamp 2026-09-05 13:36;
+> cause unknown; `git worktree list` no longer carried it, so it was a proper removal, not a
+> stray delete). No APFS snapshots existed. The branch and all commits survived; the evidence
+> composites in `scratchpad/redesign-phase0-evidence/` (main checkout, 128 files) survived.
+> From here on the ledger and every report are TRACKED on the branch in `.planning/redesign/`.
+> Sources for this reconstruction: `git log` (commit bodies carry the reasoning), the founder
+> register `.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §M-§O, `.planning/FOUNDER-OPEN-DECISIONS.md`,
+> and the controller's session record.
+
+## Founder gates (all dated 2026-09-03)
+- Phase 0 APPROVED (homeIdle side-by-side; island mask approved).
+- FD-10 old permissions rulings stand; FD-11 thresholds photo ≤4.5% / text ≤2.5%, band attribution >1.0%;
+  FD-14 CTA = Neue Haas Bold 17 (prototype fixed, 99 refs regenerated); FD-15 "Reference Screens
+  (standalone).html" is an artifact — prototype authoritative.
+- Phase 5 (Home) APPROVED: "phase 5 looks good, proceed".
+- Phase 6 (Session loop) APPROVED: "looks great keep progressing" → Phases 7-10 on green diffs.
+  Controller rulings under that go-ahead: corner mask in compare.mjs; line-box treatment in
+  TitheTypography; photo-tier list UNCHANGED (FD-11 territory).
+
+## Commit chain (branch redesign-2026-09, oldest → newest, floors in chore commits)
+0fcce09 CLAUDE.md rules · 79162db tokens · 3daa1cc floor 1321→1338 · 5ee69c5 primitives ·
+5c3fee7 →1364 · 3cdb7ab · cf48b73 router · 3a85d1b →1375 · b716a73 homeIdle · b596c24 →1383 ·
+e3de296 plan addendum · 0f02d5e Phase 1 · b20ad9c →1394 · fcf2b7e · 5590284 →1395 · 83373e6 beats ·
+0ea104d →1413 · cf3b637 · 8be935d →1414 · 9415e1f audit · 1cc8438 →1432 · 46b2193 batch 3 ·
+dbe6a6f →1448 · 7ddfdfc signIn crop · 448d5b4 →1449 · 5edfd68 branches · c073e5e →1478 ·
+b9d8334 convergence · c7bafcb →1494 · 0e18b5d Home 11 states · c0d64a0 →1521 · 52de1e5 primitive
+corrections · a3e9263 →1533 · ddea32b obDayTen clip + RateRow · 617e9e6 →1537 · dbdfca7 comment fix ·
+c6833d1 TabBar blur · e80e21e →1538 · da178e1 wraps + glyphs · f6cc1f6 →1541 · 87ee671/b24236a/1d4df8d
+obPending geometry + tab bar 10pt + glyph box 23 · 5061f40 →1546 · b725fa3 obPending carry-in ·
+73cb645 P6 primitives (shield dial 296/60, slide-to-commit) · 6cabe4b Phase 6 (17 screens) ·
+00e7927 →1564 · 2c2eb89 line-box treatment · 6640437 applied · 6e065ba corner mask (record-only) ·
+32085f2 →1570 · ac8514c tools tracked (tools/redesign-diff) · 1b346c9 P7 follow-ups · 7d18721 Phase 7
+(4 screens) · bccfc28 →1589 · 3492162 Futura 1.282em + fork/fitnessExit + problem wrap · 7af7bc0
+Phase 8 (9 screens) · 5295bff →1611 · b16ac85 P9a Task 0 (line-box placement sweep; per-reference
+lip crop 71 top / 28 bottom; state variants) · 4367d5f Phase 9a (11 screens, WorthyHabitsPinTests).
+
+## Program state at 4367d5f
+- Screens built: Phases 0-8 (71 nodes) + Phase 9a (11) = 82 of 99. Remaining: Phase 9b (11:
+  habAll, habEmpty, habUnreadable, habViewLight, habBind, habViewBound, clarHabitsBound,
+  homeActiveBound, habHold, habHoldClear, habLifted), Phase 10 Settings (6: profile, setLinked,
+  setPresets, setHistory, setData, setDelete).
+- Last measured program pass count: 47/71 after Phase 8; Task 0 crop alone moved a fixed 82-shot
+  set 54→59 (b16ac85 body). Phase 9a: stalled agent reported "9 of 11 pass" before pins — UNVERIFIED,
+  no composites written, no suite run recorded, floor NOT bumped (last floor 1611; 4367d5f added
+  WorthyHabitsPinTests).
+- Open findings carried: constant tab-bar ~0.58pp floor; ~1pt "everything measures high"
+  build-side residual (survives the crop); `text-wrap:pretty` handled per screen by embedded
+  breaks; clarNormal 3.05 (no source for a nudge); photo-tier list question for shieldConfirm/
+  conseqConfirm/commitPaths/commitReview (founder).
+- Spec-vs-markup divergences reported for the designer (markup followed): shield CTA 338 vs 272;
+  sessionActive → shield panel; sessionSetup prose; 3h fixture; obDebtSettle gutter 34; fulfill
+  footnote order; index Phase 7 table; five Other-tabs prose items; 02-TOKENS §3 gaps
+  (bodyMedium15, tabLabel 12, dealSentence 21, caption13).
+- Process rules pinned: ABSOLUTE paths to the drop; bundle id com.takeyourtithe.tithe (wrong id
+  fails silently); landmark-measure every shot; shasum the binary before "after" captures;
+  simctl terminate before launch; collect builds SYNCHRONOUSLY (three agent stalls happened
+  while waiting on backgrounded suites); commit early; reports and ledger TRACKED in-branch.
+
+## Log (continues below, dated)
+2026-09-07 — worktree re-created from the branch at 4367d5f (`git worktree add`). Ledger
+reconstructed here. Next: verify 4367d5f (suite via xcresulttool, floor bump), produce the
+Phase 9a composites + report, then Phase 9b.
