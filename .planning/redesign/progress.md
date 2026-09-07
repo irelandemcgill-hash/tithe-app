@@ -135,3 +135,17 @@ Three things worth carrying forward:
 new cell: homeActive is 7.14 on the same tree, and the 660-770pt band is 13,481px
 on both nodes to the pixel. The `HabitsTheme` refactor rewrote every colour
 reference in both habits files and moved no Phase 9a number by 0.01pp.
+2026-09-07 — Phase 9 CLOSED (22/22 built): 4245655 (suite was RED at 4367d5f: caption13 had no
+table row — fixed), 35dfdfb floor→1645, 410ff12 P9a report, 54cd91c + 2962a0e Phase 9b,
+9182a44 floor→1674, 734792d P9b report. Program 68/93. 9a: 9/11 pass (clarHabits 3.84,
+clarHabitsUnset 4.43 — Clarity-family residual). 9b: 7/11 pass; habHold 3.68 because
+`reference/habHold.png` PREDATES FD-5 (1.42% with the bound line suppressed); habBind 3.20 (0.5pt
+program-wide offset); clarHabitsBound 4.01; homeActiveBound 6.98 (homeActive's photography
+residual). Divergences: FD-5's ceiling sub ("Three of five marked, on your word.") has NO node
+in the 22 (designer gap); `.outlineDark` border 0.15 vs markup rail 0.30 (fixed for Habits only;
+program-wide unmeasured); Roman-15 rung missing; WORTHY_HABITS.md §4 disagrees with markup
+twice. RULING (controller, under the Phase 6 go-ahead, precedent FD-10/FD-14): apply FD-5's
+final copy to the prototype source (`Tithe Habits.dc.html`, habHold node, .pre-fd5.bak kept) and
+regenerate `habHold.png` only → Phase 10 Task 0. Outline-border alphas: drive from each node's
+markup value, measured program-wide → Phase 10 Task 0. Next: Phase 10 Settings (6), then the
+whole-branch review + coverage matrix + engine port-forward plan.
