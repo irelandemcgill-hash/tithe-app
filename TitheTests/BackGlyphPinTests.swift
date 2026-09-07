@@ -110,6 +110,120 @@ final class BackGlyphPinTests: XCTestCase {
         }
     }
 
+    // MARK: - 4 · The rest of the tree (polish round, 2026-09-07)
+
+    /// Every redesign file that draws `Image(systemName: "chevron.left")`, with
+    /// the markup line that authorises it. The corpus carries BOTH Lucide
+    /// shapes — `arrow-left` `M19 12H5M11 18l-6-6 6-6` and `chevron-left`
+    /// `M15 18l-6-6 6-6` — so "the back glyph is an arrow" is false as a
+    /// blanket rule. Each row below was read at the cited line before it was
+    /// allowed, not inferred from the screen's family:
+    ///
+    ///   ManifestoScreen            `Tithe Manifesto.dc.html:49`   `m15 18-6-6 6-6` (19x19, sw 1.6)
+    ///   ShieldPhaseScreens         `Tithe Shield.dc.html:110`     `M15 18l-6-6 6-6` (20x20, sw 1.6)
+    ///   CommitFlowSessionScreens   `Tithe Commit Flow.dc.html:146` commitPaths (20x20, sw 1.6)
+    ///                              `Tithe Commit Flow.dc.html:172` commitReview (20x20, sw 1.6)
+    ///                              `Tithe Commit Flow.dc.html:240` commitUnlock (20x20, sw 1.6)
+    ///   LinkConsentScreen          `Tithe Link Account.dc.html:41` `M15 18l-6-6 6-6` (19x19, sw 1.7)
+    ///
+    /// `PermissionsScreen` is deliberately ABSENT: `Tithe Permissions.dc.html:38`
+    /// draws the ARROW, and this round ported it. Re-adding a chevron there
+    /// fails this pin.
+    ///
+    /// REPORTED, not fixed here: the six allowed sites draw SF Symbols'
+    /// `chevron.left`, not a port of Lucide's `chevron-left`. They are the
+    /// right FAMILY of shape by the markup; their metrics are SF's, the same
+    /// class of divergence H-2 measured for the arrow (13.00x11.00 wanted,
+    /// 9.67x17.00 drawn). Porting them is a pixel-moving change on six
+    /// in-programme nodes and wants its own measured round.
+    private static let chevronAllowList: Set<String> = [
+        "Tithe/Screens/Redesign/ManifestoScreen.swift",
+        "Tithe/Screens/Redesign/ShieldPhaseScreens.swift",
+        "Tithe/Screens/Redesign/CommitFlowSessionScreens.swift",
+        "Tithe/Screens/Redesign/LinkConsentScreen.swift",
+    ]
+
+    private static let sweptDirectories = [
+        "Tithe/Screens/Redesign",
+        "Tithe/Components/Redesign",
+    ]
+
+    private func sweep() throws -> [(path: String, code: String)] {
+        var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: root.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = root.deletingLastPathComponent()
+            guard parent.path != root.path else {
+                XCTFail("could not locate Tithe.xcodeproj — the sweep would scan nothing")
+                return []
+            }
+            root = parent
+        }
+        var out: [(String, String)] = []
+        for directory in Self.sweptDirectories {
+            let url = root.appendingPathComponent(directory)
+            let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
+                .filter { $0.hasSuffix(".swift") }
+                .sorted()
+            for name in names {
+                let source = try String(contentsOf: url.appendingPathComponent(name), encoding: .utf8)
+                out.append(("\(directory)/\(name)", RedesignSourceScan.codeOnly(source)))
+            }
+        }
+        return out
+    }
+
+    /// The sweep must actually visit the tree, or every rule below passes on an
+    /// empty list. 66 files when written (45 Screens/Redesign + 21
+    /// Components/Redesign).
+    func testTheChevronSweepVisitsBothRedesignDirectories() throws {
+        let files = try sweep()
+        XCTAssertGreaterThanOrEqual(files.count, 60,
+                                    "the chevron sweep visited only \(files.count) files; it visited 66 when written")
+        XCTAssertTrue(files.contains { $0.path.hasSuffix("/PermissionsScreen.swift") })
+        XCTAssertTrue(files.contains { $0.path.hasSuffix("/OnboardingContentBlocks.swift") })
+    }
+
+    /// H-2's residual, closed as a rule rather than as a paragraph: a
+    /// `chevron.left` anywhere under `Screens/Redesign` or
+    /// `Components/Redesign` must be on the cited allow-list above. The
+    /// assertion runs BOTH ways, so deleting a site without deleting its row
+    /// also fails — the shape `testUppercaseIsConfinedToItsAllowList` already
+    /// uses.
+    func testChevronLeftIsConfinedToTheCitedAllowList() throws {
+        var seen: Set<String> = []
+        for file in try sweep() where file.code.contains("chevron.left") {
+            seen.insert(file.path)
+            XCTAssertTrue(Self.chevronAllowList.contains(file.path),
+                          "\(file.path) draws `Image(systemName: \"chevron.left\")`. The redesign's back glyph is "
+                          + "the Lucide `arrow-left` wherever the markup draws one — that was H-2. If this node's own "
+                          + "markup genuinely draws `M15 18l-6-6 6-6`, add it to `chevronAllowList` WITH the "
+                          + "`.dc.html` line you read it at; otherwise draw `TitheBackGlyph`.")
+        }
+        XCTAssertEqual(seen, Self.chevronAllowList,
+                       "the chevron allow-list no longer matches the tree — a site was removed (delete its row) "
+                       + "or the sweep changed")
+    }
+
+    /// The screen whose markup DOES draw the arrow draws it. Pinned as its own
+    /// assertion so the allow-list rule above (which only forbids) cannot be
+    /// satisfied by deleting the back control altogether.
+    func testPermissionsDrawsThePortedArrowAtTheSourcesOwnTwentyPoint() throws {
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift"))
+        XCTAssertTrue(code.contains("TitheBackGlyph(size: Metrics.backGlyphSize"),
+                      "PermissionsScreen no longer draws the ported back glyph — `Tithe Permissions.dc.html:38` "
+                      + "is the arrow `M19 12H5M11 18l-6-6 6-6`, not a chevron")
+        // `PermissionsScreen.Metrics` is `private`; read the constants out of
+        // the source rather than widening access for a test — the shape
+        // `RedesignDesignLinterTests.testTheRevealTapTargetIsAtLeastFortyFour`
+        // already established for this same file.
+        XCTAssertTrue(code.contains("static let backGlyphSize: CGFloat = 20"),
+                      "`Tithe Permissions.dc.html:38` draws the svg at width=\"20\"")
+        XCTAssertTrue(code.contains("static let tapTarget: CGFloat = 48"),
+                      "`Tithe Permissions.dc.html:37` gives the button 48x48 — and "
+                      + "05-VISUAL-VERIFICATION §5 wants >= 44")
+    }
+
     /// Both chromes draw the glyph at the source's own `width="20"`, inside the
     /// source's own 48pt tap circle.
     func testBothChromesDrawTheGlyphAtTheSourcesOwnTwentyPoint() {

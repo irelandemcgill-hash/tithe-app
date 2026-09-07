@@ -119,9 +119,19 @@ struct PermissionsScreen: View {
         ZStack {
             if step != .screenTime {
                 Button(action: goBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .regular))
-                        .foregroundStyle(TitheColors.statementInk)
+                    // H-2 residual (polish round, 2026-09-07). This screen's own
+                    // markup draws the Lucide `arrow-left`, not a chevron:
+                    // `Tithe Permissions.dc.html:38` is
+                    // `<svg width="20" height="20" viewBox="0 0 24 24" ...
+                    //   stroke-width="1.7" ...><path d="M19 12H5M11 18l-6-6 6-6"/></svg>`
+                    // inside the `left:16px;top:64px;width:48px;height:48px`
+                    // button at `:37` — the same shape `TitheBackGlyph` already
+                    // ports for the two shared chromes. Read at the source, not
+                    // ported blind: the other six surviving `chevron.left` back
+                    // controls in the redesign tree ARE chevrons in their own
+                    // markup and are left alone (see `BackGlyphPinTests`'
+                    // `chevronAllowList`, which cites each one).
+                    TitheBackGlyph(size: Metrics.backGlyphSize, ink: TitheColors.statementInk)
                         .frame(width: Metrics.tapTarget, height: Metrics.tapTarget)
                 }
                 .padding(.leading, Metrics.chromeInset)
@@ -482,6 +492,8 @@ struct PermissionsScreen: View {
         static let grainOpacity: Double = 0.16 // THEME.espresso.grainOpacity (bespoke — see GrainLayer.blendMode doc comment)
         static let grainTileSize: CGFloat = 160
         static let tapTarget: CGFloat = 48
+        /// `Tithe Permissions.dc.html:38`'s own `width="20" height="20"`.
+        static let backGlyphSize: CGFloat = 20
         static let chromeInset: CGFloat = 16
         static let chromeTop: CGFloat = 64
         static let entryRise: CGFloat = 10
