@@ -25,6 +25,10 @@
 
 ## Resolved (dated)
 
+| FD-17 | Integration approach (2026-09-07): founder chose **C, mainline-first** — port the old lanes' non-visual + mixed work onto `ui-ux-audit-polish` in three reviewed merges (habits/schema behind `isBindingSchemaLive`; Firestore rules + emulator suite, no deploy; Day-10 engine half, with the SessionService/FitnessExit hunks staged as a money-path proposal), then re-cut the redesign onto the updated mainline and wire section by section behind a build-config flag (Release OFF); one removal commit at the end. Spec: redesign branch `.planning/redesign/2026-09-07-integration-design.md`. |
+| FD-18 | VoiceOver confirm dwell (2026-09-07): founder chose **option 1** — the assistive-path accessibility action confirms immediately (`confirmWithoutHold()`); the 900ms dwell protects the sighted gesture only. Pinned as behaviour; revisit with VoiceOver user feedback. |
+| FD-16 | Photo-tier list (2026-09-07): founder ruled "re-tier the four" — `shieldConfirm`, `conseqConfirm`, `commitPaths`, `commitReview` move to the photo tier (≤4.5%) in `photo-screens.json`; visual example `scratchpad/redesign-phase0-evidence/photo-tier-question.png`. Applied after the whole-branch fix round lands so its before/after table is not muddled. |
+| FD-15 | "Reference Screens (standalone).html" (founder, 2026-09-03): a hand-authored re-drawing of homeEmpty/homeFailure/homeUnreadable/obPending diverging from the canonical .dc.html in 20 rows (Medium CTAs, 56pt CTAs, footnote dropped, 145pt headline air, blue pending eyebrow, glass cells, 0.06em tab tracking). Founder ruled 2026-09-03: **prototype stays authoritative; the file is an artifact; nothing changes.** FD-14 (Bold CTAs) unaffected. Sheet: redesign worktree `.superpowers/sdd/2026-09-02-redesign-phase0/standalone-reference-screens-review.md`. |
 | FD-14 | CTA font authoring bug: founder evaluated the crops (2026-09-03) — "bottom is right": Neue Haas Bold 17 per 02-TOKENS. The prototype's Futura-at-700 CTA inline style is corrected in prototype source and ALL references regenerated. |
 | ID | Resolution (2026-09-02, redesign handoff + 07-DECISIONS) |
 |---|---|
