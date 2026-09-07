@@ -257,6 +257,14 @@ final class RedesignTokenPinTests: XCTestCase {
         (.takeoverHeadline,   32, 1.10),   // Tithe Tabs.dc.html:340, :437
         (.dayLetter,          14, 1.20),   // Tithe Tabs.dc.html:376
         (.statTile,           28, 1.16),   // Tithe Tabs.dc.html:545, :684
+        // --- Phase 9a: one more §3 TABLE GAP. `caption13` is 13/1.40, and §3's
+        // smallest body rung is `subtitleSmall` at 14/1.40 — sharing it would
+        // make the habit-row tenure column and the library Add/Added pill 1.4pt
+        // too tall, so the rung is cited off the markup rather than rounded up.
+        // (Added 2026-09-07: `4367d5f` introduced the enum case without its row
+        // and left this pin RED on the committed tree. The pin did its job; the
+        // table is what was missing.) ---
+        (.caption13,          13, 1.40),   // Tithe Habits.dc.html:149, :326
     ]
 
     /// One assertion per role: the line box IS `size × line-height` from the
