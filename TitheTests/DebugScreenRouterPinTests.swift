@@ -66,20 +66,29 @@ final class DebugScreenRouterPinTests: XCTestCase {
     ///
     /// 2026-09-07 DATED CORRECTION #3 (Phase 10, Settings, first dispatch). The
     /// pin fired a third time, on `"profile"`, for the same good reason.
-    /// Replaced with `"setData"`; `"setHistory"` is unchanged and still
-    /// unbuilt. Both re-verified against `DebugScreenRouter.resolve`'s own
-    /// switch this session.
+    /// Replaced with `"setData"`; `"setHistory"` was still unbuilt.
     ///
-    /// ⚠️ THIS PIN IS ABOUT TO RUN OUT OF SUBJECT. Phase 10 is the program's
-    /// last section, and its second dispatch builds `setHistory`, `setData`
-    /// and `setDelete` — the last three unbuilt node ids in the 99. When it
-    /// lands there is no node left to point at, and the honest replacement is
-    /// not a weaker example but the OPPOSITE assertion: that no node id
-    /// resolves to the placeholder any more. That is a stronger statement and
-    /// it belongs here, in this class, when it becomes true.
-    func testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId() {
-        XCTAssertEqual(DebugScreenRouter.resolve("setData"), .notYetRebuilt(nodeId: "setData"))
-        XCTAssertEqual(DebugScreenRouter.resolve("setHistory"), .notYetRebuilt(nodeId: "setHistory"))
+    /// 2026-09-07 DATED CORRECTION #4 — AND THE LAST. Phase 10's second
+    /// dispatch built `setHistory`, `setData` and `setDelete`, the final three
+    /// unbuilt ids in the 99. **The pin has run out of subject, and the honest
+    /// replacement is the opposite assertion, not a weaker example.** It now
+    /// says what is actually true and is a strictly stronger statement: NO node
+    /// id in `ScreenNode` resolves to the placeholder any more. If a screen is
+    /// ever reverted to `.notYetRebuilt`, this fails and names it.
+    ///
+    /// The placeholder branch itself is NOT dead and is still pinned — by
+    /// `testUnrecognizedStringResolvesToNotYetRebuiltPlaceholder` below, which
+    /// covers the case that actually remains: a string that is not a node id.
+    func testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder() {
+        var unbuilt: [String] = []
+        for node in DebugScreenRouter.ScreenNode.allCases {
+            if case .notYetRebuilt = DebugScreenRouter.resolve(node.rawValue) {
+                unbuilt.append(node.rawValue)
+            }
+        }
+        XCTAssertEqual(unbuilt, [], "these node ids fell back to the placeholder: \(unbuilt)")
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 99,
+                       "the screen universe is `screen-index.json`'s 99 ids")
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still

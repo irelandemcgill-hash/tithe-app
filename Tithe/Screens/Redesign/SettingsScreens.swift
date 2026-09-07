@@ -59,7 +59,7 @@ struct SettingsRecordScreen: View {
                     Spacer().frame(height: Metrics.contentGap)
 
                     VStack(spacing: Metrics.rowGap) {
-                        ForEach(Self.rows(node), id: \.label) { row in
+                        ForEach(Self.rows(node)) { row in
                             TitheFactCell(.init(
                                 row.label,
                                 row.value,
@@ -129,12 +129,32 @@ struct SettingsRecordScreen: View {
 
     /// One row of the shell's `rows` block. A plain value type, non-DEBUG, for
     /// the same "must compile in Release" reason `RedesignLedgerRow` carries.
-    struct Row: Equatable {
+    ///
+    /// IDENTIFIABLE BY IDENTITY, NEVER BY CONTENT — and this is not a
+    /// precaution, it is a fix. The first build keyed the list
+    /// `ForEach(rows, id: \.label)`, and `setHistory` carries "Deep work"
+    /// TWICE (`:1510` and `:1512`, one 3h and one 38m). SwiftUI collapsed the
+    /// two ids and rendered row 1 again in row 3's place: the build showed
+    /// "Deep work / 3H RECLAIMED / Aug 25" where the reference shows "Deep work
+    /// / 38M RECLAIMED / Aug 24, stepped away". **The diff read 1.00% and
+    /// PASSED with that wrong row on screen** — 05-VISUAL-VERIFICATION §5's
+    /// "a screen can be within threshold and still be built wrong", caught by
+    /// reading the side-by-side, not by the number. Same shape as
+    /// `RedesignLedgerRow`, whose own fixture repeats "$25 to savings" three
+    /// times and which has always carried a UUID for exactly this reason.
+    struct Row: Identifiable, Equatable {
+        let id = UUID()
         let label: String
         /// The trailing word or phrase, sentence case as the source writes it.
         /// `TitheMicroLabel`'s `.value` rung applies the uppercase.
         let value: String
         let note: String
+
+        /// Value equality over the CONTENT, so pins compare rows without
+        /// caring about identity — the identity exists only for `ForEach`.
+        static func == (lhs: Row, rhs: Row) -> Bool {
+            lhs.label == rhs.label && lhs.value == rhs.value && lhs.note == rhs.note
+        }
     }
 
     /// `:1486` / `:1497` / `:1508` / `:1520`.
@@ -212,8 +232,14 @@ struct SettingsRecordScreen: View {
                   note: "So your record survives a new phone"),
             .init(label: "Bank connection", value: "Read only",
                   note: "Balances and transfers in, nothing out"),
+            // EMBEDDED BREAK at the reference's own point. `reference/setData.png`
+            // wraps this note "…read when a / Tithe is carried"; CoreText breaks
+            // it one word later, "…when a Tithe / is carried". The precedent set
+            // by `problem` and repeated through Phases 8 and 9b: a wrap that
+            // disagrees with the reference is a design difference whatever it
+            // costs, and the pin asserts the string BOTH ways.
             .init(label: "Health activity", value: "On device",
-                  note: "Steps and workouts, read when a Tithe is carried"),
+                  note: "Steps and workouts, read when a\nTithe is carried"),
         ]
         }
     }
@@ -236,3 +262,136 @@ struct SettingsRecordScreen: View {
 
 #Preview("setLinked") { SettingsRecordScreen(node: .setLinked) }
 #Preview("setPresets") { SettingsRecordScreen(node: .setPresets) }
+
+// MARK: - SettingsDeleteScreen (`setDelete`)
+
+/// `Tithe Prototype.dc.html:1531-1538`. The one node in this section that is
+/// not a record screen, and the derivation says why: it carries no block at
+/// all, so `:764`'s `stmt` is TRUE for it and only it. That makes it a
+/// STATEMENT screen — headline on the 38pt rung at `#F5F1EA`, head gap 16, sub
+/// at 0.76 on the 1.5 line with a 30ch measure, content BOTTOM-anchored, CTA
+/// block with no top padding. Its own row overrides three more things:
+/// `gutter: '24px'`, `gap: '14px'`, `contentTop: '291px'`, `footnoteTight: true`.
+///
+/// DESTRUCTIVE BY DESIGN, AND TWO THINGS FOLLOW FROM THAT.
+///
+/// 1. THE FILL IS ROUGE, AND THE INK IS PAPER. `:1537` is
+///    `ctaBg: '#D32929', ctaInk: '#FAF8F0'` and `reference/setDelete.png` shows
+///    it: a solid rouge pill with cream-white lettering.
+///    `screens/10-settings.md` agrees in words — "`#D32929` fill, `#FAF8F0`
+///    ink. This is the second and last sanctioned rouge fill in the app."
+///    **02-TOKENS §5's own Destructive row says the opposite** — "clear" fill
+///    with `rouge` INK. The markup and the reference and the section file all
+///    outvote the token table, so the table is the REPORTED divergence
+///    (07-DECISIONS §1) and the pill is filled. Rouge appears nowhere else on
+///    this screen or in this section.
+///
+/// 2. IT IS A HOLD, AND THE PROTOTYPE DOES NOT SAY SO. `10-settings.md`:
+///    "Use `TitheHoldButton` semantics for the destructive action if the repo
+///    already gates deletion behind a confirm; do not add a second confirmation
+///    dialog on top of the hold." The repo does, and CLAUDE.md's animation
+///    rules make it unconditional: "Hold-to-confirm gestures run 900ms with a
+///    progress fill (step-away and destructive actions)." So the pill is a
+///    `TitheHoldButton` — 900ms, progress fill, early release cancels — drawn
+///    on top of `:1537`'s own resting colours.
+///
+///    The SWEEP colour is a build decision, and it is made from this node's own
+///    two values rather than invented: the base is `ctaBg` (rouge) and the
+///    sweep is `ctaInk` (`#FAF8F0`) at the primitive's own default 0.22, the
+///    same alpha every other hold in the app uses. 00-SHELL's `hold` block
+///    sweeps `rgba(211,41,41,0.5)` over a TRANSPARENT pill; here the pill is
+///    already that rouge at full strength, so sweeping rouge over rouge would
+///    be invisible and the pair is inverted. REPORTED: the prototype specifies
+///    no hold for this node at all. At rest — which is the state the reference
+///    captures — progress is 0 and the sweep draws nothing, so it costs the
+///    diff exactly zero.
+///
+/// BOUNDARY: nothing here deletes anything. `onComplete` is a fixture closure,
+/// and the pins scan this file for every deletion symbol the shipped app owns.
+struct SettingsDeleteScreen: View {
+    var deleteAction: () -> Void = {}
+    var keepAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .custom(Metrics.contentTop),
+                gutter: .dense,
+                justify: .bottom
+            ) {
+                VStack(alignment: .leading, spacing: Metrics.contentGap) {
+                    VStack(alignment: .leading, spacing: Metrics.headGap) {
+                        Text(Copy.headline)
+                            .font(TitheTypography.statementHeadline)
+                            .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                            .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(Copy.sub)
+                            .font(TitheTypography.subLarge)
+                            .tracking(TitheTypography.RedesignTracking.subLarge)
+                            .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                            // `subLead: stmt ? '1.5' : '1.45'`.
+                            .titheLineBox(.subLargeStatement)
+                            .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    // `footnoteTight: true` -> `footnotePush: '0px'`, so the
+                    // footnote sits in the column's own 14pt gap rather than
+                    // being pushed to the bottom by an auto margin.
+                    Text(Copy.footnote)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.subtitleSmall)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(spacing: Metrics.ctaBlockGap) {
+                        TitheHoldButton(
+                            Copy.primaryCTA,
+                            baseFill: TitheColors.rouge,
+                            fillColor: TitheColors.paper,
+                            labelInk: TitheColors.paper,
+                            onComplete: deleteAction
+                        )
+                        TitheQuietTextButton(title: Copy.secondaryCTA, action: keepAction)
+                    }
+                    // `ctaPad: stmt ? '0px' : '20px'` — zero here.
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    // MARK: - Copy, byte-identical (`Tithe Prototype.dc.html:1533-1537`)
+    //
+    // Account deletion is counsel-adjacent. Every string here is reproduced,
+    // never paraphrased, and none of them carries a banned word.
+
+    enum Copy {
+        static let headline = "Delete your account."
+        static let sub = "Your record, your schedule and your linked accounts are removed. "
+            + "Open Tithes are not cancelled by deleting."
+        static let footnote = "This cannot be undone."
+        static let primaryCTA = "Delete everything"
+        static let secondaryCTA = "Keep my account"
+    }
+
+    enum Metrics {
+        /// The node's own `contentTop: '291px'`.
+        static let contentTop: CGFloat = 291
+        /// The node's own `gap: '14px'`.
+        static let contentGap: CGFloat = 14
+        /// `headGap: stmt ? '16px' : '11px'` — `stmt` is TRUE here.
+        static let headGap: CGFloat = 16
+        /// 00-SHELL's CTA block `gap:8px`.
+        static let ctaBlockGap: CGFloat = 8
+    }
+}
+
+#Preview("setHistory") { SettingsRecordScreen(node: .setHistory) }
+#Preview("setData") { SettingsRecordScreen(node: .setData) }
+#Preview("setDelete") { SettingsDeleteScreen() }

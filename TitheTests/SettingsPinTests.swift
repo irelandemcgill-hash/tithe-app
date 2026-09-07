@@ -85,6 +85,15 @@ final class SettingsPinTests: XCTestCase {
         return result
     }
 
+    /// `SettingsScreens.swift` up to the `SettingsDeleteScreen` MARK — the four
+    /// RECORD screens and nothing else. Needed because `setDelete` shares the
+    /// file and is deliberately the opposite treatment.
+    static func recordScreenSection(_ source: String) -> String {
+        let code = codeOnly(source)
+        guard let split = code.range(of: "struct SettingsDeleteScreen") else { return code }
+        return String(code[code.startIndex..<split.lowerBound])
+    }
+
     /// The two files this dispatch adds.
     static let touchedFiles = [
         "Tithe/Screens/Redesign/ProfileScreen.swift",
@@ -93,18 +102,25 @@ final class SettingsPinTests: XCTestCase {
 
     // MARK: - 1 · Router
 
-    /// `Flow - Settings.dc.html` lays out six frames. Three are built in this
-    /// dispatch and three are not; the router must say so honestly rather than
-    /// rendering a blank screen for either group.
-    func testTheFirstThreeSettingsNodesResolveAndTheOtherThreeDoNotYet() {
+    /// `Flow - Settings.dc.html` lays out six frames, and these three are the
+    /// first dispatch's.
+    ///
+    /// ⚠️ 2026-09-07 DATED CORRECTION (second dispatch). This pin also asserted
+    /// `setHistory`/`setData`/`setDelete` were still `.notYetRebuilt`, which was
+    /// true for exactly one commit. It went red when the second dispatch landed
+    /// — the right reason — and keeps the half that never depended on the
+    /// round: these three resolve to their own screens, and to nothing else.
+    /// The "not yet" half now lives, in its final form, on
+    /// `DebugScreenRouterPinTests`'
+    /// `testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder`,
+    /// which asserts that NO node id is a placeholder any more.
+    func testTheFirstThreeSettingsNodesResolveToTheirOwnScreens() {
         XCTAssertEqual(DebugScreenRouter.resolve("profile"), .profile)
         XCTAssertEqual(DebugScreenRouter.resolve("setLinked"), .setLinked)
         XCTAssertEqual(DebugScreenRouter.resolve("setPresets"), .setPresets)
-
-        for node in ["setHistory", "setData", "setDelete"] {
-            XCTAssertEqual(DebugScreenRouter.resolve(node), .notYetRebuilt(nodeId: node),
-                           "\(node) belongs to the second dispatch")
-        }
+        // The tab root and the two record screens are three different things.
+        XCTAssertNotEqual(DebugScreenRouter.resolve("profile"), DebugScreenRouter.resolve("setLinked"))
+        XCTAssertNotEqual(DebugScreenRouter.resolve("setLinked"), DebugScreenRouter.resolve("setPresets"))
     }
 
     /// `Tithe Prototype.dc.html:820` — `node === 'profile' ? 'profile' : …`.
@@ -272,8 +288,12 @@ final class SettingsPinTests: XCTestCase {
 
         let rows = SettingsRecordScreen.rows(.setLinked)
         XCTAssertEqual(rows.count, 2)
-        XCTAssertEqual(rows[0], .init(label: "Chase Checking", value: "Source", note: "Ending 4289"))
-        XCTAssertEqual(rows[1], .init(label: "Chase Savings", value: "Destination", note: "Ending 7714"))
+        XCTAssertEqual(rows[0].label, "Chase Checking")
+        XCTAssertEqual(rows[0].value, "Source")
+        XCTAssertEqual(rows[0].note, "Ending 4289")
+        XCTAssertEqual(rows[1].label, "Chase Savings")
+        XCTAssertEqual(rows[1].value, "Destination")
+        XCTAssertEqual(rows[1].note, "Ending 7714")
     }
 
     /// "Unlinking is not destructive to obligations, and the footnote is the
@@ -292,11 +312,9 @@ final class SettingsPinTests: XCTestCase {
         XCTAssertNil(SettingsRecordScreen.sub(.setPresets))
 
         let rows = SettingsRecordScreen.rows(.setPresets)
-        XCTAssertEqual(rows, [
-            .init(label: "Morning routine", value: "1h 30m", note: "6 apps shielded"),
-            .init(label: "Deep work", value: "3h", note: "14 apps shielded"),
-            .init(label: "Gym", value: "1h", note: "8 apps shielded"),
-        ])
+        XCTAssertEqual(rows.map(\.label), ["Morning routine", "Deep work", "Gym"])
+        XCTAssertEqual(rows.map(\.value), ["1h 30m", "3h", "1h"])
+        XCTAssertEqual(rows.map(\.note), ["6 apps shielded", "14 apps shielded", "8 apps shielded"])
     }
 
     /// "Durations read `1h 30m` / `3h` — never `90 min`, never `1.5 hours`"
@@ -317,7 +335,7 @@ final class SettingsPinTests: XCTestCase {
     /// `TitheFactCell(style: .tile)`, never `.hairline`, and never a
     /// hand-rolled row.
     func testTheRecordScreensUseTileCellsWithAGapAndNoHairlineRows() throws {
-        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
+        let code = Self.recordScreenSection(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
         XCTAssertTrue(code.contains("style: .tile"))
         XCTAssertFalse(code.contains(".hairline"))
         XCTAssertTrue(code.contains("VStack(spacing: Metrics.rowGap)"))
@@ -332,13 +350,22 @@ final class SettingsPinTests: XCTestCase {
     /// from the ABSENCE of a block, and these carry `rows` — so the headline is
     /// the 34pt title rung, not the 38pt statement rung, and the sub takes the
     /// 1.45 line rather than 1.50.
+    ///
+    /// ⚠️ 2026-09-07 DATED CORRECTION (second dispatch). The three NOT-assertions
+    /// below were scanning the WHOLE file, and the second dispatch put
+    /// `SettingsDeleteScreen` — the one node in the section that IS a statement
+    /// screen — into the same file. The assertions were right about the record
+    /// screens and wrong about their scope, so the scope is what changed:
+    /// `recordScreenSection` cuts the file at the `SettingsDeleteScreen` MARK.
+    /// The contrast is now the pin's whole point rather than its blind spot.
     func testTheRecordScreensTakeTheTitleRungNotTheStatementRung() throws {
-        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
+        let code = Self.recordScreenSection(try Self.sourceFile("Tithe/Screens/Redesign/SettingsScreens.swift"))
         XCTAssertTrue(code.contains("TitheTypography.headlineBold"))
         XCTAssertFalse(code.contains("statementHeadline"))
         XCTAssertTrue(code.contains(".titheLineBox(.subLarge)"))
         XCTAssertFalse(code.contains(".subLargeStatement"))
         XCTAssertTrue(code.contains("TitheSubMeasure.standard"))
+        XCTAssertFalse(code.contains("TitheSubMeasure.statement"))
     }
 
     /// Built from primitives; no hand-rolled button or cell (05 §5,

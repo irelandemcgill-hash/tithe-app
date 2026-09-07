@@ -22,6 +22,17 @@ import SwiftUI
 struct TitheHoldButton: View {
 
     let title: String
+    /// The capsule's RESTING fill, behind the sweep. Default `.clear` — every
+    /// pre-Phase-10 call site draws a transparent pill, per 00-SHELL's `hold`
+    /// block ("a 58pt transparent pill whose fill sweeps ... left to right").
+    ///
+    /// Phase 10 adds the parameter for `setDelete`, whose CTA is not
+    /// transparent: `Tithe Prototype.dc.html:1537` gives it
+    /// `ctaBg: '#D32929', ctaInk: '#FAF8F0'` — a ROUGE-FILLED pill, which
+    /// `reference/setDelete.png` shows plainly and which `screens/10-settings.md`
+    /// calls "the second and last sanctioned rouge fill in the app". "Add the
+    /// parameter" per 03-PRIMITIVES' own guidance, not a second hold button.
+    var baseFill: Color = .clear
     var fillColor: Color = TitheColors.skye
     var fillOpacity: Double = Metrics.defaultFillOpacity
     /// Label ink. Default full-strength `creamInk` preserves every existing
@@ -42,6 +53,7 @@ struct TitheHoldButton: View {
 
     init(
         _ title: String,
+        baseFill: Color = .clear,
         fillColor: Color = TitheColors.skye,
         fillOpacity: Double = Metrics.defaultFillOpacity,
         labelInk: Color = TitheColors.creamInk,
@@ -49,6 +61,7 @@ struct TitheHoldButton: View {
         onComplete: @escaping () -> Void
     ) {
         self.title = title
+        self.baseFill = baseFill
         self.fillColor = fillColor
         self.fillOpacity = fillOpacity
         self.labelInk = labelInk
@@ -59,7 +72,7 @@ struct TitheHoldButton: View {
     var body: some View {
         ZStack(alignment: .leading) {
             Capsule()
-                .fill(Color.clear)
+                .fill(baseFill)
             GeometryReader { geo in
                 fillColor.opacity(fillOpacity)
                     .frame(width: geo.size.width * progress)

@@ -188,6 +188,11 @@ struct DebugScreenRouter: View {
         /// content. `setDelete` is the exception and has its own view.
         case profile
         case setLinked, setPresets
+        /// Second dispatch. `setDelete` is the one node in the section that is
+        /// not a record screen — `Tithe Prototype.dc.html:764` derives it as a
+        /// STATEMENT screen because it carries no block — so it has its own
+        /// view, `SettingsDeleteScreen`.
+        case setHistory, setData, setDelete
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -395,8 +400,12 @@ struct DebugScreenRouter: View {
             return .setLinked
         case .setPresets:
             return .setPresets
-        default:
-            return .notYetRebuilt(nodeId: node.rawValue)
+        case .setHistory:
+            return .setHistory
+        case .setData:
+            return .setData
+        case .setDelete:
+            return .setDelete
         }
     }
 
@@ -653,6 +662,12 @@ struct DebugScreenRouter: View {
             SettingsRecordScreen(node: .setLinked)
         case .setPresets:
             SettingsRecordScreen(node: .setPresets)
+        case .setHistory:
+            SettingsRecordScreen(node: .setHistory)
+        case .setData:
+            SettingsRecordScreen(node: .setData)
+        case .setDelete:
+            SettingsDeleteScreen()
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)

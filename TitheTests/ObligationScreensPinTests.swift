@@ -117,20 +117,34 @@ final class ObligationScreensPinTests: XCTestCase {
     /// section — the sheet (`Flow - Obligation.dc.html:56-87`),
     /// `screen-index.json`, `07-obligation.md` and the four shipped reference
     /// PNGs all agree the section is `obLapsed`, `obDebtSettle`, `fulfill`,
-    /// `ledger`. So this pin also asserts `setData`/`setDelete` are still
-    /// UNBUILT: building them here would be building Phase 10 by mistake.
+    /// `ledger`.
+    ///
+    /// ⚠️ 2026-09-07 DATED CORRECTION (Phase 10, second dispatch). This pin
+    /// also asserted `setData`/`setDelete` were still UNBUILT, on the reasoning
+    /// that "building them here would be building Phase 10 by mistake". Phase
+    /// 10 has now built them ON PURPOSE, so that half went red for a good
+    /// reason and is corrected rather than deleted — the doc defect it guards
+    /// is unchanged, and the half that never depended on the round is the one
+    /// that mattered: the two strays are SETTINGS screens, not Phase 7 ones.
+    /// So it now asserts they resolve to their own Settings resolutions and to
+    /// none of Phase 7's four.
     func testEveryPhase7NodeResolvesToItsOwnScreenAndTheDocsTwoStraysDoNot() {
-        for node in ["obLapsed", "obDebtSettle", "fulfill", "ledger"] {
+        let phase7 = ["obLapsed", "obDebtSettle", "fulfill", "ledger"]
+        for node in phase7 {
             XCTAssertNotEqual(
                 DebugScreenRouter.resolve(node),
                 DebugScreenRouter.Resolution.notYetRebuilt(nodeId: node),
                 "\(node) must resolve to a built screen"
             )
         }
+        // `06-SCREEN-INDEX.md`'s Phase 7 table lists these two; every other
+        // source puts them in Settings, and that is where they resolve.
+        XCTAssertEqual(DebugScreenRouter.resolve("setData"), .setData)
+        XCTAssertEqual(DebugScreenRouter.resolve("setDelete"), .setDelete)
+        let phase7Resolutions = Set(phase7.map { "\(DebugScreenRouter.resolve($0))" })
         for stray in ["setData", "setDelete"] {
-            XCTAssertEqual(
-                DebugScreenRouter.resolve(stray),
-                DebugScreenRouter.Resolution.notYetRebuilt(nodeId: stray),
+            XCTAssertFalse(
+                phase7Resolutions.contains("\(DebugScreenRouter.resolve(stray))"),
                 "\(stray) is a Settings node mis-listed in 06-SCREEN-INDEX's Phase 7 table"
             )
         }
