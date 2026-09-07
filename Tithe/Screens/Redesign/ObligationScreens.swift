@@ -360,6 +360,13 @@ struct FulfillScreen: View {
                     .frame(maxWidth: .infinity)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                // H-3 residual (polish round, 2026-09-07). At AX5 the CTA
+                // block ran past the bottom frame edge and "Confirm on my
+                // word" was unreachable (5,359px measured in the 836..874pt
+                // inset). See `TitheAccessibilitySizeFallback` — a no-op at
+                // every standard size, so the reference rendering is unchanged
+                // by construction.
+                .titheAccessibilitySizeFallback()
             }
             TitheSessionChrome(backAction: backAction)
         }

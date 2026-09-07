@@ -211,6 +211,11 @@ struct CommitReviewScreen: View {
                 Spacer().frame(height: Metrics.contentBottom)
             }
             .padding(.horizontal, Metrics.gutter)
+            // H-3 residual (polish round, 2026-09-07). At AX5 the note and the
+            // slide control were pushed onto the frame's bottom edge. See
+            // `TitheAccessibilitySizeFallback` — a no-op at every standard
+            // size, so the reference rendering is unchanged by construction.
+            .titheAccessibilitySizeFallback()
             .ignoresSafeArea()
 
             backButton

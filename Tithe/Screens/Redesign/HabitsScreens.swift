@@ -678,6 +678,15 @@ struct RedesignHabitsScreen: View {
             }
             .padding(.top, HabitsMetrics.ctaBlockTop)
         }
+        // H-3 residual (polish round, 2026-09-07). At AX5 the five habit rows
+        // pushed the primary CTA and "End now" entirely below the frame
+        // (12,920px measured in the 836..874pt bottom inset). See
+        // `TitheAccessibilitySizeFallback` — a no-op at every standard size, so
+        // the reference rendering is unchanged by construction. Applied to the
+        // HOLD column only: it is the only Habits state the fix round measured
+        // as clipping, and `HabitsFlexColumn`'s shrink rule already absorbs the
+        // others.
+        .titheAccessibilitySizeFallback()
     }
 
     // =====================================================================
