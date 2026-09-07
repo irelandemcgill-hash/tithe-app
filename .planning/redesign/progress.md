@@ -93,3 +93,45 @@ Two process rules learned the hard way and now pinned:
 
 Commits: `4245655` (caption13 table row) · `35dfdfb` (floor) · this report. Next: Phase 9b,
 the eleven remaining Worthy Habits nodes.
+
+2026-09-07 — **Phase 9b built; the Worthy Habits section is COMPLETE (22 of 22).**
+Two commits, each built, captured, diffed and mutation-verified before the next
+started: `54cd91c` the seven view-state nodes (habAll 2.30, habEmpty 0.69,
+habUnreadable 1.15, habViewLight 2.85, habBind 3.20 ✗, habViewBound 2.04,
+clarHabitsBound 4.01 ✗) and `2962a0e` the four session-ending nodes
+(homeActiveBound 6.98 ✗, habHold 3.68 ✗, habHoldClear 1.17, habLifted 0.96).
+Seven of eleven inside gate; all four over are band-attributed in
+`phase9b-report.md` §2. Floor 1645 -> **1674** in `9182a44` (+29 = 17 + 12).
+Program pass count **68 of 93**. Remaining: Phase 10 Settings (6 nodes).
+
+Not one of the eleven is a new screen — every one is a prop on a view that
+already existed (`marked`, `mode`, `bound`, `habitsState`, `habitsBound`), and
+several pins assert that two nodes are the SAME view because the failure mode
+here is a fork.
+
+Three things worth carrying forward:
+
+* **`reference/habHold.png` IS STALE and the cost is measured.** FD-5
+  (`07-DECISIONS §5`) adds "The shield lifts in 10 minutes either way." to the
+  hold screen; neither the markup nor the reference carries it, because both
+  predate the ruling. Built with the line habHold is 3.68; with it suppressed
+  and nothing else changed, **1.42**. 2.26pp of that number is the reference.
+  ACTION: regenerate that PNG. FD-5's ceiling sub ("Three of five marked, on
+  your word.") also has no node of its own in the twenty-two.
+* **A real bug the paper ground found.** "Add a habit" used
+  `TithePillButton.Style.outlineDark` — permanently CREAM ink, 0.15 border. On
+  `#FAF8F0` the pill was INVISIBLE, and `:166` says `rail` (0.30), so it was
+  wrong on espresso too. Fixed with two markup-exact styles. The espresso
+  correction moves habView/habNone/habAdd by 0.00pp — it was invisible in the
+  diff, which is why it survived Phase 9a. EVERY OTHER outline pill in the
+  program still draws 0.15; none was measured for it.
+* **Mutants that fail the wrong pin prove nothing.** K3 ("Well done" on the
+  lifted CTA) was aimed at the session-end copy law and tripped Phase 9a's
+  acceptance-6 scan instead; L1 was run alone to actually cover it. Same class
+  as Phase 9a's batch-E masking, found the same way — by reading WHICH pin
+  failed, not by counting how many did.
+
+`homeActiveBound` 6.98 is `homeActive`'s carried photography difference, not the
+new cell: homeActive is 7.14 on the same tree, and the 660-770pt band is 13,481px
+on both nodes to the pixel. The `HabitsTheme` refactor rewrote every colour
+reference in both habits files and moved no Phase 9a number by 0.01pp.
