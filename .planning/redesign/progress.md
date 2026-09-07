@@ -381,3 +381,13 @@ reference draws it at y 84..95; manifesto draws its back control on beat 0 where
 chevrons sit 2pt above their reference positions (unchanged by this round); the shipped SplashView
 implements neither the corpus's only `role="progressbar"` nor its lockup's `role="img"` — outside
 this lane's allowed paths. Report: `.planning/redesign/glyph-a11y-round-report.md`.
+2026-09-07 — Glyph-metrics + a11y-corpus round 7d8aef1..ecf9d32 (floor→1791, +18; 19/19 mutants
+killed). Six nav chevrons + Permissions "Later" arrow now match source geometry (ink boxes within
+0.33pt); six nodes moved 0.01–0.02%. Corpus a11y: 64 rows, 39 in scope, 20 met, 19 fixed, 1
+build-exceeds-markup (.isSelected on active tab); 99/99 pixel-neutral. FOUNDER/DESIGNER: Tabs:788
+`aria-label="Calendar"` around visible "Schedule" = WCAG 2.5.3 failure in ground truth; reproduced,
+flagged. Shipped SplashView lacks the corpus's progressbar/img roles (outside lane). Measured
+defects handed on → geometry round: linkConsent back/progress row 62pt high (padding.top 4 vs
+statusRowHeight+backRowHeight); manifesto back control shown on beat 0 (source hides) and chrome
+24pt high / 2pt left of :48; four commit/shield chevrons 2pt above reference (backTop). Two SF
+arrow.right sites allow-listed (spine Skip; slide knob draws a different path — do not port blind).
