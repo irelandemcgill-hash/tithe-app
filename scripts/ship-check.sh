@@ -1182,8 +1182,23 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1674
+MIN_IOS_TESTS=1729
 MIN_BACKEND_TESTS=99
+# 2026-09-07 redesign Phase 10 (Settings, the program's LAST section) + its Task 0:
+#   floor 1674 -> 1729, +55, matching `git diff 9182a44 HEAD -- TitheTests/` exactly
+#   (56 added `func test`, 1 removed — the removal is a RENAME, not a deletion: the
+#   router tripwire `testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId` ran
+#   out of subject when the last three unbuilt node ids were built, and became
+#   `testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder`, the opposite
+#   and stronger assertion; both files' diffs show the pair).
+#    9 OutlinePillBorderAlphaPinTests — Task 0(b), the five outline-pill border alphas
+#      the markup draws where 02-TOKENS §5 names one
+#   24 SettingsPinTests               — profile / setLinked / setPresets
+#   22 SettingsRecordPinTests         — setHistory / setData / setDelete
+#   Measured: 1729 total, 1725 passed, 4 skipped, 0 failed (xcresulttool test-results
+#   summary on a pinned -resultBundlePath, lane tithe-redesign-p10). 56 named mutants
+#   in eight batches, each seen to fail its OWN pin, every file restored and verified
+#   by shasum.
 # 2026-09-03 redesign scoped fix round (fix5-wraps-glyphs-report.md): homeFailure/obPending
 #   headline wraps (embedded \n at the reference's own measured break point, same mechanism
 #   AuditIntroScreen.Copy.headline already established) + TitheTabGlyph.swift (new file) ports
