@@ -391,3 +391,36 @@ defects handed on → geometry round: linkConsent back/progress row 62pt high (p
 statusRowHeight+backRowHeight); manifesto back control shown on beat 0 (source hides) and chrome
 24pt high / 2pt left of :48; four commit/shield chevrons 2pt above reference (backTop). Two SF
 arrow.right sites allow-listed (spine Skip; slide knob draws a different path — do not port blind).
+2026-09-07 — Nav-chrome geometry round 8469842..47bde1e (floor→1798, +7; 7/7 mutants killed;
+77/99 program pass count unchanged, 22-over-gate membership unchanged). Three defects handed on
+by the glyph round: TWO were real and are closed, ONE was a measurement artifact and is
+disproved. (1) `linkConsent`'s back/progress row is the frame column's SECOND child
+(`Tithe Link Account.dc.html:28`), so its top edge is the 62pt status row (`:30`) plus its own
+`padding:4px` (`:39`) — it carried the 4 alone; chevron ink centre 26.17pt → 88.17pt, out from
+under the real status bar and the dynamic island (which was painting over progress bar 1);
+node 4.27% → 4.09%, the 50-100pt band 3,598 → 1,179 px with every other band byte-identical.
+`grep` finds no sibling screen with the same row. (2) `manifesto`'s chrome was at 64/16 out of
+`02-onboarding.md`'s row (which gives one row two origins); `:48`/`:52` say 88/14 and the node
+outranks the section doc — Skip's ink centre 88.50pt → 112.50pt; and `:121`'s
+`prevOpacity: i === 0 ? 0 : 0.72` now hides the back control on beat 0, the beat the reference
+captures and where it draws no ink at all; node 2.73% → 2.67%. `manifesto` is the only manifesto
+node the router exposes. (3) The four commit/shield chevrons are NOT 2pt high: measured in both
+axes they are their markup's exactly (139.00/79.00/87.00/87.00 against a markup 139/79/87/87)
+and the horizontal column agrees to the hundredth. The 2pt is the REFERENCE PNG's own frame
+offset — a 1pt page-ground lip plus the `[data-screen-label]` element's 1px border — measured
+three ways: the live DOM through the same Playwright path `capture-references.mjs` uses (every
+back button's border-box top is its markup top + 1), the reference's own pixel structure (rows
+0-1 page ground, rows 2-3 border ink), and every other top-anchored element on those screens
+(shieldConfirm's wordmark: ref 134..147 vs build 132..145). Nothing changed; the constants are
+pinned to their source lines so a later round cannot "fix" the phantom. `compare.mjs` crops the
+lip and keeps the border, so a 1pt vertical misregistration is program-wide and belongs to
+`tools/redesign-diff/` (parity-tracked, untouched, OK on all three files). 96/99 nodes 0 px;
+`splash`'s 1,639 px located to `x 151.3..250.3, y 816.0..817.7` — the progress bar's
+elapsed-time fill, not code. NEW measured residuals handed on: linkConsent's type leading is the
+whole of its 4.09% (head 32.00pt pitch vs 35.2; row bodies 15.00 vs 21.75 — no `.titheLineBox`
+on the 15pt `.custom` Text — accumulating to 54.67pt by row 3); manifesto's dots row is missing
+`:69`'s 44pt button height, putting the dots 18.00pt and the CTA 37.83pt low (13,165 px, 35% of
+that node's residual, and a tap-target question too); manifesto draws no Tithe wordmark where
+`:46` puts one at 155/106, 92 x 11.56. PROCESS: a second writer committed `f1b8949` onto
+`redesign-2026-09` while this round was running — disjoint files, but a one-writer-per-branch
+exception, recorded. Report: `.planning/redesign/nav-geometry-round-report.md`.
