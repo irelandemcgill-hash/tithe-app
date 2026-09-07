@@ -216,7 +216,6 @@ struct HomeIdleScreen: View {
     // `isHomeish` block (lines 60-134), the source `reference/homeIdle.png`
     // was captured from.
     private enum Metrics {
-        static let frameWidth: CGFloat = 402
         static let photoAssetName = "homeIdleGround-default"
 
         // Act I

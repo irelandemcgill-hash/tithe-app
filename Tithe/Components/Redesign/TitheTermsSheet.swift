@@ -14,8 +14,6 @@ struct TitheTermsSheet: View {
     var cells: [TitheFactCell.Config]
     let onDone: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         VStack(spacing: Metrics.stackGap) {
             TitheLogo(size: Metrics.iconSize, color: TitheColors.creamInk)

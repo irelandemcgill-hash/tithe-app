@@ -244,7 +244,11 @@ round. The block-comment-aware stripper is the correct one of the four and is th
 
 Seven more `Image(systemName: "chevron.left")` sites live under `Screens/Redesign/`
 (`ManifestoScreen.swift:123`, `ShieldPhaseScreens.swift:116`,
-`CommitFlowSessionScreens.swift:59/245/483`, `PermissionsScreen.swift:114`,
+`CommitFlowSessionScreens.swift:59/245/483`, `PermissionsScreen.swift:122`,
+<!-- DATED CORRECTION 2026-09-07 (polish round, LOW-4): this line read `PermissionsScreen.swift:114`;
+     the site was `:122` at 6089b68 after the M-1 edit. The polish round then replaced that site with
+     `TitheBackGlyph` — `Tithe Permissions.dc.html:38` draws the ARROW — and left the other six as
+     chevrons, each cited. See `polish-round-report.md` §1. -->
 `LinkConsentScreen.swift:127`). These are **not** automatically the same defect: the corpus
 carries the bare chevron `M15 18l-6-6 6-6` 11 times as well as the arrow 7 times (e.g.
 `Tithe Prototype.dc.html:431` draws it at `width="15"`, `stroke-width="1.8"`), so those
@@ -438,7 +442,10 @@ eleven are over gate, and **H-2 measured directly that a plainly wrong glyph mov
 
 ### What changed
 
-`TitheTests/HomeCopyPinTests.swift`, 4 tests over a **45-row table** covering all eleven
+`TitheTests/HomeCopyPinTests.swift`, 4 tests over a **46-row table** covering all eleven
+<!-- DATED CORRECTION 2026-09-07 (polish round, LOW-4): this said "45-row"; the table has 46 rows,
+     re-counted. `ship-check.sh`'s floor comment carried the same number and is corrected too. The
+     assertion itself was `>= 45`, so it was mis-described rather than wrong; it now reads `>= 46`. -->
 nodes. Every string was extracted from the prototype corpus in this session and carries its
 own citation — `Tabs` = `Tithe Tabs.dc.html`, `Commit` = `Tithe Commit Flow.dc.html`. A
 sample of the table:
@@ -526,10 +533,14 @@ full-width pill's fill tone, the M-11 state divergence, with the pill's geometry
 Two defects in the dominant band, each with a markup value and a source line:
 
 * `TithePlanCard.Metrics.nameToNoteGap` stood at **18** — a superseded pre-line-box nudge. The
-  markup is `gap:5px` (`Tithe Prototype.dc.html:342`). `PaywallScreen`'s own `Metrics` block
+  markup is `gap:5px` (`Tithe Prototype.dc.html:343`). `PaywallScreen`'s own `Metrics` block
+  <!-- DATED CORRECTION 2026-09-07 (polish round, LOW-4): was `:342`; re-read at the source, the
+       inner column's `gap:5px` is at `:343` (`:342` is the button). -->
   had its nudges removed in the 2026-09-03 line-height round with a comment saying so; this one
   was missed because it lives in `ConvergenceContentBlocks.swift`, not the screen file.
-* `Tithe Prototype.dc.html:339` gives the plans wrapper its own `margin-top:8px` on top of the
+* `Tithe Prototype.dc.html:340` gives the plans wrapper its own `margin-top:8px` on top of the
+  <!-- DATED CORRECTION 2026-09-07 (polish round, LOW-4): was `:339`; re-read at the source, `:339`
+       is the `<sc-if value="{{ hasPlans }}">` and the wrapper with `margin-top:8px` is at `:340`. -->
   row gap. It was absent, and the whole block sat 9pt high.
 
 Measured, cream-run scan at x=44pt in the gate's own geometry:

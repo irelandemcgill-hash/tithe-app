@@ -249,6 +249,54 @@ final class RedesignDesignLinterTests: XCTestCase {
                        "the 900ms hold is the ONE sanctioned duration outside the 140-420ms band")
     }
 
+    /// RR-3 (fix-round re-review, 2026-09-07). The rule above reads FIVE NAMED
+    /// CONSTANTS, so M-1's own correction —
+    /// `PermissionsScreen.Metrics.stepDuration` 0.44 -> 0.42 — could be reverted
+    /// without failing anything. This is the swept form the re-review asked
+    /// for: it reads every `static let …Duration…: Double = …` out of the tree
+    /// at runtime, the way the reduce-motion rule sweeps `.animation(`, so a
+    /// duration constant added tomorrow in a file nobody remembers is inside
+    /// the ceiling or the suite is red.
+    ///
+    /// The exception list is the 900ms hold and nothing else — the one duration
+    /// `CLAUDE.md`'s Animation Rules name outside the 140-420ms band, and it is
+    /// a GESTURE, not an animation. It is keyed by `file:constant` so a second
+    /// file cannot inherit the exemption by reusing the name.
+    func testEveryDurationConstantInTheSweptTreeIsInsideTheHouseCeiling() throws {
+        let ceiling = 0.42, floor = 0.14
+        let sanctioned: Set<String> = [
+            "Tithe/Components/Redesign/TitheHoldButton.swift:holdDuration",   // the 900ms hold
+        ]
+        let pattern = try NSRegularExpression(
+            pattern: #"static\s+(?:let|var)\s+([A-Za-z0-9_]*[Dd]uration[A-Za-z0-9_]*)\s*:\s*(?:Double|TimeInterval|CGFloat)\s*=\s*([0-9]*\.?[0-9]+)"#)
+
+        var found = 0
+        for file in try sweep() {
+            let range = NSRange(file.code.startIndex..., in: file.code)
+            for match in pattern.matches(in: file.code, range: range) {
+                guard let nameRange = Range(match.range(at: 1), in: file.code),
+                      let valueRange = Range(match.range(at: 2), in: file.code),
+                      let value = Double(file.code[valueRange]) else { continue }
+                let name = String(file.code[nameRange])
+                let key = "\(file.path):\(name)"
+                found += 1
+                if sanctioned.contains(key) {
+                    XCTAssertEqual(value, 0.9, accuracy: 0.0001,
+                                   "\(key) is the sanctioned 900ms hold; it may not become some other number")
+                    continue
+                }
+                XCTAssertLessThanOrEqual(value, ceiling + 0.0001,
+                                         "\(key) is \(value * 1000)ms, past `CLAUDE.md`'s 420ms ceiling")
+                XCTAssertGreaterThanOrEqual(value, floor - 0.0001,
+                                            "\(key) is \(value * 1000)ms, under the 140ms floor")
+            }
+        }
+        XCTAssertGreaterThanOrEqual(found, 9,
+                                    "the duration sweep found only \(found) constants; it found 9 when written "
+                                    + "(crossfadeDuration, viewSwapDuration, stepDuration, holdDuration, "
+                                    + "releaseDrainDuration, pressDuration, settleDuration x2, snapBackDuration)")
+    }
+
     // MARK: - Rule 6 · tap targets (M-12)
 
     /// `05-VISUAL-VERIFICATION §5` requires ≥ 44pt. The one interactive

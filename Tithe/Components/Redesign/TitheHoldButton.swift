@@ -5,13 +5,43 @@ import SwiftUI
 // H-1 (whole-branch review, 2026-09-07). The assistive vocabulary shared by
 // the three drag-only confirm controls — `TitheHoldButton` (hold to confirm),
 // `TitheSlideToCommit` (slide to commit) and `TitheKnobConfirm` (knob to
-// confirm). None of these strings has a prototype source: the `.dc.html`
-// corpus carries exactly one accessibility string (`aria-label="Back"` on the
-// onboarding spine's back button), so the copy law's "reproduce the prototype
-// verbatim" has nothing to reproduce here. They are written to the voice law
-// instead — state the act, never judge the person; no banned word, no em dash,
-// no exclamation point, no emoji — and kept in ONE place so a second control
-// cannot mint a third phrasing.
+// confirm).
+//
+// DATED CORRECTION, 2026-09-07 (RR-2, fix-round re-review). This comment used
+// to read "the `.dc.html` corpus carries exactly one accessibility string
+// (`aria-label="Back"`)". **That was false, and it was asserted as measured.**
+// Re-counted in the polish round over all 25 `.dc.html` files in
+// `design_handoff_tithe_app/`:
+//
+//     54 `aria-*` occurrences
+//     25 distinct `aria-label` values — 22 literal, 3 template placeholders
+//        (`{{ f.alt }}`, `{{ e.title }}`, `{{ d.label }}`)
+//     plus role="alert" x1, role="img" x7, role="progressbar" x1, role="tablist" x1
+//
+// The literal labels are: Back (14), Tithe (6), More (3), Shield during
+// calendar events, Previous month, Next month, Loading, Fewer, Close (2 each),
+// and Show password, Settings, Progress, Previous, Previous screen, Next
+// screen, Less, Later month, Home, Earlier month, Community, Clarity, Calendar
+// (1 each). The branch's own code already refuted the old claim:
+// `SignInScreen.swift:346` reproduces `aria-label="Show password"` verbatim
+// from `Tithe Sign In.dc.html:65`.
+//
+// **The conclusion below survives the correction, and that was checked rather
+// than assumed:** all 25 were read, and none names a hold, slide, commit or
+// confirm control (`"Progress"` is the Manifesto `role="tablist"` at
+// `Tithe Manifesto.dc.html:67`; `"Loading"` is the splash progressbar at
+// `Tithe Splash.dc.html:51`). So these three strings genuinely have no
+// prototype source and writing them to the voice law was correct.
+//
+// STILL OPEN, filed not fixed: the corpus specifies accessibility for the tab
+// bar, the onboarding spine, the splash progressbar and the manifesto tablist,
+// and nobody has checked the build against that specification. It wants its own
+// pass.
+//
+// So: none of these strings has a prototype source. They are written to the
+// voice law instead — state the act, never judge the person; no banned word, no
+// em dash, no exclamation point, no emoji — and kept in ONE place so a second
+// control cannot mint a third phrasing.
 enum TitheConfirmAccessibility {
     /// Hint for the 900ms hold controls.
     static let holdHint = "Double tap to confirm."
@@ -140,12 +170,25 @@ struct TitheHoldButton: View {
         // and the `habHold` variants. The `.isButton` trait promised an
         // activation the control did not implement.
         //
-        // The 900ms hold's INTENT is "a deliberate act, never an accident".
-        // That intent is honoured here by requiring an explicit assistive
-        // ACTION — VoiceOver's own activate, or the named custom action —
-        // and NOT by adding a `TapGesture`: the touch path is byte-unchanged,
-        // a stray tap still does nothing, and `HoldState` still fires
+        // DATED CORRECTION, 2026-09-07 (RR-1, fix-round re-review). This
+        // comment used to say the 900ms hold's intent "is honoured here".
+        // **Say it precisely instead, because half of it is not.**
+        //
+        // The intent has two parts. "A stray tap does nothing" IS preserved:
+        // no `TapGesture` was added, the touch path is byte-unchanged, an
+        // explicit assistive ACTION is required, and `HoldState` still fires
         // `onComplete` exactly once per confirmation.
+        //
+        // **The 900ms DWELL is not preserved.** `HoldState.confirmWithoutHold()`
+        // is `begin(); complete(); release()` with no timer, so under VoiceOver
+        // "Hold to delete" (account deletion) and "Hold to step away" (the
+        // step-away gate) are a single standard double-tap. That is a real
+        // member-facing asymmetry on a destructive and a money-adjacent
+        // control. It is the right trade for now — an inert control is strictly
+        // worse and there is no drag to synthesise a dwell on — but it is a
+        // FOUNDER DECISION, not a resolved point, and it is written up as one
+        // in `.planning/redesign/polish-round-report.md` §4. Do not change the
+        // behaviour here without that decision.
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(title)

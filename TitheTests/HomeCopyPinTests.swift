@@ -34,7 +34,10 @@ import XCTest
 // 2. The scan runs over `codeOnly(...)` output, so a string that survives only
 //    in a comment does not satisfy its pin.
 //
-// FOUR STRINGS ARE TEMPLATE-DERIVED and are marked as such: the prototype
+// THREE STRINGS ARE TEMPLATE-DERIVED and are marked as such (dated correction,
+// 2026-09-07, LOW-4: this header said FOUR while the table and
+// `testTemplateDerivedStringsAreLabelledAsTemplates` both say three; the tests
+// were right): the prototype
 // builds them at runtime rather than carrying them as literals, exactly the
 // class the review's own copy audit identified and cleared. Their citations
 // point at the template, not at a literal.
@@ -196,12 +199,25 @@ final class HomeCopyPinTests: XCTestCase {
         for node in Self.coveredNodes {
             XCTAssertTrue(nodes.contains(node), "no copy pin covers the Home state \(node)")
         }
-        XCTAssertGreaterThanOrEqual(Self.pins.count, 45,
+        XCTAssertGreaterThanOrEqual(Self.pins.count, 46,
                                     "the Home copy table shrank — rows were deleted rather than corrected")
-        XCTAssertEqual(Set(Self.pins.map(\.text)).count, Set(Self.pins.map(\.text)).count)
+        // LOW-1 (fix-round re-review, 2026-09-07). This line used to be
+        // `XCTAssertEqual(Set(pins.map(\.text)).count, Set(pins.map(\.text)).count)`
+        // — X == X, a tautology, in the round whose M-6 fix was the removal of
+        // two tautologies. The evident intent was "no duplicate rows", which
+        // would FAIL as written: "Done" is pinned twice, deliberately, once for
+        // `obPending` (`Tabs:121`, in `HomeCommitFlowScreens`) and once for
+        // `obVerified` (the same citation, in `HomeScreen`) — the same string
+        // in two different FILES, which is two independent claims. So the real
+        // invariant is uniqueness of the (node, text, file) TRIPLE: a row
+        // duplicated outright adds no coverage and hides a missing pin.
+        let rows = Self.pins.map { "\($0.node)|\($0.text)|\($0.file)" }
+        XCTAssertEqual(Set(rows).count, rows.count,
+                       "the Home copy table carries a duplicated (node, text, file) row — it adds no coverage "
+                       + "and usually means a row that should have named a different node was pasted")
     }
 
-    /// The four template-derived strings are declared as such, so nobody later
+    /// The three template-derived strings are declared as such, so nobody later
     /// reads a template citation as a literal one. The review's own copy audit
     /// cleared this exact class.
     func testTemplateDerivedStringsAreLabelledAsTemplates() {

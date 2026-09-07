@@ -68,11 +68,15 @@ reference's 90 because the type had no line boxes. The 2026-09-03 line-height ro
 every such nudge, and `PaywallScreen`'s own `Metrics` block had its removed then *with a
 comment saying so*. **This one was missed because it lives in
 `ConvergenceContentBlocks.swift`, not in the screen file.** The markup's value is `gap:5px`
-(`Tithe Prototype.dc.html:342`), and the markup's own arithmetic — padding 20+20, border 1+1,
+(`Tithe Prototype.dc.html:343`), and the markup's own arithmetic — padding 20+20, border 1+1,
+<!-- DATED CORRECTION 2026-09-07 (polish round, LOW-4): was `:342`; re-read at the source, the inner
+     column's `gap:5px` is at `:343`. The arithmetic below is unchanged and still reproduces. -->
 left column `18 × 1.32 + 5 + 14 × 1.4 = 48.36` — gives **90.36pt**, which is the reference's
 89.5 to within measurement.
 
-**2. The whole plans block sat 9pt high.** `Tithe Prototype.dc.html:339` gives the plans
+**2. The whole plans block sat 9pt high.** `Tithe Prototype.dc.html:340` gives the plans
+<!-- DATED CORRECTION 2026-09-07 (polish round, LOW-4): was `:339`, which is the `<sc-if>`; the
+     wrapper carrying `margin-top:8px` is at `:340`. -->
 wrapper its own `margin-top:8px` ON TOP OF the row gap. It was absent.
 
 Measured, cream-run scan at x=44pt in the gate's own geometry:

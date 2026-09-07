@@ -1203,7 +1203,7 @@ MIN_BACKEND_TESTS=99
 #         separates arrow from chevron by bounding width in the 24-viewBox (14 vs 6).
 #     +4  TabBarDynamicTypePinTests (H-3) — the conditional fixedSize, its ceiling
 #         and ramp, and the measured reference geometry the choice rests on.
-#     +4  HomeCopyPinTests (H-4) — a 45-row byte-verbatim copy table over all eleven
+#     +4  HomeCopyPinTests (H-4) — a 46-row byte-verbatim copy table over all eleven
 #         Home states, every string cited into Tithe Tabs / Tithe Commit Flow.
 #     +3  PlanCardGeometryPinTests (H-5) — the two measured paywall fixes plus the
 #         markup's own card-height arithmetic.
