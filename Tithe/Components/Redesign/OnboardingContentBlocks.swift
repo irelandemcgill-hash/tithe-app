@@ -97,10 +97,16 @@ struct TitheOnboardingSpineChrome: View {
                 .accessibilityHidden(true)
 
             if showBack {
+                // H-2 (whole-branch review, 2026-09-07). This drew
+                // `Image(systemName: "chevron.left")` — a bare chevron — where
+                // `Tithe Prototype.dc.html:97` draws the Lucide `arrow-left`
+                // `M19 12H5M11 18l-6-6 6-6` at 20×20 in a 24-viewBox, stroke
+                // 1.7 round. Ported point-for-point in `TitheArrowGlyph.swift`,
+                // the same treatment `da178e1` already gave the four tab
+                // glyphs. This chrome is used by 23 screens, so the symbol was
+                // wrong on all 23.
                 Button(action: backAction) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 20, weight: .regular))
-                        .foregroundStyle(TitheColors.creamInk)
+                    TitheBackGlyph(size: Metrics.backGlyphSize, ink: TitheColors.creamInk)
                         .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
                 }
                 .padding(.leading, Metrics.backLeading)
@@ -162,6 +168,8 @@ struct TitheOnboardingSpineChrome: View {
         static let markHeight: CGFloat = 26
         static let markOpacity: Double = 0.92
         static let backTapTarget: CGFloat = 48
+        /// `Tithe Prototype.dc.html:97`'s own `width="20" height="20"`.
+        static let backGlyphSize: CGFloat = 20
         static let backLeading: CGFloat = 16
         static let backTop: CGFloat = 64
         static let progressGutter: CGFloat = 34

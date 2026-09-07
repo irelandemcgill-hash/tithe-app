@@ -80,12 +80,19 @@ struct TitheRadialGround: View {
 /// 0.92), an optional back button (left 16, top 64, 48x48 tap circle) and the
 /// home indicator (left 131, bottom 9, 140x5, radius 3, cream at 0.5).
 ///
-/// The back glyph is `M19 12H5M11 18l-6-6 6-6` — a full ARROW, not the chevron
-/// `TitheOnboardingSpineChrome` draws (`M15 18l-6-6 6-6`). Confirmed against
-/// `reference/conseqActive.png`, which shows an arrow. That difference is the
-/// reason this is a second chrome type and not a parameter on the first: two
-/// different drawings, the same call the `.commitFlow`/`.standard` tab-bar
-/// glyph comparison already made in fix6.
+/// The back glyph is `M19 12H5M11 18l-6-6 6-6` — a full ARROW. Confirmed
+/// against `reference/conseqActive.png`, which shows an arrow.
+///
+/// 2026-09-07 DATED CORRECTION (H-2). This paragraph used to continue "…not
+/// the chevron `TitheOnboardingSpineChrome` draws (`M15 18l-6-6 6-6`)", and
+/// gave that as the reason this is a second chrome type. **That was wrong.**
+/// The spine chrome drew a chevron because it drew `Image(systemName:
+/// "chevron.left")` — the H-2 defect — not because its markup asks for one:
+/// `Tithe Prototype.dc.html:97` is a SINGLE `showBack` block, rendered by both
+/// this shell and the spine, and it draws the arrow. Both now draw the same
+/// ported `TitheBackGlyph`. The two chrome types remain separate for the
+/// reasons that survive — the spine adds a 16-step progress track, this shell
+/// adds the home indicator — not because of the glyph.
 struct TitheSessionChrome: View {
     var showBack: Bool = true
     var backAction: () -> Void = {}
@@ -99,10 +106,19 @@ struct TitheSessionChrome: View {
                 .accessibilityHidden(true)
 
             if showBack {
+                // H-2, second site (whole-branch review, 2026-09-07). The
+                // comment above was right that this chrome draws a full arrow
+                // and the spine draws something else — but it drew that arrow
+                // with SF `arrow.left`, whose METRICS are not the markup's.
+                // Measured on `reference/conseqActive.png` against the build:
+                // the reference glyph's ink box is 13.00 x 11.00 pt; the SF
+                // substitute at 20pt drew 18.00 x 14.67 pt — 38% wider, 33%
+                // taller, 52% more ink (59.2 pt^2 against 39.0). Now the same
+                // ported path the spine uses, from the same source line
+                // (`Tithe Prototype.dc.html:97`, the shared `showBack` block
+                // this shell and the spine both render).
                 Button(action: backAction) {
-                    Image(systemName: "arrow.left")
-                        .font(.system(size: Metrics.backGlyphSize, weight: .regular))
-                        .foregroundStyle(TitheColors.creamInk)
+                    TitheBackGlyph(size: Metrics.backGlyphSize, ink: TitheColors.creamInk)
                         .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
                 }
                 .padding(.leading, Metrics.backLeading)

@@ -296,6 +296,8 @@
 		9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */; };
 		D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */; };
 		D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */; };
+		BB0011AA22CC33DD44EE5524 /* RedesignSourceScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5523 /* RedesignSourceScan.swift */; };
+		BB0011AA22CC33DD44EE5522 /* BackGlyphPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5521 /* BackGlyphPinTests.swift */; };
 		BB0011AA22CC33DD44EE5502 /* HoldControlAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5501 /* HoldControlAccessibilityTests.swift */; };
 		B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
@@ -379,6 +381,7 @@
 		RDSNTSBF /* TitheTermsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTSFR /* TitheTermsSheet.swift */; };
 		RDSNTBBF /* TitheTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTBFR /* TitheTabBar.swift */; };
 		RDSNTGBF /* TitheTabGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTGFR /* TitheTabGlyph.swift */; };
+		RDSNAGBF /* TitheArrowGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNAGFR /* TitheArrowGlyph.swift */; };
 		P8CMYBF /* CommunityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8CMYFR /* CommunityScreen.swift */; };
 		P8CLRBF /* ClarityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8CLRFR /* ClarityScreen.swift */; };
 		P8SCHBF /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8SCHFR /* ScheduleScreen.swift */; };
@@ -613,6 +616,8 @@
 		43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignTokenPinTests.swift; path = RedesignTokenPinTests.swift; sourceTree = "<group>"; };
 		C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheTabsThemeTests.swift; path = TitheTabsThemeTests.swift; sourceTree = "<group>"; };
 		C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TabShellAccessibilityTests.swift; path = TabShellAccessibilityTests.swift; sourceTree = "<group>"; };
+		BB0011AA22CC33DD44EE5523 /* RedesignSourceScan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignSourceScan.swift; path = RedesignSourceScan.swift; sourceTree = "<group>"; };
+		BB0011AA22CC33DD44EE5521 /* BackGlyphPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackGlyphPinTests.swift; path = BackGlyphPinTests.swift; sourceTree = "<group>"; };
 		BB0011AA22CC33DD44EE5501 /* HoldControlAccessibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HoldControlAccessibilityTests.swift; path = HoldControlAccessibilityTests.swift; sourceTree = "<group>"; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerNarrative.swift; sourceTree = "<group>"; };
@@ -887,6 +892,7 @@
 		RDSNTSFR /* TitheTermsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTermsSheet.swift; path = Tithe/Components/Redesign/TitheTermsSheet.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTBFR /* TitheTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabBar.swift; path = Tithe/Components/Redesign/TitheTabBar.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTGFR /* TitheTabGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabGlyph.swift; path = Tithe/Components/Redesign/TitheTabGlyph.swift; sourceTree = SOURCE_ROOT; };
+		RDSNAGFR /* TitheArrowGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheArrowGlyph.swift; path = Tithe/Components/Redesign/TitheArrowGlyph.swift; sourceTree = SOURCE_ROOT; };
 		P8CMYFR /* CommunityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommunityScreen.swift; path = Tithe/Screens/Redesign/CommunityScreen.swift; sourceTree = SOURCE_ROOT; };
 		P8CLRFR /* ClarityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ClarityScreen.swift; path = Tithe/Screens/Redesign/ClarityScreen.swift; sourceTree = SOURCE_ROOT; };
 		P8SCHFR /* ScheduleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleScreen.swift; path = Tithe/Screens/Redesign/ScheduleScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -1588,6 +1594,8 @@
 				P7TOOLFR /* RedesignDiffToolPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
+				BB0011AA22CC33DD44EE5523 /* RedesignSourceScan.swift */,
+				BB0011AA22CC33DD44EE5521 /* BackGlyphPinTests.swift */,
 				BB0011AA22CC33DD44EE5501 /* HoldControlAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 				BBB9IM04 /* ImagerySlotTests.swift */,
@@ -1669,6 +1677,7 @@
 				RDSNTSFR /* TitheTermsSheet.swift */,
 				RDSNTBFR /* TitheTabBar.swift */,
 				RDSNTGFR /* TitheTabGlyph.swift */,
+				RDSNAGFR /* TitheArrowGlyph.swift */,
 				P8TSBFR /* TabSurfaceBlocks.swift */,
 				P9HCBFR /* HabitsContentBlocks.swift */,
 				P6SLCTFR /* SessionLoopControls.swift */,
@@ -2220,6 +2229,7 @@
 				RDSNTSBF /* TitheTermsSheet.swift in Sources */,
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
 				RDSNTGBF /* TitheTabGlyph.swift in Sources */,
+				RDSNAGBF /* TitheArrowGlyph.swift in Sources */,
 				P8CMYBF /* CommunityScreen.swift in Sources */,
 				P8CLRBF /* ClarityScreen.swift in Sources */,
 				P8SCHBF /* ScheduleScreen.swift in Sources */,
@@ -2419,6 +2429,8 @@
 				P7TOOLBF /* RedesignDiffToolPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
+				BB0011AA22CC33DD44EE5524 /* RedesignSourceScan.swift in Sources */,
+				BB0011AA22CC33DD44EE5522 /* BackGlyphPinTests.swift in Sources */,
 				BB0011AA22CC33DD44EE5502 /* HoldControlAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
 			);
