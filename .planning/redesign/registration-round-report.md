@@ -639,3 +639,140 @@ are unchanged in membership.
 
 **Suite after this unit: 1807 total · 1803 passed · 4 skipped · 0 failed**
 (`/tmp/reg-r2.xcresult`).
+
+---
+
+## C · Whole-programme verification
+
+**Build.** The round's final binary (`Tithe.app/Tithe shasum a654bada9dcaf458c7aa6ff240497dce0263157d`)
+is the restored-source build; both mutated files were restored and `shasum`-verified before it
+(`LinkConsentScreen.swift 32a05f42216dbcd8df711c46943bebf8c2ebd008`,
+`ManifestoScreen.swift cb2025e946a468db7f7944972c1989d7f62c71e9`).
+
+**Captures.** All 99 nodes recaptured into `build/shots-reg-final/`, all 99 passing
+`p9-landmark.mjs` (1206x2622, a real content edge below the status band). Against the entry
+set: 94 at 0 differing pixels; `linkConsent` and `manifesto` intended; `splash` 1,806 px (its
+elapsed-time progress fill, located by the nav round); `shieldConfirm` 1 px.
+
+**`node compare.mjs --all`, three states.** Only three rows move across the whole programme
+from the entry set to the final one — the two nodes this round fixed, and `splash`'s progress
+fill.
+
+| | pass | photo | text |
+|---|---|---|---|
+| before Part A (border-box crop, entry shots) | **77 / 99** | 29 / 33 | 48 / 66 |
+| after Part A (screen-origin crop, same shots) | **81 / 99** | 30 / 33 | 51 / 66 |
+| after Part B (both fixes) | **81 / 99** | 30 / 33 | 51 / 66 |
+
+| node | pre-A | post-A | final |
+|---|---|---|---|
+| `linkConsent` | 4.09% | 3.76% | **2.69%** |
+| `manifesto` | 2.67% | 1.74% | **1.13%** |
+
+The 18 nodes still over gate, unchanged in membership across Part B: `amountCause`
+`amountFuture` `appSelection` `charityPicker` `clarHabits` `clarHabitsBound` `clarHabitsUnset`
+`commitUnlock` `fitTarget` `homeActive` `homeActiveBound` `homeEmpty` `homeUnreadable`
+`linkChoose` `linkConsent` `obOutstanding` `sessionSetup` `sessionSetupDark`.
+
+**Parity.** `tools/redesign-diff/verify-parity.sh` — OK on all three tracked files
+(`compare.mjs 4bed6bc92d1bde7b`, `capture-references.mjs 956b1a94432b8466`,
+`photo-screens.json de2e830df9132114`). `capture-references.mjs` and the reference PNGs were
+NOT touched.
+
+**Project registration.** `Tithe.xcodeproj/project.pbxproj` gained exactly one file —
+`RegistrationLayoutPinTests.swift` — as `PBXBuildFile` + `PBXFileReference` + group + Sources
+entries, following the previous round's pattern. No target, phase or setting changed.
+
+**Floor.** 1798 -> **1807, +9, exact.** `git diff bc731e2 HEAD -- TitheTests/` gives 9 added
+`func test` and 0 removed; the measured suite total is 1807, so the floor equals the
+measurement.
+
+**Suite: 1807 total · 1803 passed · 4 skipped · 0 failed**, one foreground run per unit plus a
+final confirming run on the committed tree, `xcrun xcresulttool get test-results summary` on a
+pinned result bundle each time. Per class: `RedesignDiffToolPinTests 5 (+2)`,
+`RegistrationLayoutPinTests 7 (new)`.
+
+**Mutants: 10 across the round, in 3 batches, ALL KILLED, no survivors.** No two mutants in a
+batch share a detector; every mutated file was restored and `shasum`-verified; on every run the
+executed-case count and the failing tests' own names were read out of the result bundle, never
+the verdict.
+
+**Evidence**, in `/Users/irelandmcgill/Tithe/scratchpad/redesign-phase0-evidence/`:
+`reg-scoreboard.png` (the full 99-row Part A before/after with the four PASS flips and the
+"flipped to FAIL: none" line rendered into it), `reg-linkConsent-side-by-side.png` and
+`reg-manifesto-side-by-side.png` (each **reference | build before | build after**, the
+reference panel taken under this round's registration so all three panels share a frame).
+
+**Probes** written this round live in `_claude_code/tools/` beside the earlier rounds'
+`zz*`/`zzg*`/`zzn*` probes and are not parity-tracked: `zzr-profile.mjs`, `zzr-domreg.mjs`,
+`zzr-domink.mjs`, `zzr-domimg.mjs`, `zzr-census.mjs`, `zzr-shift.mjs`, `zzr-bandshift.mjs`,
+`zzr-colshift.mjs`, `zzr-landmark.mjs`, `zzr-landmark2.mjs`, `zzr-lines.mjs`, `zzr-cols.mjs`,
+`zzr-edge.mjs`, `zzr-rowscan.mjs`, `zzr-delta.mjs`, `zzr-pxd.mjs`, `zzr-ampdiff.mjs`,
+`zzr-attrib.mjs`, `zzr-sbs.mjs`, `zzr-sbs2.mjs`, `zzr-scoreboard.mjs`, plus
+`zzr-compare-before.mjs` — a verbatim copy of the pre-registration `compare.mjs`, kept so
+Part A's isolation can be re-run.
+
+---
+
+## D · What this round measured and did NOT fix
+
+1. **A ~0.7-1.7pt build-side offset on top-anchored TEXT, program-wide.** Measured this round
+   at every text landmark and at none of the geometric ones:
+
+   | node | landmark | kind | reference | build | delta |
+   |---|---|---|---|---|---|
+   | `shieldConfirm` | Tithe wordmark | svg | 132.00 | 132.00 | **0.00** |
+   | `setHistory` | back chevron | svg | 88.00 (mid) | 88.00 | **0.00** |
+   | `manifesto` | Tithe wordmark | svg | 106.00 | 106.00 | **0.00** |
+   | `homeIdle` | "Thursday, Aug 28" | text | 74.05 (centroid) | 74.93 | **+0.88** |
+   | `linkConsent` | head line 1 | text | 140.00 | 141.00 | **+1.00** |
+   | `linkConsent` | row 3 title | text | 512.00 | 513.67 | **+1.67** |
+   | `manifesto` | CTA label | text | 729.50 | 730.33 | **+0.83** |
+
+   Three svg landmarks at exactly 0.00 and four text landmarks between +0.83 and +1.67 is not
+   a registration error — Part A closed that one — it is SwiftUI placing glyphs lower inside
+   their line box than CSS does. It is worth roughly 1pt of edge on every text run in the
+   programme and is the largest single remaining term in the residuals. It belongs to the type
+   layer (`TitheLineBoxModifier`), not to any screen, and it should be measured against
+   CoreText's own ascent before anything is changed — a blind half-point nudge would move 99
+   screens on a guess.
+2. **`linkConsent` is still over its 2.5% gate at 2.69%**, and the largest identified term
+   after (1) is a wrap divergence: the source's `text-wrap:pretty` breaks row 2 as
+   "…we do not keep your / transaction history." where SwiftUI's greedy wrap breaks it one
+   word later. Copy is founder-locked, so the fix is a layout/measure question
+   (`TitheSubMeasure`'s `ch` treatment is the existing precedent) and not a string one.
+3. **The reference's last 2pt of screen are no longer compared** (Part A §A.3). The frame
+   clips at its border box and its bottom border stroke overpaints screen 872..873, so those
+   rows never held comparable data — but 402 x 2pt of every node is now formally outside the
+   gate, and a bottom-anchored regression inside it would not be caught. `capture-references.mjs`
+   could be changed to shoot the imported screen element rather than the framed one, which
+   would recover them; that is a change to how every reference is SHOT and is a founder-scoped
+   decision, not one to take inside a fix round.
+4. **The four columns of frame border ink** (raster cols 0-1 and 802-803) overpaint the
+   screen's own edge columns on every reference. Outside the corner mask they are ~4 x 1744px
+   of guaranteed mismatch. They are NOT masked, because masking them is a change to what the
+   gate measures rather than to where it measures, and this round's remit was registration.
+   Measured cost is bounded above by 0.4% of the frame and is largely inside the corner and
+   island masks already.
+5. **Ten nodes read very slightly worse after Part A** (all +0.16pp or less, none crossing a
+   gate; `shieldEnded` +0.16 and `shieldConfirm` +0.11 the largest). The cause is measured in
+   §A.1: on a screen whose lower bands carry accumulated build-side leading drift, the old 1pt
+   reference error partly cancelled it, and removing the error uncovers it. Each is a real
+   type-leading residual on that screen, now visible.
+6. **Capture settle time.** The 1.6s settle inherited from earlier loops captures `linkConsent`
+   mid-fade (§B.0). Any round that recaptures must use 4.0s or verify a repeat capture at 0 px
+   first. The earlier rounds' committed shots happen to be clean; the risk is live.
+
+Carried forward unchanged from the nav-chrome geometry round's open list: RR-1 (the assistive
+dwell), `commitReview`'s AX5 contrast, the 18 screens over gate, the two cited SF `arrow.right`
+sites, the `Tithe Tabs.dc.html:788` "Calendar"/"Schedule" WCAG 2.5.3 divergence FOR THE
+FOUNDER, and the shipped `SplashView`'s unimplemented `role="progressbar"`.
+
+## E · One process note
+
+`RedesignDiffToolPinTests.testReferenceCropIsMeasuredPerReferenceAndNeverAssumesTheLipsEnd`
+pins `compare.mjs`'s crop MECHANISM by source substring, so Part A's rename broke it. It was
+found by the first suite run after the tool change, and the fix — following the rename and
+adding §4/§5 for what the new mechanism must not lose — was folded into the Part A commit by
+amending it rather than left as a red commit in the history. Recorded here rather than left to
+be discovered from the log.

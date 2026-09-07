@@ -435,3 +435,34 @@ Measured follow-ups: linkConsent row Text lacks .titheLineBox (15 vs 21.75pt pit
 row 3); manifesto dots row missing :69's 44pt button height (dots 18pt / CTA 37.8pt low; tap-target
 issue); manifesto missing the Tithe wordmark at :46 (155/106, 92×11.56). One-writer exception on
 record: controller docs commits f1b8949/48885fe landed during the round (disjoint files).
+2026-09-07 — Registration round 128941c..70ee319 (floor→1807, +9, 10/10 mutants killed).
+PART A, compare.mjs, program-wide: measured three ways (live DOM through capture-references.mjs's
+own path; the raster's row/column profile; two geometric landmarks) that the `[data-screen-label]`
+frame is border-box 402x874 with a 400x872 content box, and the IMPORTED SCREEN inside it sits at
+`top 1, left 0, 402 x 874` — full width, offset height. So the old border-box crop landed every one
+of the 99 nodes ~1pt low in the vertical, and NO column crop is correct (the side borders overpaint
+the screen instead of displacing it; a column-shift sweep minimises at 0 on every unambiguous node).
+No scale misfit exists: 804 = 402pt and 1748 = 874pt at exactly 2 px/pt, so no resample. The crop
+now takes the 1744 rows starting 2 device rows below the border-box top (4t/2b top-lip, 2t/4b
+bottom-lip); the shot is sampled to the frame's full 1748 rows and then sliced. Given up, stated:
+the screen's last 2pt, which the frame clips and its bottom border overpaints. Isolated on the
+EXISTING shots: pass 77/99 → 81/99 (photo 29→30, text 48→51), 89 improved, 10 worse by ≤0.16pp,
+mean −0.371pp, four flips to PASS (clarNormal habBind obVerified paywall), none to FAIL.
+PART B: linkConsent's head/row-title/row-body line boxes per :50/:61-81/:62-82 — the head's pitch
+32.00→35.33 (ref 35.00), the row bodies 15.00→22.00 (ref 22.00), and row 3's accumulated 54.67pt
+error closed to 1.67; 3.76→2.69 (still over the 2.5% gate). manifesto's dots row per :69/:67 — 44pt
+buttons at gap 0, which is the row's height, its 44pt pitch AND the WCAG 2.5.8 tap target the bars
+never were: dots 20.00pt low → 0.67, CTA label 39.00pt low → 0.83, centres within 0.33pt; and the
+wordmark at :46 that the build drew nowhere, now 106.00..117.67 at x 155.00..247.00 against a
+reference 106.00..117.00 at 155.00..247.00, drawn with the existing TitheWordmark (11.56 × 597/75 =
+92.02pt, :46's 92) — no asset minted. manifesto 1.74→1.13. Band attribution on both: every band
+outside the touched elements byte-identical. 99 nodes recaptured, 94 at 0 px; only linkConsent,
+manifesto and splash's known progress fill move in the whole programme; pass count 81/99.
+NEW measured residual handed on: a ~0.7–1.7pt build-side offset on top-anchored TEXT that three
+independent SVG landmarks (shieldConfirm/setHistory/manifesto wordmarks and chevron) do NOT carry —
+it is the type layer placing glyphs lower in the line box than CSS, worth ~1pt of edge on every text
+run, and the largest single remaining term. Also: the 1.6s capture settle used by earlier loops
+catches linkConsent mid-fade (98.66% between two captures of one binary); 4.0s reproduces at 0 px.
+PROCESS: RedesignDiffToolPinTests pins compare.mjs by source substring, so the Part A rename broke
+it; the pin update was folded into the Part A commit by amend rather than left red in history.
+Report: `.planning/redesign/registration-round-report.md`.
