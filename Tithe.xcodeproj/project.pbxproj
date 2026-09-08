@@ -288,6 +288,7 @@
 		P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9WHPTFR /* WorthyHabitsPinTests.swift */; };
 		P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */; };
 		P1C0RFBBF /* ReleaseFixtureBoundaryPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */; };
+		C7C2A107C755BC418A0EA744 /* RedesignFlagPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */; };
 		P10SETPTBF /* SettingsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SETPTFR /* SettingsPinTests.swift */; };
 		P10SRPTBF /* SettingsRecordPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SRPTFR /* SettingsRecordPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
@@ -850,6 +851,7 @@
 		P9WHPTFR /* WorthyHabitsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorthyHabitsPinTests.swift; sourceTree = "<group>"; };
 		P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlinePillBorderAlphaPinTests.swift; sourceTree = "<group>"; };
 		P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseFixtureBoundaryPinTests.swift; sourceTree = "<group>"; };
+		DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignFlagPinTests.swift; sourceTree = "<group>"; };
 		P10SETPTFR /* SettingsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPinTests.swift; sourceTree = "<group>"; };
 		P10SRPTFR /* SettingsRecordPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRecordPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
@@ -1584,6 +1586,7 @@
 				P9WHPTFR /* WorthyHabitsPinTests.swift */,
 				P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */,
 				P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */,
+				DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */,
 				P10SETPTFR /* SettingsPinTests.swift */,
 				P10SRPTFR /* SettingsRecordPinTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
@@ -2446,6 +2449,7 @@
 				P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */,
 				P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */,
 				P1C0RFBBF /* ReleaseFixtureBoundaryPinTests.swift in Sources */,
+				C7C2A107C755BC418A0EA744 /* RedesignFlagPinTests.swift in Sources */,
 				P10SETPTBF /* SettingsPinTests.swift in Sources */,
 				P10SRPTBF /* SettingsRecordPinTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
@@ -2792,7 +2796,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG REDESIGN_ENABLED $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
