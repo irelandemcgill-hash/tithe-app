@@ -266,6 +266,22 @@ class OnboardingState: ObservableObject {
         }
     }
 
+    /// The accepted starting-schedule draft's earliest block's 24-hour
+    /// start hour (Onboarding Redesign Task 11, OB-1) — set by
+    /// `StartingScheduleFlowView.acceptAll()` when the member taps "Looks
+    /// right", read by `Screen14_Celebration` to build the dynamic "You
+    /// start reclaiming tomorrow at {hour}." line via
+    /// `CopyBank.Celebration.reclaimLine(startHour24:)`. Stays `nil` when
+    /// the member chooses "Start from nothing" instead — no draft was
+    /// accepted, so celebration's dynamic sub line is omitted rather than
+    /// showing a fabricated time.
+    ///
+    /// Deliberately NOT persisted through `OnboardingStore` — this is a
+    /// same-session handoff to the very next screen, not durable state; it
+    /// has no reader after onboarding completes (celebration never shows
+    /// again).
+    @Published var startingScheduleEarliestHour: Int? = nil
+
     @Published var selectedCharity: Charity? {
         didSet {
             if let charity = selectedCharity {

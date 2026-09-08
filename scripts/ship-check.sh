@@ -1182,8 +1182,6 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1809
-MIN_BACKEND_TESTS=99
 # 2026-09-07 redesign REGISTRATION ROUND: floor 1798 -> 1807, +9, matching
 #   `git diff bc731e2 HEAD -- TitheTests/` exactly (9 added `func test`, 0 removed):
 #   2 in RedesignDiffToolPinTests (compare.mjs registers the reference onto the
@@ -1526,6 +1524,43 @@ MIN_BACKEND_TESTS=99
 #   testManifestoBeatOneIsByteVerbatimAndBold) to the newline-carrying strings —
 #   no count change from those. xcresulttool test-results summary: 1414 total
 #   (1410 passed, 4 skipped, 0 failed). Floor 1413 -> 1414.
+# 2026-09-07: worthy-habits non-visual port onto mainline (HabitsService, SchemaV5 inert, isolation sweep adapted from 6d97832, library copy from 0f78232) — xcresulttool total 1349 (1345 passed, 4 skipped, 0 failed)
+# 2026-09-07: community-rules port onto mainline (9d262d5, 0b94355 — Firestore
+#   rules + SharedMoment model + CommunityFeedService + deleteAccount cascade,
+#   K.8/K.9). iOS +8 (TitheTests/SharedMomentTests.swift: encode/decode round
+#   trip, coding-keys pin, Mirror-based field-count guard, writable-field
+#   exclusion, undocumented-field tolerance, allowed-path-labels pin, two
+#   source-scan isolation pins on CommunityFeedService.share) — xcresulttool
+#   test-results summary 1357 total (1353 passed, 4 skipped, 0 failed). Floor
+#   1349 -> 1357.
+#   Backend +5 net-new in backend/functions/__tests__/deleteAccount.test.js
+#   (sharedMoments account-deletion cascade) — `npm test` in backend/functions:
+#   104 total, 104 passed, 0 failed. Floor 99 -> 104. Method mirrors lane
+#   commit 3a52239 (tabs-surfaces "chore(gate): bump MIN_IOS_TESTS 1328 ->
+#   1336, MIN_BACKEND_TESTS 99 -> 104 (Task 2)"): MIN_BACKEND_TESTS counts
+#   only the backend/functions jest total. The Firestore rules emulator
+#   suite (backend/firestore-rules-tests/sharedMoments.rules.test.js, 26/26
+#   passing under a local emulator via `npm run test:rules` in backend/) is
+#   verified separately and is NOT folded into MIN_BACKEND_TESTS, per that
+#   same lane commit's explicit note. Rules were NOT deployed — emulator
+#   only; no `firebase deploy` was run.
+# 2026-09-07: Day-10 engine half (9e47053 minus money-path hunks -> proposal)
+#   + onboarding non-visual models (AuditResult, OnboardingState,
+#   StartingScheduleBuilder) -- xcresulttool total 1377 (1373 passed,
+#   4 skipped, 0 failed). Floor 1357 -> 1377.
+# 2026-09-07 C4 MERGE (ui-ux-audit-polish -> redesign-2026-09): the two lanes'
+#   histories join above — the redesign block (registration/polish rounds, floors
+#   up to 1809) and the mainline port block (habits engine, community rules,
+#   Day-10 engine half, onboarding models; floors up to 1377, backend 99 -> 104).
+#   MIN_BACKEND_TESTS takes mainline's 104 (the redesign lane did not touch the
+#   backend suite). MIN_IOS_TESTS re-measured from the MERGED tree with
+#   `xcrun xcresulttool get test-results summary`: 1865 total (1861 passed,
+#   4 skipped, 0 failed). Floor 1809 -> 1865. The arithmetic is exact —
+#   1809 + (1377 - 1321) = 1865, i.e. the redesign floor plus the 56 tests the
+#   mainline ports added over their own 1321 base — so no test class was
+#   double-counted and none was lost to the merge.
+MIN_IOS_TESTS=1865
+MIN_BACKEND_TESTS=104
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,

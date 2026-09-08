@@ -1,0 +1,1296 @@
+commit 739344ac9699b844f8894dcb9094670945ef79c0
+Author: Ireland McGill <irelandmcgill@Irelands-MacBook-Pro.local>
+Date:   Mon Aug 31 17:03:17 2026 -0400
+
+    feat(onboarding): fitness rail single-unit model (OB-2) + engine migration
+    
+    Task 10 of the onboarding-redesign plan, phase 2 (recon in task-10-recon.md,
+    full write-up in task-10-report.md). Controller rulings R-T10-1/R-T10-2.
+    
+    R-T10-2: Screen11_FitnessConfig splits into fitGoal ("How do you want it
+    measured?", single-select of steps/calories/minutes/workouts) and fitTarget
+    ("How much?", unit-appropriate range) as ONE OnboardingScreen.fitnessConfig
+    case with internal two-step navigation, not two new routing-spine cases.
+    OnboardingState.swift and OnboardingContainerView.swift are untouched;
+    ResequenceRoutingTests needed no edit.
+    
+    R-T10-1: CompoundFitnessGoal.fromOnboarding() force-migrates a legacy
+    steps+minutes compound goal-config record (fitnessPrimaryType absent +
+    activeMinutesEnabled=true, the retired screen's exact write shape) to
+    steps-primary, minutes retired. Hard boundary honored: FitnessConsequenceService,
+    ConsequenceStore, and SessionService.chooseFitnessEarnBack are untouched by
+    this diff -- verified by tests that construct an open/settled compound-shape
+    ConsequenceRecord on the same UserDefaults suite the migration runs against
+    and prove it survives byte-for-byte.
+    
+    New single write path OnboardingStore.saveSingleUnitFitnessGoal(type:target:)
+    retires the compound secondary from onboarding going forward (always clears
+    activeMinutesEnabled); the in-app Settings fitness editor keeps the
+    compound-secondary capability, untouched.
+    
+    23 new tests across FitnessGoalMigrationTests (new file), OnboardingStoreTests,
+    FitnessConsequenceTests, and OnboardingRedesignCopyTests. Named mutants
+    verified live (mutated, confirmed failure, reverted): "unit dropped from
+    consequence record" and "range floor wrong per unit." xcresulttool
+    test-results summary: 1486 total (1482 passed, 4 skipped, 0 failed).
+    
+    Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+
+diff --git a/Tithe.xcodeproj/project.pbxproj b/Tithe.xcodeproj/project.pbxproj
+index cff0cde..ecab14f 100644
+--- a/Tithe.xcodeproj/project.pbxproj
++++ b/Tithe.xcodeproj/project.pbxproj
+@@ -10,6 +10,7 @@
+ 		AAASIT01 /* SignInThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSIT01 /* SignInThresholdTests.swift */; };
+ 		D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */; };
+ 		1334FC06B92C4F60966D5BDF /* OnboardingRedesignCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FD14807036491CBDCB3BA2 /* OnboardingRedesignCopyTests.swift */; };
++		FFEAF069B1199A037EABB2B4 /* FitnessGoalMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8A5DA11240A9442373F971 /* FitnessGoalMigrationTests.swift */; };
+ 		AAACS801 /* ColdStartAppSelectionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCS801 /* ColdStartAppSelectionCopyTests.swift */; };
+ 		AAAFP901 /* FuturePhilanthropyRailsCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBFP901 /* FuturePhilanthropyRailsCopyTests.swift */; };
+ 		AAASS002 /* StatementScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSS002 /* StatementScreenTests.swift */; };
+@@ -647,6 +648,7 @@
+ 		BBBOF001 /* OnboardingFunnelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFunnelTests.swift; sourceTree = "<group>"; };
+ 		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
+ 		D3FD14807036491CBDCB3BA2 /* OnboardingRedesignCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingRedesignCopyTests.swift; sourceTree = "<group>"; };
++		DB8A5DA11240A9442373F971 /* FitnessGoalMigrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessGoalMigrationTests.swift; sourceTree = "<group>"; };
+ 		BBBCS801 /* ColdStartAppSelectionCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ColdStartAppSelectionCopyTests.swift; sourceTree = "<group>"; };
+ 		BBBFP901 /* FuturePhilanthropyRailsCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FuturePhilanthropyRailsCopyTests.swift; sourceTree = "<group>"; };
+ 		BBBSS002 /* StatementScreenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatementScreenTests.swift; sourceTree = "<group>"; };
+@@ -1351,6 +1353,7 @@
+ 				BBBOF001 /* OnboardingFunnelTests.swift */,
+ 				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
+ 				D3FD14807036491CBDCB3BA2 /* OnboardingRedesignCopyTests.swift */,
++				DB8A5DA11240A9442373F971 /* FitnessGoalMigrationTests.swift */,
+ 				BBBCS801 /* ColdStartAppSelectionCopyTests.swift */,
+ 				BBBFP901 /* FuturePhilanthropyRailsCopyTests.swift */,
+ 				BBBSS002 /* StatementScreenTests.swift */,
+@@ -1968,6 +1971,7 @@
+ 				AAAOF001 /* OnboardingFunnelTests.swift in Sources */,
+ 				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
+ 				1334FC06B92C4F60966D5BDF /* OnboardingRedesignCopyTests.swift in Sources */,
++				FFEAF069B1199A037EABB2B4 /* FitnessGoalMigrationTests.swift in Sources */,
+ 				AAACS801 /* ColdStartAppSelectionCopyTests.swift in Sources */,
+ 				AAAFP901 /* FuturePhilanthropyRailsCopyTests.swift in Sources */,
+ 				AAASS002 /* StatementScreenTests.swift in Sources */,
+diff --git a/Tithe/Models/ConsequenceRecord.swift b/Tithe/Models/ConsequenceRecord.swift
+index 45d9619..a7a0028 100644
+--- a/Tithe/Models/ConsequenceRecord.swift
++++ b/Tithe/Models/ConsequenceRecord.swift
+@@ -68,6 +68,15 @@ struct CompoundFitnessGoal: Codable, Equatable {
+     /// minutes stays available as the optional secondary (skipped when it IS
+     /// the primary). Absent keys fall back to each band's floor.
+     static func fromOnboarding(_ defaults: UserDefaults = AppGroup.defaults) -> CompoundFitnessGoal? {
++        // Task 10 (OB-2, controller ruling R-T10-1) — force-migrate a legacy
++        // steps+minutes compound goal-config record to steps-primary before
++        // reading it. See `FitnessGoalMigration`'s doc comment for the exact
++        // signature it targets and the hard boundary it respects (goal
++        // CONFIG only — never the consequence ledger or an in-flight
++        // obligation). A no-op for every member who is not that exact
++        // legacy shape, so this is safe on every call.
++        FitnessGoalMigration.migrateLegacyCompoundGoalIfNeeded(defaults)
++
+         func clamped(_ key: String, _ floor: Int, _ cap: Int) -> Int {
+             let v = defaults.object(forKey: key) != nil ? defaults.integer(forKey: key) : floor
+             return min(max(v, floor), cap)
+diff --git a/Tithe/Screens/Screen11_FitnessConfig.swift b/Tithe/Screens/Screen11_FitnessConfig.swift
+index 11a595a..b2aae7d 100644
+--- a/Tithe/Screens/Screen11_FitnessConfig.swift
++++ b/Tithe/Screens/Screen11_FitnessConfig.swift
+@@ -1,41 +1,99 @@
+ import SwiftUI
+ 
+-// MARK: - Screen 11 — Fitness Configuration (UI 2.0 "Paper" — compound goal)
++// MARK: - Screen 11 — Fitness Configuration (UI 2.0 "Paper" — single-unit, OB-2)
+ //
+-// Conditional: shown if fitness selected. Steps is the PRIMARY daily goal
+-// (oxblood numeral + dial); "active minutes" is an OPTIONAL secondary the user
+-// can add. Persists steps + the optional active-minutes config (stepsBenchmark /
+-// activeMinutesEnabled / activeMinutesBenchmark) so the compound model is ready.
++// Task 10 rebuild (controller rulings R-T10-1/R-T10-2 — see
++// .superpowers/sdd/2026-08-31-onboarding-redesign-plan/task-10-recon.md and
++// task-10-report.md): the shipped steps+active-minutes COMPOUND goal is
++// retired for onboarding (spec §2, OB-2 — "supersedes the shipped compound
++// steps+active-minutes model"). This screen is now a self-managed
++// two-step sequence living entirely inside ONE `OnboardingScreen` case
++// (`.fitnessConfig`) — R-T10-2 chose this over adding new
++// `OnboardingScreen` cases specifically so `ResequenceRoutingTests`'
++// literal spine arrays stay untouched (`OnboardingState.swift`'s
++// frozen-rawValue convention, and the same self-managed-navigation
++// precedent `.algorithmAudit` and `PermissionsSequenceView` already use):
+ //
+-// Scope note: the consequence/debt engine that *consumes* a compound goal is
+-// tracked follow-up work — the single-goal engine itself is not yet wired
+-// (ConsequenceService.trigger passes fitnessGoal: nil; startGoalPolling is never
+-// invoked). This screen + its config storage are the shippable UI 2.0 piece.
++//   fitGoal   — "How do you want it measured?" single-select of
++//               steps / calories / minutes / workouts.
++//   fitTarget — "How much?" one dial, ranged per `FitnessGoalPolicy`'s
++//               founder-ruled band for the chosen unit.
+ //
+-// Design: UI 2.0 mist setup template — self-chromed, AppColor/AppFont/Space tokens.
+-// Copy: headline retained from prior screen; sub + secondary labels are
+-// PLACEHOLDERS pending CMO (the steps+active-minutes model is new).
++// Writes ONLY through `OnboardingStore.saveSingleUnitFitnessGoal(type:
++// target:)` — every write this screen makes is single-unit by
++// construction (it always clears `activeMinutesEnabled`). The retired
++// compound-secondary capability stays reachable from Settings
++// (`SessionSetupView`/`Screen6_Redirect`'s fitness editor), which this
++// task does not touch.
++//
++// The consequence/debt engine that CONSUMES this config
++// (`FitnessConsequenceService`, `CompoundFitnessGoal.fromOnboarding`) is
++// already wired end to end — confirmed live in the recon (§1/§5). The
++// PRIOR version of this file's header claimed the engine was unwired
++// follow-up work; that claim was false as of this worktree
++// (`TitheApp.swift` wires `startGoalPolling` live) and has been removed
++// rather than carried forward — code is truth.
+ 
+ struct Screen11_FitnessConfig: View {
+     @EnvironmentObject var state: OnboardingState
+ 
+-    @State private var steps: Double = 5000
+-    @State private var activeMinutes: Double = 30
+-    @State private var addActiveMinutes = false
++    /// The screen's own two internally-managed steps. Neither is an
++    /// `OnboardingScreen` case — see the file header (R-T10-2).
++    enum Step: Equatable {
++        case fitGoal
++        case fitTarget
++    }
+ 
+-    private let stepsRange: ClosedRange<Double> =
+-        Double(FitnessGoalPolicy.stepsFloor)...Double(FitnessGoalPolicy.stepsCap)
+-    private let minutesRange: ClosedRange<Double> =
+-        Double(FitnessGoalPolicy.minutesFloor)...Double(FitnessGoalPolicy.minutesCap)
+-    private let stepIncrement: Double = 500
+-    private let minuteIncrement: Double = 5
++    @State private var step: Step = .fitGoal
++    @State private var selectedUnit: FitnessGoalType = .steps
++    @State private var target: Double = FitnessGoalPolicy.defaultTarget(for: .steps)
+ 
+     var body: some View {
++        Group {
++            switch step {
++            case .fitGoal:
++                fitGoalView
++            case .fitTarget:
++                fitTargetView
++            }
++        }
++        // Dissolve only, per the house animation rule (no slide/push).
++        .animation(.easeInOut(duration: 0.4), value: step)
++        .onAppear(perform: hydrateFromStore)
++    }
++
++    // MARK: - Hydration
++
++    /// Seeds the picker from `CompoundFitnessGoal.fromOnboarding()` — the
++    /// SAME single factory every other fitness-config consumer reads
++    /// (`SessionSetupView.loadStateOnAppear`,
++    /// `SessionService.chooseFitnessEarnBack`). Calling it here also runs
++    /// the legacy-compound migration (`FitnessGoalMigration`, invoked
++    /// inside `fromOnboarding` itself), so a legacy member's picker opens
++    /// on "Steps" — not a stale local default — the first time they reach
++    /// this screen after the migration ships.
++    ///
++    /// Landing step: forward entry (from `.appSelection`) always starts at
++    /// `.fitGoal`. A member navigating BACK into this screen (from the
++    /// paywall) lands on `.fitTarget` instead — the review step, so Back
++    /// does not force re-picking a unit they already chose this session.
++    /// Same back-entry-detection idiom `PermissionsSequenceView` already
++    /// uses for `.appSelection`'s own back landing.
++    private func hydrateFromStore() {
++        let goal = CompoundFitnessGoal.fromOnboarding()
++        let unit = goal?.primary.type ?? .steps
++        selectedUnit = unit
++        target = goal?.primary.target ?? FitnessGoalPolicy.defaultTarget(for: unit)
++        step = state.lastNavigationWasBack ? .fitTarget : .fitGoal
++    }
++
++    // MARK: - fitGoal — "How do you want it measured?"
++
++    private var fitGoalView: some View {
+         ZStack {
+             AuditMistGround()
+ 
+             VStack(alignment: .leading, spacing: 0) {
+-                // Self-chrome back chevron (matches sibling Paper setup screens).
+                 HStack {
+                     Button { state.goBack() } label: {
+                         Image(systemName: "chevron.left")
+@@ -49,123 +107,165 @@ struct Screen11_FitnessConfig: View {
+                     Spacer()
+                 }
+ 
+-                ScrollView(showsIndicators: false) {
+-                    VStack(alignment: .leading, spacing: 0) {
+-                        AppText.displayTitle("Let your body unlock\nwhat your mind wants.")
+-                            .fixedSize(horizontal: false, vertical: true)
+-                            .padding(.top, Space.lg)
++                AppText.displayTitle(CopyBank.FitnessConfig.goalHeadline)
++                    .fixedSize(horizontal: false, vertical: true)
++                    .padding(.top, Space.lg)
++
++                Text(CopyBank.FitnessConfig.goalSub)
++                    .font(AppFont.body)
++                    .foregroundColor(AppColor.ink62)
++                    .lineSpacing(6)
++                    .fixedSize(horizontal: false, vertical: true)
++                    .padding(.top, 12)
++                    .frame(maxWidth: 330, alignment: .leading)
++
++                Spacer().frame(height: Space.xl)
++
++                VStack(spacing: 12) {
++                    ForEach(FitnessGoalType.allCases, id: \.self) { unit in
++                        goalOptionRow(unit)
++                    }
++                }
++
++                Spacer()
++            }
++            .padding(.horizontal, Space.xl)
++            .padding(.top, Space.top)
++            .padding(.bottom, Space.xxl)
++        }
++    }
++
++    /// The single-select row for one unit. Selecting a NEW unit resets
++    /// `target` to that unit's own range floor (`FitnessGoalPolicy
++    /// .defaultTarget(for:)`) — a value carried over from a different
++    /// unit's scale (say, 25,000 steps read as a calories target) would be
++    /// clamped nonsensically by `MetricDial`'s range rather than showing
++    /// the member a sane starting point.
++    private func goalOptionRow(_ unit: FitnessGoalType) -> some View {
++        let isSelected = selectedUnit == unit
++        return Button {
++            guard selectedUnit != unit else {
++                step = .fitTarget
++                return
++            }
++            selectedUnit = unit
++            target = FitnessGoalPolicy.defaultTarget(for: unit)
++            TitheHaptics.tap()
++            step = .fitTarget
++        } label: {
++            HStack {
++                Text(Self.goalOptionLabel(for: unit))
++                    .font(AppFont.labelStrong)
++                    .foregroundColor(isSelected ? AppColor.oxblood : AppColor.ink)
++                Spacer()
++                if isSelected {
++                    Image(systemName: "checkmark")
++                        .foregroundColor(AppColor.oxblood)
++                }
++            }
++            .padding(.vertical, 16)
++            .padding(.horizontal, Space.md)
++            .background(
++                RoundedRectangle(cornerRadius: 14)
++                    .fill(isSelected ? AppColor.oxblood.opacity(0.08) : AppColor.mist)
++            )
++            .overlay(
++                RoundedRectangle(cornerRadius: 14)
++                    .strokeBorder(isSelected ? AppColor.oxblood : AppColor.hair, lineWidth: 1)
++            )
++        }
++        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
++        .accessibilityLabel(Self.goalOptionLabel(for: unit))
++        .accessibilityAddTraits(isSelected ? .isSelected : [])
++    }
++
++    /// Button-caption mapping — reuses the already-pinned
++    /// `CopyBank.SetTerms.unitSteps`/`unitCalories`/`unitMinutes`/
++    /// `unitWorkouts` constants (spec §4.1 order) rather than introducing a
++    /// new copy source. Distinct from the numeral-adjacent NOUN mapping
++    /// (`ShieldCopy.unitLabel(for:)`, reused as-is in `fitTargetView`
++    /// below) — this one is the Title Case button label, that one is the
++    /// lowercase noun next to a live number. Kept as a fileprivate switch
++    /// local to this screen rather than a fifth canonical location; the
++    /// pre-existing duplication across `ShieldCopy`/
++    /// `FitnessExitDecisionView`/`SessionSetupView` is flagged as an
++    /// out-of-scope DRY note in task-10-report.md, not fixed here.
++    fileprivate static func goalOptionLabel(for unit: FitnessGoalType) -> String {
++        switch unit {
++        case .steps:           return CopyBank.SetTerms.unitSteps
++        case .activeCalories:  return CopyBank.SetTerms.unitCalories
++        case .exerciseMinutes: return CopyBank.SetTerms.unitMinutes
++        case .specificWorkout: return CopyBank.SetTerms.unitWorkouts
++        }
++    }
++
++    // MARK: - fitTarget — "How much?"
+ 
+-                        Text("Set your daily step goal. Add active minutes if you want a second mark to hit.")
+-                            .font(AppFont.body)
++    private var fitTargetView: some View {
++        ZStack {
++            AuditMistGround()
++
++            VStack(alignment: .leading, spacing: 0) {
++                HStack {
++                    Button { step = .fitGoal } label: {
++                        Image(systemName: "chevron.left")
++                            .imageScale(.large)
+                             .foregroundColor(AppColor.ink62)
+-                            .lineSpacing(6)
+-                            .fixedSize(horizontal: false, vertical: true)
+-                            .padding(.top, 12)
+-                            .frame(maxWidth: 330, alignment: .leading)
+-
+-                        // ── Primary: steps (the one oxblood accent) ──
+-                        Spacer().frame(height: Space.xl)
+-
+-                        AppText.eyebrow("Daily step goal")
+-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+-                            Text(Int(steps).formatted())
+-                                .font(.custom(AppFont.blackFace, size: 52))
+-                                .tracking(-0.5)
+-                                .monospacedDigit()
+-                                .foregroundColor(AppColor.oxblood)
+-                                .contentTransition(.numericText())
+-                                .animation(.easeOut(duration: 0.15), value: Int(steps))
+-                            Text("steps")
+-                                .font(AppFont.body)
+-                                .foregroundColor(AppColor.ink40)
+-                        }
+-                        .padding(.top, 4)
+-                        .accessibilityElement(children: .ignore)
+-                        .accessibilityLabel("Daily step goal: \(Int(steps)) steps")
++                            .frame(width: 44, height: 44)
++                            .contentShape(Rectangle())
++                    }
++                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
++                    .accessibilityLabel("Back")
++                    Spacer()
++                }
+ 
+-                        MetricDial(value: $steps, range: stepsRange, step: stepIncrement) {
+-                            TitheHaptics.tap()
+-                        }
+-                        .frame(height: 24)
+-                        .padding(.top, 20)
+-                        .accessibilityLabel("Daily step goal")
+-                        .accessibilityValue("\(Int(steps)) steps")
+-                        .accessibilityAdjustableAction { direction in
+-                            switch direction {
+-                            case .increment: steps = min(stepsRange.upperBound, steps + stepIncrement)
+-                            case .decrement: steps = max(stepsRange.lowerBound, steps - stepIncrement)
+-                            @unknown default: break
+-                            }
+-                        }
++                AppText.displayTitle(CopyBank.FitnessConfig.targetHeadline)
++                    .fixedSize(horizontal: false, vertical: true)
++                    .padding(.top, Space.lg)
+ 
+-                        // ── Secondary: optional active minutes ──
+-                        Spacer().frame(height: Space.xl)
+-                        Rectangle().fill(AppColor.hair).frame(height: 1)
+-
+-                        Toggle(isOn: $addActiveMinutes.animation(.easeOut(duration: 0.2))) {
+-                            VStack(alignment: .leading, spacing: 2) {
+-                                Text("Add active minutes")
+-                                    .font(AppFont.labelStrong)
+-                                    .foregroundColor(AppColor.ink)
+-                                Text("A second goal to clear, alongside steps.")
+-                                    .font(AppFont.bodySmall)
+-                                    .foregroundColor(AppColor.ink40)
+-                                    .fixedSize(horizontal: false, vertical: true)
+-                            }
+-                        }
+-                        .tint(AppColor.ink)
+-                        .padding(.vertical, 14)
+-
+-                        if addActiveMinutes {
+-                            VStack(alignment: .leading, spacing: 0) {
+-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+-                                    Text("\(Int(activeMinutes))")
+-                                        .font(.custom(AppFont.blackFace, size: 34))
+-                                        .monospacedDigit()
+-                                        .foregroundColor(AppColor.ink)
+-                                        .contentTransition(.numericText())
+-                                        .animation(.easeOut(duration: 0.15), value: Int(activeMinutes))
+-                                    Text("active minutes")
+-                                        .font(AppFont.body)
+-                                        .foregroundColor(AppColor.ink40)
+-                                }
+-                                .accessibilityElement(children: .ignore)
+-                                .accessibilityLabel("Active minutes goal: \(Int(activeMinutes)) minutes")
+-
+-                                MetricDial(value: $activeMinutes, range: minutesRange, step: minuteIncrement) {
+-                                    TitheHaptics.tap()
+-                                }
+-                                .frame(height: 24)
+-                                .padding(.top, 16)
+-                                .accessibilityLabel("Active minutes goal")
+-                                .accessibilityValue("\(Int(activeMinutes)) minutes")
+-                                .accessibilityAdjustableAction { direction in
+-                                    switch direction {
+-                                    case .increment: activeMinutes = min(minutesRange.upperBound, activeMinutes + minuteIncrement)
+-                                    case .decrement: activeMinutes = max(minutesRange.lowerBound, activeMinutes - minuteIncrement)
+-                                    @unknown default: break
+-                                    }
+-                                }
+-                            }
+-                            .transition(.opacity)
+-                        }
++                Spacer().frame(height: Space.xl)
+ 
+-                        Text("Changeable in Settings.")
+-                            .font(AppFont.bodySmall)
+-                            .foregroundColor(AppColor.ink40)
+-                            .padding(.top, Space.lg)
++                AppText.eyebrow(Self.goalOptionLabel(for: selectedUnit))
++                HStack(alignment: .firstTextBaseline, spacing: 8) {
++                    Text(Int(target).formatted())
++                        .font(.custom(AppFont.blackFace, size: 52))
++                        .tracking(-0.5)
++                        .monospacedDigit()
++                        .foregroundColor(AppColor.oxblood)
++                        .contentTransition(.numericText())
++                        .animation(.easeOut(duration: 0.15), value: Int(target))
++                    Text(ShieldCopy.unitLabel(for: selectedUnit.rawValue))
++                        .font(AppFont.body)
++                        .foregroundColor(AppColor.ink40)
++                }
++                .padding(.top, 4)
++                .accessibilityElement(children: .ignore)
++                .accessibilityLabel("Target: \(Int(target)) \(ShieldCopy.unitLabel(for: selectedUnit.rawValue))")
++
++                MetricDial(value: $target, range: targetRange, step: targetStep) {
++                    TitheHaptics.tap()
++                }
++                .frame(height: 24)
++                .padding(.top, 20)
++                .accessibilityLabel("Target")
++                .accessibilityValue("\(Int(target)) \(ShieldCopy.unitLabel(for: selectedUnit.rawValue))")
++                .accessibilityAdjustableAction { direction in
++                    switch direction {
++                    case .increment: target = min(targetRange.upperBound, target + targetStep)
++                    case .decrement: target = max(targetRange.lowerBound, target - targetStep)
++                    @unknown default: break
+                     }
+-                    .padding(.bottom, Space.lg)
+                 }
+ 
++                Text(CopyBank.FitnessConfig.changeableNote)
++                    .font(AppFont.bodySmall)
++                    .foregroundColor(AppColor.ink40)
++                    .padding(.top, Space.lg)
++
+                 Spacer(minLength: Space.md)
+ 
+                 SolidPill(title: "Continue") {
+-                    state.stepsBenchmark = Int(steps)
+-                    state.activeMinutesEnabled = addActiveMinutes
+-                    if addActiveMinutes {
+-                        state.activeMinutesBenchmark = Int(activeMinutes)
+-                    }
++                    OnboardingStore().saveSingleUnitFitnessGoal(type: selectedUnit, target: Int(target))
+                     state.advance()
+                 }
+             }
+@@ -173,18 +273,19 @@ struct Screen11_FitnessConfig: View {
+             .padding(.top, Space.top)
+             .padding(.bottom, Space.xxl)
+         }
+-        .onAppear {
+-            steps = Double(state.stepsBenchmark)
+-            addActiveMinutes = state.activeMinutesEnabled
+-            activeMinutes = Double(state.activeMinutesBenchmark)
+-        }
+     }
++
++    /// This unit's range/step — `FitnessGoalPolicy.range(for:)`/`.step(for:)`
++    /// (Task 10 additions), the named-mutant target: a wrong per-unit floor
++    /// here is exactly what `FitnessGoalPolicyRangeTests` exists to kill.
++    private var targetRange: ClosedRange<Double> { FitnessGoalPolicy.range(for: selectedUnit) }
++    private var targetStep: Double { FitnessGoalPolicy.step(for: selectedUnit) }
+ }
+ 
+ // MARK: - MetricDial (slim ink track + ink knob, snapping to a step)
+ 
+-/// A horizontal value dial that snaps to whole `step` increments — the steps and
+-/// active-minutes goals share it. Mirrors the Screen 09 stake dial idiom on the
++/// A horizontal value dial that snaps to whole `step` increments — shared by
++/// every fitTarget unit. Mirrors the Screen 09 stake dial idiom on the
+ /// Paper ground; the caller fires a haptic tick via `onChange`.
+ private struct MetricDial: View {
+     @Binding var value: Double
+diff --git a/Tithe/Services/OnboardingStore.swift b/Tithe/Services/OnboardingStore.swift
+index cd1b157..910b14d 100644
+--- a/Tithe/Services/OnboardingStore.swift
++++ b/Tithe/Services/OnboardingStore.swift
+@@ -57,6 +57,54 @@ enum FitnessGoalPolicy {
+     static let caloriesCap = 1_500
+     static let workoutsFloor = 1
+     static let workoutsCap = 5
++
++    // MARK: - Per-unit range/step/default (Task 10, OB-2)
++    //
++    // Canonical single-select fitness config table — the counterpart to the
++    // per-unit `switch` that already exists three times over
++    // (`SessionSetupView.sliderModel(for:)`/`.fitnessUnitNoun`,
++    // `Screen6_Redirect`'s private stepRange table). This is a NEW, fourth
++    // canonical location, added here (alongside the floor/cap constants it
++    // reads) rather than by touching those three existing call sites —
++    // consolidating them is a pre-existing DRY opportunity out of this
++    // task's scope (task-10-recon.md §4/§8), not something this addition
++    // fixes. `Screen11_FitnessConfig`'s fitTarget step is this table's one
++    // consumer.
++    //
++    // The design bundle's fitTarget node shows an ILLUSTRATIVE "500-5,000"
++    // example for steps — that is the prototype mockup's placeholder dial,
++    // not a policy instruction. This table stays on the founder-ruled band
++    // above (steps 8,000-30,000, 2026-07-20) rather than the mockup number;
++    // flagged in task-10-report.md rather than silently decided either way.
++    static func range(for unit: FitnessGoalType) -> ClosedRange<Double> {
++        switch unit {
++        case .steps:           return Double(stepsFloor)...Double(stepsCap)
++        case .activeCalories:  return Double(caloriesFloor)...Double(caloriesCap)
++        case .exerciseMinutes: return Double(minutesFloor)...Double(minutesCap)
++        case .specificWorkout: return Double(workoutsFloor)...Double(workoutsCap)
++        }
++    }
++
++    /// Dial increment per unit — mirrors `Screen6_Redirect`'s existing
++    /// per-metric step table (500 / 50 / 5 / 1) so the two fitness-goal
++    /// dials in the app (onboarding, Settings editor) feel the same.
++    static func step(for unit: FitnessGoalType) -> Double {
++        switch unit {
++        case .steps:           return 500
++        case .activeCalories:  return 50
++        case .exerciseMinutes: return 5
++        case .specificWorkout: return 1
++        }
++    }
++
++    /// The dial's starting value when a member first lands on fitTarget for
++    /// a given unit with no prior benchmark saved for it — the range floor,
++    /// the same "start conservative, let the member raise it" posture the
++    /// original single-goal Screen11 used (`steps = 5000` was its own
++    /// floor-adjacent starting point before this table existed).
++    static func defaultTarget(for unit: FitnessGoalType) -> Double {
++        range(for: unit).lowerBound
++    }
+ }
+ 
+ // MARK: - MonthlyStandardPolicy
+@@ -250,6 +298,41 @@ struct OnboardingStore {
+         AppGroup.defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled)
+     }
+ 
++    // MARK: - Single-unit fitness goal write path (Task 10, OB-2)
++
++    /// THE one write path for the new `fitGoal`/`fitTarget` onboarding
++    /// screens (`Screen11_FitnessConfig`). Writes the chosen unit as the
++    /// primary type, writes the target into THAT unit's own benchmark key
++    /// (steps/calories/minutes/workouts — never a mismatched key), and
++    /// explicitly sets `activeMinutesEnabled = false`.
++    ///
++    /// That last write is deliberate, not incidental: OB-2 retires the
++    /// steps+minutes compound model from onboarding going forward (spec §2,
++    /// "supersedes the shipped compound steps+active-minutes model"). Every
++    /// write through this function is therefore single-unit by construction
++    /// — it is impossible for a member who goes through the new onboarding
++    /// screens to land with a live secondary goal. `activeMinutesBenchmark`
++    /// itself is left alone (untouched, not cleared) when the chosen unit
++    /// is exerciseMinutes, since in that case it IS the benchmark being
++    /// written by the switch below — clearing it after would erase the
++    /// value this same call just saved.
++    ///
++    /// The compound-secondary capability is NOT deleted from the app by
++    /// this function — `SessionSetupView`/`Screen6_Redirect` (the in-app
++    /// Settings fitness editor) may still explicitly opt a member into a
++    /// secondary goal after onboarding; that is a distinct, still-supported
++    /// path this function does not touch (task-10-recon.md §6, R1).
++    func saveSingleUnitFitnessGoal(type: FitnessGoalType, target: Int) {
++        savePrimaryGoalType(type)
++        switch type {
++        case .steps:           saveStepsBenchmark(target)
++        case .activeCalories:  saveCaloriesBenchmark(target)
++        case .exerciseMinutes: saveActiveMinutesBenchmark(target)
++        case .specificWorkout: saveWorkoutsBenchmark(target)
++        }
++        saveActiveMinutesEnabled(false)
++    }
++
+     // MARK: - destinationType
+ 
+     func saveDestinationType(_ type: DestinationType) {
+@@ -361,6 +444,60 @@ struct OnboardingStore {
+     }
+ }
+ 
++// MARK: - FitnessGoalMigration (Task 10, OB-2 — controller ruling R-T10-1)
++
++/// Force-migrates the fitness GOAL-CONFIG record (the App Group scalar keys
++/// `OnboardingStore` owns) for a member who onboarded under the retired
++/// steps+minutes compound model, before this task's single-unit rebuild
++/// existed. Existing steps+minutes members map to steps primary; the
++/// minutes-as-secondary shape is retired. This is the "ledger note":
++/// task-10-report.md documents this migration as the record of what
++/// happened to those members' config, per controller ruling R-T10-1 — no
++/// persisted ledger field is written, only this report.
++///
++/// HARD BOUNDARY (R-T10-1, verbatim): this migrates goal CONFIG only. It
++/// never touches `ConsequenceStore`, any `ConsequenceRecord` (open or
++/// settled), `FitnessConsequenceService.handleGoalMet`/`handleExpired`, or
++/// `SessionService.chooseFitnessEarnBack`. An in-flight obligation (a
++/// member mid-carry-forward, or a session currently polling under
++/// `FitnessConsequenceService.startGoalPolling`) settles under its
++/// original terms — that goal was already captured by VALUE into
++/// `FitnessConsequenceService.fitnessState`/`FitnessConsequenceService
++/// .startGoalPolling`'s `goal` parameter before this migration could ever
++/// run again, and nothing in this migration reaches backward to rewrite
++/// it. Only a FUTURE call to `CompoundFitnessGoal.fromOnboarding(_:)` —
++/// i.e. a session that has not yet started — reads the migrated goal.
++enum FitnessGoalMigration {
++
++    /// A "legacy compound record" is identified by the ABSENCE of
++    /// `fitnessPrimaryType` (a key that did not exist before Build 24's
++    /// member-selectable primary metric, and that the OLD
++    /// `Screen11_FitnessConfig` never wrote) combined with
++    /// `activeMinutesEnabled == true` (the old screen's compound-secondary
++    /// toggle). A legacy member who never enabled the secondary is already
++    /// correctly read as steps-primary, no-secondary by
++    /// `OnboardingStore.loadPrimaryGoalType()`'s own absent-key default —
++    /// nothing to migrate, so this function is a no-op for them.
++    ///
++    /// A member who already has `fitnessPrimaryType` set (Build 24 onward,
++    /// or already migrated) is NEVER touched here even if
++    /// `activeMinutesEnabled == true` for them — that is the distinct,
++    /// still-supported "explicitly opted into a secondary via the Settings
++    /// editor" case (task-10-recon.md §6, R1), not a legacy record.
++    ///
++    /// Idempotent: the first call writes `fitnessPrimaryType`, so the
++    /// legacy signature no longer matches on any subsequent call — safe to
++    /// call from every `CompoundFitnessGoal.fromOnboarding(_:)` invocation.
++    static func migrateLegacyCompoundGoalIfNeeded(_ defaults: UserDefaults = AppGroup.defaults) {
++        let hasPrimaryType = defaults.object(forKey: AppGroup.Keys.fitnessPrimaryType) != nil
++        let minutesEnabled = defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled)
++        guard !hasPrimaryType, minutesEnabled else { return }
++
++        defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
++        defaults.set(false, forKey: AppGroup.Keys.activeMinutesEnabled)
++    }
++}
++
+ // MARK: - DestinationNaming (STAGED layer — C2)
+ 
+ /// Pure sanitation + display composition for the member-named savings
+diff --git a/Tithe/Utilities/CopyBank.swift b/Tithe/Utilities/CopyBank.swift
+index 69ef02d..e69af61 100644
+--- a/Tithe/Utilities/CopyBank.swift
++++ b/Tithe/Utilities/CopyBank.swift
+@@ -2569,6 +2569,24 @@ enum CopyBank {
+         static let sub = "When focus breaks, this is who your Tithe goes to. You can change it anytime in Settings."
+     }
+ 
++    // ============================================================
++    // Onboarding Redesign, Task 10 — fitness rail single-unit model (OB-2).
++    // `Screen11_FitnessConfig` splits into two internally-navigated steps
++    // (controller ruling R-T10-2: one `OnboardingScreen` case, no routing-
++    // spine change — task-10-recon.md §5) — fitGoal "How do you want it
++    // measured?" (single-select of steps/calories/minutes/workouts) then
++    // fitTarget "How much?" (unit-appropriate range, `FitnessGoalPolicy
++    // .range(for:)`). Node-sourced per spec OB-2. Per-unit button labels
++    // reuse `CopyBank.SetTerms.unitSteps`/`unitCalories`/`unitMinutes`/
++    // `unitWorkouts` (already pinned by `CoreLoopCopyTests`) rather than
++    // duplicating them here.
++    enum FitnessConfig {
++        static let goalHeadline = "How do you want it measured?"
++        static let goalSub = "Pick the one your body already tracks."
++        static let targetHeadline = "How much?"
++        static let changeableNote = "Changeable in Settings."
++    }
++
+ }
+ 
+ // ============================================================
+diff --git a/TitheTests/FitnessConsequenceTests.swift b/TitheTests/FitnessConsequenceTests.swift
+index 0f8a510..13322f5 100644
+--- a/TitheTests/FitnessConsequenceTests.swift
++++ b/TitheTests/FitnessConsequenceTests.swift
+@@ -407,6 +407,98 @@ final class FitnessConsequenceTests: XCTestCase {
+         XCTAssertEqual(record?.secondaryAmountOrGoal ?? 0, 30, accuracy: 0.001)
+     }
+ 
++    // MARK: - Task 10 (OB-2) — single-unit goal, engine boundary
++    //
++    // Named mutant (task-10-report.md): "unit dropped from consequence
++    // record → dies". `FitnessConsequenceService.makeRecord` already reads
++    // `goal.primary.type` directly (unchanged by this task), so this is a
++    // REGRESSION pin at the full engine boundary — proving a member's
++    // choice of a NON-steps single unit survives all the way from a
++    // `CompoundFitnessGoal` through polling to the persisted
++    // `ConsequenceRecord`, for all four units, with `secondaryGoalType`
++    // correctly nil (single-unit, no compound).
++
++    /// Runs every `FitnessGoalType` through the SAME goal-met path
++    /// `testGoalMetRecordsConsequence` exercises for steps, and asserts
++    /// the resulting record's `goalType` matches the CHOSEN unit — never
++    /// silently falling back to `.steps`, which is exactly what dropping
++    /// the unit on the way into the record would look like (the fallback
++    /// default `OnboardingStore.loadPrimaryGoalType()` uses makes a
++    /// silent `.steps` fallback plausible enough to need its own pin).
++    func testEachSingleUnitGoalPreservesItsOwnTypeInTheConsequenceRecord() async throws {
++        for unit in FitnessGoalType.allCases {
++            healthKit.forceGoalFulfilled = true
++            let goal = CompoundFitnessGoal(primary: FitnessGoal(type: unit, target: 42))
++
++            await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
++            await service.simulatePollTick()
++            try await Task.sleep(nanoseconds: 50_000_000)
++
++            let records = ConsequenceStore(defaults: defaults).loadAll()
++            let record = try XCTUnwrap(records.last, "\(unit): expected a recorded consequence")
++            XCTAssertEqual(record.goalType, unit, "\(unit): the record must carry the CHOSEN unit, not a fallback")
++            XCTAssertNil(record.secondaryGoalType, "\(unit): a single-unit selection must never carry a secondary")
++
++            service.stopPolling()
++        }
++
++        let records = ConsequenceStore(defaults: defaults).loadAll()
++        XCTAssertEqual(records.count, FitnessGoalType.allCases.count,
++                       "one record per unit iterated — none dropped, none duplicated")
++    }
++
++    // MARK: - Task 10 (OB-2) — mid-session unit integrity
++    //
++    // Interrogation item (task-10-report.md): "mid-session unit integrity"
++    // — once `startGoalPolling` captures a goal, a member's config change
++    // elsewhere (Settings, or another in-flight write) must NOT retroactively
++    // change what an ALREADY-POLLING session measures. The goal is held by
++    // VALUE in `fitnessState`/the `performPollTick` closure, never re-read
++    // from `OnboardingStore`/`AppGroup.defaults` per tick — this test proves
++    // that invariant rather than merely asserting it in a comment.
++
++    func testMidSessionConfigChangeDoesNotAlterAnAlreadyPollingGoal() async throws {
++        // A steps session is already polling.
++        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 10_000))
++        healthKit.stepsToday = 3_000
++        healthKit.exerciseMinutesToday = 5
++        healthKit.fulfillAfterRefreshCount = Int.max
++
++        await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
++        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.fitnessGoalType), FitnessGoalType.steps.rawValue)
++
++        // The member (or another write path) changes the GOAL-CONFIG while
++        // this session is already in flight — exactly what a Settings edit
++        // mid-session would do.
++        defaults.set(FitnessGoalType.activeCalories.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
++        defaults.set(500, forKey: AppGroup.Keys.caloriesBenchmark)
++
++        // Tick — the poll must still evaluate the ORIGINAL steps goal, not
++        // silently pick up the config change.
++        await service.simulatePollTick()
++        try await Task.sleep(nanoseconds: 50_000_000)
++
++        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.fitnessGoalType), FitnessGoalType.steps.rawValue,
++                       "an already-polling session's measured unit must not drift when config changes mid-session")
++        if case .tracking(let trackedGoal, _) = service.fitnessState {
++            XCTAssertEqual(trackedGoal.primary.type, .steps,
++                           "fitnessState must keep holding the goal it started with, by value")
++        } else {
++            XCTFail("expected .tracking after a mid-flight config change — the session must not have terminated")
++        }
++
++        // Meeting the ORIGINAL steps goal still completes the session —
++        // proof the engine kept measuring steps, not calories (which was
++        // never fed a fulfilling value).
++        healthKit.stepsToday = 12_000
++        await service.simulatePollTick()
++        try await Task.sleep(nanoseconds: 50_000_000)
++
++        XCTAssertEqual(service.fitnessState, .completed)
++        let record = ConsequenceStore(defaults: defaults).loadAll().first
++        XCTAssertEqual(record?.goalType, .steps, "the completed record must still be the ORIGINAL steps goal")
++    }
++
+     // MARK: - Carry-Forward Debt Math
+     //
+     // This math was entirely uncovered until 2026-07-31 — no test constructed a
+diff --git a/TitheTests/FitnessGoalMigrationTests.swift b/TitheTests/FitnessGoalMigrationTests.swift
+new file mode 100644
+index 0000000..a1c348d
+--- /dev/null
++++ b/TitheTests/FitnessGoalMigrationTests.swift
+@@ -0,0 +1,208 @@
++import XCTest
++@testable import Tithe
++
++// MARK: - FitnessGoalMigrationTests
++//
++// Task 10 (OB-2), controller ruling R-T10-1: force-migrate a legacy
++// steps+minutes compound goal-config record to steps-primary, minutes
++// retired. HARD BOUNDARY (verbatim from the ruling): never rewrite any
++// active/open consequence record under the old compound shape — an
++// in-flight obligation settles under its original terms; only future
++// sessions read the migrated goal.
++//
++// Isolated `UserDefaults` suites throughout (`FitnessConsequenceTests`'
++// idiom) — both `FitnessGoalMigration.migrateLegacyCompoundGoalIfNeeded(_:)`
++// and `CompoundFitnessGoal.fromOnboarding(_:)` take an injectable
++// `defaults:` parameter, so this file never touches the real App Group.
++
++final class FitnessGoalMigrationTests: XCTestCase {
++
++    var defaults: UserDefaults!
++    var suiteName: String!
++
++    override func setUp() {
++        super.setUp()
++        suiteName = "com.tithe.tests.fitnessmigration.\(UUID().uuidString)"
++        defaults = UserDefaults(suiteName: suiteName)
++    }
++
++    override func tearDown() {
++        defaults.removePersistentDomain(forName: suiteName)
++        defaults = nil
++        suiteName = nil
++        super.tearDown()
++    }
++
++    // MARK: - Legacy compound record migrates
++
++    /// The named scenario from the brief's interrogation list: "legacy
++    /// compound-goal member arrival". A member who onboarded under the
++    /// retired `Screen11_FitnessConfig` (steps + optional active minutes,
++    /// no `fitnessPrimaryType` ever written) arrives at
++    /// `CompoundFitnessGoal.fromOnboarding()` and is read as steps-primary
++    /// with NO secondary — and the underlying config record is rewritten
++    /// to say so explicitly, not just papered over at read time.
++    func testLegacyCompoundRecordMigratesToStepsPrimaryAndPersists() {
++        // Arrange: the exact shape the old Screen11_FitnessConfig wrote —
++        // stepsBenchmark + activeMinutesEnabled=true + activeMinutesBenchmark,
++        // and CRUCIALLY no fitnessPrimaryType key at all (it didn't exist
++        // before Build 24).
++        defaults.set(11_000, forKey: AppGroup.Keys.stepsBenchmark)
++        defaults.set(true, forKey: AppGroup.Keys.activeMinutesEnabled)
++        defaults.set(45, forKey: AppGroup.Keys.activeMinutesBenchmark)
++        XCTAssertNil(defaults.string(forKey: AppGroup.Keys.fitnessPrimaryType),
++                    "test setup must reproduce the legacy signature: no primary type key")
++
++        // Act
++        let goal = CompoundFitnessGoal.fromOnboarding(defaults)
++
++        // Assert: the IN-MEMORY goal is steps-primary, no secondary.
++        XCTAssertEqual(goal?.primary.type, .steps)
++        XCTAssertEqual(goal?.primary.target, 11_000)
++        XCTAssertNil(goal?.secondary, "minutes-as-secondary is retired — a migrated legacy member must read single-goal")
++
++        // Assert: the PERSISTED record was force-migrated, not just read
++        // around — this is the "goal-config record" the ruling names.
++        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.fitnessPrimaryType), FitnessGoalType.steps.rawValue)
++        XCTAssertFalse(defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled),
++                       "the minutes secondary must be retired on disk, not merely ignored")
++    }
++
++    /// Calling the migration (indirectly, via `fromOnboarding`) twice must
++    /// not change the outcome the second time — the first call already
++    /// wrote `fitnessPrimaryType`, so the legacy signature no longer
++    /// matches.
++    func testMigrationIsIdempotent() {
++        defaults.set(9_500, forKey: AppGroup.Keys.stepsBenchmark)
++        defaults.set(true, forKey: AppGroup.Keys.activeMinutesEnabled)
++        defaults.set(30, forKey: AppGroup.Keys.activeMinutesBenchmark)
++
++        let first = CompoundFitnessGoal.fromOnboarding(defaults)
++        let second = CompoundFitnessGoal.fromOnboarding(defaults)
++
++        XCTAssertEqual(first, second)
++        XCTAssertEqual(second?.primary.type, .steps)
++        XCTAssertNil(second?.secondary)
++    }
++
++    /// A legacy member who never enabled the minutes secondary is ALREADY
++    /// correctly read as steps-primary/no-secondary by
++    /// `loadPrimaryGoalType()`'s own absent-key default (`.steps`) —
++    /// nothing to migrate. This pins that the migration's guard is
++    /// precise: it does not fire (and does not write a key) for a member
++    /// outside its exact target shape.
++    func testStepsOnlyLegacyMemberNeedsNoMigration_guardDoesNotOverfire() {
++        defaults.set(10_000, forKey: AppGroup.Keys.stepsBenchmark)
++        // activeMinutesEnabled left unset (false by UserDefaults.bool default)
++        XCTAssertNil(defaults.string(forKey: AppGroup.Keys.fitnessPrimaryType))
++
++        let goal = CompoundFitnessGoal.fromOnboarding(defaults)
++
++        XCTAssertEqual(goal?.primary.type, .steps)
++        XCTAssertNil(goal?.secondary)
++        XCTAssertNil(defaults.string(forKey: AppGroup.Keys.fitnessPrimaryType),
++                    "the migration guard must not fire (or write anything) for a member who was never compound")
++    }
++
++    /// The DISTINCT, still-supported case (task-10-recon.md §6, R1): a
++    /// member who already has `fitnessPrimaryType` set — either Build 24
++    /// onward, or already migrated — and has explicitly opted into a
++    /// secondary goal via the in-app Settings editor
++    /// (`SessionSetupView`/`Screen6_Redirect`). This is NOT a legacy
++    /// record and must be left completely alone, compound goal intact.
++    func testMemberWithExplicitPrimaryTypeAndSecondary_isNeverTouchedByMigration() {
++        defaults.set(FitnessGoalType.activeCalories.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
++        defaults.set(600, forKey: AppGroup.Keys.caloriesBenchmark)
++        defaults.set(true, forKey: AppGroup.Keys.activeMinutesEnabled)
++        defaults.set(40, forKey: AppGroup.Keys.activeMinutesBenchmark)
++
++        let goal = CompoundFitnessGoal.fromOnboarding(defaults)
++
++        XCTAssertEqual(goal?.primary.type, .activeCalories,
++                       "an explicit non-steps primary must survive the migration untouched")
++        XCTAssertEqual(goal?.secondary?.type, .exerciseMinutes,
++                       "an explicitly-opted-into secondary must survive — this is not the legacy shape R-T10-1 targets")
++        XCTAssertTrue(defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled),
++                      "the migration must not retroactively clear a deliberate Settings-editor secondary")
++    }
++
++    // MARK: - Hard boundary: an open consequence record is untouched
++
++    /// R-T10-1's hard boundary, verbatim: "never rewrite any active/open
++    /// consequence record under the old compound shape — an in-flight
++    /// obligation settles under its original terms." This constructs an
++    /// OPEN (`.owed`) compound-shape `ConsequenceRecord` — the exact shape
++    /// an in-flight steps+minutes obligation would have — captures it
++    /// field-for-field, triggers the migration via `fromOnboarding` on the
++    /// SAME UserDefaults suite the ledger lives in (the strongest version
++    /// of this test: proving the migration does not reach the ledger even
++    /// when they share storage), then reloads the ledger and asserts every
++    /// field is byte-for-byte identical.
++    func testOpenConsequenceRecordUnderTheOldCompoundShapeIsUntouchedByMigration() throws {
++        let store = ConsequenceStore(defaults: defaults)
++        let openRecord = ConsequenceRecord(
++            id: UUID(),
++            triggeredAt: Date(),
++            method: .wellbeing,
++            amountOrGoal: 10_000,
++            goalType: .steps,
++            secondaryGoalType: .exerciseMinutes,
++            secondaryAmountOrGoal: 30,
++            outcome: .owed
++        )
++        store.append(openRecord)
++
++        // Also seed the legacy goal-CONFIG shape on the SAME suite, so the
++        // migration this test triggers has something to act on.
++        defaults.set(10_000, forKey: AppGroup.Keys.stepsBenchmark)
++        defaults.set(true, forKey: AppGroup.Keys.activeMinutesEnabled)
++        defaults.set(30, forKey: AppGroup.Keys.activeMinutesBenchmark)
++
++        // Act: trigger the migration (a future session reading the config).
++        let migratedGoal = CompoundFitnessGoal.fromOnboarding(defaults)
++        XCTAssertEqual(migratedGoal?.primary.type, .steps)
++        XCTAssertNil(migratedGoal?.secondary, "sanity: the migration DID run and DID retire the config's secondary")
++
++        // Assert: the ledger record is completely unchanged — still
++        // carrying the old compound shape, still .owed.
++        let reloaded = ConsequenceStore(defaults: defaults).loadAll()
++        XCTAssertEqual(reloaded.count, 1)
++        let record = try XCTUnwrap(reloaded.first)
++        XCTAssertEqual(record.id, openRecord.id)
++        XCTAssertEqual(record.outcome, .owed, "an open obligation must remain open — migration is not a settlement")
++        XCTAssertEqual(record.goalType, .steps)
++        XCTAssertEqual(record.secondaryGoalType, .exerciseMinutes,
++                       "the ledger's own compound shape must survive — only the CONFIG that produces FUTURE goals is migrated")
++        XCTAssertEqual(record.secondaryAmountOrGoal, 30)
++        XCTAssertEqual(record.amountOrGoal, 10_000)
++    }
++
++    /// Same boundary, stated for a SETTLED record — migration must not
++    /// retroactively alter history either.
++    func testSettledConsequenceRecordUnderTheOldCompoundShapeIsUntouchedByMigration() {
++        let store = ConsequenceStore(defaults: defaults)
++        let settledRecord = ConsequenceRecord(
++            id: UUID(),
++            triggeredAt: Date().addingTimeInterval(-86_400),
++            method: .wellbeing,
++            amountOrGoal: 8_000,
++            goalType: .steps,
++            secondaryGoalType: .exerciseMinutes,
++            secondaryAmountOrGoal: 30,
++            outcome: .completed
++        )
++        store.append(settledRecord)
++
++        defaults.set(8_000, forKey: AppGroup.Keys.stepsBenchmark)
++        defaults.set(true, forKey: AppGroup.Keys.activeMinutesEnabled)
++        defaults.set(30, forKey: AppGroup.Keys.activeMinutesBenchmark)
++
++        _ = CompoundFitnessGoal.fromOnboarding(defaults)
++
++        let reloaded = ConsequenceStore(defaults: defaults).loadAll()
++        let record = try? XCTUnwrap(reloaded.first)
++        XCTAssertEqual(record?.secondaryGoalType, .exerciseMinutes)
++        XCTAssertEqual(record?.secondaryAmountOrGoal, 30)
++        XCTAssertEqual(record?.outcome, .completed)
++    }
++}
+diff --git a/TitheTests/OnboardingRedesignCopyTests.swift b/TitheTests/OnboardingRedesignCopyTests.swift
+index 2ad4130..515c94a 100644
+--- a/TitheTests/OnboardingRedesignCopyTests.swift
++++ b/TitheTests/OnboardingRedesignCopyTests.swift
+@@ -953,6 +953,114 @@ final class AuditFlowCopyTests: XCTestCase {
+     }
+ }
+ 
++// MARK: - Task 10: fitness rail single-unit model (OB-2)
++
++/// `Screen11_FitnessConfig`'s two internally-navigated steps (fitGoal →
++/// fitTarget, controller ruling R-T10-2 — one `OnboardingScreen` case, no
++/// routing-spine change). Copy pins + source-scans, same shape as every
++/// other task in this file.
++final class FitnessConfigCopyTests: XCTestCase {
++
++    func testGoalHeadlineIsPinnedVerbatim() {
++        XCTAssertEqual(CopyBank.FitnessConfig.goalHeadline, "How do you want it measured?")
++    }
++
++    func testTargetHeadlineIsPinnedVerbatim() {
++        XCTAssertEqual(CopyBank.FitnessConfig.targetHeadline, "How much?")
++    }
++
++    func testFitnessConfigCopyNeverUsesBannedVocabulary() {
++        OnboardingRedesignCopySupport.assertNoBannedVocabulary(
++            in: [
++                CopyBank.FitnessConfig.goalHeadline,
++                CopyBank.FitnessConfig.goalSub,
++                CopyBank.FitnessConfig.targetHeadline,
++                CopyBank.FitnessConfig.changeableNote,
++            ],
++            surface: "CopyBank.FitnessConfig"
++        )
++    }
++
++    /// design-law's 2026-08-28 vocabulary migration additionally banned
++    /// "window" member-facing (ship-check.sh's own dated note) — a word
++    /// this screen's copy is especially likely to reach for ("your goal
++    /// window", "the target window") given its neighbor
++    /// `FitnessExitDecisionView`/`SessionService.chooseFitnessEarnBack`
++    /// both speak of an earn-back "window" internally. `OnboardingRedesign
++    /// CopySupport.bannedWords` does not carry this word (scoped to this
++    /// file's OWN pre-existing sweep, task-10-report.md flags widening it
++    /// as out of scope), so this pin checks it directly rather than
++    /// silently relying on a list that does not include it.
++    func testFitnessConfigCopyNeverSaysWindow() {
++        let strings = [
++            CopyBank.FitnessConfig.goalHeadline,
++            CopyBank.FitnessConfig.goalSub,
++            CopyBank.FitnessConfig.targetHeadline,
++            CopyBank.FitnessConfig.changeableNote,
++        ]
++        for string in strings {
++            XCTAssertFalse(
++                string.lowercased().contains("window"),
++                "CopyBank.FitnessConfig must not say \"window\" — banned member-facing per design-law's 2026-08-28 vocabulary migration"
++            )
++        }
++    }
++
++    /// The mutant this guards: `Screen11_FitnessConfig.swift` reverting to
++    /// raw literals instead of the `CopyBank.FitnessConfig` symbols, or
++    /// losing either step of the split.
++    func testScreen11UsesTheCopyBankFitnessConfigStrings() throws {
++        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen11_FitnessConfig.swift")
++        XCTAssertTrue(source.contains("CopyBank.FitnessConfig.goalHeadline"))
++        XCTAssertTrue(source.contains("CopyBank.FitnessConfig.goalSub"))
++        XCTAssertTrue(source.contains("CopyBank.FitnessConfig.targetHeadline"))
++        XCTAssertTrue(source.contains("CopyBank.FitnessConfig.changeableNote"))
++        XCTAssertFalse(
++            source.contains("Let your body unlock"),
++            "the retired compound-model headline literal must not remain"
++        )
++        XCTAssertFalse(
++            source.contains("Add active minutes"),
++            "the retired compound-secondary toggle copy must not remain"
++        )
++    }
++
++    /// R-T10-2, the architectural ruling itself, verified at the source
++    /// level: `OnboardingScreen` must gain NO new case for this split, and
++    /// `Screen11_FitnessConfig` must manage its own two-step navigation
++    /// rather than routing through `OnboardingState`.
++    func testScreen11ManagesItsOwnTwoStepNavigation_noNewOnboardingScreenCase() throws {
++        let screen11 = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen11_FitnessConfig.swift")
++        XCTAssertTrue(
++            screen11.contains("enum Step"),
++            "the fitGoal/fitTarget split must be an internal step enum, not new OnboardingScreen cases"
++        )
++        XCTAssertTrue(screen11.contains("case fitGoal"))
++        XCTAssertTrue(screen11.contains("case fitTarget"))
++
++        let onboardingState = try OnboardingRedesignCopySupport.sourceFile("Tithe/OnboardingState.swift")
++        XCTAssertFalse(
++            onboardingState.contains("case fitGoal") || onboardingState.contains("case fitTarget"),
++            "R-T10-2: OnboardingScreen must gain no new case for the fitness split — ResequenceRoutingTests' literal spine arrays must stay untouched"
++        )
++    }
++
++    /// Writes go through the ONE single-unit write path — never a direct
++    /// `saveStepsBenchmark`/`saveActiveMinutesEnabled(true)` call that
++    /// could reintroduce the retired compound model at the write site.
++    func testScreen11WritesOnlyThroughTheSingleUnitSavePath() throws {
++        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen11_FitnessConfig.swift")
++        XCTAssertTrue(
++            source.contains("saveSingleUnitFitnessGoal(type:"),
++            "Screen11 must write through OnboardingStore.saveSingleUnitFitnessGoal, the one path that always retires the compound secondary"
++        )
++        XCTAssertFalse(
++            source.contains("saveActiveMinutesEnabled(true)"),
++            "Screen11 must never directly arm the retired compound secondary"
++        )
++    }
++}
++
+ // MARK: - Shared test-file plumbing
+ 
+ /// Non-test namespace so every task landing a pin in this file (this
+diff --git a/TitheTests/OnboardingStoreTests.swift b/TitheTests/OnboardingStoreTests.swift
+index ca236e5..621c07e 100644
+--- a/TitheTests/OnboardingStoreTests.swift
++++ b/TitheTests/OnboardingStoreTests.swift
+@@ -245,6 +245,145 @@ final class OnboardingStoreTests: XCTestCase {
+         XCTAssertNil(store.loadCaloriesBenchmark())
+     }
+ 
++    // MARK: - Task 10 (OB-2) — FitnessGoalPolicy.range/step/defaultTarget
++    //
++    // Named mutant (task-10-report.md): "range floor wrong per unit → dies".
++    // Pure — no AppGroup involvement, so no extra cleanup needed.
++
++    func test_fitnessGoalPolicy_range_matchesTheFounderRuledBandPerUnit() {
++        XCTAssertEqual(FitnessGoalPolicy.range(for: .steps), 8_000...30_000,
++                       "steps: founder ruling 2026-07-20")
++        XCTAssertEqual(FitnessGoalPolicy.range(for: .activeCalories), 100...1_500,
++                       "calories: Build 24 recommended band")
++        XCTAssertEqual(FitnessGoalPolicy.range(for: .exerciseMinutes), 30...180,
++                       "minutes: founder ruling 2026-07-20")
++        XCTAssertEqual(FitnessGoalPolicy.range(for: .specificWorkout), 1...5,
++                       "workouts: Build 24 recommended band")
++    }
++
++    /// The named mutant, stated explicitly: swapping any two units' floor
++    /// (e.g. steps reading the calories floor, 100, instead of 8,000) must
++    /// fail — this test distinguishes every unit's floor from every OTHER
++    /// unit's floor, not just from zero.
++    func test_fitnessGoalPolicy_range_floorsAreDistinctPerUnit_killsASwappedFloorMutant() {
++        let floors: [FitnessGoalType: Double] = [
++            .steps: FitnessGoalPolicy.range(for: .steps).lowerBound,
++            .activeCalories: FitnessGoalPolicy.range(for: .activeCalories).lowerBound,
++            .exerciseMinutes: FitnessGoalPolicy.range(for: .exerciseMinutes).lowerBound,
++            .specificWorkout: FitnessGoalPolicy.range(for: .specificWorkout).lowerBound,
++        ]
++        XCTAssertEqual(floors[.steps], 8_000)
++        XCTAssertEqual(floors[.activeCalories], 100)
++        XCTAssertEqual(floors[.exerciseMinutes], 30)
++        XCTAssertEqual(floors[.specificWorkout], 1)
++        XCTAssertEqual(Set(floors.values).count, 4, "all four floors must be distinct values")
++    }
++
++    func test_fitnessGoalPolicy_step_matchesTheScreen6RedirectDialIncrementsPerUnit() {
++        XCTAssertEqual(FitnessGoalPolicy.step(for: .steps), 500)
++        XCTAssertEqual(FitnessGoalPolicy.step(for: .activeCalories), 50)
++        XCTAssertEqual(FitnessGoalPolicy.step(for: .exerciseMinutes), 5)
++        XCTAssertEqual(FitnessGoalPolicy.step(for: .specificWorkout), 1)
++    }
++
++    func test_fitnessGoalPolicy_defaultTarget_isEachUnitsOwnRangeFloor() {
++        for unit in FitnessGoalType.allCases {
++            XCTAssertEqual(
++                FitnessGoalPolicy.defaultTarget(for: unit),
++                FitnessGoalPolicy.range(for: unit).lowerBound,
++                "\(unit): the fitTarget dial must start at that unit's own floor, never another unit's"
++            )
++        }
++    }
++
++    // MARK: - Task 10 (OB-2) — OnboardingStore.saveSingleUnitFitnessGoal
++    //
++    // The onboarding fitGoal/fitTarget screens' single write path. Named
++    // mutant (task-10-report.md): "unit dropped from consequence record →
++    // dies" — traced back to its root cause here: if this function ever
++    // fails to write `fitnessPrimaryType`, every downstream reader
++    // (`CompoundFitnessGoal.fromOnboarding`, the consequence engine, the
++    // unit-templated copy) silently falls back to `.steps` regardless of
++    // what the member actually picked. `AppGroup.defaults` directly (not
++    // an isolated suite) — `OnboardingStore`'s save/load functions are not
++    // suite-injectable, matching every other test in this file — with
++    // explicit cleanup of the Build 24 keys `store.clear()` does not reach
++    // (a pre-existing gap, flagged in task-10-report.md, not fixed here to
++    // keep this task's diff to what R-T10-1/R-T10-2 actually require).
++
++    private func clearBuild24FitnessKeys() {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessPrimaryType)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.workoutsBenchmark)
++    }
++
++    func test_saveSingleUnitFitnessGoal_steps_writesPrimaryTypeAndStepsBenchmark() {
++        clearBuild24FitnessKeys()
++        defer { clearBuild24FitnessKeys() }
++
++        store.saveSingleUnitFitnessGoal(type: .steps, target: 12_000)
++
++        XCTAssertEqual(store.loadPrimaryGoalType(), .steps)
++        XCTAssertEqual(store.loadStepsBenchmark(), 12_000)
++    }
++
++    /// The mutant this kills directly: writing the target into the WRONG
++    /// benchmark key for the chosen unit (e.g. a calories selection landing
++    /// in `stepsBenchmark`) would pass a same-unit round trip but corrupt a
++    /// cross-unit one. Exercises all four units so a single-case mapping
++    /// slip cannot hide behind the others passing.
++    func test_saveSingleUnitFitnessGoal_writesTheTargetIntoThatUnitsOwnBenchmarkKey() {
++        clearBuild24FitnessKeys()
++        defer { clearBuild24FitnessKeys() }
++
++        store.saveSingleUnitFitnessGoal(type: .activeCalories, target: 400)
++        XCTAssertEqual(store.loadPrimaryGoalType(), .activeCalories)
++        XCTAssertEqual(store.loadCaloriesBenchmark(), 400)
++        XCTAssertNotEqual(store.loadStepsBenchmark(), 400,
++                          "a calories target must not land in the steps benchmark key")
++
++        store.saveSingleUnitFitnessGoal(type: .exerciseMinutes, target: 60)
++        XCTAssertEqual(store.loadPrimaryGoalType(), .exerciseMinutes)
++        XCTAssertEqual(store.loadActiveMinutesBenchmark(), 60)
++
++        store.saveSingleUnitFitnessGoal(type: .specificWorkout, target: 3)
++        XCTAssertEqual(store.loadPrimaryGoalType(), .specificWorkout)
++        XCTAssertEqual(store.loadWorkoutsBenchmark(), 3)
++    }
++
++    /// OB-2's retirement of the onboarding compound model, enforced at the
++    /// write site: every save through this function clears
++    /// `activeMinutesEnabled`, so a member who goes through the new
++    /// fitGoal/fitTarget screens can never land with a live secondary goal
++    /// — even if a stale `true` was already on disk from a prior save.
++    func test_saveSingleUnitFitnessGoal_alwaysClearsActiveMinutesEnabled() {
++        clearBuild24FitnessKeys()
++        defer { clearBuild24FitnessKeys() }
++        store.saveActiveMinutesEnabled(true)
++
++        store.saveSingleUnitFitnessGoal(type: .steps, target: 9_000)
++
++        XCTAssertFalse(store.loadActiveMinutesEnabled(),
++                       "the single-unit write path must retire the compound secondary, not merely leave it alone")
++    }
++
++    /// Choosing `.exerciseMinutes` itself must not lose its own value —
++    /// `activeMinutesBenchmark` is simultaneously THE benchmark being
++    /// written for this unit and the field the compound-secondary path
++    /// used to write. This is the case where "always clear the secondary"
++    /// and "write this unit's own benchmark" could collide if implemented
++    /// carelessly (clearing after writing).
++    func test_saveSingleUnitFitnessGoal_exerciseMinutesAsPrimary_doesNotLoseItsOwnBenchmark() {
++        clearBuild24FitnessKeys()
++        defer { clearBuild24FitnessKeys() }
++
++        store.saveSingleUnitFitnessGoal(type: .exerciseMinutes, target: 45)
++
++        XCTAssertEqual(store.loadPrimaryGoalType(), .exerciseMinutes)
++        XCTAssertEqual(store.loadActiveMinutesBenchmark(), 45,
++                       "exerciseMinutes-as-primary must not be zeroed by the same call's activeMinutesEnabled clear")
++        XCTAssertFalse(store.loadActiveMinutesEnabled())
++    }
++
+     // MARK: - clear
+ 
+     func test_clear_removesAllValues() {

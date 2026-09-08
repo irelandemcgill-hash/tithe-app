@@ -158,3 +158,22 @@ struct FitnessDebt: Codable, Equatable {
         self.weeklyBreakCount = weeklyBreakCount
     }
 }
+
+// MARK: - Day-10 alert threshold (Tabs & Surfaces, Task 1)
+
+extension FitnessDebt {
+    /// Founder ruling (Tabs & Surfaces spec §3, L-tier obDayTen): a carried debt
+    /// escalates to the Home alert card once it has been carried this many days —
+    /// independent of `carryForwardDays` (the 2-day earn-back window), which only
+    /// gates the polling loop. Single source of truth; the resolver, HomeView, and
+    /// the Ledger's freshness note all derive from here, never a local literal "10".
+    static let alertThresholdDays = 10
+
+    /// True once `startDate` is at least `alertThresholdDays` in the past.
+    func isPastAlertThreshold(now: Date = Date()) -> Bool {
+        guard let alertDate = Calendar.current.date(
+            byAdding: .day, value: Self.alertThresholdDays, to: startDate
+        ) else { return false }
+        return now >= alertDate
+    }
+}

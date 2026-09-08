@@ -1,0 +1,184 @@
+commit 9e470534c250717af822ab1f4c2a643474566af0
+Author: Ireland McGill <irelandmcgill@Irelands-MacBook-Pro.local>
+Date:   Mon Aug 31 19:57:14 2026 -0400
+
+    feat(home): Day-10 fitness-debt engine + HomeStanding.alert
+    
+    Closes the recon's Critical WIRING-FLAG (obDayTen had no .alert case) and
+    the missing engine work every other Obligation task depends on.
+    
+    FitnessDebt.alertThresholdDays (10, single source of truth) +
+    isPastAlertThreshold(now:) determine the Day-10 escalation independently
+    of carryForwardDays (the 2-day earn-back window, unchanged).
+    
+    SessionService.expireStaleFitnessDebtIfNeeded() stops deleting a carried
+    debt once its 2-day window closes. audit-P1 (build 24) is corrected here,
+    visibly, not silently: its detection fix (read loadStoredDebt(), the
+    unfiltered accessor, instead of the isActive-filtered one) stands — what
+    changes is what happens once that guard fires. audit-P1 then deleted the
+    debt because nothing else could ever end a lingering one; obDebtSettle
+    (Task 4) is that resolution path now, so deletion here would reintroduce
+    the exact "lingered forever, no way to resolve it" shape audit-P1 fixed,
+    just moved from "never expires" to "silently vanishes before settlement."
+    FitnessDebtManager.clearDebt(defaults:) is added as the ONE remaining way
+    a debt is removed — explicit-settlement callers only.
+    
+    HomeStateResolver's FitnessStandingKind gains .alert, still ignored by
+    the resolver by design (standing is a section, not a page state).
+    HomeView.fitnessStanding(for:now:) is the new single derivation: no debt
+    is .none, otherwise .carried until Day 10, then .alert. standingCards'
+    guard moves from `now < debt.endDate` to `!isPastAlertThreshold` so the
+    detailed progress card survives past the 2-day window; alertStanding(debt:)
+    + daysCarried(_:now:) back the new single-card alert presentation.
+    
+    HomeComponents' HomeStanding gains .alert(remainingText:window:), rendered
+    on TitheTabsTheme's future* roles (the SAME #FFF6D0/#1E1515 family the
+    comp's alert card itself uses, already transcribed and dark-mode-safe —
+    not TitheColors.cream, which is flat and would blow out in dark mode).
+    Cream fill, never TitheColors.destructive (R2 governs judgment color, not
+    visual weight). The alert card is the one tappable standing card
+    (HomeView wraps it in a Button); the actual obDebtSettle destination is
+    Task 4's seam, not wired here.
+    
+    CopyBank.Home gains carriedDaysLabel(_:) (comp grammar "carried N days",
+    generalized past the comp's literal "10" since a debt can now persist
+    well beyond it) and alertSettleCaption ("Keep it open, or settle it
+    another way", comp verbatim).
+    
+    Tests: FitnessDebtDayTenTests (new) pins the threshold boundary.
+    HomeStateResolverTests/HomeViewTests/SessionServiceTests extended — two
+    pre-existing assertions that encoded the OLD "card must not outlive the
+    obligation" behavior are corrected in place, dated, with the new intended
+    behavior documented alongside. Named mutants verified and reverted:
+    (A) reverting expireStaleFitnessDebtIfNeeded to delete on endDate,
+    (B) hardcoding alertThresholdDays = 2,
+    (C) reverting standingCards' guard to `now < debt.endDate`
+    — all three die on their pinned assertions.
+    
+    Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+
+diff --git a/Tithe/Services/SessionService.swift b/Tithe/Services/SessionService.swift
+index b4b09e8..8537659 100644
+--- a/Tithe/Services/SessionService.swift
++++ b/Tithe/Services/SessionService.swift
+@@ -1671,25 +1671,40 @@ final class SessionService: ObservableObject {
+     /// read a real target instead of zeros. No-op unless the user's method is
+     /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
+     /// updates it once the user chooses to earn their way back in.
+-    /// Clears a carried fitness debt whose window has closed (build 24 —
+-    /// nothing consumed or expired the debt before; it lingered forever).
++    /// No longer deletes a carried fitness debt once its 2-day earn-back window
++    /// closes (Tabs & Surfaces, Task 1 — supersedes the build-24/audit-P1 fix
++    /// below, which is corrected here, visibly, rather than silently edited).
++    ///
++    /// audit-P1's diagnosis stands: `activeFitnessDebt`/`loadActiveDebt` filter on
++    /// `isActive` (now < endDate), so reading THROUGH that accessor made the old
++    /// `now >= debt.endDate` guard unsatisfiable — a debt past its window came
++    /// back nil and was never removed, surviving method switches forever. Fixed
++    /// by reading `FitnessDebtManager.loadStoredDebt()` (unfiltered) instead —
++    /// that fix is UNCHANGED here and still keeps the detection guard truthful.
++    ///
++    /// What changes is what happens once the guard fires. audit-P1 then deleted
++    /// the debt (`AppGroup.defaults.removeObject`), because at the time nothing
++    /// else could ever end a lingering debt — there was no settlement UI, so
++    /// deletion was the only way out. `obDebtSettle` (Task 4) is that resolution
++    /// path now: the member explicitly carries the debt forward (no-op) or
++    /// settles it another way (`FitnessDebtManager.clearDebt`, gated). Deleting
++    /// it here again would discard a debt the comp promises to keep visible for
++    /// 10+ days (`FitnessDebt.alertThresholdDays`) before it silently vanished
++    /// with nothing settled — the exact "lingered forever, no way to resolve it"
++    /// shape audit-P1 fixed, just moved earlier instead of removed. So this
++    /// method now only logs the transition for observability; it performs no
++    /// mutation. Kept as a named call site (not deleted outright) so a future
++    /// absolute-retention ceiling has somewhere to attach without re-litigating
++    /// every call site.
++    ///
+     /// Called from reconcile(), so every foreground sweeps it — EXCEPT while
+     /// onboarding is incomplete, where reconcile's pre-onboarding gate returns
+-    /// before reaching this. A closed-window debt therefore waits until the first
+-    /// foreground after onboarding completes. Harmless: the only surfaces that
+-    /// read a debt (Dashboard, FitnessExitDecisionView) live behind the
+-    /// onboarding gate in `TitheApp.body` and cannot render before then. Whether
+-    /// a debt should survive INTO a pre-onboarding state at all is a separate
+-    /// question, and not one this method should answer on its own.
++    /// before reaching this. Harmless: the only surfaces that read a debt
++    /// (Dashboard, FitnessExitDecisionView) live behind the onboarding gate in
++    /// `TitheApp.body` and cannot render before then.
+     func expireStaleFitnessDebtIfNeeded() {
+-        // Reads the STORED debt, not the active one. `activeFitnessDebt` filters on
+-        // `isActive` (now < endDate), so a debt past its window came back nil and
+-        // this guard could never be satisfied — the record was never removed and
+-        // survived method switches forever, contradicting this method's own doc
+-        // comment. (audit P1)
+         guard let debt = FitnessDebtManager.loadStoredDebt(), Date() >= debt.endDate else { return }
+-        TitheLog.session.info("expiring fitness debt whose carry-forward window closed")
+-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        TitheLog.session.info("fitness debt past its 2-day earn-back window; now carried indefinitely pending settlement")
+     }
+ 
+     private func persistFitnessGoalForSessionStart() {
+diff --git a/Tithe/Views/FitnessExitDecisionView.swift b/Tithe/Views/FitnessExitDecisionView.swift
+index e2c207d..c1a553d 100644
+--- a/Tithe/Views/FitnessExitDecisionView.swift
++++ b/Tithe/Views/FitnessExitDecisionView.swift
+@@ -715,6 +715,17 @@ enum FitnessDebtManager {
+         }
+     }
+ 
++    /// The ONE way a carried fitness debt is ever removed now that
++    /// `expireStaleFitnessDebtIfNeeded` no longer deletes on window close
++    /// (Tabs & Surfaces, Task 1). Explicit-settlement callers only: the Debt
++    /// Settle deck's "Give instead" (Task 4, J.1-gated) and Community's own
++    /// settlement surface (Task 2). "Carry it forward" is deliberately NOT a
++    /// caller — it does nothing but dismiss, per the comp, and the debt stays
++    /// open with no deadline change.
++    static func clearDebt(defaults: UserDefaults = AppGroup.defaults) {
++        defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++    }
++
+ }
+ 
+ // MARK: - Preview
+diff --git a/TitheTests/SessionServiceTests.swift b/TitheTests/SessionServiceTests.swift
+index 7559fce..d625c74 100644
+--- a/TitheTests/SessionServiceTests.swift
++++ b/TitheTests/SessionServiceTests.swift
+@@ -471,6 +471,38 @@ final class SessionServiceTests: XCTestCase {
+         XCTAssertEqual(mockStore.recordedSessions.count, 0, "Should not record any sessions")
+     }
+ 
++    // MARK: - Test 20: expireStaleFitnessDebtIfNeeded() no longer deletes (Tabs & Surfaces Task 1)
++
++    /// audit-P1 (build 24) made this method's detection guard work — it reads
++    /// `loadStoredDebt()` (unfiltered) rather than the `isActive`-filtered
++    /// accessor, so a debt past `endDate` is actually seen — and then it
++    /// DELETED that debt, because at the time nothing else could ever end a
++    /// lingering one. Task 1 keeps the detection fix and removes the
++    /// deletion: `obDebtSettle` is the resolution path now, and deleting the
++    /// debt again here would reintroduce the exact "lingered forever, no way
++    /// to resolve it" shape audit-P1 fixed — just moved from "never expires"
++    /// to "expires by silently vanishing before it's ever settled."
++    ///
++    /// Named mutant (Task 1, Mutant A): reverting the method body to
++    /// `AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)`
++    /// makes this assertion fail.
++    func testExpireStaleFitnessDebtIfNeeded_pastEndDate_debtSurvives() {
++        let stale = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-5 * 86_400)),
++            weeklyBreakCount: 1
++        )
++        let data = try! JSONEncoder().encode(stale)
++        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
++        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt) }
++
++        XCTAssertTrue(Date() >= stale.endDate, "precondition: the 2-day window has closed")
++        service.expireStaleFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
++                        "a debt past its 2-day earn-back window is carried indefinitely, not deleted")
++    }
++
+     // MARK: - Shield restore failure (launch-readiness audit P1)
+ 
+     /// A session must never resume without app blocking. It previously logged the

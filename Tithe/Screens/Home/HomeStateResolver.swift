@@ -22,6 +22,11 @@ struct UpcomingStub: Equatable {
 /// receives it so the seam is complete, and deliberately ignores it.
 enum FitnessStandingKind: Equatable {
     case none, carried, settled
+    /// Day-10 escalation (spec §3 L-tier). The resolver still IGNORES this by
+    /// design (§8.21 — standing is a section, not a page state); only HomeView's
+    /// rendering layer reads it to choose between HomeStandingCard's carried and
+    /// alert presentations.
+    case alert
 }
 
 // The engine landed (Slice 4): TransferEngineGate's three false constants

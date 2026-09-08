@@ -233,6 +233,188 @@ final class CommunityFeedService: ObservableObject {
         let leadSlugs = Set(lead.map(\.slug))
         return lead + base.filter { !leadSlugs.contains($0.slug) }
     }
+
+    // MARK: - SharedMoments (Community peer feed, J.2 override / spec §6)
+
+    /// A member's opt-in, per-moment shares of completed sessions — the
+    /// `sharedMoments` collection (backend/firestore.rules; SharedMoment.swift
+    /// carries the same four-field public enumeration). Distinct from
+    /// `posts` above (Tithe-authored editorial content, Decision #17): this
+    /// is member-generated social data, always fetched fresh per feed
+    /// appearance (no listener — same one-shot posture as the editorial
+    /// feed, spec §6: "no likes, no comments" — a feed, not a live ticker).
+    @Published private(set) var sharedMoments: [SharedMoment] = []
+
+    /// One fetch per call, newest first, capped at `limit`. Excludes
+    /// server-suppressed moments (`isHidden == true`, set by the moderation
+    /// Cloud Function after repeated reports) AND this member's own local
+    /// hide-list (a personal mute — never a server mutation, spec §6:
+    /// "Hide, distinct from report — a personal mute, no moderation queue
+    /// entry"). The account-deletion cascade (backend/functions/index.js
+    /// `deleteAccount`) hard-deletes an author's moments rather than
+    /// flagging them, so there is nothing extra to filter for a deleted
+    /// author here.
+    func recentMoments(limit: Int) async throws -> [SharedMoment] {
+        let snapshot = try await Firestore.firestore().collection("sharedMoments")
+            .order(by: "sharedAt", descending: true)
+            .limit(to: limit)
+            .getDocuments()
+        let all = snapshot.documents.compactMap { Self.moment(fromFirestore: $0.documentID, $0.data()) }
+        let hidden = Self.hiddenMomentIDs(defaults: defaults)
+        let visible = Self.filterVisible(all, isHiddenLocally: { hidden.contains($0.id) })
+        sharedMoments = visible
+        return visible
+    }
+
+    /// Shares a completed session — opt-in, per moment, off by default
+    /// (spec §6). Writes EXACTLY the fields `SharedMoment.writableFieldEnumeration`
+    /// names; the rules' `keys().hasOnly` guard is the server half of the
+    /// same enumeration, so a fifth field here is rejected server-side even
+    /// if this client-side pin regresses. `sharedAt` is server-authoritative
+    /// (`FieldValue.serverTimestamp()`, matching the rules' `== request.time`
+    /// check) — a client clock is never trusted for the share timestamp.
+    func share(session: FocusSession, pathLabel: String, firstName: String) async throws {
+        guard let uid = Auth.auth().currentUser?.uid else {
+            throw CommunityFeedServiceError.notAuthenticated
+        }
+        let ref = Firestore.firestore().collection("sharedMoments").document()
+        try await ref.setData([
+            "authorUID": uid,
+            "firstName": firstName,
+            "durationMinutes": Self.durationMinutes(fromSeconds: session.durationSeconds),
+            "pathLabel": pathLabel,
+            "sharedAt": FieldValue.serverTimestamp(),
+            "sourceSessionID": session.id.uuidString,
+            "reportCount": 0,
+            "isHidden": false,
+        ])
+    }
+
+    /// Unshare — the author deletes their own moment, effective immediately
+    /// for all readers (spec §6). Matches the rules' `allow delete`
+    /// (author-only) and the same delete the account-deletion cascade uses
+    /// server-side via the Admin SDK.
+    func unshare(momentId: String) async throws {
+        try await Firestore.firestore().collection("sharedMoments").document(momentId).delete()
+    }
+
+    /// Reports a moment — writes to the SEPARATE `momentReports` collection
+    /// (never mutates `sharedMoments.reportCount` directly; the rules
+    /// forbid a client from touching that field on `sharedMoments` at all).
+    /// Also hides the moment for the reporter immediately, client-side
+    /// (spec §6: "report → hidden for reporter immediately, queued for
+    /// founder review") — the server-side increment / auto-suppression
+    /// happens out of band via the moderation Cloud Function.
+    func report(momentId: String) async throws {
+        guard let uid = Auth.auth().currentUser?.uid else {
+            throw CommunityFeedServiceError.notAuthenticated
+        }
+        try await Firestore.firestore().collection("momentReports").addDocument(data: [
+            "reporterUID": uid,
+            "momentId": momentId,
+            "reportedAt": FieldValue.serverTimestamp(),
+        ])
+        hideLocally(momentId: momentId)
+    }
+
+    /// Personal mute — distinct from `report` (spec §6): client-only, no
+    /// Firestore write, no moderation queue entry.
+    func hideLocally(momentId: String) {
+        var hidden = Self.hiddenMomentIDs(defaults: defaults)
+        hidden.insert(momentId)
+        Self.storeHiddenMomentIDs(hidden, defaults: defaults)
+        sharedMoments.removeAll { $0.id == momentId }
+    }
+
+    // MARK: SharedMoments — pure helpers (table-tested, no Firestore)
+
+    /// Seconds → whole minutes, floor-rounded (a 61s session reports as 1
+    /// minute, not 2) — never rounds a member's stated effort up.
+    static func durationMinutes(fromSeconds seconds: Int) -> Int {
+        max(0, seconds / 60)
+    }
+
+    /// Server document → model. A malformed document drops (`compactMap` in
+    /// the caller) rather than failing the whole feed — same posture as
+    /// `post(fromFirestore:)` above.
+    static func moment(fromFirestore id: String, _ data: [String: Any]) -> SharedMoment? {
+        guard
+            let authorUID = data["authorUID"] as? String,
+            let firstName = data["firstName"] as? String,
+            let durationMinutes = data["durationMinutes"] as? Int,
+            let pathLabel = data["pathLabel"] as? String,
+            let sourceSessionID = data["sourceSessionID"] as? String
+        else { return nil }
+
+        let sharedAt: Date
+        if let stamp = data["sharedAt"] as? Timestamp {
+            sharedAt = stamp.dateValue()
+        } else {
+            sharedAt = .distantPast
+        }
+
+        return SharedMoment(
+            id: id,
+            authorUID: authorUID,
+            firstName: firstName,
+            durationMinutes: durationMinutes,
+            pathLabel: pathLabel,
+            sharedAt: sharedAt,
+            sourceSessionID: sourceSessionID,
+            reportCount: data["reportCount"] as? Int ?? 0,
+            isHidden: data["isHidden"] as? Bool ?? false
+        )
+    }
+
+    /// Server-suppressed (`isHidden`) OR locally muted moments are excluded
+    /// — pure filter, table-tested without Firestore or UserDefaults.
+    static func filterVisible(_ moments: [SharedMoment], isHiddenLocally: (SharedMoment) -> Bool) -> [SharedMoment] {
+        moments.filter { !$0.isHidden && !isHiddenLocally($0) }
+    }
+
+    /// Local hide-list key — `tithe.`-prefixed so `AppGroupPurge.everything()`
+    /// removes it on account deletion (same convention as
+    /// `CommunityFeedTelemetry.localKey`); shipped with the prefix from day
+    /// one, so unlike the telemetry counter there is no legacy-key rekey to
+    /// carry forward.
+    static let hiddenMomentsKey = "tithe.community.sharedMoments.hiddenIDs"
+
+    static func hiddenMomentIDs(defaults: UserDefaults) -> Set<String> {
+        Set(defaults.stringArray(forKey: hiddenMomentsKey) ?? [])
+    }
+
+    static func storeHiddenMomentIDs(_ ids: Set<String>, defaults: UserDefaults) {
+        defaults.set(Array(ids), forKey: hiddenMomentsKey)
+    }
+
+    /// WIRING-FLAG (Task 2 recon, 2026-08-31): the account/profile schema
+    /// (`SchemaV4.UserProfile`) carries no `firstName` field — only
+    /// `displayName`, a free-text full name captured at sign-up
+    /// (`CommunityService.searchUsers`/`resolveInviteToken` read the same
+    /// field the same way). Not every member's `displayName` is guaranteed
+    /// to contain a recognizable first name alone (a full name, a single
+    /// word, an email-shaped string), so `SharedMoment.firstName` cannot
+    /// read a dedicated field — Task 3's `ShareMomentSheet` derives one via
+    /// this helper. Pinned so the edge-case fallback never regresses
+    /// silently: the leading whitespace-delimited token of the trimmed
+    /// `displayName`, or the literal fallback `"a member"` when
+    /// `displayName` is empty or entirely whitespace — never an empty
+    /// public `firstName` (the rules' `firstName.size() > 0` guard would
+    /// reject an empty write anyway, so a member with no usable name text
+    /// still gets a valid, honest share rather than a silently failed one).
+    static func deriveFirstName(fromDisplayName displayName: String) -> String {
+        let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "a member" }
+        let firstToken = trimmed.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true).first
+        guard let firstToken, !firstToken.isEmpty else { return "a member" }
+        return String(firstToken)
+    }
+}
+
+// MARK: - CommunityFeedServiceError
+
+enum CommunityFeedServiceError: Error, Equatable {
+    case notAuthenticated
 }
 
 // MARK: - CommunityFeedTelemetry

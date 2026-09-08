@@ -487,6 +487,26 @@ enum CopyBank {
         // pending review
         static let windowDaysNoun = "days"
 
+        // ── Task 1 wiring strings (2026-08-31, spec §3 L-tier obDayTen) ─────
+        // The Day-10 escalation card (`HomeStanding.alert`). Comp's literal
+        // example is "carried 10 days" — the preview's default state, not a
+        // ceiling. A debt is no longer deleted at day 2 (Task 1 supersedes
+        // the build-24/audit-P1 auto-delete), so it can be carried well past
+        // 10 days before settlement; this generalizes the comp's grammar to
+        // any N rather than hardcoding "10".
+
+        /// "carried {{ N }} days" / "carried {{ N }} day" (comp verbatim
+        /// grammar, generalized past the comp's literal "10").
+        static func carriedDaysLabel(_ days: Int) -> String {
+            "carried \(days) \(days == 1 ? windowDayNoun : windowDaysNoun)"
+        }
+
+        /// The alert card's chevron row (comp verbatim). K.12 keeps "Lapsed"
+        /// and the compound technical term "debt-settle" (the `obDebtSettle`
+        /// node name) internal only — it does not ban the plain verb
+        /// "settle", which the comp's own member-facing copy uses here.
+        static let alertSettleCaption = "Keep it open, or settle it another way"
+
         /// Destination cards' timeframe line (spec §8.14 allows "all time /
         /// this month" — the label must match the window, and the figures are
         /// the LIFETIME per-currency totals from `LedgerNarrative.reclaimed`).
