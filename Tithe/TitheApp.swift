@@ -628,16 +628,32 @@ struct TitheApp: App {
                 set: { _ in }
             )) {
                 #if REDESIGN_ENABLED
-                GateScreenTimeScreen(
-                    primaryAction: {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    },
-                    secondaryAction: {} // Ruling R15 — no-op; see the comment above.
-                )
-                    .environmentObject(focusAuthService)
-                    .interactiveDismissDisabled()
+                // Ruling R22 (final-review wave): a REVOKED member (3-strike membership
+                // suspension) has no redesign surface — `ReAuthorizationModalView`'s own
+                // `revokedNotice` and its re-request path (`focusAuthService.requestAuthorization()`
+                // on the button, `ReAuthorizationModalView.swift:47-53,59-66`) have no redesign
+                // equivalent. The flagged branch keeps the SHIPPED modal for that case and only
+                // swaps in `GateScreenTimeScreen` for the plain unauthorized case; both carry the
+                // same modifiers. Recorded in `.planning/redesign/must-fix-before-c7.md` — the
+                // designer needs to draw a revoked-member variant. The seeded gate capture
+                // (`gateScreenTime`, not-revoked) stays byte-identical: this branch only changes
+                // what renders when `isMembershipRevoked` is true, which that capture never sets.
+                if focusAuthService.isMembershipRevoked {
+                    ReAuthorizationModalView()
+                        .environmentObject(focusAuthService)
+                        .interactiveDismissDisabled()
+                } else {
+                    GateScreenTimeScreen(
+                        primaryAction: {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        },
+                        secondaryAction: {} // Ruling R15 — no-op; see the comment above.
+                    )
+                        .environmentObject(focusAuthService)
+                        .interactiveDismissDisabled()
+                }
                 #else
                 ReAuthorizationModalView()
                     .environmentObject(focusAuthService)

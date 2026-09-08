@@ -100,22 +100,111 @@ final class RedesignAuditFlowModelTests: XCTestCase {
     }
 
     // MARK: - 5. orderedPlatforms
+    //
+    // Both tests below default `initialStep` to `.intro` (the model's own default). Since Ruling
+    // R24 (F7) added hydration-from-store at `.intro`, these now inject an isolated,
+    // guaranteed-empty store rather than the real `AuditResultStore()` default — otherwise a
+    // record left in the real App Group suite by an unrelated test or a live device walk would
+    // hydrate `platforms` here and make these flaky against real device/simulator state.
 
     func test_orderedPlatformsIsEmptyWhenNothingPicked() {
-        let model = RedesignAuditFlowModel()
+        let model = RedesignAuditFlowModel(store: uniqueStore())
         XCTAssertEqual(model.orderedPlatforms, [])
     }
 
     func test_orderedPlatformsIsCanonicallyOrderedWhenPlatformsArePicked() {
-        let model = RedesignAuditFlowModel(initialPlatforms: ["Reddit", "Instagram", "YouTube"])
+        let model = RedesignAuditFlowModel(store: uniqueStore(), initialPlatforms: ["Reddit", "Instagram", "YouTube"])
         XCTAssertEqual(model.orderedPlatforms, ["Instagram", "YouTube", "Reddit"])
     }
 
     // MARK: - 6. Seeding
 
     func test_seedingSetsInitialStepAndCanonicallyOrdersInitialPlatforms() {
-        let model = RedesignAuditFlowModel(initialStep: .ratings, initialPlatforms: ["X", "Instagram"])
+        let model = RedesignAuditFlowModel(store: uniqueStore(), initialStep: .ratings, initialPlatforms: ["X", "Instagram"])
         XCTAssertEqual(model.step, .ratings)
         XCTAssertEqual(model.orderedPlatforms, ["Instagram", "X"])
+    }
+
+    // MARK: - 7. F3 / Ruling R20 — empty platform pick at finish()
+
+    func test_finishWithEmptyPickAdoptsTheRatedPlatformsAndKeepsTheirVerdicts() {
+        let store = uniqueStore()
+        let fixedDate = Date(timeIntervalSince1970: 7)
+        let model = RedesignAuditFlowModel(store: store, now: { fixedDate })
+
+        model.begin()
+        model.pickPlatforms([])   // empty pick — AuditRatingsScreen falls back to its own three
+        model.rate(["Instagram": .worthIt, "TikTok": .notSure, "X": .notWorthIt])
+        model.pickCommitments([])
+        model.finish()
+
+        let loaded = store.load()
+        XCTAssertEqual(loaded?.selectedPlatforms, ["Instagram", "TikTok", "X"], "the rated platforms become the selection")
+        XCTAssertEqual(loaded?.platformVerdicts, ["Instagram": "worthIt", "TikTok": "notSure", "X": "notWorthIt"], "all three verdicts are kept — every rated platform is in the final selection")
+    }
+
+    func test_finishDropsAStrayVerdictForAPlatformNotInTheFinalSelection() {
+        let store = uniqueStore()
+        let fixedDate = Date(timeIntervalSince1970: 8)
+        let model = RedesignAuditFlowModel(store: store, now: { fixedDate })
+
+        model.begin()
+        model.pickPlatforms(["Instagram"])
+        model.rate(["Instagram": .worthIt, "TikTok": .notSure])   // TikTok rated but never picked
+        model.pickCommitments([])
+        model.finish()
+
+        let loaded = store.load()
+        XCTAssertEqual(loaded?.selectedPlatforms, ["Instagram"])
+        XCTAssertEqual(loaded?.platformVerdicts, ["Instagram": "worthIt"], "TikTok's verdict is dropped — its key is not in the final selection")
+    }
+
+    // MARK: - 8. F7 / Ruling R24 — hydration from a previously saved record
+
+    func test_initHydratesPlatformsRatingsAndCommitmentsFromARestorableRecord() {
+        let store = uniqueStore()
+        let saved = AuditResult(selectedPlatforms: ["Instagram", "TikTok"],
+                                ratings: [:],
+                                commitments: ["My mornings"],
+                                wants: ["My mornings"],
+                                platformVerdicts: ["Instagram": "notWorthIt", "TikTok": "notSure", "X": "not-a-real-value"],
+                                completedAt: Date(timeIntervalSince1970: 10))
+        store.save(saved)
+
+        let model = RedesignAuditFlowModel(store: store)
+
+        XCTAssertEqual(model.step, .intro, "hydration does not change the starting step")
+        XCTAssertEqual(model.platforms, ["Instagram", "TikTok"])
+        XCTAssertEqual(model.ratings, ["Instagram": .notWorthIt, "TikTok": .notSure], "an unrecognized rawValue (\"X\": \"not-a-real-value\") is dropped, not decoded as nil/garbage")
+        XCTAssertEqual(model.commitments, ["My mornings"])
+    }
+
+    func test_initDoesNotHydrateFromANonRestorableRecord() {
+        let store = uniqueStore()
+        // isRestorable requires non-empty selectedPlatforms (AuditResult.swift:86); an
+        // empty-platforms record is not restorable, mirroring AuditFlowView.shouldRestore.
+        let notRestorable = AuditResult(selectedPlatforms: [], ratings: [:], commitments: ["stale"],
+                                        wants: [], platformVerdicts: [:], completedAt: Date(timeIntervalSince1970: 0))
+        store.save(notRestorable)
+
+        let model = RedesignAuditFlowModel(store: store)
+
+        XCTAssertEqual(model.platforms, [])
+        XCTAssertEqual(model.ratings, [:])
+        XCTAssertEqual(model.commitments, [], "a non-restorable record must not hydrate any field, including commitments")
+    }
+
+    func test_initDoesNotHydrateWhenStartingStepIsNotIntro() {
+        let store = uniqueStore()
+        let saved = AuditResult(selectedPlatforms: ["Instagram"], ratings: [:], commitments: [],
+                                wants: [], platformVerdicts: ["Instagram": "worthIt"], completedAt: Date(timeIntervalSince1970: 1))
+        store.save(saved)
+
+        // A DEBUG seed landing on a later step must stay exactly what it seeded, never silently
+        // overwritten by a stale saved record.
+        let model = RedesignAuditFlowModel(store: store, initialStep: .ratings, initialPlatforms: ["TikTok"])
+
+        XCTAssertEqual(model.step, .ratings)
+        XCTAssertEqual(model.platforms, ["TikTok"], "initialPlatforms wins when initialStep is not .intro")
     }
 }

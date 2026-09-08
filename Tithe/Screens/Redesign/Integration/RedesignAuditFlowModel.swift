@@ -24,12 +24,26 @@ final class RedesignAuditFlowModel: ObservableObject {
     private let store: AuditResultStore
     private let now: () -> Date
 
+    /// Ruling R24 (final-review wave): mirrors `AuditFlowView.restoreIfNeeded()`
+    /// (`Tithe/Screens/AuditFlowView.swift:303-309`) and its own `shouldRestore(step:saved:)`
+    /// gate (`:58-61`) — hydrate from a previously saved, restorable record only when this
+    /// model is starting on `.intro` (the same node the shipped flow restores on). A DEBUG seed
+    /// landing on a later step (`initialStep != .intro`) never hydrates, so the verification
+    /// seeds stay deterministic.
     init(store: AuditResultStore = AuditResultStore(), now: @escaping () -> Date = Date.init,
          initialStep: Step = .intro, initialPlatforms: Set<String> = []) {
         self.store = store
         self.now = now
         self.step = initialStep
-        self.platforms = initialPlatforms
+        if initialStep == .intro, let saved = store.load(), saved.isRestorable {
+            self.platforms = saved.selectedPlatforms
+            self.ratings = Dictionary(uniqueKeysWithValues: saved.platformVerdicts.compactMap { key, rawValue in
+                AuditRatingValue(rawValue: rawValue).map { (key, $0) }
+            })
+            self.commitments = saved.commitments
+        } else {
+            self.platforms = initialPlatforms
+        }
     }
 
     /// `RedesignAuditMapping.orderedPlatforms(_:)` — canonical `RedesignAuditPlatform.allCases`
@@ -72,8 +86,17 @@ final class RedesignAuditFlowModel: ObservableObject {
     /// `RedesignAuditMapping.result(...)` and the real `AuditResultStore`, and returns — it does
     /// NOT advance `step` or call any completion closure. The view calls `onComplete` itself
     /// after this returns, matching the shipped flow's shape.
+    ///
+    /// Ruling R20 (final-review wave): when nothing was picked on `auditPlatforms`
+    /// (`platforms` is empty), the rated platforms — the fallback three the member actually
+    /// answered for, `AuditRatingsScreen`'s own fallback — become the saved selection. In every
+    /// case, a verdict whose key is not in the FINAL selection is dropped before saving,
+    /// mirroring `AuditFlowView.normalizedRatings(_:selectedPlatforms:)`
+    /// (`Tithe/Screens/AuditFlowView.swift:63-72`).
     func finish() {
-        store.save(RedesignAuditMapping.result(platforms: platforms, ratings: ratings, commitments: commitments, now: now()))
+        let finalPlatforms = platforms.isEmpty ? Set(ratings.keys) : platforms
+        let normalizedRatings = ratings.filter { finalPlatforms.contains($0.key) }
+        store.save(RedesignAuditMapping.result(platforms: finalPlatforms, ratings: normalizedRatings, commitments: commitments, now: now()))
     }
 
     /// The four in-flow back controls. `.intro` is deliberately NOT a case here — the view

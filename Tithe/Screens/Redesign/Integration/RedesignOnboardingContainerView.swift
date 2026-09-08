@@ -15,8 +15,14 @@ struct RedesignOnboardingContainerView: View {
 
     /// Task 4. `RedesignPermissionsBridge.live(...)` — the same three calls
     /// `PermissionsSequenceView` makes, built from the environment objects above.
+    ///
+    /// Ruling R18 (final-review wave): `includesHealth` mirrors the shipped
+    /// `PermissionsSequence.steps(includesFitness:)` gate (Health only on the Fitness path) —
+    /// `state.selectedMethod == .wellbeing` is the same condition `RedesignPathMapping` and the
+    /// rest of this container already use for "on the Fitness path".
     private var permissionsBridge: RedesignPermissionsBridge {
-        RedesignPermissionsBridge.live(focus: focusAuthService, notifications: NotificationService.shared, health: healthKitService)
+        RedesignPermissionsBridge.live(focus: focusAuthService, notifications: NotificationService.shared, health: healthKitService,
+                                       includesHealth: state.selectedMethod == .wellbeing)
     }
 
     var body: some View {
@@ -77,9 +83,19 @@ struct RedesignOnboardingContainerView: View {
                 // authService.startSignInWithApple() }`) and the success-path `.onChange` at
                 // `Screen3_SignIn.swift:313-314`. `toCreateAccount` is left at its `{}`
                 // default; no email sheet is presented.
+                // Ruling R19 (final-review wave): the forward-arrival skip from
+                // `Screen3_SignIn.swift:306-311` verbatim — an already-signed-in member who
+                // arrives here going FORWARD is advanced past the node without seeing it; a
+                // member who navigated BACK to it (`state.lastNavigationWasBack`) still sees it,
+                // exactly as the shipped screen does.
                 SignInScreen(toSignInWithApple: {
                     if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }
                 })
+                .onAppear {
+                    if authService.currentUser != nil && !state.lastNavigationWasBack {
+                        state.advance()
+                    }
+                }
                 .onChange(of: authService.currentUser) { _, newUser in
                     if newUser != nil { state.advance() }
                 }

@@ -23,9 +23,19 @@ struct RedesignPermissionsBridge {
     /// `healthKitService.requestAuthorization()`. All three are `async` and non-throwing
     /// (`FocusAuthorizationService.swift:277`, `NotificationService.swift:104`,
     /// `HealthKitService.swift:203`).
-    static func live(focus: FocusAuthorizationService, notifications: NotificationService, health: HealthKitService) -> RedesignPermissionsBridge {
+    ///
+    /// Ruling R18 (final-review wave): the shipped sequence asks Health only on the Fitness
+    /// path (`PermissionsSequence.steps(includesFitness:)`,
+    /// `Tithe/Screens/PermissionsSequenceView.swift:78-84` — the step is omitted entirely
+    /// unless `selectedMethod == .wellbeing`). `PermissionsScreen` has no path input of its
+    /// own, so it still WALKS the Health step visually on every path; `includesHealth` is the
+    /// seam that stops the actual OS prompt from firing off that path. `requestHealth` becomes
+    /// a no-op `{}` when `includesHealth` is false — recorded as a screen-owner item in
+    /// `.planning/redesign/must-fix-before-c7.md` (the step still shows, no OS prompt, on
+    /// Future/Cause).
+    static func live(focus: FocusAuthorizationService, notifications: NotificationService, health: HealthKitService, includesHealth: Bool) -> RedesignPermissionsBridge {
         RedesignPermissionsBridge(requestScreenTime: { await focus.requestAuthorization() },
                                   requestNotifications: { await notifications.requestAuthorization() },
-                                  requestHealth: { await health.requestAuthorization() })
+                                  requestHealth: includesHealth ? { await health.requestAuthorization() } : {})
     }
 }

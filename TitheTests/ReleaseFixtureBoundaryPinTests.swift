@@ -43,10 +43,14 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
     }
 
     /// Lines between `#if DEBUG` and `#endif`, or that are comments, are exempt.
-    /// Everything else that names `ScreenFixtures.` is an offender — **including a line
-    /// inside an unfenced `#Preview` block**, which is the breach class Task 1 hit for
-    /// real (Release failed with ~20 errors until the previews were fenced).
-    private func offendingLines(in file: URL) throws -> [Int] {
+    /// Everything else that names `token` is an offender — **including a line inside an
+    /// unfenced `#Preview` block**, which is the breach class Task 1 hit for real (Release
+    /// failed with ~20 errors until the previews were fenced).
+    ///
+    /// Final-review wave (m3): parameterized over `token` so the same walker also sweeps
+    /// `OnboardingSeed.` (`Tithe/Debug/OnboardingSeed.swift` is `#if DEBUG` in its entirety,
+    /// same boundary class as `ScreenFixtures.swift`) without duplicating the walker.
+    private func offendingLines(in file: URL, token: String = "ScreenFixtures.") throws -> [Int] {
         let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
         var offenders: [Int] = []
         var debugDepth = 0
@@ -59,7 +63,7 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
             // fence is covered by nothing.
             if debugDepth > 0 { continue }
             if line.hasPrefix("//") { continue }
-            if line.contains("ScreenFixtures.") { offenders.append(i + 1) }
+            if line.contains(token) { offenders.append(i + 1) }
         }
         return offenders
     }
@@ -69,7 +73,24 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         XCTAssertGreaterThan(files.count, 40, "sweep guard: the redesign dirs should hold >40 files")
         var report: [String] = []
         for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            for line in try offendingLines(in: f) { report.append("\(f.lastPathComponent):\(line)") }
+            for line in try offendingLines(in: f, token: "ScreenFixtures.") { report.append("\(f.lastPathComponent):\(line)") }
+        }
+        XCTAssertEqual(report, [], "Release-compile boundary breached (\(report.count) site(s)):\n"
+                       + report.joined(separator: "\n"))
+    }
+
+    /// m3 (final-review wave): `OnboardingSeed.` breaches the same boundary — the type is
+    /// `#if DEBUG` in its entirety (`Tithe/Debug/OnboardingSeed.swift:1,...,#endif`), so any
+    /// reference to it outside a `#if DEBUG` fence or a comment cannot compile in Release. Its
+    /// only production call site (`OnboardingState.swift`'s `init`) is already fenced (Ruling
+    /// R4); this sweeps the redesign dirs the same way `ScreenFixtures.` is swept, in case a
+    /// future screen reaches for the seed directly.
+    func test_noOnboardingSeedReferencesOutsideDebug() throws {
+        let files = try swiftFiles(under: "Tithe/Screens/Redesign") + swiftFiles(under: "Tithe/Components/Redesign")
+        XCTAssertGreaterThan(files.count, 40, "sweep guard: the redesign dirs should hold >40 files")
+        var report: [String] = []
+        for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            for line in try offendingLines(in: f, token: "OnboardingSeed.") { report.append("\(f.lastPathComponent):\(line)") }
         }
         XCTAssertEqual(report, [], "Release-compile boundary breached (\(report.count) site(s)):\n"
                        + report.joined(separator: "\n"))
@@ -96,6 +117,26 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         #endif
         """.write(to: tmp, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: tmp) }
-        XCTAssertEqual(try offendingLines(in: tmp), [1, 2, 5])
+        XCTAssertEqual(try offendingLines(in: tmp, token: "ScreenFixtures."), [1, 2, 5])
+    }
+
+    /// m3 (final-review wave): the same shapes, planted with `OnboardingSeed.` instead, proving
+    /// the parameterized walker catches an offender of the new token exactly like the original.
+    func test_sweepDetectsAPlantedOnboardingSeedOffender() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("planted-seed-\(UUID()).swift")
+        try """
+        struct X { var a: OnboardingScreen? = OnboardingSeed.screen(named: "thesis") }
+        struct Y { var a: Bool = OnboardingSeed.isRevokedScreenTimeSeeded(arguments: []) }
+        // a comment naming OnboardingSeed.screen is not an offender
+        struct Z { var a: String }
+        #Preview("unfenced") { Z(a: "\\(OnboardingSeed.screen(named: "thesis"))") }
+        #if DEBUG
+        #Preview("fenced") {
+            Z(a: "\\(OnboardingSeed.screen(named: "thesis"))")
+        }
+        #endif
+        """.write(to: tmp, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        XCTAssertEqual(try offendingLines(in: tmp, token: "OnboardingSeed."), [1, 2, 5])
     }
 }

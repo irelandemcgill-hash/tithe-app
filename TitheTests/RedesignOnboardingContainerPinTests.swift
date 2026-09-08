@@ -28,11 +28,90 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         for c in screenCases { XCTAssertTrue(s.contains("case .\(c):"), "container is missing `case .\(c):`") }
     }
 
+    /// Ruling R23 (final-review wave): instead of a hand-picked list of expected shipped
+    /// expressions (which silently stops checking anything the moment the shipped container
+    /// changes a fallback's exact text), this derives the expectation from
+    /// `Tithe/OnboardingContainerView.swift` itself — for every `OnboardingScreen` case NOT in
+    /// the wired set below, the redesign container's `case` body must equal the shipped
+    /// container's `case` body, comments and whitespace stripped. Plan 2 edits exactly these
+    /// wired cases next, so a hand list would need to be revised by hand at the same time; this
+    /// pin does not.
+    private static let wiredCases: Set<String> = [
+        "manifesto", "thesis", "problem", "tagline", "howItWorks", "redirect", "pathConcrete",
+        "theDeal", "algorithmAudit", "familyControls", "signIn",
+    ]
+
+    /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a
+    /// case-name -> normalized-body map. A case body runs from the line after its `case .name:`
+    /// label to the line before the next `case .name:` label (or the switch's own closing
+    /// brace, whichever comes first). Normalization: drop lines that are blank or a `//`
+    /// comment once any trailing `// ...` inline comment is also stripped, then trim leading
+    /// and trailing whitespace on what remains and join with "\n". This is a source-level parse
+    /// (brace-depth tracked from `switch state.currentScreen {`'s own opening brace to find its
+    /// matching close), not a regex over the whole file — nested `{`/`}` inside a case body
+    /// (closures, `Button { } label: { }`) do not confuse the switch's own boundary because the
+    /// scan only inspects TOP-LEVEL `case .name:` label lines within it, never braces.
+    private func caseBodies(in source: String) throws -> [String: String] {
+        guard let switchRange = source.range(of: "switch state.currentScreen {") else {
+            throw XCTSkip("no `switch state.currentScreen {` found")
+        }
+        let afterOpenBrace = switchRange.upperBound
+        var depth = 1
+        var index = afterOpenBrace
+        while depth > 0 {
+            guard index < source.endIndex else { throw XCTSkip("unbalanced braces in switch") }
+            let ch = source[index]
+            if ch == "{" { depth += 1 } else if ch == "}" { depth -= 1 }
+            if depth == 0 { break }
+            index = source.index(after: index)
+        }
+        let switchBody = String(source[afterOpenBrace..<index])
+        let lines = switchBody.components(separatedBy: "\n")
+
+        // A `case .name:` label may carry its body on the SAME line (the redesign container's
+        // style, e.g. `case .amount: Screen9_Amount()`) or on following lines (the shipped
+        // container's style, one statement per line). `inlineRest` captures whatever follows
+        // the label's own colon on its own line, so both styles normalize the same way.
+        var markers: [(name: String, lineIndex: Int, inlineRest: String)] = []
+        for (i, raw) in lines.enumerated() {
+            let t = raw.trimmingCharacters(in: .whitespaces)
+            guard t.hasPrefix("case ."), let colonRange = t.range(of: ":") else { continue }
+            let name = String(t[t.index(t.startIndex, offsetBy: 6)..<colonRange.lowerBound])
+            guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber }) else { continue }
+            let inlineRest = String(t[colonRange.upperBound...])
+            markers.append((name, i, inlineRest))
+        }
+
+        var bodies: [String: String] = [:]
+        for (m, marker) in markers.enumerated() {
+            let bodyEnd = m + 1 < markers.count ? markers[m + 1].lineIndex : lines.count
+            let bodyLines = [marker.inlineRest] + lines[(marker.lineIndex + 1)..<bodyEnd]
+            let normalized = bodyLines.compactMap { line -> String? in
+                var l = line
+                if let commentRange = l.range(of: "//") { l = String(l[..<commentRange.lowerBound]) }
+                let trimmed = l.trimmingCharacters(in: .whitespaces)
+                return trimmed.isEmpty ? nil : trimmed
+            }.joined(separator: "\n")
+            bodies[marker.name] = normalized
+        }
+        return bodies
+    }
+
     func test_unwiredCasesFallBackToTheShippedViews() throws {
-        let s = try source("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift")
-        // Plan 1 wires 16 nodes; these stay on the shipped views until their plans land:
-        for shipped in ["Screen9_Amount()", "Screen13_Paywall()", "StartingScheduleFlowView(", "Screen14_Celebration()", "Screen9C_CharityPicker()", "Screen8_AppSelection()"] {
-            XCTAssertTrue(s.contains(shipped), "fallback missing: \(shipped)")
+        let redesignBodies = try caseBodies(in: try source("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift"))
+        let shippedBodies = try caseBodies(in: try source("Tithe/OnboardingContainerView.swift"))
+
+        let unwired = Set(shippedBodies.keys).subtracting(Self.wiredCases)
+        XCTAssertGreaterThanOrEqual(unwired.count, 9, "sweep guard: expected at least 9 unwired cases to compare")
+
+        for name in unwired.sorted() {
+            guard let shipped = shippedBodies[name] else {
+                XCTFail("shipped container is missing case .\(name):"); continue
+            }
+            guard let redesign = redesignBodies[name] else {
+                XCTFail("redesign container is missing case .\(name):"); continue
+            }
+            XCTAssertEqual(redesign, shipped, "case .\(name): body diverges from the shipped fallback")
         }
     }
 }
