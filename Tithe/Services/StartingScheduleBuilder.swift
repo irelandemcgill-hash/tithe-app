@@ -127,4 +127,24 @@ enum StartingScheduleBuilder {
         }
         return blocks
     }
+
+    // MARK: - Celebration Hour Derivation
+
+    /// The earliest-starting block's 24-hour start hour, across every day
+    /// the draft covers (Onboarding Redesign Task 11, OB-1: celebration's
+    /// dynamic "You start reclaiming tomorrow at {hour}." derives from the
+    /// draft's REAL earliest block, never a fixed illustrative one). Ties
+    /// (two blocks starting at the same time on different days) all resolve
+    /// to that same hour — only the time of day matters, not which day.
+    ///
+    /// `nil` for an empty draft — the "Start from nothing" reveal choice, or
+    /// an empty resolved day set, produce no accepted blocks at all, and
+    /// `CopyBank.Celebration.reclaimLine(startHour24:)` treats `nil` as
+    /// "nothing true to report," never a fabricated default.
+    ///
+    /// Pure and minute-aware: a 7:45 block outranks an 8:00 block even
+    /// though the member-facing sentence only ever states the hour.
+    static func earliestStartHour(in blocks: [StartingScheduleBlock]) -> Int? {
+        blocks.min { ($0.startHour, $0.startMinute) < ($1.startHour, $1.startMinute) }?.startHour
+    }
 }

@@ -202,4 +202,67 @@ final class StartingScheduleBuilderTests: XCTestCase {
         XCTAssertEqual(light.count, heavy.count, "Audit platform count must not change block count")
         XCTAssertEqual(light, heavy, "A heavier audit must NOT produce a heavier schedule (anti-escalation)")
     }
+
+    // MARK: - Celebration Hour Derivation (Onboarding Redesign Task 11, OB-1)
+    //
+    // `earliestStartHour(in:)` — the pure derivation behind celebration's
+    // dynamic "You start reclaiming tomorrow at {hour}." line
+    // (`CopyBank.Celebration.reclaimLine(startHour24:)` formats the output).
+    // NAMED MUTANT: hardcoding this function's body to `return 7` must kill
+    // `testEarliestStartHourMatchesTheWorkdayAnchorNotSeven` (workday's
+    // anchor is 10, not 7) — see task-11-report.md for the kill/restore log.
+
+    func testEarliestStartHourIsNilForAnEmptyDraft() {
+        XCTAssertNil(StartingScheduleBuilder.earliestStartHour(in: []),
+                     "no blocks — the 'Start from nothing' / empty-day-set case — must report no hour, never a fabricated default")
+    }
+
+    func testEarliestStartHourMatchesTheSingleBlocksOwnHour() {
+        let answers = IntakeAnswers(timing: .morning, amount: .oneShortBlock, days: .custom([2]))
+        let blocks = StartingScheduleBuilder.build(answers: answers, signal: signal())
+        XCTAssertEqual(StartingScheduleBuilder.earliestStartHour(in: blocks), 8, "morning's anchor is 8:00")
+    }
+
+    /// The named mutant's kill target: a hardcoded `return 7` passes every
+    /// OTHER test in this file (none of them happens to assert exactly 7
+    /// except this one's sibling), but workday's first anchor is 10 — this
+    /// draft's true earliest hour — so a hardcoded 7 fails here and only
+    /// here in a way that names the mutant precisely.
+    func testEarliestStartHourMatchesTheWorkdayAnchorNotSeven() {
+        let answers = IntakeAnswers(timing: .workday, amount: .coupleBlocks, days: .everyDay)
+        let blocks = StartingScheduleBuilder.build(answers: answers, signal: signal())
+        XCTAssertEqual(StartingScheduleBuilder.earliestStartHour(in: blocks), 10,
+                       "workday's first anchor is 10:00 — a hardcoded 'always 7' derivation must fail this assertion")
+    }
+
+    func testEarliestStartHourPicksTheEarlierOfTwoBlocksInTheSameDay() {
+        let answers = IntakeAnswers(timing: .evening, amount: .coupleBlocks, days: .custom([2]))
+        let blocks = StartingScheduleBuilder.build(answers: answers, signal: signal())
+        XCTAssertEqual(blocks.map(\.startHour).sorted(), [18, 20])
+        XCTAssertEqual(StartingScheduleBuilder.earliestStartHour(in: blocks), 18,
+                       "evening's earlier anchor (18:00) wins over the later one (20:00)")
+    }
+
+    func testEarliestStartHourIsMinuteAware() {
+        // A 7:45 block must outrank an 8:00 block even though both would
+        // format to a member-facing hour of "8" — the derivation itself
+        // stays minute-precise; only the CELEBRATION SENTENCE drops minutes.
+        let earlier = StartingScheduleBlock(dayOfWeek: 2, startHour: 7, startMinute: 45,
+                                             durationMinutes: 30, redirectMethod: nil,
+                                             redirectAmount: 0, appSelectionData: nil)
+        let later = StartingScheduleBlock(dayOfWeek: 3, startHour: 8, startMinute: 0,
+                                           durationMinutes: 30, redirectMethod: nil,
+                                           redirectAmount: 0, appSelectionData: nil)
+        XCTAssertEqual(StartingScheduleBuilder.earliestStartHour(in: [later, earlier]), 7,
+                       "7:45 starts before 8:00 regardless of array order")
+    }
+
+    func testEarliestStartHourIgnoresWhichDayTheEarliestBlockFallsOn() {
+        // Two blocks starting at the same time of day, on different days,
+        // both resolve to that same hour — only time-of-day matters.
+        let answers = IntakeAnswers(timing: .morning, amount: .oneShortBlock, days: .weekdays)
+        let blocks = StartingScheduleBuilder.build(answers: answers, signal: signal())
+        XCTAssertEqual(Set(blocks.map(\.dayOfWeek)).count, 5, "five weekday blocks, same anchor")
+        XCTAssertEqual(StartingScheduleBuilder.earliestStartHour(in: blocks), 8)
+    }
 }
