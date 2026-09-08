@@ -39,6 +39,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
     private static let wiredCases: Set<String> = [
         "manifesto", "thesis", "problem", "tagline", "howItWorks", "redirect", "pathConcrete",
         "theDeal", "algorithmAudit", "familyControls", "signIn",
+        // 2026-09-08 (FD-19, Part 2 plan 1a task 3): `appSelection` now renders
+        // `RedesignAppSelectionFlow`, not the shipped `Screen8_AppSelection()` — no longer
+        // eligible for fallback-parity comparison.
+        "appSelection",
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a

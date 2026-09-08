@@ -72,7 +72,7 @@ struct RedesignOnboardingContainerView: View {
                     Task { await permissionsBridge.request(step); if step == .done { state.advance() } }
                 })
             case .appSelection:
-                Screen8_AppSelection()                             // Task 5: stays shipped (founder question)
+                RedesignAppSelectionFlow(onComplete: { state.advance() }, onBack: { state.goBack() })
             case .signIn:
                 // R14 (task-4 controller ruling): `SignInScreen` invokes only
                 // `toSignInWithApple` (`SignInScreen.swift:290`) — `toCreateAccount` is

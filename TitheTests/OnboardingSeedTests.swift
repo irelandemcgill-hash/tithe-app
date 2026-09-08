@@ -55,4 +55,17 @@ final class OnboardingSeedTests: XCTestCase {
         XCTAssertFalse(OnboardingSeed.isRevokedScreenTimeSeeded(arguments: ["x", "-titheSeedRevoked"]))
         XCTAssertFalse(OnboardingSeed.isRevokedScreenTimeSeeded(arguments: ["x", "-titheSeedRevokedScreenTimeExtra"]))
     }
+
+    // MARK: - Task 3: appSelection display-count seed
+
+    func test_appSelectionSetSeedParsesCounts() {
+        XCTAssertEqual(OnboardingSeed.appSelectionSet(arguments: ["x", "-titheSeedAppSelectionSet", "4,1"]).map { [$0.apps, $0.categories] }, [4, 1])
+        XCTAssertNil(OnboardingSeed.appSelectionSet(arguments: ["x"]))
+        XCTAssertNil(OnboardingSeed.appSelectionSet(arguments: ["x", "-titheSeedAppSelectionSet", "four"]))
+        // Addition beyond the brief's verbatim text (disclosed in the task report): the brief's
+        // three assertions above cannot discriminate mutant (c) ("the parser accepts a single
+        // value alone") from the correct `parts.count == 2` guard, because none of the three
+        // inputs is a single bare value. This line closes that gap.
+        XCTAssertNil(OnboardingSeed.appSelectionSet(arguments: ["x", "-titheSeedAppSelectionSet", "4"]))
+    }
 }

@@ -66,5 +66,17 @@ enum OnboardingSeed {
     static func isRevokedScreenTimeSeeded(arguments: [String]) -> Bool {
         arguments.contains(revokedScreenTimeArgument)
     }
+
+    // MARK: - Task 3: appSelection display-count seed
+
+    /// `-titheSeedAppSelectionSet <apps>,<categories>`: display counts for the post-pick
+    /// capture. Tokens cannot be minted on a simulator; this seeds what the screen SHOWS,
+    /// never what is persisted.
+    static func appSelectionSet(arguments: [String]) -> (apps: Int, categories: Int)? {
+        guard let raw = arguments.value(after: "-titheSeedAppSelectionSet") else { return nil }
+        let parts = raw.split(separator: ",").map { Int($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 2, let a = parts[0], let c = parts[1] else { return nil }
+        return (a, c)
+    }
 }
 #endif
