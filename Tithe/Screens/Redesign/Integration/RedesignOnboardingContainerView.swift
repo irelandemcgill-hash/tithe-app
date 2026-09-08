@@ -6,6 +6,18 @@ import SwiftUI
 /// `REDESIGN_ENABLED` (Gate 1, `TitheApp.swift`).
 struct RedesignOnboardingContainerView: View {
     @EnvironmentObject var state: OnboardingState
+    @EnvironmentObject var authService: AuthService
+    // Task 4: the three permission services `PermissionsSequenceView` reaches
+    // (`Tithe/Screens/PermissionsSequenceView.swift:390-392`), injected by Gate 1's modifier
+    // chain (`TitheApp.swift` ~:461-471) under the same names.
+    @EnvironmentObject var focusAuthService: FocusAuthorizationService
+    @EnvironmentObject var healthKitService: HealthKitService
+
+    /// Task 4. `RedesignPermissionsBridge.live(...)` — the same three calls
+    /// `PermissionsSequenceView` makes, built from the environment objects above.
+    private var permissionsBridge: RedesignPermissionsBridge {
+        RedesignPermissionsBridge.live(focus: focusAuthService, notifications: NotificationService.shared, health: healthKitService)
+    }
 
     var body: some View {
         Group {
@@ -36,11 +48,41 @@ struct RedesignOnboardingContainerView: View {
             case .algorithmAudit:
                 RedesignAuditFlow(onComplete: { state.advance() }, onSkip: { state.skipAlgorithmAudit() }, onBack: { state.goBack() })
             case .familyControls:
-                PermissionsSequenceView()                          // Task 4 replaces
+                // R12 (task-4 controller ruling): `PermissionsScreen` drives its own `step`
+                // internally — its primary pill is `Button(action: { primaryAction(step);
+                // advance() })` (`PermissionsScreen.swift:376`), and its Later/Back controls
+                // call the screen's own `advance`/`goBack` directly (`:143`, its chrome), never
+                // the `laterAction`/`backAction` init parameters (declared at `:54-55` but not
+                // invoked anywhere in the screen body). So only `primaryAction` is wired here;
+                // `laterAction`/`backAction` are left at their `{}` defaults.
+                //
+                // R13 (fire-and-advance): the bridge's request is fired on the tap without
+                // being awaited by the screen (the screen has already moved its own `step`
+                // forward by the time the `Task` body runs) — this container only advances the
+                // SHIPPED state machine when the screen's own final step (`.done`) is reached.
+                // Screen Time denial is not handled at this node; the shipped sequence blocks
+                // and routes to the gate screen — that app-level gate cover is a later task.
+                PermissionsScreen(primaryAction: { step in
+                    Task { await permissionsBridge.request(step); if step == .done { state.advance() } }
+                })
             case .appSelection:
                 Screen8_AppSelection()                             // Task 5: stays shipped (founder question)
             case .signIn:
-                Screen3_SignIn()                                   // Task 4 replaces
+                // R14 (task-4 controller ruling): `SignInScreen` invokes only
+                // `toSignInWithApple` (`SignInScreen.swift:290`) — `toCreateAccount` is
+                // declared (`:52`) but never called by the screen body, and the email/password
+                // fields are cosmetic (A8/D9: email auth is proposed, not shipped). Wired here
+                // to exactly what the shipped `Screen3_SignIn` does, verbatim:
+                // `Screen3_SignIn.swift:444` (`if isSignedIn { state.advance() } else {
+                // authService.startSignInWithApple() }`) and the success-path `.onChange` at
+                // `Screen3_SignIn.swift:313-314`. `toCreateAccount` is left at its `{}`
+                // default; no email sheet is presented.
+                SignInScreen(toSignInWithApple: {
+                    if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }
+                })
+                .onChange(of: authService.currentUser) { _, newUser in
+                    if newUser != nil { state.advance() }
+                }
             case .amount: Screen9_Amount()
             case .kycCollection: Color.clear.onAppear { state.advance() }      // parity with the shipped container
             case .linkAccounts: Screen9B_LinkAccounts()
