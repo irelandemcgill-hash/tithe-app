@@ -13,37 +13,39 @@ import SwiftUI
 // 'Continue'`. `APPS` / the `s.apps` default-selection list read directly from that file
 // (see `Copy.options`/`Copy.defaultSelection` below).
 //
-// BOUNDARY (per this batch's dispatch — "the FamilyActivityPicker interaction is shipped
+// BOUNDARY (per this batch's dispatch: the FamilyActivityPicker interaction is shipped
 // behavior; the visual screen renders the frame's chrome; the picker itself is not
-// replaceable"): the app's REAL app-selection surface is
+// replaceable): the app's REAL app-selection surface is
 // `Tithe/Screens/Screen8_AppSelection.swift`, which presents the iOS system
 // `FamilyActivityPicker` via `.familyActivityPicker(isPresented:selection:)`
-// (`Screen8_AppSelection.swift:35`) — "the real enforcement surface — a custom grid can't
-// block" (that file's own header comment, `Screen8_AppSelection.swift:7-8`). THIS screen does
+// (`Screen8_AppSelection.swift:35`), the real enforcement surface a custom grid cannot
+// block (that file's own header comment, `Screen8_AppSelection.swift:7-8`). THIS screen does
 // NOT open that picker and does NOT touch `FamilyActivitySelection`/`FamilyControls` at all.
-// The prototype's own row explicitly authorizes this: "In the app this list is
-// `FamilyActivityPicker`; the prototype's fixed list stands in for it. Display the member's
-// selection count, never scraped app names" — i.e. the fixed 8-option hairline list below is
-// the SPECCED stand-in for the real picker's chrome, not an attempt to reproduce or replace
-// its actual UI (which is an out-of-process Apple surface this app cannot draw). The live
-// count footnote (`"N selected"`) is the one piece of real behavior this row asks the redesign
-// to carry forward once wired — not done in this router-only visual batch.
+//
+// 2026-09-08 FD-19: two states; the fixed list is gone; the real picker is presented by
+// `RedesignAppSelectionFlow`. `appSelection`'s prototype node became two states in the
+// designer's prototype (Task 1 of this plan): a pre-pick "choose" state (headline, extended
+// sub, footnote, one "Choose apps" pill) and a post-pick "set" state (headline, sub, two
+// record cells — "Apps" / "Categories" — footnote "N selected", "Continue" pill, quiet "Edit
+// selection"). This screen renders both from an explicit `AppSelectionScreenState` input; it
+// is pure — no `@State`, no fixed eight-app list, no checkable list. The real
+// `FamilyActivityPicker` interaction (Task 3 of this plan) drives the state from outside.
+enum AppSelectionScreenState: Equatable {
+    case choose
+    case set(apps: Int, categories: Int)
+}
+
 struct AppSelectionScreen: View {
-    var initialSelection: Set<String> = Set(RedesignShieldedApp.defaultSelection.map(\.label))
-    var primaryAction: (Set<String>) -> Void = { _ in }
+    var state: AppSelectionScreenState = .choose
+    var primaryAction: () -> Void = {}
+    var secondaryAction: () -> Void = {}
     var backAction: () -> Void = {}
 
-    @State private var selection: Set<String>
-
-    init(
-        initialSelection: Set<String> = Set(RedesignShieldedApp.defaultSelection.map(\.label)),
-        primaryAction: @escaping (Set<String>) -> Void = { _ in },
-        backAction: @escaping () -> Void = {}
-    ) {
-        self.initialSelection = initialSelection
-        self.primaryAction = primaryAction
-        self.backAction = backAction
-        _selection = State(initialValue: initialSelection)
+    static func footnote(for state: AppSelectionScreenState) -> String {
+        switch state {
+        case .choose: return Copy.chooseFootnote
+        case .set(let apps, _): return "\(apps) selected"
+        }
     }
 
     var body: some View {
@@ -51,11 +53,18 @@ struct AppSelectionScreen: View {
             TitheGroundScreen(ground: .dark, contentTop: .standard, gutter: .dense, justify: .top) {
                 VStack(alignment: .leading, spacing: Metrics.gap) {
                     head
-                    TitheChoiceList(options: Copy.options, selection: $selection)
-                    Text(footnoteLabel)
+                    if case .set(let apps, let categories) = state {
+                        VStack(spacing: Metrics.rowGap) {
+                            summaryRow(label: Copy.appsLabel, note: Copy.appsNote, value: "\(apps)")
+                            summaryRow(label: Copy.categoriesLabel, note: Copy.categoriesNote, value: "\(categories)")
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Text(Self.footnote(for: state))
                         .font(TitheTypography.subtitleSmall)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                         .titheLineBox(.subtitleSmall)
+                        .padding(.bottom, Metrics.footnoteToCTA)
                 }
             }
             TitheOnboardingSpineChrome(index: 15, backAction: backAction)
@@ -63,15 +72,17 @@ struct AppSelectionScreen: View {
         }
     }
 
-    // MARK: - Bottom CTA — independent layer, same "TitheGroundScreen's justify:.top path
-    // appends its own trailing spacer" fix `AuditPlatformsScreen.swift`'s own header note
-    // documents (the shared primitive bug it flags, applied here at the same call site shape).
     private var bottomCTA: some View {
-        TithePillButton(Copy.cta) { primaryAction(selection) }
-            .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
-            .padding(.bottom, TitheSpacing.contentBottom)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .ignoresSafeArea()
+        VStack(spacing: Metrics.ctaGap) {
+            TithePillButton(state == .choose ? Copy.chooseCTA : Copy.continueCTA, action: primaryAction)
+            if state != .choose {
+                GateQuietTextButton(title: Copy.editCTA, action: secondaryAction)
+            }
+        }
+        .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
+        .padding(.bottom, TitheSpacing.contentBottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea()
     }
 
     private var head: some View {
@@ -81,63 +92,68 @@ struct AppSelectionScreen: View {
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .foregroundStyle(TitheColors.creamInk)
                 .titheLineBox(.headlineBold)
-            Text(Copy.sub)
+            Text(state == .choose ? Copy.chooseSub : Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                 .titheLineBox(.subLarge)
-                // `Tithe Prototype.dc.html:869` gives the sub a measure: `subMeasure: stmt ?
-                // '30ch' : (centeredFlow ? '28ch' : '33ch')`. `case 'appSelection'` carries
-                // `choices` so `stmt` is false; not in `centeredFlow`.
                 .frame(maxWidth: TitheSubMeasure.standard.points, alignment: .leading)
         }
     }
 
-    /// "Footnote is the live count: '4 selected'." Singular/plural not specced (the row's own
-    /// worked example is always plural, "4 selected"/"N selected") — rendered literally as
-    /// "\(count) selected" for every count including 0/1, matching the spec's own formula
-    /// rather than inventing an unspecced singular form.
-    private var footnoteLabel: String { "\(selection.count) selected" }
+    /// `Tithe Prototype.dc.html` rows grammar (:355-370), same tokens `LinkCheckingScreen`'s
+    /// own `InertRow` uses: 16pt vertical / 18pt horizontal padding, `TitheRadius.card` (16)
+    /// radius, `TitheOpacity.cellFill` (0.06) fill, `bodyMedium` (Roman 17) label,
+    /// `subtitleSmall` faint note. The trailing value is `TitheMicroLabel`'s `.value` variant —
+    /// Futura 12pt tracked 0.16em, the primitive's OWN doc comment names it "record-cell
+    /// trailing values only" — exactly this row's job, not the `.label` variant (11pt/0.22em).
+    private func summaryRow(label: String, note: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.creamInk)
+                    .titheLineBox(.bodyMedium)
+                Text(note)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                    .titheLineBox(.subtitleSmall)
+            }
+            Spacer(minLength: 0)
+            TitheMicroLabel(value, variant: .value, tone: .flat, ink: TitheColors.skye)
+        }
+        .padding(.vertical, 16)
+        .padding(.horizontal, 18)
+        .background(RoundedRectangle(cornerRadius: TitheRadius.card).fill(TitheColors.creamInk.opacity(TitheOpacity.cellFill)))
+    }
 
-    // MARK: - Copy (verbatim — `Tithe Prototype.dc.html`'s `case 'appSelection'`)
     private enum Copy {
         static let headline = "What gets shielded."
         static let sub = "These apps close while you reclaim."
-        static let cta = "Continue"
-        static let options = RedesignShieldedApp.allCases.map(\.label)
+        static let chooseSub = sub + " " + "You choose them from your own phone, in the next step."
+        static let chooseFootnote = "Apple shows the list. Tithe only ever sees a count."
+        static let chooseCTA = "Choose apps"
+        static let continueCTA = "Continue"
+        static let editCTA = "Edit selection"
+        static let appsLabel = "Apps"
+        static let appsNote = "Chosen one by one in the picker."
+        static let categoriesLabel = "Categories"
+        static let categoriesNote = "Every app in the category, including ones you install later."
     }
 
-    private enum Metrics {
-        static let gap: CGFloat = 20 // row override
-        static let headGap: CGFloat = 11 // 00-SHELL default non-statement head gap
+    enum Metrics {
+        static let gap: CGFloat = 20
+        static let headGap: CGFloat = 11
+        static let rowGap: CGFloat = 9
+        static let ctaGap: CGFloat = 8
+        static let footnoteToCTA: CGFloat = 130 // pill 58 + gap 8 + quiet 44 + pad 20; measured against the reference in Step 5
     }
 }
 
-/// `appSelection`'s fixed 8-option stand-in list — "Instagram, TikTok, X, YouTube, Reddit,
-/// News, Safari, Mail — the first four selected by default." Named `RedesignShieldedApp`
-/// (not `RedesignAuditPlatform`, which is a DIFFERENT 5-option list for a different screen,
-/// `auditPlatforms`) to avoid the exact collision `AuditContentBlocks.swift`'s own header note
-/// already flags for its own naming choice.
-enum RedesignShieldedApp: String, CaseIterable {
-    case instagram, tikTok, x, youTube, reddit, news, safari, mail
-
-    var label: String {
-        switch self {
-        case .instagram: return "Instagram"
-        case .tikTok: return "TikTok"
-        case .x: return "X"
-        case .youTube: return "YouTube"
-        case .reddit: return "Reddit"
-        case .news: return "News"
-        case .safari: return "Safari"
-        case .mail: return "Mail"
-        }
-    }
-
-    /// "The first four selected by default."
-    static let defaultSelection: [RedesignShieldedApp] = [.instagram, .tikTok, .x, .youTube]
+#Preview("appSelection choose") {
+    AppSelectionScreen(state: .choose)
 }
 
-#Preview("appSelection") {
-    AppSelectionScreen()
+#Preview("appSelection set") {
+    AppSelectionScreen(state: .set(apps: 4, categories: 1))
 }

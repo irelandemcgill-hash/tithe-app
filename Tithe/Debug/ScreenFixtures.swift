@@ -71,17 +71,17 @@ enum ScreenFixtures {
     /// `auditPlatformSelection` above.
     static let auditCommitmentSelection: [AuditCommitmentOption] = []
 
-    /// Phase 2 batch 3 — `appSelection`'s initial selection: "the first four selected by
-    /// default" (`screens/02-onboarding.md`), matching `Tithe Prototype.dc.html`'s own
-    /// `case 'appSelection'` default `s.apps`. UNLIKE `auditPlatformSelection`/
-    /// `auditCommitmentSelection` above, this screen's reference PNG shows a PRE-SELECTED
-    /// state (looked at before writing `AppSelectionScreen.swift`) — same "verified against
-    /// the reference, not assumed" discipline, opposite conclusion for this particular screen.
-    static let appSelectionSelection: Set<String> = Set(RedesignShieldedApp.defaultSelection.map(\.label))
+    /// FD-19 (2026-09-08): the post-pick state's sample counts, matching the regenerated
+    /// `reference/appSelectionSet.png` ("Apps 4", "Categories 1", footnote "4 selected").
+    static let appSelectionSetApps = 4
+    static let appSelectionSetCategories = 1
 
     /// Phase 3 (`_claude_code/screens/03-branches.md`) — `linkChoose`'s initial selection.
     /// Reference (`reference/linkChoose.png`) shows Savings pre-selected, verified by direct
-    /// inspection (not assumed) — same discipline `appSelectionSelection` above established.
+    /// inspection (not assumed) — same "verified against the reference" discipline this file's
+    /// fixtures generally follow (the FD-19 note above is the current worked example on this
+    /// screen; the prior `appSelectionSelection` example this comment used to point to was
+    /// removed 2026-09-08 when that fixed list was deleted).
     static let linkChooseDestination: RedesignLinkDestination? = .savings
 
     /// `fitGoal`'s initial selection / `fitTarget`'s unit — `s.unit` defaults to `'steps'`

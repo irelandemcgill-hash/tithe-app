@@ -10,8 +10,10 @@ import XCTest
 //      resolves to `.homeIdle` (Task 6: the real screen, not a placeholder); every other known
 //      node id, AND any string that is not a recognized node id at all, resolves to the honest
 //      "not yet rebuilt" placeholder — never nil, never a crash.
-//   2. `ScreenNode` carries the full 99-id universe from `_claude_code/screen-index.json`'s
-//      `"Flow - All Flows.dc.html"` array.
+//   2. `ScreenNode` carries the full 100-id universe: `_claude_code/screen-index.json`'s
+//      `"Flow - All Flows.dc.html"` array (99 entries) plus `appSelectionSet`, added
+//      2026-09-08 (FD-19, Part 2 plan 1a) when `appSelection`'s prototype node split into
+//      two states.
 //   3. `[String].value(after:)` — the `-titheScreen <node>` launch-arg parser.
 //   4. `ScreenFixtures` — every fixture value `05-VISUAL-VERIFICATION.md` §2 specifies
 //      verbatim.
@@ -79,6 +81,11 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// The placeholder branch itself is NOT dead and is still pinned — by
     /// `testUnrecognizedStringResolvesToNotYetRebuiltPlaceholder` below, which
     /// covers the case that actually remains: a string that is not a node id.
+    ///
+    /// 2026-09-08 DATED CORRECTION (FD-19, Part 2 plan 1a): the count moved 99 -> 100.
+    /// `appSelection`'s prototype node split into two states (Task 1 of this plan) and the
+    /// second state got its own debug-router node, `appSelectionSet` — a real addition to the
+    /// universe, not a renumbering.
     func testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder() {
         var unbuilt: [String] = []
         for node in DebugScreenRouter.ScreenNode.allCases {
@@ -87,8 +94,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
             }
         }
         XCTAssertEqual(unbuilt, [], "these node ids fell back to the placeholder: \(unbuilt)")
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 99,
-                       "the screen universe is `screen-index.json`'s 99 ids")
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 100,
+                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19)")
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still
@@ -104,9 +111,10 @@ final class DebugScreenRouterPinTests: XCTestCase {
     // MARK: - 2 · ScreenNode — the full 99-id universe
 
     /// `_claude_code/screen-index.json`'s `"Flow - All Flows.dc.html"` array has exactly 99
-    /// entries, verified unique by node id (checked at handoff-read time, Task 4 report).
+    /// entries, verified unique by node id (checked at handoff-read time, Task 4 report), plus
+    /// `appSelectionSet` (FD-19, 2026-09-08) = 100.
     func testScreenNodeCoversAllNinetyNineHandoffIds() {
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 99)
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 100)
     }
 
     func testScreenNodeIncludesHomeIdleAndASampleAcrossTheUniverse() {

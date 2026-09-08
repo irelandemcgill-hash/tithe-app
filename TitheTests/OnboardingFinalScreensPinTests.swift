@@ -9,8 +9,14 @@ import XCTest
 // the permissions STEP-ORDER pin (the assignment's "permissions sequence-order pin" — the frame
 // draws four ordered steps and the order itself is a locked requirement, not just each step's
 // copy), the D8-overclaim pin (documents the finding is captured, not silently dropped — see
-// `PermissionsScreen.swift`'s own COUNSEL-HISTORY note), the appSelection option-order and
-// default-selection pins, and the router-only-boundary source scan.
+// `PermissionsScreen.swift`'s own COUNSEL-HISTORY note), and the router-only-boundary source
+// scan.
+//
+// 2026-09-08 DATED CORRECTION (FD-19, Part 2 plan 1a): the appSelection option-order and
+// default-selection pins this header used to describe are REMOVED — `AppSelectionScreen` no
+// longer carries a fixed eight-app list (`RedesignShieldedApp`, deleted). See
+// `testAppSelectionCopyIsByteVerbatim`'s own dated note below and `AppSelectionScreenPinTests`
+// (new this task) for the two-state screen's own pins.
 
 final class OnboardingFinalScreensPinTests: XCTestCase {
 
@@ -169,29 +175,23 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
 
     // MARK: - 4 · appSelection — byte-verbatim copy, option order, default selection, footnote
 
+    /// 2026-09-08 DATED CORRECTION (FD-19, Part 2 plan 1a): `AppSelectionScreen` became a pure
+    /// two-state view. `RedesignShieldedApp` (the fixed eight-app stand-in list) and
+    /// `ScreenFixtures.appSelectionSelection` are deleted — there is no fixed list any more,
+    /// the real `FamilyActivityPicker` selection is presented by `RedesignAppSelectionFlow`
+    /// (Task 3 of this plan). `testShieldedAppOrderIsPinned`,
+    /// `testShieldedAppDefaultSelectionIsFirstFour` and
+    /// `testAppSelectionFixtureMatchesDefaultSelection` — all three pinned that deleted
+    /// list/fixture — are removed here rather than left to fail on a deleted symbol. The
+    /// two-state screen's own copy, footnote-formula and no-shielded-list pins live in
+    /// `AppSelectionScreenPinTests` (new this task). `Copy.cta` was also renamed to
+    /// `Copy.continueCTA` (the second state's pill copy, vs the first state's `Copy.chooseCTA`)
+    /// — this pin is updated to the new property name, same string.
     func testAppSelectionCopyIsByteVerbatim() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/AppSelectionScreen.swift")
         XCTAssertTrue(source.contains(#"static let headline = "What gets shielded.""#))
         XCTAssertTrue(source.contains(#"static let sub = "These apps close while you reclaim.""#))
-        XCTAssertTrue(source.contains(#"static let cta = "Continue""#))
-    }
-
-    func testShieldedAppOrderIsPinned() {
-        XCTAssertEqual(
-            RedesignShieldedApp.allCases.map(\.label),
-            ["Instagram", "TikTok", "X", "YouTube", "Reddit", "News", "Safari", "Mail"]
-        )
-    }
-
-    func testShieldedAppDefaultSelectionIsFirstFour() {
-        XCTAssertEqual(
-            RedesignShieldedApp.defaultSelection,
-            [.instagram, .tikTok, .x, .youTube]
-        )
-    }
-
-    func testAppSelectionFixtureMatchesDefaultSelection() {
-        XCTAssertEqual(ScreenFixtures.appSelectionSelection, Set(["Instagram", "TikTok", "X", "YouTube"]))
+        XCTAssertTrue(source.contains(#"static let continueCTA = "Continue""#))
     }
 
     // MARK: - 5 · Router-only boundary — none of these 3 files may touch OnboardingState,

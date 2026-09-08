@@ -23,13 +23,16 @@ struct DebugScreenRouter: View {
 
     /// The full screen universe: every node id in `_claude_code/screen-index.json`'s
     /// `"Flow - All Flows.dc.html"` array (99 entries, verified unique), in that array's own
-    /// order. Generated 2026-09-02 from that file — regenerate this list by hand if the
+    /// order, PLUS `appSelectionSet` (100 entries) — FD-19 (2026-09-08) split `appSelection`'s
+    /// prototype node into two states (Task 1 of the Part 2 plan 1a SDD), and `appSelectionSet`
+    /// is the second state's own debug-router node so both are independently reachable.
+    /// Generated 2026-09-02 from `screen-index.json`; regenerate this list by hand if the
     /// handoff's screen-index.json ever changes its id set or count; nothing here re-parses
     /// the JSON at build or run time.
     enum ScreenNode: String, CaseIterable {
         case splash, gateScreenTime, manifesto, thesis, problem, tagline, howItWorks, fork,
              pathConcrete, theDeal, auditIntro, auditPlatforms, auditRatings, auditCommitments,
-             auditNoted, signIn, permissions, appSelection, amountFuture, linkChoose,
+             auditNoted, signIn, permissions, appSelection, appSelectionSet, amountFuture, linkChoose,
              linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
              charityPicker, paywall, startingSchedule, celebration, homeFailure, obOutstanding,
              obDayTen, homeActive, homeSoon, homeReclaimed, obPending, obVerified, homeIdle,
@@ -78,7 +81,10 @@ struct DebugScreenRouter: View {
         /// See each file's own header note for its boundary trace — `signIn`/`permissions` are
         /// bespoke "own screens" (no shared shell, exempt from the spine progress bar);
         /// `appSelection` uses the shared shell and IS on the spine (index 15, the last step).
-        case signIn, permissions, appSelection
+        /// FD-19 (2026-09-08): `appSelectionSet` renders the SAME `AppSelectionScreen` in its
+        /// second state (`.set`) — same shared shell, same spine index 15 — not a new screen
+        /// file, so it is grouped here rather than getting its own case block.
+        case signIn, permissions, appSelection, appSelectionSet
         /// Phase 3 (the three branches) — the 9 screens this batch built, all router-only:
         /// `Tithe/Screens/Redesign/{AmountFuture,LinkChoose,LinkChecking,LinkConsent,
         /// LinkComplete,FitGoal,FitTarget,AmountCause,CharityPicker}Screen.swift`. See each
@@ -246,6 +252,8 @@ struct DebugScreenRouter: View {
             return .permissions
         case .appSelection:
             return .appSelection
+        case .appSelectionSet:
+            return .appSelectionSet
         case .amountFuture:
             return .amountFuture
         case .linkChoose:
@@ -456,7 +464,9 @@ struct DebugScreenRouter: View {
         case .permissions:
             PermissionsScreen()
         case .appSelection:
-            AppSelectionScreen(initialSelection: ScreenFixtures.appSelectionSelection)
+            AppSelectionScreen(state: .choose)
+        case .appSelectionSet:
+            AppSelectionScreen(state: .set(apps: ScreenFixtures.appSelectionSetApps, categories: ScreenFixtures.appSelectionSetCategories))
         case .amountFuture:
             AmountFutureScreen(initialValue: ScreenFixtures.redesignAmountInitialValue)
         case .linkChoose:

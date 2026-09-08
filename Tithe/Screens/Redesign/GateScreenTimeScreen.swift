@@ -162,7 +162,8 @@ struct GateScreenTimeScreen: View {
 /// non-statement shared-shell screen with a "skip/not now/maybe later" secondary CTA uses this
 /// same grammar, so it is a strong future-primitive candidate, but that promotion is out of this
 /// task's scope.
-private struct GateQuietTextButton: View {
+// 2026-09-08 FD-19: shared with AppSelectionScreen.
+struct GateQuietTextButton: View {
     let title: String
     let action: () -> Void
 
