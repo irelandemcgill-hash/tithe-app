@@ -482,3 +482,37 @@ INTEGRATION PART 1 (SDD ledger mirrored): Task 2 complete c5ad04d/920316f; Task 
 5a0e81e/b90b2b3; C1 FAST-FORWARDED into ui-ux-audit-polish (d518134→b90b2b3, floor 1349, no push).
 Task 5 (community rules) running on port/community-rules. Task 1 (Release boundary) starting on
 this branch now that the registration writer is done.
+2026-09-07 — INTEGRATION PART 1, Task 8 (C4): mainline merged INTO the redesign branch. Merge
+commit 8632f99 (parents 2eb3caf redesign, 6e591ff ui-ux-audit-polish), `--no-ff`, floor 1809→1865.
+Every engine the Part 2 wiring consumes now exists on redesign-2026-09: HabitsService + SchemaV5
+(inert — `isBindingSchemaLive = false`, HabitsService.swift:93), the isolation sweep, HabitCategory
+library copy + HabitsQuizCopyTests, SharedMoment + CommunityFeedService + Firestore rules/emulator
+suite, FitnessStandingKind.alert + the FitnessDebt Day-10 half + FitnessDebtDayTenTests, AuditResult,
+and the OnboardingState/StartingScheduleBuilder hunks; plus the C1–C3 port reports and the two
+money-path proposals, carried as proposals and NOT applied. TWO conflicts only — the recon's four
+over-predicted: HabitsView.swift never conflicted (mainline does not touch it, so the redesign's
+`.faintPreRedesign` call-site patch stands untouched) and project.pbxproj auto-merged. RESOLUTIONS:
+`scripts/ship-check.sh` — kept BOTH lanes' history blocks verbatim (redesign registration/polish
+rounds above, mainline habits/community/Day-10 block below), one pair of assignments, MIN_BACKEND_TESTS
+takes mainline's 104, MIN_IOS_TESTS re-measured on the merged tree. `Tithe/TitheApp.swift` — took the
+redesign's extracted `gatedRootContent` for the conflicted gate-4 branch and applied mainline's
+`.environmentObject(habitsService)` to the tab shell inside `gatedRootContent` (TitheApp.swift:594);
+mainline's `@StateObject habitsService` and its `HabitsService()` + `configure(modelContext:)` init
+setup auto-merged; the `#if DEBUG` DebugScreenRouter branch is untouched and deliberately does NOT
+receive the environment object, so no router screen may depend on it (verified: the router still
+launches every node). `Tithe.xcodeproj/project.pbxproj` — auto-merge verified by set comparison, not
+by eye: 399 (ours) + 9 new from theirs = 408 Sources registrations, nothing missing from either
+parent, nothing invented, and the six intentional multi-target duplicates unchanged; plutil -lint OK,
+`xcodebuild -list` parses. `.planning/redesign/progress.md` did not conflict (mainline has no copy).
+No money-path file was touched by the merge (SessionService, ConsequenceService, ConsequenceRecord,
+FitnessExitDecisionView, ConsequenceConfirmationView all absent from the merge delta), as expected.
+VERIFICATION: Debug build SUCCEEDED, Release build SUCCEEDED, full suite `xcrun xcresulttool get
+test-results summary` = 1865 total, 1861 passed, 4 skipped, 0 failed — exactly 1809 + (1377 − 1321),
+so no test class was double-counted (a duplicate-symbol build error would have surfaced first) and
+none was lost. VISUAL 0-CHANGE: all 99 nodes recaptured at the 4.0s settle against a pre-merge
+baseline captured from the same binary lane at 2eb3caf (`build/shots-pre-c4/`); 99/99 at 0 differing
+pixels, and `node compare.mjs --all` is byte-for-byte identical to the pre-merge table — still
+`18 screen(s) not passing.`, 81/99, every percentage unchanged. The 0-px harness was sensitivity-
+checked against a synthetic single-flipped-pixel copy and reported exactly 1 px, so the null result
+is a measurement and not a silent no-op. Next: Part 2 wiring plans (C5–C7), which map these merged
+symbols onto the redesign screens.
