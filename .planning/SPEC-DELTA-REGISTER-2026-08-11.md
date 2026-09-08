@@ -671,3 +671,28 @@ Founder: "phase 5 looks good, proceed", after the Phase 5 hard-stop packet (11 H
 ## O · Redesign Phase 6 (Session loop) approved — 2026-09-03
 
 Founder: "looks great keep progressing" on the Phase 6 packet (17 composites; 8/17 pass, 9 attributed; exit chain verified: no amount before exitConfirm; slide-to-commit; 900ms hold). Divergences awaiting spec reconciliation: shield CTA 338pt in Session Loop markup vs spec's 272; sessionActive routes to the shield panel; sessionSetup prose vs markup; 3h fixture. Controller rulings under the go-ahead: corner mask in compare.mjs; line-height treatment in TitheTypography (prototype line boxes) with program-wide re-diff. Photo-tier list unchanged (FD-11 territory). Phases 7-10 proceed on green diffs.
+
+## P · appSelection two-state (founder rulings FD-19, FD-20, FD-21) — 2026-09-08
+
+Context: Part 2 plan 1 left `appSelection` on the shipped `Screen8_AppSelection` because iOS
+selects apps only through `FamilyActivityPicker` (`Screen8_AppSelection.swift:35`), whose
+tokens are opaque; the redesign's fixed eight-app list (`AppSelectionScreen.swift:121-122`)
+cannot pre-fill it. Founder chose option B (two-state screen), approved the new strings on the
+canvas, and ruled `includeEntireCategory: true` (FD-19/20/21 in FOUNDER-OPEN-DECISIONS.md).
+
+Consequences recorded here, not decided silently:
+- The prototype source gains a second node for the post-pick state (`appSelectionSet`) and its
+  `case 'appSelection'` becomes the pre-pick statement; both references are regenerated. This is
+  a founder-authorised prototype edit under FD-19 (precedent FD-14), reported to the designer,
+  and the screen universe grows from 99 to 100 ids. The progress spine stays sixteen steps: the
+  new node maps to the `appSelection` spine index.
+- `includeEntireCategory` is a `let` fixed at `FamilyActivitySelection.init`. The redesign seam
+  constructs fresh selections with `true` and re-wraps a persisted selection whose flag is
+  `false` (tokens copied, flag `true`) before presenting the picker. Persistence key and codec
+  unchanged (`AppGroup.Keys.blockedAppsData`, JSON). `ShieldEnforcementService.applyShields`
+  is untouched: it already shields `categoryTokens`.
+- FOLLOW-UP (not in this plan): `AuditDetailView.swift:220`, `SessionSetupView.swift:63`,
+  `SetupFlowView.swift:111`, `ScheduleEditorView.swift:74` still construct
+  `FamilyActivitySelection()` (flag false). Their redesign plans adopt the same rule; until then a
+  member who edits the selection from one of those screens keeps whatever flag the persisted
+  selection carries. `SessionService.swift:54` is money-path and is not touched.
