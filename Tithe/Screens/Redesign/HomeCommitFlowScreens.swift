@@ -22,11 +22,11 @@ import SwiftUI
 // BOUNDARY: router-only visual, built only from `Tithe/Components/Redesign/`
 // primitives as they ship today — no edits to that directory this phase.
 struct HomeSoonScreen: View {
-    var dateLabel: String = ScreenFixtures.dateLabel
-    var heroLine: String = ScreenFixtures.homeSoonHeroLine
-    var subLine: String = ScreenFixtures.homeSoonSubLine
-    var reclaimedValueLabel: String = ScreenFixtures.reclaimedThisMonth.label
-    var comparisonLabel: String = ScreenFixtures.reclaimedComparisonLabel
+    let dateLabel: String
+    let heroLine: String
+    let subLine: String
+    let reclaimedValueLabel: String
+    let comparisonLabel: String
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -43,15 +43,16 @@ struct HomeSoonScreen: View {
 }
 
 struct HomeReclaimedScreen: View {
-    var dateLabel: String = ScreenFixtures.dateLabel
-    var heroLine: String = ScreenFixtures.homeReclaimedHeroLine
+    let dateLabel: String
+    let heroLine: String
     /// "Finished at 21:22." (`Tithe Commit Flow.dc.html:524`) — the `after`
-    /// state's own sub line, distinct from `home`/`soon`'s.
+    /// state's own sub line, distinct from `home`/`soon`'s. A locked string,
+    /// not a fixture value, so it keeps its default.
     var subLine: String = "Finished at 21:22."
-    var reclaimedValueLabel: String = ScreenFixtures.homeReclaimedMonthLabel
-    var comparisonLabel: String = ScreenFixtures.reclaimedComparisonLabel
-    var widgetValue: String = ScreenFixtures.homeReclaimedWidgetValue
-    var widgetLabel: String = ScreenFixtures.homeReclaimedWidgetLabel
+    let reclaimedValueLabel: String
+    let comparisonLabel: String
+    let widgetValue: String
+    let widgetLabel: String
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -293,10 +294,29 @@ struct HomeCommitFlowLayout: View {
     }
 }
 
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
 #Preview("homeSoon") {
-    HomeSoonScreen()
+    HomeSoonScreen(
+        dateLabel: ScreenFixtures.dateLabel,
+        heroLine: ScreenFixtures.homeSoonHeroLine,
+        subLine: ScreenFixtures.homeSoonSubLine,
+        reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
+        comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
+    )
 }
 
 #Preview("homeReclaimed") {
-    HomeReclaimedScreen()
+    HomeReclaimedScreen(
+        dateLabel: ScreenFixtures.dateLabel,
+        heroLine: ScreenFixtures.homeReclaimedHeroLine,
+        reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
+        comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+        widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
+        widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+    )
 }
+#endif

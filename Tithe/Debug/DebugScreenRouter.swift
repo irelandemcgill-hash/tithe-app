@@ -458,7 +458,7 @@ struct DebugScreenRouter: View {
         case .appSelection:
             AppSelectionScreen(initialSelection: ScreenFixtures.appSelectionSelection)
         case .amountFuture:
-            AmountFutureScreen()
+            AmountFutureScreen(initialValue: ScreenFixtures.redesignAmountInitialValue)
         case .linkChoose:
             LinkChooseScreen(initialSelection: ScreenFixtures.linkChooseDestination)
         case .linkChecking:
@@ -470,9 +470,10 @@ struct DebugScreenRouter: View {
         case .fitGoal:
             FitGoalScreen(initialSelection: ScreenFixtures.redesignFitnessUnit)
         case .fitTarget:
-            FitTargetScreen(unit: ScreenFixtures.redesignFitnessUnit)
+            FitTargetScreen(initialValue: Double(ScreenFixtures.fitnessStepTarget),
+                            unit: ScreenFixtures.redesignFitnessUnit)
         case .amountCause:
-            AmountCauseScreen()
+            AmountCauseScreen(initialValue: ScreenFixtures.redesignAmountInitialValue)
         case .charityPicker:
             CharityPickerScreen(initialSelection: ScreenFixtures.redesignCauseSelection)
         case .paywall:
@@ -482,31 +483,86 @@ struct DebugScreenRouter: View {
         case .celebration:
             CelebrationScreen(startHour: ScreenFixtures.redesignStartHour)
         case .homeFailure:
-            RedesignHomeScreen(state: .shieldFailure)
+            RedesignHomeScreen(
+                state: .shieldFailure,
+                content: ScreenFixtures.homeContent(for: .shieldFailure),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
         case .obOutstanding:
-            RedesignHomeScreen(state: .actionOutstanding)
+            RedesignHomeScreen(
+                state: .actionOutstanding,
+                content: ScreenFixtures.homeContent(for: .actionOutstanding),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
         case .obDayTen:
-            RedesignHomeScreen(state: .idle, fitnessStanding: .alert)
+            RedesignHomeScreen(
+                state: .idle,
+                content: ScreenFixtures.homeContent(for: .idle),
+                fitnessStanding: .alert,
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
         case .homeActive:
-            RedesignHomeScreen(state: .sessionActive)
+            RedesignHomeScreen(
+                state: .sessionActive,
+                content: ScreenFixtures.homeContent(for: .sessionActive),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
         case .homeSoon:
-            HomeSoonScreen()
+            HomeSoonScreen(
+                dateLabel: ScreenFixtures.dateLabel,
+                heroLine: ScreenFixtures.homeSoonHeroLine,
+                subLine: ScreenFixtures.homeSoonSubLine,
+                reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
+                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
+            )
         case .homeReclaimed:
-            HomeReclaimedScreen()
+            HomeReclaimedScreen(
+                dateLabel: ScreenFixtures.dateLabel,
+                heroLine: ScreenFixtures.homeReclaimedHeroLine,
+                reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
+                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
+                widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+            )
         case .obPending:
-            ObPendingScreen()
+            ObPendingScreen(
+                figureLabel: ScreenFixtures.obPendingFigureLabel,
+                headline: ScreenFixtures.obPendingHeadline,
+                attestedValue: ScreenFixtures.obPendingAttestedValue
+            )
         case .obVerified:
-            RedesignHomeScreen(state: .transferSettled)
+            RedesignHomeScreen(
+                state: .transferSettled,
+                content: ScreenFixtures.homeContent(for: .transferSettled),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
         case .homeEmpty:
-            RedesignHomeScreen(state: .empty)
+            RedesignHomeScreen(
+                state: .empty,
+                content: ScreenFixtures.homeContent(for: .empty),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
         case .homeUnreadable:
-            RedesignHomeScreen(state: .unreadable)
+            RedesignHomeScreen(
+                state: .unreadable,
+                content: ScreenFixtures.homeContent(for: .unreadable),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram
+            )
 
         // MARK: Phase 6 — session loop
         case .sessionSetup:
-            SessionSetupScreen(variant: .hostedInCommitFlow)
+            SessionSetupScreen(variant: .hostedInCommitFlow,
+                               amountLabel: ScreenFixtures.futureAmountLabel)
         case .sessionSetupDark:
-            SessionSetupScreen(variant: .standalone)
+            SessionSetupScreen(variant: .standalone,
+                               amountLabel: ScreenFixtures.futureAmountLabel)
         case .commitPaths:
             CommitPathsScreen(selected: ScreenFixtures.redesignPath)
         case .commitReview:
@@ -545,11 +601,23 @@ struct DebugScreenRouter: View {
                 remainingLabel: ScreenFixtures.sessionRemainingLabel
             )
         case .conseqActive:
-            ConsequenceCarriedScreen(state: .open)
+            ConsequenceCarriedScreen(
+                state: .open,
+                delivered: ScreenFixtures.carriedDeliveredLabel,
+                target: ScreenFixtures.fitnessStepTargetLabel,
+                fraction: ScreenFixtures.carriedFraction,
+                shortfall: ScreenFixtures.carriedShortfallLabel
+            )
         case .conseqCompleted:
             ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel)
         case .conseqExpired:
-            ConsequenceCarriedScreen(state: .expired)
+            ConsequenceCarriedScreen(
+                state: .expired,
+                delivered: ScreenFixtures.carriedDeliveredLabel,
+                target: ScreenFixtures.fitnessStepTargetLabel,
+                fraction: ScreenFixtures.carriedFraction,
+                shortfall: ScreenFixtures.carriedShortfallLabel
+            )
         case .conseqConfirm:
             ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline)
 
@@ -640,7 +708,13 @@ struct DebugScreenRouter: View {
         case .homeActiveBound:
             // `:1315` — `{ homeState: 'active', habitsState: 'bound' }`: the
             // active card with a third cell, not a different card.
-            RedesignHomeScreen(state: .sessionActive, habitsBound: true)
+            RedesignHomeScreen(
+                state: .sessionActive,
+                content: ScreenFixtures.homeContent(for: .sessionActive),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                monogram: ScreenFixtures.homeMonogram,
+                habitsBound: true
+            )
         case .habHold:
             // `:802` — `habHold` is `marked: 'none'`, so five outstanding.
             RedesignHabitsScreen(screen: .hold(marked: .none))

@@ -43,7 +43,7 @@ import SwiftUI
 /// three equal-height photographic panels in the fixed order
 /// FUTURE - FITNESS - PHILANTHROPY.
 struct CommitPathsScreen: View {
-    var selected: RedesignOnboardingPath = ScreenFixtures.redesignPath
+    let selected: RedesignOnboardingPath
     var backAction: () -> Void = {}
     var pickAction: (RedesignOnboardingPath) -> Void = { _ in }
 
@@ -172,7 +172,7 @@ struct CommitPathsScreen: View {
 ///
 /// The slide is the point: `TitheSlideToCommit` has no tap path at all.
 struct CommitReviewScreen: View {
-    var cells: [ScreenFixtures.TermsCell] = ScreenFixtures.commitReviewCells
+    let cells: [TermsCell]
     var backAction: () -> Void = {}
     var commitAction: () -> Void = {}
 
@@ -325,9 +325,9 @@ struct CommitReviewScreen: View {
 /// session name Bold 29 uppercase +0.01em -> 8pt -> path line 16 at 0.76 ->
 /// flexible space -> the 296pt dial -> flexible space -> CTA -> 24pt.
 struct ShieldScreen: View {
-    var sessionName: String = ScreenFixtures.shieldSessionName
-    var pathLine: String = ScreenFixtures.shieldPathLine
-    var clock: String = ScreenFixtures.shieldClockLabel
+    let sessionName: String
+    let pathLine: String
+    let clock: String
     var stayAction: () -> Void = {}
     var unlockAction: () -> Void = {}
 
@@ -434,9 +434,9 @@ struct ShieldScreen: View {
 /// after the decision. That is the second link in the exit chain and it is
 /// pinned as a source-level invariant, not left to review.
 struct CommitUnlockScreen: View {
-    var reclaimedLabel: String = ScreenFixtures.commitUnlockReclaimedLabel
-    var monthLabel: String = ScreenFixtures.commitUnlockMonthLabel
-    var yearLabel: String = ScreenFixtures.commitUnlockYearLabel
+    let reclaimedLabel: String
+    let monthLabel: String
+    let yearLabel: String
     var keepAction: () -> Void = {}
     var endNowAction: () -> Void = {}
     var backAction: () -> Void = {}
@@ -582,7 +582,21 @@ struct CommitUnlockScreen: View {
     }
 }
 
-#Preview("commitPaths") { CommitPathsScreen() }
-#Preview("commitReview") { CommitReviewScreen() }
-#Preview("shield") { ShieldScreen() }
-#Preview("commitUnlock") { CommitUnlockScreen() }
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
+#Preview("commitPaths") { CommitPathsScreen(selected: ScreenFixtures.redesignPath) }
+#Preview("commitReview") { CommitReviewScreen(cells: ScreenFixtures.commitReviewCells) }
+#Preview("shield") {
+    ShieldScreen(sessionName: ScreenFixtures.shieldSessionName,
+                 pathLine: ScreenFixtures.shieldPathLine,
+                 clock: ScreenFixtures.shieldClockLabel)
+}
+#Preview("commitUnlock") {
+    CommitUnlockScreen(reclaimedLabel: ScreenFixtures.commitUnlockReclaimedLabel,
+                       monthLabel: ScreenFixtures.commitUnlockMonthLabel,
+                       yearLabel: ScreenFixtures.commitUnlockYearLabel)
+}
+#endif

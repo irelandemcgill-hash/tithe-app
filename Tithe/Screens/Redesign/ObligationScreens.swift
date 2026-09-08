@@ -152,8 +152,8 @@ struct ObLapsedScreen: View {
 /// routing is permitted is founder-gated; this view wires nothing and the
 /// deck's selection is local visual state.
 struct ObDebtSettleScreen: View {
-    var carryValue: String = ScreenFixtures.fitnessStepTargetLabel
-    var giveValue: String = ScreenFixtures.futureAmountLabel
+    let carryValue: String
+    let giveValue: String
     var continueAction: () -> Void = {}
     var backAction: () -> Void = {}
 
@@ -287,7 +287,7 @@ struct FulfillScreen: View {
     }
 
     var linkState: LinkState = .notLinked
-    var amount: String = ScreenFixtures.futureAmountLabel
+    let amount: String
     var transferAction: () -> Void = {}
     var attestAction: () -> Void = {}
     var backAction: () -> Void = {}
@@ -546,8 +546,21 @@ struct RedesignLedgerRow: Identifiable, Equatable {
     ]
 }
 
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
 #Preview("obLapsed") { ObLapsedScreen() }
-#Preview("obDebtSettle") { ObDebtSettleScreen() }
-#Preview("fulfill — not linked") { FulfillScreen(linkState: .notLinked) }
-#Preview("fulfill — linked") { FulfillScreen(linkState: .linked) }
+#Preview("obDebtSettle") {
+    ObDebtSettleScreen(carryValue: ScreenFixtures.fitnessStepTargetLabel,
+                       giveValue: ScreenFixtures.futureAmountLabel)
+}
+#Preview("fulfill — not linked") {
+    FulfillScreen(linkState: .notLinked, amount: ScreenFixtures.futureAmountLabel)
+}
+#Preview("fulfill — linked") {
+    FulfillScreen(linkState: .linked, amount: ScreenFixtures.futureAmountLabel)
+}
 #Preview("ledger") { LedgerScreen() }
+#endif

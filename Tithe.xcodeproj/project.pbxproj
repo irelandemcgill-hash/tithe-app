@@ -280,6 +280,7 @@
 		P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9LBOFR /* LineBoxModifierOrderTests.swift */; };
 		P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P9WHPTFR /* WorthyHabitsPinTests.swift */; };
 		P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */; };
+		P1C0RFBBF /* ReleaseFixtureBoundaryPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */; };
 		P10SETPTBF /* SettingsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SETPTFR /* SettingsPinTests.swift */; };
 		P10SRPTBF /* SettingsRecordPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SRPTFR /* SettingsRecordPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
@@ -387,6 +388,7 @@
 		RDSNSSBF /* TitheStatementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNSSFR /* TitheStatementScreen.swift */; };
 		RDSNDSBF /* TitheDecisionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNDSFR /* TitheDecisionScreen.swift */; };
 		RDSNTSBF /* TitheTermsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTSFR /* TitheTermsSheet.swift */; };
+		P1C0TMCBF /* TermsCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = P1C0TMCFR /* TermsCell.swift */; };
 		RDSNTBBF /* TitheTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTBFR /* TitheTabBar.swift */; };
 		RDSNTGBF /* TitheTabGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTGFR /* TitheTabGlyph.swift */; };
 		RDSNAGBF /* TitheArrowGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNAGFR /* TitheArrowGlyph.swift */; };
@@ -442,6 +444,7 @@
 		P4CELBF1 /* CelebrationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4CELFR1 /* CelebrationScreen.swift */; };
 		P5RHSBF1 /* RedesignHomeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5RHSFR1 /* RedesignHomeState.swift */; };
 		P5HSCBF1 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HSCFR1 /* HomeScreen.swift */; };
+		P1C0RHCBF /* RedesignHomeContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = P1C0RHCFR /* RedesignHomeContent.swift */; };
 		P5HCFBF1 /* HomeCommitFlowScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HCFFR1 /* HomeCommitFlowScreens.swift */; };
 		P5OPSBF1 /* ObPendingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5OPSFR1 /* ObPendingScreen.swift */; };
 		P6SLCTBF /* SessionLoopControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SLCTFR /* SessionLoopControls.swift */; };
@@ -829,6 +832,7 @@
 		P9LBOFR /* LineBoxModifierOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBoxModifierOrderTests.swift; sourceTree = "<group>"; };
 		P9WHPTFR /* WorthyHabitsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorthyHabitsPinTests.swift; sourceTree = "<group>"; };
 		P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlinePillBorderAlphaPinTests.swift; sourceTree = "<group>"; };
+		P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseFixtureBoundaryPinTests.swift; sourceTree = "<group>"; };
 		P10SETPTFR /* SettingsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPinTests.swift; sourceTree = "<group>"; };
 		P10SRPTFR /* SettingsRecordPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRecordPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
@@ -908,6 +912,7 @@
 		RDSNSSFR /* TitheStatementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheStatementScreen.swift; path = Tithe/Components/Redesign/TitheStatementScreen.swift; sourceTree = SOURCE_ROOT; };
 		RDSNDSFR /* TitheDecisionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheDecisionScreen.swift; path = Tithe/Components/Redesign/TitheDecisionScreen.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTSFR /* TitheTermsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTermsSheet.swift; path = Tithe/Components/Redesign/TitheTermsSheet.swift; sourceTree = SOURCE_ROOT; };
+		P1C0TMCFR /* TermsCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TermsCell.swift; path = Tithe/Components/Redesign/TermsCell.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTBFR /* TitheTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabBar.swift; path = Tithe/Components/Redesign/TitheTabBar.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTGFR /* TitheTabGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabGlyph.swift; path = Tithe/Components/Redesign/TitheTabGlyph.swift; sourceTree = SOURCE_ROOT; };
 		RDSNAGFR /* TitheArrowGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheArrowGlyph.swift; path = Tithe/Components/Redesign/TitheArrowGlyph.swift; sourceTree = SOURCE_ROOT; };
@@ -960,6 +965,7 @@
 		P4CELFR1 /* CelebrationScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CelebrationScreen.swift; path = Tithe/Screens/Redesign/CelebrationScreen.swift; sourceTree = SOURCE_ROOT; };
 		P5RHSFR1 /* RedesignHomeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeState.swift; path = Tithe/Screens/Redesign/RedesignHomeState.swift; sourceTree = SOURCE_ROOT; };
 		P5HSCFR1 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreen.swift; path = Tithe/Screens/Redesign/HomeScreen.swift; sourceTree = SOURCE_ROOT; };
+		P1C0RHCFR /* RedesignHomeContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeContent.swift; path = Tithe/Screens/Redesign/RedesignHomeContent.swift; sourceTree = SOURCE_ROOT; };
 		P5HCFFR1 /* HomeCommitFlowScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeCommitFlowScreens.swift; path = Tithe/Screens/Redesign/HomeCommitFlowScreens.swift; sourceTree = SOURCE_ROOT; };
 		P5OPSFR1 /* ObPendingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObPendingScreen.swift; path = Tithe/Screens/Redesign/ObPendingScreen.swift; sourceTree = SOURCE_ROOT; };
 		P6SLCTFR /* SessionLoopControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopControls.swift; path = Tithe/Components/Redesign/SessionLoopControls.swift; sourceTree = SOURCE_ROOT; };
@@ -1295,6 +1301,7 @@
 				P4CELFR1 /* CelebrationScreen.swift */,
 				P5RHSFR1 /* RedesignHomeState.swift */,
 				P5HSCFR1 /* HomeScreen.swift */,
+				P1C0RHCFR /* RedesignHomeContent.swift */,
 				P5HCFFR1 /* HomeCommitFlowScreens.swift */,
 				P5OPSFR1 /* ObPendingScreen.swift */,
 				P6SEXFR1 /* SessionExitScreens.swift */,
@@ -1555,6 +1562,7 @@
 				P9LBOFR /* LineBoxModifierOrderTests.swift */,
 				P9WHPTFR /* WorthyHabitsPinTests.swift */,
 				P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */,
+				P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */,
 				P10SETPTFR /* SettingsPinTests.swift */,
 				P10SRPTFR /* SettingsRecordPinTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
@@ -1703,6 +1711,7 @@
 				RDSNSSFR /* TitheStatementScreen.swift */,
 				RDSNDSFR /* TitheDecisionScreen.swift */,
 				RDSNTSFR /* TitheTermsSheet.swift */,
+				P1C0TMCFR /* TermsCell.swift */,
 				RDSNTBFR /* TitheTabBar.swift */,
 				RDSNTGFR /* TitheTabGlyph.swift */,
 				RDSNAGFR /* TitheArrowGlyph.swift */,
@@ -2257,6 +2266,7 @@
 				RDSNSSBF /* TitheStatementScreen.swift in Sources */,
 				RDSNDSBF /* TitheDecisionScreen.swift in Sources */,
 				RDSNTSBF /* TitheTermsSheet.swift in Sources */,
+				P1C0TMCBF /* TermsCell.swift in Sources */,
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
 				RDSNTGBF /* TitheTabGlyph.swift in Sources */,
 				RDSNAGBF /* TitheArrowGlyph.swift in Sources */,
@@ -2303,6 +2313,7 @@
 				P4CELBF1 /* CelebrationScreen.swift in Sources */,
 				P5RHSBF1 /* RedesignHomeState.swift in Sources */,
 				P5HSCBF1 /* HomeScreen.swift in Sources */,
+				P1C0RHCBF /* RedesignHomeContent.swift in Sources */,
 				P5HCFBF1 /* HomeCommitFlowScreens.swift in Sources */,
 				P5OPSBF1 /* ObPendingScreen.swift in Sources */,
 				P6SLCTBF /* SessionLoopControls.swift in Sources */,
@@ -2399,6 +2410,7 @@
 				P9LBOBF /* LineBoxModifierOrderTests.swift in Sources */,
 				P9WHPTBF /* WorthyHabitsPinTests.swift in Sources */,
 				P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */,
+				P1C0RFBBF /* ReleaseFixtureBoundaryPinTests.swift in Sources */,
 				P10SETPTBF /* SettingsPinTests.swift in Sources */,
 				P10SRPTBF /* SettingsRecordPinTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,

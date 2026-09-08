@@ -24,9 +24,9 @@ import SwiftUI
 // BOUNDARY: router-only visual, built only from `Tithe/Components/Redesign/`
 // primitives as they ship today — no edits to that directory this phase.
 struct ObPendingScreen: View {
-    var figureLabel: String = ScreenFixtures.obPendingFigureLabel
-    var headline: String = ScreenFixtures.obPendingHeadline
-    var attestedValue: String = ScreenFixtures.obPendingAttestedValue
+    let figureLabel: String
+    let headline: String
+    let attestedValue: String
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -172,6 +172,16 @@ struct ObPendingScreen: View {
     }
 }
 
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
 #Preview("obPending") {
-    ObPendingScreen()
+    ObPendingScreen(
+        figureLabel: ScreenFixtures.obPendingFigureLabel,
+        headline: ScreenFixtures.obPendingHeadline,
+        attestedValue: ScreenFixtures.obPendingAttestedValue
+    )
 }
+#endif

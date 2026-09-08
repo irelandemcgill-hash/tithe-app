@@ -33,7 +33,7 @@ import SwiftUI
 /// block. `exitPending` is in the shell's own `centeredFlow` list (`:748`), so
 /// the head is centred.
 struct ExitPendingScreen: View {
-    var remainingLabel: String = ScreenFixtures.sessionRemainingLabel
+    let remainingLabel: String
     var keepGoingAction: () -> Void = {}
     var stepAwayAction: () -> Void = {}
 
@@ -129,8 +129,8 @@ struct ExitPendingScreen: View {
 /// label, founder-reviewed and final — kept verbatim per the copy law. It is
 /// not on the banned-word list ("owed" is; "due" is the prototype's word).
 struct ExitConfirmScreen: View {
-    var amountLabel: String = ScreenFixtures.futureAmountLabel
-    var headline: String = ScreenFixtures.exitConfirmHeadline
+    let amountLabel: String
+    let headline: String
     var moveAction: () -> Void = {}
     var goBackAction: () -> Void = {}
 
@@ -198,7 +198,7 @@ struct ExitConfirmScreen: View {
 /// 'nothing is due'"), which is structural here: the headline parameter is the
 /// duration and the reassurance is the sub, in that order, in one VStack.
 struct SessionCompleteScreen: View {
-    var durationLabel: String = ScreenFixtures.sessionDurationLabel
+    let durationLabel: String
     var doneAction: () -> Void = {}
 
     var body: some View {
@@ -266,8 +266,8 @@ struct SessionCompleteScreen: View {
 /// absent — the card list is a fixed two-element array in `Copy.cards`, so
 /// adding a third is a visible, pin-catchable change rather than a quiet one.
 struct FitnessExitScreen: View {
-    var carryValue: String = ScreenFixtures.fitnessStepTargetLabel
-    var remainingLabel: String = ScreenFixtures.sessionRemainingLabel
+    let carryValue: String
+    let remainingLabel: String
     var continueAction: () -> Void = {}
 
     var body: some View {
@@ -391,7 +391,19 @@ struct TitheQuietLink: View {
     }
 }
 
-#Preview("exitPending") { ExitPendingScreen() }
-#Preview("exitConfirm") { ExitConfirmScreen() }
-#Preview("sessionComplete") { SessionCompleteScreen() }
-#Preview("fitnessExit") { FitnessExitScreen() }
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
+#Preview("exitPending") { ExitPendingScreen(remainingLabel: ScreenFixtures.sessionRemainingLabel) }
+#Preview("exitConfirm") {
+    ExitConfirmScreen(amountLabel: ScreenFixtures.futureAmountLabel,
+                      headline: ScreenFixtures.exitConfirmHeadline)
+}
+#Preview("sessionComplete") { SessionCompleteScreen(durationLabel: ScreenFixtures.sessionDurationLabel) }
+#Preview("fitnessExit") {
+    FitnessExitScreen(carryValue: ScreenFixtures.fitnessStepTargetLabel,
+                      remainingLabel: ScreenFixtures.sessionRemainingLabel)
+}
+#endif

@@ -16,7 +16,7 @@ import SwiftUI
 // screen-shape divergence from `AppSelectionScreen`'s own left-aligned head that a paraphrase
 // summary alone would have missed; read the markup, not just `00-SHELL.md`'s prose.
 struct AmountFutureScreen: View {
-    var initialValue: Double = RedesignAmountPolicy.clamped(Double(truncating: ScreenFixtures.futureAmount as NSNumber), min: 10, max: 200)
+    let initialValue: Double
     var primaryAction: (Double) -> Void = { _ in }
     var backAction: () -> Void = {}
 
@@ -52,7 +52,7 @@ struct AmountFutureScreen: View {
 }
 
 struct AmountCauseScreen: View {
-    var initialValue: Double = RedesignAmountPolicy.clamped(Double(truncating: ScreenFixtures.futureAmount as NSNumber), min: 10, max: 200)
+    let initialValue: Double
     var primaryAction: (Double) -> Void = { _ in }
     var backAction: () -> Void = {}
 
@@ -182,10 +182,16 @@ private struct AmountPickerScreen: View {
     }
 }
 
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
 #Preview("amountFuture") {
-    AmountFutureScreen()
+    AmountFutureScreen(initialValue: ScreenFixtures.redesignAmountInitialValue)
 }
 
 #Preview("amountCause") {
-    AmountCauseScreen()
+    AmountCauseScreen(initialValue: ScreenFixtures.redesignAmountInitialValue)
 }
+#endif

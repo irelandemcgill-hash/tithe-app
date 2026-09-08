@@ -70,7 +70,7 @@ struct SessionSetupScreen: View {
     }
 
     var variant: Variant = .hostedInCommitFlow
-    var amountLabel: String = ScreenFixtures.futureAmountLabel
+    let amountLabel: String
     var closeAction: () -> Void = {}
     var pathAction: () -> Void = {}
     var beginAction: () -> Void = {}
@@ -413,5 +413,15 @@ struct SessionSetupScreen: View {
     }
 }
 
-#Preview("sessionSetup") { SessionSetupScreen(variant: .hostedInCommitFlow) }
-#Preview("sessionSetupDark") { SessionSetupScreen(variant: .standalone) }
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
+#Preview("sessionSetup") {
+    SessionSetupScreen(variant: .hostedInCommitFlow, amountLabel: ScreenFixtures.futureAmountLabel)
+}
+#Preview("sessionSetupDark") {
+    SessionSetupScreen(variant: .standalone, amountLabel: ScreenFixtures.futureAmountLabel)
+}
+#endif

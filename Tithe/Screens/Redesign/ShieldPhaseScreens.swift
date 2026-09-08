@@ -55,7 +55,7 @@ import SwiftUI
 /// consequence line 17pt at 0.86 (max 288) -> flex 1.35 -> the 300x56 cream
 /// knob pill -> 12pt -> "Stay in session" -> 40pt.
 struct ShieldConfirmScreen: View {
-    var consequenceLine: String = ScreenFixtures.shieldConfirmLine
+    let consequenceLine: String
     var takeAction: () -> Void = {}
     var stayAction: () -> Void = {}
     var backAction: () -> Void = {}
@@ -221,8 +221,8 @@ struct ShieldConfirmScreen: View {
 ///
 /// Stated, not scolded: no red, no exclamation, no celebration.
 struct ShieldEndedScreen: View {
-    var value: String = ScreenFixtures.futureAmountLabel
-    var destination: String = ScreenFixtures.shieldEndedDestination
+    let value: String
+    let destination: String
     var backToShieldAction: () -> Void = {}
 
     var body: some View {
@@ -341,5 +341,14 @@ struct FlexibleGap: View {
     }
 }
 
-#Preview("shieldConfirm") { ShieldConfirmScreen() }
-#Preview("shieldEnded") { ShieldEndedScreen() }
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
+#Preview("shieldConfirm") { ShieldConfirmScreen(consequenceLine: ScreenFixtures.shieldConfirmLine) }
+#Preview("shieldEnded") {
+    ShieldEndedScreen(value: ScreenFixtures.futureAmountLabel,
+                      destination: ScreenFixtures.shieldEndedDestination)
+}
+#endif

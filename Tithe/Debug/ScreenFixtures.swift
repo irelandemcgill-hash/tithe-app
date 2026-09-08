@@ -37,6 +37,15 @@ enum ScreenFixtures {
     static let futureAmount = Decimal(25)
     static let futureAmountLabel = "$25"
 
+    /// `amountFuture`/`amountCause`'s initial slider position — `futureAmount`
+    /// above put through those screens' own [10, 200] clamp. It lived in the
+    /// two screens' property defaults until the Release-compile boundary work
+    /// (integration plan Part 1, Task 1) moved every fixture read out of
+    /// `Tithe/Screens/Redesign/`; the expression is carried here byte for
+    /// byte, so the captured pixel is unchanged.
+    static let redesignAmountInitialValue = RedesignAmountPolicy.clamped(
+        Double(truncating: futureAmount as NSNumber), min: 10, max: 200)
+
     /// 14 apps shielded.
     static let shieldedAppCount = 14
 
@@ -202,6 +211,37 @@ enum ScreenFixtures {
     /// own `carriedRemaining`/`carriedProgress` defaults.
     static let carriedRemainingLabel = fitnessStepTargetLabel  // "1,500 steps"
 
+    /// Every value `RedesignHomeScreen`'s state blocks render, assembled into
+    /// the one `RedesignHomeContent` that screen now takes as a required
+    /// parameter (integration plan Part 1, Task 1 — the screen used to read
+    /// this file inline from its own view body, which is a `#if DEBUG` type in
+    /// a Release-built file).
+    ///
+    /// Every value below is the constant the corresponding body line read
+    /// before, verbatim, so the captured pixel is unchanged.
+    ///
+    /// The eight standard-variant states read DISJOINT subsets of this table
+    /// (`obOutstanding` reads the outstanding pair, `homeActive` the active
+    /// four, and so on), and no fixture differs by state — so every state gets
+    /// the same table today. The parameter is the seam: Part 2's mapping layer
+    /// builds a `RedesignHomeContent` from real member data, where the values
+    /// very much do depend on which state resolved.
+    static func homeContent(for state: RedesignHomeState) -> RedesignHomeContent {
+        RedesignHomeContent(
+            outstandingReclaimedLabel: obOutstandingReclaimedLabel,
+            outstandingAmountLabel: futureAmountLabel,
+            activeHeadline: homeActiveHeadline,
+            activeRemainingLabel: homeActiveRemainingLabel,
+            appsShieldedLabel: "\(homeActiveAppCount) apps",
+            futureIfEndedLabel: futureAmountLabel,
+            boundHabitsCountLabel: homeActiveBoundHabitsLeft,
+            settledFigureLabel: obVerifiedFigureLabel,
+            carriedRemainingLabel: carriedRemainingLabel,
+            reclaimedThisMonthLabel: reclaimedThisMonth.label,
+            reclaimedComparisonLabel: reclaimedComparisonLabel
+        )
+    }
+
     // MARK: - Phase 6 (session loop, 17 screens) — `screens/06-session-loop.md`
 
     /// REPORTED FIXTURE DIVERGENCE. `05-VISUAL-VERIFICATION.md` §2 names
@@ -251,14 +291,6 @@ enum ScreenFixtures {
     /// 'American Red Cross') + '.'`. `s.cause` is `''` in the default state,
     /// so the fallback ships, and `reference/conseqConfirm.png` confirms it.
     static let conseqConfirmHeadline = "\(futureAmountLabel) to American Red Cross."
-
-    /// A `commitReview` terms row. `Identifiable` so the cell list can be a
-    /// plain `ForEach` over the table rather than an index dance.
-    struct TermsCell: Identifiable, Equatable {
-        let key: String
-        let value: String
-        var id: String { key }
-    }
 
     /// `Tithe Commit Flow.dc.html:567-571`'s own `reviewCells`, with
     /// `dur == 2` so `end == 22`. Order is the source's order.

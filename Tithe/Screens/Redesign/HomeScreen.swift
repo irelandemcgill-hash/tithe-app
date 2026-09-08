@@ -39,9 +39,16 @@ import SwiftUI
 // phase report, not patched here.
 struct RedesignHomeScreen: View {
     let state: RedesignHomeState
+    /// Every member-facing VALUE the state blocks below render, in one
+    /// required parameter (`RedesignHomeContent.swift`). These were inline
+    /// `ScreenFixtures` reads in the body until the Release-compile boundary
+    /// work (integration plan Part 1, Task 1): `ScreenFixtures` is `#if DEBUG`
+    /// in its entirety, so each one took this file out of the Release build.
+    /// The screen renders them and formats none of them.
+    let content: RedesignHomeContent
     var fitnessStanding: RedesignFitnessStanding = .none
-    var dateLabel: String = ScreenFixtures.homeStandardDateLabel
-    var monogram: String = ScreenFixtures.homeMonogram
+    let dateLabel: String
+    let monogram: String
     /// Phase 9b — `Tithe Tabs.dc.html:98`'s `habitsBound`, which
     /// `Tithe Prototype.dc.html:1315` sets on `homeActiveBound` and nowhere
     /// else. A STATE of the active-session card, not a second card: the two
@@ -357,7 +364,7 @@ struct RedesignHomeScreen: View {
             // a different role than the figure-label micro-caption the
             // primitive's `label` slot is built for (confirmed against
             // `reference/obOutstanding.png`: lowercase, not tracked-caps).
-            TitheHeroFigure(ScreenFixtures.obOutstandingReclaimedLabel, variant: .clock, ink: TitheColors.statementInk)
+            TitheHeroFigure(content.outstandingReclaimedLabel, variant: .clock, ink: TitheColors.statementInk)
             Spacer().frame(height: 9)
             Text(Copy.reclaimedLabel)
                 .font(TitheTypography.bodySmall)
@@ -365,7 +372,7 @@ struct RedesignHomeScreen: View {
                 .titheLineBox(.bodySmall)
             Spacer().frame(height: 24)
             VStack(alignment: .leading, spacing: 0) {
-                Text(ScreenFixtures.futureAmountLabel)
+                Text(content.outstandingAmountLabel)
                     .font(TitheTypography.homeTitleHeadline)
                     .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                     .foregroundStyle(TitheColors.statementInk)
@@ -397,14 +404,14 @@ struct RedesignHomeScreen: View {
 
     private var sessionActiveBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(ScreenFixtures.homeActiveHeadline)
+            Text(content.activeHeadline)
                 .font(TitheTypography.homeTitleHeadline)
                 .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.homeTitleHeadline)
                 .frame(maxWidth: 320, alignment: .leading)
             Spacer().frame(height: 26)
-            TitheHeroFigure(ScreenFixtures.homeActiveRemainingLabel, variant: .clock, ink: TitheColors.statementInk)
+            TitheHeroFigure(content.activeRemainingLabel, variant: .clock, ink: TitheColors.statementInk)
             Spacer().frame(height: 9)
             Text(Copy.remainingLabel)
                 .font(TitheTypography.bodySmall)
@@ -412,8 +419,8 @@ struct RedesignHomeScreen: View {
                 .titheLineBox(.bodySmall)
             Spacer().frame(height: 26)
             HStack(spacing: 10) {
-                termsTile(value: "\(ScreenFixtures.homeActiveAppCount) apps", label: Copy.shieldedLabel)
-                termsTile(value: ScreenFixtures.futureAmountLabel, label: Copy.futureIfEndedLabel)
+                termsTile(value: content.appsShieldedLabel, label: Copy.shieldedLabel)
+                termsTile(value: content.futureIfEndedLabel, label: Copy.futureIfEndedLabel)
             }
             if habitsBound {
                 Spacer().frame(height: Metrics.boundCellGap)
@@ -456,7 +463,7 @@ struct RedesignHomeScreen: View {
     /// second law, applied to the one Home surface habits reach.
     private var boundHabitsCell: some View {
         HStack(spacing: Metrics.boundCellRowGap) {
-            Text(ScreenFixtures.homeActiveBoundHabitsLeft)
+            Text(content.boundHabitsCountLabel)
                 .font(HabitsMetrics.boldTitle17)
                 .tracking(HabitsMetrics.boldTitle17Tracking)
                 .monospacedDigit()
@@ -527,7 +534,7 @@ struct RedesignHomeScreen: View {
 
     private var transferSettledBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(ScreenFixtures.obVerifiedFigureLabel)
+            Text(content.settledFigureLabel)
                 .font(TitheTypography.clockFigure)
                 .tracking(TitheTypography.RedesignTracking.clockFigure)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.88))
@@ -613,7 +620,7 @@ struct RedesignHomeScreen: View {
         switch fitnessStanding {
         case .alert:
             VStack(alignment: .leading, spacing: 5) {
-                Text(ScreenFixtures.carriedRemainingLabel)
+                Text(content.carriedRemainingLabel)
                     .font(TitheTypography.blockTitle)
                     .tracking(TitheTypography.RedesignTracking.blockTitle)
                     .foregroundStyle(TitheColors.espresso)
@@ -657,7 +664,7 @@ struct RedesignHomeScreen: View {
 
     private var reclaimedRecordCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(ScreenFixtures.reclaimedThisMonth.label)
+            Text(content.reclaimedThisMonthLabel)
                 .font(TitheTypography.displayHeadline)
                 .tracking(TitheTypography.RedesignTracking.displayHeadline)
                 .foregroundStyle(TitheColors.statementInk)
@@ -668,7 +675,7 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk.opacity(0.78))
                 .titheLineBox(.bodySmall)
             Spacer().frame(height: 7)
-            Text(ScreenFixtures.reclaimedComparisonLabel)
+            Text(content.reclaimedComparisonLabel)
                 .font(TitheTypography.subtitleSmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.62))
                 .titheLineBox(.subtitleSmall)
@@ -814,10 +821,23 @@ extension TitheTypography {
     static var bodyMedium15: Font { Handoff.bodyMedium }
 }
 
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
 #Preview("homeFailure") {
-    RedesignHomeScreen(state: .shieldFailure)
+    RedesignHomeScreen(state: .shieldFailure,
+                       content: ScreenFixtures.homeContent(for: .shieldFailure),
+                       dateLabel: ScreenFixtures.homeStandardDateLabel,
+                       monogram: ScreenFixtures.homeMonogram)
 }
 
 #Preview("obDayTen") {
-    RedesignHomeScreen(state: .idle, fitnessStanding: .alert)
+    RedesignHomeScreen(state: .idle,
+                       content: ScreenFixtures.homeContent(for: .idle),
+                       fitnessStanding: .alert,
+                       dateLabel: ScreenFixtures.homeStandardDateLabel,
+                       monogram: ScreenFixtures.homeMonogram)
 }
+#endif

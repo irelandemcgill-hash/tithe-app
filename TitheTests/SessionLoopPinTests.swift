@@ -390,8 +390,15 @@ final class SessionLoopPinTests: XCTestCase {
     /// its own view type.
     func testSessionSetupDarkIsAStateOfSessionSetupNotAFork() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
-        XCTAssertTrue(code.contains("SessionSetupScreen(variant: .hostedInCommitFlow)"))
-        XCTAssertTrue(code.contains("SessionSetupScreen(variant: .standalone)"))
+        // The trailing comma is load-bearing: `amountLabel` became a REQUIRED
+        // parameter when the Release-compile boundary work (integration plan
+        // Part 1, Task 1) removed its `ScreenFixtures` default, so the router
+        // now passes it at both sites. The claim this pin holds is unchanged —
+        // both nodes construct the SAME view type and differ only in `variant:`.
+        XCTAssertTrue(code.contains("SessionSetupScreen(variant: .hostedInCommitFlow,"))
+        XCTAssertTrue(code.contains("SessionSetupScreen(variant: .standalone,"))
+        XCTAssertEqual(code.components(separatedBy: "SessionSetupScreen(").count - 1, 2,
+                       "exactly two SessionSetupScreen constructions, one per node")
         XCTAssertEqual(SessionSetupScreen.Variant.allCases.count, 2)
         // Both states carry the same CTA label — the source's own default and
         // the Commit Flow host's explicit prop are the same string.

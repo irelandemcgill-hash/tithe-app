@@ -17,7 +17,7 @@ import SwiftUI
 // formula is `target/5000`, NOT `(target−500)/4500` — this screen passes `fillMin: 0` to
 // preserve that exactly, while the stepper still clamps to `[500, 5000]`.
 struct FitTargetScreen: View {
-    var initialValue: Double = Double(ScreenFixtures.fitnessStepTarget)
+    let initialValue: Double
     var unit: RedesignFitnessUnit = .steps
     var primaryAction: (Double) -> Void = { _ in }
     var backAction: () -> Void = {}
@@ -25,7 +25,7 @@ struct FitTargetScreen: View {
     @State private var value: Double
 
     init(
-        initialValue: Double = Double(ScreenFixtures.fitnessStepTarget),
+        initialValue: Double,
         unit: RedesignFitnessUnit = .steps,
         primaryAction: @escaping (Double) -> Void = { _ in },
         backAction: @escaping () -> Void = {}
@@ -103,6 +103,12 @@ struct FitTargetScreen: View {
     }
 }
 
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
 #Preview("fitTarget") {
-    FitTargetScreen()
+    FitTargetScreen(initialValue: Double(ScreenFixtures.fitnessStepTarget))
 }
+#endif

@@ -35,10 +35,10 @@ struct ConsequenceCarriedScreen: View {
     }
 
     var state: State
-    var delivered: String = ScreenFixtures.carriedDeliveredLabel
-    var target: String = ScreenFixtures.fitnessStepTargetLabel
-    var fraction: Double = ScreenFixtures.carriedFraction
-    var shortfall: String = ScreenFixtures.carriedShortfallLabel
+    let delivered: String
+    let target: String
+    let fraction: Double
+    let shortfall: String
     var doneAction: () -> Void = {}
     var backAction: () -> Void = {}
 
@@ -151,7 +151,7 @@ struct ConsequenceCarriedScreen: View {
 /// shell's own derived `stmt` flag is true (`:754`) — statement headline at 38,
 /// bottom-anchored, CTA flush under it with no padding-top. Settled recedes.
 struct ConsequenceCompletedScreen: View {
-    var target: String = ScreenFixtures.fitnessStepTargetLabel
+    let target: String
     var doneAction: () -> Void = {}
     var backAction: () -> Void = {}
 
@@ -233,7 +233,7 @@ struct ConsequenceCompletedScreen: View {
 /// screen says the transfer has not settled yet. Statement eyebrow ink is
 /// `rgba(245,241,234,0.62)` (`:860`), not `inkFaint`.
 struct ConsequenceConfirmScreen: View {
-    var headline: String = ScreenFixtures.conseqConfirmHeadline
+    let headline: String
     var doneAction: () -> Void = {}
     var backAction: () -> Void = {}
 
@@ -297,7 +297,25 @@ struct ConsequenceConfirmScreen: View {
     }
 }
 
-#Preview("conseqActive") { ConsequenceCarriedScreen(state: .open) }
-#Preview("conseqExpired") { ConsequenceCarriedScreen(state: .expired) }
-#Preview("conseqCompleted") { ConsequenceCompletedScreen() }
-#Preview("conseqConfirm") { ConsequenceConfirmScreen() }
+// `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
+// that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
+// a property default did. The previews stay fixture-driven; the fence is what keeps
+// them out of Release (integration plan Part 1, Task 1).
+#if DEBUG
+#Preview("conseqActive") {
+    ConsequenceCarriedScreen(state: .open,
+                             delivered: ScreenFixtures.carriedDeliveredLabel,
+                             target: ScreenFixtures.fitnessStepTargetLabel,
+                             fraction: ScreenFixtures.carriedFraction,
+                             shortfall: ScreenFixtures.carriedShortfallLabel)
+}
+#Preview("conseqExpired") {
+    ConsequenceCarriedScreen(state: .expired,
+                             delivered: ScreenFixtures.carriedDeliveredLabel,
+                             target: ScreenFixtures.fitnessStepTargetLabel,
+                             fraction: ScreenFixtures.carriedFraction,
+                             shortfall: ScreenFixtures.carriedShortfallLabel)
+}
+#Preview("conseqCompleted") { ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel) }
+#Preview("conseqConfirm") { ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline) }
+#endif
