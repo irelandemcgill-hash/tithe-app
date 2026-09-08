@@ -251,6 +251,51 @@ final class AuditResultStoreTests: XCTestCase {
     // "non-visual pieces only" and does not touch. Only the model-level
     // round-trip/decode-safety pins for `AuditResult.platformVerdicts`
     // below are ported. See port-c3-engines-report.md.
+    //
+    // NAMED, not categorised (Part 1 whole-branch review, LOW-1, 2026-09-07 —
+    // matching the standard `HabitsQuizCopyTests.swift:25-64` already holds).
+    // Eight of the upstream file's 26 methods (`32af1e7:TitheTests/
+    // AuditResultStoreTests.swift`) are absent here. Each is listed with the
+    // `AuditFlowView.swift` symbol it needs; every one of the four symbols is
+    // verified absent from this branch's `Tithe/Screens/AuditFlowView.swift`
+    // today (grep, 2026-09-07 — the file declares `enum AuditContent` at
+    // `:330` but no `wants`, no `notedEchoLine`, no `normalizedVerdicts`, and
+    // no `AuditVerdict` type anywhere under `Tithe/`), so all eight would
+    // fail to COMPILE, not merely fail:
+    //
+    // 1. testNotedEchoLineForASingleWant — needs
+    //    `AuditFlowView.notedEchoLine(for:)`.
+    // 2. testNotedEchoLineForTwoWantsJoinsWithAnd — needs
+    //    `AuditFlowView.notedEchoLine(for:)`. (Also pins the "time with
+    //    people" phrase that takes no leading "your".)
+    // 3. testNotedEchoLineForThreeWantsUsesCommasAndAFinalAnd — needs
+    //    `AuditFlowView.notedEchoLine(for:)`.
+    // 4. testNotedEchoLineForAllFourWants — needs
+    //    `AuditFlowView.notedEchoLine(for:)` AND `AuditContent.wants`
+    //    (the canonical four-item list; `AuditContent` exists here, the
+    //    `wants` member does not).
+    // 5. testNotedEchoLineIsNeutralWhenWantsIsEmpty — needs
+    //    `AuditFlowView.notedEchoLine(for:)`. This is the skip path
+    //    (spec §3, "neutral line on skip").
+    // 6. testNotedEchoLineOrderIsWhateverItIsHandedNotResorted — needs
+    //    `AuditFlowView.notedEchoLine(for:)`; it is the control for
+    //    `AuditFlowView.orderedWants`, which is likewise unported.
+    // 7. testNormalizedVerdictsDropsEntriesForDeselectedPlatforms — needs
+    //    `AuditFlowView.normalizedVerdicts(_:selectedPlatforms:)`, the save
+    //    site's own normalizer. The MODEL half of the same rule is covered
+    //    here by `testNormalizedRatingsDropsEntriesForDeselectedPlatforms`.
+    // 8. testPlatformVerdictCodesArePinnedToTheirRawValues — needs the
+    //    `AuditVerdict` enum and its raw values `worthIt` / `notSure` /
+    //    `notWorthIt`. Without it the verdict CODES are unfrozen while the
+    //    field itself round-trips (`testPlatformVerdictsRoundTripsThrough
+    //    EncodeDecode` below), which is the one real coverage hole of the
+    //    eight — a silent rename of a raw value would re-label saved
+    //    verdicts with no error and no migration.
+    //
+    // Re-enable condition for all eight: land them in the same commit that
+    // ports `AuditFlowView.swift`'s `notedEchoLine` / `orderedWants` /
+    // `normalizedVerdicts` and the `AuditVerdict` type (Part 2, the audit
+    // view port) — restoring the bodies verbatim from `32af1e7`.
 
     /// The round trip half of the additive promise: a FRESH record (one
     /// that already carries a "platformVerdicts" key) must round-trip that
