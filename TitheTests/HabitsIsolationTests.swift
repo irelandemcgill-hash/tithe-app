@@ -40,7 +40,19 @@ import XCTest
 //      file anywhere under `Tithe/` named `*Telemetry*`/`*Analytics*`, and
 //      separately `*Export*` for the v1 support-fulfilled export path (none
 //      exists yet — verified — so this glob sweeps zero there today and
-//      picks up the first one automatically).
+//      picks up the first one automatically). FIX ROUND 2 (Part 1
+//      whole-branch review HIGH-2, 2026-09-07) adds predicate (d): every
+//      `.swift` file under `Tithe/Screens/Redesign/` or
+//      `Tithe/Components/Redesign/` whose FILENAME contains `Community`.
+//      The C4 merge landed a second Community surface,
+//      `Tithe/Screens/Redesign/CommunityScreen.swift` (a member display
+//      field at `:232`/`:258`), in a directory (a)-(c) do not reach; it is
+//      clean today (zero `.name`) but was structurally unsweepable, which
+//      is the same failure class point 2 below closed for the extension
+//      targets. The predicate is name-scoped, not directory-scoped, because
+//      `Tithe/Screens/Redesign/HabitsScreens.swift` renders habit names as
+//      the AUTHOR surface and would fail a whole-directory sweep while
+//      being entirely correct.
 //   2. FIX ROUND 1 (review MEDIUM 1, 2026-09-02): widened to the OTHER
 //      top-level compiled targets in this Xcode project, which the original
 //      walk never reached at all — `TitheWidgets/`, `DeviceActivityMonitor
@@ -229,6 +241,10 @@ final class HabitsIsolationTests: XCTestCase {
         XCTAssertTrue(relativePaths.contains("Tithe/Screens/Community/CommunityView.swift"))
         XCTAssertTrue(relativePaths.contains("Tithe/Screens/Community/CommunityFeedView.swift"))
         XCTAssertTrue(relativePaths.contains("Tithe/Screens/Community/AggregateStatsView.swift"), "AggregateStatsView is the literal \"no aggregate\" surface named in spec §3 and must be swept")
+
+        // Fix round 2 (Part 1 review HIGH-2): the redesign's own Community
+        // surface, landed by the C4 merge outside every earlier predicate.
+        XCTAssertTrue(relativePaths.contains("Tithe/Screens/Redesign/CommunityScreen.swift"), "the redesign Community surface must be swept — it renders a member-authored display field and is the second Community feed on the tree")
     }
 
     /// Fix round 1: proves the five other top-level targets are actually
@@ -466,13 +482,27 @@ final class HabitsIsolationTests: XCTestCase {
         // one ships, it is swept automatically.
         let exportPath = titheSwiftFiles.filter { $0.lastPathComponent.contains("Export") }
 
+        // FIX ROUND 2 (Part 1 whole-branch review, HIGH-2, 2026-09-07). The C4
+        // merge put a SECOND Community surface on the tree —
+        // `Tithe/Screens/Redesign/CommunityScreen.swift` — in a directory none
+        // of the predicates above reach. Scoped to files whose NAME contains
+        // `Community` rather than the whole redesign directory on purpose:
+        // `Tithe/Screens/Redesign/HabitsScreens.swift` legitimately renders
+        // habit names (it IS the author surface), so sweeping the directory
+        // wholesale would fail on a correct file.
+        let redesignCommunitySurface = titheSwiftFiles.filter { url in
+            let path = url.path
+            let inRedesignDir = path.contains("/Screens/Redesign/") || path.contains("/Components/Redesign/")
+            return inRedesignDir && url.lastPathComponent.contains("Community")
+        }
+
         let otherTargetFiles = otherTopLevelTargets.flatMap { relativeRoot in
             Self.allSwiftFiles(under: repositoryRoot.appendingPathComponent(relativeRoot))
         }
 
         var seen = Set<String>()
         var result: [URL] = []
-        for url in communitySurface + telemetryOrAnalytics + exportPath + otherTargetFiles where seen.insert(url.path).inserted {
+        for url in communitySurface + redesignCommunitySurface + telemetryOrAnalytics + exportPath + otherTargetFiles where seen.insert(url.path).inserted {
             result.append(url)
         }
         return result.sorted { $0.path < $1.path }
