@@ -62,14 +62,36 @@ enough to hand-pick.
 
 ## Apply command
 
+> **CORRECTION 2026-09-07 (Part 1 whole-branch review, MEDIUM-1).** The `git apply`
+> line below is **NOT** the path. `git apply --check` of the `.patch` on
+> `ui-ux-audit-polish` @ `6e591ff` fails three ways, re-measured 2026-09-07:
+>
+> ```
+> error: patch failed: Tithe.xcodeproj/project.pbxproj:10
+> error: patch failed: Tithe/Utilities/CopyBank.swift:2569
+> error: TitheTests/OnboardingRedesignCopyTests.swift: No such file or directory
+> ```
+>
+> The third is structural, not contextual drift: the patch depends on a test file
+> that does not exist on this branch at all, so no amount of `-3`/fuzz rescues it.
+> **The real path is the cherry-pick**, and it is verified: `739344a` is still
+> reachable (`git branch --contains 739344ac9699b844f8894dcb9094670945ef79c0` →
+> `onboarding-redesign`, checked 2026-09-07).
+
 ```bash
+git cherry-pick 739344ac9699b844f8894dcb9094670945ef79c0
+```
+
+The original instruction, kept for the record and superseded by the block above:
+
+```bash
+# SUPERSEDED — does not apply on ui-ux-audit-polish, see the correction above
 git apply .planning/proposals/2026-09-fitness-single-unit.patch
 ```
 
-(Run from the repo root on the branch this is being converted into. The patch
-is a full `git show` capture — commit message plus diff — so `git apply` will
-skip the header cleanly; alternatively `git cherry-pick 739344ac9699b844f8894dcb9094670945ef79c0`
-if `onboarding-redesign` is still reachable as a ref.)
+(Run from the repo root on the branch this is being converted into. The `.patch`
+file remains useful as a READABLE capture of the change — it is a full `git show`,
+commit message plus diff — just not as an input to `git apply`.)
 
 Before applying: re-run `FitnessConsequenceTests` and `FitnessGoalMigrationTests`
 (both new in this commit) against the CURRENT `ConsequenceRecord.swift` and
