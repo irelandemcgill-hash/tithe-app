@@ -696,3 +696,20 @@ Consequences recorded here, not decided silently:
   `FamilyActivitySelection()` (flag false). Their redesign plans adopt the same rule; until then a
   member who edits the selection from one of those screens keeps whatever flag the persisted
   selection carries. `SessionService.swift:54` is money-path and is not touched.
+
+### §P follow-ups from the plan 1a execution (2026-09-08)
+
+- FOUNDER DECISION: a member who empties the picker after a saved selection leaves the old record
+  persisted (the redesign flow, like `Screen8_AppSelection`, writes only when something is
+  shielded); session start would shield the old set. Should "cleared in the picker" clear the
+  record? Parity kept until ruled (controller ruling P7).
+- Recorded: the redesign flow carries the shipped simulator-only escape hatch (`#if
+  targetEnvironment(simulator)`, mirrors `Screen8_AppSelection.swift:36-48`) so real-route walks
+  can pass the node on a simulator; no device effect (ruling P6).
+- Recorded: the set state keys off `BlockedApps.hasSomethingToShield` (apps or categories), a
+  deliberate divergence from `Screen8_AppSelection.swift:49-53`, which also counts web domains
+  that the app never shields (ruling P4).
+- House rule: back up `_claude_code/reference/` before any reference regeneration. The plan 1a
+  regeneration changed 98 existing PNG hashes; accepted as gate-equivalent on the 16-node
+  post-registration recheck (Δ 0.00 each, 81/99 pass set unchanged), but the pre-edit bytes are
+  unrecoverable (ruling P2, amended).
