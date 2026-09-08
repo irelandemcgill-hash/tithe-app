@@ -1627,3 +1627,23 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData
   `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1907 total (1903 passed,
   4 skipped, 0 failed). Floor 1898 -> 1907.
+
+2026-09-08 Part 2 plan 1a Task 4 (redesign-2026-09, lane `tithe-redesign-p2a`): floor bump
+  for the appSelection two-state plan (Tasks 1-3). +6 over the 1907 baseline: Task 2's new
+  `AppSelectionScreenPinTests` (+2, `test_footnoteIsTheSpecFormulaForTheSetState`,
+  `test_approvedStringsOnlyAndNoShieldedAppList`) minus `OnboardingFinalScreensPinTests`'
+  three deleted pins for the retired `RedesignShieldedApp` fixed list (-3,
+  `testShieldedAppOrderIsPinned`, `testShieldedAppDefaultSelectionIsFirstFour`,
+  `testAppSelectionFixtureMatchesDefaultSelection`), Task 3's new
+  `RedesignAppSelectionFlowTests` (+6 across the initial implementation and fix round 1:
+  `test_upgradeSetsIncludeEntireCategoryAndKeepsTokens`,
+  `test_upgradeIsIdentityWhenAlreadyTrue`, `test_persistsUnderTheShippedKeyOnly`, two more
+  from the initial 5, plus `test_setStateUsesTheShippedShieldPredicate` added in the fix
+  round per ruling P4), and one new `OnboardingSeedTests` case
+  (`test_appSelectionSetSeedParsesCounts`). Net (+2-3+6+1) = +6, matching the measured
+  delta exactly. Named mutants verified per-task and restored shasum-verified (see
+  `.superpowers/sdd/2026-09-08-redesign-appselection-two-state/task-2-report.md` and
+  `task-3-report.md`'s Mutants sections and Fix round 1). `xcodebuild test -scheme Tithe
+  -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData `tithe-redesign-p2a`,
+  `xcresulttool get test-results summary`: 1913 total (1909 passed, 4 skipped, 0 failed).
+  Floor 1907 -> 1913.
