@@ -1202,7 +1202,11 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   verified separately and is NOT folded into MIN_BACKEND_TESTS, per that
 #   same lane commit's explicit note. Rules were NOT deployed — emulator
 #   only; no `firebase deploy` was run.
-MIN_IOS_TESTS=1357
+# 2026-09-07: Day-10 engine half (9e47053 minus money-path hunks -> proposal)
+#   + onboarding non-visual models (AuditResult, OnboardingState,
+#   StartingScheduleBuilder) -- xcresulttool total 1377 (1373 passed,
+#   4 skipped, 0 failed). Floor 1357 -> 1377.
+MIN_IOS_TESTS=1377
 MIN_BACKEND_TESTS=104
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
