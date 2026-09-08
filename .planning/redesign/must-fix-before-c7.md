@@ -45,3 +45,12 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
    wiring issue. The fixture capture for `permissions` only captures step 1 (Screen Time), so
    this never showed up in any byte-identity or `compare.mjs` check.
    Owner: `Tithe/Screens/Redesign/PermissionsScreen.swift`. **Screen change.**
+
+6. **The on-device appSelection pick is pending device QA.** Real tokens minted by Apple's
+   picker, the resulting counts shown on `appSelectionSet`, and persistence with
+   `includeEntireCategory: true` are all proven only through simulator seeding and unit-level
+   helper tests (`RedesignAppSelectionFlowTests`); a simulator mints no tokens, so a genuine
+   pick, its counts, and its persisted `FamilyActivitySelection` cannot be exercised end to end
+   until a real device is used.
+   Owner: `Tithe/Screens/Redesign/Integration/RedesignAppSelectionFlow.swift`. Wiring proven on
+   simulator only; see `.planning/redesign/part2-plan1a-report.md` §3.

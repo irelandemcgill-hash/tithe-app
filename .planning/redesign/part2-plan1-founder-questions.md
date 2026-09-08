@@ -14,7 +14,7 @@ prior six-item count folded three different kinds of thing into one sentence):
 
 ## 1. appSelection: the redesign screen cannot drive the real picker
 
-DECIDED 2026-09-08 (FD-19, FD-20, FD-21 in mainline FOUNDER-OPEN-DECISIONS.md): option B as a two-state screen, new strings approved, includeEntireCategory true. Mock: https://claude.ai/code/artifact/08f71215-fffd-4a0b-b745-b2df58fb47ee. Plan: .planning/plans/2026-09-08-redesign-appselection-two-state.md.
+DECIDED 2026-09-08 (FD-19, FD-20, FD-21 in mainline FOUNDER-OPEN-DECISIONS.md): option B as a two-state screen, new strings approved, includeEntireCategory true. Mock: https://claude.ai/code/artifact/08f71215-fffd-4a0b-b745-b2df58fb47ee. Plan: .planning/plans/2026-09-08-redesign-appselection-two-state.md. Report: .planning/redesign/part2-plan1a-report.md.
 
 `AppSelectionScreen` (`Tithe/Screens/Redesign/AppSelectionScreen.swift:120-122`) draws a
 fixed label list, `RedesignShieldedApp`: Instagram, TikTok, X, YouTube, Reddit, News,
