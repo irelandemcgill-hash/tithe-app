@@ -606,13 +606,43 @@ struct TitheApp: App {
             // service through that seam.
             .environmentObject(habitsService)
             // Re-authorization modal — highest priority, blocks app when unauthorized
+            //
+            // Cover 1 (recon §0 / Part 2 plan 1 Task 5). The `#if REDESIGN_ENABLED` branch
+            // swaps only the CONTENT of this cover for the redesign's `gateScreenTime` node
+            // (`01-cold-start.md`) — the binding, its non-dismissable `set: { _ in }`, and
+            // `.interactiveDismissDisabled()` are unchanged and shared by both branches, so the
+            // four-cover ceiling and this cover's trigger condition are untouched.
+            //
+            // Ruling R15: the spec row and `GateScreenTimeScreen.Copy` both give this node's
+            // primary CTA as "Open Settings" (not "Restore access" / `requestAuthorization()`,
+            // which an earlier draft of this task assumed) — wired to open Settings exactly as
+            // this same shipped modal's own Open Settings button does two lines below in the
+            // `#else` branch. "Not now" is a no-op: this cover's binding cannot be dismissed
+            // (`set: { _ in }`, same as the shipped modal, which has no dismiss control at all),
+            // so there is nowhere for "Not now" to return to from an app-level cover. The spec
+            // actually models this gate as a Home STATE (`HomeState.shieldFailure`), which is
+            // the later Home plan's node to wire — recorded as a divergence in the section
+            // report, not resolved here.
             .fullScreenCover(isPresented: Binding(
                 get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
                 set: { _ in }
             )) {
+                #if REDESIGN_ENABLED
+                GateScreenTimeScreen(
+                    primaryAction: {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    },
+                    secondaryAction: {} // Ruling R15 — no-op; see the comment above.
+                )
+                    .environmentObject(focusAuthService)
+                    .interactiveDismissDisabled()
+                #else
                 ReAuthorizationModalView()
                     .environmentObject(focusAuthService)
                     .interactiveDismissDisabled()
+                #endif
             }
             // The exit chain — commitUnlock (Gate 1, the new leading
             // gate) / earlyExitPending (Gate 2 — hold-to-confirm) /

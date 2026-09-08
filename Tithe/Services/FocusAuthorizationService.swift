@@ -198,13 +198,21 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         }
         #endif
         #if DEBUG
-        // Session-screen verification: a fresh sim has no Family Controls grant,
-        // which would present the unauthorized gate cover over the session covers.
-        // Force-authorize when driving a debug session phase — or a seeded
-        // obligation state (Slice 5): the shield gate is rank 1 and would
-        // cover every obligation card being captured. Removed by ios-clean.
-        if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
+        // Part 2 plan 1 Task 5 (Ruling R16): the revoked-Screen-Time seed wins over the
+        // force-true bypass below — it needs `isAuthorized` to stay false (cover 1 reads it)
+        // even though `TITHE_SESSION_PHASE`/`TITHE_OBLIGATION_STATE` is set at the same launch
+        // to walk the other boot gates. Force false defensively in case the simulator's own
+        // `AuthorizationCenter` already reports `.approved` (the eager read above would have
+        // left `isAuthorized` true before this block ever runs).
+        if OnboardingSeed.isRevokedScreenTimeSeeded(arguments: ProcessInfo.processInfo.arguments) {
+            isAuthorized = false
+        } else if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
             || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil {
+            // Session-screen verification: a fresh sim has no Family Controls grant,
+            // which would present the unauthorized gate cover over the session covers.
+            // Force-authorize when driving a debug session phase — or a seeded
+            // obligation state (Slice 5): the shield gate is rank 1 and would
+            // cover every obligation card being captured. Removed by ios-clean.
             isAuthorized = true
             isMembershipRevoked = false
         }
@@ -218,6 +226,15 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     ///   In production, read from `AuthorizationCenter.shared.authorizationStatus == .approved`.
     func checkAuthorization(isApproved: Bool) {
         #if DEBUG
+        // Part 2 plan 1 Task 5 (Ruling R16): checked first and returns early so the
+        // session-phase/obligation branch below — which this method also runs on every
+        // scenePhase == .active foreground, including the one moments after a seeded launch —
+        // never re-forces `isAuthorized` true out from under the seed. Force false defensively
+        // in case `isApproved` (read live from `AuthorizationCenter` by the caller) is true.
+        if OnboardingSeed.isRevokedScreenTimeSeeded(arguments: ProcessInfo.processInfo.arguments) {
+            isAuthorized = false
+            return
+        }
         // Keep the debug session-phase/obligation override from being reset
         // on scene-active.
         if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil

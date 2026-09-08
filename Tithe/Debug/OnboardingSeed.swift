@@ -45,5 +45,26 @@ enum OnboardingSeed {
         guard let raw = arguments.value(after: "-titheSeedAuditPlatforms") else { return nil }
         return Set(raw.split(separator: ",").map(String.init))
     }
+
+    // MARK: - Task 5: cover 1 (gateScreenTime) real-route seeding
+    //
+    // Cover 1 (`TitheApp.swift`'s `fullScreenCover` on the Gate 4 shell) presents when
+    // `focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized`. A fresh
+    // simulator already starts with Family Controls unauthorized, but
+    // `FocusAuthorizationService`'s existing `#if DEBUG` env-var bypass
+    // (`TITHE_SESSION_PHASE`/`TITHE_OBLIGATION_STATE`, used to walk the boot gates straight to
+    // the Gate 4 shell for capture) force-authorizes as a side effect — which would hide the
+    // gate this task wires. This flag is a second, narrower seed read only by
+    // `FocusAuthorizationService`'s own `#if DEBUG` blocks (never by `OnboardingSeed.apply`
+    // above): when present, it tells that service to leave `isAuthorized` false (or force it
+    // false if the simulator's `AuthorizationCenter` happens to already report `.approved`)
+    // instead of taking the usual force-true branch (Controller Ruling R16).
+    static let revokedScreenTimeArgument = "-titheSeedRevokedScreenTime"
+
+    /// Pure parser — true iff `arguments` contains the flag verbatim (no value follows it; it is
+    /// a switch, not a `key value` pair like the other seeds in this file).
+    static func isRevokedScreenTimeSeeded(arguments: [String]) -> Bool {
+        arguments.contains(revokedScreenTimeArgument)
+    }
 }
 #endif
