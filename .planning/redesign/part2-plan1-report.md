@@ -126,7 +126,7 @@ modifiers on both branches, confirmed by `RedesignFlagPinTests.test_everyRedesig
 
 ## Cover 1 (gateScreenTime): this task's work
 
-**Route point.** `TitheApp.swift:609-641`, the `fullScreenCover` on the Gate 4 shell that
+**Route point.** `TitheApp.swift:626` (the edited region, :609-641), the `fullScreenCover` on the Gate 4 shell that
 presents when `focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized`. The
 flag wraps only the cover's content; the binding, its `set: { _ in }`, and
 `.interactiveDismissDisabled()` are shared by both branches, so the four-cover ceiling is
@@ -181,103 +181,29 @@ overridden to 9:41, full signal, 100% charged, before every capture.
 
 Both `cmp` results were byte-identical; no BLOCKED-BY-BOOT-GATES condition was hit.
 
-## Rulings (verbatim from the ledger)
+## Rulings (ledger, verbatim)
 
-Ruling R1: ForkScreen is called WITHOUT backAction (the screen has none; adding one edits a
-visual-gated screen). The fork node's back affordance, if the spec row wants one, is reported
-in the section report, not improvised. Costs a missing back path from the fork in the flagged
-build if the spec expects one.
+```text
+Ruling R1: ForkScreen is called WITHOUT backAction (the screen has none; adding one edits a visual-gated screen) — the fork node's back affordance, if the spec row wants one, is reported in the section report, not improvised — costs a missing back path from the fork in the flagged build if the spec expects one.
+Ruling R2: the container pin's case parse must skip names that are empty (lines starting "case ." inside computed properties) — the plan's parser as written fails on OnboardingState.swift:162 — costs nothing beyond a slightly looser sweep (guard >20 cases remains).
+Ruling R3: the dead `cases` / `_ = cases` block in the plan's container pin is dropped — the rubric flags dead code, and the substantive assertion is `screenCases` — costs nothing.
+Ruling R4: OnboardingSeed.apply runs ONCE, from OnboardingState.init's existing `#if DEBUG` block immediately after applyDebugStartOverridesIfNeeded() (OnboardingState.swift:331), NOT from TitheApp.body — a @Published write in body re-seeds on every render and breaks the functional walks in T3/T4; TitheApp.swift then changes only at Gate 1 — costs a plan file-table drift (the report records it).
+Ruling R5: AuditResult.wants is the selected commitments in AuditCommitmentOption.allCases order (canonical, per the model's own doc on wants), keyed by the label strings AuditCommitmentsScreen emits, unknown strings appended sorted; AuditNotedScreen receives the same canonical-ordered [AuditCommitmentOption] — costs a re-order of one array if the founder wants tap order.
+Ruling R6: the brief's `#else` walker accepts `#elseif` as an else (hasPrefix("#else")) — the spec requires a literal `#else` shipped branch per site, so the pin must treat only a bare `#else` line as satisfying it (an `#elseif` line does not) — costs nothing; tightens the pin.
+Ruling R7: the brief specifies a mutant only for pin 1; the global constraint "every pin has a named mutant" wins — pin 2 gets a temporary `#if REDESIGN_ENABLED … #elseif … #endif` block under Tithe/, seen to fail, removed, shasum-verified — costs one extra build cycle.
+Ruling R8: RedesignAuditFlow takes an `onBack` parameter; the intro's backAction calls it (container passes `{ state.goBack() }`, returning to theDeal through the shipped machine) — the spec row names no back control but AuditIntroScreen's spine chrome has one and every other statement screen wires back to goBack — costs one extra closure if the designer says the intro has no back.
+Ruling R9: AuditRatingsScreen receives the picked platforms in RedesignAuditPlatform.allCases order (the screen's own fallback order), never `.sorted()`; unknown labels appended sorted — costs nothing (matches the fixture and the spec's own list order).
+Ruling R10: when no platform was picked, the flow constructs AuditRatingsScreen without the `platforms:` argument so the screen's own "fallback: the first three" applies (spec auditRatings row) — costs nothing; matches the fixture.
+Ruling R11: fix round 1 extracts RedesignAuditFlow's step/answers/save into a `RedesignAuditFlowModel` (ObservableObject, injectable AuditResultStore) so "exactly one AuditResult saved on noted → primary, with the right fields" is a behavioural XCTest; the view becomes a thin switch over the model; the overstated source pin is deleted (or reduced to a plain structural check with honest wording) — costs a small refactor inside the task's own files; seeded captures must remain byte-identical (re-prove all 5).
+Ruling R12: PermissionsScreen never invokes `laterAction` or `backAction` (its Later button is `Button(action: advance)`, PermissionsScreen.swift:143; back is internal `goBack`) — the container passes neither (defaults), and the brief's `test_laterAdvances` pin and its mutant (b) are dropped because they would encode a false claim; "Later" skips one step inside the screen exactly as the spec row says — costs nothing; the dead closures are a report item for the designer/final review.
+Ruling R13: PermissionsScreen advances itself synchronously on the primary tap (`primaryAction(step); advance()`, :376), so the bridge fires the OS request on the tap and the screen moves on without awaiting the outcome; Screen Time denial is not handled inside the node (the shipped sequence blocks and routes to gateScreenTime) — accepted for this plan because cover 1 (`!focusAuthService.isAuthorized`) is the app-level catch, wired by Task 5; recorded as a behavioural divergence in the section report for the founder — costs a member who declines Screen Time seeing the next permission step before the gate cover, if cover 1 does not present during onboarding (Task 5 verifies which).
+Ruling R14: SignInScreen invokes only `toSignInWithApple` (SignInScreen.swift:290); `toCreateAccount` is a dead parameter (declared :52, never called) and the email panel is cosmetic per A8/D9 — the container wires `toSignInWithApple` exactly as Screen3_SignIn.swift:444 (`if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }`) plus the same `.onChange(of: authService.currentUser)` advance (:313-314); no email sheet is presented — costs nothing today; report item.
+Ruling R15: gateScreenTime's primary is "Open Settings" → `UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)` exactly as ReAuthorizationModalView.swift:95-97 (the spec row 01-cold-start.md:44 and GateScreenTimeScreen.Copy.primaryCTA both say so; the plan's "Restore access → requestAuthorization()" was wrong); the secondary "Not now" is a no-op in this plan because cover 1's binding is non-dismissable (`set: { _ in }`) and the shipped modal has no dismiss either — the spec models the gate as a Home STATE (HomeState.shieldFailure), which the Home plan owns; reported as a divergence — costs a dead "Not now" in the flag build until Home lands.
+Ruling R16: the gate's seeded capture uses a new DEBUG launch arg `-titheSeedRevokedScreenTime`, honoured only inside FocusAuthorizationService's existing `#if DEBUG` env-override blocks (:200-208, :220-225) by NOT forcing isAuthorized = true, combined at launch with the existing `TITHE_SESSION_PHASE` env bypass (which walks the boot gates to the Gate 4 shell where cover 1 hangs, TitheApp.swift:609); the arg parser is pure and pinned; FocusAuthorizationService is not a money-path file — costs one DEBUG-only branch in a service file; if the simulator's AuthorizationCenter reports .approved the seed must also set isAuthorized = false there (implementer verifies which).
+Ruling R17: the report's rulings section reproduces the ledger's `Ruling R…` lines byte-for-byte inside a fenced block (a quoted-source block, excepted from the no-em-dash prose rule exactly as the quoted ship-check output already is); resolved facts (cover 1 presents only on the Gate 4 shell; the DEBUG blocks now sit at :200-219 / :228-245) move to prose beneath the block — costs nothing; keeps the record honest.
+```
 
-Ruling R2: the container pin's case parse must skip names that are empty (lines starting
-"case ." inside computed properties). The plan's parser as written fails on
-OnboardingState.swift:162. Costs nothing beyond a slightly looser sweep (guard >20 cases
-remains).
-
-Ruling R3: the dead `cases` / `_ = cases` block in the plan's container pin is dropped. The
-rubric flags dead code, and the substantive assertion is `screenCases`. Costs nothing.
-
-Ruling R4: OnboardingSeed.apply runs ONCE, from OnboardingState.init's existing `#if DEBUG`
-block immediately after applyDebugStartOverridesIfNeeded() (OnboardingState.swift:331), NOT
-from TitheApp.body. A @Published write in body re-seeds on every render and breaks the
-functional walks in T3/T4; TitheApp.swift then changes only at Gate 1. Costs a plan
-file-table drift (the report records it).
-
-Ruling R5: AuditResult.wants is the selected commitments in AuditCommitmentOption.allCases
-order (canonical, per the model's own doc on wants), keyed by the label strings
-AuditCommitmentsScreen emits, unknown strings appended sorted; AuditNotedScreen receives the
-same canonical-ordered [AuditCommitmentOption]. Costs a re-order of one array if the founder
-wants tap order.
-
-Ruling R6: the brief's `#else` walker accepts `#elseif` as an else (hasPrefix("#else")). The
-spec requires a literal `#else` shipped branch per site, so the pin must treat only a bare
-`#else` line as satisfying it (an `#elseif` line does not). Costs nothing; tightens the pin.
-
-Ruling R7: the brief specifies a mutant only for pin 1; the global constraint "every pin has a
-named mutant" wins. Pin 2 gets a temporary `#if REDESIGN_ENABLED ... #elseif ... #endif`
-block under Tithe/, seen to fail, removed, shasum-verified. Costs one extra build cycle.
-
-Ruling R8: RedesignAuditFlow takes an `onBack` parameter; the intro's backAction calls it
-(container passes `{ state.goBack() }`, returning to theDeal through the shipped machine).
-The spec row names no back control but AuditIntroScreen's spine chrome has one and every
-other statement screen wires back to goBack. Costs one extra closure if the designer says the
-intro has no back.
-
-Ruling R9: AuditRatingsScreen receives the picked platforms in RedesignAuditPlatform.allCases
-order (the screen's own fallback order), never `.sorted()`; unknown labels appended sorted.
-Costs nothing (matches the fixture and the spec's own list order).
-
-Ruling R10: when no platform was picked, the flow constructs AuditRatingsScreen without the
-`platforms:` argument so the screen's own "fallback: the first three" applies (spec
-auditRatings row). Costs nothing; matches the fixture.
-
-Ruling R11: fix round 1 extracts RedesignAuditFlow's step/answers/save into a
-`RedesignAuditFlowModel` (ObservableObject, injectable AuditResultStore) so "exactly one
-AuditResult saved on noted then primary, with the right fields" is a behavioural XCTest; the
-view becomes a thin switch over the model; the overstated source pin is deleted. Costs a
-small refactor inside the task's own files; seeded captures must remain byte-identical
-(re-proven for all 5).
-
-Ruling R12: PermissionsScreen never invokes `laterAction` or `backAction` (its Later button is
-`Button(action: advance)`, PermissionsScreen.swift:143; back is internal `goBack`). The
-container passes neither (defaults), and the brief's `test_laterAdvances` pin and its mutant
-(b) are dropped because they would encode a false claim. "Later" skips one step inside the
-screen exactly as the spec row says. Costs nothing; the dead closures are a report item for
-the designer/final review.
-
-Ruling R13: PermissionsScreen advances itself synchronously on the primary tap
-(`primaryAction(step); advance()`, :376), so the bridge fires the OS request on the tap and
-the screen moves on without awaiting the outcome; Screen Time denial is not handled inside
-the node (the shipped sequence blocks and routes to gateScreenTime). Accepted for this plan
-because cover 1 (`!focusAuthService.isAuthorized`) is the app-level catch, wired by Task 5;
-recorded as a behavioural divergence in the section report for the founder. Costs a member
-who declines Screen Time seeing the next permission step before the gate cover, if cover 1
-does not present during onboarding. (This task's live walk confirmed cover 1 does not present
-during onboarding itself, only once the member later reaches the Gate 4 shell.)
-
-Ruling R14: SignInScreen invokes only `toSignInWithApple` (SignInScreen.swift:290);
-`toCreateAccount` is a dead parameter (declared :52, never called) and the email panel is
-cosmetic per A8/D9. The container wires `toSignInWithApple` exactly as
-Screen3_SignIn.swift:444 (`if authService.currentUser != nil { state.advance() } else {
-authService.startSignInWithApple() }`) plus the same `.onChange(of: authService.currentUser)`
-advance (:313-314); no email sheet is presented. Costs nothing today; report item.
-
-Ruling R15: gateScreenTime's primary is "Open Settings", opening
-`URL(string: UIApplication.openSettingsURLString)!` exactly as ReAuthorizationModalView.swift:95-97
-(the spec row 01-cold-start.md:44 and GateScreenTimeScreen.Copy.primaryCTA both say so; the
-plan's "Restore access, requestAuthorization()" was wrong). The secondary "Not now" is a
-no-op in this plan because cover 1's binding is non-dismissable (`set: { _ in }`) and the
-shipped modal has no dismiss either. The spec models the gate as a Home STATE
-(HomeState.shieldFailure), which the Home plan owns; reported as a divergence. Costs a dead
-"Not now" in the flag build until Home lands.
-
-Ruling R16: the gate's seeded capture uses a new DEBUG launch arg
-`-titheSeedRevokedScreenTime`, honoured only inside FocusAuthorizationService's existing
-`#if DEBUG` env-override blocks by NOT forcing isAuthorized = true, combined at launch with
-the existing `TITHE_SESSION_PHASE` env bypass (which walks the boot gates to the Gate 4 shell
-where cover 1 hangs, TitheApp.swift:609). The arg parser is pure and pinned;
-FocusAuthorizationService is not a money-path file. Costs one DEBUG-only branch in a service
-file; the simulator's AuthorizationCenter did not report `.approved` in this run, but the
-defensive branch is in place regardless.
+Cover 1 presents only once the member reaches the Gate 4 shell, not during onboarding. The FocusAuthorizationService DEBUG blocks sit at :200-219 and :228-245 after this task's edit. R11's overstated source pin was deleted rather than reduced.
 
 ## Deferred minors (from the ledger)
 
