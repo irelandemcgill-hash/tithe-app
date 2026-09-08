@@ -451,7 +451,13 @@ struct TitheApp: App {
             StoreUnavailableView()
         } else if !onboardingState.isOnboardingComplete {
             // Gate 1: Onboarding (sign-in deferred to after app selection; trial paywall after notifications)
-            OnboardingContainerView()
+            Group {
+                #if REDESIGN_ENABLED
+                RedesignOnboardingContainerView()
+                #else
+                OnboardingContainerView()
+                #endif
+            }
                 .environmentObject(onboardingState)
                 .environmentObject(authService)
                 .environmentObject(bankService)

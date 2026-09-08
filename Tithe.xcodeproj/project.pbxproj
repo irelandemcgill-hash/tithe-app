@@ -289,6 +289,10 @@
 		P10OPBATBF /* OutlinePillBorderAlphaPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */; };
 		P1C0RFBBF /* ReleaseFixtureBoundaryPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */; };
 		C7C2A107C755BC418A0EA744 /* RedesignFlagPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */; };
+		BF4822A21AEBC2629BD6CF03 /* RedesignPathMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74AF08F88B204C32AD679439 /* RedesignPathMappingTests.swift */; };
+		8B258E5901402F05B4D9A7B7 /* RedesignOnboardingContainerPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */; };
+		4EFE4CFA90C67F465F5F8950 /* OnboardingSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */; };
+		00959937FE25B4D7C0FBCCC6 /* OnboardingSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3790842283E03910A2E52755 /* OnboardingSeed.swift */; };
 		P10SETPTBF /* SettingsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SETPTFR /* SettingsPinTests.swift */; };
 		P10SRPTBF /* SettingsRecordPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SRPTFR /* SettingsRecordPinTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
@@ -426,6 +430,8 @@
 		P2ATAGBF /* TaglineScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ATAGFR /* TaglineScreen.swift */; };
 		P2AHIWBF /* HowItWorksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2AHIWFR /* HowItWorksScreen.swift */; };
 		P2AFRKBF /* ForkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2AFRKFR /* ForkScreen.swift */; };
+		673D12079549ADF285D0F81E /* RedesignPathMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25A9753F4AA9EE95C3C0767B /* RedesignPathMapping.swift */; };
+		7DDD2A2657557727C7E53058 /* RedesignOnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D613F88095E7DCC39DB6A3E /* RedesignOnboardingContainerView.swift */; };
 		P2APCNBF /* PathConcreteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2APCNFR /* PathConcreteScreen.swift */; };
 		P2ADELBF /* TheDealScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ADELFR /* TheDealScreen.swift */; };
 		P2ATSTBF /* OnboardingStatementBeatsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ATSTFR /* OnboardingStatementBeatsPinTests.swift */; };
@@ -852,6 +858,9 @@
 		P10OPBATFR /* OutlinePillBorderAlphaPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlinePillBorderAlphaPinTests.swift; sourceTree = "<group>"; };
 		P1C0RFBFR /* ReleaseFixtureBoundaryPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseFixtureBoundaryPinTests.swift; sourceTree = "<group>"; };
 		DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignFlagPinTests.swift; sourceTree = "<group>"; };
+		74AF08F88B204C32AD679439 /* RedesignPathMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignPathMappingTests.swift; sourceTree = "<group>"; };
+		BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignOnboardingContainerPinTests.swift; sourceTree = "<group>"; };
+		B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSeedTests.swift; sourceTree = "<group>"; };
 		P10SETPTFR /* SettingsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPinTests.swift; sourceTree = "<group>"; };
 		P10SRPTFR /* SettingsRecordPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRecordPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
@@ -950,6 +959,7 @@
 		GTSCTSFR /* GateScreenTimeScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreenPinTests.swift; path = TitheTests/GateScreenTimeScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGRFR01 /* DebugScreenRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouter.swift; path = Tithe/Debug/DebugScreenRouter.swift; sourceTree = SOURCE_ROOT; };
 		DBGFFR01 /* ScreenFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScreenFixtures.swift; path = Tithe/Debug/ScreenFixtures.swift; sourceTree = SOURCE_ROOT; };
+		3790842283E03910A2E52755 /* OnboardingSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingSeed.swift; path = Tithe/Debug/OnboardingSeed.swift; sourceTree = SOURCE_ROOT; };
 		P2ACBFR1 /* OnboardingContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingContentBlocks.swift; path = Tithe/Components/Redesign/OnboardingContentBlocks.swift; sourceTree = SOURCE_ROOT; };
 		P2AMANFR /* ManifestoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ManifestoScreen.swift; path = Tithe/Screens/Redesign/ManifestoScreen.swift; sourceTree = SOURCE_ROOT; };
 		P2ATHSFR /* ThesisScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThesisScreen.swift; path = Tithe/Screens/Redesign/ThesisScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -957,6 +967,8 @@
 		P2ATAGFR /* TaglineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TaglineScreen.swift; path = Tithe/Screens/Redesign/TaglineScreen.swift; sourceTree = SOURCE_ROOT; };
 		P2AHIWFR /* HowItWorksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HowItWorksScreen.swift; path = Tithe/Screens/Redesign/HowItWorksScreen.swift; sourceTree = SOURCE_ROOT; };
 		P2AFRKFR /* ForkScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ForkScreen.swift; path = Tithe/Screens/Redesign/ForkScreen.swift; sourceTree = SOURCE_ROOT; };
+		25A9753F4AA9EE95C3C0767B /* RedesignPathMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignPathMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift; sourceTree = SOURCE_ROOT; };
+		9D613F88095E7DCC39DB6A3E /* RedesignOnboardingContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignOnboardingContainerView.swift; path = Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift; sourceTree = SOURCE_ROOT; };
 		P2APCNFR /* PathConcreteScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PathConcreteScreen.swift; path = Tithe/Screens/Redesign/PathConcreteScreen.swift; sourceTree = SOURCE_ROOT; };
 		P2ADELFR /* TheDealScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TheDealScreen.swift; path = Tithe/Screens/Redesign/TheDealScreen.swift; sourceTree = SOURCE_ROOT; };
 		P2ATSTFR /* OnboardingStatementBeatsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingStatementBeatsPinTests.swift; path = TitheTests/OnboardingStatementBeatsPinTests.swift; sourceTree = SOURCE_ROOT; };
@@ -1337,9 +1349,20 @@
 				P8CLRFR /* ClarityScreen.swift */,
 				P9HSCFR /* HabitsScreens.swift */,
 				P8SCHFR /* ScheduleScreen.swift */,
+				FE56305F9BD8CDB1F7A117F9 /* Integration */,
 			);
 			name = Redesign;
 			path = Redesign;
+			sourceTree = "<group>";
+		};
+		FE56305F9BD8CDB1F7A117F9 /* Integration */ = {
+			isa = PBXGroup;
+			children = (
+				25A9753F4AA9EE95C3C0767B /* RedesignPathMapping.swift */,
+				9D613F88095E7DCC39DB6A3E /* RedesignOnboardingContainerView.swift */,
+			);
+			name = Integration;
+			path = Integration;
 			sourceTree = "<group>";
 		};
 		EEE00004 /* Products */ = {
@@ -1692,6 +1715,9 @@
 				WCKT0002 /* WitnessCheckServiceTests.swift */,
 				BBBPURG2 /* AppGroupPurgeTests.swift */,
 				BBBKCPG1 /* DeleteAccountKeychainPurgeTests.swift */,
+				74AF08F88B204C32AD679439 /* RedesignPathMappingTests.swift */,
+				BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */,
+				B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1765,6 +1791,7 @@
 			children = (
 				DBGRFR01 /* DebugScreenRouter.swift */,
 				DBGFFR01 /* ScreenFixtures.swift */,
+				3790842283E03910A2E52755 /* OnboardingSeed.swift */,
 			);
 			name = Debug;
 			path = Debug;
@@ -2362,6 +2389,9 @@
 				P10PROFBF /* ProfileScreen.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
+				673D12079549ADF285D0F81E /* RedesignPathMapping.swift in Sources */,
+				7DDD2A2657557727C7E53058 /* RedesignOnboardingContainerView.swift in Sources */,
+				00959937FE25B4D7C0FBCCC6 /* OnboardingSeed.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2525,6 +2555,9 @@
 				BB0011AA22CC33DD44EE5734 /* RegistrationLayoutPinTests.swift in Sources */,
 				BB0011AA22CC33DD44EE5502 /* HoldControlAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
+				BF4822A21AEBC2629BD6CF03 /* RedesignPathMappingTests.swift in Sources */,
+				8B258E5901402F05B4D9A7B7 /* RedesignOnboardingContainerPinTests.swift in Sources */,
+				4EFE4CFA90C67F465F5F8950 /* OnboardingSeedTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

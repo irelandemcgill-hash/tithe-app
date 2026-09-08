@@ -329,6 +329,7 @@ class OnboardingState: ObservableObject {
 
         #if DEBUG
         applyDebugStartOverridesIfNeeded()
+        OnboardingSeed.apply(to: self, arguments: ProcessInfo.processInfo.arguments)
         #endif
     }
 
