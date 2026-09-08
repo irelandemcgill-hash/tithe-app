@@ -24,8 +24,12 @@ struct RedesignAppSelectionFlow: View {
 
     var body: some View {
         AppSelectionScreen(
+            // Rendering uses `displayState` (DEBUG-seedable, for capture). `primaryAction`
+            // below branches on the real `Self.state(for: selection)` instead: the DEBUG
+            // capture seed changes what the screen SHOWS, never what the CTA DOES
+            // (review Minor 4).
             state: displayState,
-            primaryAction: { if displayState == .choose { isPickerPresented = true } else { onComplete() } },
+            primaryAction: { if Self.state(for: selection) == .choose { isPickerPresented = true } else { onComplete() } },
             secondaryAction: { isPickerPresented = true },
             backAction: onBack
         )
@@ -38,9 +42,16 @@ struct RedesignAppSelectionFlow: View {
 
     // MARK: pure
 
+    /// `.set` only when `BlockedApps.hasSomethingToShield` (`BlockedApps.swift:45-56`) is true —
+    /// i.e. at least one application or category token. Web domains are deliberately excluded:
+    /// `ShieldEnforcementService.applyShields` does not shield them, and the shipped reader
+    /// `BlockedApps.persistedSelection` already applies this same predicate. A web-only pick
+    /// therefore shows the choose state (review Important 1) because nothing would be shielded;
+    /// this is not a display bug, it is the persisted-selection seam's one definition of
+    /// "is there something to shield?" reused here instead of re-diverging from it.
     static func state(for s: FamilyActivitySelection) -> AppSelectionScreenState {
-        let apps = s.applicationTokens.count, categories = s.categoryTokens.count
-        return (apps + categories + s.webDomainTokens.count) == 0 ? .choose : .set(apps: apps, categories: categories)
+        guard BlockedApps.hasSomethingToShield(s) else { return .choose }
+        return .set(apps: s.applicationTokens.count, categories: s.categoryTokens.count)
     }
 
     static func upgradedToEntireCategory(_ s: FamilyActivitySelection) -> FamilyActivitySelection {
@@ -74,6 +85,9 @@ struct RedesignAppSelectionFlow: View {
         return Self.state(for: selection)
     }
 
+    // These are the same approved strings as `AppSelectionScreen.Copy.headline` and
+    // `.chooseFootnote` (`AppSelectionScreen.swift:131,134`), reused for the system
+    // picker sheet rather than the on-screen state. Keep byte-identical to those.
     private enum Copy {
         static let pickerHeader = "What gets shielded."
         static let pickerFooter = "Apple shows the list. Tithe only ever sees a count."
