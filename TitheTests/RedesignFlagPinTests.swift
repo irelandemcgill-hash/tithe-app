@@ -40,8 +40,12 @@ final class RedesignFlagPinTests: XCTestCase {
             var depthStack: [(line: Int, isFlag: Bool, sawElse: Bool)] = []
             for (i, raw) in lines.enumerated() {
                 let l = raw.trimmingCharacters(in: .whitespaces)
+                // Only a BARE `#else` counts as the guaranteed fallback branch. `#elseif ...` also
+                // starts with "#else" but does not guarantee compilation when its own condition is
+                // false, so it must not satisfy this pin (see Task 1 review, Important 1 / Ruling R6).
+                let isBareElse = l.hasPrefix("#else") && !l.hasPrefix("#elseif")
                 if l.hasPrefix("#if ") { depthStack.append((i + 1, l.contains("REDESIGN_ENABLED"), false)) }
-                else if l.hasPrefix("#else"), !depthStack.isEmpty { depthStack[depthStack.count - 1].sawElse = true }
+                else if isBareElse, !depthStack.isEmpty { depthStack[depthStack.count - 1].sawElse = true }
                 else if l.hasPrefix("#endif"), let top = depthStack.popLast() {
                     if top.isFlag { sites += 1; if !top.sawElse { offenders.append("\(f.lastPathComponent):\(top.line)") } }
                 }
