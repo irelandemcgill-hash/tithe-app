@@ -1570,3 +1570,20 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   xcresulttool test-results summary: 1375 total (1371 passed, 4 skipped,
   0 failed). Floor 1364 -> 1375.
 
+## Entries appended after the split
+
+2026-09-07 Part 1 whole-branch review fix dispatch (redesign-2026-09): +1 pin —
+  `testTitheAppRouterBranchCarriesTheHabitsServiceSeam` in
+  `TitheTests/DebugScreenRouterPinTests.swift`, the source-scan that holds the
+  `#if DEBUG` DebugScreenRouter branch's `.environmentObject(habitsService)`
+  (review MEDIUM-2; nothing consumes the object at runtime yet, so this pin is
+  the only thing that would notice it being dropped). The dispatch's other four
+  test-file edits added no method: HIGH-1 EXTENDED
+  `test_sweepDetectsAPlantedOffender` in place rather than adding a case (two
+  new planted lines, same method), HIGH-2 added a predicate and an assertion
+  inside an existing method, and LOW-1 was a doc comment only.
+  `xcrun xcresulttool get test-results summary` on the tree at 4215203,
+  `-destination id=23488B64-3DF9-4381-A8D9-678B29E32A29`, DerivedData
+  `tithe-redesign-polish`: 1866 total (1862 passed, 4 skipped, 0 failed).
+  Floor 1865 -> 1866.
+
