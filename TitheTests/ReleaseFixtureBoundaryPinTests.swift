@@ -5,8 +5,9 @@ import XCTest
 /// that reads it AT ALL — as a default property value, wrapped inside another call, or
 /// inline in a view body — cannot compile in Release. This sweep reads the source tree
 /// from disk and fails on any `ScreenFixtures.` token under `Tithe/Screens/Redesign/`
-/// or `Tithe/Components/Redesign/` that is not inside a `#Preview` block, a `#if DEBUG`
-/// region, or a comment.
+/// or `Tithe/Components/Redesign/` that is not inside a `#if DEBUG` region (a `#Preview`
+/// alone is NOT enough — previews compile in Release, integration plan Part 1 Task 1) or
+/// a comment.
 ///
 /// The first round of this task shipped a narrower check (`line.contains("= ScreenFixtures.")`).
 /// It was strengthened after enumeration found four sites the literal-default form cannot
@@ -19,6 +20,15 @@ import XCTest
 /// Comments are exempt because a comment cannot breach a compile boundary, and six doc
 /// comments in these directories legitimately name `ScreenFixtures.<constant>` in prose
 /// while explaining exactly this boundary.
+///
+/// The second round removed a `#Preview` exemption that this pin carried from its first
+/// draft (Part 1 whole-branch review, HIGH-1). That exemption encoded the premise Task 1
+/// disproved: `#Preview` bodies DO compile in Release, and wrapping them in `#if DEBUG`
+/// is what made Release build. While the exemption stood, a `ScreenFixtures.` reference
+/// added to any of the ~40 redesign files whose previews carry no `#if DEBUG` kept this
+/// pin green and broke the Release build. The only exemptions now are the ones that
+/// genuinely cannot reach the Release compiler: a `#if DEBUG` region (which may of course
+/// contain a `#Preview`) and a comment.
 final class ReleaseFixtureBoundaryPinTests: XCTestCase {
 
     private var repoRoot: URL {
@@ -32,25 +42,21 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         return e.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
     }
 
-    /// Lines that are inside `#Preview { … }`, between `#if DEBUG` and `#endif`, or are
-    /// comments are exempt. Everything else that names `ScreenFixtures.` is an offender.
+    /// Lines between `#if DEBUG` and `#endif`, or that are comments, are exempt.
+    /// Everything else that names `ScreenFixtures.` is an offender — **including a line
+    /// inside an unfenced `#Preview` block**, which is the breach class Task 1 hit for
+    /// real (Release failed with ~20 errors until the previews were fenced).
     private func offendingLines(in file: URL) throws -> [Int] {
         let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
         var offenders: [Int] = []
         var debugDepth = 0
-        var previewBraceDepth = 0
-        var inPreview = false
         for (i, raw) in lines.enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("#if DEBUG") { debugDepth += 1 }
             if line.hasPrefix("#endif") && debugDepth > 0 { debugDepth -= 1 }
-            if line.hasPrefix("#Preview") { inPreview = true; previewBraceDepth = 0 }
-            if inPreview {
-                previewBraceDepth += line.filter { $0 == "{" }.count
-                previewBraceDepth -= line.filter { $0 == "}" }.count
-                if previewBraceDepth <= 0 && line.contains("}") { inPreview = false }
-                continue
-            }
+            // The `#if DEBUG` check comes FIRST and is the only structural exemption:
+            // a `#Preview` inside a fence is covered by the fence, and one outside a
+            // fence is covered by nothing.
             if debugDepth > 0 { continue }
             if line.hasPrefix("//") { continue }
             if line.contains("ScreenFixtures.") { offenders.append(i + 1) }
@@ -69,18 +75,27 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
                        + report.joined(separator: "\n"))
     }
 
-    /// Both shapes the boundary has actually been breached in: the plain default and a
-    /// reference WRAPPED in another call. The wrapped form is the one the first draft of
-    /// this pin could not see.
+    /// Every shape the boundary has actually been breached in, plus the two exemptions.
+    /// Lines 1 and 2 are the plain default and a reference WRAPPED in another call — the
+    /// wrapped form is the one the first draft of this pin could not see. Line 5 is the
+    /// UNFENCED `#Preview`, which the second draft could not see (Part 1 review HIGH-1):
+    /// it compiles in Release and breaks it. Line 3 (a comment) and lines 7-9 (a preview
+    /// inside a `#if DEBUG` fence, the sanctioned house form) stay exempt.
     func test_sweepDetectsAPlantedOffender() throws {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("planted-\(UUID()).swift")
         try """
         struct X { var a: String = ScreenFixtures.dateLabel }
         struct Y { var a: Double = Double(ScreenFixtures.fitnessStepTarget) }
         // a comment naming ScreenFixtures.dateLabel is not an offender
-        #Preview("y") { Y() }
+        struct Z { var a: String }
+        #Preview("unfenced") { Z(a: ScreenFixtures.dateLabel) }
+        #if DEBUG
+        #Preview("fenced") {
+            Z(a: ScreenFixtures.dateLabel)
+        }
+        #endif
         """.write(to: tmp, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: tmp) }
-        XCTAssertEqual(try offendingLines(in: tmp), [1, 2])
+        XCTAssertEqual(try offendingLines(in: tmp), [1, 2, 5])
     }
 }
