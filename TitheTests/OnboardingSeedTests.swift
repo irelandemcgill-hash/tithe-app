@@ -19,4 +19,23 @@ final class OnboardingSeedTests: XCTestCase {
     func test_everyScreenNameResolves() {
         for s in OnboardingScreen.allCases { XCTAssertEqual(OnboardingSeed.screen(named: "\(s)"), s) }
     }
+
+    // MARK: - Task 3: audit sub-flow seeding
+
+    func test_auditStepReadsTheFlag() {
+        XCTAssertEqual(OnboardingSeed.auditStep(arguments: ["x", "-titheSeedAuditStep", "commitments"]), "commitments")
+    }
+
+    func test_auditStepIsNilWhenTheFlagIsAbsent() {
+        XCTAssertNil(OnboardingSeed.auditStep(arguments: ["x"]))
+    }
+
+    func test_auditPlatformsParsesTheCommaSeparatedList() {
+        XCTAssertEqual(OnboardingSeed.auditPlatforms(arguments: ["x", "-titheSeedAuditPlatforms", "Instagram,TikTok"]),
+                       ["Instagram", "TikTok"])
+    }
+
+    func test_auditPlatformsIsNilWhenTheFlagIsAbsent() {
+        XCTAssertNil(OnboardingSeed.auditPlatforms(arguments: ["x"]))
+    }
 }

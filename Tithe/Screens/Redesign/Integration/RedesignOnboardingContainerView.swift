@@ -34,7 +34,7 @@ struct RedesignOnboardingContainerView: View {
                 TheDealScreen(path: RedesignPathMapping.path(for: state.selectedMethod ?? .future),
                               primaryAction: { state.advance() }, backAction: { state.goBack() })
             case .algorithmAudit:
-                AuditFlowView(onComplete: { state.advance() }, onSkip: { state.skipAlgorithmAudit() })   // Task 3 replaces
+                RedesignAuditFlow(onComplete: { state.advance() }, onSkip: { state.skipAlgorithmAudit() }, onBack: { state.goBack() })
             case .familyControls:
                 PermissionsSequenceView()                          // Task 4 replaces
             case .appSelection:

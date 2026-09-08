@@ -400,6 +400,18 @@ enum AuditCommitmentOption: String, CaseIterable {
     }
 }
 
+extension AuditCommitmentOption {
+    /// Part 2 plan 1, Task 3 (Ruling R5). `AuditCommitmentsScreen.primaryAction` emits a
+    /// `Set<String>` of option LABELS, not `AuditCommitmentOption` cases — this is the lookup
+    /// `RedesignAuditFlow`'s `auditNoted` step (`AuditNotedScreen(commitments:)`, which wants
+    /// `[AuditCommitmentOption]`) and `RedesignAuditMapping.wants(for:)` both need. Returns the
+    /// matching cases in `allCases` order (canonical order, never the `Set`'s own order) —
+    /// additive, no string changes.
+    static func options(forLabels labels: Set<String>) -> [AuditCommitmentOption] {
+        allCases.filter { labels.contains($0.label) }
+    }
+}
+
 // MARK: - AuditEcho — the `auditNoted` sub-sentence composer
 //
 // Pure — no SwiftUI dependency — so it is pinnable without instantiating a view, per house test
