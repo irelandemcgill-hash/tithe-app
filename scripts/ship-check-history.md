@@ -1647,3 +1647,25 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData `tithe-redesign-p2a`,
   `xcresulttool get test-results summary`: 1913 total (1909 passed, 4 skipped, 0 failed).
   Floor 1907 -> 1913.
+
+2026-09-08 Part 2 plan 1a final-review-wave fix (redesign-2026-09, lane `tithe-redesign-p2a`):
+  floor bump for the appSelection final-fix wave (whole-branch final review's C1/C2/I1/I2/I4/
+  minors, all folded into ruling P8). +2 over the 1913 baseline, both in
+  `RedesignAppSelectionFlowTests.swift`: `test_simulatorEscapeHatchStaysInsideTheSimulatorFence`
+  (I2, ruling P6 — a source pin that the shipped simulator-only escape hatch stays inside its
+  `#if targetEnvironment(simulator)` fence) and
+  `test_upgradeIsIdentityGuardIsPresentInSource` (I1 — a source pin added after this task's own
+  named "always rebuild" mutant against `test_upgradeIsIdentityWhenAlreadyTrue` survived:
+  `FamilyActivitySelection`'s structural `Equatable` cannot distinguish "returned the same
+  instance" from "rebuilt an equal one" for the empty-token fixture a test can construct in
+  this environment, so the guard is pinned by source instead). No other test file in this wave
+  added or removed a case — `AppSelectionScreenPinTests` (I4, comment-stripping before the
+  banned-token split) and `DebugScreenRouterPinTests` (the 99→100 MARK/test-name rename) both
+  changed behavior/wording, not count. Net +2, matching the measured delta exactly. All named
+  mutants (C1's head-metrics/footnote-clearance changes are not mutant-tested, being visual;
+  I1's three original mutants plus the one discovered above; I2's fence mutant; I4's two
+  mutants) run and restored shasum-verified — see
+  `.superpowers/sdd/2026-09-08-redesign-appselection-two-state/final-fix-wave-report.md`.
+  `xcodebuild test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`,
+  DerivedData `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1915 total (1911
+  passed, 4 skipped, 0 failed). Floor 1913 -> 1915.
