@@ -1,0 +1,1572 @@
+# `ship-check.sh` — test-count floor history
+
+Append-only record of every `MIN_IOS_TESTS` / `MIN_BACKEND_TESTS` bump: what landed,
+which tests it counted, and the measured total that justified the number.
+
+Split out of `scripts/ship-check.sh` on **2026-09-07** (Part 1 whole-branch review,
+MEDIUM-5). The script had grown to 1682 lines of which ~1545 were this comment ledger,
+and it was one of the two real conflicts in the C4 merge — a conflict region made
+almost entirely of prose. The script now holds only the numbers it executes; this file
+holds the reasoning. **The move changed no floor, no step, no threshold and no check.**
+
+Entries are reproduced VERBATIM from the script's comment block, `#` prefixes stripped.
+The script carried them in two runs — one above the floor assignments and one below —
+and both are preserved here in the order they appeared, under their own headings, so a
+reader can still map any line back to where it lived.
+
+## Appending a new entry
+
+Bump the floor in `scripts/ship-check.sh` (its own `chore(gate):` commit, measured with
+`xcrun xcresulttool get test-results summary` on a retained result bundle) and append the
+entry here in that same commit.
+
+## Entries — the block that stood above `MIN_IOS_TESTS`
+
+2026-08-09 merge: 666 (surface-lane T1) + 5 (HealthReadVerificationFreshnessSeamTests) = 671
+2026-08-09 surface-lane T2 (reclaimed hero, R4): +30 = 701
+  17 LedgerNarrativeTests   — the reclaimed figure, the movement units, the delta rule
+   3 DashboardLedgerOrderTests — #36b, the R3 three-peer order
+   5 LedgerDisplayStateTests   — #36d, unreadable outranks empty
+   5 ConsequenceStoreTests     — #36a, the shared predicate + the single-decode read
+2026-08-09 review follow-up: +1 = 702 (whole-minute focus totals reach the hero
+  intact — the focusHours round trip rendered exactly 65 minutes as "1h 4m")
+2026-08-10 onboarding-purge (the phantom "Complete." on a fresh install): +5 = 707
+   2 ScenePhaseReconcileSeamTests — the founder's full mid-session key shape
+     purged when onboarding is incomplete, and its control (the same keys past
+     onboarding still auto-complete, which is what forbids "purge always")
+   2 WatchStartSeamTests           — BlockedApps.selectionIsUsable's onboarding
+     term, and its control
+   1 SessionCompleteCopyTests      — "1 minute" / "25 minutes" agreement
+2026-08-10 onboarding-purge review follow-up: +2 = 709 (the calendar entry
+  point — CalendarService.triggerIfAllowed never reads BlockedApps, so the
+  onboarding term had to move to the startSession chokepoint; refusal + control)
+2026-08-10 Family Controls error surfacing (task #41): +14 = 723
+  FocusAuthorizationFailureSeamTests — the FamilyControlsError → bucket mapping
+  (8-case table + 3 mutant guards + non-FC control), the log diagnostics that
+  make a device walk reproducible, and the copy pins that keep the four buckets
+  saying four different things. The throw → lastFailure wiring stays review-only:
+  AuthorizationCenter.shared is a non-injectable system singleton.
+2026-08-10 review closeout: +3 = 726 (FocusAuthorizationPrompt.next — the
+  session-setup alert's state transition, extracted from the view when the Bool
+  re-arm was found droppable mid-dismiss. Pure, so it is table-tested; the
+  SwiftUI presentation it feeds stays review-only.)
+2026-08-10 design-coherence lane (type consolidation, H6): +7 = 733
+  BrandFontTests grew from 1 test to 8 when the app's three type helpers were
+  consolidated onto one layer. The new ones pin that layer: the four face
+  constants resolve to BUNDLED faces and carry their exact PostScript names
+  (incl. the genuinely-truncated "NeueHaasDisplay-Mediu"); all 65 tokens across
+  the ramp resolve to one of those faces at their shipped size and text style;
+  the four deliberate Font.system ICON tokens are pinned so that exemption
+  cannot quietly grow; the deprecated AppFont/FocusHomeType names still reach
+  the canonical namespace; the FocusHome size->TextStyle ramp is pinned on both
+  sides of every boundary; and the three role names that COLLIDE between the two
+  fixed ramps are asserted to stay DISTINCT, since flattening them would
+  silently resize ~130 call sites.
+  Mutation-verified: pointing TitheTypography.bodySmall at Font.system(size: 16)
+  fails testEveryTypeTokenResolvesToABundledBrandFace on NamedProvider vs
+  SystemProvider — the exact silent-fallback the audit called the "gave up on
+  typography" tripwire.
+2026-08-10 design-coherence review closeout: +4 = 737
+  The growth guard the previous entry CLAIMED did not exist: the table was
+  compared to a hardcoded copy of its own length, which caught deleted rows and
+  was blind to ramp additions (a reviewer added a Font.system token and the
+  suite stayed green). TitheTypography now carries a token REGISTRY next to its
+  declarations, and the suite walks it:
+   1 testCharacterizationTableCoversExactlyTheRegistry — a registered token with
+     no characterization row fails; adding a row forces naming a bundled face
+   1 testIconExemptionListIsExactlyTheFourSymbolTokens — the Font.system
+     exemption asserted BY NAME so it cannot grow by accident
+   2 testColourRolesResolveIn{Light,Dark}Mode — resolved-RGBA pins for all ten
+     colour roles from the raw-literal sweep, both modes. Characterization pins
+     for the design-landing period: when the founder's screens change a value,
+     UPDATE the expectation in the same commit. A drift should be a red test.
+  Mutation-verified: registering a Font.system token fails the coverage test
+  (["bodyTiny"] != []); shifting moduleCardFill dark #2D2824 -> #2D2825 fails
+  the dark pin with the exact hex diff. Residual, stated in both the design file
+  and the test: a token added and never registered still evades — statics do not
+  enumerate in Swift, so adjacency is the mitigation, not a proof.
+2026-08-11 spec-alignment lane (UI spec deltas B1/B2/B4/B5/B8/B9): +7 = 744
+  Copy pins moved rather than grew for B2, B5, B8 and B9 — those are deliberate
+  updates to existing assertions. The additions are all mutation-verified:
+   4 LedgerNarrativeTests    — the reclaimed block stacks rather than joining on
+     a middle dot; the delta chip names the month it ACTUALLY compared against
+     (incl. across a year boundary, which a "current month minus one" cannot
+     produce) and tracks its fixture; the week case keeps the relative word
+   3 SessionCompleteCopyTests — the terminal headline is the session's own
+     duration in the house format, and the partial line reads both figures
+  Mutation-verified: reading the wrong window edge for the month renames every
+  monthly chip ("from June" for a May comparison); restoring " · " to the
+  separator fails the stacking pin; printing elapsed on both sides of the
+  partial line fails on "1h 35m of 1h 35m".
+2026-08-11 spec-alignment closeout: +2 = 746
+  MiddleDotBanTests — the product-wide source sweep for UI spec §8.2's hard
+  rule. The lane it closes swept the rule by grepping the GLYPH and declared
+  the app clean; PresetsManagementView wrote the same character as the ESCAPE
+  "\u{00B7}" and shipped "45 min · 3 apps" on every saved-preset row. The guard
+  lexes every Swift file under the shipping source roots into code/comment/
+  string zones and rejects both spellings outside comments, so the rule is
+  guarded where it actually applies instead of on four strings of one surface.
+   1 testNoMiddleDotReachesAnyShippingUIString — the sweep itself
+   1 testTheSweepDetectsBothSpellingsAndSparesComments — the lexer's own pins:
+     both spellings caught, nested block comments and a "//" inside a string
+     handled, interpolation re-entered and exited
+  Mutation evidence is the bug itself: on the tree before the one-line fix the
+  sweep failed naming "Tithe/Screens/PresetsManagementView.swift:64 — middle
+  dot, written as an escape", and passed after it, with all 11 legitimate
+  comment hits untouched in both runs.
+2026-08-12 design-implementation Slice A (token bridge + tab shell): +10 = 756
+  TitheTabsThemeTests — characterization pins for the web→Swift bridge of the
+  founder's comp ("Tithe Tabs.dc.html"). The bridge carries 28 colour roles
+  (25 adaptive + 3 photo-override) and only four have call sites in this
+  slice; the other 24 are what Slices B–F
+  consume, and an unused token is precisely the one that drifts unnoticed.
+   2 testThemeRolesResolveIn{Paper,Espresso}Mode — resolved-RGBA pins for all
+     25 adaptive roles in BOTH modes, keyed to THEME's own names so the table
+     diffs against the comp by eye
+   1 testPhotoOverrideRolesAreIdenticalInBothModes — the three tab-bar-over-
+     photograph values, pinned as NON-adaptive (THEME applies them in both)
+   1 testR8CanonicalAnchorReplacedTheCompsWarmEspresso — ruling R8 is the one
+     place the bridge does NOT transcribe the comp literally (THEME's #2B1F14 /
+     rgba(43,31,20,α) family carries the canonical #1E1515 / rgba(30,21,21,α),
+     alphas preserved), so a future agent handed the comp again and
+     re-transcribing it faithfully fails here and is sent to read the ruling
+   2 testEveryTabSymbolResolvesToARealSFSymbol / testTabSymbolMappingIsThe... —
+     a wrong SF Symbol name renders a BLANK tab rather than throwing; and the
+     comp→symbol mapping is pinned by name and order because two of the five
+     changed and both went to the founder (Clarity sparkles→waveform by
+     founder ruling from a rendered comparison — chart.bar was the review-era
+     stand-in — and Settings person.crop.circle→slider.horizontal.3,
+     founder-confirmed)
+   2 testTabLabelUIFont... — UITabBarAppearance takes a UIFont, and
+     UIFont(name:) returns nil for an unbundled face, which would silently drop
+     the bar's labels to the system face; plus the UIKit font and its SwiftUI
+     twin (TitheTypography.tabLabel) asserted to stay one role
+   2 testTabBarAppearanceCarriesTheCompTreatment / testAllThreeLayout... — what
+     the appearance actually produces in both modes (tint, hairline, idle vs
+     active, face, the comp's 0.06em kern), and that the inline/compact layouts
+     were configured too, not just the stacked one an iPhone pass exercises
+  BrandFontTests stays at 12 tests: `tabLabel` was added to the ramp registry
+  and to the characterization TABLE, which the existing tests walk.
+  Mutation-verified: paper `ground` #FAF8F0 -> #FAF8F1 fails the paper pin with
+  the exact hex diff; espresso `tabIdle` 0.68 -> 0.69 fails the espresso pin AND
+  both appearance assertions, which is the evidence that the token is what
+  actually reaches the shipped bar rather than a parallel value.
+2026-08-12 monthly-standard lane (founder ruling R7): +19 = 765
+  The member-set monthly standard — the §8.13 module rebuilt as a real
+  feature. The app once shipped a Home progress bar against a "60-hour
+  standard" that no setting and no member ever chose; it was deleted in the
+  reclaimed-hero rebuild, and most of this coverage exists so it cannot come
+  back by a different route.
+   8 OnboardingStoreTests — the storage half: an absent key reads as UNSET
+     rather than as `double(forKey:)`'s silent 0; the band clamps on save and
+     on load in both directions (0 and -40 to the floor, 10,000 to the cap);
+     whole-hour rounding; nil-clears-to-unset, which is what "remove my
+     standard" means; the task-#42 deletion-inventory purge; and the dial's
+     step lattice, extracted from the view so it can be tabled.
+  11 LedgerNarrativeTests — the computation: nil standard produces NO module
+     even with a full month of real focus behind it; the parameter defaults
+     to absent so a call site that forgets it cannot fabricate; §8.13's
+     worked example (42 / 60 hours, 18h remaining); truncation rather than
+     rounding at 59h 59m; the exactly-met form; the OVER case, where
+     `progress` stays uncapped and only `displayProgress` clamps; nil for
+     every period except .month; the module and the hero counting the same
+     seconds; the singular hour noun at the floor; a bar that rounds to zero
+     refused; and the register sweep over all three remainder forms plus the
+     Settings chrome.
+  Mutation-verified: returning a module for a nil standard (any substituted
+  figure — the policy floor, the comp's 60, a rounded average of the member's
+  own hours) fails testMonthlyStandardIsNilWhenTheMemberHasNotSetOne, which is
+  the fabricated-60-hours bug itself; rounding reclaimed seconds instead of
+  truncating fails the 59h 59m pin on "60 / 60 hours" / "Standard met";
+  clamping `progress` at the source fails the over case on 1.0 vs 1.1166;
+  dropping the `period == .month` term renders a monthly bar against a week;
+  and swapping the `object(forKey:)` guard for a bare `double(forKey:)` fails
+  the empty-store read with 0.0 instead of nil.
+2026-08-12 monthly-standard review closeout: +1 = 766
+  The cap end of `MonthlyStandard.make`'s belt. The constructor's doc claimed
+  it holds if a future caller bypasses the store's clamp, but only the zero
+  end was guarded — make(standardHours: 10_000, ...) sailed through and
+  rendered "10 / 10000 hours". `make` now clamps into MonthlyStandardPolicy's
+  band on both ends.
+   1 LedgerNarrativeTests — testMonthlyStandardClampsAnOutOfBandBarToThePolicyCap:
+     10,000 in renders against 300 (figures, remainder, and fraction all pinned).
+  Mutation-verified: removing the band clamp fails the pin on the raw 10,000
+  ("10 / 10000 hours", standardHours 10000 != 300).
+2026-08-12 MERGE NOTE: tabs-foundation (+10) and monthly-standard (+19+1)
+  landed on the same base of 746. A merge that takes either side's floor
+  silently lowers the gate; the floor is the SUM of both lanes' deltas:
+  746 + 10 + 20 = 776. The gate run on the merge commit must land exactly
+  here.
+2026-08-12 imagery slots (founder ruling R9): +22 = 768
+   8 ImageryTruthOrderTests    — the fallback chain, every rung and every
+     descent into it: remote wins and is cached; a failed download, bytes
+     that do not decode, and an unreachable manifest each fall to the cache;
+     a cold cache falls to the bundled default; prime() resolves every slot
+     with no network; a 4-row table asserts the ORDER rather than the
+     branches; refresh() is debounced to one manifest read per window.
+   3 ImageryManifestTests      — the console-edited document: a well-formed
+     field (whitespace included, because that is what a paste looks like),
+     12 malformed shapes that must yield nil rather than crash, and the
+     field name matching the slot name the founder actually types.
+   4 ImagerySlotRegistryTests  — every slot has a contract; every bundled
+     default resolves out of the asset catalog (the same tripwire posture as
+     testBundledSeedDecodesAllEightPieces); the contract's aspect/focal/
+     scrim/default values pinned literally.
+   6 ImageryScrimTests         — the legibility guarantee as pure maths: the
+     ramp holds at or above the measured AA floor (0.62, the alpha at which
+     cream #FAF8F0 on espresso #1E1515 clears 4.5:1 over a WHITE photograph)
+     everywhere content is allowed to sit, sampled at 1000 points per scrim.
+   1 ImageryCachePurgeTests    — account deletion removes the cache
+     directory, and doing it twice does not throw.
+  Mutation-verified, three mutants, each reverted by inverse edit:
+    M1 remote fails -> publish blank instead of descending to the cache:
+       killed by 6 tests.
+    M2 cache cold -> publish blank instead of descending to the bundled
+       default: killed by 4 tests.
+    M3 rungs reordered so the cache is consulted before the remote (a
+       rotation never reaching a member with a warm cache): killed by
+       testTruthOrderPrefersRemoteThenCacheThenBundled — "remote ok, cache
+       warm: expected remote", got cached. M1 and M2 are the blanking
+       mutants R9 exists to forbid; M3 is the one that fails silently.
+2026-08-12 imagery-slots closeout (review: the system rendered nothing while
+  claiming it shipped): +10 = 778. welcomeBackdrop is now MOUNTED on
+  Screen1_Thesis — the first live call site — and homeHero is honestly
+  REGISTERED, NOT MOUNTED (Slice B), with fetching gated per-slot. The
+  truth-order fixtures moved to welcomeBackdrop for that reason. Additions:
+   5 ImageryTruthOrderTests    — an unmounted slot costs ZERO fetches and
+     publishes no resolution; the debounce window is literally 30 minutes;
+     a failed manifest fetch does not start the window (offline retries
+     every foreground — deliberate); a byte-identical re-download keeps the
+     resolution's content identity stable (the cross-fade key, so no alpha
+     dip for a non-change); corrupt cached bytes are EVICTED on decode
+     failure, then descend to the bundle.
+   3 ImageryDownloadCeilingTests — the per-image ceiling now bites BEFORE
+     buffering (collectWithinCeiling is generic so this is testable without
+     a network): declared oversize refused reading 0 bytes; undeclared
+     oversize aborted mid-stream having consumed <= ceiling; exact-ceiling
+     body delivered intact.
+   1 ImageryScrimTests          — the AA floor recomputed from the LIVE
+     palette constants (espresso800, heroTextPrimary, AppColor.cream), not
+     trusted from the comment, with a tightness check so a palette ruling
+     breaks the suite instead of silently invalidating 0.62. (The comment's
+     hand figures were corrected: 4.41/4.72, not 4.45/4.76.)
+   1 ImagerySlotRegistryTests   — the mount inventory as a literal: exactly
+     welcomeBackdrop is mounted today. (Also: the vacuous aspect test that
+     only asserted CGFloat Equatable was replaced by one pinning the ratio
+     as load-bearing contract data; net count unchanged by that swap.)
+  Mutation-verified, ten mutants, each reverted by inverse edit:
+    M1  resolveAll iterates allCases ignoring `mounted`: killed by
+        testAnUnmountedSlotCostsZeroFetches (homeHero URL downloaded).
+    M2  declared-length refusal dropped: killed — 9 bytes consumed, not 0.
+    M3  buffer-whole-then-check (the reviewed bug): killed — 10,000 bytes
+        consumed, not <= 65.
+    M4  legibilityFloor 0.62 -> 0.50: killed by the live-palette recompute
+        (3.21:1 and 3.14:1 against 4.5).
+    M5  refreshInterval widened to a year: killed (31536000 != 1800).
+    M6  lastManifestFetch stamped unconditionally: killed — the offline
+        foreground stopped retrying (1 fetch where 2 were required).
+    M7  content identity minted per resolve (UUID): killed — byte-identical
+        refresh changed identity.
+    M8  corrupt-cache eviction skipped: killed — removals [] and the bytes
+        still on disk.
+    M9  homeHero flipped to mounted: killed by 3 tests (inventory pin,
+        contract pin, zero-fetch cost).
+    M10 ratio-blind Geometry equality: killed — aspect(1.5) == aspect(4/3)
+        waved through.
+2026-08-12 MERGE NOTE (2 of 2): imagery-slots (+22+10) joins tabs-foundation
+  (+10) and monthly-standard (+19+1), all off base 746. Sum of every lane's
+  delta: 746 + 10 + 20 + 32 = 808. The gate on this merge commit must land
+  exactly here; taking any one branch's literal silently lowers the gate.
+2026-08-12 design-implementation Slice C (Schedule tab states): +5 = 761
+  ScheduleStateCopyTests (in ScheduleServiceTests.swift — same domain, and no
+  file-system-synchronized groups makes a new file pbxproj surgery) — the
+  Schedule tab's four-state register (spec §19; comp `scheduleState`).
+   1 testDisplayStateTable — the pure selection function's whole truth table:
+     unreadable > permission-needed > empty > normal
+   1 testCalendarPermissionMissingTable — sync-on + short-of-.fullAccess is
+     the missing fact; sync-off never is, whatever the OS says
+   1 testEmptyAndUnreadableSentencesAreDistinctAndPinned — "no schedules" and
+     "can't read them" pinned verbatim and asserted distinct (from each other
+     AND from Ledger.unreadable, a different store)
+   1 testPermissionStateSharesTheSettingsCopySource — the tab state's title
+     and action ARE CopyBank.CalendarSync's denied constants; only the
+     tab-specific body line is new, pinned beside them
+   1 testRuleLineGrammarTable — comp ruleLine register: nil for no enabled
+     schedules (§2.3), singular/plural verb, no Oxford comma, and the comp's
+     exact three-name line reproduced
+  Mutation-verified, 8 mutants, each applied/observed/reverted by inverse
+  edit: (1) empty<->unreadable arm swap dies naming "the empty<->unreadable
+  collapse (audit history)" in BOTH directions; (2) permission arm deleted
+  dies on both permission rows; (3) syncEnabled conjunct dropped dies on the
+  sync-off rows; (4) is/are swapped dies on all three grammar rows; (5)
+  Oxford comma inserted dies on the two- and three-name pins; (6) empty-list
+  sentence instead of nil dies on the §2.3 pin; (7) unreadable sentence set
+  to the empty title dies on distinctness AND the verbatim pin; (8) truncated
+  scheduleTabDeniedBody dies on its pin.
+2026-08-12 Slice C review closeout (permission-needed demoted to a banner): +1 = 762
+  The reviewer's ruling: this tab renders SwiftData schedules, calendar access
+  governs a different feature, so the takeover blanking a working board was an
+  incomplete comp adaptation. displayState collapsed to THREE screen states
+  (unreadable > empty > normal — the empty<->unreadable both-directions mutant
+  still dies) and the permission fact now feeds one derived banner flag,
+  ScheduleMonthView.showsCalendarPermissionBanner, rendered as a persistent
+  non-dismissible banner above the board in normal AND empty.
+   1 testCalendarPermissionBannerTable — the banner fact's whole table (shown
+     in normal+empty when the permission fact holds, never otherwise, absent
+     in unreadable — documented choice) plus the sync-off row composed
+     through isCalendarPermissionMissing
+  testDisplayStateTable shrank to the three-state contract (same test, count
+  unchanged); testPermissionBannerSharesTheSettingsCopySource re-pins the
+  body line, which grew the second exit ("or turn off Sync with Calendar in
+  Tithe's Settings") for the member who revoked access deliberately.
+  Mutation-verified: (a) empty<->unreadable arm swap dies in both directions;
+  (b) syncEnabled conjunct dropped dies in the truth table AND the composed
+  banner row; (c) banner suppressed in .empty dies on the empty row of the
+  banner table; (d) second-exit clause truncated from the body dies on its pin.
+2026-08-12 MERGE NOTE (3 of 3): schedule-states (+5+1) branched at the
+  Slice A merge (base 756) and lands on a branch already carrying
+  monthly-standard and imagery. Sum of every lane's delta over base 746:
+  746 + 10 + 20 + 32 + 6 = 814. The gate on this merge commit must land
+  exactly here.
+2026-08-12 flow-splash lane (board comp "Tithe Splash", D2/C7): +7 = 815
+  SplashViewTests — the splash's two pure decisions, pinned away from the view:
+   4 the 800ms indicator rule (SplashIndicatorRule) — a fast launch shows NO
+     indicator, with the comp's strict > boundary pinned at exactly 800ms;
+     reveal at 801ms with fill measured from the REVEAL, not from boot; the
+     2.6s ramp sampled at a quarter and half; and a full track that leaves
+     rather than lingers, clamped so a late reader never sees 3.5 bars.
+   3 the boot handoff (SplashHandoff) — past onboarding the splash HOLDS until
+     the Keychain auth restore answers (currentUser == nil is ambiguous there);
+     the two synchronous gates (.ephemeral store, onboarding incomplete)
+     never wait on it — those are D2's fast launches; and the hold is BOUNDED
+     (review closeout): the app's only fail-closed gate releases at the 3s
+     ceiling onto Gate 2's sign-in rather than hanging on a restore that
+     never answers, with the ceiling itself pinned so it cannot quietly grow.
+  Mutation-verified, seven mutants, each reverted by inverse edit: dropping
+  the 800ms gate turns the indicator on at 0s and fails the fast-launch test
+  by name; > -> >= fails the same test at exactly 0.8; 2.6 -> 26 fails both
+  ramp samples; dropping the clamp fails the late read on 3.538 != 1.0;
+  handoff ignoring the restore fails the returning-member hold; dropping the
+  ephemeral short-circuit fails the synchronous-gates row; dropping the
+  watchdog term fails the fail-closed-hold test by name.
+2026-08-12 MERGE NOTE (flow-splash x Slice C): integration landed Slice C
+  (+6, floor 820 off the 814 this lane carried mid-flight) after this lane
+  branched. A merge commit's floor is the SUM of every lane's delta off the
+  shared 808 base: 808 + 7 + 6 = 821 — taking either branch's literal
+  silently lowers the gate.
+2026-08-12 MERGE NOTE (4): flow-splash (+6+1) branched pre-Slice-C off the
+  3-lane base. Sum of all lane deltas over base 746:
+  746 + 10 + 20 + 32 + 6 + 7 = 821. Gate on this merge commit must land
+  exactly here.
+2026-08-12 R10a/R10b active-tab tile + option-C labels: +4 = 780
+  TitheTabsThemeTests grew from 10 to 14:
+   1 testAppearanceCarriesTheTraitAdaptiveTile — the R10a tile is installed,
+     trait-adaptive, .alwaysOriginal, at TabBar.tileSize (this pin caught a
+     real bug in review: scale-free trait registration degraded the 64×34pt
+     tile to 192×102pt).
+   1 testTileFillAndStrokeCarryTheRulingInBothModes — tile pixels sampled
+     through the appearance object, flattened over each mode's bar composite.
+   1 testIdleTitlesAreHiddenAndActiveTitlesVisiblePerR10b — clear idle /
+     tabActive active titles across all three layout appearances, both modes.
+   1 testTabTitleHelperRendersTheTitleOnTheActiveTabOnly — the SwiftUI half
+     of R10b (empty idle title strings; iOS 26 ignores the appearance half).
+  The pre-existing role-pin table walks also grew three R10a rows
+  (tabActive, tabActiveTileFill, tabActiveTileStroke) — rows, not tests.
+  Mutation-verified (5 mutants, each killed): tabActive espresso +1 unit;
+  tile fill espresso alpha 0.07→0.08; tile stroke paper +1 unit (forced the
+  exact/±1 tolerance split in the pixel test); idle title clear→tabIdle;
+  title helper ignoring isSelected.
+2026-08-12 R10a/R10b review closeout (C1 + minors): +3 = 783
+  1 TabShellAccessibilityTests.testEveryTabBarItemExposesANonEmptyAccessible-
+    NameInBothSelectionStates — review C1's mandatory pin. The commit above
+    claimed ".accessibilityLabel keeps VoiceOver names"; review PROVED the
+    modifier never reaches the UITabBarItem (five placements, all inert), so
+    with R10b's empty idle titles four of five tabs had NO accessible name
+    (WCAG 4.1.2 on primary navigation). The fix is TabBarItemAccessibility-
+    Writer (TitheTabShell.swift), which writes the live items directly; the
+    pin hosts the REAL TitheTabShell in a UIHostingController (the review
+    probe's shape) and asserts every UITabBarItem's accessible name in both
+    selection states of an idle→active flip.
+  1 TabShellAccessibilityTests.testTagAndIsSelectedIndexAgreeOnEveryTab —
+    review M3: each tab's .tag(n) and its `isSelected: selectedTab == n`
+    are independent literals; the table walks all five selections against
+    the live bar and requires the R10b title to land on exactly the
+    selected item.
+  1 TitheTabsThemeTests.testTileFillEspressoIsExactlyCardFillEspresso —
+    review M1: the bridge doc's "cardFill's espresso construction EXACTLY"
+    made true in the suite, not just in prose.
+  testAppearanceCarriesTheTraitAdaptiveTile also grew the review-M2
+  assertions (2× variants registered, dark variant's scale) — lines, not
+  tests.
+  Mutation-verified (4 mutants, each killed — table in the DONE report):
+  label-setting walk removed from TabBarItemLabelerView.apply() (four of
+  five tabs lose their accessible name — the reviewer's probe result,
+  reproduced by the pin); Clarity's isSelected index swapped 2→3 (M3 table
+  fails in both directions); the 2 deleted from
+  makeSelectionIndicatorImage's scales loop (nearest-match hands 2× traits
+  the 3× raster); tabActiveTileFill espresso alpha 0.07→0.08 (kills M1's
+  coupling assertion alongside the role pin).
+2026-08-12 MERGE NOTE (review I3): integration is at 814; this lane's delta
+  off the 776 base is +7 (R10a/R10b +4, review closeout +3). A merge that
+  takes either side's floor literal silently lowers the gate; the merged
+  floor is the SUM of integration and this lane's delta: 814 + 7 = 821,
+  never either literal. The gate run on the merge commit must land exactly
+  there.
+2026-08-13 MERGE NOTE (5): active-tile (+4+3) branched pre-splash off the
+  3-lane base (776). Sum of all lane deltas over base 746:
+  746 + 10 + 20 + 32 + 6 + 7 + 7 = 828. Gate on this merge commit must
+  land exactly here; taking any branch literal silently lowers the gate.
+2026-08-12 flow-manifesto (flow board 03, five-beat manifesto): +17 = 831
+  ManifestoTests.swift — the surface's pure seams; the view (cross-fade,
+  beat-in rise, layout) stays review-only per the house convention.
+   4 ManifestoCopyTests — every beat sentence verbatim (founder-authored;
+     transcription drift is a copy defect); the D3 RULED closer ("You
+     already know what it's worth. Now reclaim it.") pinned FOR and the
+     comp's typo'd fallback pinned AGAINST; beat 5's three lines AS the
+     R3 method order (Future → Fitness → Philanthropy); Skip / Continue /
+     "Set the terms" (D5 clears the wording for this surface).
+   8 ManifestoFlowTests — the comp's per-sentence weights (500/400) and
+     the | / || gap notation as one table; each beat on its OWN R9 slot in
+     order; Skip lands on the FINAL beat; advance walks 0..4 and clamps;
+     previous clamps at 0 where the chevron does not exist; tap-any-dot
+     jumps and clamps; the CTA morphs (outline "Continue" -> filled cream
+     "Set the terms") only on the last beat; dot geometry 22x5@1.0 vs
+     5x5@0.34 with "Beat N of 5" labels.
+   4 ManifestoSlotContractTests — the five D12 slots share the manifesto
+     contract (fill, center focal, own bundled default, .manifestoWash,
+     MOUNTED); the wash never thins below the board's 0.56 anywhere (1000
+     samples) and is FLAT 0.56 through the copy field; the ramp's bottom
+     is the comp's separate bottom gradient folded exactly (0.802 at the
+     edge, linear through 0.681 at the band's midpoint); the AA-LARGE
+     guarantee recomputed from the live palette (28pt white beat copy over
+     the 0.56 wash on a pure-white photograph), with the 17pt closer's
+     shortfall vs AA-normal bounded on BOTH sides so the recorded judgment
+     cannot silently go stale.
+   1 ManifestoOnboardingScreenTests — .manifesto frozen at rawValue 22
+     (tail append), self-chromed, no config progress bar. Flow WIRING is
+     deliberately absent: NEEDS_CONTEXT (no sign-in -> permissions edge
+     exists in the current flow) — see the lane report.
+     [2026-08-13: the NEEDS_CONTEXT hold was superseded by founder ruling
+     D14 — the manifesto is wired onto the sign-in -> permissions edge;
+     see the flow-resequence entry (933) below. History kept as written.]
+  Mutation-verified, 6 mutants (M1-M6 in the file header), each applied,
+  observed killing the named test, reverted by inverse edit: the closer
+  reverted to the comp's typo; beat-5 lines shuffled; skipTarget 0; the
+  wash ramp zeroed (the unguarded-image mutant); the CTA morph dropped;
+  a beat slot registered unmounted.
+2026-08-13 flow-manifesto review closeout (APPROVE + D17): +1 = 832
+  D17 (founder): the closer renders at the BEAT copy size — 28pt, sentence
+  case, weight 400 (supersedes the comp's 17px; wash stays 0.56). At 28pt
+  the closer is WCAG LARGE text, so the two-sided legibility tripwire in
+  testTheBeatCopyClearsAALargeOverTheWorstPhotograph now reads it against
+  the large-text threshold (3.426:1 >= 3.0 passes AA-large; still pinned
+  below 4.5 so a change that clears AA-normal outright flags the stale
+  record instead of passing silently).
+   1 ManifestoSlotContractTests — testTheCloserRendersAtTheBeatSizePerD17:
+     the size is contract (below 24pt the closer stops being large text
+     and the classification the tripwire asserts becomes false).
+  Also in the closeout, review items: .contentShape(Rectangle()) on the
+  dots and the back chevron so the pinned 44/48pt targets are the real hit
+  regions (SettingsView:1235 precedent); PressOpacityStyle on all four
+  controls; the manifestoWash judgment record now names what the recolor
+  discards (the comp's cool blue-grey bottom edge); stray §-tags dropped
+  in favor of R3.
+  Mutation-verified: M7 closer size reverted to 17 — killed by the D17
+  size pin by name, reverted by inverse edit.
+2026-08-13 MERGE NOTE (6): flow-manifesto (+17+1) branched at 07db6ea
+  (base 814). Sum of all lane deltas over base 746:
+  746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 = 846. Gate must land exactly here.
+2026-08-12 flow-signin lane (02·Threshold — comp `Tithe Sign In.dc.html`): +8 = 822
+  The sign-in surface restyled to the founder's threshold: the `signinBackdrop`
+  R9 slot (mounted, `.signinThreshold` scrim), the two-route threshold, and the
+  Apple-only panel. What the coverage exists to hold:
+   7 SignInThresholdTests — the A8 GATE (`shippedAuthRoutes == [.apple]`,
+     failing with the ruling's name if anyone ships the comp's email+password
+     form without an A8 reversal); the panel kicker naming the route that
+     opened it; the view-dependent Apple labels ("Create with Apple" /
+     "Continue with Apple", F5) and the preserved signed-in "Continue";
+     the threshold action labels; the about headline verbatim; and the
+     D10-confirmed trial-terms line pinned verbatim ("Fourteen days, then
+     $9.99 a month or $79.99 a year. All are invited. Not all will stay.").
+   1 ImageryScrimTests — the `.signinThreshold` scrim held to the comp it
+     transcribes: flat 0.56 wash, the 300pt bottom gradient's knee at
+     1 − 300/874 = 0.6568, the composited foot 1−(0.44)(0.38) = 0.8328
+     (alphas preserved; colour R8-spirit recolored at the site), and the
+     photographic band's 0.74 boundary already holding the AA floor.
+  Extended in place (count unchanged): the mount inventory is now
+  [.welcomeBackdrop, .signinBackdrop]; the contract pins carry the signin
+  block; the dissolve test pins the new scrim's nil; the floor/monotonic/
+  clamp sweeps walk all three scrims; BrandFontTests characterizes the two
+  new Futura threshold tokens via the existing table walk.
+  Mutation-verified, seven mutants, each applied/observed/reverted by inverse
+  edit: M1 email route shipped (the A8 mutant) dies naming A8; M2 "$8.99"
+  dies on the D10 verbatim pin; M3 kicker arms swapped dies in both
+  directions; M4 pane-blind Apple label dies on "Create with Apple"; M5
+  signed-in Continue dropped dies on both routes; M6 the gradient knee moved
+  to 0.50 dies on the knee pin AND the flat-wash pin (0.6456 != 0.56); M9
+  signinBackdrop unmounted dies on the inventory literal and the contract pin.
+2026-08-13 flow-signin review closeout (minor 1 of 3): +1 = 823
+  The about panel's Back had silently collapsed onto the auth panel's
+  treatment; the comp differentiates them deliberately (line 70 centred
+  quiet vs line 78 leading, full cream, 1px bottom rule at cream 0.4).
+  The distinction now lives in the pure register
+  (SignInThreshold.backTreatment(for:)) and the view renders from it.
+   1 SignInThresholdTests — testTheTwoPanelsWearTheirOwnBackTreatments:
+     the whole table (create/signIn centred-quiet, about leading-underlined,
+     threshold nil).
+  Mutation-verified: collapsing the about arm onto .centeredQuiet dies on
+  the about row naming the comp's leading underlined form.
+2026-08-13 MERGE NOTE (7): flow-signin (+8+1) branched at 07db6ea (base
+  814). Sum of all lane deltas over base 746:
+  746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 = 855. Gate must land exactly
+  here. NOTE: the two flow lanes rewrote the same mount-inventory pin;
+  the merge unioned it (testTheMountInventoryIsExactlyTheLiveSlots), so
+  the summed count assumes ONE pin, not two — the union replaced both.
+2026-08-13 session-reminders lane (founder ruling D16): +19 = 840
+  The 10-minute heads-up for BOTH session types. The scheduled reminder moved
+  5 -> 10 through ONE constant (NotificationService.sessionReminderLeadMinutes)
+  and the dormant zero-caller scheduleCalendarAlert was wired at event
+  ingestion (CalendarService.ingest, called from rescanIfEnabled) behind the
+  same Reminders preference gate, with a stale-alert sweep and a cancel on
+  successful session start.
+  14 SessionReminderLeadTests (NotificationServiceTests.swift) — the constant
+     pinned at 10 naming D16; the shared body verbatim; the schedule trigger
+     at start-10 incl. the midnight rollover; the calendar alert's fire date,
+     one-shot-ness, and shared body; the skip when the lead moment has
+     passed; the Reminders gate on EACH path plus the alerts-cleared-when-
+     off posture; stable-identifier dedup on both paths; the stale-event
+     sweep; and cancelCalendarAlert's single-event scope. All against a
+     NotificationCentering fake with the real center's replace-by-identifier
+     pending semantics (unauthorized `add` errors in the test host, so the
+     real center cannot pin these deterministically).
+   5 CalendarServiceTests — rescan reaches the alert sync when calendar sync
+     is on and not when off; ingest hands EVERY upcoming event to the sync
+     (not just the first the trigger consumes); a successful calendar start
+     cancels its own event's alert; a REFUSED start leaves it pending. The
+     fetch -> ingest line stays review-only (an unsaved EKEvent has a nil
+     eventIdentifier, so the fetch cannot be faked through EventStoreProtocol
+     — same residual as the staging/trigger wiring before this lane).
+  Mutation-verified, four mutants, each applied/observed/reverted by inverse
+  edit: (A) lead 10 -> 5 dies on 4 tests (7 assertion failures) incl. the
+  constant pin naming D16 and both paths' arithmetic; (B) the ingest ->
+  syncCalendarSessionAlerts call removed dies on
+  testRescanReachesTheAlertSync... and testIngestSchedulesTheHeadsUp...;
+  (C) per-call unique identifier (the stacking-on-rescan bug) dies on 6
+  tests incl. the dedup pin; (D) both Reminders gates dropped on the
+  calendar path dies on the gate test and the cleared-when-off test.
+2026-08-13 session-reminders review closeout (I1/I2/I3 + minors): +3 = 843
+  Three review findings, each of which the first pass's own tests had pinned
+  AS INTENDED, so the fixes replace those pins rather than add beside them:
+  I1 a successful calendar start now sweeps the heads-up of EVERY event its
+     session window covers (was: own event only — a second meeting starting
+     mid-session had its alert fire while shielded, announcing a session the
+     running one already spans). Lifecycle moved to CalendarService.ingest,
+     which alone sees the full event set; triggerIfAllowed now returns
+     whether it started. testSuccessfulStartSweepsAlertsForEveryCoveredEvent
+     replaces the own-event pin AND pins the boundary (an event starting at
+     or after session end keeps its alert); the primitive-scope pin
+     testCancelCalendarAlertRemovesOnlyThatEvent was removed with the
+     behavior it endorsed.
+  I2 turning calendar sync OFF now sweeps pending alerts —
+     CalendarService.disableCalendarSync (flag write + empty-set sync) is the
+     canonical off-switch, wired from SettingsView's toggle and from
+     enableCalendarSync's denied branch; rescanIfEnabled returns before its
+     sweep once the flag is off, so nothing else would ever clear them.
+     testDisablingCalendarSyncSweepsPendingAlerts replaces the no-sweep pin
+     testRescanLeavesAlertsUntouchedWhenSyncIsDisabled.
+  I3 the midnight rollover now moves the WEEKDAY with the hour (Sunday 1
+     wraps to Saturday 7): a 00:05 Monday schedule reminded at 23:55 MONDAY,
+     23h50m late — pre-existing at lead 5, band doubled by D16's 10, and the
+     first midnight test green-lit it by never asserting the weekday. That
+     test now asserts weekday 2 -> 1; +1
+     testScheduleReminderWrapsSundayMidnightToSaturday pins 1 -> 7.
+  Minors: +1 testAMovedEventGetsAFreshTrigger (same eventId, new start ->
+     the pending trigger tracks the NEW time); +1
+     testAnEmptyPassSweepsEveryPendingAlert (the empty pass's clearing
+     EFFECT, which is also the disable path's whole mechanism); +1
+     testAStaleSnapshotCannotSweepANewerPassesAlerts — syncCalendarSessionAlerts
+     now carries a pass-generation guard, because the pending snapshot
+     answers on a background queue and an older pass's late snapshot would
+     sweep a newer pass's just-added alerts as "stale" (the fake center
+     gained deferred-query mode to reproduce exactly that interleaving).
+  FOUNDER-PENDING note (I4) recorded at the staging site in
+     CalendarService.ingest: the happy-path heads-up structural gap and the
+     refusal-case truth basis are with the founder; start-at-detection is
+     not to be redesigned in a lane.
+  Mutation-verified, five mutants, each applied/observed/reverted by inverse
+  edit: (E) covered-window sweep narrowed back to the trigger's own event
+  dies on testSuccessfulStartSweepsAlertsForEveryCoveredEvent; (F) sweep
+  dropped from disableCalendarSync dies on its pin; (G) weekday decrement
+  removed dies on BOTH midnight tests; (H) generation guard removed dies on
+  the stale-snapshot test; (I) a seen-event cache that skips re-scheduling a
+  known eventId dies on the moved-event pin (and ONLY there — the dedup and
+  count pins stay green, which is that pin's whole value).
+2026-08-13 MERGE NOTE (8): session-reminders (+19+3) branched at 87a4d16
+  (base 821). Sum of all lane deltas over base 746:
+  746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 + 22 = 877. Gate must land
+  exactly here.
+2026-08-12 flow-permissions lane (board comp "Tithe Permissions", D6/D8/B2/B10): +14 = 828
+  PermissionsSequenceTests (12) — the sequence's pure decisions, pinned away
+  from the view:
+    step order (Screen Time FIRST, then Notifications, then Health) and the
+    Fitness gate (Health asked ONLY when the redirect is Fitness); Back and
+    Later hidden on step 1 (Screen Time is mandatory) and Not now absent
+    there too (B10: the comp's hidden Later is the whole expression of the
+    old "Continue without blocking"); the D8 Health footnote VERBATIM (the
+    code-true read set — steps, active minutes, calories, workouts); the D6
+    Notifications register VERBATIM (props-default reminders register; the
+    "no reminders / no streaks" footnote pinned dead); the step-1 props
+    register; ONE denied copy source per step (Screen Time reuses
+    CopyBank.ScreenTimeFailure.line(for:) across all four buckets); a B2
+    "hold" tripwire over every line the sequence can render; and the done
+    checklist reporting GRANT FACTS (Health row only when asked; the comp's
+    "Shield only" mock never ships).
+  PermissionsRoutingTests (2) — the orphaning: .healthKitPriming and
+    .notifications left the routed flow when their asks moved into
+    PermissionsSequenceView (fitness signIn → fitnessConfig; every path's
+    last setup screen → paywall, and Back from the paywall mirrors it).
+    CharityPickerRoutingTests' picker exit pin was UPDATED (notifications →
+    paywall), count unchanged.
+  Mutation-verified, eight mutants, each reverted by inverse edit — table in
+  the lane report: always-ask-Health; step reorder; Later-on-step-1; D8
+  footnote under-claim; inline denied-line duplicate; fabricated Health row;
+  routing revert signIn→healthKitPriming; routing revert
+  fitnessConfig→notifications. Every mutant killed by a named test.
+2026-08-13 flow-permissions review closeout (C1/I1/I3/M2): +5 = 833
+  The step-1 lockout escape (C1): escapeLabel reveals a Not now ONLY once a
+    denial is recorded — walked with .restricted, the supervised-device
+    bucket the sim's auto-grant hid (mutant: escape removed → dies by name).
+  Grant-fact checklist (I1): rows carry granted alongside the state word,
+    coupled across the whole truth table; Screen Time reads the live
+    service, never a hardcoded On (mutant: hardcode On → dies).
+  Back entry (I3): entryState opens the DONE checklist, never step 1
+    (mutant: back-entry → step 1 → dies), plus the named-case
+    previousScreen(.appSelection) contract.
+  Done register pinned incl. the "Ready" kicker (M2).
+  Mutation-verified: three new mutants + M1 (health gating) re-run as the
+  regression sentinel — table in the closeout report.
+MERGE NOTE (flow lanes, same day; arithmetic corrected 2026-08-13 review):
+  flow-splash's LITERAL is 815 because it was cut mid-flight off the 808
+  base (808 + 7); its DELTA over the shared 814 base — which already
+  contains Slice C's +6 that 815 also counts — is +7. A merge commit's
+  floor is the shared base plus every lane's delta: e.g. flow-permissions x
+  flow-splash lands at 814 + 19 + 7 = 840, NEVER either branch's literal —
+  taking a literal silently lowers the gate (flow-splash x Slice C
+  precedent above). flow-manifesto / flow-signin add their own deltas the
+  same way.
+2026-08-13 MERGE NOTE (9): flow-permissions (+14+5) branched at 07db6ea
+  (base 814). Sum of all lane deltas over base 746:
+  746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 + 22 + 19 = 896. Gate must
+  land exactly here.
+2026-08-12 home-rebuild B1 (§8.21 state resolver): +5 = 813
+   5 HomeStateResolverTests — the Home page's ruling, as a table. The
+     precedence table covers EVERY adjacent pair (1 shieldFailure ›
+     2 outstandingAction › 3 active › 4 startingSoon › 5 reclaimed ›
+     6a transferPending › 6b transferSettled › 7 upcoming › 8 idle);
+     unreadable/empty are states of the RECORD, returned only when no
+     operational state holds (an active session still renders over an
+     unreadable ledger); unreadable outranks empty when both hold (the
+     empty↔unreadable confusion is audit history); carried fitness
+     standing is a section, not a page state, and moves nothing; and the
+     three engine-gated transfer inputs (§8.8–§8.10) are pinned as FALSE
+     CONSTANTS behind TransferEngineGate — states table-tested via the
+     resolver, honestly unreachable in production until the self-transfer
+     engine lands. Flipping a gate constant fails the pin, which is the
+     tripwire that the engine landed or someone faked its output.
+  Mutation-verified, five mutants, each reverted by inverse edit:
+    M1 precedence arms 1↔2 swapped: killed by the table row "critical
+       failure outranks an outstanding action" (outstandingAction !=
+       shieldFailure).
+    M2 resolver ignores ledgerUnreadable (arm deleted): killed by 2 tests
+       (idle != unreadable; empty != unreadable on the both-hold row).
+    M3 TransferEngineGate.transferPending flipped to true: killed by the
+       unreachability pin (XCTAssertFalse + transferPending != idle).
+    M4 unreadable↔empty arms swapped: killed by
+       testUnreadableOutranksEmptyWhenBothHold ("an unreadable record is
+       not an empty record").
+    M5 arms 6a↔6b swapped: killed by the table row "awaiting verification
+       outranks the settled celebration" (transferSettled !=
+       transferPending).
+2026-08-12 home-rebuild B2 (§8.22 component set): +8 = 821
+   8 HomeCopyTests — the Home component set's pins, three families:
+     COPY (testHomeCopyPinsExactly — all 30 CopyBank.Home strings verbatim
+     from the comp incl. the R5 CTA "Take Your Tithe";
+     testReusedSentencesStayReused — the three sentences Home reuses
+     instead of re-minting: Ledger.unreadable, Reclaimed.emptyLine,
+     MonthlyStandard.rowLabel; testFormatStringsJoinTheWayTheViewsRenderThem).
+     TYPE (testEyebrowAndMicroLabelTiersAreFuturaPerR6 — eyebrow and
+     micro-label resolve to the bundled Futura face, R6, plus the new
+     parametric Focus.accent rides the shared style curve).
+     HONESTY (testNoStandardModuleWithoutAMemberSetStandard — §8.13's
+     nil-in-nil-out gate, the fabricated-60-hours class stays dead;
+     testStandardBarAgreesWithThePrintedFiguresAtTheBoundary — the §2.3
+     forward note: at 59h59m of a 60h standard displayProgress is 0.9997
+     but the bar draws reclaimedHours/standardHours = 0.9833, a visible
+     sliver beside "1h remaining"; testDestinationsRenderInTheR3Order-
+     RegardlessOfInputOrder — R3 enforced by the section, not hoped from
+     the caller; testDestinationNamesComeFromTheOneLabelSource).
+  Mutation-verified, six mutants, each reverted by inverse edit:
+    M1 barFill returns displayProgress: killed by the 59h59m boundary
+       (0.99972 != 0.98333, and the visible-sliver bound).
+    M2 standardDisplay fabricates "0 / 60 hours" for nil: killed by the
+       XCTAssertNil (§8.13 — a module appeared without a member standard).
+    M3 ordered() returns its input unsorted: killed twice (shuffled full
+       set and the two-path subset both render out of R3 order).
+    M4 eyebrow repointed Focus.accent(12) → Focus.medium(12): killed by
+       the R6 construction-equality pin (NamedProvider mismatch).
+    M5 primaryCTA rewritten to "Set the terms": killed by the copy pin
+       (R5 supersedes §8.3).
+    M6 HomeDestination.name bypasses the label source (rawValue): killed
+       on all three paths ("Your Future" != "Future", etc.).
+2026-08-13 home-rebuild B3 (HomeView wiring + dashboard retirement): +9 = 830
+  (Merge note: this lane's floor line is the running SUM of the base plus
+  every merged lane's deltas — a merge must land on the sum of both sides'
+  deltas, never on either side's absolute floor alone.)
+  9 HomeViewTests — the wiring's pure seams, no render pass:
+    testHeroKindMapsEveryResolverStateOneToOne — the 1:1 state→hero table,
+      plus a uniqueness sweep (two states may never share a hero).
+    testRecordSectionIsAbsentExactlyForEmptyAndUnreadable — §8.18/§8.19.
+    testEngineGatedInputsReadOnlyTheGateAcrossEveryLiveSignal — the three
+      transfer inputs equal TransferEngineGate's constants across a 2^5×4
+      grid of every other live signal, + B1's M3-equivalent re-run through
+      makeInputs (at rest → .idle, never a transfer state).
+    testInputSourceMapDrivesTheDocumentedStates — each documented source
+      drives its §8.21 state; incl. the P0-3 row (a fitness consequence is
+      NOT a running focus session) and the expired-debt standing row.
+    testMetricModelNeverFabricatesAStandardThroughTheFullWiring — §8.13
+      end to end: narrative → metric model → standardDisplay, nil stays nil.
+    testDestinationsRenderOnlyUsedPathsInNativeUnits — §8.14: zero paths
+      absent, movement in native units, money labeled with its window.
+    testUpcomingResolutionFindsTheNearestEnabledRelevantOccurrence — §8.4:
+      enabled-only, nearest-first, 24h relevance, 60m imminence boundary,
+      Future-only stakes, relative-day words.
+    testStandingCardsAreHonestAboutTheDebtWindow — §8.7/R2: delivered ÷
+      owed from the debt's own arithmetic, both compound metrics carded,
+      closed window or zero gap cards nothing.
+    testUnsettledLineMovesWithItsRules — Ruling A moved intact; unreadable
+      outranks any amount ("$0 unsettled" over undecodable records is the
+      §8.6 lie).
+  Mutation-verified, nine mutants, each reverted by inverse edit:
+    M1 heroKind(.shieldFailure) → .idle: killed by the 1:1 table.
+    M2 makeInputs wires transferPending ← ledgerUnreadable: killed by the
+       grid rows where ledgerUnreadable is true.
+    M3 metricModel fabricates MonthlyStandard.make(60h) for nil: killed by
+       the end-to-end nil pin.
+    M4 showsRecord answers true for .unreadable: killed by the §8.19 row.
+    M5 destinations emits a card at $0 (>= 0): killed by the all-zero
+       isEmpty pin.
+    M6 nextUpcoming drops the isEnabled filter: killed by the
+       disabled-today-would-win row.
+    M7 standingCards ignores the debt window (guard drops now < endDate):
+       killed by the closed-window row.
+    M8 unsettledLine's unreadable branch removed: killed twice (amount
+       line and nil where the unreadable sentence belongs).
+    M9 makeInputs conflates isActive with isRunningFocusSession: killed by
+       the P0-3 row (.fitnessConsequenceActive must resolve .idle).
+2026-08-13 home-rebuild B4 (the one honest Home insight, §8.16): +7 = 837
+  7 HomeInsightTests — LedgerNarrative.beforeNoonInsight (pure: sessions
+  in, Insight? out) and the HomeView.showsInsight mount gate:
+    testBeforeNoonInsightRequiresAMeaningfulSplit — the plan's seed test:
+      ≥10 sessions AND ≥60% before-noon share → headline + COMPUTED
+      sub-line verbatim; a 2-session month → nil, no placeholder (§8.16).
+    testInsightDetailCarriesTheComputedFigureNotAConstant — two months,
+      two figures ("9h…" / "14h 30m…"); no constant satisfies both.
+    testShareIsComputedOverTheMonthsWholeFocusTime — the denominator is
+      before + after (the hero's own seconds): 5h/9h = 56% → nil, and the
+      failure message names the wrong-denominator arithmetic; 6h/10h at
+      exactly 10 sessions renders (both bars inclusive).
+    testTenSessionsIsTheFloor — 9 sessions at a 100% share → nil; empty
+      history → nil (§2.3: behavioral conclusions are never fabricated).
+    testSessionsSpanningNoonSplitAtTheBoundary — 09:00–13:00 splits 3h/1h
+      (36h figure printed); ten 11:00–13:00 sessions read 50% → nil. Kills
+      whole-session classifiers in both directions.
+    testInsightCountsOnlyThisMonthsRealSessions — .interrupted excluded,
+      prior-month sessions excluded, and .week/.quarter periods → nil
+      (the sentence says "this month"; §8.13's own period-gate rationale).
+    testInsightNeverRendersOnARecordlessState — showsInsight == showsRecord
+      across all 11 states, both directions: no insight in .empty or
+      .unreadable, and B4 widens none of B3's page logic.
+  Mutation-verified, four mutants, each reverted by inverse edit:
+    M1 Insight.minimumSessions 10 → 3: killed twice (the 9-session floor
+       row and the interrupted-sessions row both render).
+    M2 share denominator → (total − beforeNoon): killed by the 5h/4h row
+       (125% renders where 56% must not) and the 50%-spanning row.
+    M3 showsInsight hardcoded true: killed by the .empty equality row.
+    M4 detail fabricated as the constant "18h 34m reclaimed before noon
+       this month.": killed on four rows — every computed figure disagrees.
+2026-08-13 home-rebuild closeout (review Important-2): +2 = 839
+  2 HomeViewTests — the last two inline state gates extracted as pinned
+  pure funcs, so the header's one-switch claim is table-tested end to end:
+    testEmptyCountLineRendersExactlyForEmpty — showsEmptyCountLine true
+      for .empty alone across all 11 states (§8.18).
+    testUpcomingContextRendersExactlyForActiveAndUpcoming — the Act III
+      upcoming card's gate is .active/.upcoming and nothing wider (§8.4).
+  Mutation-verified, one per gate, each reverted by inverse edit:
+    M1 showsEmptyCountLine arm widened to include .idle: killed on the
+       idle row (a count line fabricated for an account with history).
+    M2 showsUpcomingContext .upcoming dropped (arm flipped): killed on
+       the upcoming row (the default entry loses its §8.4 context).
+2026-08-13 MERGE NOTE (10, FINAL of the design wave): home-rebuild
+  (+5+8+9+7+2) branched at 36c2398 (base 808). Sum of all lane deltas
+  over base 746: 746+10+20+32+6+7+7+18+9+22+19+31 = 927. Gate must land
+  exactly here.
+2026-08-13 flow-resequence (founder ruling D14): +6 = 933
+  6 ResequenceRoutingTests (in ManifestoTests.swift — the un-orphaning is
+  the manifesto's story, and no file-system-synchronized groups makes a new
+  file pbxproj surgery) — onboarding re-sequenced to the flow board's order:
+  … audit → signIn → manifesto → familyControls (permissions) →
+  appSelection → method setup → paywall.
+    2 spine walks — the WHOLE forward and Back order as walked tables, all
+      three method paths, so any single re-routed edge fails with the
+      screen names in the message (Back walk also proves no dead branch —
+      .notifications / .healthKitPriming / .kycCollection — is visited).
+    1 signIn → manifesto (never straight to permissions), every method.
+    1 manifesto advances to .familyControls (the pre-D14 hold-in-place
+      orphan arm is the named mutant) and Backs to .signIn with the
+      back flag set (the threshold's forward-skip suppressor).
+    1 familyControls Back → manifesto, not the pre-D14 .theDeal.
+    1 both audit exits (Continue via nextScreen, Skip via
+      skipAlgorithmAudit's direct assignment) land on .signIn in lockstep.
+  PermissionsRoutingTests updated in place (net 0): the fitness branch pin
+  moved from signIn → fitnessConfig to appSelection → fitnessConfig; the
+  paywall-is-never-skipped pin kept unchanged as the class of record.
+  Mutation-verified (4 mutants, each applied/observed/reverted by inverse
+  edit — table in the lane report): manifesto skipped, manifesto
+  re-orphaned, familyControls Back → theDeal, fitnessConfig →
+  .notifications (paywall skipped).
+2026-08-13 calendar-timing lane (founder ruling D19): +12 = 939
+  Calendar sessions start AT THE EVENT TIME, not at detection. Detection now
+  stages the D16 heads-up (unchanged) AND registers the event-time start with
+  the SAME DeviceActivityCenter machinery schedule-based sessions ride (a
+  Pattern-3 one-off interval, "tithe.calendar.session.{start}.{eventId}");
+  the monitor extension engages the shield when the event begins, and the
+  SessionService chokepoint starts the in-app session on the first rescan
+  pass inside the live window (foreground or the ~15-minute BG cadence),
+  sized now -> event end. The early-start window is gone: no member loses
+  up to 15 pre-event minutes. All in CalendarServiceTests:
+   1 testTriggerRefusesAnEventThatHasNotBegun — D19's belt at the trigger
+     itself (REPLACES testTriggerDuration_futureStart_coversUntilEventEnd,
+     which pinned the retired early start as intended; count-neutral swap)
+   1 testTriggerDuration_lateStart_coversTheRemainderOfTheWindow — a late
+     chokepoint start covers the remainder, never the event's own length
+   1 testDetectionDoesNotStartASessionForAFutureEvent — dies if
+     start-at-detection returns through ingest
+   1 testIngestStartsTheSessionThroughTheChokepointOnceTheEventBegins —
+     injected clock; the start IS startSession (source recorded .calendar)
+   1 testADeletedEventCancelsItsRegisteredStart — the start follows the
+     alert's lifecycle (cancel on rescan, stable identifier)
+   1 testAMovedEventReRegistersItsStartAndAnUnmovedOneDoesNotStack — the
+     D16 dedup discipline extended to starts
+   1 testRescanIsANoOpWhenCalendarSyncIsOff — inherited m1: the pin deleted
+     with the I2 closeout's bug-blessing test, restored
+   1 testAlertSweepAlwaysIncludesTheStartedEventsOwnAlert — inherited m2:
+     the zero-length edge the coverage predicate can never claim
+   1 testHeadsUpAndEventTimeStartCoexistUntilTheEventBegins — the D19
+     point: the ping fires at T-10, the start at T; nothing eats the ping
+   1 testStartActivityNameRoundTrips — the (event, start-time) identity in
+     the activity name, dotted EventKit IDs included; foreign names nil
+   1 testReconcileStartsTable — register-new / keep-unchanged / cancel-
+     vanished / never-touch-foreign / no-zero-length, one table
+   1 testReconcileNeverCancelsAStartThatHasAlreadyFired — stopping a live
+     interval delivers no intervalDidEnd and strands its shields (audit-P1
+     class); with testDisablingCalendarSyncCancelsRegisteredFutureStarts
+     (below) pinning the disable side of the same rule
+   1 testDisablingCalendarSyncCancelsRegisteredFutureStarts — I2's
+     discipline extended: sync off sweeps alerts AND future starts
+  Mutation table in the lane report: 7 mutants (start-at-detection revert;
+  candidate never fires; cancellation dropped; sync-off guard dropped;
+  own-alert sweep demoted to the coverage predicate; detection-time alert
+  cancel restored; fired-start cancellation unleashed), each applied,
+  observed killing the named tests, reverted by inverse edit.
+2026-08-13 calendar-timing review closeout (I1/I2 + minors): +4 = 943
+  I1 the calendar interval no longer steals shield ownership from a live
+     SCHEDULE window: sessionIsActive is false while a backgrounded schedule
+     shields, so the isActive-only deference let a synced meeting take
+     ownerActivity and its end clear the schedule's shields hours early.
+     The deference/teardown predicates moved to ShieldIntervalArbitration in
+     ManagedSettingsStore+Tithe.swift — a file compiled into BOTH the app and
+     DeviceActivityMonitorExtension — so the extension executes exactly what
+     the suite pins.
+     1 testCalendarStartDefersToARunningSessionAndAScheduleOwnedShield
+  I2 sub-15-minute events register an interval padded to the DeviceActivity
+     minimum (max(end, start+15min)) — pre-padding they got neither shield
+     nor dependable session, a coverage regression from the pre-D19 early
+     start. The in-app session still sizes now -> event end; the padded
+     interval's late end is inert by ownership arbitration.
+     1 testAShortEventRegistersThePlatformMinimumButTheSessionEndsWithTheEvent
+     1 testAPaddedIntervalEndClearsNothingASessionOrScheduleOwns (the traced
+       interaction: session owner refuses the padded name; nil owner is the
+       legacy clear of an already-emptied store)
+  Minors: calendarPendingEvent staged from the start CANDIDATE, never a
+     merely-detected future event (RedirectRecommendationEngine reads it as
+     current context) — pinned inside the existing detection test; malformed
+     calendar-prefixed names (ours alone, unexpirable) are swept:
+     1 testReconcileSweepsMalformedCalendarPrefixedNames
+  Mutation-verified: 4 new mutants + mutant G re-run as regression sentinel
+  — table in the closeout report.
+2026-08-13 MERGE NOTE (11): integration is at 933 (D14 re-sequence's +6
+  landed after this lane branched at b2fcc1b, base 927). This lane's delta
+  is +16 (+12 D19, +4 closeout). A merge that takes either side's literal
+  silently lowers the gate; the merged floor is the SUM of integration and
+  this lane's delta: 933 + 16 = 949. The gate on the merge commit must land
+  exactly there. On THIS branch the gate lands exactly 943 (927 + 16).
+2026-08-13 MERGE NOTE (12): calendar-timing (+12 D19 +4 closeout) branched
+  at b2fcc1b (base 927); D14 (+6) landed on integration afterward.
+  933 + 16 = 949. Gate on this merge commit must land exactly here.
+2026-08-13 amount-cap lane (founder ruling F2a, re-ruled): +5 = 954.
+  The cap rises $100 → $200. Five pins, all mutation-verified:
+     1 test_titheAmountPolicy_capIsTwoHundred_withNoServerMirrorToday
+     1 test_titheAmountPolicy_clamp_admitsTwoHundred_andRaisesNineToFloor
+     1 test_scheduleEditor_typedAmount_admitsTwoHundred_raisesNineToFloor
+     1 test_scheduleEditor_prefill_preservesStoredFiveAndZero_clampsCapOnly
+     1 test_saveLoad_titheAmount_atRaisedCap
+  RULING PROVENANCE (review Important 3): the register entry this lane
+  implements, .planning/SPEC-DELTA-REGISTER-2026-08-11.md:221-225, was
+  CORRECTED at 22e9274 (on ui-ux-audit-polish). The pre-correction text on
+  set-terms-era history still commands a client+server two-file pin. This
+  lane implements the CORRECTED ruling; if you are reading the old entry,
+  it is stale regardless of merge order.
+  NOTE on the cap pin: F2a as first ruled required the backend's
+  MAX_TRANSFER_AMOUNT to move in the same commit. That symbol, and the whole
+  Dwolla rail it guarded, was deleted 2026-08-06 (7c93a00). No callable
+  accepts an amount today; the one server surface that reads one at all,
+  onConsequenceRecord (index.js:694-718), validates only positivity and
+  feeds community stats — it enforces no ceiling. So the cap is client-only
+  by ruling, not by oversight. The $200 server ceiling is a landing
+  requirement of the self-transfer rail (D1); when it ships, the cap pin
+  becomes a real two-file invariant.
+  LOAD vs INPUT (review Critical): the editor clamps prefill to the CAP ONLY
+  and typed input to BOTH bounds. Raising the floor must never rewrite a
+  stored stake — a $5 schedule stays $5, a 0 (the no-stake sentinel behind
+  HomeView:480) stays 0. Do not collapse the two clamps back into one.
+  Mutants: cap→100 killed 4; editor literal min(max(v,1),100) restored
+  killed the typed pin alone (policy pins stayed green, proving it is
+  independently load-bearing); prefill routed through the full clamp killed
+  the prefill pin alone. Table in the lane report.
+2026-08-13 typed-edit lane: +1 = 955
+  test_scheduleEditor_typedEdit_isIdempotent_soAFieldRewriteIsNotConsent —
+  the cap review's one open residual. TextField(value:format:) may re-commit
+  its parsed value through the binding on focus loss even when the member
+  typed nothing; amountAfterTypedEdit refuses to treat a write-back carrying
+  the value already stored as an edit, so that write cannot be raised to the
+  floor. Mutation-verified: dropping the guard (always clamp) fails both
+  XCTAssertNil cases; inverting to guard incoming == current fails all four
+  assertions (the two nil cases AND both changed-value cases, since flipping
+  the condition flips the whole truth table).
+2026-08-13 audit-persistence lane (founder ruling G2, task #42): +11 = 965.
+  AuditFlowView.swift:182 told members "Your audit is saved" while nothing
+  saved anything. This lane makes it true: AuditResult (the value),
+  AuditResultStore (App Group JSON, PresetStore shape), save-on-completion
+  at the .noted transition with ratings normalized against deselected
+  platforms, restore-on-re-entry gated to .intro only, and the deletion
+  purge on the LIVE Delete Account path (OnboardingState.reset() — NOT
+  OnboardingStore.clear(), which has zero production callers; a Task 1
+  review caught the original plan pinning only the dead path). All 10 new
+  tests in AuditResultStoreTests.swift + 1 in OnboardingStoreTests.swift,
+  mutation-verified:
+     1 testAResultRoundTripsEveryPieceOfMemberInput — 4-element rating
+       fixture hitting the -1 unset sentinel AuditFlowView actually writes
+     1 testAResultKnowsWhetherItHasAnythingToRestore — isRestorable's guard
+       mutated to `{ true }` unconditionally; an empty result must never
+       masquerade as a saved audit
+     1 testAnEmptyStoreReturnsNilNotAnEmptyAudit — load()'s guard arm
+       mutated to `?? AuditResult.empty`
+     1 testACorruptBlobLoadsAsNilNotAnEmptyAudit — load()'s DECODE arm (the
+       other half of the same nil contract) mutated to `?? .empty`; the
+       guard-arm test alone stayed green against this exact mutant
+     1 testSavedResultLoadsBackIdentically — save() mutated to encode
+       `.empty` regardless of the argument; re-verified for this floor
+       raise (no mutant recorded in the lane's own commits): applied,
+       killed only this test, reverted by inverse edit
+     1 testClearRemovesTheAudit — clear() mutated to a no-op; also
+       re-verified for this floor raise, same protocol — kills this test
+       AND testDeletingTheAccountPurgesTheSavedAudit (below), reverted
+     1 testPersistenceKeysAreFrozenToTheDisplayStringsMemberDataIsKeyedBy —
+       AuditResult is keyed by AuditContent's display strings AND
+       statement POSITION; mutation-verified a platform rename, a
+       two-element statement reorder, and a fifth-statement append, each
+       independently caught
+     1 testRestoreHappensOnlyAtTheStartAndOnlyWithRealContent — dropping
+       `step == .intro` from shouldRestore fails on the mid-flow row
+     1 testNormalizedRatingsDropsEntriesForDeselectedPlatforms — dropping
+       the filter from normalizedRatings leaves a deselected platform's
+       stale rating in the save
+     1 testDeletingTheAccountPurgesTheSavedAudit — removing
+       `AuditResultStore().clear()` from OnboardingState.reset(), the LIVE
+       Delete Account path (SettingsView.swift:436), fails it naming task
+       #42; this is the test the original task plan would have shipped
+       WITHOUT, since it pinned OnboardingStore.clear() (zero production
+       callers) instead
+     1 test_clear_removesSavedAuditResult (OnboardingStoreTests.swift) —
+       removing `AuditResultStore().clear()` from OnboardingStore.clear()
+       fails it; kept in sync for that store's own test suite even though
+       clear() itself is dead code (candidate task #42 finding — SEE ALSO
+       SessionStore.clear() and PresetStore.clear(), same dead-code shape,
+       reported but NOT fixed in this lane)
+  The two-inventory deletion pin (testDeletingTheAccountPurgesTheSavedAudit
+  / test_clear_removesSavedAuditResult) has its mutant applied separately
+  to each of the two purge call sites, per house convention — a single
+  shared mutant would not prove the LIVE path is covered.
+MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
+  merge-base 954 — typed-edit +1, audit-persistence +11 — never either
+  side's literal. 954 + 1 + 11 = 966.
+2026-08-13 clarity-intention lane (Clarity Slice 1, founder ruling: Clarity is
+  the behaviour-design layer): +38 = 1004. Two new suites, IntentionTests (21)
+  and ScheduledOccurrenceTests (17).
+  Intention + IntentionStore: the member's own sentence plus a window/weekday
+  commitment. Store keeps FULL history (a single slot would have overwritten a
+  retired intention the moment a new one was authored — caught in review before
+  any code was written), refuses an intention no window can ever match, and
+  REFUSES TO WRITE over a history it could not decode (SessionStore.swift:121
+  precedent). Mutants: single-slot overwrite killed the history pin; dropping
+  the blocker guard killed the refusal pin; the unreadable-history guard
+  removal killed both assertions of its own pin.
+  ScheduledOccurrence + OccurrenceEvaluator: threshold-free outcome rule.
+  .interrupted resolves to .kept — a crash or an incoming call is not the
+  member ending early, and recording it as such would blame them for something
+  they did not do (§2.2). OccurrenceMerge: settled history is NEVER rewritten
+  (the P0-3 shape). OccurrenceReconciler: enumeration excludes the watermark
+  day by ADVANCING BEFORE APPENDING — a prescribed `<`/`<=` mutant proved inert
+  and was replaced with the check-then-advance mutant that actually kills it.
+  Spring-forward produces NO occurrence (§2.3 absence over invention);
+  Calendar.date(from:) does not return nil for a skipped clock time, so the
+  hour re-read is load-bearing and must not be simplified away.
+  Deletion purges all of it on OnboardingState.reset() — the LIVE
+  account-deletion path, not OnboardingStore.clear(), which has zero
+  production callers (task #42).
+  The capture card (373ae0e) was REVERTED in 4758caf by founder ruling: both
+  its CTAs were no-ops with no screen to route to. It adds no tests.
+2026-08-13 witness lane (Slice 1 of the Witness — founder ruling H: the member
+  moves their own money; Tithe verifies read-only and never initiates,
+  transmits, holds, or instructs): +21 = 987.
+  NOTE this lane branched BEFORE the clarity-intention merge, so its baseline
+  is 966, not integration's 1004. On merge the floor is the SUM of both
+  deltas over the merge-base: 966 + 38 (clarity) + 21 (witness) = 1025.
+  WitnessRule decides whether a credit observed in the member's linked savings
+  account IS the transfer that settles a specific obligation. Pure — no
+  network, no persistence, no UI.
+  Pinned, each mutation-verified:
+    - Plaid's sign convention is INVERTED: negative is money IN. Flipping it
+      would witness a WITHDRAWAL as a payment.
+    - accountID must equal the destination. Plaid returns transactions for
+      EVERY account on the Item, so a credit into CHECKING of the right amount
+      would otherwise settle a savings obligation the member never paid.
+    - cent-exact amount; window [incurredAt, +windowDays], boundary inclusive;
+      windowDays = 7 is FOUNDER-TUNABLE in one place.
+    - earliest qualifying credit wins.
+    - alreadySpent checks BOTH transactionID and pendingTransactionID —
+      proven independently load-bearing in both directions, because the posted
+      form of a spent pending sighting carries a different id and would
+      otherwise settle a second obligation.
+    - pending->posted reconcile: .updated / .withdrawn / .unchanged, so one
+      transfer is never witnessed twice, and a posted amount that contradicts
+      the sighting withdraws the match (the integrity-bound pattern
+      SettlementService already uses).
+MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
+  merge-base 966 — clarity-intention +38, witness +21 — never either
+  side's literal. 966 + 38 + 21 = 1025. The witness lane branched
+  BEFORE the clarity merge, which is why its own floor read 987.
+2026-08-13 deletion-purge lane (task #42, founder ruling: nothing survives
+  account deletion): +6 = 1031.
+  SettingsView:445 promised "session history, and all associated data" while
+  OnboardingState.reset() cleared ~15 of 68 App Group keys by hand-written
+  enumeration — its own comment admitted "anything member-typed that is not
+  listed here survives deletion." The RED run named 15 survivors, including
+  tithe.session.history (the phrase in the dialog), tithe.preset.presets,
+  tithe.onboarding.destinationName, all three tithe.ledger.* keys reset()
+  never touched, and a runtime-built tithe.schedule.<uuid> key.
+  AppGroupPurge sweeps every tithe.-prefixed key read from the LIVE suite,
+  never from a list. An enumeration cannot be right here twice over: it drifts,
+  and it cannot NAME dynamic tithe.schedule.<id> keys at all.
+  Pins, each mutation-verified:
+    - an INVENTED key (tithe.some.future.feature) is purged. Regressing to an
+      enumeration kills this and the dynamic-key pin together.
+    - non-tithe. keys survive: a UserDefaults suite inherits global-domain
+      values, so an unfiltered sweep would reach outside the app's own data.
+    - reset() end-to-end leaves ZERO tithe. keys. Moving the sweep to the
+      first line of reset() resurrected exactly the 7 keys backed by didSet
+      observers — the ordering is load-bearing, not stylistic, and that list
+      is the proof.
+  remainingTitheKeys() subtracts the REGISTRATION domain. A fresh empty suite
+  reports 6 tithe.* keys (audio, haptics, 4 notification toggles) that
+  TitheApp/NotificationService register process-wide; without that filter the
+  emptiness assertion could never pass even against correct code — a red that
+  proves nothing. The removal sweep stays unfiltered: removeObject on a
+  non-persisted key is a harmless no-op.
+2026-08-22 witness-slice-4 lane (Slice 4 of the Witness — the consequence
+  moment under Ruling H: the commitment, the teeth, the check, attestation).
+  Floors measured BY EXECUTION on lane tip 75e20b0 (base 494ee27 carried
+  1031/18, which were already below the executed counts of the merged
+  Slices 2-3 — recorded here, not re-derived): iOS 1093 executed
+  (4 skipped at runtime), backend 99.
+  iOS +62: ObligationPolicy (state from facts, one clock, the gate, Ruling C,
+  public-total rule, transitions), SessionGate (both entry points refuse),
+  ConsequenceRecord witness facts, WitnessCheckService decode,
+  SettlementWitness (claim/check/apply/attest/maintenance, fresh-transform,
+  no re-bill), CommitmentCopy (pinned verbatim; founder gate on wording).
+  backend +81: witnessCheck refresh flag, capability, reconcile
+  updated/withdrawn, write-before-cursor, noDestination, recordConsent
+  accept-set; plus Slices 2-3 tests never floored.
+2026-08-24 witness-slice-5 lane (Slice 5 of the Witness — surfaces: the
+  three parked hero comps wired to the real lifecycle; lapsed/charity/
+  unlinked/attested cards; the gate's refusal-by-absence; the honest
+  break-moment line; ledger lifecycle captions).
+  Floors by EXECUTION on lane tip: iOS 1115 (4 skipped at runtime),
+  backend 99 (untouched this lane).
+  iOS +22 net: ObligationSurface (12), ObligationCopy (4), live-attest +
+  billed-stamp (5+1 in witness suites), resolver/HomeView rewires; minus
+  nothing floored — SavingsConsequenceServiceTests deleted was NEVER
+  registered (0 pbxproj entries; green-by-absence, not a floor change).
+2026-08-28 vocabulary migration (design law: "owed"/"window" banned member-
+  facing; prototype-locked strings adopted). Two commitment-variant pins
+  consolidated into one universal pin (+watchLine pin, -window-in-commitment
+  pin): net -1, floor 1115 -> 1114 in the same commit that changes the tests.
+2026-08-29 telemetry-key migration (ConsequenceTelemetry's July 2026 keys —
+  lastFiredKey + the per-event/method local counters — rekeyed under the
+  "tithe." prefix so AppGroupPurge's prefix sweep covers them on account
+  deletion, with a one-time read-old/write-new/delete-old migration).
+  iOS +6: prefix pin, purge sweep, additive counter merge, localCount read
+  migration, rearmed gating across migration, and purge-without-prior-
+  telemetry-call (silent-failure-hunter CRITICAL: the purge itself now
+  migrates first, so coverage never depends on a lazy call site having
+  fired) — all in ConsequenceTelemetryTests.
+  Floor 1147 -> 1153 in the same commit that adds the tests.
+2026-08-29 CommunityFeedTelemetry rekey (the sibling gap the entry above
+  flagged: localKey "telemetry.communityFeed.viewed" carried no "tithe."
+  prefix either, so the purge sweep missed it AND isFirstVisit — which is
+  localCount == 0 — misread a pre-rekey member as brand-new after update).
+  iOS +5 in CommunityFeedTests: prefix pin, purge sweep, additive merge on
+  record, localCount read migration, and purge-without-prior-telemetry-call
+  (the purge migrates first, same structural guarantee as above).
+  Floor 1153 -> 1158 in the same commit that adds the tests.
+2026-08-30 core-loop rebuild (T1-T12): full suite re-baselined via
+  xcresulttool test-results summary (authoritative, not grep) — 1295 total
+  (1291 passed, 4 skipped, 0 failed). Floor 1147 -> 1295.
+2026-08-30 core-loop fix wave (route screen grounds through TitheDark
+  tokens + shared radial): +7 CoreLoopDesignTokenTests hex pins for the
+  new gateGround/photoGround/radial-stop tokens — xcresulttool test-results
+  summary — 1302 total (1298 passed, 4 skipped, 0 failed). Floor 1295 -> 1302.
+2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
+  one tree; floor re-baselined from the MERGED suite's xcresulttool total
+  xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
+2026-09-07 redesign REGISTRATION ROUND: floor 1798 -> 1807, +9, matching
+  `git diff bc731e2 HEAD -- TitheTests/` exactly (9 added `func test`, 0 removed):
+  2 in RedesignDiffToolPinTests (compare.mjs registers the reference onto the
+  screen's own origin, and the shot is sliced rather than stretched) and 7 in the
+  new RegistrationLayoutPinTests (linkConsent's three line boxes; manifesto's
+  dots-row 44pt buttons, its zero row gap, and the wordmark's drawing and
+  placement). Measured with `xcrun xcresulttool get test-results summary` on a
+  pinned result bundle: 1807 total, 1803 passed, 4 skipped, 0 failed.
+2026-09-07 redesign POLISH ROUND (fix-round re-review residuals):
+  floor 1764 -> 1773, +9, matching `git diff 5dd7515 HEAD -- TitheTests/` exactly
+  (9 added `func test`, 0 removed). Measured with xcresulttool test-results summary
+  on a pinned result bundle: 1773 total, 1769 passed, 4 skipped, 0 failed.
+  The 9:
+    +3  BackGlyphPinTests (H-2 residual) — a runtime disk sweep of Screens/Redesign
+        + Components/Redesign (66 files): the non-empty-sweep guard, a TWO-WAY
+        allow-list forbidding `chevron.left` outside four CITED files, and the
+        positive claim that PermissionsScreen draws the ported Lucide arrow at the
+        source's own 20pt. The corpus carries BOTH Lucide shapes, so only one of
+        the seven surviving sites was wrong; the other six cite their own markup.
+    +5  AccessibilitySizeFallbackPinTests (H-3 residual) — the AX5 fallback on
+        fulfill / habHold / commitReview. The gate is pinned as BEHAVIOUR
+        (`Gate.usesFallback` false for all seven standard sizes, true for all five
+        accessibility sizes) because `05-VISUAL-VERIFICATION` §5's binding line is
+        "one step up does not clip" and the DESIGNED layout must survive `.xLarge`;
+        the pattern rule requires the `else` branch to return content UNTOUCHED,
+        which is what makes the default rendering unchanged by construction; and
+        the site list is two-way, so a fourth screen also fails.
+    +1  RedesignDesignLinterTests (RR-3) — the duration ceiling now SWEEPS every
+        `static let …Duration…` out of the tree at runtime (9 today) instead of
+        reading five named constants, with the 900ms hold keyed by `file:constant`
+        as the single sanctioned exception. The gap was real: reverting
+        PermissionsScreen.Metrics.stepDuration 0.42 -> 0.44 left the OLD rule green
+        and only the swept one red.
+  10 named mutants run in 6 batches (H-2 4 in 3, H-3 4 in 2, MEDIUM 2 in 1):
+  ALL KILLED, none surviving. No two mutants in a batch share a detector;
+  every mutated file restored and shasum-verified; the executed-test count and the
+  named detector were read out of the result bundle on every run, never the verdict.
+2026-09-07 redesign NAV-CHROME GEOMETRY ROUND (glyph/a11y round's open list,
+  items 4, 5, 6 and 7): floor 1791 -> 1798, +7, matching
+  `git diff 31c6211 HEAD -- TitheTests/` exactly (7 added `func test`, 0 removed,
+  all in the new NavChromeGeometryPinTests). Measured with xcresulttool
+  test-results summary on a pinned result bundle: 1798 total, 1794 passed,
+  4 skipped, 0 failed.
+  The 7, all in NavChromeGeometryPinTests (new):
+    +2  `linkConsent`'s back/progress row. It is the SECOND child of the frame's
+        own flex column (`Tithe Link Account.dc.html:28`), so its top edge is the
+        62pt status row (`:30`) plus its own `padding:4px` (`:39`); it carried the
+        4 alone and rendered under the real status bar and the dynamic island.
+        The composed constant is pinned, the bare `.padding(.top, 4)` literal is
+        forbidden, and the four box-model constants are pinned to their lines.
+        Measured: chevron ink centre 26.17pt -> 88.17pt; node 4.27% -> 4.09%.
+    +3  `manifesto`'s chrome. `chromeTop`/`chromeHorizontal` were 64/16 out of
+        `02-onboarding.md`'s row, which gives one row two origins;
+        `Tithe Manifesto.dc.html:48`/`:52` say 88/14 and the node outranks the
+        section doc. And `:121` is `prevOpacity: i === 0 ? 0 : 0.72`, so the back
+        control is invisible on the beat the reference captures — the build drew
+        it on every beat. The visibility rule is pinned through the TYPE
+        (`backInkOpacity(atBeat:)` over every beat, with a `beatCount > 1` guard)
+        plus a call-site scan so it cannot be correct and orphaned.
+        Measured: Skip ink centre 88.50pt -> 112.50pt; node 2.73% -> 2.67%.
+    +2  The four commit/shield back controls — the defect that was NOT one. The
+        glyph round recorded them "2pt above their reference positions"; measured
+        in BOTH axes they are their markup's exactly (139.00/79.00/87.00/87.00 for
+        a markup 139/79/87/87) and the horizontal column agrees to the hundredth.
+        The 2pt is the reference PNG's own frame offset (1pt page-ground lip + the
+        `[data-screen-label]` element's 1px border), measured from the live DOM,
+        from the reference's pixel structure, and from every other top-anchored
+        element on those screens. Nothing changed; the constants are pinned to
+        their source lines so a later round cannot "fix" the phantom.
+  7 named mutants in 3 batches: ALL KILLED, none surviving. No two mutants in a
+  batch share a detector; every mutated file restored and shasum-verified; the
+  executed-test count and the failing tests' own names were read out of the result
+  bundle on every run, never the verdict.
+2026-09-07 redesign GLYPH-METRICS + A11Y-CORPUS ROUND (polish round's open list,
+  items 3, 4 and 5): floor 1773 -> 1791, +18, matching `git diff 83167a9 HEAD --
+  TitheTests/` exactly (18 added `func test`, 0 removed — 6 in the amended
+  BackGlyphPinTests, 12 in the new RedesignCorpusAccessibilityTests). Measured with
+  xcresulttool test-results summary on a pinned result bundle: 1791 total, 1787
+  passed, 4 skipped, 0 failed.
+  The 18:
+    +6  BackGlyphPinTests 9 -> 15 (glyph metrics) — the six back controls whose own
+        markup draws Lucide `chevron-left` and PermissionsScreen's "Later"
+        `arrow-right` are now PORTED rather than drawn as SF Symbols, so: the
+        chevron shape has no shaft (6 viewBox units against the arrow's 14); the
+        arrow-right's head is at the shaft's FAR end, asserted from the path's own
+        vertices because a bounding box cannot tell left from right; both of the
+        corpus's stroke widths (1.6 and 1.7) resolve through the viewBox transform;
+        each of the six sites draws the ported glyph the right NUMBER of times at
+        its own cited size and width; SF `arrow.right` is confined to a two-way
+        allow-list of the two remaining component sites, each cited; and the "Later"
+        affordance's positive claim is pinned separately. The `chevron.left`
+        allow-list is now EMPTY and still asserted both ways.
+    +12 RedesignCorpusAccessibilityTests (new) — the prototype's own accessibility
+        specification, checked against the build for the first time. 64 semantic
+        attributes across the 25 `.dc.html` files; 14 misses found and fixed. These
+        are HOSTED-VIEW tests on the H-1 template: real views in a
+        UIHostingController, the live UIAccessibility surface, nothing asserted
+        against Swift source, so a modifier that does not reach UIKit fails.
+  11 named mutants run in 4 batches: ALL KILLED. No two in a batch share a detector;
+  every mutated file restored and shasum-verified; the executed-test count and the
+  named detectors were read out of the result bundle on every run, never the verdict.
+  THREE tests were strengthened because a mutant survived them first (two computed
+  their expectation from the constant under test), and ONE survivor is recorded
+  rather than counted: removing `.accessibilityAddTraits(.isImage)` from the
+  Community feed leaves its pin green because SwiftUI's Image confers the trait
+  itself — same class as H-1's own recorded survivor.
+2026-09-07 redesign FIX ROUND (whole-branch review H-1..H-5 + MEDIUM):
+  floor 1729 -> 1764, +35, matching `git diff 48d52ac HEAD -- TitheTests/` exactly
+  (36 added `func test`, 1 removed — the removal is a SIGNATURE CHANGE, not a
+  deletion: `testHabViewLightIsHabViewOnThePaperThemeAndNotASecondScreen` gained
+  `throws` when M-6 re-aimed it from a tautology at the two router resolutions,
+  so the old signature line reads as removed and the new one as added; same class
+  as the documented renames in b596c24 and 49e312f).
+  The 36:
+    +9  HoldControlAccessibilityTests (H-1) — hosts the REAL TitheHoldButton /
+        TitheSlideToCommit / TitheKnobConfirm in a UIHostingController and drives
+        the LIVE UIAccessibility surface (accessibilityActivate + the custom
+        action handler). SwiftUI builds no accessibility tree until an assistive
+        technology attaches, so the harness attaches _AXSSetAutomationEnabled by
+        dlsym (TEST TARGET ONLY) and setUpWithError asserts it resolved, so the
+        pins cannot pass vacuously.
+    +6  BackGlyphPinTests (H-2) — the Lucide arrow-left port; the load-bearing pin
+        separates arrow from chevron by bounding width in the 24-viewBox (14 vs 6).
+    +4  TabBarDynamicTypePinTests (H-3) — the conditional fixedSize, its ceiling
+        and ramp, and the measured reference geometry the choice rests on.
+    +4  HomeCopyPinTests (H-4) — a 46-row byte-verbatim copy table over all eleven
+        Home states, every string cited into Tithe Tabs / Tithe Commit Flow.
+    +3  PlanCardGeometryPinTests (H-5) — the two measured paywall fixes plus the
+        markup's own card-height arithmetic.
+    +9  RedesignDesignLinterTests (M-7) — the program-wide design linter, sweeping
+        Screens/Redesign + Components/Redesign + Debug ENUMERATED FROM DISK.
+    +1  RedesignSourceScan.swift carries no tests (shared helper, L-6).
+  29 named mutants run in 15 batches (H-1 3, H-2 1, H-3 3, H-4 3, H-5 2, MEDIUM 3):
+  28 killed, 1 recorded as SURVIVING with its measured reason — removing
+  TitheHoldButton's explicit `.accessibilityAddTraits(.isButton)` is a no-op
+  because `.accessibilityAction` confers the trait itself. Every mutated file
+  restored and shasum-verified.
+  xcodebuild test -scheme Tithe -destination id=23488B64-3DF9-4381-A8D9-678B29E32A29
+  -derivedDataPath ~/Library/Developer/Xcode/DerivedData/tithe-redesign-fixR,
+  xcresulttool test-results summary: 1764 total (1760 passed, 4 skipped, 0 failed).
+  Floor 1729 -> 1764.
+2026-09-07 redesign Phase 10 (Settings, the program's LAST section) + its Task 0:
+  floor 1674 -> 1729, +55, matching `git diff 9182a44 HEAD -- TitheTests/` exactly
+  (56 added `func test`, 1 removed — the removal is a RENAME, not a deletion: the
+  router tripwire `testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId` ran
+  out of subject when the last three unbuilt node ids were built, and became
+  `testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder`, the opposite
+  and stronger assertion; both files' diffs show the pair).
+   9 OutlinePillBorderAlphaPinTests — Task 0(b), the five outline-pill border alphas
+     the markup draws where 02-TOKENS §5 names one
+  24 SettingsPinTests               — profile / setLinked / setPresets
+  22 SettingsRecordPinTests         — setHistory / setData / setDelete
+  Measured: 1729 total, 1725 passed, 4 skipped, 0 failed (xcresulttool test-results
+  summary on a pinned -resultBundlePath, lane tithe-redesign-p10). 56 named mutants
+  in eight batches, each seen to fail its OWN pin, every file restored and verified
+  by shasum.
+2026-09-03 redesign scoped fix round (fix5-wraps-glyphs-report.md): homeFailure/obPending
+  headline wraps (embedded \n at the reference's own measured break point, same mechanism
+  AuditIntroScreen.Copy.headline already established) + TitheTabGlyph.swift (new file) ports
+  Tithe Tabs.dc.html:789-801's four custom 23x23 stroke SVGs into TitheTabBar.standard,
+  replacing the SF Symbol substitutes for Schedule/Clarity/Community/Settings (Home's Tithe
+  mask unchanged; .commitFlow unchanged — its own tab bar draws a different, simpler path
+  set, Tithe Commit Flow.dc.html:467-473). +3 net-new pins: HomeScreensPinTests.
+  testShieldFailureHeadlineBreaksAtTheReferencesMeasuredPoint, DebugScreenRouterPinTests.
+  testObPendingHeadlineFixtureBreaksAtTheReferencesMeasuredPoint, TithePrimitivesPinTests.
+  testTabBarStandardTabsUseCustomGlyphShapesNotSystemSymbols. xcresulttool test-results
+  summary (fix5-full-test.xcresult): 1541 total (1537 passed, 4 skipped, 0 failed). Floor
+  1538 -> 1541.
+2026-09-03 redesign scoped fix round, TitheTabBar.standard backdrop blur
+  (scoreboard-after-primitives.md's own §Concerns item 1, closed): +1
+  net-new pin — TithePrimitivesPinTests.testTabBarStandardBackgroundCarries
+  BlurUnlessReduceTransparency (comment-stripped source-scan, no
+  ViewInspector in this project) — asserting `TitheTabBar.swift`'s
+  `background` computed property for `.standard` contains both
+  `.ultraThinMaterial` and `reduceTransparency`, pinning the newly added
+  `Rectangle().fill(.ultraThinMaterial)` layer (under the existing tint,
+  gated off when Reduce Transparency is on) per `Tithe Tabs.dc.html:783`'s
+  `backdrop-filter:blur(14px)`. Mutant (drop the material line, reverting
+  to the tint-only fill) run and confirmed dead
+  (`fix4-mutant-check.xcresult`), then restored byte-identical. xcresulttool
+  test-results summary (`fix4-test-results-final.xcresult`): 1538 total
+  (1534 passed, 4 skipped, 0 failed). Floor 1537 -> 1538.
+2026-09-03 redesign scoped fix round (scoreboard-after-primitives.md item 7 /
+  concern 2, and concern 3 / cross-screen-diagnosis.md Part B on auditRatings):
+  +4 net-new, one pin pair per named fix, each with a run-and-reverted mutant
+  this session.
+  (1) obDayTen — HomeScreensPinTests.{testHomeScreenContentColumnIsClipped
+  ToTheStandardTabBarInset, .testContentRegionHeightIsDerivedFromTheStandard
+  TabBarHeightNotALiteral} — `RedesignHomeScreen`'s content column is now
+  clipped to `Metrics.contentRegionHeight` (`Metrics.frameHeight -
+  TitheTabBar.Metrics.height(for: .standard)`, 874-86=788) so the reclaimed
+  record card no longer peeks into frame from behind the tab bar on
+  obDayTen (the only standard-variant state that stacks both the `.alert`
+  standing card and the record card). `_claude_code/00-SHELL.md` and every
+  `.dc.html` prototype file are absent from this worktree (confirmed:
+  worktree-wide find plus a machine-wide Spotlight search, both empty) —
+  the exact clip value is inferred from a direct pixel measurement of
+  `phase5-obDayTen-side-by-side.png`'s reference panel (no visible content,
+  not even a blurred hint, behind the tab bar — ruling out a real backdrop
+  blur, since `TitheTabBar.standard` is already a flat non-blurred
+  translucent color) rather than read literally from the source markup; see
+  the dated DIVERGENCE comment on `HomeScreen.swift`'s content `VStack` for
+  the full reasoning. Mutant: delete the `.frame(height: Metrics.content
+  RegionHeight...)` / `.clipped()` pair — reverted, killed exactly
+  `testHomeScreenContentColumnIsClippedToTheStandardTabBarInset`'s two
+  assertions (one test case, both its own).
+  (2) auditRatings — AuditScreensPinTests.{testRateRowNameLineHeightReuses
+  TheFactCellConstant, .testRateRowNameLineHeightIsAppliedInBody} —
+  `TitheRateRow`'s own `name` `Text` (Medium 17, 1.32 per `00-SHELL.md`,
+  quoted in this file's own header comment) shares the missing-line-height
+  mechanism `cross-screen-diagnosis.md` Part B proved on `TitheChoiceRow`
+  but could not confidently pixel-measure for this pill-based row; this
+  session's own re-attempt against `phase2-auditRatings-side-by-side.png`
+  hit the same noise floor, so the fix reuses `TitheFactCell.Metrics.
+  labelLineHeight` (22.44 = 17 x 1.32, the same font size, already measured
+  and pinned this same tree) via `.frame(minHeight:)` rather than a
+  duplicate literal. Mutant: delete the `.frame(minHeight: TitheFactCell.
+  Metrics.labelLineHeight...)` line — reverted, killed exactly
+  `testRateRowNameLineHeightIsAppliedInBody`.
+  Both mutants applied and tested together (`-only-testing:` against
+  AuditScreensPinTests + HomeScreensPinTests), each killing exactly its own
+  named pin and nothing else in that scoped run; then reverted and the full
+  suite re-confirmed green. xcresulttool test-results summary
+  (`fix3-test-results-authoritative.xcresult`): 1537 total (1533 passed, 4
+  skipped, 0 failed). Floor 1533 -> 1537.
+2026-09-03 redesign primitive-fix round (cross-screen-diagnosis.md +
+  phase5-report.md's "primitive changes needed" list): +12 net-new pins,
+  one per named fix, each with a run-and-reverted mutant this session
+  (TithePrimitivesPinTests.testFactCellLabelNoteLeadingIsCorrected +
+  ConvergencePinTests.testFactCellLeadingBlockAppliesTheMeasuredLineHeights
+  — TitheFactCell leading correction, mutant: labelNoteGap 4->2;
+  AuditScreensPinTests.testChoiceRowNameLineHeightMetric +
+  .testChoiceRowNameLineHeightIsAppliedInBody — TitheChoiceRow leading
+  correction, mutant: drop the `.frame(minHeight:)` line;
+  OnboardingStatementBeatsPinTests.testPathCellInterCellGapIsNotDoubleNudged
+  — TithePathCell.Metrics.gap 14->9, mutant: revert to 14;
+  TithePrimitivesPinTests.{testTabBarStyleGeometryDiffersFromCommitFlow,
+  .testTabBarStandardInactiveOpacityIsNotTheCommitFlowValue,
+  .testTabBarStandardBackgroundOpacityAndToken,
+  .testTabBarStandardLabelTrackingIsMeasuredNotThePreRedesignValue} +
+  HomeScreensPinTests.{testHomeScreenNowRendersTheStandardTabBar,
+  .testCommitFlowHomeScreensDoNotAdoptTheStandardStyle} — TitheTabBar
+  `.standard` variant + wiring into `RedesignHomeScreen` (which called no
+  `TitheTabBar` at all before this fix), mutant: swap `.standard` for
+  `.commitFlow` in the call site;
+  TithePrimitivesPinTests.testMicroLabelStrongDarkTonePinsThe070Rung —
+  `TitheMicroLabel.Tone.strongDark` (0.70), mutant: repoint to
+  `TitheOpacity.soft`). All 5 mutants run and reverted this session,
+  each killing exactly its own named pin and nothing else. xcresulttool
+  test-results summary: 1533 total (1529 passed, 4 skipped, 0 failed).
+  Floor 1521 -> 1533.
+2026-09-03 redesign Phase 5 (Home — 11 states): +27 net-new — 23 in
+  TitheTests/RedesignHomeStateTests.swift (a table test over all 11
+  `RedesignHomeState` cases plus the documented tie cases: a running
+  session survives a gating obligation; shieldFailure outranks a carried
+  obligation and a running session; unreadable never renders as empty;
+  an exhaustiveness switch) and 4 in TitheTests/HomeScreensPinTests.swift
+  (obDayTen's alert card never uses a red token — the dispatch's own named
+  mutant; empty/unreadable never show the record card; the empty-state
+  subtext is gated on `.empty` only, not nested inside the bottom-aligned
+  state block; router-only-boundary source scan confirming this phase's
+  4 new screen files never reference the shipped HomeStateResolver/
+  HomeView). xcresulttool test-results summary: 1521 total (1517 passed,
+  4 skipped, 0 failed). Floor 1494 -> 1521.
+2026-09-03 redesign Phase 4 (Convergence — paywall, startingSchedule,
+  celebration): +16 net-new, all in TitheTests/ConvergencePinTests.swift
+  (router-resolution pins for the 3 new nodes; byte-verbatim copy pins per
+  screen; the paywall footnote pin against the 07-DECISIONS.md §7 compliance
+  ruling, distinct from the frame's own retired line; the plan-order pin;
+  the celebration no-draft-drops-the-sub-line pin; the router-only-boundary
+  source scan against the shipped StartingScheduleBuilder/HabitsService
+  files, plus a paywall-specific scan confirming it never calls the real
+  StoreKit purchase/entitlement surface). xcresulttool test-results summary:
+  1494 total (1490 passed, 4 skipped, 0 failed). Floor 1478 -> 1494.
+2026-09-02 redesign Phase 3 (the three branches — amountFuture, linkChoose,
+  linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
+  charityPicker): +29 net-new, all in TitheTests/BranchesPinTests.swift
+  (router-resolution pins for the 9 new nodes; byte-verbatim copy pins per
+  screen; the consent pin diffing linkConsent's copy against
+  CopyBank.WitnessConsent and pinning the known CTA-string divergence;
+  named mutants for stepper bounds (RedesignAmountPolicy.clamped/
+  fillFraction, incl. fitTarget's deliberate fillMin asymmetry), unit
+  selection (TitheSingleChoiceList's replace-not-toggle semantics), and the
+  charityPicker inert-CTA-until-picked rule; the router-only-boundary
+  source scan against the shipped amount-policy/Plaid/StoreKit files).
+  xcresulttool test-results summary: 1478 total (1474 passed, 4 skipped,
+  0 failed). Floor 1449 -> 1478.
+2026-09-02 redesign Phase 2 batch 3 fix round (signIn photo crop, per
+  signin-crop-diagnosis.md): +1 net-new
+  (testSignInPhotoCropMatchesTheDerivedPanFormula in
+  OnboardingFinalScreensPinTests.swift — pins the four Metrics constants
+  derived from the prototype's own image-slot pan-tool formula, replacing
+  the prior ~41%-over-zoomed empirical values). One named mutant run and
+  reverted this task: restored the old empirical `photoDisplayWidth: CGFloat
+  = 1206 * 1.55`, confirmed the pin fails, reverted. xcresulttool
+  test-results summary: 1449 total (1445 passed, 4 skipped, 0 failed). Floor
+  1448 -> 1449.
+2026-09-02 redesign Phase 2 batch 3 (Onboarding final screens — signIn,
+  permissions, appSelection): +16 net-new, all in
+  TitheTests/OnboardingFinalScreensPinTests.swift (router-resolution pins for
+  the 3 new nodes; byte-verbatim copy pins per screen incl. the D8-overclaim
+  pin on the Health footnote and the A8/D9 no-op-CTA pin; the permissions
+  step-order pin; the RedesignShieldedApp order + default-selection pins; the
+  router-only-boundary source scan for OnboardingState/FamilyControls/
+  AuthorizationCenter/HKHealthStore/UNUserNotificationCenter). Three named
+  mutants actually run and reverted this task: permissions step-order swap
+  (notifications<->health), the D8 footnote pin, and the A8 no-op-CTA pin —
+  all three killed their target test, none left mutated. xcresulttool
+  test-results summary: 1448 total (1444 passed, 4 skipped, 0 failed). Floor
+  1432 -> 1448.
+2026-09-02 redesign Phase 2 batch 2 (Onboarding audit screens — auditIntro,
+  auditPlatforms, auditRatings, auditCommitments, auditNoted): +18 net-new, all
+  in TitheTests/AuditScreensPinTests.swift (router-resolution pins for the 5
+  new nodes, byte-verbatim copy pins per screen, the RedesignAuditPlatform/
+  AuditCommitmentOption order pins, the AuditEcho join/sub pure-function pins
+  including the spec's own 4-item worked example, the "ratings single-pick
+  structure" mutant pin, the router-only-boundary source scan). xcresulttool
+  test-results summary: 1432 total (1428 passed, 4 skipped, 0 failed). Floor
+  1414 -> 1432.
+2026-09-02 redesign Phase 1 (Cold Start — splash, gateScreenTime): +11 net-new
+  (4 DebugScreenRouterPinTests router-mapping pins for splash/gateScreenTime,
+  7 GateScreenTimeScreenPinTests copy/structural pins). xcresulttool test-results
+  summary: 1394 total (1390 passed, 4 skipped, 0 failed). Floor 1383 -> 1394.
+2026-09-02 redesign Phase 1 fix round (gateScreenTime headline rung correction,
+  gate-width-diagnosis.md): +1 net-new (testHeadlineUsesTheStatementRung, pins
+  statementHeadline over the wrong headlineBold rung). xcresulttool test-results
+  summary: 1395 total (1391 passed, 4 skipped, 0 failed). Floor 1394 -> 1395.
+2026-09-02 redesign Phase 2 (Onboarding statement beats — manifesto, thesis,
+  problem, tagline, howItWorks, fork, pathConcrete, theDeal): +18 net-new, all
+  in TitheTests/OnboardingStatementBeatsPinTests.swift (router-resolution pins
+  for the 8 new nodes, byte-verbatim copy pins per screen, the fork path ORDER
+  pin, the theDeal fact-cell STRUCTURE pin, the router-only-boundary source
+  scan). xcresulttool test-results summary: 1413 total (1409 passed, 4 skipped,
+  0 failed). Floor 1395 -> 1413.
+2026-09-02 redesign Phase 2 batch 1 fix round (batch1-residual-diagnosis.md —
+  balanced-wrap break points on problem/manifesto beat 1, fork pathCell
+  double-nudge): +1 net-new (testForkPathCellGroupTopMarginIsNotDoubleNudged,
+  pins TithePathCell.Metrics.groupTopMargin against the reverted double-nudge).
+  The wrap fixes retargeted 2 existing pins (testProblemCopyIsByteVerbatim,
+  testManifestoBeatOneIsByteVerbatimAndBold) to the newline-carrying strings —
+  no count change from those. xcresulttool test-results summary: 1414 total
+  (1410 passed, 4 skipped, 0 failed). Floor 1413 -> 1414.
+2026-09-07: worthy-habits non-visual port onto mainline (HabitsService, SchemaV5 inert, isolation sweep adapted from 6d97832, library copy from 0f78232) — xcresulttool total 1349 (1345 passed, 4 skipped, 0 failed)
+2026-09-07: community-rules port onto mainline (9d262d5, 0b94355 — Firestore
+  rules + SharedMoment model + CommunityFeedService + deleteAccount cascade,
+  K.8/K.9). iOS +8 (TitheTests/SharedMomentTests.swift: encode/decode round
+  trip, coding-keys pin, Mirror-based field-count guard, writable-field
+  exclusion, undocumented-field tolerance, allowed-path-labels pin, two
+  source-scan isolation pins on CommunityFeedService.share) — xcresulttool
+  test-results summary 1357 total (1353 passed, 4 skipped, 0 failed). Floor
+  1349 -> 1357.
+  Backend +5 net-new in backend/functions/__tests__/deleteAccount.test.js
+  (sharedMoments account-deletion cascade) — `npm test` in backend/functions:
+  104 total, 104 passed, 0 failed. Floor 99 -> 104. Method mirrors lane
+  commit 3a52239 (tabs-surfaces "chore(gate): bump MIN_IOS_TESTS 1328 ->
+  1336, MIN_BACKEND_TESTS 99 -> 104 (Task 2)"): MIN_BACKEND_TESTS counts
+  only the backend/functions jest total. The Firestore rules emulator
+  suite (backend/firestore-rules-tests/sharedMoments.rules.test.js, 26/26
+  passing under a local emulator via `npm run test:rules` in backend/) is
+  verified separately and is NOT folded into MIN_BACKEND_TESTS, per that
+  same lane commit's explicit note. Rules were NOT deployed — emulator
+  only; no `firebase deploy` was run.
+2026-09-07: Day-10 engine half (9e47053 minus money-path hunks -> proposal)
+  + onboarding non-visual models (AuditResult, OnboardingState,
+  StartingScheduleBuilder) -- xcresulttool total 1377 (1373 passed,
+  4 skipped, 0 failed). Floor 1357 -> 1377.
+2026-09-07 C4 MERGE (ui-ux-audit-polish -> redesign-2026-09): the two lanes'
+  histories join above — the redesign block (registration/polish rounds, floors
+  up to 1809) and the mainline port block (habits engine, community rules,
+  Day-10 engine half, onboarding models; floors up to 1377, backend 99 -> 104).
+  MIN_BACKEND_TESTS takes mainline's 104 (the redesign lane did not touch the
+  backend suite). MIN_IOS_TESTS re-measured from the MERGED tree with
+  `xcrun xcresulttool get test-results summary`: 1865 total (1861 passed,
+  4 skipped, 0 failed). Floor 1809 -> 1865. The arithmetic is exact —
+  1809 + (1377 - 1321) = 1865, i.e. the redesign floor plus the 56 tests the
+  mainline ports added over their own 1321 base — so no test class was
+  double-counted and none was lost to the merge.
+
+## Entries — the block that stood below `MIN_BACKEND_TESTS`
+
+2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
+  merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
+2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
+  fitness exit label): +4 pins — testTheCTAMorphsOnlyOnTheFinalBeat and
+  testChromeStringsArePinned were rewritten in place (no count change);
+  NEW: testOutcomeToneColorsAreNeutralizedPerTheAug30Audit,
+  testNoOutcomeToneEverResolvesToDestructive,
+  testCreamLadderTonesNeverResolveToSuccess (LedgerViewTests), and
+  testGoBackButtonReadsKeepReclaiming (FitnessExitDecisionCopyTests).
+  xcresulttool test-results summary on the tree at cdf3f81: 1321 total
+  (1317 passed, 4 skipped, 0 failed). Floor 1317 -> 1321.
+2026-09-02 redesign Phase 0 Task 2 (02-TOKENS): +17 pins in NEW
+  TitheTests/RedesignTokenPinTests.swift (grounds/inks hex, opacity ladder,
+  type scale face/size/tracking, metrics, button motion — every token
+  02-TOKENS.md §2-§5 adds or changes). xcodebuild test -scheme Tithe
+  -destination id=44112A5F-97E5-4432-BC6A-9FA43FC75C1F, xcresulttool-
+  confirmed: 1338 total (1334 passed, 4 skipped, 0 failed). Floor 1321 -> 1338.
+2026-09-02 redesign Phase 0 Task 3 (03-PRIMITIVES): +26 pins in NEW
+  TitheTests/TithePrimitivesPinTests.swift — geometry constants, style
+  lookup tables, hold-state machine, and variant tables for the nine new
+  primitives in Tithe/Components/Redesign/ (TithePillButton, TitheHoldButton,
+  TitheHeroFigure, TitheMicroLabel, TitheFactCell, TitheGroundScreen,
+  TitheStatementScreen, TitheDecisionScreen, TitheTermsSheet). Three named
+  mutants verified to kill their pin then restored byte-identical: pill
+  capsule -> roundedRect, hold duration 900ms -> 500ms, heroFigure tracking
+  dropped to 0. xcodebuild test -scheme Tithe
+  -destination id=8E84153F-6E7A-4EF9-B6D3-C152077D254A, xcresulttool
+  test-results summary: 1364 total (1360 passed, 4 skipped, 0 failed).
+  Floor 1338 -> 1364.
+2026-09-02 redesign Phase 0 Task 4 (DEBUG screen router + fixtures): +11 pins
+  in NEW TitheTests/DebugScreenRouterPinTests.swift — DebugScreenRouter.resolve()
+  (homeIdle, a known non-homeIdle id, an unrecognized string), the 99-id
+  ScreenNode universe count, [String].value(after:), every ScreenFixtures
+  value, and two #if DEBUG fence source-scan pins (Tithe/Debug/*.swift +
+  TitheApp.swift's call site). Named mutant (unmapped id -> nil instead of
+  the honest placeholder) verified to kill testUnrecognizedStringResolves-
+  ToNotYetRebuiltPlaceholder, restored byte-identical. xcodebuild test
+  -scheme Tithe -destination id=8E84153F-6E7A-4EF9-B6D3-C152077D254A,
+  xcresulttool test-results summary: 1375 total (1371 passed, 4 skipped,
+  0 failed). Floor 1364 -> 1375.
+
