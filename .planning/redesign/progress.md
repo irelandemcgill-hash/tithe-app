@@ -516,3 +516,34 @@ pixels, and `node compare.mjs --all` is byte-for-byte identical to the pre-merge
 checked against a synthetic single-flipped-pixel copy and reported exactly 1 px, so the null result
 is a measurement and not a silent no-op. Next: Part 2 wiring plans (C5–C7), which map these merged
 symbols onto the redesign screens.
+
+## CORRECTION 2026-09-07 — the `#Preview` fencing house rule (Part 1 review MEDIUM-3)
+
+The Part 1 Task 1 ruling recorded in the SDD ledger
+(`.superpowers/sdd/2026-09-07-redesign-integration-part1/progress.md`) read:
+"house style — `#Preview` blocks in redesign screen files are fenced
+`#if DEBUG … #endif`". That line is **superseded, not deleted** — it does not describe
+the tree. Measured on the merged tree: 51 files under `Tithe/Screens/Redesign/` and
+`Tithe/Components/Redesign/` carry `#Preview` blocks and **11** are fenced — precisely
+the 11 that had to be, because they reference `ScreenFixtures` and Release would not
+otherwise compile. Read literally, the old line tells a future engineer that the
+40-file majority is in violation. It is not.
+
+**The rule, restated as the narrower true one (per CLAUDE.md's dated-visible-correction
+requirement):**
+
+> A `#Preview` that references `ScreenFixtures` — or any other `#if DEBUG`-only symbol —
+> must itself be fenced in `#if DEBUG … #endif`. An unfenced `#Preview` over
+> Release-safe symbols is fine.
+
+Why it must be stated this way and not the broader way: `#Preview` bodies **do** compile
+in Release. Task 1's own discovery disproved the brief's premise ("previews compile only
+in DEBUG" was FALSE — Release failed with ~20 errors until the 11 files were wrapped).
+So the fence is not a style preference; it is the compile boundary, and it binds exactly
+when a preview reaches a DEBUG-only symbol.
+
+This is now enforced, not merely written down: as of `6d3c8c5`,
+`TitheTests/ReleaseFixtureBoundaryPinTests.swift` no longer exempts `#Preview` blocks
+from its `ScreenFixtures.` sweep (Part 1 review HIGH-1). The pin's exemptions are the
+`#if DEBUG` region and the comment — the two things that genuinely cannot reach the
+Release compiler — which is precisely the rule above.
