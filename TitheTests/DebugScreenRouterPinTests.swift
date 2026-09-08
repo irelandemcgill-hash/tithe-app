@@ -342,4 +342,30 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertTrue(elseBody.contains("gatedRootContent"))
         XCTAssertFalse(elseBody.contains("#if"), "the #else (Release) branch must be unconditional")
     }
+
+    /// The router branch CARRIES `habitsService` (Part 1 whole-branch review MEDIUM-2,
+    /// controller ruling 2026-09-07). The redesign is reachable only through this
+    /// `#if DEBUG` branch, and `RedesignHomeContent.boundHabitsCountLabel` is a habits
+    /// value, so Part 2's Home wiring needs the register to be in the router's
+    /// environment. Before the ruling this file's sibling comment said the opposite —
+    /// that the router "deliberately does NOT receive it" — which would have forced the
+    /// first Part 2 wiring task to improvise. Source-scan, deliberately: no router
+    /// screen consumes the object today, so nothing at runtime would fail if the
+    /// modifier were dropped. This pin is the only thing that would notice.
+    func testTitheAppRouterBranchCarriesTheHabitsServiceSeam() throws {
+        let source = try Self.sourceFile("Tithe/TitheApp.swift")
+        guard let routerRange = source.range(of: "DebugScreenRouter(node: node)"),
+              let elseRange = source.range(of: "#else", range: routerRange.upperBound..<source.endIndex)
+        else {
+            XCTFail("DebugScreenRouter(node:) call site not found in TitheApp.swift")
+            return
+        }
+        // The modifier chain attached to the router construction: everything between the
+        // construction and the `#else` that closes the DEBUG branch.
+        let routerModifiers = source[routerRange.upperBound..<elseRange.lowerBound]
+        XCTAssertTrue(
+            routerModifiers.contains(".environmentObject(habitsService)"),
+            "the #if DEBUG DebugScreenRouter branch must attach .environmentObject(habitsService) — it is the declared Part 2 Home seam (review MEDIUM-2); the shipped tab shell's own injection is a separate call site and does not reach the router"
+        )
+    }
 }

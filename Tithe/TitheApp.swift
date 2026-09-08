@@ -591,9 +591,13 @@ struct TitheApp: App {
             .environmentObject(calendarService)
             .environmentObject(communityService)
             .environmentObject(auditService)
-            // Attestation-only habits register (C1 port, mainline). Supplied to the
-            // tab shell only — the `#if DEBUG` DebugScreenRouter branch above
-            // deliberately does NOT receive it, so no router screen may depend on it.
+            // Attestation-only habits register (C1 port, mainline). Also supplied to
+            // the `#if DEBUG` DebugScreenRouter branch below — the same object, one
+            // `@StateObject` — because the redesign is reachable ONLY through that
+            // router, and `RedesignHomeContent.boundHabitsCountLabel` is a habits
+            // value. Part 1 whole-branch review MEDIUM-2 / controller ruling
+            // 2026-09-07; Part 2's Home plan builds `RedesignHomeContent` from this
+            // service through that seam.
             .environmentObject(habitsService)
             // Re-authorization modal — highest priority, blocks app when unauthorized
             .fullScreenCover(isPresented: Binding(
@@ -731,8 +735,16 @@ struct TitheApp: App {
                     // config populates real `Product` objects before the screenshot is taken.
                     // Every other routed screen ignores this environment object; adding it
                     // here is additive, not a boot-gate change.
+                    // `habitsService`: the SAME attestation-only register the shipped
+                    // tab shell receives (`gatedRootContent`'s modifier chain above).
+                    // The router's screens ignore it today — it is the declared seam
+                    // Part 2's Home wiring reads `boundHabitsCountLabel` through, so
+                    // that plan does not have to improvise a reachability decision
+                    // mid-task (Part 1 review MEDIUM-2). Additive: no boot-gate change,
+                    // and the whole branch still compiles out of Release.
                     DebugScreenRouter(node: node)
                         .environmentObject(subscriptionService)
+                        .environmentObject(habitsService)
                 } else {
                     gatedRootContent
                 }
