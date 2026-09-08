@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Part 2 plan 1, Task 3. Five redesign audit screens as the one `.algorithmAudit` step of
-/// `OnboardingState`. Step order mirrors the shipped `AuditFlowView.Step` (intro → platforms →
-/// ratings → commitments → noted). Saves ONE `AuditResult` on the noted screen's primary action
-/// (`RedesignAuditMapping.result(...)`, via `AuditResultStore`).
+/// `OnboardingState`. State and the single `AuditResult` save live in `RedesignAuditFlowModel`
+/// (fix round 1, review ruling R11) — this view is a thin renderer that wires each screen's
+/// primary/back action to the model's matching intent.
 ///
 /// Ruling R8: the intro screen's back control returns to the PREVIOUS onboarding step
 /// (`theDeal`), not a skip — so this takes its own `onBack`, distinct from `onSkip`. `onSkip`
@@ -15,38 +15,34 @@ struct RedesignAuditFlow: View {
     var onSkip: () -> Void
     var onBack: () -> Void
 
-    private enum Step { case intro, platforms, ratings, commitments, noted }
-    @State private var step: Step = .intro
-    @State private var platforms: Set<String> = []
-    @State private var ratings: [String: AuditRatingValue] = [:]
-    @State private var commitments: Set<String> = []
-    private let store = AuditResultStore()
+    @StateObject private var model: RedesignAuditFlowModel
+
+    init(onComplete: @escaping () -> Void, onSkip: @escaping () -> Void, onBack: @escaping () -> Void) {
+        self.onComplete = onComplete
+        self.onSkip = onSkip
+        self.onBack = onBack
+        _model = StateObject(wrappedValue: RedesignAuditFlow.seededModel())
+    }
 
     var body: some View {
-        Group {
-            switch step {
-            case .intro:
-                AuditIntroScreen(primaryAction: { step = .platforms }, skipAction: onSkip, backAction: onBack)
-            case .platforms:
-                AuditPlatformsScreen(initialSelection: platforms,
-                                     primaryAction: { platforms = $0; step = .ratings },
-                                     skipAction: onSkip, backAction: { step = .intro })
-            case .ratings:
-                ratingsScreen
-            case .commitments:
-                AuditCommitmentsScreen(initialSelection: commitments,
-                                       primaryAction: { commitments = $0; step = .noted },
-                                       backAction: { step = .ratings })
-            case .noted:
-                AuditNotedScreen(commitments: AuditCommitmentOption.options(forLabels: commitments),
-                                 primaryAction: {
-                                     store.save(RedesignAuditMapping.result(platforms: platforms, ratings: ratings, commitments: commitments, now: Date()))
-                                     onComplete()
-                                 },
-                                 backAction: { step = .commitments })
-            }
+        switch model.step {
+        case .intro:
+            AuditIntroScreen(primaryAction: model.begin, skipAction: onSkip, backAction: onBack)
+        case .platforms:
+            AuditPlatformsScreen(initialSelection: model.platforms,
+                                 primaryAction: model.pickPlatforms,
+                                 skipAction: onSkip, backAction: model.back)
+        case .ratings:
+            ratingsScreen
+        case .commitments:
+            AuditCommitmentsScreen(initialSelection: model.commitments,
+                                   primaryAction: model.pickCommitments,
+                                   backAction: model.back)
+        case .noted:
+            AuditNotedScreen(commitments: model.notedCommitments,
+                             primaryAction: { model.finish(); onComplete() },
+                             backAction: model.back)
         }
-        .onAppear(perform: applyDebugSeedIfNeeded)
     }
 
     /// Ruling R9 (ordering) + R10 (empty-pick fallback): when nothing was picked on
@@ -57,13 +53,11 @@ struct RedesignAuditFlow: View {
     /// `RedesignAuditPlatform.allCases` order, never `.sorted()`.
     @ViewBuilder
     private var ratingsScreen: some View {
-        let ordered = RedesignAuditMapping.orderedPlatforms(platforms)
+        let ordered = model.orderedPlatforms
         if ordered.isEmpty {
-            AuditRatingsScreen(primaryAction: { ratings = $0; step = .commitments }, backAction: { step = .platforms })
+            AuditRatingsScreen(primaryAction: model.rate, backAction: model.back)
         } else {
-            AuditRatingsScreen(platforms: ordered,
-                               primaryAction: { ratings = $0; step = .commitments },
-                               backAction: { step = .platforms })
+            AuditRatingsScreen(platforms: ordered, primaryAction: model.rate, backAction: model.back)
         }
     }
 
@@ -71,19 +65,17 @@ struct RedesignAuditFlow: View {
     /// visual-verification loop capture any of this sub-flow's five nodes through the real
     /// route, not just the fixture router. `#if DEBUG`-fenced so the Release build never
     /// references `OnboardingSeed` — see `ReleaseFixtureBoundaryPinTests`.
-    private func applyDebugSeedIfNeeded() {
-        #if DEBUG
+    #if DEBUG
+    private static func seededModel() -> RedesignAuditFlowModel {
         let arguments = ProcessInfo.processInfo.arguments
-        guard let name = OnboardingSeed.auditStep(arguments: arguments), let seeded = Self.step(named: name) else { return }
-        if let seededPlatforms = OnboardingSeed.auditPlatforms(arguments: arguments) {
-            platforms = seededPlatforms
+        guard let name = OnboardingSeed.auditStep(arguments: arguments), let step = step(named: name) else {
+            return RedesignAuditFlowModel()
         }
-        step = seeded
-        #endif
+        let seededPlatforms = OnboardingSeed.auditPlatforms(arguments: arguments) ?? []
+        return RedesignAuditFlowModel(initialStep: step, initialPlatforms: seededPlatforms)
     }
 
-    #if DEBUG
-    private static func step(named name: String) -> Step? {
+    private static func step(named name: String) -> RedesignAuditFlowModel.Step? {
         switch name {
         case "intro": return .intro
         case "platforms": return .platforms
@@ -92,6 +84,10 @@ struct RedesignAuditFlow: View {
         case "noted": return .noted
         default: return nil
         }
+    }
+    #else
+    private static func seededModel() -> RedesignAuditFlowModel {
+        RedesignAuditFlowModel()
     }
     #endif
 }
