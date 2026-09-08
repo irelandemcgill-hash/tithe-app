@@ -46,6 +46,17 @@ auth/permissions + 1 deliberately-shipped appSelection).
 
 ## Functional checks (from Tasks 3 and 4, plus this task's live walks)
 
+**Divergence (m4, final-review wave): when the audit saves.** The redesign flow saves its
+`AuditResult` on LEAVING `.noted` (`RedesignAuditFlowModel.finish()` runs from `auditNoted`'s
+primary action, called immediately before `onComplete()` advances the shipped state machine
+past the sub-flow (Task 3 Step 3, a plan-authored choice, not a bug). The shipped
+`AuditFlowView` saves on ENTERING its own noted step instead (the moment the screen appears,
+before the member taps its own primary control). Both end up with exactly one save per audit
+walk under normal use, so this does not change what gets persisted. But a member who reaches
+`auditNoted` and then FORCE-QUITS or backgrounds-and-kills the app before tapping through saves
+nothing in the redesign flow, whereas the shipped flow would already have saved by that point.
+Recorded here as a deliberate divergence and a founder item, not resolved this wave.
+
 **Audit save.** `RedesignAuditFlowModelTests` (7 behavioral tests, Task 3 fix round 1) drive
 the model's real intents (`begin`, `pickPlatforms`, `rate`, `pickCommitments`, `finish`) and
 assert against a real `AuditResultStore` round trip, replacing an earlier source-scan pin
@@ -59,8 +70,18 @@ request without awaiting it before the screen advances).
 **Sign-in entry point.** `SignInScreen`'s `toSignInWithApple` closure and its
 `.onChange(of: authService.currentUser)` mirror `Screen3_SignIn.swift:444` and `:313-314`
 verbatim (Ruling R14); the Apple Sign In tap itself was not exercised live (no Apple Account
-configured on this simulator), but the entry point is cited by line in the container and the
-logic is a byte-for-byte copy of the shipped path.
+configured on this simulator), but the entry point is cited by line in the container.
+
+Correction (final-review wave, F2/Ruling R19): "byte-for-byte copy of the shipped path" above
+overstated what was actually mirrored at the time this section was written. Three pieces are
+mirrored, each cited by line: the tap handler (`Screen3_SignIn.swift:444`), the
+`.onChange(of: authService.currentUser)` advance (`:313-314`), and, added this wave, the
+forward-arrival skip `.onAppear` (`:306-311`, Ruling R19). Not mirrored, and left as a
+screen-owner item: the signed-in button label variant (`Screen3_SignIn.swift:114-115`,
+`SignInThreshold.appleLabel(for:isSignedIn:)`). The shipped screen relabels its CTA when the
+member is already signed in; `SignInScreen` has no equivalent prop, so a member who is signed
+in and navigates back to this node (the one case the forward-skip does not catch, since it
+only fires on forward arrival) sees the button's default label regardless of sign-in state.
 
 ### Controller live walk: permissions (build 856994b)
 
@@ -111,18 +132,28 @@ people), not the tap order the member used (Time with people first, then My morn
 
 ## Flag sites
 
-Two `#if REDESIGN_ENABLED` sites in `Tithe/`, each with a bare `#else` and identical
-modifiers on both branches, confirmed by `RedesignFlagPinTests.test_everyRedesignEnabledIfHasAnElse`
-(prints "REDESIGN_ENABLED sites: 2" on a passing run).
+Two `#if REDESIGN_ENABLED` sites in `Tithe/`, each with a bare `#else`, confirmed by
+`RedesignFlagPinTests.test_everyRedesignEnabledIfHasAnElse` (prints "REDESIGN_ENABLED sites:
+2" on a passing run).
+
+Correction (m1, final-review wave): the pin above proves only that a bare `#else` exists at
+each site. It does not, and cannot, verify that the modifiers on both branches match. That
+claim was, and remains, established by manual diff review of the two branches at each site,
+not by any automated pin. Recorded here so the two are not conflated.
 
 1. **Gate 1** (`TitheApp.swift:455-459`, Task 2): `RedesignOnboardingContainerView()` /
    `#else` `OnboardingContainerView()`. Wraps a `Group` carrying the full
-   `.environmentObject(...)` chain on both branches.
-2. **Cover 1** (`TitheApp.swift:630-641`, this task): `GateScreenTimeScreen(primaryAction:
-   secondaryAction:)` / `#else` `ReAuthorizationModalView()`. Both branches carry
-   `.environmentObject(focusAuthService)` and `.interactiveDismissDisabled()`, and both sit
-   inside the same `fullScreenCover(isPresented:)` whose binding and non-dismissable
-   `set: { _ in }` are unchanged by the flag.
+   `.environmentObject(...)` chain on both branches (verified by diff review).
+2. **Cover 1** (`TitheApp.swift:630-641`, Task 5; content updated this wave, F5/Ruling R22):
+   inside the `#if REDESIGN_ENABLED` branch, `GateScreenTimeScreen(primaryAction:
+   secondaryAction:)` renders for the plain unauthorized case and the SHIPPED
+   `ReAuthorizationModalView()` renders when `focusAuthService.isMembershipRevoked` is true;
+   `#else` still renders the shipped `ReAuthorizationModalView()` unconditionally. Every
+   branch (both `#if` sub-branches and the `#else`) carries `.environmentObject(focusAuthService)`
+   and `.interactiveDismissDisabled()` (verified by diff review), and all three sit inside the
+   same `fullScreenCover(isPresented:)` whose binding and non-dismissable `set: { _ in }` are
+   unchanged by the flag. The seeded `gateScreenTime` capture never sets `isMembershipRevoked`,
+   so it exercises only the unauthorized sub-branch and stays byte-identical to the fixture.
 
 ## Cover 1 (gateScreenTime): this task's work
 
@@ -248,6 +279,93 @@ Cover 1 presents only once the member reaches the Gate 4 shell, not during onboa
   from the three permission services before this screen is shown outside the team, regardless
   of which plan schedules the fix.
 
+## Final-review fix wave (this task)
+
+The whole-branch final review of commits `977f2e0..b9b2240` (Tasks 1-5) found 0 Critical, 7
+Important (F1-F7), and 7 Minor findings; four minors were folded into this wave (m1-m4). Full
+findings, rulings (R18-R24), and fix detail live in
+`.superpowers/sdd/2026-09-08-redesign-integration-part2-plan1-coldstart-onboarding/final-fix-wave-report.md`.
+Summary of what changed:
+
+- **F1 (Ruling R18).** `RedesignPermissionsBridge.live(...)` gained an `includesHealth: Bool`
+  parameter; `requestHealth` is a no-op when it is false. The container passes
+  `state.selectedMethod == .wellbeing`, mirroring the shipped `PermissionsSequence
+  .steps(includesFitness:)` gate. `PermissionsScreen` still walks the Health step visually on
+  every path (no screen input to hide it), recorded in `must-fix-before-c7.md` item 2.
+- **F2 (Ruling R19).** The container's `.signIn` case gained the shipped forward-arrival skip
+  (`Screen3_SignIn.swift:306-311`) verbatim: `.onAppear { if authService.currentUser != nil &&
+  !state.lastNavigationWasBack { state.advance() } }`.
+- **F3 (Ruling R20).** `RedesignAuditFlowModel.finish()`: an empty platform pick adopts the
+  rated platforms as the final selection; in every case, a verdict whose key is not in the
+  final selection is dropped, mirroring `AuditFlowView.normalizedRatings`.
+- **F4 (Ruling R21).** The founder-questions LW-3 item corrected: a member who denies Screen
+  Time can reach `appSelection`, `amount`, `linkAccounts`, and `paywall` before cover 1 catches
+  them on the Gate 4 shell, not "advances one step" as originally recorded. Started
+  `.planning/redesign/must-fix-before-c7.md`.
+- **F5 (Ruling R22).** Cover 1's `#if REDESIGN_ENABLED` branch now renders the SHIPPED
+  `ReAuthorizationModalView` when `focusAuthService.isMembershipRevoked` is true, and
+  `GateScreenTimeScreen` only for the plain unauthorized case (see the corrected Flag sites
+  section above).
+- **F6 (Ruling R23).** `RedesignOnboardingContainerPinTests.test_unwiredCasesFallBackTo
+  TheShippedViews` rewritten to derive its expected fallback bodies from
+  `Tithe/OnboardingContainerView.swift` (comments and whitespace stripped) instead of a hand
+  list, for every `OnboardingScreen` case outside the wired set. Compares 12 cases (sweep
+  guard: at least 9).
+- **F7 (Ruling R24).** `RedesignAuditFlowModel.init` hydrates `platforms`/`ratings`/
+  `commitments` from `AuditResultStore.load()` when `initialStep == .intro` and the record
+  `isRestorable`, mirroring `AuditFlowView.restoreIfNeeded()`. `ratings` decodes via
+  `AuditRatingValue(rawValue:)`, dropping unrecognized values.
+- **m1.** Flag sites section corrected: the pin proves only that a bare `#else` exists;
+  "identical modifiers on both branches" is a manual diff-review claim, not an automated one.
+- **m2.** Founder-questions taxonomy sentence corrected; items 5 and 6 given the same A/B/C
+  option shape as item 1; three new items added (7: Health-by-path, 8: revoked gate copy, 9:
+  empty-pick record).
+- **m3.** `ReleaseFixtureBoundaryPinTests`'s walker parameterized over the token it sweeps for;
+  a second test sweeps `OnboardingSeed.` the same way `ScreenFixtures.` was already swept,
+  plus its own planted-offender proof.
+- **m4.** Documented above (Functional checks section): the redesign audit saves on leaving
+  `.noted`, the shipped audit saves on entering it: a deliberate divergence, not a bug.
+
+**Mutants (5, all verified to kill their test then restored shasum-identical):** F6
+(`Screen11_FitnessConfig()` -> `EmptyView()` in the redesign container), m3 (an unfenced
+`OnboardingSeed.screen(named:)` planted in `SignInScreen.swift`), F1 (the `includesHealth`
+ternary removed from `.live(...)`), F3 (the empty-pick/stray-verdict normalization removed
+from `finish()`), F7 (the hydration block removed from `init`).
+
+**Byte-identity re-proof, 8/8.** All eight nodes whose wiring changed this wave,
+`signIn`, `permissions`, the five audit nodes (`auditIntro`, `auditPlatforms`, `auditRatings`,
+`auditCommitments`, `auditNoted`), and `gateScreenTime`, were re-captured through the real
+route (`-titheSeedOnboarding <node>` / `-titheSeedRevokedScreenTime`, same recipe as Tasks
+2-5) against a Debug build installed on `A4A9C095-2498-4583-8DB7-53A7713106F0`, binary
+`Tithe.app/Tithe` shasum `ec9c5fae5e30f21b2f5cd32cf199efddfde2d1bd3913c4a2ab277b000b2ab0e4`.
+All 8 `cmp` results against `$DROP/build/shots-fixture/` were silent (exit 0), byte-identical.
+
+Before the five audit captures, the App Group's `tithe.audit.result` key was cleared
+(`xcrun simctl spawn "$UDID" defaults delete group.com.takeyourtithe.tithe
+tithe.audit.result`) so F7's new hydration-on-`.intro` could not pick up a stale record from
+an earlier live walk in this same simulator and silently substitute into the `auditIntro`
+capture.
+
+**Capture-harness flake found and worked around (not a wiring defect).** The first several
+capture attempts for `signIn`/`permissions`/the audit nodes landed on the wrong screen
+(`.manifesto`, `currentScreen`'s compile-time default) or past onboarding entirely
+(`isOnboardingComplete` read back as `true`) despite `-titheSeedOnboarding` correctly setting
+both in `OnboardingState.init()`. Root-caused with a temporary on-screen diagnostic overlay
+(never committed): `TitheApp.body`'s `.onReceive(... protectedDataDidBecomeAvailableNotification
+...)` calls `onboardingState.handleProtectedDataAvailable()`, which reloads
+`isOnboardingComplete` (and `selectedMethod`, benchmarks, etc., but not `currentScreen`) from
+`OnboardingStore`, and on the simulator this notification's timing relative to the seed is
+not deterministic. A `tithe.onboarding.isComplete = true` value left on disk by an earlier
+`TITHE_SESSION_PHASE`-seeded capture in the *same* simulator session (this task's own
+`gateScreenTime` node) could then race back in over the seed's in-memory `false`. Worked
+around, not fixed (this is Task 2/5 verification-harness infrastructure, out of this wave's
+file scope): explicitly reset `tithe.onboarding.isComplete` to `false` via `simctl spawn
+defaults write` immediately before every onboarding-node launch, and use `simctl launch
+--terminate-running-process` instead of a separate `terminate` + `launch`. Every capture then
+succeeded on its first attempt. This is a pre-existing harness timing issue, not a defect in
+F1-F7's wiring: the state was proven correct in-app via the diagnostic overlay before the
+workaround was found.
+
 ## Ship-check floor and gate
 
 Full suite total: **1898** (1894 passed, 4 skipped, 0 failed), independently re-measured by
@@ -260,21 +378,33 @@ shasum-identical, and after Debug and Release builds both reported BUILD SUCCEED
 matches the implementer's original claim exactly, so `MIN_IOS_TESTS=1898` in
 `scripts/ship-check.sh` and the `scripts/ship-check-history.md` entry (set from 1866 to
 1898, +32 pins across Tasks 1 through 5 and this task's own 3 new `OnboardingSeedTests`
-cases) needed no correction.
+cases) needed no correction. (Both numbers are Task 5's; see below for this fix wave's own
+re-measurement.)
 
-`TITHE_SIM=tithe-p2a-sim bash scripts/ship-check.sh` run once in the foreground. Exit code 0.
-Tail:
+**This wave:** full suite total **1907** (1903 passed, 4 skipped, 0 failed), measured via
+`xcodebuild test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0
+-derivedDataPath tithe-redesign-p2a` and confirmed with `xcrun xcresulttool get test-results
+summary` (`totalTestCount: 1907`, `passedTests: 1903`, `skippedTests: 4`, `failedTests: 0`),
+after all five named mutants above were verified to kill their test and restored
+shasum-identical, and after Debug and Release builds both reported BUILD SUCCEEDED.
+`MIN_IOS_TESTS` in `scripts/ship-check.sh` moves 1898 -> 1907 (+9: 2 new
+`RedesignPermissionsBridgeTests` cases for F1, 5 new `RedesignAuditFlowModelTests` cases for
+F3/F7, 2 new `ReleaseFixtureBoundaryPinTests` cases for m3); `scripts/ship-check-history.md`
+carries the matching entry.
+
+`TITHE_SIM=tithe-p2a-sim bash scripts/ship-check.sh` run once in the foreground this wave.
+Exit code 0. Tail:
 
 ```
 === iOS tests (tithe-p2a-sim) ===
-	 Executed 1898 tests, with 4 tests skipped and 0 failures (0 unexpected) in 26.371 (26.883) seconds
-	 Executed 1898 tests, with 4 tests skipped and 0 failures (0 unexpected) in 26.371 (26.884) seconds
+	 Executed 1907 tests, with 4 tests skipped and 0 failures (0 unexpected) in 26.170 (26.661) seconds
+	 Executed 1907 tests, with 4 tests skipped and 0 failures (0 unexpected) in 26.170 (26.661) seconds
 
 === Backend tests ===
 Test Suites: 9 passed, 9 total
 Tests:       104 passed, 104 total
 Snapshots:   0 total
-Time:        0.22 s, estimated 1 s
+Time:        0.255 s, estimated 1 s
 Ran all test suites.
 
 === Release build ===
@@ -291,6 +421,19 @@ PASS — automated invariants hold. Now walk .planning/PRE-SHIP-CHECKLIST.md.
    route point, the revoked-Screen-Time seed, the two pins.
 2. `77a05a6` `chore(gate): bump iOS test floor 1866 -> 1898 (Part 2 plan 1 pins, +32)`:
    `scripts/ship-check.sh` and `scripts/ship-check-history.md` only.
-3. `docs(redesign): Part 2 plan 1 report + founder questions`: this file and
-   `.planning/redesign/part2-plan1-founder-questions.md`. SHA filled in the task-5 report
-   (a doc cannot cite its own commit's SHA before it exists).
+3. `docs(redesign): Part 2 plan 1 report, rulings section verbatim from the ledger (Task 5
+   review)`: this file and `.planning/redesign/part2-plan1-founder-questions.md`.
+4. `docs(redesign): Part 2 plan 1 report, rulings section verbatim from the ledger (Task 5
+   review)` fix round: rulings block byte-identical to the ledger, two citations corrected.
+
+## Final-review fix wave commits
+
+5. `4d03f43` `fix(redesign): Part 2 plan 1 final-review wave — Health by path, sign-in forward
+   skip, empty-pick record, revoked gate, audit hydration, derived fallback pin`: all
+   F1-F7/m1-m4 code and test files (this wave).
+6. `19d8bf0` `chore(gate): bump iOS test floor 1898 -> 1907 (Part 2 plan 1 final-review wave,
+   +9)`: `scripts/ship-check.sh` and `scripts/ship-check-history.md` only.
+7. `docs(redesign): Part 2 plan 1 report and founder questions after the final-review wave;
+   must-fix-before-C7 list`: this file, `.planning/redesign/part2-plan1-founder-questions.md`,
+   and `.planning/redesign/must-fix-before-c7.md`. SHA in `final-fix-wave-report.md` (this doc
+   cannot cite its own commit's SHA before it exists).
