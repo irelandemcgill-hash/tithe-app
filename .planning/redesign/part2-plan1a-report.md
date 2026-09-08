@@ -10,12 +10,12 @@ The `appSelection` onboarding node is now a pure two-state screen, `.choose` bef
 has picked anything and `.set(apps:, categories:)` after, wired to Apple's real
 `FamilyActivityPicker` through `RedesignAppSelectionFlow`, with persistence and codec identical
 to the shipped `Screen8_AppSelection` (`AppGroup.Keys.blockedAppsData`, `JSONEncoder`/
-`JSONDecoder`) — but NOT its persist gate. **Correction (2026-09-08 final-review wave, C2):**
+`JSONDecoder`). but NOT its persist gate. **Correction (2026-09-08 final-review wave, C2):**
 this section previously claimed the "only when there is something to shield" gate was
 "identical to the shipped `Screen8_AppSelection`." It is not, and was never intended to be
 (ruling P4, Task 3 review): `Screen8_AppSelection.appCount`
-(`Screen8_AppSelection.swift:49-53`) counts all three token sets — application, category, AND
-web domain — and shows the post-picker "Set." state the moment any one of them is non-empty.
+(`Screen8_AppSelection.swift:49-53`) counts all three token sets. application, category, AND
+web domain. and shows the post-picker "Set." state the moment any one of them is non-empty.
 `RedesignAppSelectionFlow.state(for:)` instead keys `.set` off the shipped predicate
 `BlockedApps.hasSomethingToShield(_:)` (`BlockedApps.swift:45-56`: application or category
 tokens only, web domains deliberately excluded), the SAME predicate the shipped reader
@@ -32,7 +32,7 @@ see §12 for the fix wave that followed.**
 ## 2. Two-node table
 
 **Correction (2026-09-08 final-review wave, C1).** The numbers and the band attribution below
-replace Task 2/3's — the final review found the pre-wave build had the footnote sitting ~50pt
+replace Task 2/3's. the final review found the pre-wave build had the footnote sitting ~50pt
 too high (`.choose`) and ~22pt too low (`.set`) against the reference, which the "uniform
 glyph-edge antialiasing … no isolated layout band" sentence below was wrong to describe as
 mere antialiasing. See §12 for the fix and the landmark measurements.
@@ -47,11 +47,11 @@ the 1.0% general floor that triggers `compare.mjs`'s FD-11 band-attribution noti
 **Band attribution (revised):** with the footnote-clearance and head-metrics fix in place (§12),
 both diff images (`build/diff/appSelection.png`, `build/diff/appSelectionSet.png`) show ONLY
 per-glyph edge/kerning drift that widens toward the end of each text run (headline, sub, row
-labels/notes, footnote, CTA labels) — no isolated layout band, no color mismatch, no missing
+labels/notes, footnote, CTA labels). no isolated layout band, no color mismatch, no missing
 element, and the solid shapes (pill, record cells, quiet button) align cleanly. This is now an
 honest attribution, not an assumed one: the diff images were visually inspected after the fix,
-not before it (the pre-fix diff DID carry an isolated layout band — the footnote sitting tens of
-points away from where the reference puts it — which the original Task 2 sentence should have
+not before it (the pre-fix diff DID carry an isolated layout band. the footnote sitting tens of
+points away from where the reference puts it. which the original Task 2 sentence should have
 caught and did not).
 
 ## 3. Functional checks
@@ -90,7 +90,7 @@ mint no tokens, so this cannot be proven in this environment. Recorded in
 
 **Not verified (2026-09-08 final-review wave, minor).** The picker footer string
 (`Copy.pickerFooter`, "Apple shows the list. Tithe only ever sees a count.") was below the
-fold in the simulator screenshot cited above and is not verified there — the sheet's header
+fold in the simulator screenshot cited above and is not verified there. the sheet's header
 is visible and matches; the footer's presence rests on the `.familyActivityPicker(footerText:)`
 call site (`RedesignAppSelectionFlow.swift:36`), not on a screenshot that shows it rendered.
 
@@ -186,13 +186,13 @@ costs a false sense of security only in that specific, narrow case; the 99-node 
 mitigation on record.
 
 **Correction (2026-09-08 final-review wave, I5).** The paragraph above used to give two
-incompatible mechanisms for the 98 changed hashes in the same breath — "PNG-encoding, not
+incompatible mechanisms for the 98 changed hashes in the same breath. "PNG-encoding, not
 pixel-level" earlier in this section against "most likely a Chromium version difference in
 font hinting" two paragraphs up. Neither is asserted any more (ruling P2, amended below): the
 honest statement is that the change in the 98 references is not measurable by the gate as
 configured (pixelmatch threshold 0.1; Δ 0.00 on all 16 post-registration nodes; identical
 81/99 pass set), the pre-edit bytes are unrecoverable (no earlier drop copy holds them, and
-`scratchpad/` is git-ignored), and — a house rule from now on — `reference/` is backed up
+`scratchpad/` is git-ignored), and. a house rule from now on. `reference/` is backed up
 before any future regeneration so this gap cannot recur.
 
 Ruling P2 (amended), P3, P6, P7, P8 verbatim:
@@ -232,7 +232,7 @@ composites (reference | build) for both nodes into the evidence dir for the foun
 costs one dispatch.
 ```
 
-## 6. The behavioural rule from ruling P4 — NOT parity with Screen8_AppSelection (C2 correction)
+## 6. The behavioural rule from ruling P4. NOT parity with Screen8_AppSelection (C2 correction)
 
 `RedesignAppSelectionFlow.state(for:)` keys the `.set` state off the shipped predicate
 `BlockedApps.hasSomethingToShield(_:)` (`BlockedApps.swift:45-56`: true only when a selection
@@ -247,7 +247,7 @@ only websites in the system picker therefore still sees the choose state in the 
 (`BlockedApps.swift:49-53`), not a new restriction introduced by this plan. The same predicate
 now governs whether `RedesignAppSelectionFlow` persists the selection, matching the shipped
 READER (`BlockedApps.persistedSelection`) and the shipped ENFORCEMENT path (`applyShields`)
-exactly — it is Screen8's own DISPLAY GATE, specifically, that this flow does not reproduce,
+exactly. it is Screen8's own DISPLAY GATE, specifically, that this flow does not reproduce,
 and reproducing it would have meant showing "something is shielded" for a selection that
 shields nothing.
 
@@ -258,7 +258,7 @@ The screen-index and the app's own `DebugScreenRouter.ScreenNode` enum both move
 spine position, rendering the same `AppSelectionScreen.swift` file in its second
 (`.set(apps:categories:)`) state rather than a separate screen file.
 `DebugScreenRouterPinTests` (`testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder`,
-`testScreenNodeCoversAllOneHundredHandoffIds` — renamed from
+`testScreenNodeCoversAllOneHundredHandoffIds`. renamed from
 `testScreenNodeCoversAllNinetyNineHandoffIds` in the 2026-09-08 final-review wave, a stale name
 left over from Task 2; the assertion itself was already 100) were both updated to assert the
 new count of 100 and pass.
@@ -268,15 +268,15 @@ new count of 100 and pass.
 Register §P follow-up items (founder-gated, not this plan's to resolve):
 
 - **I3** (final-review wave): a member who empties the `FamilyActivityPicker` after a saved
-  selection leaves the OLD record persisted — `RedesignAppSelectionFlow` only calls `persist`
+  selection leaves the OLD record persisted. `RedesignAppSelectionFlow` only calls `persist`
   when `state(for:)` is `.set`, so an emptied selection is simply never written back. This is
   parity with `Screen8_AppSelection`, not a regression (ruling P7), but the underlying question
-  — should clearing the picker clear the App Group record too? — is a founder decision, not an
+. should clearing the picker clear the App Group record too?. is a founder decision, not an
   engineering one, and is not changed by this wave.
 - **I2 / ruling P6** (final-review wave): the redesign flow now carries the shipped
   simulator-only escape hatch (see §12 below). Recorded here per the assignment's own framing
   ("Register follow-ups are the controller's job") even though this wave already added the
-  code — the founder should still see it named, since it is new simulator-only behavior.
+  code. the founder should still see it named, since it is new simulator-only behavior.
 - Four shipped, non-onboarding surfaces still construct a fresh `FamilyActivitySelection()`
   directly rather than loading a saved selection or routing through this task's helpers,
   unaffected by this plan and out of its scope:
@@ -311,21 +311,21 @@ the engineering method's hard gate.
   numbers chosen, not by the formula.
 - **Back-navigation order diverges (final-review wave).** The prototype's own back arrow from
   `appSelectionSet` returns to `appSelection` (`Tithe Prototype.dc.html`'s `prevId` chain, FLAT
-  click-through order — the two are adjacent, separate stops). The app's back button does not:
+  click-through order. the two are adjacent, separate stops). The app's back button does not:
   both states render from the same `RedesignAppSelectionFlow`/`AppSelectionScreen` node, whose
   single `backAction` always returns to `permissions` (one screen, two internal states, not two
-  spine stops) — so from `.set`, back goes to `permissions`, not to `.choose`. This is a
+  spine stops). so from `.set`, back goes to `permissions`, not to `.choose`. This is a
   one-screen-semantics choice already implicit in FD-19 (one screen, two states), not an
   oversight, but the prototype's own click-through does not literally match it; flagged for the
   designer rather than silently reconciled.
 - **`s.apps` is still dead state in the prototype (final-review wave).** `Tithe
   Prototype.dc.html:603` initializes `s.apps` (an array) and `:838-839`/`:1347` still compute
   `appsCount`/`appsLabel` from it, but nothing in the prototype's own click-through sets `s.apps`
-  any more — the old `choiceList(APPS, 'apps', false)` interaction this fed was removed when
+  any more. the old `choiceList(APPS, 'apps', false)` interaction this fed was removed when
   `appSelection` became the two-state choose/set split (Task 1 of this plan). `appsCount`/
   `appsLabel` are themselves unused by the `appSelection`/`appSelectionSet` case blocks (which
   hardcode their own sample numbers, "4"/"1"/"4 selected"), so this is inert dead state in the
-  designer file, not a rendering bug — flagged so a future prototype edit does not assume
+  designer file, not a rendering bug. flagged so a future prototype edit does not assume
   `s.apps` is still wired to anything.
 
 ## 10. Rulings
@@ -401,7 +401,7 @@ A whole-branch final review (fable) found 2 Critical, 5 Important, 7 Minor again
 measurements, mutant transcripts, and evidence paths are in
 `.superpowers/sdd/2026-09-08-redesign-appselection-two-state/final-fix-wave-report.md`. Summary:
 
-- **C1** (Critical): `AppSelectionScreen.swift` — the `.choose` state is a statement screen by
+- **C1** (Critical): `AppSelectionScreen.swift`. the `.choose` state is a statement screen by
   the prototype's own derivation (`Tithe Prototype.dc.html:766`), and `.set` is not; the screen
   now branches `headGap`/sub line-box/sub measure AND headline font/color on that flag
   (`.choose`: 38pt `statementHeadline`/`statementInk`; `.set`: unchanged 34pt `headlineBold`/
@@ -409,20 +409,20 @@ measurements, mutant transcripts, and evidence paths are in
   measured, state-dependent values (79pt `.choose`, 152pt `.set`). Landmark measurement
   (footnote-text-bottom to pill-top, row-band pixel scan, reference @2x vs build @3x): `.choose`
   25.0pt (reference) vs 24.33pt (build, within 1pt); `.set` 47.5pt (reference) vs 47.33pt
-  (build, within 1pt) — both converged on the first iteration. `compare.mjs`: `appSelection`
+  (build, within 1pt). both converged on the first iteration. `compare.mjs`: `appSelection`
   2.33% → **1.47%**, `appSelectionSet` 1.63% → **1.62%**; both diff images re-inspected and
   show only per-glyph kerning/antialiasing drift, no layout band (§2 above, corrected).
-- **C2** (Critical): §1/§6 corrected — the persist gate was never parity with
+- **C2** (Critical): §1/§6 corrected. the persist gate was never parity with
   `Screen8_AppSelection` (ruling P4 already made this deliberate; the report's own prose
   claimed the opposite). Corrected in place, not just appended.
 - **I1** (Important): three previously-mutant-free pins in `RedesignAppSelectionFlowTests.swift`
-  now have one: `test_emptySelectionIsTheChooseState` (flip the `state(for:)` guard — failed as
+  now have one: `test_emptySelectionIsTheChooseState` (flip the `state(for:)` guard. failed as
   expected, restored), `test_upgradeIsIdentityWhenAlreadyTrue` (make `upgradedToEntireCategory`
-  always rebuild — did NOT fail, a genuine gap `FamilyActivitySelection`'s structural
+  always rebuild. did NOT fail, a genuine gap `FamilyActivitySelection`'s structural
   `Equatable` makes unobservable at runtime for an empty-token fixture; closed with a new source
   pin, `test_upgradeIsIdentityGuardIsPresentInSource`, which does fail the same mutant),
   `test_encodeRoundTripsThroughTheShippedCodecAndKeepsTheFlag` (swap `JSONEncoder` for
-  `PropertyListEncoder` — failed as expected, restored).
+  `PropertyListEncoder`. failed as expected, restored).
 - **I2** (Important, ruling P6): `RedesignAppSelectionFlow.swift` gains the shipped
   simulator-only escape hatch inside `#if targetEnvironment(simulator)`, mirroring
   `Screen8_AppSelection.swift:36-48`. A new source pin,
@@ -452,6 +452,6 @@ Founder-packet composites:
 `/Users/irelandmcgill/Tithe/scratchpad/redesign-phase0-evidence/part2-plan1a/appSelection-ref-vs-build.png`,
 `appSelectionSet-ref-vs-build.png`, `appSelection-footnote-before-after.png`.
 
-Commits: `f105c32` (fix — code and tests), `0af6eb4` (gate bump 1913 → 1915), this report's own
+Commits: `f105c32` (fix. code and tests), `0af6eb4` (gate bump 1913 → 1915), this report's own
 commit (docs). See `.superpowers/sdd/2026-09-08-redesign-appselection-two-state/
 final-fix-wave-report.md` for the full transcript.
