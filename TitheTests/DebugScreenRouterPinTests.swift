@@ -108,12 +108,17 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(DebugScreenRouter.resolve(""), .notYetRebuilt(nodeId: ""))
     }
 
-    // MARK: - 2 · ScreenNode — the full 99-id universe
+    // MARK: - 2 · ScreenNode — the full 100-id universe
+    //
+    // 2026-09-08 DATED CORRECTION (final-review wave, minor): this header still read "99-id
+    // universe" and the test below was still named for 99 handoff ids, both stale since Task 2
+    // of this plan moved the universe to 100 (`appSelectionSet`, FD-19) — the header comment at
+    // `:13-16` above was already updated; these two were not. Renamed, no assertion changed.
 
     /// `_claude_code/screen-index.json`'s `"Flow - All Flows.dc.html"` array has exactly 99
     /// entries, verified unique by node id (checked at handoff-read time, Task 4 report), plus
     /// `appSelectionSet` (FD-19, 2026-09-08) = 100.
-    func testScreenNodeCoversAllNinetyNineHandoffIds() {
+    func testScreenNodeCoversAllOneHundredHandoffIds() {
         XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 100)
     }
 

@@ -38,6 +38,22 @@ struct RedesignAppSelectionFlow: View {
         .onChange(of: selection) { _, new in
             if Self.state(for: new) != .choose { Self.persist(new, into: defaults) }
         }
+#if targetEnvironment(simulator)
+        // Ruling P6 (2026-09-08 final-review wave), mirroring the shipped screen's own
+        // simulator-only escape hatch (`Screen8_AppSelection.swift:36-48`): the simulator's
+        // FamilyActivityPicker is an out-of-process Screen Time surface whose daemon never
+        // grants on a simulator, so taps inside it don't register and the picker always
+        // dismisses with an unchanged (empty) selection — real device walks are unaffected,
+        // but on a simulator `Self.state(for: selection)` can never leave `.choose`, which
+        // would strand every simulator-driven walk of this node with no way past it. When the
+        // picker closes on a simulator with nothing shielded, advance anyway. Nothing is
+        // persisted (`persist` only runs from the `onChange(of: selection)` above, which never
+        // fires for an unchanged selection) and no fake counts are shown (`displayState` still
+        // reads the real `.choose` state up to the moment `onComplete()` navigates away).
+        .onChange(of: isPickerPresented) { _, isShowing in
+            if !isShowing && Self.state(for: selection) == .choose { onComplete() }
+        }
+#endif
     }
 
     // MARK: pure
@@ -86,8 +102,10 @@ struct RedesignAppSelectionFlow: View {
     }
 
     // These are the same approved strings as `AppSelectionScreen.Copy.headline` and
-    // `.chooseFootnote` (`AppSelectionScreen.swift:131,134`), reused for the system
-    // picker sheet rather than the on-screen state. Keep byte-identical to those.
+    // `AppSelectionScreen.Copy.chooseFootnote`, reused for the system picker sheet rather
+    // than the on-screen state. Keep byte-identical to those (cited by symbol, not line,
+    // 2026-09-08 final-review wave — a line-number citation drifts the moment either file
+    // is edited above the cited line).
     private enum Copy {
         static let pickerHeader = "What gets shielded."
         static let pickerFooter = "Apple shows the list. Tithe only ever sees a count."

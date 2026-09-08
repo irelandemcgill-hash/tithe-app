@@ -30,6 +30,29 @@ final class RedesignAppSelectionFlowTests: XCTestCase {
                         "state(for:) must not count webDomainTokens; web domains are not shielded by applyShields")
     }
 
+    /// Ruling P6 (2026-09-08 final-review wave, I2): the shipped simulator-only escape hatch
+    /// (`Screen8_AppSelection.swift:36-48`'s own pattern) must stay narrowly fenced — a source
+    /// pin, not a runtime test, because a simulator never actually exercises the `#else` branch
+    /// (there is none; the whole hatch is absent from device builds by construction, so the only
+    /// way to prove it is device-inert is to prove it never left the fence). Named mutant target:
+    /// moving the `.onChange(of: isPickerPresented)` hatch (or just its `onComplete()` call)
+    /// outside `#if targetEnvironment(simulator)` / `#endif` must fail this pin.
+    func test_simulatorEscapeHatchStaysInsideTheSimulatorFence() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignAppSelectionFlow.swift")
+        guard let fenceStart = source.range(of: "#if targetEnvironment(simulator)"),
+              let fenceEnd = source.range(of: "#endif", range: fenceStart.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the #if targetEnvironment(simulator) / #endif fence in RedesignAppSelectionFlow.swift")
+            return
+        }
+        let fenced = source[fenceStart.upperBound..<fenceEnd.lowerBound]
+        XCTAssertTrue(fenced.contains(".onChange(of: isPickerPresented)"),
+                       "the simulator-only picker-dismiss hatch must live inside the #if targetEnvironment(simulator) fence")
+        XCTAssertTrue(fenced.contains("onComplete()"),
+                       "the hatch's onComplete() call must live inside the #if targetEnvironment(simulator) fence")
+        XCTAssertEqual(source.components(separatedBy: ".onChange(of: isPickerPresented)").count - 1, 1,
+                        "exactly one .onChange(of: isPickerPresented) hatch is expected in this file, and it must be the fenced one")
+    }
+
     private enum SourceScanError: Error, CustomStringConvertible {
         case rootNotFound(String)
         var description: String {
@@ -63,6 +86,21 @@ final class RedesignAppSelectionFlowTests: XCTestCase {
     func test_upgradeIsIdentityWhenAlreadyTrue() {
         let s = FamilyActivitySelection(includeEntireCategory: true)
         XCTAssertEqual(RedesignAppSelectionFlow.upgradedToEntireCategory(s), s)
+    }
+
+    /// Source pin discovered running this task's own named mutant (2026-09-08 final-review
+    /// wave, I1): "make `upgradedToEntireCategory` always rebuild" was supposed to fail
+    /// `test_upgradeIsIdentityWhenAlreadyTrue` above, but it did not — `FamilyActivitySelection`
+    /// has structural `Equatable`, and rebuilding from an already-true, empty-token input
+    /// produces a value structurally equal to the original, so the runtime assertion cannot
+    /// tell "returned the same instance" from "built an equal one anyway" (the same "tokens
+    /// cannot be minted in a test" limitation `test_setStateUsesTheShippedShieldPredicate`
+    /// already documents for a different function). Closed with a source pin instead of a
+    /// stronger runtime assertion, since none is possible here.
+    func test_upgradeIsIdentityGuardIsPresentInSource() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignAppSelectionFlow.swift")
+        XCTAssertTrue(source.contains("guard !s.includeEntireCategory else { return s }"),
+                      "upgradedToEntireCategory must early-return the SAME instance when includeEntireCategory is already true")
     }
 
     func test_encodeRoundTripsThroughTheShippedCodecAndKeepsTheFlag() throws {
