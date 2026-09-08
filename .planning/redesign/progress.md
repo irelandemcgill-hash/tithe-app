@@ -557,3 +557,7 @@ single-unit proposal (apply by `git cherry-pick 739344a`); schema V5 enable; rul
 Part 2 entry criteria: `.planning/redesign/integration-part1-review.md` §9 + `part2-entry-notes.md`.
 The SDD workspace's task reports are archived in `.planning/redesign/part1-task-reports/` (the
 git-ignored workspace is deleted at closeout). Next: Part 2 plan 1 — Cold start + Onboarding wiring.
+
+## 2026-09-08 — Part 2 plan 1 (Cold start + Onboarding wiring) COMPLETE
+
+Commits a16f8f7..a136c69 on redesign-2026-09 (13 commits). Behind `REDESIGN_ENABLED` (Debug configuration only; Release byte-identical; two `#if` sites, Gate 1 and cover 1, each with a bare `#else`): 17 of 18 nodes wired on the shipped `OnboardingState` machine (appSelection deliberately stays shipped, founder question). 16 seeded-route captures byte-identical to their fixture-route captures. Suite 1907, floor 1907, ship-check green. Section report `part2-plan1-report.md`; founder questions `part2-plan1-founder-questions.md`; `must-fix-before-c7.md` started. SDD ledger (rulings R1–R26) and all task reports archived in `part2-plan1-task-reports/`. Live-walk evidence in `scratchpad/redesign-phase0-evidence/part2-plan1/`. Carry-ins for Plan 2 Task 1: R25 (hydration guard) and R26 (seed vs protected-data reload).
