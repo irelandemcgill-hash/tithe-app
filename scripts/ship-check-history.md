@@ -1587,3 +1587,19 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   `tithe-redesign-polish`: 1866 total (1862 passed, 4 skipped, 0 failed).
   Floor 1865 -> 1866.
 
+2026-09-08 Part 2 plan 1 Task 5 (redesign-2026-09): cold-start gate wiring, floor bump
+  for the whole plan's pins (Tasks 1-5). +32 over the 1866 baseline: Task 1's flag-pin
+  suite, Task 2's `RedesignPathMappingTests`/`RedesignOnboardingContainerPinTests`/
+  `OnboardingSeedTests`, Task 3's `RedesignAuditMappingTests`/`RedesignAuditFlowModelTests`
+  (source-scan pin deleted and replaced in fix round 1), Task 4's
+  `RedesignPermissionsBridgeTests`, and this task's 3 new `OnboardingSeedTests` cases for
+  `OnboardingSeed.isRevokedScreenTimeSeeded(arguments:)` (the DEBUG-only seed that lets
+  `FocusAuthorizationService` leave Screen Time unauthorized under the existing
+  `TITHE_SESSION_PHASE` boot-gate bypass, so cover 1's `GateScreenTimeScreen` can be
+  captured through the real route). Two named mutants verified to kill their pin then
+  restored shasum-verified: cover 1's `#else` deleted (RedesignFlagPinTests fails,
+  "REDESIGN_ENABLED sites without #else: TitheApp.swift:630"), the revoked-seed parser
+  loosened to a substring match (2 OnboardingSeedTests failures). `xcodebuild test -scheme
+  Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData
+  `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1898 total (1894 passed,
+  4 skipped, 0 failed). Floor 1866 -> 1898.
