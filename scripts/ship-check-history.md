@@ -1603,3 +1603,27 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData
   `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1898 total (1894 passed,
   4 skipped, 0 failed). Floor 1866 -> 1898.
+
+2026-09-08 Part 2 plan 1 final-review fix wave (redesign-2026-09): 7 Important findings
+  (F1-F7) plus four minors from the whole-branch final review. +9 over the 1898 baseline:
+  `RedesignPermissionsBridgeTests` gains 2 (F1, `live(...)`'s new `includesHealth` no-op
+  contract — one test per branch, false and true), `RedesignAuditFlowModelTests` gains 5
+  (F3's empty-pick adoption and stray-verdict drop, 2 tests; F7's hydrate-from-store on
+  `.intro`, 3 tests: hydrates, does-not-hydrate-when-not-restorable,
+  does-not-hydrate-when-not-.intro), `ReleaseFixtureBoundaryPinTests` gains 2 (m3, the
+  `ScreenFixtures.` sweep's walker parameterized and re-run against `OnboardingSeed.`, plus
+  its own planted-offender proof). `RedesignOnboardingContainerPinTests`'s
+  `test_unwiredCasesFallBackToTheShippedViews` was rewritten (F6) to derive its 12-case
+  comparison from `Tithe/OnboardingContainerView.swift` itself rather than a hand list — no
+  new test method, so no count change from that finding. Five named mutants verified to
+  kill their test then restored shasum-verified: F6 (`Screen11_FitnessConfig()` ->
+  `EmptyView()` in the redesign container, pin fails on the `.fitnessConfig` body diff), m3
+  (an unfenced `OnboardingSeed.screen(named:)` planted in `SignInScreen.swift`, the new
+  sweep test fails), F1 (the `includesHealth ? ... : {}` ternary in
+  `RedesignPermissionsBridge.live` removed, `test_liveWithIncludesHealthFalseNever
+  AuthorizesHealth` fails), F3 (`finish()`'s empty-pick/stray-verdict normalization
+  removed, both new model tests fail), F7 (the hydration block removed from
+  `RedesignAuditFlowModel.init`, the hydration test fails on all three fields). `xcodebuild
+  test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData
+  `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1907 total (1903 passed,
+  4 skipped, 0 failed). Floor 1898 -> 1907.
