@@ -547,3 +547,13 @@ This is now enforced, not merely written down: as of `6d3c8c5`,
 from its `ScreenFixtures.` sweep (Part 1 review HIGH-1). The pin's exemptions are the
 `#if DEBUG` region and the comment — the two things that genuinely cannot reach the
 Release compiler — which is precisely the rule above.
+2026-09-07 — INTEGRATION PART 1 (C0–C4) COMPLETE. Final review 01f6a0d WARN → fix wave 6d3c8c5..7373215
+(+ mainline port/ship-check-split 40680b3, 91b8775) → scoped re-review: all 7 findings ADDRESSED, no new
+breakage. Ship branch ui-ux-audit-polish: d518134 → 91b8775 (three engine ports + ship-check split;
+floors 1377/104; ship-check exit 0; NOT pushed; 50+ ahead of origin). Redesign branch: → 7373215
+(Release boundary, merge of mainline @ 6e591ff, fix wave; floor 1866; ship-check exit 0; 81/99 at the
+diff gate, 18 not passing). Founder-gated and unapplied: Day-10 SessionService proposal; fitness
+single-unit proposal (apply by `git cherry-pick 739344a`); schema V5 enable; rules deploy; any push.
+Part 2 entry criteria: `.planning/redesign/integration-part1-review.md` §9 + `part2-entry-notes.md`.
+The SDD workspace's task reports are archived in `.planning/redesign/part1-task-reports/` (the
+git-ignored workspace is deleted at closeout). Next: Part 2 plan 1 — Cold start + Onboarding wiring.
