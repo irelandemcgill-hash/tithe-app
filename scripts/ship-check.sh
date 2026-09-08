@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1807
+MIN_IOS_TESTS=1809
 MIN_BACKEND_TESTS=99
 # 2026-09-07 redesign REGISTRATION ROUND: floor 1798 -> 1807, +9, matching
 #   `git diff bc731e2 HEAD -- TitheTests/` exactly (9 added `func test`, 0 removed):
