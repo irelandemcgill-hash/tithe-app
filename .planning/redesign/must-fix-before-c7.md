@@ -7,31 +7,38 @@ finding, the file that owns the fix, and whether the fix is a screen change or a
 change. Full context for each is in `.planning/redesign/part2-plan1-founder-questions.md` and
 `.planning/redesign/part2-plan1-report.md`.
 
-1. **LW-2, the permissions Done checklist is static.** It shows Screen Time ON, Notifications
-   SHIELD ONLY, and Apple Health ON regardless of the member's real outcomes; the shipped
-   sequence re-reads the three services and reflects what actually happened. `PermissionsScreen`
-   takes no state input at all, so this cannot be fixed by wiring alone.
+1. **DONE (commits `50493db`, `df4ac76`). LW-2, the permissions Done checklist is static.** It
+   shows Screen Time ON, Notifications SHIELD ONLY, and Apple Health ON regardless of the
+   member's real outcomes; the shipped sequence re-reads the three services and reflects what
+   actually happened. `PermissionsScreen` takes no state input at all, so this cannot be fixed
+   by wiring alone.
    Owner: `Tithe/Screens/Redesign/PermissionsScreen.swift`. **Screen change**, needs props
-   threaded from `focusAuthService`/`NotificationService`/`healthKitService`.
+   threaded from `focusAuthService`/`NotificationService`/`healthKitService`. Closed by Part 2
+   plan 1b: the Done checklist is now derived from `RedesignPermissionsFlowModel`'s live
+   outcomes. See `.planning/redesign/part2-plan1b-report.md`.
 
-2. **Health-by-path, the screen still walks the step even off the Fitness path.**
-   `RedesignPermissionsBridge.live`'s `requestHealth` is now a no-op unless
-   `selectedMethod == .wellbeing` (Ruling R18, this wave), so no OS prompt fires on Future or
-   Cause, but the screen itself has no path input, so a member on those paths still sees and
-   taps through a dead Health step.
+2. **DONE (commits `50493db`, `df4ac76`). Health-by-path, the screen still walks the step even
+   off the Fitness path.** `RedesignPermissionsBridge.live`'s `requestHealth` is now a no-op
+   unless `selectedMethod == .wellbeing` (Ruling R18, this wave), so no OS prompt fires on
+   Future or Cause, but the screen itself has no path input, so a member on those paths still
+   sees and taps through a dead Health step.
    Owner: `Tithe/Screens/Redesign/PermissionsScreen.swift`. **Screen change**, needs an
    `includesFitness`/path input so the step is skipped visually, not only at the OS-call level.
+   Closed by Part 2 plan 1b: the sequence skips Health entirely off the Fitness path (G15,
+   register wins over the prototype). See `.planning/redesign/part2-plan1b-report.md`.
 
-3. **Screen Time denial must block inside the node, not only at the Gate 4 shell.**
-   `PermissionsScreen` advances past a Screen Time denial instead of blocking and routing to
-   the gate the way the shipped `PermissionsSequenceView` does. Cover 1 (`GateScreenTimeScreen`)
-   only catches this once the member reaches the Gate 4 shell; under the flag a member who
-   denies can still reach `appSelection`, `amount`, `linkAccounts`, and `paywall` first (Ruling
-   R21 corrects the plan's original, narrower cost estimate), and a member who abandons
-   onboarding before the shell never sees a gate at all.
+3. **DONE (commit `df4ac76`). Screen Time denial must block inside the node, not only at the
+   Gate 4 shell.** `PermissionsScreen` advances past a Screen Time denial instead of blocking
+   and routing to the gate the way the shipped `PermissionsSequenceView` does. Cover 1
+   (`GateScreenTimeScreen`) only catches this once the member reaches the Gate 4 shell; under
+   the flag a member who denies can still reach `appSelection`, `amount`, `linkAccounts`, and
+   `paywall` first (Ruling R21 corrects the plan's original, narrower cost estimate), and a
+   member who abandons onboarding before the shell never sees a gate at all.
    Owner: `Tithe/Screens/Redesign/PermissionsScreen.swift` (or a wiring change at the
    container that awaits the request's outcome before advancing, if the screen's own advance
    timing cannot change). **Screen change preferred; wiring change possible with screen input.**
+   Closed by Part 2 plan 1b (ruling PR-1): denial stays on the step with the inline denied
+   alert, and the primary pill re-requests. See `.planning/redesign/part2-plan1b-report.md`.
 
 4. **Membership-revoked gate has no redesign variant.** Cover 1 currently shows the SHIPPED
    `ReAuthorizationModalView` for a revoked member (Ruling R22, this wave's fix, F5) because
@@ -40,11 +47,13 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
    Owner: `Tithe/Screens/Redesign/GateScreenTimeScreen.swift` (a variant, or a new screen).
    **Screen change**, the designer needs to draw a revoked-member state.
 
-5. **LW-1, Notifications step headline truncates on device.** "The shield arrives when you
-   reach for t…" is cut off mid-word; a `lineLimit`/measure defect in the screen itself, not a
-   wiring issue. The fixture capture for `permissions` only captures step 1 (Screen Time), so
-   this never showed up in any byte-identity or `compare.mjs` check.
-   Owner: `Tithe/Screens/Redesign/PermissionsScreen.swift`. **Screen change.**
+5. **DONE (commit `50493db`). LW-1, Notifications step headline truncates on device.** "The
+   shield arrives when you reach for t…" is cut off mid-word; a `lineLimit`/measure defect in
+   the screen itself, not a wiring issue. The fixture capture for `permissions` only captures
+   step 1 (Screen Time), so this never showed up in any byte-identity or `compare.mjs` check.
+   Owner: `Tithe/Screens/Redesign/PermissionsScreen.swift`. **Screen change.** Closed by Part 2
+   plan 1b: the headline wrap is matched by a per-step max width (260pt); it renders whole on
+   device (live-03-after-screentime.png). See `.planning/redesign/part2-plan1b-report.md`.
 
 6. **The on-device appSelection pick is pending device QA.** Real tokens minted by Apple's
    picker, the resulting counts shown on `appSelectionSet`, and persistence with

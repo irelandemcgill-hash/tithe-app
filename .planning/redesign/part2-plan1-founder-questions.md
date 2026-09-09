@@ -72,6 +72,15 @@ The controller drove the simulator directly (synthetic tap injection does not wo
 machine for `TithePillButton`, confirmed across Tasks 3 and 4). Two findings need a screen
 change before this build is shown to anyone outside the team; a third is a known gap.
 
+**Update 2026-09-09: LW-1, LW-2, and LW-3 are closed.** Part 2 plan 1b rebuilt
+`PermissionsScreen` around real grant facts and a denied state: the headline renders whole
+(LW-1), the Done checklist is derived from the live outcomes (LW-2), and a Screen Time denial
+now stays on the step with the settled denied line and a re-request pill (LW-3, ruling PR-1),
+closing `must-fix-before-c7.md` items 1, 2, 3, and 5. Full report, the five-node visual table,
+the live-walk evidence, and the remaining carried items (G14's copy contradiction, G16's
+revoked-gate variant, G17's on-device pick) are in
+`.planning/redesign/part2-plan1b-report.md`.
+
 **LW-1, Notifications step headline truncates on device.** The permissions node's
 Notifications step headline reads "The shield arrives when you reach for t..." and is cut
 off mid-word. This is a `lineLimit`/measure defect in the Phase 2 screen itself, not a
