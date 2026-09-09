@@ -1682,10 +1682,24 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   matching the measured delta exactly. This task's own commit (`a8889ab`, ruling Q10) widened
   two design-lint allow-lists in `RedesignDesignLinterTests.swift` to admit two new
   `PermissionsScreen` device-mock sites but added no test method and changed no case count;
-  see `.superpowers/sdd/2026-09-09-redesign-permissions-node-completion/task-4-report.md` for
-  why the first foreground run of this suite (2 failures against those same two pins, before
+  see `.superpowers/sdd/2026-09-09-redesign-permissions-node-completion/task-4-attempt1-diagnosis.md`
+  for why the first foreground run of this suite (2 failures against those same two pins, before
   Q10) is the first time this program's full suite ever exercised the mock content Task 2
   added, Tasks 2 and 3 having run only scoped `-only-testing:` suites. `xcodebuild test
   -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData
   `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1926 total (1922 passed,
   4 skipped, 0 failed). Floor 1915 -> 1926.
+
+2026-09-09 Part 2 plan 1b final-review fix wave (redesign-2026-09, lane `tithe-redesign-p2a`):
+  floor bump for the final whole-branch review's fix wave (I-2, I-3, M-6, M-9, M-11). +5 over
+  the 1926 baseline: the model gained a stale-outcome guard (final review I-2) and a
+  `hasCompleted` completion latch (M-6), pinned by `RedesignPermissionsFlowModelTests`
+  +3 (`test_staleOutcomeAfterSkipDoesNotMoveTheSequence`,
+  `test_staleDenialAfterBackDoesNotPinTheLineOnTheEarlierStep`, `test_doneCompletesExactlyOnce`);
+  the bridge's three `isAuthorized -> PermissionOutcome` mappings became pure static functions
+  pinned by `RedesignPermissionsBridgeTests` +1 (`test_liveMappingsUseTheSettledDeniedLines`,
+  final review I-3); the seeded denied line now follows the seeded step (final review M-9),
+  pinned by `OnboardingSeedTests` +1 (`test_seededDeniedLineFollowsTheStep`). Net (+3+1+1) = +5,
+  matching the measured delta exactly. `xcodebuild test -scheme Tithe -destination
+  id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData `tithe-redesign-p2a`, `xcresulttool get
+  test-results summary`: 1931 total (1927 passed, 4 skipped, 0 failed). Floor 1926 -> 1931.
