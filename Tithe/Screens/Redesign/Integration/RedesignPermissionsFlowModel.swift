@@ -1,0 +1,75 @@
+import Foundation
+
+/// Plan 1b, Task 3. Drives `PermissionsScreen` from real permission outcomes: one request per
+/// tap, a denial stays on the step and shows its line, a grant advances via
+/// `PermissionsScreen.next(after:includesHealth:)`, and the Done checklist is derived from the
+/// services' own facts (never from the request's return value) the moment the flow ARRIVES at
+/// Done — matching `PermissionsSequenceView`'s own I1 read-live discipline
+/// (`PermissionsSequenceView.swift:193-202`).
+@MainActor
+final class RedesignPermissionsFlowModel: ObservableObject {
+    @Published private(set) var screen: PermissionsScreenState
+    private let bridge: RedesignPermissionsBridge
+    private let facts: () -> (screenTime: Bool, notifications: Bool, health: Bool)
+
+    init(bridge: RedesignPermissionsBridge, includesHealth: Bool,
+         facts: @escaping () -> (screenTime: Bool, notifications: Bool, health: Bool),
+         initialStep: PermissionsStep = .screenTime, initialDeniedLine: String? = nil) {
+        self.bridge = bridge
+        self.facts = facts
+        screen = .init(step: initialStep, includesHealth: includesHealth, isRequesting: false, deniedLine: initialDeniedLine, checklist: [])
+        if initialStep == .done { screen.checklist = Self.rows(includesHealth: includesHealth, facts: facts()) }
+    }
+
+    /// Returns true when Done's primary was tapped (the flow is complete).
+    func tapPrimary() async -> Bool {
+        guard !screen.isRequesting else { return false }
+        if screen.step == .done { return true }
+        screen.isRequesting = true
+        let outcome = await bridge.request(screen.step)
+        screen.isRequesting = false
+        switch outcome {
+        case .granted:
+            screen.deniedLine = nil
+            move(to: PermissionsScreen.next(after: screen.step, includesHealth: screen.includesHealth))
+        case .denied(let line):
+            screen.deniedLine = line
+        }
+        return false
+    }
+
+    /// Not now (steps 2, 3) / Later. A no-op on step 1 (nothing to skip past — Screen Time is
+    /// the one requirement) and on Done (nothing left to advance to).
+    func skip() {
+        guard screen.step != .screenTime, screen.step != .done else { return }
+        screen.deniedLine = nil
+        move(to: PermissionsScreen.next(after: screen.step, includesHealth: screen.includesHealth))
+    }
+
+    func back() {
+        screen.deniedLine = nil
+        if let previous = PermissionsScreen.previous(before: screen.step, includesHealth: screen.includesHealth) {
+            screen.step = previous
+        }
+    }
+
+    private func move(to next: PermissionsStep?) {
+        guard let next else { return }
+        screen.step = next
+        if next == .done { screen.checklist = Self.rows(includesHealth: screen.includesHealth, facts: facts()) }
+    }
+
+    /// Ruling PR-3: granted rows carry the prototype's labels (`PermissionsScreen.Copy.stateOn`/
+    /// `.stateShieldOnly`, ruling Q1 — no string is duplicated); a not-granted row reads the
+    /// settled `CopyBank.Permissions.Done.stateOff` `connectedRows` already carries.
+    static func rows(includesHealth: Bool, facts: (screenTime: Bool, notifications: Bool, health: Bool)) -> [PermissionsChecklistRow] {
+        let shipped = PermissionsSequence.connectedRows(includesFitness: includesHealth, screenTimeGranted: facts.screenTime,
+                                                        notificationsGranted: facts.notifications, healthVerified: facts.health)
+        return shipped.map { row in
+            let onLabel = row.name == CopyBank.Permissions.Done.rowNotifications
+                ? PermissionsScreen.Copy.stateShieldOnly
+                : PermissionsScreen.Copy.stateOn
+            return PermissionsChecklistRow(name: row.name, state: row.granted ? onLabel : row.state, granted: row.granted)
+        }
+    }
+}

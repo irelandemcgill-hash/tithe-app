@@ -1,34 +1,23 @@
 import XCTest
 @testable import Tithe
 
-/// Part 2 plan 1, Task 4. `RedesignPermissionsBridge` is a pure dispatcher between
-/// `PermissionsScreen.Step` (redesign, one permission ask per step) and the three shipped
-/// permission services `PermissionsSequenceView.swift` reaches (`:797,804,813`). Tested with
-/// recording closures rather than the real services — `FocusAuthorizationService` has a
-/// protocol (`FocusAuthorizationServiceProtocol`, `FocusAuthorizationService.swift:132`) but
-/// `NotificationService`/`HealthKitService` do not, so closures are the uniform seam for all
-/// three (brief's own recommendation).
+/// Plan 1b, Task 3. `RedesignPermissionsBridge` is a pure dispatcher between `PermissionsStep`
+/// (redesign, one permission ask per step) and the three shipped permission services
+/// `PermissionsSequenceView.swift` reaches (`:797,804,813`), returning `PermissionOutcome` —
+/// the service's own fact read right after the request, never the request's return value.
+/// Tested with recording closures rather than the real services — `FocusAuthorizationService`
+/// has a protocol (`FocusAuthorizationServiceProtocol`, `FocusAuthorizationService.swift:132`)
+/// but `NotificationService`/`HealthKitService` do not, so closures are the uniform seam for
+/// all three (brief's own recommendation).
 final class RedesignPermissionsBridgeTests: XCTestCase {
-    func test_eachStepCallsExactlyItsService() async {
+    func test_eachStepReturnsItsServicesOutcomeAndDoneRequestsNothing() async {
         var calls: [String] = []
-        let bridge = RedesignPermissionsBridge(requestScreenTime: { calls.append("screenTime") },
-                                               requestNotifications: { calls.append("notifications") },
-                                               requestHealth: { calls.append("health") })
-        await bridge.request(.screenTime); await bridge.request(.notifications); await bridge.request(.health); await bridge.request(.done)
-        XCTAssertEqual(calls, ["screenTime", "notifications", "health"], ".done requests nothing")
-    }
-
-    /// `.done` in isolation requests nothing — the empty-calls half of the dispatcher's
-    /// contract, kept as its own assertion so a regression that makes `.done` fall through to
-    /// a real service fails immediately rather than being masked by the ordering assertion
-    /// above.
-    func test_doneRequestsNothing() async {
-        var calls: [String] = []
-        let bridge = RedesignPermissionsBridge(requestScreenTime: { calls.append("screenTime") },
-                                               requestNotifications: { calls.append("notifications") },
-                                               requestHealth: { calls.append("health") })
-        await bridge.request(.done)
-        XCTAssertEqual(calls, [])
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { calls.append("st"); return .denied(line: "x") },
+                                               requestNotifications: { calls.append("no"); return .granted },
+                                               requestHealth: { calls.append("he"); return .granted })
+        let a = await bridge.request(.screenTime), b = await bridge.request(.notifications), c = await bridge.request(.health), d = await bridge.request(.done)
+        XCTAssertEqual(a, .denied(line: "x")); XCTAssertEqual(b, .granted); XCTAssertEqual(c, .granted); XCTAssertEqual(d, .granted)
+        XCTAssertEqual(calls, ["st", "no", "he"])
     }
 
     /// Ruling R18 (final-review wave): `.live(...)` asks Health only on the Fitness path — the
@@ -49,7 +38,7 @@ final class RedesignPermissionsBridgeTests: XCTestCase {
 
         let bridge = RedesignPermissionsBridge.live(focus: focus, notifications: NotificationService.shared,
                                                      health: health, includesHealth: false)
-        await bridge.request(.health)
+        _ = await bridge.request(.health)
 
         XCTAssertFalse(health.isAuthorized, "requestHealth must be a no-op when includesHealth is false")
     }
@@ -65,7 +54,7 @@ final class RedesignPermissionsBridgeTests: XCTestCase {
 
         let bridge = RedesignPermissionsBridge.live(focus: focus, notifications: NotificationService.shared,
                                                      health: health, includesHealth: true)
-        await bridge.request(.health)
+        _ = await bridge.request(.health)
 
         XCTAssertTrue(health.isAuthorized, "requestHealth must reach the real service when includesHealth is true")
     }

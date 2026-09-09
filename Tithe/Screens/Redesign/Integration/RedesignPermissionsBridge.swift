@@ -1,41 +1,52 @@
 import Foundation
 
-/// Part 2 plan 1, Task 4. `PermissionsScreen` asks one permission per step; the shipped
+/// Plan 1b, Task 3. `PermissionsScreen` asks one permission per step; the shipped
 /// `PermissionsSequenceView` reaches three services. This is the only place they meet.
+///
+/// `PermissionOutcome` supersedes the plan 1 bridge's `Void`-returning closures: Task 4's
+/// bridge only DISPATCHED to a service, leaving the model layer above to re-read the service's
+/// own `isAuthorized` afterwards. Task 3 folds that read into the bridge itself so
+/// `RedesignPermissionsFlowModel` never touches a service directly — the outcome IS the
+/// service's own fact, read right after the request completes, never the request's return
+/// value (services here are non-throwing `async -> Void`).
+enum PermissionOutcome: Equatable {
+    case granted
+    case denied(line: String)
+}
+
 struct RedesignPermissionsBridge {
-    var requestScreenTime: () async -> Void
-    var requestNotifications: () async -> Void
-    var requestHealth: () async -> Void
+    var requestScreenTime: () async -> PermissionOutcome
+    var requestNotifications: () async -> PermissionOutcome
+    var requestHealth: () async -> PermissionOutcome
 
     @MainActor
-    func request(_ step: PermissionsScreen.Step) async {
+    func request(_ step: PermissionsStep) async -> PermissionOutcome {
         switch step {
-        case .screenTime: await requestScreenTime()
-        case .notifications: await requestNotifications()
-        case .health: await requestHealth()
-        case .done: break
+        case .screenTime: return await requestScreenTime()
+        case .notifications: return await requestNotifications()
+        case .health: return await requestHealth()
+        case .done: return .granted
         }
     }
 
-    /// Production wiring — the same three calls `PermissionsSequenceView` makes
-    /// (`Tithe/Screens/PermissionsSequenceView.swift:797,804,813`):
-    /// `focusAuthService.requestAuthorization()`, `NotificationService.shared.requestAuthorization()`,
-    /// `healthKitService.requestAuthorization()`. All three are `async` and non-throwing
-    /// (`FocusAuthorizationService.swift:277`, `NotificationService.swift:104`,
-    /// `HealthKitService.swift:203`).
-    ///
-    /// Ruling R18 (final-review wave): the shipped sequence asks Health only on the Fitness
-    /// path (`PermissionsSequence.steps(includesFitness:)`,
-    /// `Tithe/Screens/PermissionsSequenceView.swift:78-84` — the step is omitted entirely
-    /// unless `selectedMethod == .wellbeing`). `PermissionsScreen` has no path input of its
-    /// own, so it still WALKS the Health step visually on every path; `includesHealth` is the
-    /// seam that stops the actual OS prompt from firing off that path. `requestHealth` becomes
-    /// a no-op `{}` when `includesHealth` is false — recorded as a screen-owner item in
-    /// `.planning/redesign/must-fix-before-c7.md` (the step still shows, no OS prompt, on
-    /// Future/Cause).
+    /// Production wiring: the same calls `PermissionsSequenceView.primaryTapped` makes
+    /// (`:797-820`), with the outcome read from each service's own fact afterwards, and the
+    /// denied line from `PermissionsSequence.deniedLine` (FD-10, ruling PR-2). Off the Fitness
+    /// path Health is never requested (R18) and reports granted so the sequence moves on.
     static func live(focus: FocusAuthorizationService, notifications: NotificationService, health: HealthKitService, includesHealth: Bool) -> RedesignPermissionsBridge {
-        RedesignPermissionsBridge(requestScreenTime: { await focus.requestAuthorization() },
-                                  requestNotifications: { await notifications.requestAuthorization() },
-                                  requestHealth: includesHealth ? { await health.requestAuthorization() } : {})
+        RedesignPermissionsBridge(
+            requestScreenTime: { @MainActor in
+                await focus.requestAuthorization()
+                return focus.isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .screenTime(focus.lastFailure ?? .cancelled)))
+            },
+            requestNotifications: { @MainActor in
+                await notifications.requestAuthorization()
+                return notifications.isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .notifications))
+            },
+            requestHealth: includesHealth ? { @MainActor in
+                await health.requestAuthorization()
+                return health.isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .health))
+            } : { .granted }
+        )
     }
 }

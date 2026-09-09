@@ -68,4 +68,14 @@ final class OnboardingSeedTests: XCTestCase {
         // inputs is a single bare value. This line closes that gap.
         XCTAssertNil(OnboardingSeed.appSelectionSet(arguments: ["x", "-titheSeedAppSelectionSet", "4"]))
     }
+
+    // MARK: - Task 3: permissions node seeding
+
+    func test_permissionsSeedParses() {
+        let s = OnboardingSeed.permissions(arguments: ["x", "-titheSeedPermissions", "health", "-titheSeedPermissionsDenied", "-titheSeedPermissionsGrants", "1,0,1"])
+        XCTAssertEqual(s?.step, .health); XCTAssertEqual(s?.denied, true)
+        XCTAssertEqual(s.map { [$0.grants.0, $0.grants.1, $0.grants.2] }, [true, false, true])
+        XCTAssertNil(OnboardingSeed.permissions(arguments: ["x"]))
+        XCTAssertNil(OnboardingSeed.permissions(arguments: ["x", "-titheSeedPermissions", "sleep"]))
+    }
 }

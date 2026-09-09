@@ -1,0 +1,114 @@
+import XCTest
+@testable import Tithe
+
+/// Plan 1b, Task 3. `RedesignPermissionsFlowModel` drives `PermissionsScreen` from real
+/// permission outcomes: a grant advances, a denial stays on the step and shows its line, Health
+/// is skipped off the Fitness path, Done's checklist is derived from the services' own facts at
+/// the moment the flow ARRIVES at Done (never from the request's return value), and a second
+/// tap while a request is in flight is ignored.
+///
+/// Ruling Q3: the recorder is a small reference type (`Calls`) captured by the bridge's
+/// closures, not `withUnsafeMutablePointer` — the pointer would dangle across the `await`
+/// suspension points these closures cross.
+@MainActor
+final class RedesignPermissionsFlowModelTests: XCTestCase {
+    private final class Calls {
+        var list: [String] = []
+    }
+
+    private func model(st: PermissionOutcome = .granted, no: PermissionOutcome = .granted, he: PermissionOutcome = .granted,
+                       includesHealth: Bool = true, facts: (Bool, Bool, Bool) = (true, true, true), calls: Calls? = nil) -> RedesignPermissionsFlowModel {
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { calls?.list.append("st"); return st },
+                                               requestNotifications: { calls?.list.append("no"); return no },
+                                               requestHealth: { calls?.list.append("he"); return he })
+        return RedesignPermissionsFlowModel(bridge: bridge, includesHealth: includesHealth, facts: { facts })
+    }
+
+    func test_grantedWalksScreenTimeNotificationsHealthDone() async {
+        let m = model()
+        XCTAssertEqual(m.screen.step, .screenTime)
+        _ = await m.tapPrimary(); XCTAssertEqual(m.screen.step, .notifications)
+        _ = await m.tapPrimary(); XCTAssertEqual(m.screen.step, .health)
+        _ = await m.tapPrimary(); XCTAssertEqual(m.screen.step, .done)
+        XCTAssertEqual(m.screen.checklist.map(\.state), ["On", "Shield only", "On"])
+        let completed = await m.tapPrimary(); XCTAssertTrue(completed)
+    }
+
+    func test_offTheFitnessPathHealthIsNeverAskedAndHasNoRow() async {
+        let calls = Calls()
+        let m = model(includesHealth: false, facts: (true, true, false), calls: calls)
+        _ = await m.tapPrimary(); _ = await m.tapPrimary()
+        XCTAssertEqual(m.screen.step, .done)
+        XCTAssertEqual(calls.list, ["st", "no"])
+        XCTAssertEqual(m.screen.checklist.map(\.name), ["Screen Time", "Notifications"])
+    }
+
+    func test_screenTimeDenialStaysOnTheStepWithTheLineThenRetries() async {
+        var st: PermissionOutcome = .denied(line: "denied line")
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { st }, requestNotifications: { .granted }, requestHealth: { .granted })
+        let m = RedesignPermissionsFlowModel(bridge: bridge, includesHealth: true, facts: { (false, false, false) })
+        _ = await m.tapPrimary()
+        XCTAssertEqual(m.screen.step, .screenTime)
+        XCTAssertEqual(m.screen.deniedLine, "denied line")
+        XCTAssertFalse(m.screen.isRequesting)
+        st = .granted
+        _ = await m.tapPrimary()
+        XCTAssertEqual(m.screen.step, .notifications)
+        XCTAssertNil(m.screen.deniedLine, "a grant clears the line")
+    }
+
+    func test_notNowSkipsADeniedStepAndDoneRowReadsOff() async {
+        let m = model(no: .denied(line: "no line"), includesHealth: false, facts: (true, false, false))
+        _ = await m.tapPrimary()               // screen time granted
+        _ = await m.tapPrimary()               // notifications denied
+        XCTAssertEqual(m.screen.deniedLine, "no line")
+        m.skip()
+        XCTAssertEqual(m.screen.step, .done)
+        XCTAssertEqual(m.screen.checklist.map(\.state), ["On", "Off"])
+        XCTAssertEqual(m.screen.checklist.map(\.granted), [true, false])
+    }
+
+    /// Mutant (d): `skip()` allowed on `.screenTime` (or on `.done`) would advance a step that
+    /// has nothing to skip past. Screen Time is the one requirement (no skip exists on it,
+    /// comp + B10, `PermissionsSequenceView.swift`'s own C1 note); Done has no next step.
+    func test_skipIsANoOpOnScreenTimeAndOnDone() async {
+        let m = model()
+        m.skip()
+        XCTAssertEqual(m.screen.step, .screenTime, "skip() must not move off step 1")
+
+        _ = await m.tapPrimary(); _ = await m.tapPrimary(); _ = await m.tapPrimary()
+        XCTAssertEqual(m.screen.step, .done)
+        m.skip()
+        XCTAssertEqual(m.screen.step, .done, "skip() must not move past Done")
+    }
+
+    func test_secondTapWhileRequestingIsIgnored() async {
+        let calls = Calls()
+        let gate = AsyncStream<Void>.makeStream()
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { calls.list.append("st"); for await _ in gate.stream { break }; return .granted },
+                                               requestNotifications: { .granted }, requestHealth: { .granted })
+        let m = RedesignPermissionsFlowModel(bridge: bridge, includesHealth: true, facts: { (true, true, true) })
+        let first = Task { await m.tapPrimary() }
+        try? await Task.sleep(nanoseconds: 20_000_000)
+        XCTAssertTrue(m.screen.isRequesting)
+        _ = await m.tapPrimary()               // ignored
+        gate.continuation.yield(()); gate.continuation.finish()
+        _ = await first.value
+        XCTAssertEqual(calls.list, ["st"])
+        XCTAssertEqual(m.screen.step, .notifications)
+    }
+
+    func test_backFollowsTheSequence() async {
+        let m = model(includesHealth: false)
+        _ = await m.tapPrimary(); _ = await m.tapPrimary()   // done
+        m.back(); XCTAssertEqual(m.screen.step, .notifications)
+        m.back(); XCTAssertEqual(m.screen.step, .screenTime)
+        m.back(); XCTAssertEqual(m.screen.step, .screenTime, "no back from step 1")
+    }
+
+    func test_seededInitialStateRendersWithoutRequesting() {
+        let m = RedesignPermissionsFlowModel(bridge: .init(requestScreenTime: { .granted }, requestNotifications: { .granted }, requestHealth: { .granted }),
+                                             includesHealth: true, facts: { (true, true, true) }, initialStep: .health, initialDeniedLine: "seeded")
+        XCTAssertEqual(m.screen.step, .health); XCTAssertEqual(m.screen.deniedLine, "seeded")
+    }
+}

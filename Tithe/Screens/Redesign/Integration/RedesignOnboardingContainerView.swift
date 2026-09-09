@@ -13,18 +13,6 @@ struct RedesignOnboardingContainerView: View {
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var healthKitService: HealthKitService
 
-    /// Task 4. `RedesignPermissionsBridge.live(...)` — the same three calls
-    /// `PermissionsSequenceView` makes, built from the environment objects above.
-    ///
-    /// Ruling R18 (final-review wave): `includesHealth` mirrors the shipped
-    /// `PermissionsSequence.steps(includesFitness:)` gate (Health only on the Fitness path) —
-    /// `state.selectedMethod == .wellbeing` is the same condition `RedesignPathMapping` and the
-    /// rest of this container already use for "on the Fitness path".
-    private var permissionsBridge: RedesignPermissionsBridge {
-        RedesignPermissionsBridge.live(focus: focusAuthService, notifications: NotificationService.shared, health: healthKitService,
-                                       includesHealth: state.selectedMethod == .wellbeing)
-    }
-
     var body: some View {
         Group {
             switch state.currentScreen {
@@ -54,15 +42,15 @@ struct RedesignOnboardingContainerView: View {
             case .algorithmAudit:
                 RedesignAuditFlow(onComplete: { state.advance() }, onSkip: { state.skipAlgorithmAudit() }, onBack: { state.goBack() })
             case .familyControls:
-                // Plan 1b (2026-09-09): `PermissionsScreen` is now a pure view over
-                // `PermissionsScreenState` — it no longer drives its own step or fires the
-                // permission bridge itself (see `PermissionsScreen.swift`'s own type-level doc
-                // comment). This is a TEMPORARY placeholder that keeps the flag build walking
-                // through the node between this task and Task 3, which rewires
-                // `permissionsBridge` into a real request/advance/deny model (state carrying
-                // `step`, `isRequesting`, `deniedLine`, `checklist`) and replaces this case body.
-                PermissionsScreen(state: .init(includesHealth: state.selectedMethod == .wellbeing),
-                                  primaryAction: { state.advance() })
+                // Plan 1b, Task 3. `RedesignPermissionsFlow` owns the model that drives
+                // `PermissionsScreen` from real permission outcomes (request, denial, Health
+                // by path, Done rows derived from the services' own facts). `includesHealth`
+                // mirrors the shipped `PermissionsSequence.steps(includesFitness:)` gate —
+                // Health only on the Fitness path (ruling R18) —
+                // `state.selectedMethod == .wellbeing` is the same condition
+                // `RedesignPathMapping` and the rest of this container already use for it.
+                RedesignPermissionsFlow(onComplete: { state.advance() }, focus: focusAuthService, health: healthKitService,
+                                        includesHealth: state.selectedMethod == .wellbeing)
             case .appSelection:
                 RedesignAppSelectionFlow(onComplete: { state.advance() }, onBack: { state.goBack() })
             case .signIn:
