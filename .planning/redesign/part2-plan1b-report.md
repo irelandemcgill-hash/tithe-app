@@ -34,7 +34,7 @@ markup pixel-for-pixel; neither is a defect in the screen. The lesson: Tasks 2 a
 their own work with `-only-testing:` scoped suites (`PermissionsScreenPinTests`,
 `RedesignPermissionsFlowModelTests`, `RedesignPermissionsBridgeTests`, `OnboardingSeedTests`,
 plus the fix-round additions), so `RedesignDesignLinterTests` was never exercised against
-Task 2's diff until this task's mandated full run. A first Task 4 attempt (`task-4-report.md`
+Task 2's diff until this task's mandated full run. A first Task 4 attempt (`task-4-attempt1-diagnosis.md`
 in the SDD workspace, superseded by this one) stopped at that point rather than guess whether
 the two new sites should be allow-listed or removed; the controller's ruling (Q10, below)
 widened both allow-lists to admit them, on commit `a8889ab`, which this task's full-suite run
