@@ -297,6 +297,7 @@
 		DB8916D17AA94BDF580F044F /* RedesignAuditMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F9757AD9076C0521A1FD47 /* RedesignAuditMappingTests.swift */; };
 		5981797049C4EC61B94BB3F9 /* RedesignAuditFlowModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15E215B80DABAD74A9759D0 /* RedesignAuditFlowModelTests.swift */; };
 		C7D26C9929FEECE426B0A0CA /* RedesignPermissionsBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1003EBC5A6659365B4A39928 /* RedesignPermissionsBridgeTests.swift */; };
+		A0CF29CB24AC14CFC63351A3 /* PermissionsScreenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FABB9244473619F70FA78A2 /* PermissionsScreenPinTests.swift */; };
 		00959937FE25B4D7C0FBCCC6 /* OnboardingSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3790842283E03910A2E52755 /* OnboardingSeed.swift */; };
 		P10SETPTBF /* SettingsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SETPTFR /* SettingsPinTests.swift */; };
 		P10SRPTBF /* SettingsRecordPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P10SRPTFR /* SettingsRecordPinTests.swift */; };
@@ -876,6 +877,7 @@
 		C6F9757AD9076C0521A1FD47 /* RedesignAuditMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAuditMappingTests.swift; sourceTree = "<group>"; };
 		C15E215B80DABAD74A9759D0 /* RedesignAuditFlowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAuditFlowModelTests.swift; sourceTree = "<group>"; };
 		1003EBC5A6659365B4A39928 /* RedesignPermissionsBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignPermissionsBridgeTests.swift; sourceTree = "<group>"; };
+		1FABB9244473619F70FA78A2 /* PermissionsScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsScreenPinTests.swift; sourceTree = "<group>"; };
 		P10SETPTFR /* SettingsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPinTests.swift; sourceTree = "<group>"; };
 		P10SRPTFR /* SettingsRecordPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRecordPinTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
@@ -1748,6 +1750,7 @@
 				C6F9757AD9076C0521A1FD47 /* RedesignAuditMappingTests.swift */,
 				C15E215B80DABAD74A9759D0 /* RedesignAuditFlowModelTests.swift */,
 				1003EBC5A6659365B4A39928 /* RedesignPermissionsBridgeTests.swift */,
+				1FABB9244473619F70FA78A2 /* PermissionsScreenPinTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -2598,6 +2601,7 @@
 				DB8916D17AA94BDF580F044F /* RedesignAuditMappingTests.swift in Sources */,
 				5981797049C4EC61B94BB3F9 /* RedesignAuditFlowModelTests.swift in Sources */,
 				C7D26C9929FEECE426B0A0CA /* RedesignPermissionsBridgeTests.swift in Sources */,
+				A0CF29CB24AC14CFC63351A3 /* PermissionsScreenPinTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

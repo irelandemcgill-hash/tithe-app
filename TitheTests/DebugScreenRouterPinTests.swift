@@ -10,10 +10,12 @@ import XCTest
 //      resolves to `.homeIdle` (Task 6: the real screen, not a placeholder); every other known
 //      node id, AND any string that is not a recognized node id at all, resolves to the honest
 //      "not yet rebuilt" placeholder — never nil, never a crash.
-//   2. `ScreenNode` carries the full 100-id universe: `_claude_code/screen-index.json`'s
+//   2. `ScreenNode` carries the full 104-id universe: `_claude_code/screen-index.json`'s
 //      `"Flow - All Flows.dc.html"` array (99 entries) plus `appSelectionSet`, added
 //      2026-09-08 (FD-19, Part 2 plan 1a) when `appSelection`'s prototype node split into
-//      two states.
+//      two states, plus `permissionsNotifications`/`permissionsHealth`/`permissionsDone`/
+//      `permissionsDenied`, added 2026-09-09 (Part 2 plan 1b, Task 2) when `permissions`'
+//      prototype node split into its four states.
 //   3. `[String].value(after:)` — the `-titheScreen <node>` launch-arg parser.
 //   4. `ScreenFixtures` — every fixture value `05-VISUAL-VERIFICATION.md` §2 specifies
 //      verbatim.
@@ -86,6 +88,12 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// `appSelection`'s prototype node split into two states (Task 1 of this plan) and the
     /// second state got its own debug-router node, `appSelectionSet` — a real addition to the
     /// universe, not a renumbering.
+    ///
+    /// 2026-09-09 DATED CORRECTION (Part 2 plan 1b, Task 2): the count moved 100 -> 104.
+    /// `permissions`' prototype node split into its four states (screen time, notifications,
+    /// health, done) plus a denied variant — `permissionsNotifications`, `permissionsHealth`,
+    /// `permissionsDone`, `permissionsDenied` — same "real addition, not a renumbering"
+    /// reasoning as the FD-19 correction above.
     func testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder() {
         var unbuilt: [String] = []
         for node in DebugScreenRouter.ScreenNode.allCases {
@@ -94,8 +102,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
             }
         }
         XCTAssertEqual(unbuilt, [], "these node ids fell back to the placeholder: \(unbuilt)")
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 100,
-                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19)")
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 104,
+                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19) plus the four permissions states (plan 1b)")
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still
@@ -108,18 +116,23 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(DebugScreenRouter.resolve(""), .notYetRebuilt(nodeId: ""))
     }
 
-    // MARK: - 2 · ScreenNode — the full 100-id universe
+    // MARK: - 2 · ScreenNode — the full 104-id universe
     //
     // 2026-09-08 DATED CORRECTION (final-review wave, minor): this header still read "99-id
     // universe" and the test below was still named for 99 handoff ids, both stale since Task 2
     // of this plan moved the universe to 100 (`appSelectionSet`, FD-19) — the header comment at
     // `:13-16` above was already updated; these two were not. Renamed, no assertion changed.
+    //
+    // 2026-09-09 DATED CORRECTION (Part 2 plan 1b, Task 2): 100 -> 104 — see the class-header
+    // note and the `testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder`
+    // correction above for the four added ids.
 
     /// `_claude_code/screen-index.json`'s `"Flow - All Flows.dc.html"` array has exactly 99
     /// entries, verified unique by node id (checked at handoff-read time, Task 4 report), plus
-    /// `appSelectionSet` (FD-19, 2026-09-08) = 100.
+    /// `appSelectionSet` (FD-19, 2026-09-08) = 100, plus the four permissions states (plan 1b,
+    /// 2026-09-09) = 104.
     func testScreenNodeCoversAllOneHundredHandoffIds() {
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 100)
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 104)
     }
 
     func testScreenNodeIncludesHomeIdleAndASampleAcrossTheUniverse() {

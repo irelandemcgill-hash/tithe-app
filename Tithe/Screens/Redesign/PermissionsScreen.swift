@@ -1,5 +1,36 @@
 import SwiftUI
 
+// MARK: - PermissionsStep / PermissionsChecklistRow / PermissionsScreenState
+
+/// Plan 1b (2026-09-09). The four steps this screen walks. Top-level (not nested on
+/// `PermissionsScreen`) so `PermissionsScreenState` can hold one without a forward reference —
+/// `PermissionsScreen.Step` is kept below as a source-compat alias for the two call sites that
+/// still spell it that way (`RedesignPermissionsBridge.swift`, `OnboardingFinalScreensPinTests.swift`);
+/// Task 3 retires the alias when it rewires the bridge.
+enum PermissionsStep: Int, CaseIterable, Equatable {
+    case screenTime, notifications, health, done
+}
+
+/// One row of the Done-step checklist. `state`/`granted` are independent inputs (not derived
+/// from each other) so a denied-but-still-listed row is representable, same reasoning as
+/// `PermissionsScreenState.deniedLine` being independent of `step`.
+struct PermissionsChecklistRow: Equatable {
+    let name: String
+    let state: String
+    let granted: Bool
+}
+
+/// Plan 1b. Everything `PermissionsScreen` reads to render one frame — the screen itself is a
+/// pure function of this value plus its four action closures. Task 3 owns producing this from
+/// real permission outcomes; this task only makes the screen consume it.
+struct PermissionsScreenState: Equatable {
+    var step: PermissionsStep = .screenTime
+    var includesHealth: Bool = true
+    var isRequesting: Bool = false
+    var deniedLine: String? = nil
+    var checklist: [PermissionsChecklistRow] = []
+}
+
 // MARK: - PermissionsScreen
 //
 // Redesign Phase 2 batch 3 (`_claude_code/screens/02-onboarding.md`, `permissions` row —
@@ -46,21 +77,47 @@ import SwiftUI
 // NOT done here. The shipped equivalents already exist and are real:
 // `focusAuthService.requestAuthorization()` / `NotificationService.shared.requestAuthorization()`
 // / `healthKitService.requestAuthorization()` (`Tithe/Screens/PermissionsSequenceView.swift:
-// 797,804,813`). This visual-verification batch does not touch that flow; `primaryAction`
-// below is a WIRING-FLAG stub (same convention `GateScreenTimeScreen.swift`'s own boundary
-// note established) for `04-STATE-MODEL.md §6` to pick up when this screen is integrated.
+// 797,804,813`). This visual-verification batch does not touch that flow.
+//
+// Plan 1b (2026-09-09): the screen becomes a PURE VIEW over `PermissionsScreenState` — it no
+// longer owns `@State step` or advances itself. `primaryAction`/`secondaryAction`/`backAction`
+// are the only outputs; the caller (Task 3's model) decides what "advance" means, including
+// requesting the real permission and handling denial. `Step.next(after:includesHealth:)` /
+// `.previous(before:includesHealth:)` are pure and exposed so the caller can compute the next
+// state without duplicating the skip-Health-off-Fitness rule here and there.
 struct PermissionsScreen: View {
-    var primaryAction: (Step) -> Void = { _ in }
-    var laterAction: () -> Void = {}
+    var state: PermissionsScreenState = .init()
+    var primaryAction: () -> Void = {}
+    var secondaryAction: () -> Void = {}     // Not now (steps 2, 3) and Later
     var backAction: () -> Void = {}
 
-    enum Step: Int, CaseIterable {
-        case screenTime, notifications, health, done
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Source-compat alias — see the type-level doc comment above. Task 3 removes this once
+    /// `RedesignPermissionsBridge.swift` and `OnboardingFinalScreensPinTests.swift` are moved
+    /// onto `PermissionsStep` directly.
+    typealias Step = PermissionsStep
+
+    static func next(after step: PermissionsStep, includesHealth: Bool) -> PermissionsStep? {
+        switch step {
+        case .screenTime: return .notifications
+        case .notifications: return includesHealth ? .health : .done
+        case .health: return .done
+        case .done: return nil
+        }
+    }
+    static func previous(before step: PermissionsStep, includesHealth: Bool) -> PermissionsStep? {
+        switch step {
+        case .screenTime: return nil
+        case .notifications: return .screenTime
+        case .health: return .notifications
+        case .done: return includesHealth ? .health : .notifications
+        }
     }
 
-    @State private var step: Step = .screenTime
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var step: PermissionsStep { state.step }
+    private var showsLater: Bool { step != .screenTime && step != .done }
+    private var showsBack: Bool { step != .screenTime }
 
     var body: some View {
         ZStack {
@@ -91,9 +148,38 @@ struct PermissionsScreen: View {
                         .id(step)
                         .transition(.opacity.combined(with: .offset(y: Metrics.entryRise)))
                 } else {
+                    // Landmark measurement (plan 1b, this task's own capture loop):
+                    // `reference/permissionsDone.png` puts the primary button at
+                    // 720-777.5pt, the SAME anchor every device-mock step's own capture
+                    // lands the button at via plain top-down flow. `connectedList`'s
+                    // three 58pt rows (174pt) are far shorter than `deviceMock` (330pt),
+                    // so without reserving an equivalent slot the same top-down flow
+                    // left the button riding far too high — three captures measured the
+                    // miss directly rather than trusting the line-box arithmetic alone
+                    // (a spacer-less capture put the button ~240pt above the reference;
+                    // a plain `Spacer(minLength: 0)` overcorrected to 834pt, filling
+                    // every leftover point instead of stopping at 777.5; reserving
+                    // `deviceHeight` (330) landed at 637-695, still 82.7pt short).
+                    // `connectedListSlotHeight` is `deviceHeight` plus that measured
+                    // 82.7pt gap — a calibrated constant, not a formula, the same
+                    // "measured against the reference, not derived" discipline
+                    // `Metrics.subMaxWidth`'s own iteration-3 note above uses.
                     connectedList
+                        .frame(minHeight: Metrics.connectedListSlotHeight, alignment: .top)
                 }
                 bottomBlock
+                    // Landmark measurement (plan 1b, this task's own capture loop) — "the
+                    // alert-to-pill gap on permissionsDenied". `reference/permissions.png`'s
+                    // footnote starts at 670pt; `reference/permissionsDenied.png`'s denied
+                    // alert — same head, same deviceMock, replacing that footnote — starts at
+                    // 608pt, 62pt EARLIER, even though the alert itself is taller (98pt vs the
+                    // footnote's ~31pt of ink) — both land the primary button at the same
+                    // 720-777.5pt anchor regardless. The prototype pulls the alert closer to
+                    // the device mock specifically to hold that shared anchor; a plain top-down
+                    // flow (correct for every other step, per the STRUCTURE note above) put the
+                    // button ~56pt low here. Negative top padding, denied-only, measured
+                    // against the reference rather than derived.
+                    .padding(.top, state.deniedLine != nil ? -Metrics.deniedAlertRise : 0)
             }
             .padding(.top, Metrics.contentTop)
             .padding(.bottom, Metrics.contentBottom)
@@ -111,14 +197,17 @@ struct PermissionsScreen: View {
         .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
                                          reduceMotion: reduceMotion),
                    value: step)
+        .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
+                                         reduceMotion: reduceMotion),
+                   value: state.deniedLine)
     }
 
     // MARK: - Chrome (back / Later — no spine progress bar on this screen)
 
     private var chrome: some View {
         ZStack {
-            if step != .screenTime {
-                Button(action: goBack) {
+            if showsBack {
+                Button(action: backAction) {
                     // H-2 residual (polish round, 2026-09-07). This screen's own
                     // markup draws the Lucide `arrow-left`, not a chevron:
                     // `Tithe Permissions.dc.html:38` is
@@ -140,7 +229,7 @@ struct PermissionsScreen: View {
                 .accessibilityLabel("Back")
             }
             if showsLater {
-                Button(action: advance) {
+                Button(action: secondaryAction) {
                     HStack(spacing: 7) {
                         Text(Copy.later)
                         // Glyph-metrics round, 2026-09-07. This drew SF
@@ -180,8 +269,6 @@ struct PermissionsScreen: View {
         .ignoresSafeArea()
     }
 
-    private var showsLater: Bool { step != .screenTime && step != .done }
-
     // MARK: - Head
 
     private var head: some View {
@@ -193,6 +280,7 @@ struct PermissionsScreen: View {
                 .frame(maxWidth: Metrics.headlineMaxWidth)
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.headlineBold)
+                .fixedSize(horizontal: false, vertical: true)
             Text(stepCopy.sub)
                 .font(TitheTypography.bodyMedium)
                 .multilineTextAlignment(.center)
@@ -317,14 +405,15 @@ struct PermissionsScreen: View {
 
     private var connectedList: some View {
         VStack(spacing: 0) {
-            ForEach(Copy.connected, id: \.name) { row in
+            ForEach(state.checklist, id: \.name) { row in
                 HStack(spacing: 13) {
-                    Image(systemName: "checkmark")
+                    Image(systemName: row.granted ? "checkmark" : "circle")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(TitheColors.skye)
+                        .foregroundStyle(row.granted ? TitheColors.skye : TitheColors.creamInk.opacity(TitheOpacity.faint))
                     Text(row.name)
                         .font(TitheTypography.bodyMedium)
                         .foregroundStyle(TitheColors.creamInk)
+                        .opacity(row.granted ? 1 : 0.55)
                         .titheLineBox(.bodyMedium)
                     Spacer()
                     Text(row.state)
@@ -337,15 +426,18 @@ struct PermissionsScreen: View {
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(TitheColors.creamInk.opacity(TitheOpacity.hairline)).frame(height: 1)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
     }
 
-    // MARK: - Bottom block (footnote, primary, secondary)
+    // MARK: - Bottom block (footnote/denied alert, primary, secondary)
 
     private var bottomBlock: some View {
         VStack(spacing: 14) {
-            if !stepCopy.footnote.isEmpty {
+            if let deniedLine = state.deniedLine {
+                deniedAlert(deniedLine)
+            } else if !stepCopy.footnote.isEmpty {
                 Text(stepCopy.footnote)
                     .font(TitheTypography.subtitleSmall)
                     .multilineTextAlignment(.center)
@@ -354,7 +446,7 @@ struct PermissionsScreen: View {
             }
             primaryButton
             if let secondaryLabel = stepCopy.secondary {
-                Button(action: skip) {
+                Button(action: secondaryAction) {
                     Text(secondaryLabel)
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
@@ -363,41 +455,63 @@ struct PermissionsScreen: View {
                         .padding(.horizontal, 18)
                 }
                 .buttonStyle(.plain)
+                .disabled(state.isRequesting)
             }
         }
         .frame(maxWidth: .infinity)
     }
 
-    /// Last step inverts fill/ink ("The last step's CTA inverts to #EDE7D3 fill / #1E1515 ink
-    /// on the espresso theme"). No `TithePillButton` style carries this exact pair either
-    /// (`flowCreamDark` fill / `espressoDeep` ink) — bespoke, same divergence class as
-    /// `SignInScreen`'s own outline/Apple buttons.
+    /// The denied-Screen-Time alert (`Tithe Permissions.dc.html:195`) — replaces the footnote
+    /// on step 1 when `state.deniedLine` is set. `alertInk`/`alertBgAlpha` are bespoke to this
+    /// screen (see `Metrics`' own doc comments on them); the design system carries no token for
+    /// either.
+    private func deniedAlert(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(TitheColors.rouge)
+                .frame(width: 19, height: 19)
+                .padding(.top, 1)
+            Text(text)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(Metrics.alertInk)
+                .titheLineBox(.bodySmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 17)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(TitheColors.rouge.opacity(Metrics.alertBgAlpha)))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// GROUND DIVERGENCE (found and corrected this task, capture-verified). A prior round's
+    /// doc comment here claimed "the last step's CTA inverts to #EDE7D3 fill / #1E1515 ink on
+    /// the espresso theme" and inverted `.done`'s fill/ink on a `step == .done` ternary — but
+    /// `.done` was never actually captured or diffed before this task's own router nodes made
+    /// it reachable. Direct pixel sampling of `reference/permissionsDone.png`'s own "Set The
+    /// Terms" button (`(168, 200, 230)` at its fill, `#A8C8E6` = `TitheColors.skye` exactly)
+    /// shows NO inversion: every one of the four permission states — including Done — uses the
+    /// same `skye` fill / `inkLightMode` ink pair. The claimed inversion contributed a solid,
+    /// full-button-area diff band (11.09% -> 7.12% once the button's own POSITION was fixed
+    /// separately, still failing on fill color alone before this correction). Per 07-DECISIONS
+    /// §1, ground truth (the reference pixel) wins; the ternary is removed, not just its wrong
+    /// branch value.
     private var primaryButton: some View {
-        Button(action: { primaryAction(step); advance() }) {
+        Button(action: primaryAction) {
             Text(stepCopy.cta)
                 .font(TitheTypography.ctaLabel)
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
-                .foregroundStyle(step == .done ? TitheColors.espressoDeep : TitheColors.inkLightMode)
+                .foregroundStyle(TitheColors.inkLightMode)
                 .titheLineBox(.ctaLabel)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(step == .done ? TitheColors.flowCreamDark : TitheColors.skye)
+                .background(TitheColors.skye)
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
-    }
-
-    // MARK: - Navigation
-
-    private func advance() {
-        guard let next = Step(rawValue: step.rawValue + 1) else { return }
-        step = next
-    }
-
-    private func skip() { advance() }
-    private func goBack() {
-        guard step.rawValue > 0, let prev = Step(rawValue: step.rawValue - 1) else { return }
-        step = prev
+        .disabled(state.isRequesting)
+        .opacity(state.isRequesting ? TitheOpacity.soft : 1)
     }
 
     // MARK: - Per-step copy — see the type-level COUNSEL-HISTORY note above.
@@ -430,7 +544,7 @@ struct PermissionsScreen: View {
         }
     }
 
-    private enum Copy {
+    enum Copy {
         // Step 1 — Screen Time (non-skippable; declining lands on gateScreenTime per the row).
         static let step1Headline = "Tithe shields through Screen Time."
         static let step1Sub = "It closes only the apps you choose, for the time you set."
@@ -462,15 +576,13 @@ struct PermissionsScreen: View {
 
         static let later = "Later"
 
-        struct ConnectedRow { let name: String; let state: String }
-        static let connected: [ConnectedRow] = [
-            .init(name: "Screen Time", state: "On"),
-            .init(name: "Notifications", state: "Shield only"),
-            .init(name: "Apple Health", state: "On"),
-        ]
+        // Checklist row states (plan 1b) — replace the deleted `ConnectedRow`/`connected`
+        // literals; Task 3's model reads these directly rather than duplicating the strings.
+        static let stateOn = "On"
+        static let stateShieldOnly = "Shield only"
     }
 
-    private enum Metrics {
+    enum Metrics {
         /// GROUND DIVERGENCE (reported, not resolved): `.planning/SPEC-DELTA-REGISTER-2026-08-11.md`
         /// §D11 rules "Permissions espresso ground `#2B1F14` -> `#1E1515`" (an R8-spirit token
         /// recolor). But `Tithe Permissions.dc.html`'s import call site
@@ -505,9 +617,34 @@ struct PermissionsScreen: View {
         static let gap: CGFloat = 30
         static let headGap: CGFloat = 12
         static let headlineMaxWidth: CGFloat = 320
-        static let subMaxWidth: CGFloat = 202 // 28ch measured rung, matches the device's own 202pt inner width
+        /// Iteration 4 (plan 1b, 2026-09-09, this task's own G13 fixedSize loop). Was 202 —
+        /// "matches the device's own 202pt inner width", a stale claim, then briefly 334 (the
+        /// column's full content width) — also wrong, the other direction: at 334 every sub fit
+        /// on one line, including `permissionsHealth`'s ("Only needed if you send your time to
+        /// Fitness."), whose reference wraps to two. `Tithe Permissions.dc.html:48`'s own CSS
+        /// is `max-width: 28ch` (a WIDTH bound in "0"-glyph units, not a 28-character literal
+        /// cap — `permissionsNotifications`' 38-character sub fits one line at 243.5pt because
+        /// most of its glyphs are narrower than "0"), which SwiftUI has no `ch`-unit equivalent
+        /// for — this is a pixel value calibrated against four measured wrap points, not a unit
+        /// conversion: `permissions` (step 1) line 1 wraps at 275.5pt (must still fit under this
+        /// width), `permissionsNotifications`' whole 243.5pt sub must still fit on one line,
+        /// `permissionsHealth` line 1 must NOT extend to include its next word (~292pt), and
+        /// `permissionsDone`'s 220.5pt one-liner must fit. 280 sits inside all four bounds;
+        /// captures at this value match every one of the four references' own wrap points.
+        static let subMaxWidth: CGFloat = 280
         static let deviceWidth: CGFloat = 204
         static let deviceHeight: CGFloat = 330
+        /// `.done`'s `connectedList` slot — see the body's own doc comment on this constant's
+        /// call site. `deviceHeight` (330) plus the 82.7pt the second calibration capture
+        /// measured short of `reference/permissionsDone.png`'s button position (637 vs the
+        /// reference's 720).
+        static let connectedListSlotHeight: CGFloat = 412.7
+        /// The denied alert's own compensating rise — see `body`'s doc comment on the
+        /// `bottomBlock` call site. Measured: `reference/permissions.png`'s footnote top
+        /// (670pt) minus `reference/permissionsDenied.png`'s alert top (608pt) = 62pt; the
+        /// first denied capture (plain top-down flow, no compensation) put the alert 56.3pt
+        /// low against that 608pt target, which is the value applied.
+        static let deniedAlertRise: CGFloat = 56.3
         static let deviceBg = Color(red: 24 / 255, green: 17 / 255, blue: 16 / 255) // deviceBg (espresso theme) #181110
         static let grainOpacity: Double = 0.16 // THEME.espresso.grainOpacity (bespoke — see GrainLayer.blendMode doc comment)
         static let grainTileSize: CGFloat = 160
@@ -521,9 +658,21 @@ struct PermissionsScreen: View {
         static let chromeInset: CGFloat = 16
         static let chromeTop: CGFloat = 64
         static let entryRise: CGFloat = 10
+        /// Denied alert (plan 1b). `Tithe Permissions.dc.html:195` — the step-1 denied state's
+        /// `alertInk` (THEME.espresso), `#F0B4B4`, the same value the shipped
+        /// `PermissionsTheme.espresso.alertInk` carries. Bespoke to this screen; the design
+        /// system has no token for it.
+        static let alertInk = Color(red: 240 / 255, green: 180 / 255, blue: 180 / 255) // #F0B4B4
+        /// `Tithe Permissions.dc.html:195` — `rgba(211,41,41,0.18)`, the denied alert's
+        /// background tint over `TitheColors.rouge`. Bespoke to this screen.
+        static let alertBgAlpha: Double = 0.18
     }
 }
 
-#Preview("permissions — screen time") {
+#Preview("permissions, screen time") {
     PermissionsScreen()
+}
+
+#Preview("permissions, denied") {
+    PermissionsScreen(state: .init(deniedLine: "Nothing is shielded without it. Open Settings, then Screen Time, and turn on access for Tithe."))
 }

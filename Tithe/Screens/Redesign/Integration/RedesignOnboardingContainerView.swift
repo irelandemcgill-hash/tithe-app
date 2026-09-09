@@ -54,23 +54,15 @@ struct RedesignOnboardingContainerView: View {
             case .algorithmAudit:
                 RedesignAuditFlow(onComplete: { state.advance() }, onSkip: { state.skipAlgorithmAudit() }, onBack: { state.goBack() })
             case .familyControls:
-                // R12 (task-4 controller ruling): `PermissionsScreen` drives its own `step`
-                // internally — its primary pill is `Button(action: { primaryAction(step);
-                // advance() })` (`PermissionsScreen.swift:376`), and its Later/Back controls
-                // call the screen's own `advance`/`goBack` directly (`:143`, its chrome), never
-                // the `laterAction`/`backAction` init parameters (declared at `:54-55` but not
-                // invoked anywhere in the screen body). So only `primaryAction` is wired here;
-                // `laterAction`/`backAction` are left at their `{}` defaults.
-                //
-                // R13 (fire-and-advance): the bridge's request is fired on the tap without
-                // being awaited by the screen (the screen has already moved its own `step`
-                // forward by the time the `Task` body runs) — this container only advances the
-                // SHIPPED state machine when the screen's own final step (`.done`) is reached.
-                // Screen Time denial is not handled at this node; the shipped sequence blocks
-                // and routes to the gate screen — that app-level gate cover is a later task.
-                PermissionsScreen(primaryAction: { step in
-                    Task { await permissionsBridge.request(step); if step == .done { state.advance() } }
-                })
+                // Plan 1b (2026-09-09): `PermissionsScreen` is now a pure view over
+                // `PermissionsScreenState` — it no longer drives its own step or fires the
+                // permission bridge itself (see `PermissionsScreen.swift`'s own type-level doc
+                // comment). This is a TEMPORARY placeholder that keeps the flag build walking
+                // through the node between this task and Task 3, which rewires
+                // `permissionsBridge` into a real request/advance/deny model (state carrying
+                // `step`, `isRequesting`, `deniedLine`, `checklist`) and replaces this case body.
+                PermissionsScreen(state: .init(includesHealth: state.selectedMethod == .wellbeing),
+                                  primaryAction: { state.advance() })
             case .appSelection:
                 RedesignAppSelectionFlow(onComplete: { state.advance() }, onBack: { state.goBack() })
             case .signIn:

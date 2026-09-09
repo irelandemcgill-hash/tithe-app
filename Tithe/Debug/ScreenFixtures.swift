@@ -343,5 +343,15 @@ enum ScreenFixtures {
     /// first. Same "captured from the reference, not from the prose"
     /// discipline `homeStandardDateLabel` above already applied.
     static let fulfillLinkState: FulfillScreen.LinkState = .notLinked
+
+    /// Plan 1b. The prototype's Done rows (Tithe Permissions.dc.html:235-239) and its own
+    /// step-1 denied line (:150). The denied line is a FIXTURE ONLY: the real route renders the
+    /// settled line from CopyBank through PermissionsSequence.deniedLine (FD-10, ruling PR-2).
+    static let permissionsChecklistAllGranted: [PermissionsChecklistRow] = [
+        .init(name: "Screen Time", state: "On", granted: true),
+        .init(name: "Notifications", state: "Shield only", granted: true),
+        .init(name: "Apple Health", state: "On", granted: true),
+    ]
+    static let permissionsDeniedLine = "Nothing is shielded without it. Open Settings, then Screen Time, and turn on access for Tithe."
 }
 #endif

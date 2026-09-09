@@ -32,7 +32,8 @@ struct DebugScreenRouter: View {
     enum ScreenNode: String, CaseIterable {
         case splash, gateScreenTime, manifesto, thesis, problem, tagline, howItWorks, fork,
              pathConcrete, theDeal, auditIntro, auditPlatforms, auditRatings, auditCommitments,
-             auditNoted, signIn, permissions, appSelection, appSelectionSet, amountFuture, linkChoose,
+             auditNoted, signIn, permissions, permissionsNotifications, permissionsHealth,
+             permissionsDone, permissionsDenied, appSelection, appSelectionSet, amountFuture, linkChoose,
              linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
              charityPicker, paywall, startingSchedule, celebration, homeFailure, obOutstanding,
              obDayTen, homeActive, homeSoon, homeReclaimed, obPending, obVerified, homeIdle,
@@ -84,7 +85,12 @@ struct DebugScreenRouter: View {
         /// FD-19 (2026-09-08): `appSelectionSet` renders the SAME `AppSelectionScreen` in its
         /// second state (`.set`) — same shared shell, same spine index 15 — not a new screen
         /// file, so it is grouped here rather than getting its own case block.
-        case signIn, permissions, appSelection, appSelectionSet
+        /// Plan 1b (2026-09-09): `permissionsNotifications`/`permissionsHealth`/`permissionsDone`/
+        /// `permissionsDenied` render the SAME `PermissionsScreen`, now a pure view over
+        /// `PermissionsScreenState` — one node per state the screen can show, same reasoning as
+        /// `appSelectionSet` above, same bespoke/no-spine class as `permissions`.
+        case signIn, permissions, permissionsNotifications, permissionsHealth, permissionsDone,
+             permissionsDenied, appSelection, appSelectionSet
         /// Phase 3 (the three branches) — the 9 screens this batch built, all router-only:
         /// `Tithe/Screens/Redesign/{AmountFuture,LinkChoose,LinkChecking,LinkConsent,
         /// LinkComplete,FitGoal,FitTarget,AmountCause,CharityPicker}Screen.swift`. See each
@@ -250,6 +256,14 @@ struct DebugScreenRouter: View {
             return .signIn
         case .permissions:
             return .permissions
+        case .permissionsNotifications:
+            return .permissionsNotifications
+        case .permissionsHealth:
+            return .permissionsHealth
+        case .permissionsDone:
+            return .permissionsDone
+        case .permissionsDenied:
+            return .permissionsDenied
         case .appSelection:
             return .appSelection
         case .appSelectionSet:
@@ -462,7 +476,15 @@ struct DebugScreenRouter: View {
         case .signIn:
             SignInScreen()
         case .permissions:
-            PermissionsScreen()
+            PermissionsScreen(state: .init(step: .screenTime))
+        case .permissionsNotifications:
+            PermissionsScreen(state: .init(step: .notifications))
+        case .permissionsHealth:
+            PermissionsScreen(state: .init(step: .health))
+        case .permissionsDone:
+            PermissionsScreen(state: .init(step: .done, checklist: ScreenFixtures.permissionsChecklistAllGranted))
+        case .permissionsDenied:
+            PermissionsScreen(state: .init(step: .screenTime, deniedLine: ScreenFixtures.permissionsDeniedLine))
         case .appSelection:
             AppSelectionScreen(state: .choose)
         case .appSelectionSet:
