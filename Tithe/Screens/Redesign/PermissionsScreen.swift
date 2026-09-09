@@ -4,9 +4,11 @@ import SwiftUI
 
 /// Plan 1b (2026-09-09). The four steps this screen walks. Top-level (not nested on
 /// `PermissionsScreen`) so `PermissionsScreenState` can hold one without a forward reference —
-/// `PermissionsScreen.Step` is kept below as a source-compat alias for the two call sites that
-/// still spell it that way (`RedesignPermissionsBridge.swift`, `OnboardingFinalScreensPinTests.swift`);
-/// Task 3 retires the alias when it rewires the bridge.
+/// `PermissionsScreen.Step` is kept below as a source-compat alias. Task 3 moved
+/// `RedesignPermissionsBridge.swift` onto `PermissionsStep` directly; the alias is kept only
+/// for the older pin, `OnboardingFinalScreensPinTests.swift:160-169`, which still spells it
+/// `PermissionsScreen.Step`. Retire the alias with that test in a later plan (final review M-5,
+/// date-corrected 2026-09-09).
 enum PermissionsStep: Int, CaseIterable, Equatable {
     case screenTime, notifications, health, done
 }
@@ -93,9 +95,10 @@ struct PermissionsScreen: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Source-compat alias — see the type-level doc comment above. Task 3 removes this once
-    /// `RedesignPermissionsBridge.swift` and `OnboardingFinalScreensPinTests.swift` are moved
-    /// onto `PermissionsStep` directly.
+    /// Source-compat alias — see the type-level doc comment above. `RedesignPermissionsBridge.swift`
+    /// already moved onto `PermissionsStep` directly (Task 3); this stays only for the older pin,
+    /// `OnboardingFinalScreensPinTests.swift:160-169`, and retires with that test in a later plan
+    /// (final review M-5, date-corrected 2026-09-09).
     typealias Step = PermissionsStep
 
     static func next(after step: PermissionsStep, includesHealth: Bool) -> PermissionsStep? {

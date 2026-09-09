@@ -11,6 +11,7 @@ final class RedesignPermissionsFlowModel: ObservableObject {
     @Published private(set) var screen: PermissionsScreenState
     private let bridge: RedesignPermissionsBridge
     private let facts: () -> (screenTime: Bool, notifications: Bool, health: Bool)
+    private var hasCompleted = false
 
     init(bridge: RedesignPermissionsBridge, includesHealth: Bool,
          facts: @escaping () -> (screenTime: Bool, notifications: Bool, health: Bool),
@@ -22,19 +23,42 @@ final class RedesignPermissionsFlowModel: ObservableObject {
     }
 
     /// Returns true when Done's primary was tapped (the flow is complete).
+    ///
+    /// Final review I-2: `skip()`/`back()` are synchronous and can run while this request is
+    /// still awaiting a service, so the step the outcome answers may not be the step that is
+    /// current once the await returns. The pre-await step is captured in `step`, and the
+    /// outcome is applied only when `screen.step` still equals it after the await; a stale
+    /// outcome (a grant that arrives after Later, a denial that arrives after Back) is
+    /// discarded rather than moved or pinned onto whatever step the member is on by then.
+    /// `isRequesting` is always cleared. `screen` is written exactly once per call (M-11) via
+    /// one `next` copy rather than several field writes, so no intermediate state is published.
     func tapPrimary() async -> Bool {
         guard !screen.isRequesting else { return false }
-        if screen.step == .done { return true }
-        screen.isRequesting = true
-        let outcome = await bridge.request(screen.step)
-        screen.isRequesting = false
-        switch outcome {
-        case .granted:
-            screen.deniedLine = nil
-            move(to: PermissionsScreen.next(after: screen.step, includesHealth: screen.includesHealth))
-        case .denied(let line):
-            screen.deniedLine = line
+        if screen.step == .done {
+            // M-6 latch: Done's primary must complete the flow exactly once even if two taps
+            // land before the container advances past this screen.
+            guard !hasCompleted else { return false }
+            hasCompleted = true
+            return true
         }
+        screen.isRequesting = true
+        let step = screen.step
+        let outcome = await bridge.request(step)
+        var next = screen
+        next.isRequesting = false
+        if next.step == step {
+            switch outcome {
+            case .granted:
+                next.deniedLine = nil
+                if let advanced = PermissionsScreen.next(after: step, includesHealth: next.includesHealth) {
+                    next.step = advanced
+                    if advanced == .done { next.checklist = Self.rows(includesHealth: next.includesHealth, facts: facts()) }
+                }
+            case .denied(let line):
+                next.deniedLine = line
+            }
+        }
+        screen = next
         return false
     }
 

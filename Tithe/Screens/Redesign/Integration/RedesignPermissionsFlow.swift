@@ -44,7 +44,10 @@ struct RedesignPermissionsFlow: View {
     // below always take their live-service branch there; the seed-only helpers
     // (`seededBridge`) stay `#if DEBUG`-fenced so Release never names `ScreenFixtures` or
     // `OnboardingSeed` at all (`ReleaseFixtureBoundaryPinTests` sweeps both tokens).
-    private typealias Seed = (step: PermissionsStep, denied: Bool, grants: (Bool, Bool, Bool))
+    // Internal, not private: `initialDeniedLine(seed:)` below is internal too (final review
+    // M-9's pin needs to call it), and a function cannot be more visible than a type in its
+    // own signature.
+    typealias Seed = (step: PermissionsStep, denied: Bool, grants: (Bool, Bool, Bool))
 
     private static func seed() -> Seed? {
         #if DEBUG
@@ -68,9 +71,19 @@ struct RedesignPermissionsFlow: View {
         return { (focus.isAuthorized, NotificationService.shared.isAuthorized, health.isAuthorized) }
     }
 
-    private static func initialDeniedLine(seed: Seed?) -> String? {
+    /// Internal, not private, so `RedesignPermissionsFlowTests` can pin this directly (final
+    /// review M-9): the seeded denied line must follow the seeded step exactly as
+    /// `seededBridge` does below, not always show the Screen Time fixture line regardless of
+    /// which step was seeded.
+    static func initialDeniedLine(seed: Seed?) -> String? {
         #if DEBUG
-        return seed?.denied == true ? ScreenFixtures.permissionsDeniedLine : nil
+        guard let seed, seed.denied else { return nil }
+        switch seed.step {
+        case .screenTime: return ScreenFixtures.permissionsDeniedLine
+        case .notifications: return PermissionsSequence.deniedLine(for: .notifications)
+        case .health: return PermissionsSequence.deniedLine(for: .health)
+        case .done: return nil
+        }
         #else
         return nil
         #endif

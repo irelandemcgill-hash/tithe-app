@@ -29,23 +29,36 @@ struct RedesignPermissionsBridge {
         }
     }
 
+    /// The three service facts mapped to outcomes, pure so tests pin them directly rather than
+    /// only through a live service (final review I-3): the settled denied line comes from
+    /// `PermissionsSequence.deniedLine(for:)`, never the prototype's fixture line.
+    static func screenTimeOutcome(isAuthorized: Bool, lastFailure: FocusAuthorizationFailure?) -> PermissionOutcome {
+        isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .screenTime(lastFailure ?? .cancelled)))
+    }
+    static func notificationsOutcome(isAuthorized: Bool) -> PermissionOutcome {
+        isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .notifications))
+    }
+    static func healthOutcome(isAuthorized: Bool) -> PermissionOutcome {
+        isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .health))
+    }
+
     /// Production wiring: the same calls `PermissionsSequenceView.primaryTapped` makes
-    /// (`:797-820`), with the outcome read from each service's own fact afterwards, and the
-    /// denied line from `PermissionsSequence.deniedLine` (FD-10, ruling PR-2). Off the Fitness
-    /// path Health is never requested (R18) and reports granted so the sequence moves on.
+    /// (`:797-820`), with the outcome read from each service's own fact afterwards through the
+    /// pure mappings above (FD-10, ruling PR-2). Off the Fitness path Health is never requested
+    /// (R18) and reports granted so the sequence moves on.
     static func live(focus: FocusAuthorizationService, notifications: NotificationService, health: HealthKitService, includesHealth: Bool) -> RedesignPermissionsBridge {
         RedesignPermissionsBridge(
             requestScreenTime: { @MainActor in
                 await focus.requestAuthorization()
-                return focus.isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .screenTime(focus.lastFailure ?? .cancelled)))
+                return Self.screenTimeOutcome(isAuthorized: focus.isAuthorized, lastFailure: focus.lastFailure)
             },
             requestNotifications: { @MainActor in
                 await notifications.requestAuthorization()
-                return notifications.isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .notifications))
+                return Self.notificationsOutcome(isAuthorized: notifications.isAuthorized)
             },
             requestHealth: includesHealth ? { @MainActor in
                 await health.requestAuthorization()
-                return health.isAuthorized ? .granted : .denied(line: PermissionsSequence.deniedLine(for: .health))
+                return Self.healthOutcome(isAuthorized: health.isAuthorized)
             } : { .granted }
         )
     }

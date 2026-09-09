@@ -129,4 +129,70 @@ final class RedesignPermissionsFlowModelTests: XCTestCase {
                                              includesHealth: true, facts: { (true, true, true) }, initialStep: .health, initialDeniedLine: "seeded")
         XCTAssertEqual(m.screen.step, .health); XCTAssertEqual(m.screen.deniedLine, "seeded")
     }
+
+    /// Final review I-2. A grant that resolves after the member already tapped Later must not
+    /// move the sequence a second time. Mutant (f): deleting the `next.step == step` guard in
+    /// `tapPrimary()` applies the stale outcome regardless of what `skip()`/`back()` did meanwhile.
+    func test_staleOutcomeAfterSkipDoesNotMoveTheSequence() async {
+        let gate = AsyncStream<Void>.makeStream()
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { .granted },
+                                               requestNotifications: { for await _ in gate.stream { break }; return .granted },
+                                               requestHealth: { .granted })
+        let m = RedesignPermissionsFlowModel(bridge: bridge, includesHealth: true, facts: { (true, true, true) }, initialStep: .notifications)
+
+        let resolved = expectation(description: "stale grant after skip is discarded")
+        Task {
+            let tap = Task { await m.tapPrimary() }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            XCTAssertTrue(m.screen.isRequesting)
+            m.skip()
+            gate.continuation.yield(()); gate.continuation.finish()
+            let completed = await tap.value
+            XCTAssertFalse(completed)
+            resolved.fulfill()
+        }
+        await fulfillment(of: [resolved], timeout: 2.0)
+
+        XCTAssertEqual(m.screen.step, .health, "skip() put the flow on Health; the late grant must not move it again")
+        XCTAssertFalse(m.screen.isRequesting)
+        XCTAssertNil(m.screen.deniedLine)
+    }
+
+    /// Final review I-2. A denial that resolves after the member already tapped Back must not
+    /// pin its line onto the earlier step. Same mutant (f) as above.
+    func test_staleDenialAfterBackDoesNotPinTheLineOnTheEarlierStep() async {
+        let gate = AsyncStream<Void>.makeStream()
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { .granted },
+                                               requestNotifications: { for await _ in gate.stream { break }; return .denied(line: "x") },
+                                               requestHealth: { .granted })
+        let m = RedesignPermissionsFlowModel(bridge: bridge, includesHealth: true, facts: { (true, true, true) }, initialStep: .notifications)
+
+        let resolved = expectation(description: "stale denial after back is discarded")
+        Task {
+            let tap = Task { await m.tapPrimary() }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            XCTAssertTrue(m.screen.isRequesting)
+            m.back()
+            gate.continuation.yield(()); gate.continuation.finish()
+            let completed = await tap.value
+            XCTAssertFalse(completed)
+            resolved.fulfill()
+        }
+        await fulfillment(of: [resolved], timeout: 2.0)
+
+        XCTAssertEqual(m.screen.step, .screenTime, "back() put the flow on Screen Time; the late denial must not pin its line there")
+        XCTAssertNil(m.screen.deniedLine)
+    }
+
+    /// M-6. Two Done taps that both fire before the container advances must complete the flow
+    /// exactly once. Mutant (g): deleting the `hasCompleted` guard makes the second tap return
+    /// true as well.
+    func test_doneCompletesExactlyOnce() async {
+        let m = RedesignPermissionsFlowModel(bridge: .init(requestScreenTime: { .granted }, requestNotifications: { .granted }, requestHealth: { .granted }),
+                                             includesHealth: true, facts: { (true, true, true) }, initialStep: .done)
+        let first = await m.tapPrimary()
+        let second = await m.tapPrimary()
+        XCTAssertTrue(first)
+        XCTAssertFalse(second, "a second Done tap must not complete the flow again")
+    }
 }

@@ -78,4 +78,20 @@ final class OnboardingSeedTests: XCTestCase {
         XCTAssertNil(OnboardingSeed.permissions(arguments: ["x"]))
         XCTAssertNil(OnboardingSeed.permissions(arguments: ["x", "-titheSeedPermissions", "sleep"]))
     }
+
+    /// Final review M-9: `RedesignPermissionsFlow.initialDeniedLine(seed:)` used
+    /// `ScreenFixtures.permissionsDeniedLine` (the Screen Time prototype line) for a denied seed
+    /// on ANY step. A `-titheSeedPermissions notifications -titheSeedPermissionsDenied` capture
+    /// must show the settled Notifications/Health line, not the Screen Time fixture text.
+    func test_seededDeniedLineFollowsTheStep() {
+        XCTAssertEqual(RedesignPermissionsFlow.initialDeniedLine(seed: (step: .screenTime, denied: true, grants: (false, false, false))),
+                       ScreenFixtures.permissionsDeniedLine)
+        XCTAssertEqual(RedesignPermissionsFlow.initialDeniedLine(seed: (step: .notifications, denied: true, grants: (false, false, false))),
+                       PermissionsSequence.deniedLine(for: .notifications))
+        XCTAssertEqual(RedesignPermissionsFlow.initialDeniedLine(seed: (step: .health, denied: true, grants: (false, false, false))),
+                       PermissionsSequence.deniedLine(for: .health))
+        XCTAssertNil(RedesignPermissionsFlow.initialDeniedLine(seed: (step: .done, denied: true, grants: (false, false, false))))
+        XCTAssertNil(RedesignPermissionsFlow.initialDeniedLine(seed: (step: .notifications, denied: false, grants: (false, false, false))))
+        XCTAssertNil(RedesignPermissionsFlow.initialDeniedLine(seed: nil))
+    }
 }

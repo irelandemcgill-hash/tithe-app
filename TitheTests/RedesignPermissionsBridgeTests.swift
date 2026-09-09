@@ -58,4 +58,30 @@ final class RedesignPermissionsBridgeTests: XCTestCase {
 
         XCTAssertTrue(health.isAuthorized, "requestHealth must reach the real service when includesHealth is true")
     }
+
+    /// Final review I-3: `.live`'s three denied branches had no test — the pure mappings this
+    /// pins are the whole of PR-2 (the settled line on the real route). Also asserts none of
+    /// the three denied lines is the prototype's fixture line, which the real route must never
+    /// show (that line belongs to the seeded/DEBUG capture route only, `RedesignPermissionsFlow.swift`).
+    /// Mutant (h): swapping the settled line in `screenTimeOutcome` for the fixture's literal
+    /// text fails this test.
+    func test_liveMappingsUseTheSettledDeniedLines() {
+        XCTAssertEqual(RedesignPermissionsBridge.screenTimeOutcome(isAuthorized: false, lastFailure: nil),
+                       .denied(line: PermissionsSequence.deniedLine(for: .screenTime(.cancelled))))
+        XCTAssertEqual(RedesignPermissionsBridge.screenTimeOutcome(isAuthorized: false, lastFailure: .restricted),
+                       .denied(line: PermissionsSequence.deniedLine(for: .screenTime(.restricted))))
+        XCTAssertEqual(RedesignPermissionsBridge.notificationsOutcome(isAuthorized: false),
+                       .denied(line: PermissionsSequence.deniedLine(for: .notifications)))
+        XCTAssertEqual(RedesignPermissionsBridge.healthOutcome(isAuthorized: false),
+                       .denied(line: PermissionsSequence.deniedLine(for: .health)))
+
+        XCTAssertEqual(RedesignPermissionsBridge.screenTimeOutcome(isAuthorized: true, lastFailure: nil), .granted)
+        XCTAssertEqual(RedesignPermissionsBridge.notificationsOutcome(isAuthorized: true), .granted)
+        XCTAssertEqual(RedesignPermissionsBridge.healthOutcome(isAuthorized: true), .granted)
+
+        let fixtureLine = ScreenFixtures.permissionsDeniedLine
+        XCTAssertNotEqual(PermissionsSequence.deniedLine(for: .screenTime(.cancelled)), fixtureLine)
+        XCTAssertNotEqual(PermissionsSequence.deniedLine(for: .notifications), fixtureLine)
+        XCTAssertNotEqual(PermissionsSequence.deniedLine(for: .health), fixtureLine)
+    }
 }
