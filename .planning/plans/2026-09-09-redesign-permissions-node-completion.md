@@ -60,24 +60,24 @@ sequenceDiagram
 
     Member->>Screen: tap primary ("Connect Screen Time")
     Screen->>Model: tapPrimary()
-    Model->>Model: guard !isRequesting; isRequesting = true (pill disabled)
+    Model->>Model: guard not isRequesting, then isRequesting = true (pill disabled)
     Model->>Bridge: await request(.screenTime)
     Bridge->>Svc: await requestAuthorization()
     Svc->>OS: present sheet
     OS-->>Svc: allow / deny / cancel
-    Svc-->>Svc: isAuthorized = fact; lastFailure = bucket (Screen Time)
+    Svc-->>Svc: isAuthorized = fact, lastFailure = bucket (Screen Time)
     Bridge-->>Model: outcome (granted | denied(line))
     alt granted
-        Model->>Model: isRequesting = false; step = next(step, includesHealth)
+        Model->>Model: isRequesting = false, step = next(step, includesHealth)
         Model-->>Screen: render next step (420ms fade + rise)
     else denied
-        Model->>Model: isRequesting = false; deniedLine = line
-        Model-->>Screen: footnote → denied alert (same fade); pill re-enabled
+        Model->>Model: isRequesting = false, deniedLine = line
+        Model-->>Screen: footnote becomes the denied alert (same fade), pill re-enabled
         Member->>Screen: tap primary again (re-request) or Not now (steps 2, 3)
     end
     Member->>Screen: on Done, tap "Set The Terms"
     Screen->>Model: tapPrimary()
-    Model->>State: advance()  (→ .appSelection)
+    Model->>State: advance(), which lands on .appSelection
 ```
 
 ```mermaid
@@ -91,7 +91,10 @@ stateDiagram-v2
         st_requesting --> st_idle : granted (Focus.isAuthorized == true)
         st_requesting --> st_denied : Focus.isAuthorized == false, lastFailure = bucket
         st_denied --> st_requesting : tap primary (re-request)
-        note right of st_denied : alert replaces footnote,\nno Not now on this step
+        note right of st_denied
+            alert replaces the footnote,
+            no Not now on this step
+        end note
     }
     screenTime --> notifications : granted
 
@@ -116,9 +119,13 @@ stateDiagram-v2
 
     state done {
         [*] --> rows_derived
-        note right of rows_derived : rows = connectedRows(includesFitness,\nFocus.isAuthorized, Notification.isAuthorized,\nHealthKit.isAuthorized)
+        note right of rows_derived
+            rows = connectedRows(includesFitness,
+            Focus.isAuthorized, Notification.isAuthorized,
+            HealthKit.isAuthorized)
+        end note
     }
-    done --> [*] : "Set The Terms" → OnboardingState.advance()
+    done --> [*] : Set The Terms, OnboardingState.advance()
 
     notifications --> screenTime : back
     health --> notifications : back
