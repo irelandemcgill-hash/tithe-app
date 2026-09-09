@@ -28,7 +28,7 @@ import XCTest
 //
 // Named mutants (each verified to fail, then restored byte-identical):
 // - a `Color(hex: "…")` added to a screen file → `testNoScreenMintsAColourLiteral` dies.
-// - a `.shadow(` added to a second site → `testTheSanctionedShadowIsTheDeckCardAndNothingElse` dies.
+// - a `.shadow(` added to a third site → `testTheSanctionedShadowIsTheDeckCardAndNothingElse` dies.
 // - a `.textCase(.uppercase)` added to a screen file → `testUppercaseIsConfinedToItsAllowList` dies.
 final class RedesignDesignLinterTests: XCTestCase {
 
@@ -116,8 +116,10 @@ final class RedesignDesignLinterTests: XCTestCase {
     /// ALLOW-LIST, with its reason: `PermissionsScreen`'s mock iOS
     /// notification and Health dialogs deliberately depict the OS's OWN
     /// chrome, which is San Francisco and not a Tithe face. Rendering those in
-    /// Neue Haas would be the bug. Five sites, and the count is frozen so a
-    /// sixth — or one anywhere else — fails.
+    /// Neue Haas would be the bug. Six sites, and the count is frozen so a
+    /// seventh, or one anywhere else, fails. The sixth is the notification
+    /// mock's "now" timestamp (PermissionsScreen.swift:539), added by Part 2
+    /// plan 1b.
     func testSystemSizeIsOnlyForSFSymbolsOrTheMockOSChrome() throws {
         var offenders: [String] = []
         for file in try sweep() {
@@ -134,8 +136,8 @@ final class RedesignDesignLinterTests: XCTestCase {
                           "\(offender) uses `.system(size:)` on Tithe-voice text — only `Image(systemName:)` "
                           + "and PermissionsScreen's mock OS dialogs may")
         }
-        XCTAssertEqual(offenders.count, 5,
-                       "the mock-OS-chrome allow-list is exactly five sites in PermissionsScreen; found \(offenders.count): \(offenders)")
+        XCTAssertEqual(offenders.count, 6,
+                       "the mock-OS-chrome allow-list is exactly six sites in PermissionsScreen; found \(offenders.count): \(offenders)")
     }
 
     // MARK: - Rule 4 · uppercase (M-3)
@@ -175,8 +177,11 @@ final class RedesignDesignLinterTests: XCTestCase {
     // MARK: - Rule 5 · shadows (M-9)
 
     /// `00-SHELL.md:152` on the `swipeCards` box-shadow: "this is the one
-    /// sanctioned shadow in the app". Exactly one, and it is the exit-deck
-    /// card.
+    /// sanctioned shadow in the app". That is the exit-deck card, and it now
+    /// has company: `PermissionsScreen`'s Health device mock reproduces the
+    /// prototype's own box-shadow (`Tithe Permissions.dc.html:97`) on its
+    /// cream heart tile, inside a depiction of a foreign screen, not a Tithe
+    /// surface. Exactly two sites.
     ///
     /// REPORTED, and NOT fixable from this lane: `CLAUDE.md` says the single
     /// sanctioned exception is "the Shield panel", and the Shield panel draws
@@ -191,9 +196,12 @@ final class RedesignDesignLinterTests: XCTestCase {
             let count = file.code.components(separatedBy: ".shadow(").count - 1
             if count > 0 { sites.append("\(file.path) x\(count)") }
         }
-        XCTAssertEqual(sites, ["Tithe/Components/Redesign/SessionLoopContentBlocks.swift x1"],
-                       "the app has exactly ONE shadow, on the exit-deck card (00-SHELL.md:152). "
-                       + "Elevation is surface tone, hairlines and spacing — never a drop shadow. "
+        XCTAssertEqual(sites, ["Tithe/Screens/Redesign/PermissionsScreen.swift x1",
+                                "Tithe/Components/Redesign/SessionLoopContentBlocks.swift x1"],
+                       "the app has exactly TWO shadows: the exit-deck card (00-SHELL.md:152) and the Health "
+                       + "device mock's heart tile in PermissionsScreen, which reproduces the prototype's own "
+                       + "box-shadow (Tithe Permissions.dc.html:97) inside a depiction of a foreign screen, not "
+                       + "a Tithe surface. Elevation is surface tone, hairlines and spacing — never a drop shadow. "
                        + "NOTE: CLAUDE.md's own rubric says 'the Shield panel', which is stale; the Shield "
                        + "panel draws no shadow and must not gain one.")
     }
