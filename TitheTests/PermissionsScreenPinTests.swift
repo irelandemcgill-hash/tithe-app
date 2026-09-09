@@ -18,7 +18,6 @@ final class PermissionsScreenPinTests: XCTestCase {
         let s = try String(contentsOf: root.appendingPathComponent("Tithe/Screens/Redesign/PermissionsScreen.swift"), encoding: .utf8)
         XCTAssertFalse(s.contains("@State private var step"), "the step is an input now")
         XCTAssertFalse(s.contains("static let connected:"), "checklist rows are inputs, never literals")
-        XCTAssertTrue(s.contains("fixedSize(horizontal: false, vertical: true)"), "the headline never truncates")
         XCTAssertTrue(s.contains("exclamationmark.circle"), "denied alert present")
 
         // Ruling Q4 (plan 1b continuation, 2026-09-09). "No reminders. No encouragement.
@@ -38,5 +37,35 @@ final class PermissionsScreenPinTests: XCTestCase {
                 .filter { !finalCopyCarryingABannedWord.contains($0) }
             XCTAssertFalse(literals.contains { $0.localizedCaseInsensitiveContains(banned) }, "banned token in a string literal: \(banned)")
         }
+    }
+
+    /// Fix round 1 (Task 2 review, Important 1 / Minor). The whole-file
+    /// `s.contains("fixedSize(horizontal: false, vertical: true)")` check this replaced
+    /// is satisfied by `deniedAlert`'s own `Text` carrying the identical substring, so it
+    /// cannot tell "the headline lost it" from "the alert still has it" (confirmed by the
+    /// prior session's own mutant (b), which removed the headline's `fixedSize` alone and
+    /// the old assertion stayed green). This anchors the check to the headline specifically:
+    /// find `.titheLineBox(.headlineBold)`, then require `.fixedSize(horizontal: false,
+    /// vertical: true)` in the text between it and the next `Text(` call: the sub's own
+    /// `Text`, which closes off the headline's view-modifier chain.
+    func test_headlineKeepsFixedSizeAfterItsLineBox() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let s = try String(contentsOf: root.appendingPathComponent("Tithe/Screens/Redesign/PermissionsScreen.swift"), encoding: .utf8)
+
+        guard let lineBoxRange = s.range(of: ".titheLineBox(.headlineBold)") else {
+            XCTFail("the headline's .titheLineBox(.headlineBold) was not found")
+            return
+        }
+        let afterLineBox = s[lineBoxRange.upperBound...]
+        guard let nextTextRange = afterLineBox.range(of: "Text(") else {
+            XCTFail("no Text( follows the headline's line box; cannot bound the headline's modifier chain")
+            return
+        }
+        let headlineChainTail = afterLineBox[afterLineBox.startIndex..<nextTextRange.lowerBound]
+
+        XCTAssertTrue(
+            headlineChainTail.contains(".fixedSize(horizontal: false, vertical: true)"),
+            "the headline's own fixedSize (immediately after .titheLineBox(.headlineBold), before the sub's Text) is missing; the headline can truncate again"
+        )
     }
 }

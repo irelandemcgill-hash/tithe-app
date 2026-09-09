@@ -800,7 +800,7 @@ struct PermissionsScreen: View {
         static let stateShieldOnly = "Shield only"
     }
 
-    enum Metrics {
+    private enum Metrics {
         /// GROUND DIVERGENCE (reported, not resolved): `.planning/SPEC-DELTA-REGISTER-2026-08-11.md`
         /// §D11 rules "Permissions espresso ground `#2B1F14` -> `#1E1515`" (an R8-spirit token
         /// recolor). But `Tithe Permissions.dc.html`'s import call site
