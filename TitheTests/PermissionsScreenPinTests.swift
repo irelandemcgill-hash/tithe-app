@@ -20,9 +20,22 @@ final class PermissionsScreenPinTests: XCTestCase {
         XCTAssertFalse(s.contains("static let connected:"), "checklist rows are inputs, never literals")
         XCTAssertTrue(s.contains("fixedSize(horizontal: false, vertical: true)"), "the headline never truncates")
         XCTAssertTrue(s.contains("exclamationmark.circle"), "denied alert present")
+
+        // Ruling Q4 (plan 1b continuation, 2026-09-09). "No reminders. No encouragement.
+        // No streaks." is founder-final prototype copy (Tithe Permissions.dc.html's own
+        // STEPS-fallback register, ground truth for this node per the file's own
+        // COUNSEL-HISTORY note) and carries a banned token ("streaks"). Gap Audit G14
+        // carry: design-law vs founder-final prototype copy; not settled in plan 1b.
+        // Exempt this EXACT literal from the scan below rather than editing the string —
+        // "Copy is FINAL" per the brief, and a copy change is a founder decision.
+        let finalCopyCarryingABannedWord: Set<String> = [
+            "No reminders. No encouragement. No streaks."
+        ]
+
         for banned in ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "window", "—", "!"] {
             let code = s.components(separatedBy: "\n").map { $0.components(separatedBy: "//").first ?? "" }.joined(separator: "\n")
             let literals = code.components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
+                .filter { !finalCopyCarryingABannedWord.contains($0) }
             XCTAssertFalse(literals.contains { $0.localizedCaseInsensitiveContains(banned) }, "banned token in a string literal: \(banned)")
         }
     }

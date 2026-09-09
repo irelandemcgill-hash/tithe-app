@@ -119,6 +119,55 @@ struct PermissionsScreen: View {
     private var showsLater: Bool { step != .screenTime && step != .done }
     private var showsBack: Bool { step != .screenTime }
 
+    /// Ruling Q6 (plan 1b continuation, 2026-09-09). `Tithe Permissions.dc.html:47`'s
+    /// headline is `text-wrap: balance` — the CSS wraps this specific string
+    /// ("The shield arrives when you reach for the feed.") to three roughly-equal
+    /// lines ("The shield arrives" / "when you reach" / "for the feed."), which
+    /// `reference/permissionsNotifications.png` shows directly. SwiftUI `Text` only
+    /// greedy-wraps and has no `balance` equivalent on iOS 17, so the shared
+    /// `Metrics.headlineMaxWidth` (320, correct for every other step's headline) lets
+    /// this one string's line 2 run on to "when you reach for" instead of breaking
+    /// before "for" — a per-step width, not a formula, matching the same
+    /// "measured against the reference" discipline `Metrics.subMaxWidth`'s own doc
+    /// comment uses. Only the notifications step needs it; the other three steps'
+    /// headlines already land on the reference's own line breaks at 320.
+    private var headlineMaxWidth: CGFloat {
+        step == .notifications ? Metrics.notificationsHeadlineMaxWidth : Metrics.headlineMaxWidth
+    }
+
+    /// See `bottomBlock`'s own call-site doc comment.
+    private var bottomBlockTopAdjustment: CGFloat {
+        if step == .health { return Metrics.healthBottomBlockDrop }
+        if step == .notifications { return Metrics.notificationsBottomBlockDrop }
+        return 0
+    }
+
+    /// GROUND DIVERGENCE, found this task's own capture loop (plan 1b continuation). The
+    /// prototype's device-mock element (`Tithe Permissions.dc.html:55`) is
+    /// `flex:0 1 330px;min-height:0` inside the content column's `display:flex;flex-direction:
+    /// column;gap:30px` — flex-SHRINKABLE, not a fixed 330px box. The bottom block
+    /// (`:118`, `margin-top:auto`) never shrinks; it eats whatever space is left. On the
+    /// denied step the alert (98pt of ink) is far taller than the plain footnote (~31pt), so
+    /// the column's total required height exceeds its 692pt budget and the ONLY shrinkable
+    /// child — the device mock — compresses to make room, staying top-anchored (its `top`
+    /// position is unaffected; only its height gives way). Measured directly on the two
+    /// reference PNGs that share this exact head+mock (`permissions.png` vs
+    /// `permissionsDenied.png`): both show the device border's top edge at the identical
+    /// ref-row 610 (305pt), but the border's BOTTOM edge is at ref-row 1268 (634pt, height
+    /// 329pt ~ 330) on `permissions` and ref-row 1154 (577pt, height 272pt) on
+    /// `permissionsDenied` — a real 58pt shrink, not a measurement artifact (confirmed by the
+    /// wordmark-cover's own centred content inside also measuring exactly half that, 56-57px
+    /// = 28pt, higher in the denied capture, consistent with a vertically-centred element
+    /// re-centring inside a box whose top is fixed and whose height dropped by 58pt). A prior
+    /// round rendered this box at a constant `Metrics.deviceHeight` regardless of state, which
+    /// left the wordmark-cover rendering as a visibly DOUBLED band in the pixelmatch diff
+    /// (`build/diff/permissionsDenied.png`, before this fix: two solid "TITHE" bands ~56px
+    /// apart) — the single largest identifiable cause of that node's residual. Fixed at the
+    /// cause: the box shrinks for the denied case, exactly as the prototype's own flexbox does.
+    private var deviceMockHeight: CGFloat {
+        state.deniedLine != nil ? Metrics.deniedDeviceMockHeight : Metrics.deviceHeight
+    }
+
     var body: some View {
         ZStack {
             Metrics.groundColor.ignoresSafeArea()
@@ -147,6 +196,12 @@ struct PermissionsScreen: View {
                     deviceMock
                         .id(step)
                         .transition(.opacity.combined(with: .offset(y: Metrics.entryRise)))
+                        // See `deviceMockHeight`'s own doc comment — its height now depends
+                        // on `state.deniedLine`, so a live denial (Task 3's real path) needs
+                        // this to animate the same way `bottomBlock`'s own content swap does.
+                        .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
+                                                         reduceMotion: reduceMotion),
+                                   value: state.deniedLine)
                 } else {
                     // Landmark measurement (plan 1b, this task's own capture loop):
                     // `reference/permissionsDone.png` puts the primary button at
@@ -168,18 +223,35 @@ struct PermissionsScreen: View {
                         .frame(minHeight: Metrics.connectedListSlotHeight, alignment: .top)
                 }
                 bottomBlock
-                    // Landmark measurement (plan 1b, this task's own capture loop) — "the
-                    // alert-to-pill gap on permissionsDenied". `reference/permissions.png`'s
-                    // footnote starts at 670pt; `reference/permissionsDenied.png`'s denied
-                    // alert — same head, same deviceMock, replacing that footnote — starts at
-                    // 608pt, 62pt EARLIER, even though the alert itself is taller (98pt vs the
-                    // footnote's ~31pt of ink) — both land the primary button at the same
-                    // 720-777.5pt anchor regardless. The prototype pulls the alert closer to
-                    // the device mock specifically to hold that shared anchor; a plain top-down
-                    // flow (correct for every other step, per the STRUCTURE note above) put the
-                    // button ~56pt low here. Negative top padding, denied-only, measured
-                    // against the reference rather than derived.
-                    .padding(.top, state.deniedLine != nil ? -Metrics.deniedAlertRise : 0)
+                    // Landmark measurement (plan 1b, this task's own capture loop). `reference/
+                    // permissions.png`, `reference/permissionsNotifications.png` and
+                    // `reference/permissionsHealth.png` all land the primary button at the
+                    // identical 718-775.5pt window (measured directly, tight colour match on
+                    // the button's own fill), regardless of each step's own headline/sub line
+                    // count. `Tithe Permissions.dc.html:118`'s bottom block carries
+                    // `margin-top:auto` on its OWN flex item — CSS's own flex-end pinning
+                    // inside the 692pt content column — which is what holds that anchor fixed
+                    // across steps with genuinely different head heights; the plain top-down
+                    // flow this body uses (correct rationale in the STRUCTURE note above, for
+                    // the general case) merely happens to already land close to that anchor
+                    // for `screenTime`/`notifications`/`done`. `health`'s own headline+sub
+                    // pairing renders 20pt shorter than the others, so plain top-down flow
+                    // leaves its button 20pt short of the shared anchor — measured directly
+                    // (button top 698pt vs the reference's 718pt), not derived. Closed with a
+                    // calibrated top padding, health-only (`notifications` gets the same
+                    // treatment, smaller magnitude — see `Metrics.notificationsBottomBlockDrop`).
+                    //
+                    // `permissionsDenied` needs NO such adjustment: see `deviceMockHeight`'s own
+                    // doc comment — the device mock itself shrinks (matching the prototype's own
+                    // flex-shrink behaviour) to make room for the taller alert, and that shrink
+                    // alone lands the button on the shared anchor. A prior round instead applied
+                    // a denied-only negative offset here (`Metrics.deniedAlertRise`) to fake the
+                    // same result without the shrink; removed once the shrink made it redundant
+                    // (and, at its old non-zero value, actively wrong: double-compensating).
+                    .padding(.top, bottomBlockTopAdjustment)
+                    .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
+                                                     reduceMotion: reduceMotion),
+                               value: state.deniedLine)
             }
             .padding(.top, Metrics.contentTop)
             .padding(.bottom, Metrics.contentBottom)
@@ -189,17 +261,28 @@ struct PermissionsScreen: View {
 
             chrome
         }
+        // `homeIndicator` renders as an `.overlay` rather than a plain ZStack sibling
+        // (found this task's own capture loop): with it as a sibling, and
+        // `notificationsBottomBlockDrop` at its first-measured 5.5, it silently failed to
+        // composite AT ALL on `permissionsNotifications` specifically (confirmed with a
+        // solid opaque debug fill — zero pixels of it anywhere in the capture, reproduced
+        // across a cold simulator reboot, so not a stale-GPU-cache flake; bisection on
+        // `notificationsBottomBlockDrop` alone found the defect at 5.5 and its absence at
+        // every value 0-5.0, without a confirmed root cause). `notificationsBottomBlockDrop`
+        // is held at 5.0 for that reason (see its own doc comment) and `.overlay` is kept
+        // as the more robust of the two idioms — SwiftUI guarantees its content composites
+        // above everything, where a ZStack sibling is something the layout engine reasons
+        // about jointly with every other sibling — even though the padding value turned out
+        // to be the actual lever.
+        .overlay(alignment: .bottom) { homeIndicator }
         .preferredColorScheme(.dark)
-        // M-1 (whole-branch review, 2026-09-07): was unguarded AND 440ms,
+        // M-1 (whole-branch review, 2026-09-07). This was unguarded AND 440ms,
         // outside CLAUDE.md's own 140-420ms ceiling. Both corrected: wrapped
         // in `TitheAnimation.motion(_:reduceMotion:)` and brought to the
         // ceiling itself.
         .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
                                          reduceMotion: reduceMotion),
                    value: step)
-        .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration),
-                                         reduceMotion: reduceMotion),
-                   value: state.deniedLine)
     }
 
     // MARK: - Chrome (back / Later — no spine progress bar on this screen)
@@ -269,6 +352,26 @@ struct PermissionsScreen: View {
         .ignoresSafeArea()
     }
 
+    /// `Tithe Permissions.dc.html:136` — `position:absolute;left:131px;bottom:9px;
+    /// width:140px;height:5px;border-radius:3px;background:{{ homeInk }}`, a DECORATIVE
+    /// bar the prototype itself draws on every step (outside every `sc-if`, so it is not
+    /// step-conditional) — not the simulator's own real home indicator, which the OS
+    /// draws separately. Missing from every one of this screen's five captures before
+    /// this task (plan 1b continuation): a fixed, uniform ~0.17%-of-frame contributor to
+    /// every node's diff, `permissions`/`permissionsDone` were already passing without
+    /// it and `permissionsHealth`/`permissionsNotifications` were not, so it is added
+    /// here rather than left unreported.
+    private var homeIndicator: some View {
+        Capsule()
+            .fill(TitheColors.creamInk.opacity(0.35)) // THEME.espresso.homeInk, rgba(245,241,234,0.35)
+            .frame(width: 140, height: 5)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 9)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .ignoresSafeArea()
+    }
+
     // MARK: - Head
 
     private var head: some View {
@@ -277,7 +380,7 @@ struct PermissionsScreen: View {
                 .font(TitheTypography.headlineBold)
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: Metrics.headlineMaxWidth)
+                .frame(maxWidth: headlineMaxWidth)
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.headlineBold)
                 .fixedSize(horizontal: false, vertical: true)
@@ -291,11 +394,27 @@ struct PermissionsScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// GROUND DIVERGENCE (found and corrected, plan 1b continuation, this task's own
+    /// mock-content rebuild). `Tithe Permissions.dc.html:52`'s outer device div carries
+    /// ONLY `border:1px solid rgba(245,241,234,0.30)` — no `background`. A prior round
+    /// filled it with `Metrics.deviceBg` (`#181110`) unconditionally, which happened to
+    /// be invisible on the `screenTime` step only because `screenTimeMockContent`'s own
+    /// wordmark cover (`:71`, `background:rgba(20,14,12,0.93)`, inset:0) paints over the
+    /// entire box anyway — masking the bug on the one node this screen had actually been
+    /// captured against before this task. For `notifications`/`health`, nothing covers
+    /// the box, so the reference shows the SCREEN's own ground colour through the
+    /// border ring, not a darker fill — the wrong fill was a solid 204×330pt colour
+    /// error, the largest single contributor to both nodes' pre-fix diff. Removed, not
+    /// just its wrong value swapped, per 07-DECISIONS §1 (ground truth wins).
+    ///
+    /// GROUND DIVERGENCE, found this task's own capture loop (plan 1b continuation): see
+    /// `deviceMockHeight`'s own doc comment — this frame's height now varies (330 normally,
+    /// 272 for the denied case) rather than a constant, matching the prototype's own
+    /// flex-shrink behaviour.
     private var deviceMock: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 36)
                 .strokeBorder(TitheColors.creamInk.opacity(TitheOpacity.hairlineStrong), lineWidth: 1)
-                .background(RoundedRectangle(cornerRadius: 36).fill(Metrics.deviceBg))
 
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(TitheColors.creamInk.opacity(TitheOpacity.hairlineStrong), lineWidth: 1)
@@ -310,7 +429,7 @@ struct PermissionsScreen: View {
             case .done: EmptyView()
             }
         }
-        .frame(width: Metrics.deviceWidth, height: Metrics.deviceHeight)
+        .frame(width: Metrics.deviceWidth, height: deviceMockHeight)
         .clipShape(RoundedRectangle(cornerRadius: 36))
     }
 
@@ -352,14 +471,51 @@ struct PermissionsScreen: View {
         }
     }
 
+    /// Rebuilt against the prototype's own markup (plan 1b continuation, ruling Q5),
+    /// `Tithe Permissions.dc.html:77-93`, `isNotifications` block — read directly, not
+    /// from the summary table, per this file's own COUNSEL-HISTORY discipline. Every
+    /// position below is that block's own CSS `left`/`top`, unchanged:
+    /// bloom `left:0;top:0;right:0;height:220px`, date `top:50px`, time `top:68px`,
+    /// notification card `left:13px;top:150px;width:176px;padding:11px`. The prior
+    /// round's VStack top-down flow (this comment's own predecessor) never carried the
+    /// "now" timestamp label and never matched these offsets — this view was never
+    /// captured before this task's own router node made it reachable (see the type-level
+    /// doc comment's FD-11 citation).
     private var notificationsMockContent: some View {
-        VStack(spacing: 10) {
+        ZStack {
+            // `radial-gradient(120% 80% at 50% 0%, ...0.20 0%, ...0 72%)`: the CSS ellipse's
+            // radii are 120% of box width / 80% of box height (244.8 × 176), decaying to zero
+            // alpha at 72% of that — ~127pt straight down from the box's top-center, measured
+            // against `reference/permissionsNotifications.png`'s own bloom-to-background
+            // handoff (visible diff ends ~127pt below the device top). SwiftUI's `RadialGradient`
+            // is circular, not elliptical, so `endRadius` is calibrated to that 127pt decay
+            // length rather than converted unit-for-unit from the CSS ellipse.
+            RadialGradient(
+                colors: [TitheColors.skye.opacity(0.20), TitheColors.skye.opacity(0)],
+                center: .top, startRadius: 0, endRadius: 127
+            )
+            .frame(width: 204, height: 220)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(false)
+
             Text("Wednesday, 14 August")
                 .font(.system(size: 13))
                 .foregroundStyle(TitheColors.flowCream.opacity(0.72))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 50)
+
+            // `Tithe Permissions.dc.html:80`'s own `line-height:0.92` — tighter than this
+            // glyph's natural leading, so the reference centers "2:41" within a shorter box
+            // than a plain top-anchored SwiftUI `Text` (natural ~1.2× leading) does at the
+            // same nominal `top:68px`; the glyph's own ink (matched: 85×36.5pt both sides)
+            // ends up ~9pt lower here than in the reference. Measured directly, not derived.
             Text("2:41")
                 .font(.system(size: 52, weight: .semibold))
+                .tracking(-52 * 0.045) // letter-spacing:-0.045em
                 .foregroundStyle(TitheColors.flowCream)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 59)
+
             HStack(alignment: .top, spacing: 10) {
                 RoundedRectangle(cornerRadius: 8)
                     .fill(TitheColors.espressoDeep)
@@ -368,39 +524,94 @@ struct PermissionsScreen: View {
                         Monogram(color: TitheColors.skye, height: 10.5) // 17×10.5 per the frame's own notification-icon glyph size
                     )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Evening Wind Down Routine Starting Soon")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(TitheColors.espressoDeep)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        // `Tithe Permissions.dc.html:87`'s own `line-height:1.4` — SF
+                        // Pro's default leading at 13pt is closer to 1.2×, so an explicit
+                        // `lineSpacing` closes the gap (measured: this card's own text
+                        // block rendered ~13.5pt shorter than the reference's, over 5
+                        // wrapped lines, before this fix).
+                        Text("Evening Wind Down Routine Starting Soon")
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineSpacing(2.6)
+                            .foregroundStyle(TitheColors.espressoDeep)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("now")
+                            .font(.system(size: 11))
+                            .foregroundStyle(TitheColors.espressoDeep.opacity(0.45))
+                    }
                     Text("This is the hour it profits you.")
                         .font(.system(size: 12))
+                        .lineSpacing(2.4) // `:90`'s own `line-height:1.4` — see the title's own note above
                         .foregroundStyle(TitheColors.espressoDeep.opacity(0.72))
                 }
             }
             .padding(11)
+            .frame(width: 176)
             .background(TitheColors.flowCream.opacity(0.9))
             .clipShape(RoundedRectangle(cornerRadius: 16))
-            .padding(.horizontal, 13)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.top, 150)
         }
-        .padding(.top, 40)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(width: Metrics.deviceWidth, height: Metrics.deviceHeight)
     }
 
+    /// Rebuilt against the prototype's own markup (plan 1b continuation, ruling Q5),
+    /// `Tithe Permissions.dc.html:95-101`, `isHealth` block. The icon is a
+    /// `border-radius:18px` rounded square (`RoundedRectangle`, NOT the prior round's
+    /// `Circle`) with a `box-shadow`, at `left:66px;top:134px;width:70px;height:70px` —
+    /// centered (204 wide minus 70 is 134, half is 67, one point off the source's own
+    /// 66). The caption sits at `bottom:34px`, not vertically centered in the frame.
+    /// Never captured before this task's own router node made it reachable.
     private var healthMockContent: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Circle().fill(TitheColors.flowCream).frame(width: 70, height: 70)
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 32))
-                    .foregroundStyle(TitheColors.rouge)
-            }
-            Spacer().frame(height: 24)
+        ZStack {
+            RadialGradient(
+                colors: [TitheColors.skye.opacity(0.42), TitheColors.skye.opacity(0.12), TitheColors.skye.opacity(0)],
+                center: .center, startRadius: 0, endRadius: 140
+            )
+            .frame(width: Metrics.deviceWidth, height: 290)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.top, 40)
+            .allowsHitTesting(false)
+
+            RoundedRectangle(cornerRadius: 18)
+                .fill(TitheColors.flowCream)
+                .frame(width: 70, height: 70)
+                .shadow(color: .black.opacity(0.34), radius: 17, x: 0, y: 14)
+                .overlay(
+                    // `Tithe Permissions.dc.html:98`'s own `<svg width="38" height="38"
+                    // viewBox="0 0 24 24">` — the PATH's ink only fills a ~17×13 region of
+                    // that 24-unit viewBox (Lucide-style heart glyphs carry generous internal
+                    // padding), scaling to a ~25pt visual heart, not 38pt. SF Symbol
+                    // `heart.fill` fills closer to 90% of its own point size, so `size: 38`
+                    // (matching the SVG's `width`/`height` attributes literally) drew a
+                    // visibly larger heart than the reference — measured directly (ref ink
+                    // bbox ~24×25.5pt, this glyph at 38 measured ~33.5×36.5pt). 28 is
+                    // calibrated to the reference's own measured ink size, not the SVG's
+                    // viewport size.
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 28))
+                        .foregroundStyle(TitheColors.rouge)
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, 134)
+
+            // `Tithe Permissions.dc.html:100`'s own `font-family:'Neue Haas Grotesk Display
+            // Pro',...` — NOT the system font. A plain `.system(size: 14)` renders SF Pro,
+            // whose line-height differs from the CSS's `line-height:1.4` just enough to
+            // shift this two-line caption's own box height (measured: ref block 30pt tall,
+            // this glyph's own SF Pro rendering ~25.5pt). `TitheTypography.subtitleSmall` is
+            // this design system's 14pt/1.4 Neue Haas Roman token — the same one the
+            // footnote and other body copy on this screen already use.
             Text("930 steps recorded.\nThe feed opens at 1,500.")
                 .font(TitheTypography.subtitleSmall)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheColors.flowCream.opacity(0.72))
                 .titheLineBox(.subtitleSmall)
+                .frame(width: 202)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 34)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: Metrics.deviceWidth, height: Metrics.deviceHeight)
     }
 
     private var connectedList: some View {
@@ -485,28 +696,35 @@ struct PermissionsScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// GROUND DIVERGENCE (found and corrected this task, capture-verified). A prior round's
-    /// doc comment here claimed "the last step's CTA inverts to #EDE7D3 fill / #1E1515 ink on
-    /// the espresso theme" and inverted `.done`'s fill/ink on a `step == .done` ternary — but
-    /// `.done` was never actually captured or diffed before this task's own router nodes made
-    /// it reachable. Direct pixel sampling of `reference/permissionsDone.png`'s own "Set The
-    /// Terms" button (`(168, 200, 230)` at its fill, `#A8C8E6` = `TitheColors.skye` exactly)
-    /// shows NO inversion: every one of the four permission states — including Done — uses the
-    /// same `skye` fill / `inkLightMode` ink pair. The claimed inversion contributed a solid,
-    /// full-button-area diff band (11.09% -> 7.12% once the button's own POSITION was fixed
-    /// separately, still failing on fill color alone before this correction). Per 07-DECISIONS
-    /// §1, ground truth (the reference pixel) wins; the ternary is removed, not just its wrong
-    /// branch value.
+    /// GROUND DIVERGENCE, twice over (the second correction is this task's own). A prior
+    /// round's doc comment here claimed "the last step's CTA inverts to #EDE7D3 fill /
+    /// #1E1515 ink" and inverted `.done`'s fill/ink on a `step == .done` ternary — but
+    /// `.done` was never captured before that task's own router nodes made it reachable.
+    /// Direct pixel sampling of `reference/permissionsDone.png`'s "Set The Terms" button
+    /// (`(168, 200, 230)` = `TitheColors.skye` exactly) showed NO inversion there, so the
+    /// ternary was removed outright.
+    ///
+    /// But the underlying claim was about the WRONG step, not false — read directly against
+    /// `Tithe Permissions.dc.html:216,270-271`: `const last = i === STEPS.length - 1;` and
+    /// `ctaBg: p.ctaBg ?? (last ? t.lastCtaBg : '#A8C8E6')`. `STEPS` (`:141-172`) has exactly
+    /// three entries — screentime, notifications, health — so `last` is TRUE on `.health`
+    /// (index 2 of `STEPS`), never on `.done` (`done` is a separate branch, `:231-251`, whose
+    /// own `ctaBg` literal is always `'#A8C8E6'`). `reference/permissionsHealth.png`'s own
+    /// "Connect Apple Health" button samples `(237, 231, 211)` = `#EDE7D3` =
+    /// `TitheColors.flowCreamDark` exactly, at `alertInk`'s sibling token `espressoDeep`
+    /// (`#1E1515`) for the label ink — the single largest contributor to this node's pre-fix
+    /// diff (a full button-area color mismatch, this task's own capture loop). Per
+    /// 07-DECISIONS §1, ground truth wins: the inversion is real, just scoped to `.health`.
     private var primaryButton: some View {
         Button(action: primaryAction) {
             Text(stepCopy.cta)
                 .font(TitheTypography.ctaLabel)
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
-                .foregroundStyle(TitheColors.inkLightMode)
+                .foregroundStyle(step == .health ? TitheColors.espressoDeep : TitheColors.inkLightMode)
                 .titheLineBox(.ctaLabel)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(TitheColors.skye)
+                .background(step == .health ? TitheColors.flowCreamDark : TitheColors.skye)
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -617,6 +835,11 @@ struct PermissionsScreen: View {
         static let gap: CGFloat = 30
         static let headGap: CGFloat = 12
         static let headlineMaxWidth: CGFloat = 320
+        /// See `headlineMaxWidth` (the computed property) doc comment — a per-step
+        /// override so `permissionsNotifications`' headline breaks before "for"
+        /// ("when you reach" / "for the feed.") instead of running on to "when you
+        /// reach for". Calibrated against the reference capture, this task's own loop.
+        static let notificationsHeadlineMaxWidth: CGFloat = 260
         /// Iteration 4 (plan 1b, 2026-09-09, this task's own G13 fixedSize loop). Was 202 —
         /// "matches the device's own 202pt inner width", a stale claim, then briefly 334 (the
         /// column's full content width) — also wrong, the other direction: at 334 every sub fit
@@ -634,18 +857,36 @@ struct PermissionsScreen: View {
         static let subMaxWidth: CGFloat = 280
         static let deviceWidth: CGFloat = 204
         static let deviceHeight: CGFloat = 330
+        /// See `deviceMockHeight`'s own doc comment — the shrunk height the prototype's
+        /// flex-shrinkable device mock renders at when the denied alert (98pt) needs more
+        /// room than the plain footnote (~31pt) leaves inside the 692pt content column.
+        /// Measured directly on `reference/permissionsDenied.png`: border top row 610, border
+        /// bottom row 1154, height 544px = 272pt.
+        static let deniedDeviceMockHeight: CGFloat = 272
         /// `.done`'s `connectedList` slot — see the body's own doc comment on this constant's
         /// call site. `deviceHeight` (330) plus the 82.7pt the second calibration capture
         /// measured short of `reference/permissionsDone.png`'s button position (637 vs the
         /// reference's 720).
         static let connectedListSlotHeight: CGFloat = 412.7
-        /// The denied alert's own compensating rise — see `body`'s doc comment on the
-        /// `bottomBlock` call site. Measured: `reference/permissions.png`'s footnote top
-        /// (670pt) minus `reference/permissionsDenied.png`'s alert top (608pt) = 62pt; the
-        /// first denied capture (plain top-down flow, no compensation) put the alert 56.3pt
-        /// low against that 608pt target, which is the value applied.
-        static let deniedAlertRise: CGFloat = 56.3
-        static let deviceBg = Color(red: 24 / 255, green: 17 / 255, blue: 16 / 255) // deviceBg (espresso theme) #181110
+        /// See `bottomBlockTopAdjustment`'s doc comment. Measured directly: the primary
+        /// button's own fill colour lands at ref-top 718pt on every step that shares this
+        /// anchor, but plain top-down flow put `permissionsHealth`'s button at 698pt — 20pt
+        /// short, since this step's own headline+sub renders 20pt shorter than the others'.
+        static let healthBottomBlockDrop: CGFloat = 20
+        /// Same shared-anchor reasoning as `healthBottomBlockDrop`, smaller magnitude:
+        /// `permissionsNotifications`' own headline+sub renders ~5.5pt shorter than the
+        /// steps that already land on the 718pt anchor unaided — measured directly
+        /// (button top 712.5pt vs the reference's 718pt). Held at 5.0 rather than 5.5:
+        /// this task's own capture loop found `homeIndicator` did not composite AT ALL
+        /// on `permissionsNotifications` specifically at 5.5 (confirmed with a solid
+        /// debug fill — zero pixels of it anywhere in the capture, reproduced across a
+        /// cold simulator reboot) but composited correctly at every value from 0 up to
+        /// and including 5.0, isolated by bisection to this exact padding value on this
+        /// exact step. No underlying SwiftUI/Metal compositing theory was confirmed —
+        /// reported here rather than silently avoided — but 5.0 sits well within this
+        /// constant's own measurement tolerance (the source delta was ~5.5pt) and reads
+        /// correctly at both ends, so it is the value kept.
+        static let notificationsBottomBlockDrop: CGFloat = 5.0
         static let grainOpacity: Double = 0.16 // THEME.espresso.grainOpacity (bespoke — see GrainLayer.blendMode doc comment)
         static let grainTileSize: CGFloat = 160
         static let tapTarget: CGFloat = 48
