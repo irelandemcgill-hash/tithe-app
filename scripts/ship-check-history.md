@@ -1669,3 +1669,23 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   `xcodebuild test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`,
   DerivedData `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1915 total (1911
   passed, 4 skipped, 0 failed). Floor 1913 -> 1915.
+
+2026-09-09 Part 2 plan 1b Task 4 (redesign-2026-09, lane `tithe-redesign-p2a`): floor bump
+  for the permissions-node completion plan (Tasks 1-3, `fc49cf8..df4ac76`). +11 over the 1915
+  baseline: `PermissionsScreenPinTests` +3
+  (`test_sequenceSkipsHealthOffTheFitnessPath`, `test_screenIsPureAndHasNoLiteralChecklist`,
+  `test_headlineKeepsFixedSizeAfterItsLineBox`), `OnboardingSeedTests` +1
+  (`test_permissionsSeedParses`), the new `RedesignPermissionsFlowModelTests` file +8, and
+  `RedesignPermissionsBridgeTests` net -1 (`test_eachStepCallsExactlyItsService` and
+  `test_doneRequestsNothing` collapsed into one case,
+  `test_eachStepReturnsItsServicesOutcomeAndDoneRequestsNothing`). Net (+3+1+8-1) = +11,
+  matching the measured delta exactly. This task's own commit (`a8889ab`, ruling Q10) widened
+  two design-lint allow-lists in `RedesignDesignLinterTests.swift` to admit two new
+  `PermissionsScreen` device-mock sites but added no test method and changed no case count;
+  see `.superpowers/sdd/2026-09-09-redesign-permissions-node-completion/task-4-report.md` for
+  why the first foreground run of this suite (2 failures against those same two pins, before
+  Q10) is the first time this program's full suite ever exercised the mock content Task 2
+  added, Tasks 2 and 3 having run only scoped `-only-testing:` suites. `xcodebuild test
+  -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData
+  `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1926 total (1922 passed,
+  4 skipped, 0 failed). Floor 1915 -> 1926.
