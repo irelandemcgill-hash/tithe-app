@@ -23,6 +23,19 @@ denied line and a re-request pill, and the Done checklist reads the live grant f
 The full iOS suite passed at 1926 tests (1922 passed, 4 skipped, 0 failed), the floor moved
 1915 to 1926, and `TITHE_SIM=tithe-p2a-sim bash scripts/ship-check.sh` exited 0.
 
+**Final-review fix wave.** The whole-branch final review (`final-review.md`) found 0 Critical,
+3 Important, 11 Minor. One fix wave (`final-fix-brief.md`) closed I-1, I-2, I-3, M-1 through
+M-6, M-9 and M-11: the model now discards a stale permission outcome if `skip()`/`back()` ran
+while the request was in flight (I-2), and latches Done's primary to fire exactly once (M-6);
+the bridge's three `isAuthorized -> PermissionOutcome` mappings are pure static functions,
+pinned directly against `PermissionsSequence.deniedLine(for:)` (I-3); the seeded denied line
+now follows the seeded step instead of always showing the Screen Time fixture text (M-9); the
+report's PR-2 "proven on device" claim is corrected to "verified in code" (I-1, see §2/§3);
+must-fix SHAs and two report line citations are corrected (M-1, M-4); this commit list gains
+the missing `c22c647` (M-2). M-7, M-8 and M-10 are carried rather than fixed, see the new row
+below the commit list. The iOS floor moved 1926 to 1931 (+5 new tests). Full rulings Q11-Q18
+are reproduced in §6.
+
 **What the full suite found.** The first foreground full-suite run of this plan, at `df4ac76`
 (Task 3's own base, before this task's fix round), found two tests that do not pass in
 `RedesignDesignLinterTests.swift`: the frozen five-site `.system(size:)` mock-OS-chrome
@@ -74,11 +87,20 @@ node both render the prototype's own step-1 denied text, because
 `ScreenFixtures.permissionsDeniedLine` (the fixture route's source) is the prototype's line
 verified byte-identical against `Tithe Permissions.dc.html:150`, so the two routes agree. A
 REAL denial on the live route, by contrast, shows the settled line through the shipped
-function `PermissionsSequence.deniedLine(for:)` (ruling PR-2), not the fixture constant. The
-controller's live walk proved this on device: seeding a real denial through
-`RedesignPermissionsBridge.live` (`-titheSeedPermissions screenTime
--titheSeedPermissionsGrants 0,1,1`) rendered the settled Screen Time line, captured in
-`live-07-denied-alert.png` (§3).
+function `PermissionsSequence.deniedLine(for:)` (ruling PR-2), not the fixture constant.
+
+**Correction (final review I-1, ruling Q11).** An earlier draft of this section claimed the
+controller's live walk "proved this on device." That overstates what was seen: the live walk's
+`-titheSeedPermissions screenTime -titheSeedPermissionsGrants 0,1,1` seed takes the seeded
+bridge (`RedesignPermissionsFlow.seededBridge`), never `.live`, so `live-07-denied-alert.png`
+shows the fixture line, not the settled one. What is actually true: PR-1 (denial stays on the
+step, pill re-enables) is proven on device by that same capture. PR-2's settled line on the
+real route is verified in code only (`RedesignPermissionsBridge.swift`, the pinned static
+mappings `screenTimeOutcome`/`notificationsOutcome`/`healthOutcome` added in the final-review
+fix wave, and `RedesignPermissionsBridgeTests.test_liveMappingsUseTheSettledDeniedLines`), and
+cannot be checked on a simulator, which never denies Screen Time
+(`FocusAuthorizationService.swift:296-302`). The seeded route shows the prototype line by
+design, as this section's opening paragraph says.
 
 ## 3. The live walk
 
@@ -100,9 +122,10 @@ denies by default):
   Off): `live-05-done-rows.png`. Closes must-fix item 1 (LW-2).
 - Set The Terms lands on the app-selection choose state:
   `live-06-after-set-the-terms.png`.
-- Seeded denial: inline rouge alert with the settled Screen Time line, pill re-enabled for
-  re-request: `live-07-denied-alert.png`. Proves ruling PR-1 and PR-2 on device, and closes
-  must-fix item 3.
+- Seeded denial: inline rouge alert with the fixture Screen Time line, pill re-enabled for
+  re-request: `live-07-denied-alert.png`. Proves ruling PR-1 on device (denial stays, pill
+  re-enabled) and closes must-fix item 3. PR-2's settled line on the real route is verified in
+  code, not checkable on a simulator (final review I-1, ruling Q11, see §2's correction).
 
 `live-04-done-rows.png` is a stray duplicate of an earlier capture in the same directory and
 should be ignored; `live-04-health-step.png` is the frame actually cited above.
@@ -118,10 +141,10 @@ owner:
 | G2 | resolved | `PermissionsScreen.next(after:includesHealth:)`/`previous(before:includesHealth:)` (`PermissionsScreen.swift:101-116`) skip `.health` off the Fitness path; `RedesignPermissionsBridge.live`'s `requestHealth` is a no-op unless `includesHealth` (`RedesignPermissionsBridge.swift:46-49`) |
 | G3 | none needed | handoff to app selection already correct |
 | G4 | resolved | Done rows derived from live facts, `RedesignPermissionsFlowModel.rows(includesHealth:facts:)` (`RedesignPermissionsFlowModel.swift:65-73`), reading `PermissionsSequence.connectedRows` |
-| G5 | resolved | `PermissionsScreenState.deniedLine`, set from the bridge's outcome in `tapPrimary()` (`RedesignPermissionsFlowModel.swift:25-38`); rendered by `deniedAlert(_:)` (`PermissionsScreen.swift:675-676`) |
+| G5 | resolved | `PermissionsScreenState.deniedLine`, set from the bridge's outcome in `tapPrimary()` (`RedesignPermissionsFlowModel.swift:25-38`); rendered by `deniedAlert(_:)`, which opens at `PermissionsScreen.swift:682` (corrected from `:675-676`, its doc comment, final review M-4) |
 | G6 | resolved | ruling PR-1: denial stays on the step, pill re-enables for re-request (`RedesignPermissionsFlowModel.swift:33-38`) |
 | G7 | resolved | same mechanism as G5; Not now still skips via `skip()` (`RedesignPermissionsFlowModel.swift:43-46`) |
-| G8 | resolved | `tapPrimary()` guards on `screen.isRequesting` (`RedesignPermissionsFlowModel.swift:26`), sets it true for the awaited request, false after (`:28-30`); the pill is `.disabled(state.isRequesting)` (`PermissionsScreen.swift:669`) |
+| G8 | resolved | `tapPrimary()` guards on `screen.isRequesting` (`RedesignPermissionsFlowModel.swift:26`), sets it true for the awaited request, false after; the pill's `.disabled(state.isRequesting)` is at `PermissionsScreen.swift:734` (corrected from `:669`, which is the secondary Not now button, final review M-4) |
 | G9 | resolved | the model awaits the bridge's request and reads the outcome after it returns (`RedesignPermissionsFlowModel.swift:25-38`); no separate re-check is needed because the request itself is the read |
 | G10 | none needed | back-inside-the-node behavior unchanged by this plan |
 | G11 | none needed | Later/Not now visibility unchanged by this plan |
@@ -270,8 +293,49 @@ is not, costs two wider allow-list rows the founder may narrow, and a mutant per
 each still bites.
 ```
 
+**Q11 to Q18 (`progress.md`, final whole-branch review fix wave), verbatim:**
+
+```text
+Ruling Q11: I-1 accepted; the report (§2, §3), the founder-questions note and this ledger's
+live-walk entry are reworded to "PR-1 proven on device; PR-2 verified in code, not checkable
+on a simulator; the seeded route shows the fixture line by design", costs nothing, the
+founder's record must not overstate what was seen.
+
+Ruling Q12: I-2 accepted as the reviewer's three-line fix (capture the step before the await,
+discard a stale outcome after it) plus one gated test; M-11 folds in because the post-await
+block is rewritten as one screen write, costs one test.
+
+Ruling Q13: I-3 accepted in the stronger form: the three isAuthorized -> PermissionOutcome
+mappings become pure static functions on the bridge, live calls them, and a test pins each
+against PermissionsSequence.deniedLine(for:) with a mutant that swaps a settled line for the
+fixture line, costs a small refactor inside a plan-owned file.
+
+Ruling Q14: M-6 accepted (a hasCompleted latch in the model so tapPrimary() returns true once,
+with a test) and M-9 accepted (the seeded initial denied line follows the seeded step exactly
+as seededBridge does), costs two small edits and one test.
+
+Ruling Q15: M-1 to M-5 accepted as written (citation and comment corrections; the alias
+comments are date-corrected rather than the alias retired).
+
+Ruling Q16: M-7 parked, the four tests are behavioural model tests whose assertions read real
+state transitions, the plan's named-mutant list (a)-(e) was followed exactly, and the gap is
+the plan's; recorded in the report as a carried process item, costs nothing now; a later plan
+may add the mutants.
+
+Ruling Q17: M-8 ruled, the Global Constraint's em-dash clause governs strings and prose files
+(member-facing copy, reports, planning docs), which comply. Swift comments follow each file's
+existing house style and are not swept; new comments written in this wave still avoid em
+dashes, costs nothing, consistent with plan 1's P9, which normalised report prose only.
+
+Ruling Q18: M-10 parked, PermissionsScreen.swift at 919 lines is over the global 800-line
+guideline; splitting the three mock-content views into a sibling file is deferred to a later
+plan and listed in the report's carried items, costs one oversized file until then.
+```
+
 ## 7. Commits
 
+- `c22c647` feat(redesign): permissions screen as a pure view over state and closures (plan
+  1b Task 2), omitted from this list in the first edition of this report (final review M-2)
 - `50493db` fix(redesign): permissions mock content for steps 2 and 3 gated, denied alert
   measured, headline wrap matched (plan 1b Task 2)
 - `5c45442` fix(redesign): PermissionsScreen.Metrics private again; headline fixedSize pin
@@ -283,6 +347,28 @@ each still bites.
 - `a8889ab` test(redesign): widen design-lint allow-lists for the permissions device mocks
   (ruling Q10)
 - `7762fc4` chore(gate): bump iOS test floor 1915 -> 1926 (Part 2 plan 1b pins, +11)
+- `96a4bd4` docs(redesign): Part 2 plan 1b report (permissions node completed); must-fix list
+  updated
+- `d391dbb` docs(redesign): plan 1b report cites the first Task 4 attempt by its archived name
+- `f7f0998` fix(redesign): permissions model discards a stale outcome after Later or Back and
+  completes once; live bridge mappings pinned; seeded denied line follows the step (final
+  review fix wave, I-2/I-3/M-6/M-9/M-11)
+- `b22e2d7` chore(gate): bump iOS test floor 1926 -> 1931 (plan 1b final-review pins, +5)
 - this task's docs commit (below)
 
 Task 1 (drop files only) made no commit in this repo, per its own report.
+
+## 8. Carried process items (final-review fix wave)
+
+- **M-7 (parked, ruling Q16).** `test_grantedWalksScreenTimeNotificationsHealthDone`,
+  `test_screenTimeDenialStaysOnTheStepWithTheLineThenRetries`, `test_backFollowsTheSequence`,
+  and `test_seededInitialStateRendersWithoutRequesting` have no dedicated mutant. The
+  implementers followed the plan's (a)-(e) mutant list exactly, so the gap is the plan's, not a
+  deviation; a later plan may add the mutants.
+- **M-8 (ruled, Q17).** The Global Constraint's em-dash clause governs strings and prose files
+  (member-facing copy, reports, planning docs), which comply. Swift comments follow each
+  file's existing house style and are not swept; new comments written in the final-review fix
+  wave still avoid em dashes as a matter of care, not because the constraint reaches them.
+- **M-10 (parked, ruling Q18).** `PermissionsScreen.swift` is 919 lines, over the global
+  800-line guideline; splitting the three mock-content views into a sibling file is deferred to
+  a later plan.
