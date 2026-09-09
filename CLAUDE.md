@@ -210,6 +210,14 @@ Scope calibration — the rule is plan-first, not ceremony-first:
 - **A founder ruling is not a plan.** Record the ruling in
   `.planning/SPEC-DELTA-REGISTER-2026-08-11.md`, then plan the work it implies.
 
+**Gap Audit preface (founder standing rule, 2026-09-09).** Every plan opens with the
+Gap Audit from `.planning/plans/_GAP-AUDIT-TEMPLATE.md`, filled in for the end-to-end flow the
+plan touches: (1) the Gap Audit Checklist (happy-path gaps, error states, branch recovery paths),
+(2) an interaction sequence diagram and a state machine for every async or multi-step gap, with
+the recommended UX decision, (3) a state matrix, component hierarchy with tokens, and interaction
+rules for every missing screen or state. Every claim cites code or a prototype node; diagrams are
+mermaid and rendered; the audit is delivered to the founder with the plan before execution.
+
 Plans live in `.planning/plans/`. The design program's plan
 (`2026-08-12-design-implementation.md`) also carries the house verification
 standard every lane inherits — gate lock, lane-private DerivedData, mutation

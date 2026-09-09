@@ -713,3 +713,13 @@ Consequences recorded here, not decided silently:
   regeneration changed 98 existing PNG hashes; accepted as gate-equivalent on the 16-node
   post-registration recheck (Δ 0.00 each, 81/99 pass set unchanged), but the pre-edit bytes are
   unrecoverable (ruling P2, amended).
+
+## Q · Gap Audit standard for every plan (founder standing rule) — 2026-09-09
+
+Founder: "when writing the plan and all future plans, bake in" the Principal UX and Systems
+Architect audit (role and goal, three steps: Gap Audit Checklist; interaction sequence diagram and
+state machine for async or multi-step gaps; state matrix, component hierarchy with tokens, and
+interaction rules per missing screen or state). Recorded verbatim in
+`.planning/plans/_GAP-AUDIT-TEMPLATE.md`; bound in `CLAUDE.md` (Plan-first) and
+`ENGINEERING-METHOD.md`. Applies from the must-fix-before-C7 screen-fix plan onward. Each plan's
+audit is delivered to the founder with the plan, rendered, before execution.

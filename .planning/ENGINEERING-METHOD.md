@@ -118,3 +118,15 @@ green for the wrong reason — indistinguishable from a passing pin.**
 for a live build and recent file mtimes. Never `git checkout --`,
 `git reset --hard`, or `git clean` in a worktree; every revert is an inverse
 edit, verified.
+
+## Gap Audit before every plan (added 2026-09-09, founder standing rule)
+
+A plan is not written against a screen; it is written against the whole flow the screen sits in.
+Before Global Constraints and tasks, every plan carries the Gap Audit
+(`.planning/plans/_GAP-AUDIT-TEMPLATE.md`): the Principal UX and Systems Architect pass over the
+end-to-end experience (happy-path gaps, error states, branch recovery), a sequence diagram and a
+state machine for each async or multi-step gap, and a component and state specification for each
+missing screen or state, in the design system's own tokens. The audit obeys the sourcing rule: an
+"exists" or "missing" claim cites `file:line` or the prototype node, or it is labelled
+not-yet-checked. Gaps the plan does not resolve are carried with an owner, never dropped. The
+founder sees the audit with the plan, rendered, before saying go.
