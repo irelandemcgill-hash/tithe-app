@@ -82,18 +82,36 @@ final class RedesignPermissionsFlowModelTests: XCTestCase {
         XCTAssertEqual(m.screen.step, .done, "skip() must not move past Done")
     }
 
+    /// Review round 1, Important 1. The original body's only defense against a regressed
+    /// `isRequesting` guard was an indefinite hang: with the guard gone, a second tap re-enters
+    /// the gated `requestScreenTime` closure and deadlocks on the single-consumer `AsyncStream`
+    /// gate, so the whole test run would sit rather than fail. Controller ruling Q9: run the
+    /// race (first tap starts, `isRequesting` observed true, second tap fired and must return
+    /// promptly, gate released, first tap completes) inside an unstructured `Task`, fulfill an
+    /// `XCTestExpectation` only once that whole sequence finishes, and await it with a 2-second
+    /// deadline. A regressed guard never reaches the fulfill, so `fulfillment(of:timeout:)`
+    /// times out in 2 seconds with the expectation's own name in the failure message, instead of
+    /// hanging the run.
     func test_secondTapWhileRequestingIsIgnored() async {
         let calls = Calls()
         let gate = AsyncStream<Void>.makeStream()
         let bridge = RedesignPermissionsBridge(requestScreenTime: { calls.list.append("st"); for await _ in gate.stream { break }; return .granted },
                                                requestNotifications: { .granted }, requestHealth: { .granted })
         let m = RedesignPermissionsFlowModel(bridge: bridge, includesHealth: true, facts: { (true, true, true) })
-        let first = Task { await m.tapPrimary() }
-        try? await Task.sleep(nanoseconds: 20_000_000)
-        XCTAssertTrue(m.screen.isRequesting)
-        _ = await m.tapPrimary()               // ignored
-        gate.continuation.yield(()); gate.continuation.finish()
-        _ = await first.value
+
+        let raceResolved = expectation(description: "double-tap race resolves before the deadline")
+        Task {
+            let first = Task { await m.tapPrimary() }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            XCTAssertTrue(m.screen.isRequesting)
+            let secondCompleted = await m.tapPrimary()     // must return false promptly, not block
+            XCTAssertFalse(secondCompleted, "a second tap while requesting must be ignored, not queued")
+            gate.continuation.yield(()); gate.continuation.finish()
+            _ = await first.value
+            raceResolved.fulfill()
+        }
+        await fulfillment(of: [raceResolved], timeout: 2.0)
+
         XCTAssertEqual(calls.list, ["st"])
         XCTAssertEqual(m.screen.step, .notifications)
     }

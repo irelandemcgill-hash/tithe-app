@@ -35,8 +35,10 @@ struct RedesignPermissionsFlow: View {
     //
     // `-titheSeedPermissions <step> [-titheSeedPermissionsDenied] [-titheSeedPermissionsGrants
     // 1,1,0]` (`OnboardingSeed.permissions(arguments:)`). Grants seed BOTH the outcomes the
-    // bridge returns and the facts the Done rows read, so a simulator (which never grants
-    // Screen Time) can walk and capture every state. Nothing on device.
+    // bridge returns and the facts the Done rows read, so a denied capture can be walked on a
+    // simulator, where `FocusAuthorizationService.requestAuthorization()` treats the request's
+    // thrown error as a GRANT (`FocusAuthorizationService.swift:302-307`) rather than ever
+    // reporting a denial on its own. Nothing on device.
     //
     // `seed()` returns nil unconditionally in Release, so `bridge`/`facts`/`initialDeniedLine`
     // below always take their live-service branch there; the seed-only helpers

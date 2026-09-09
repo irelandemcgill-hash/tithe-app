@@ -7,9 +7,10 @@ import SwiftUI
 struct RedesignOnboardingContainerView: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var authService: AuthService
-    // Task 4: the three permission services `PermissionsSequenceView` reaches
+    // Plan 1b, Task 3: the three permission services `PermissionsSequenceView` reaches
     // (`Tithe/Screens/PermissionsSequenceView.swift:390-392`), injected by Gate 1's modifier
-    // chain (`TitheApp.swift` ~:461-471) under the same names.
+    // chain (`TitheApp.swift` ~:461-471) under the same names. Consumed by
+    // `RedesignPermissionsFlow`'s `init` below (`.familyControls`), not by this view directly.
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var healthKitService: HealthKitService
 

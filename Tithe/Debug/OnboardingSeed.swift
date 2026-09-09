@@ -85,10 +85,13 @@ enum OnboardingSeed {
     /// [-titheSeedPermissionsDenied] [-titheSeedPermissionsGrants 1,1,0]`. Lets the diff loop
     /// capture any of `RedesignPermissionsFlow`'s states through the real route: the step to
     /// land on, whether the current step shows the denied line, and the three grant facts the
-    /// bridge returns AND the Done rows read (`RedesignPermissionsFlow`'s own doc comment) so a
-    /// simulator — which never grants Screen Time — can still walk and capture every state. An
-    /// unrecognized step name (e.g. a typo) is simply not applied, the same "no crash on a bad
-    /// seed" discipline `screen(named:)` establishes above.
+    /// bridge returns AND the Done rows read (`RedesignPermissionsFlow`'s own doc comment). This
+    /// seed exists precisely because a simulator cannot produce a real Screen Time denial on its
+    /// own — `FocusAuthorizationService.requestAuthorization()` treats the request's thrown
+    /// error there as a GRANT (`FocusAuthorizationService.swift:302-307`) — so the seed fakes the
+    /// denial to still walk and capture every state. An unrecognized step name (e.g. a typo) is
+    /// simply not applied, the same "no crash on a bad seed" discipline `screen(named:)`
+    /// establishes above.
     static func permissions(arguments: [String]) -> (step: PermissionsStep, denied: Bool, grants: (Bool, Bool, Bool))? {
         guard let name = arguments.value(after: "-titheSeedPermissions"),
               let step = PermissionsStep.allCases.first(where: { "\($0)" == name }) else { return nil }
