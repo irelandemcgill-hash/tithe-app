@@ -715,6 +715,17 @@ enum FitnessDebtManager {
         }
     }
 
+    /// The ONE way a carried fitness debt is ever removed now that
+    /// `expireStaleFitnessDebtIfNeeded` no longer deletes on window close
+    /// (Tabs & Surfaces, Task 1). Explicit-settlement callers only: the Debt
+    /// Settle deck's "Give instead" (Task 4, J.1-gated) and Community's own
+    /// settlement surface (Task 2). "Carry it forward" is deliberately NOT a
+    /// caller — it does nothing but dismiss, per the comp, and the debt stays
+    /// open with no deadline change.
+    static func clearDebt(defaults: UserDefaults = AppGroup.defaults) {
+        defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+    }
+
 }
 
 // MARK: - Preview
