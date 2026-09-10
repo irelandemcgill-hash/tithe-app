@@ -44,6 +44,28 @@ final class MockHealthKitService: HealthKitServiceProtocol {
     /// does NOT pay for a probe round trip it does not need.
     private(set) var reverifyCallCount = 0
 
+    // MARK: R10 range fetch (2026-09-10 amendment)
+
+    /// What `fetchTotal(for:from:to:)` returns per metric, so a compound-debt
+    /// test can cover one metric while leaving the other short. Empty → 0 for
+    /// every metric, matching the protocol extension's safe-zero default.
+    ///
+    /// Declared EXPLICITLY, like `workoutsCompletedToday()` and
+    /// `hasVerifiedReadAccess` above and for the same reason: a test reading it
+    /// through a `HealthKitServiceProtocol` reference is also testing that the
+    /// requirement dispatches dynamically rather than resolving to the
+    /// extension's always-0 default.
+    var deliveredTotals: [FitnessGoalType: Double] = [:]
+
+    /// Records every call's arguments so a test can assert the range passed
+    /// was `[latestBreakDate, min(now, ceilingDate))`, not some other window.
+    private(set) var fetchTotalCalls: [(type: FitnessGoalType, start: Date, end: Date)] = []
+
+    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
+        fetchTotalCalls.append((type, start, end))
+        return deliveredTotals[type] ?? 0
+    }
+
     /// Declared EXPLICITLY, like `workoutsCompletedToday()` above and for the same
     /// reason: a test reading it through a `HealthKitServiceProtocol` reference is
     /// also testing that the requirement dispatches dynamically. Demote it to an

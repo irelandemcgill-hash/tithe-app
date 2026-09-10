@@ -293,6 +293,17 @@ final class HealthAuthorizationSeamTests: XCTestCase {
         var hasVerifiedReadAccess: Bool { false }
         func refreshAll() async {}
         func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool { false }
+
+        /// R10 (2026-09-10 amendment) test seam: settable so a test can assert
+        /// `settleDeliveredFitnessDebtIfNeeded()`'s unverified-access guard blocks
+        /// settlement even when this would otherwise satisfy the debt outright.
+        /// Declared EXPLICITLY for the same reason as `hasVerifiedReadAccess`
+        /// above: read through a `HealthKitServiceProtocol` reference, this must
+        /// dispatch dynamically, not resolve to the extension's always-0 default.
+        var deliveredTotal: Double = 0
+        func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
+            deliveredTotal
+        }
     }
 
     /// `hasVerifiedReadAccess` must be a PROTOCOL REQUIREMENT, not an extension-only
