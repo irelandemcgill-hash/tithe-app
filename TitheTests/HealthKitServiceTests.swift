@@ -97,4 +97,48 @@ final class HealthKitServiceTests: XCTestCase {
         // Mock workouts are in the past (yesterday, 2 days ago) — should be false
         XCTAssertFalse(fulfilled, "Mock workouts are in the past, not today")
     }
+
+    // MARK: - fetchTotal (R10, 2026-09-10 amendment) — DEBUG stub must NOT self-settle
+
+    /// This test binary's real launch arguments do not carry
+    /// `-titheDebugDeliveredTotal`, so the DEBUG stub must read as an honest 0 —
+    /// not the today-fetches' non-zero mock (4500 steps). A non-zero default here
+    /// would let every Debug carried debt settle itself the moment
+    /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` ran.
+    func testFetchTotal_debugWithoutOverrideArgument_returnsZero() async {
+        let total = await service.fetchTotal(
+            for: .steps,
+            from: Date().addingTimeInterval(-2 * 86_400),
+            to: Date()
+        )
+        XCTAssertEqual(total, 0, "the DEBUG range-fetch stub must return 0 without the override launch argument")
+    }
+
+    // MARK: - debugDeliveredOverride(arguments:) — pure parser
+
+    func testDebugDeliveredOverride_argumentAbsent_returnsNil() {
+        let result = HealthKitService.debugDeliveredOverride(arguments: ["/path/to/binary", "-someOtherFlag"])
+        XCTAssertNil(result, "no override flag present — must return nil so the caller falls back to 0")
+    }
+
+    func testDebugDeliveredOverride_argumentPresent_returnsParsedValue() {
+        let result = HealthKitService.debugDeliveredOverride(
+            arguments: ["/path/to/binary", "-titheDebugDeliveredTotal", "1234.5"]
+        )
+        XCTAssertEqual(result, 1234.5, "the value immediately following the flag must be parsed as the override")
+    }
+
+    func testDebugDeliveredOverride_valueNotParseableAsDouble_returnsNil() {
+        let result = HealthKitService.debugDeliveredOverride(
+            arguments: ["/path/to/binary", "-titheDebugDeliveredTotal", "notanumber"]
+        )
+        XCTAssertNil(result, "an unparseable value must not silently become a settlement")
+    }
+
+    func testDebugDeliveredOverride_flagIsLastArgumentWithNoValue_returnsNil() {
+        let result = HealthKitService.debugDeliveredOverride(
+            arguments: ["/path/to/binary", "-titheDebugDeliveredTotal"]
+        )
+        XCTAssertNil(result, "a flag with nothing after it must not index out of bounds or fabricate a value")
+    }
 }

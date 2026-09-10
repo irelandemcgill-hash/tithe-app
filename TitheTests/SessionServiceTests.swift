@@ -617,6 +617,213 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry before the ceiling")
     }
 
+    // MARK: - Test 24-30: settleDeliveredFitnessDebtIfNeeded() (R10, 2026-09-10 amendment)
+    //
+    // R10: a carried debt closes as settled when the member has delivered the
+    // remaining gap since the most recent break. `deliveredTotals` on the mock
+    // health service stands in for the HealthKit range read; `remainingDeficit`
+    // is the primary metric's gap (originalGoal 8,000 − completedProgress 3,000
+    // = 5,000 throughout this block, unless noted).
+
+    private func clearDebtKeys() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+    }
+
+    /// (a) Delivered at or above the remaining gap closes the debt as settled:
+    /// the active key clears and history holds exactly one `.settled` entry.
+    func testSettleDeliveredFitnessDebtIfNeeded_deliveredAboveGap_settles() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = true
+        health.deliveredTotals = [.steps: 6_000]
+        service.healthKitService = health
+
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt(), "delivering more than the gap settles the debt")
+        let history = FitnessDebtManager.loadHistory()
+        XCTAssertEqual(history.count, 1, "exactly one history entry is written")
+        XCTAssertEqual(history.first?.outcome, .settled, "delivery before the ceiling closes as settled, not lapsed")
+    }
+
+    /// Named mutant (g): change `>=` to `>` in the primary comparison. This
+    /// test delivers EXACTLY the remaining gap (not one unit more), so the
+    /// mutant fails here specifically while (a)'s over-delivery would still
+    /// pass under either operator.
+    func testSettleDeliveredFitnessDebtIfNeeded_deliveredExactlyTheGap_settles() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        XCTAssertEqual(debt.remainingDeficit, 5_000, "precondition: the gap this test delivers exactly")
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = true
+        health.deliveredTotals = [.steps: 5_000]
+        service.healthKitService = health
+
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt(), "delivering exactly the gap settles the debt — R10 says so explicitly")
+        XCTAssertEqual(FitnessDebtManager.loadHistory().first?.outcome, .settled)
+    }
+
+    /// (b) Delivered below the gap leaves the debt untouched: no active-key
+    /// change, no history entry.
+    func testSettleDeliveredFitnessDebtIfNeeded_deliveredBelowGap_untouched() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = true
+        health.deliveredTotals = [.steps: 4_999]
+        service.healthKitService = health
+
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(), "delivering short of the gap leaves the debt open")
+        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry is written for an undelivered debt")
+    }
+
+    /// (c) Compound debt: primary covered, secondary short — untouched. Both
+    /// metrics must clear for settlement (R10: "for a compound debt the
+    /// secondary metric must also be covered").
+    func testSettleDeliveredFitnessDebtIfNeeded_compoundSecondaryShort_untouched() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            secondaryGoalType: .exerciseMinutes, secondaryOriginalGoal: 60, secondaryCompletedProgress: 30,
+            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        XCTAssertEqual(debt.secondaryRemainingDeficit, 30, "precondition: the secondary gap this test leaves uncovered")
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = true
+        health.deliveredTotals = [.steps: 6_000, .exerciseMinutes: 10]
+        service.healthKitService = health
+
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
+                        "primary covered but secondary short must not settle a compound debt")
+        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty)
+    }
+
+    /// (d) Unverified Health read access blocks settlement even when the
+    /// delivered totals are far above the gap.
+    ///
+    /// Named mutant (h): removing the `hasVerifiedReadAccess` guard makes this
+    /// test fail — the debt would settle on unverified reads.
+    func testSettleDeliveredFitnessDebtIfNeeded_unverifiedReadAccess_untouched() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = false
+        health.deliveredTotals = [.steps: 999_999]
+        service.healthKitService = health
+
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
+                        "unverified Health reads must never be trusted to settle a debt, however high the total")
+        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty)
+    }
+
+    /// (e) A debt already past the ceiling is untouched by the detector: the
+    /// day-14 sweep owns whatever was not delivered, not this method.
+    ///
+    /// Named mutant (i): removing the `!debt.isPastCeiling()` guard makes this
+    /// test fail — the debt would settle past the ceiling instead of staying
+    /// for the sweep.
+    func testSettleDeliveredFitnessDebtIfNeeded_pastCeiling_untouched() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        XCTAssertTrue(debt.isPastCeiling(), "precondition: the 14-day ceiling has been reached")
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = true
+        health.deliveredTotals = [.steps: 999_999]
+        service.healthKitService = health
+
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
+                        "the detector must not act past the ceiling — the sweep owns that debt now")
+        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no settled entry is written past the ceiling")
+    }
+
+    /// (f) Order of operations: on a debt at the ceiling that would otherwise
+    /// have been delivered, the SWEEP runs first and lapses it. The detector,
+    /// run afterward, finds no active debt to settle. History holds exactly
+    /// one entry, and it is `.lapsed`, never `.settled`.
+    func testSweepThenDetector_deliveredDayFourteenDebt_lapsesNotSettles() async {
+        clearDebtKeys()
+        defer { clearDebtKeys() }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = MockHealthKitService()
+        health.verifiedReadAccess = true
+        health.deliveredTotals = [.steps: 999_999]
+        service.healthKitService = health
+
+        // Pinning the order: sweep first, exactly as reconcile() calls them.
+        service.expireStaleFitnessDebtIfNeeded()
+        await service.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt())
+        let history = FitnessDebtManager.loadHistory()
+        XCTAssertEqual(history.count, 1, "the sweep closes it once; the detector finds nothing left to close")
+        XCTAssertEqual(history.first?.outcome, .lapsed,
+                       "a delivered day-14 debt still lapses — the sweep runs first and the detector never sees it")
+    }
+
     // MARK: - Shield restore failure (launch-readiness audit P1)
 
     /// A session must never resume without app blocking. It previously logged the
