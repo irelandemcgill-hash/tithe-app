@@ -67,6 +67,11 @@ final class RedesignLinkFlowModel: ObservableObject {
         self.onBack = onBack
     }
 
+    /// Exposes the bridge's own verifying flag so `RedesignLinkFlow` can hide "Later" the same
+    /// way `skip()`'s own guard already does (shipped `Screen9B_LinkAccounts.swift:470-474`),
+    /// ruling S7 (Task 5 fix round 1).
+    var isVerifyingDestination: Bool { bridge.isVerifyingDestination }
+
     // MARK: - intents
 
     /// `choose`'s Continue: saves the destination type (shipped `state.destinationType`'s own

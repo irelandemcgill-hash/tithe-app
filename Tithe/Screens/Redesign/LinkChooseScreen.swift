@@ -19,6 +19,14 @@ struct LinkChooseScreen: View {
     var primaryAction: (RedesignLinkDestination?) -> Void = { _ in }
     var secondaryAction: () -> Void = {}
     var backAction: () -> Void = {}
+    /// Ruling S7 (Task 5 fix round 1). The requesting state must show, not only live in the
+    /// model: while a bridge request is in flight the pill goes dead. Default keeps every
+    /// fixture-route render pixel-identical.
+    var isPrimaryEnabled: Bool = true
+    /// Ruling S7. Hides "I'll do this later" the same shipped rule already hides it under
+    /// (`Screen9B_LinkAccounts.swift:470-474`): while requesting or while a destination link is
+    /// still verifying. Default keeps every fixture-route render pixel-identical.
+    var showsLater: Bool = true
 
     @State private var selection: RedesignLinkDestination?
 
@@ -26,12 +34,16 @@ struct LinkChooseScreen: View {
         initialSelection: RedesignLinkDestination? = .savings,
         primaryAction: @escaping (RedesignLinkDestination?) -> Void = { _ in },
         secondaryAction: @escaping () -> Void = {},
-        backAction: @escaping () -> Void = {}
+        backAction: @escaping () -> Void = {},
+        isPrimaryEnabled: Bool = true,
+        showsLater: Bool = true
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
         self.secondaryAction = secondaryAction
         self.backAction = backAction
+        self.isPrimaryEnabled = isPrimaryEnabled
+        self.showsLater = showsLater
         _selection = State(initialValue: initialSelection)
     }
 
@@ -72,12 +84,14 @@ struct LinkChooseScreen: View {
 
     private var ctas: some View {
         VStack(spacing: Metrics.ctaGap) {
-            TithePillButton(Copy.cta, enabled: selection != nil) { primaryAction(selection) }
+            TithePillButton(Copy.cta, enabled: selection != nil && isPrimaryEnabled) { primaryAction(selection) }
             // "secondary: height 44, padding 0 18, transparent, Roman 16, line 1.45, ink
             // inkSoft" (00-SHELL.md) — `TitheQuietTextButton`, not `TithePillButton(style:
             // .quiet)`: that style is still hardwired to the shared 58pt CTA height
             // (`TithePillButton.Metrics.height`), the wrong shape for this row.
-            TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+            if showsLater {
+                TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+            }
         }
     }
 

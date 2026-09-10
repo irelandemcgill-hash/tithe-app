@@ -23,6 +23,11 @@ import SwiftUI
 struct LinkCompleteScreen: View {
     var primaryAction: () -> Void = {}
     var backAction: () -> Void = {}
+    /// Ruling S7 (Task 5 fix round 1). The requesting state must show, not only live in the
+    /// model: while a bridge request is in flight the pill goes dead. Default keeps every
+    /// fixture-route render pixel-identical. No `showsLater` here: this screen never had a
+    /// Later action.
+    var isPrimaryEnabled: Bool = true
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -63,7 +68,7 @@ struct LinkCompleteScreen: View {
     }
 
     private var bottomCTA: some View {
-        TithePillButton(Copy.cta, action: primaryAction)
+        TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
             .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
             .padding(.bottom, TitheSpacing.contentBottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

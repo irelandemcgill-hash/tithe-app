@@ -60,6 +60,14 @@ struct LinkConsentScreen: View {
     var primaryAction: () -> Void = {}
     var secondaryAction: () -> Void = {}
     var backAction: () -> Void = {}
+    /// Ruling S7 (Task 5 fix round 1). The requesting state must show, not only live in the
+    /// model: while a bridge request is in flight the pill goes dead. Default keeps every
+    /// fixture-route render pixel-identical.
+    var isPrimaryEnabled: Bool = true
+    /// Ruling S7. Hides "I'll do this later" the same shipped rule already hides it under
+    /// (`Screen9B_LinkAccounts.swift:470-474`): while requesting or while a destination link is
+    /// still verifying. Default keeps every fixture-route render pixel-identical.
+    var showsLater: Bool = true
 
     struct Account {
         let name: String
@@ -294,8 +302,10 @@ struct LinkConsentScreen: View {
 
     private var bottomBlock: some View {
         VStack(spacing: 2) {
-            TithePillButton(Copy.cta, action: primaryAction)
-            TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+            TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
+            if showsLater {
+                TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 20)

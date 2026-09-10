@@ -33,24 +33,31 @@ struct RedesignLinkFlow: View {
                     model.chooseDestination(destination)
                 },
                 secondaryAction: { model.skip() },
-                backAction: { model.back() }
+                backAction: { model.back() },
+                isPrimaryEnabled: !model.state.isRequesting,
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
             )
         case .checking:
             LinkCheckingScreen(
                 primaryAction: { Task { await model.linkSource() } },
                 secondaryAction: { model.skip() },
-                backAction: { model.back() }
+                backAction: { model.back() },
+                isPrimaryEnabled: !model.state.isRequesting,
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
             )
         case .consent:
             LinkConsentScreen(
                 primaryAction: { Task { await model.linkDestination() } },
                 secondaryAction: { model.skip() },
-                backAction: { model.back() }
+                backAction: { model.back() },
+                isPrimaryEnabled: !model.state.isRequesting,
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
             )
         case .complete:
             LinkCompleteScreen(
                 primaryAction: { Task { await model.complete() } },
-                backAction: { model.back() }
+                backAction: { model.back() },
+                isPrimaryEnabled: !model.state.isRequesting
             )
         }
     }
