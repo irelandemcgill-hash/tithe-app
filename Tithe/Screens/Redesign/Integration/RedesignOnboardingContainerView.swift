@@ -13,6 +13,12 @@ struct RedesignOnboardingContainerView: View {
     // `RedesignPermissionsFlow`'s `init` below (`.familyControls`), not by this view directly.
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var healthKitService: HealthKitService
+    // Plan 2, Task 4 (G15, ruling B5). Gate 1's modifier chain (`TitheApp.swift`
+    // `.environmentObject(donationService)`) already carries this — the shipped
+    // `Screen9C_CharityPicker` reads it the same way (`Screen6_Redirect.swift:156`).
+    // Consumed by the `.charityPicker` case below, to perform the shipped screen's second
+    // write (`donationService.selectCharity(charity)`) alongside `state.selectedCharity`.
+    @EnvironmentObject var donationService: DonationService
 
     var body: some View {
         Group {
@@ -106,7 +112,22 @@ struct RedesignOnboardingContainerView: View {
             case .paywall: Screen13_Paywall()
             case .startingSchedule: StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })
             case .celebration: Screen14_Celebration()
-            case .charityPicker: Screen9C_CharityPicker()
+            case .charityPicker:
+                // Plan 2, Task 4 (G15, ruling B5). `RedesignCharityFlow` renders the shipped
+                // catalogue (`Charity.curated`) over `CharityPickerScreen`'s row model and, on
+                // Continue, hands the container the picked `Charity` — the container performs
+                // the shipped screen's two writes in the shipped order
+                // (`Screen6_Redirect.swift:213-215`).
+                RedesignCharityFlow(
+                    catalogue: Charity.curated,
+                    initialSelection: state.selectedCharity,
+                    onPick: { charity in
+                        state.selectedCharity = charity
+                        donationService.selectCharity(charity)
+                        state.advance()
+                    },
+                    onBack: { state.goBack() }
+                )
             }
         }
     }

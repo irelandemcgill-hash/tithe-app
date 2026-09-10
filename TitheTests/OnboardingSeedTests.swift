@@ -157,4 +157,18 @@ final class OnboardingSeedTests: XCTestCase {
         XCTAssertNotNil(s)
         XCTAssertNil(s?.dial)
     }
+
+    // MARK: - Task 4 (plan 2): charity catalogue seed
+
+    func test_charityCatalogueSeedRecognizesSpec() {
+        XCTAssertTrue(OnboardingSeed.charityCatalogue(arguments: ["x", "-titheSeedCharityCatalogue", "spec"]))
+    }
+
+    func test_charityCatalogueSeedDefaultsToFalseWhenTheFlagIsAbsent() {
+        XCTAssertFalse(OnboardingSeed.charityCatalogue(arguments: ["x"]))
+    }
+
+    func test_charityCatalogueSeedIsFalseOnAnUnrecognizedValue() {
+        XCTAssertFalse(OnboardingSeed.charityCatalogue(arguments: ["x", "-titheSeedCharityCatalogue", "live"]))
+    }
 }

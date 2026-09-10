@@ -50,6 +50,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignFitnessFlow`, not the shipped `Screen11_FitnessConfig()`: no longer eligible
         // for fallback-parity comparison.
         "fitnessConfig",
+        // 2026-09-10 (Part 2 plan 2, Task 4, G15, ruling B5): `charityPicker` now renders
+        // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
+        // for fallback-parity comparison.
+        "charityPicker",
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a
@@ -113,7 +117,12 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         let shippedBodies = try caseBodies(in: try source("Tithe/OnboardingContainerView.swift"))
 
         let unwired = Set(shippedBodies.keys).subtracting(Self.wiredCases)
-        XCTAssertGreaterThanOrEqual(unwired.count, 9, "sweep guard: expected at least 9 unwired cases to compare")
+        // 2026-09-10 DATED CORRECTION (Part 2 plan 2, Task 4): the floor moved 9 -> 8 as
+        // `charityPicker` joined `wiredCases` above, one fewer case left eligible for
+        // fallback-parity comparison. Same reasoning as Tasks 2 and 3's own additions to
+        // `wiredCases` — this guard tracks the count down as each node is wired, it does not
+        // hold a case back from being wired.
+        XCTAssertGreaterThanOrEqual(unwired.count, 8, "sweep guard: expected at least 8 unwired cases to compare")
 
         for name in unwired.sorted() {
             guard let shipped = shippedBodies[name] else {

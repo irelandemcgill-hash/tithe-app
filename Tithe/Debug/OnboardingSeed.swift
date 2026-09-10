@@ -147,5 +147,17 @@ enum OnboardingSeed {
         guard parts.count == 4, let min = parts[0], let max = parts[1], let step = parts[2], let value = parts[3] else { return nil }
         return (min, max, step, value)
     }
+
+    // MARK: - Task 4 (plan 2): charity catalogue seeding
+    //
+    // `-titheSeedCharityCatalogue spec`. Read by `RedesignCharityFlow` itself (not by
+    // `apply(to:arguments:)` above), the same way `fitness(arguments:)` above is read by
+    // `RedesignFitnessFlow`: lets a seeded `.charityPicker` capture show the five spec names
+    // (`RedesignCause.allCases.map(\.row)`) instead of the live route's `Charity.curated`, so
+    // it can match the fixture route's own capture byte-for-byte (ruling B5). Any other value,
+    // or the flag's absence, leaves the live catalogue in place.
+    static func charityCatalogue(arguments: [String]) -> Bool {
+        arguments.value(after: "-titheSeedCharityCatalogue") == "spec"
+    }
 }
 #endif

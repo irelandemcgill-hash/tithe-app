@@ -507,7 +507,10 @@ struct DebugScreenRouter: View {
         case .amountCause:
             AmountCauseScreen(initialValue: ScreenFixtures.redesignAmountInitialValue)
         case .charityPicker:
-            CharityPickerScreen(initialSelection: ScreenFixtures.redesignCauseSelection)
+            // Plan 2, Task 4 (G15, ruling B5). Fixture route renders the spec's five names
+            // (`RedesignCause.allCases.map(\.row)`), matching `RedesignCause.row`'s own mapping,
+            // so this reference capture is unchanged by the row-model switch.
+            CharityPickerScreen(rows: RedesignCause.allCases.map(\.row), initialSelection: ScreenFixtures.redesignCauseSelection?.rawValue)
         case .paywall:
             PaywallScreen(initialSelection: ScreenFixtures.redesignPlanSelection)
         case .startingSchedule:

@@ -361,6 +361,13 @@ enum RedesignCause: String, CaseIterable, Identifiable {
         case .feedingAmerica: return "Feeding America"
         }
     }
+
+    /// Part 2 plan 2, Task 4 (G15, ruling B5). Maps this spec cause to a `CharityPickerRow` —
+    /// `rawValue` as the id, `label` as the display name — so the fixture route
+    /// (`DebugScreenRouter`) and a DEBUG `-titheSeedCharityCatalogue spec` capture
+    /// (`RedesignCharityFlow`) can render the five spec names through the same
+    /// `CharityPickerScreen(rows:)` the live route uses for `Charity.curated`.
+    var row: CharityPickerRow { .init(id: rawValue, name: label) }
 }
 
 #Preview("Amount block") {

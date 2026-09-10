@@ -295,6 +295,7 @@
 		C7C2A107C755BC418A0EA744 /* RedesignFlagPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */; };
 		BF4822A21AEBC2629BD6CF03 /* RedesignPathMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74AF08F88B204C32AD679439 /* RedesignPathMappingTests.swift */; };
 		0B6A9057288D91B8E5E34581 /* RedesignAmountFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF11A410B92B484C9E6542A /* RedesignAmountFlowTests.swift */; };
+		8DE409F2DECF4F0A8E3A50C5 /* RedesignCharityFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABF7BF319D040AC828C8CD1 /* RedesignCharityFlowTests.swift */; };
 		8B258E5901402F05B4D9A7B7 /* RedesignOnboardingContainerPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */; };
 		4EFE4CFA90C67F465F5F8950 /* OnboardingSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */; };
 		FF499934068B9AF95822B30A /* RedesignFitnessMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E83FB8CAC11B952692ACD1 /* RedesignFitnessMappingTests.swift */; };
@@ -451,6 +452,7 @@
 		5C7BEBB0501AD3A713A5D88E /* RedesignFitnessMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD5D79E6ACFC78C52B4A4BF5 /* RedesignFitnessMapping.swift */; };
 		DE6892679BB6A4924E77374A /* RedesignFitnessFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1696A5C5CFC7475E9EB6A87 /* RedesignFitnessFlowModel.swift */; };
 		68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */; };
+		2252AE25A21C4AA188D8B58D /* RedesignCharityFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */; };
 		9831DA5E6B2AB5A8285FF6D2 /* RedesignAuditFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C10B8DCDFE7A1377775237B /* RedesignAuditFlowModel.swift */; };
 		029C69A94431B6C1F0A27524 /* RedesignPermissionsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED470ACC36B209964C82A0B /* RedesignPermissionsBridge.swift */; };
 		687AED53DD9B821FF9452ECF /* RedesignPermissionsFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FEADBC8118B44825E8B9B32 /* RedesignPermissionsFlowModel.swift */; };
@@ -888,6 +890,7 @@
 		DC432BC8810716C8382EB244 /* RedesignFlagPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignFlagPinTests.swift; sourceTree = "<group>"; };
 		74AF08F88B204C32AD679439 /* RedesignPathMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignPathMappingTests.swift; sourceTree = "<group>"; };
 		7EF11A410B92B484C9E6542A /* RedesignAmountFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAmountFlowTests.swift; sourceTree = "<group>"; };
+		5ABF7BF319D040AC828C8CD1 /* RedesignCharityFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignCharityFlowTests.swift; sourceTree = "<group>"; };
 		BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignOnboardingContainerPinTests.swift; sourceTree = "<group>"; };
 		B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSeedTests.swift; sourceTree = "<group>"; };
 		B8E83FB8CAC11B952692ACD1 /* RedesignFitnessMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignFitnessMappingTests.swift; sourceTree = "<group>"; };
@@ -1012,6 +1015,7 @@
 		CD5D79E6ACFC78C52B4A4BF5 /* RedesignFitnessMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessMapping.swift; sourceTree = SOURCE_ROOT; };
 		A1696A5C5CFC7475E9EB6A87 /* RedesignFitnessFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessFlowModel.swift; sourceTree = SOURCE_ROOT; };
 		E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessFlow.swift; sourceTree = SOURCE_ROOT; };
+		AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignCharityFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignCharityFlow.swift; sourceTree = SOURCE_ROOT; };
 		6C10B8DCDFE7A1377775237B /* RedesignAuditFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignAuditFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignAuditFlowModel.swift; sourceTree = SOURCE_ROOT; };
 		1ED470ACC36B209964C82A0B /* RedesignPermissionsBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignPermissionsBridge.swift; path = Tithe/Screens/Redesign/Integration/RedesignPermissionsBridge.swift; sourceTree = SOURCE_ROOT; };
 		3FEADBC8118B44825E8B9B32 /* RedesignPermissionsFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignPermissionsFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignPermissionsFlowModel.swift; sourceTree = SOURCE_ROOT; };
@@ -1415,6 +1419,7 @@
 				CD5D79E6ACFC78C52B4A4BF5 /* RedesignFitnessMapping.swift */,
 				A1696A5C5CFC7475E9EB6A87 /* RedesignFitnessFlowModel.swift */,
 				E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */,
+				AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */,
 				6C10B8DCDFE7A1377775237B /* RedesignAuditFlowModel.swift */,
 				1ED470ACC36B209964C82A0B /* RedesignPermissionsBridge.swift */,
 				3FEADBC8118B44825E8B9B32 /* RedesignPermissionsFlowModel.swift */,
@@ -1780,6 +1785,7 @@
 				BBBKCPG1 /* DeleteAccountKeychainPurgeTests.swift */,
 				74AF08F88B204C32AD679439 /* RedesignPathMappingTests.swift */,
 				7EF11A410B92B484C9E6542A /* RedesignAmountFlowTests.swift */,
+				5ABF7BF319D040AC828C8CD1 /* RedesignCharityFlowTests.swift */,
 				BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */,
 				B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */,
 				B8E83FB8CAC11B952692ACD1 /* RedesignFitnessMappingTests.swift */,
@@ -2471,6 +2477,7 @@
 				5C7BEBB0501AD3A713A5D88E /* RedesignFitnessMapping.swift in Sources */,
 				DE6892679BB6A4924E77374A /* RedesignFitnessFlowModel.swift in Sources */,
 				68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */,
+				2252AE25A21C4AA188D8B58D /* RedesignCharityFlow.swift in Sources */,
 				9831DA5E6B2AB5A8285FF6D2 /* RedesignAuditFlowModel.swift in Sources */,
 				029C69A94431B6C1F0A27524 /* RedesignPermissionsBridge.swift in Sources */,
 				687AED53DD9B821FF9452ECF /* RedesignPermissionsFlowModel.swift in Sources */,
@@ -2644,6 +2651,7 @@
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
 				BF4822A21AEBC2629BD6CF03 /* RedesignPathMappingTests.swift in Sources */,
 				0B6A9057288D91B8E5E34581 /* RedesignAmountFlowTests.swift in Sources */,
+				8DE409F2DECF4F0A8E3A50C5 /* RedesignCharityFlowTests.swift in Sources */,
 				8B258E5901402F05B4D9A7B7 /* RedesignOnboardingContainerPinTests.swift in Sources */,
 				4EFE4CFA90C67F465F5F8950 /* OnboardingSeedTests.swift in Sources */,
 				FF499934068B9AF95822B30A /* RedesignFitnessMappingTests.swift in Sources */,
