@@ -662,51 +662,36 @@ enum FitnessDebtManager {
     /// the member "the window closed. the debt extends." The app was forgiving debts
     /// it had promised to carry.
     ///
-    /// This keeps whichever obligation is larger and whichever window ends later. It
-    /// deliberately does NOT sum the two deficits: what "extends" should mean
-    /// arithmetically is a founder ruling on consequence severity, not an
-    /// engineering default, and summing would silently make the product harsher.
-    /// Non-destructive now; the real rule is flagged for a ruling. (audit P1)
-    ///
-    /// WHAT "LARGER" MEANS CHANGED, without this line being edited. The comparison
-    /// below reads `carriedDailyGap`, which until the §4.1 correction returned
-    /// `originalGoal` — so it compared the two debts' ORIGINAL TARGETS, and a member
-    /// who broke a 10,000-step session at 9,500 (gap 500) outranked one who broke a
-    /// 4,000-step session at 0 (gap 4,000). It now compares outstanding gaps, which
-    /// is what the paragraph above always claimed it did. Believed to be a
-    /// correction rather than a policy change, but it is a real behavior change on
-    /// the consequence path and is flagged for the same ruling.
-    ///
-    /// Still unresolved and NOT decided here: the comparison looks only at the
-    /// primary metric, so a compound debt can lose to a larger single-metric one and
-    /// take its secondary gap with it.
+    /// 2026-09-10 amendment (founder ruling 2 / 7 / 14, R5/R6/R7): whenever a
+    /// stored debt exists, at any age, this keeps whichever obligation is
+    /// larger (comparing `carriedDailyGap`, the outstanding gap, not the
+    /// original target), ALWAYS keeps the original `startDate` (R1: the
+    /// clock never resets), and sets `latestBreakDate` to the new break's
+    /// date (R6: reopening the 48-hour window on the stored, larger
+    /// commitment, Reading A). `weeklyBreakCount` carries from the new
+    /// debt. Debts never add together (R7): the previous "extend the
+    /// window" branch, which kept a longer-running smaller debt over a
+    /// larger, shorter one, is gone; there is one merge rule now, not two.
     static func saveDebt(_ debt: FitnessDebt, defaults: UserDefaults = AppGroup.defaults) {
-        if let existing = loadStoredDebt(defaults: defaults), Date() < existing.endDate {
-            let keepsLargerGoal = existing.carriedDailyGap > debt.carriedDailyGap
-            let merged = keepsLargerGoal ? existing : debt
-            TitheLog.session.info("carry-forward debt already open — keeping the larger obligation rather than overwriting")
-            // Preserve the later end date regardless of which shape won.
-            if existing.endDate > debt.endDate, !keepsLargerGoal {
-                // The new debt is larger but the old window runs longer: store the
-                // new debt, then let the old window stand by keeping the earlier
-                // startDate, which is what produces the longer window.
-                let extended = FitnessDebt(
-                    goalType: debt.goalType,
-                    originalGoal: debt.originalGoal,
-                    completedProgress: debt.completedProgress,
-                    secondaryGoalType: debt.secondaryGoalType,
-                    secondaryOriginalGoal: debt.secondaryOriginalGoal,
-                    secondaryCompletedProgress: debt.secondaryCompletedProgress,
-                    startDate: existing.startDate,
-                    weeklyBreakCount: debt.weeklyBreakCount
-                )
-                persist(extended, defaults: defaults)
-                return
-            }
-            persist(merged, defaults: defaults)
+        guard let existing = loadStoredDebt(defaults: defaults) else {
+            persist(debt, defaults: defaults)
             return
         }
-        persist(debt, defaults: defaults)
+        let keepsExistingFigures = existing.carriedDailyGap > debt.carriedDailyGap
+        let winner = keepsExistingFigures ? existing : debt
+        TitheLog.session.info("carry-forward debt already open, keeping the larger obligation, the original start date, and reopening the earn-back window on the new break")
+        let merged = FitnessDebt(
+            goalType: winner.goalType,
+            originalGoal: winner.originalGoal,
+            completedProgress: winner.completedProgress,
+            secondaryGoalType: winner.secondaryGoalType,
+            secondaryOriginalGoal: winner.secondaryOriginalGoal,
+            secondaryCompletedProgress: winner.secondaryCompletedProgress,
+            startDate: existing.startDate,
+            weeklyBreakCount: debt.weeklyBreakCount,
+            latestBreakDate: debt.latestBreakDate
+        )
+        persist(merged, defaults: defaults)
     }
 
     private static func persist(_ debt: FitnessDebt, defaults: UserDefaults) {
@@ -715,15 +700,37 @@ enum FitnessDebtManager {
         }
     }
 
-    /// The ONE way a carried fitness debt is ever removed now that
-    /// `expireStaleFitnessDebtIfNeeded` no longer deletes on window close
-    /// (Tabs & Surfaces, Task 1). Explicit-settlement callers only: the Debt
-    /// Settle deck's "Give instead" (Task 4, J.1-gated) and Community's own
-    /// settlement surface (Task 2). "Carry it forward" is deliberately NOT a
-    /// caller — it does nothing but dismiss, per the comp, and the debt stays
-    /// open with no deadline change.
-    static func clearDebt(defaults: UserDefaults = AppGroup.defaults) {
+    /// Reads the closed-debt history: every debt this manager has ever
+    /// closed, settled or lapsed, most recent appended last.
+    static func loadHistory(defaults: UserDefaults = AppGroup.defaults) -> [FitnessDebtHistoryEntry] {
+        guard let data = defaults.data(forKey: AppGroup.Keys.fitnessDebtHistory),
+              let history = try? JSONDecoder().decode([FitnessDebtHistoryEntry].self, from: data) else {
+            return []
+        }
+        return history
+    }
+
+    /// The ONE way a carried fitness debt is ever removed: append a history
+    /// entry recording how it closed, then remove the active key. Settlement
+    /// callers, the Debt Settle deck's "Give instead" and Community's own
+    /// settlement surface, pass `.settled`. The day-14 ceiling sweep
+    /// (`SessionService.expireStaleFitnessDebtIfNeeded`) passes `.lapsed`.
+    /// "Carry it forward" is deliberately NOT a caller: it does nothing but
+    /// dismiss, and the debt stays open with the same `startDate` (R8).
+    static func closeDebt(outcome: FitnessDebtOutcome, defaults: UserDefaults = AppGroup.defaults) {
+        guard let debt = loadStoredDebt(defaults: defaults) else { return }
+        var history = loadHistory(defaults: defaults)
+        history.append(FitnessDebtHistoryEntry(debt: debt, outcome: outcome, closedAt: Date()))
+        if let data = try? JSONEncoder().encode(history) {
+            defaults.set(data, forKey: AppGroup.Keys.fitnessDebtHistory)
+        }
         defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+    }
+
+    /// Thin wrapper over `closeDebt(outcome: .settled)` so every existing
+    /// "Give instead" / community-settlement caller needs no rename (R9).
+    static func clearDebt(defaults: UserDefaults = AppGroup.defaults) {
+        closeDebt(outcome: .settled, defaults: defaults)
     }
 
 }
