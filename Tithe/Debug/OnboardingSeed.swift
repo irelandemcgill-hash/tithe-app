@@ -21,6 +21,13 @@ enum OnboardingSeed {
         guard let name = arguments.value(after: "-titheSeedOnboarding"), let screen = screen(named: name) else { return false }
         state.isOnboardingComplete = false
         if let m = arguments.value(after: "-titheSeedMethod").flatMap(method(named:)) { state.selectedMethod = m }
+        // Plan 2, Task 2 (G3/G4): the seeded route must show the SAME figure the fixture route
+        // shows (`RedesignAmountFlow`'s `initialValue` reads `state.titheAmount` straight
+        // through), or a seeded capture of `.amount` would diverge from `DebugScreenRouter`'s
+        // `ScreenFixtures.redesignAmountInitialValue`-driven one — same reasoning as
+        // `appSelectionSet(arguments:)` above, which seeds what a screen SHOWS for capture
+        // rather than leaving it to whatever happened to persist.
+        if screen == .amount { state.titheAmount = ScreenFixtures.redesignAmountInitialValue }
         state.currentScreen = screen
         return true
     }

@@ -43,6 +43,9 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignAppSelectionFlow`, not the shipped `Screen8_AppSelection()` — no longer
         // eligible for fallback-parity comparison.
         "appSelection",
+        // 2026-09-10 (Part 2 plan 2, Task 2, G3/G4): `amount` now renders `RedesignAmountFlow`,
+        // not the shipped `Screen9_Amount()` — no longer eligible for fallback-parity comparison.
+        "amount",
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a

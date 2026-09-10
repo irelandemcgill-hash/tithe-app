@@ -20,6 +20,28 @@ final class OnboardingSeedTests: XCTestCase {
         for s in OnboardingScreen.allCases { XCTAssertEqual(OnboardingSeed.screen(named: "\(s)"), s) }
     }
 
+    // MARK: - Task 2 (plan 2): amount seed
+
+    /// Byte-identity gate: the seeded `.amount` route must show the SAME figure the fixture
+    /// route shows (`DebugScreenRouter`'s `ScreenFixtures.redesignAmountInitialValue`), or the
+    /// two captures diverge and the `cmp` check fails.
+    func test_amountSeedSetsTitheAmountToTheFixtureValue() {
+        let state = OnboardingState()
+        let applied = OnboardingSeed.apply(to: state, arguments: ["x", "-titheSeedOnboarding", "amount", "-titheSeedMethod", "future"])
+        XCTAssertTrue(applied)
+        XCTAssertEqual(state.currentScreen, .amount)
+        XCTAssertEqual(state.titheAmount, ScreenFixtures.redesignAmountInitialValue)
+    }
+
+    /// Every other seeded screen must leave `titheAmount` untouched — the seed only overrides
+    /// it for `.amount`, the one node whose capture depends on it.
+    func test_nonAmountSeedLeavesTitheAmountUntouched() {
+        let state = OnboardingState()
+        let before = state.titheAmount
+        XCTAssertTrue(OnboardingSeed.apply(to: state, arguments: ["x", "-titheSeedOnboarding", "theDeal", "-titheSeedMethod", "cause"]))
+        XCTAssertEqual(state.titheAmount, before)
+    }
+
     // MARK: - Task 3: audit sub-flow seeding
 
     func test_auditStepReadsTheFlag() {

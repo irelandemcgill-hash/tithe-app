@@ -80,7 +80,19 @@ struct RedesignOnboardingContainerView: View {
                 .onChange(of: authService.currentUser) { _, newUser in
                     if newUser != nil { state.advance() }
                 }
-            case .amount: Screen9_Amount()
+            case .amount:
+                // Plan 2, Task 2 (G3, G4, ruling B1). `.amount` is reached only with
+                // `selectedMethod == .future` or `.cause` (`OnboardingState.nextScreen`'s
+                // `.appSelection` branch routes `.wellbeing` to `.fitnessConfig` instead), so
+                // the `?? .future` fallback below mirrors `.pathConcrete`/`.theDeal`'s own
+                // defensive default rather than ever actually selecting the unreachable
+                // `.fitness` screen mapping.
+                RedesignAmountFlow(
+                    path: RedesignPathMapping.path(for: state.selectedMethod ?? .future),
+                    initialValue: state.titheAmount,
+                    onContinue: { value in state.titheAmount = value; state.advance() },
+                    onBack: { state.goBack() }
+                )
             case .kycCollection: Color.clear.onAppear { state.advance() }      // parity with the shipped container
             case .linkAccounts: Screen9B_LinkAccounts()
             case .healthKitPriming: Color.clear.onAppear { state.advance() }

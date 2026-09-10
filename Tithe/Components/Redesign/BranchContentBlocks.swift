@@ -160,11 +160,32 @@ struct TitheAmountStepper: View {
 // per house test convention (mirrors `TithePillButton.Metrics`, `AuditEcho`). Named mutant
 // target (per this phase's dispatch: "stepper bounds"): flipping `clamped`'s `Swift.min`/
 // `Swift.max` order, or `fillFraction`'s subtraction, changes observable output.
+//
+// Plan 2, Task 2 (G3, ruling B1): this was a SECOND clamp beside `TitheAmountPolicy.clamp`
+// (`OnboardingStore.swift`) — the one clamp `ConsequenceService.trigger` reads. `clamped` below
+// is now a call-through to it for the tithe amount's own bounds (`titheBounds`), so one clamp
+// exists; `fitTarget`'s bounds (500...5000) are a different range with no shared policy type of
+// their own, so they keep the local arithmetic.
 enum RedesignAmountPolicy {
+    /// The tithe amount's own range — sourced from `TitheAmountPolicy`, the ONE place `floor`/
+    /// `cap` are defined (`OnboardingStore.swift`), not a second pair of numbers.
+    /// `AmountFutureScreen`/`AmountCauseScreen` read this instead of writing `10`/`200` literals.
+    static var titheBounds: (min: Double, max: Double) {
+        (TitheAmountPolicy.floor, TitheAmountPolicy.cap)
+    }
+
     /// Clamp a stepped value into `[min, max]` — shared by every amount/target stepper in this
     /// batch (`amountFuture`/`amountCause`: 10...200 step 5; `fitTarget`: 500...5000 step 250).
+    /// When `min`/`max` are exactly the tithe amount's own bounds, this calls through to
+    /// `TitheAmountPolicy.clamp` — the same clamp the onboarding dial's VoiceOver adjust,
+    /// `OnboardingStore`'s save/load, and the schedule editor's typed field all share — rather
+    /// than re-deriving the same arithmetic a second time. Any other bounds (`fitTarget`'s
+    /// 500...5000) keep the plain arithmetic; there is no shared policy type for those yet.
     static func clamped(_ value: Double, min: Double, max: Double) -> Double {
-        Swift.min(max, Swift.max(min, value))
+        if min == TitheAmountPolicy.floor, max == TitheAmountPolicy.cap {
+            return TitheAmountPolicy.clamp(value)
+        }
+        return Swift.min(max, Swift.max(min, value))
     }
 
     /// `(value − min) / (max − min)`, clamped to `[0, 1]`. Matches BOTH prototype formulas

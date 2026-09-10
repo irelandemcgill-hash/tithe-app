@@ -139,9 +139,20 @@ fi
 # unit-tested through named helpers, but a literal written back INLINE in the
 # view body would bypass those helpers and go uncaught. This closes that hole.
 # `^[^/]*` skips comment lines, which quote the retired literal deliberately.
+#
+# Widened (redesign Part 2 plan 2, Task 2, G4): the redesign amount screens
+# (`Tithe/Screens/Redesign/*.swift`) and their Integration flows
+# (`Tithe/Screens/Redesign/Integration/*.swift`) must write the tithe amount
+# only through `state.titheAmount`/`RedesignAmountPolicy.clamped`, never a raw
+# `min(max(` literal. `Tithe/Components/Redesign/` is deliberately NOT swept —
+# `TitheHoldButton.swift`'s own progress clamp lives there and is not an
+# amount.
 note "Amount clamp literals"
-if grep -nE '^[^/]*min\(max\(' Tithe/Screens/Schedules/ScheduleEditorView.swift; then
-  fail "ScheduleEditorView contains an inline min(max(...)) amount literal — route through TitheAmountPolicy (F2a)"
+if grep -nE '^[^/]*min\(max\(' \
+  Tithe/Screens/Schedules/ScheduleEditorView.swift \
+  Tithe/Screens/Redesign/*.swift \
+  Tithe/Screens/Redesign/Integration/*.swift; then
+  fail "found an inline min(max(...)) amount literal outside the policy helpers — route through TitheAmountPolicy/RedesignAmountPolicy (F2a, G4)"
 fi
 
 note "VERDICT"
