@@ -672,6 +672,11 @@ enum FitnessDebtManager {
     /// debt. Debts never add together (R7): the previous "extend the
     /// window" branch, which kept a longer-running smaller debt over a
     /// larger, shorter one, is gone; there is one merge rule now, not two.
+    ///
+    /// Still unresolved and NOT decided here: the comparison looks only at
+    /// the primary daily figure (`carriedDailyGap`), so a compound debt can
+    /// lose to a larger single-metric one and drop its secondary gap along
+    /// with it. Carried in the register, not fixed by this amendment.
     static func saveDebt(_ debt: FitnessDebt, defaults: UserDefaults = AppGroup.defaults) {
         guard let existing = loadStoredDebt(defaults: defaults) else {
             persist(debt, defaults: defaults)
@@ -721,9 +726,14 @@ enum FitnessDebtManager {
         guard let debt = loadStoredDebt(defaults: defaults) else { return }
         var history = loadHistory(defaults: defaults)
         history.append(FitnessDebtHistoryEntry(debt: debt, outcome: outcome, closedAt: Date()))
-        if let data = try? JSONEncoder().encode(history) {
-            defaults.set(data, forKey: AppGroup.Keys.fitnessDebtHistory)
+        // If the history write fails, the debt must stay active rather than
+        // vanish unrecorded: a failed write here leaves it in the App Group
+        // for the next sweep to try again, which is the only outcome R4 allows.
+        guard let data = try? JSONEncoder().encode(history) else {
+            TitheLog.session.error("failed to encode fitness debt history; leaving the active debt in place for the next sweep")
+            return
         }
+        defaults.set(data, forKey: AppGroup.Keys.fitnessDebtHistory)
         defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
     }
 

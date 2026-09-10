@@ -119,10 +119,16 @@ struct FitnessDebt: Codable, Equatable {
     /// moved by a later break (2026-09-10 amendment, R1).
     let startDate: Date
 
-    /// The most recent break that produced or renewed this debt. Equal to
-    /// `startDate` for a debt with only one break; moves forward when a
-    /// second break reopens the earn-back window while the debt is still
-    /// open (2026-09-10 amendment, R6). `startDate` never moves; this does.
+    /// Holds the START of the carry window opened by the most recent break,
+    /// not the break instant itself: both mint sites (`SessionService.
+    /// chooseFitnessDebt`, `FitnessConsequenceService.persistCarryForwardDebt`)
+    /// pass `startOfDay(tomorrow)`, the midnight after the break day. So the
+    /// "48 hours" in R2/R6 are the two calendar days after the break day, up
+    /// to roughly 72 hours from the break instant depending on time of day.
+    /// Equal to `startDate` for a debt with only one break; moves forward
+    /// when a second break reopens the earn-back window while the debt is
+    /// still open (2026-09-10 amendment, R6). `startDate` never moves; this
+    /// does.
     ///
     /// Custom-decoded: a debt persisted before this field existed has no
     /// `latestBreakDate` key, and decodes it as `startDate`, which is exactly
