@@ -1,3 +1,6 @@
+7ce89b4 docs(fitness-debt): comment prose without em dashes on the R11 lines (re-review)
+25e0526 test(fitness-debt): pin R11 earn-back-from-instant behavior
+8f101d1 fix(fitness-debt): earn-back window runs from the break instant (R11)
 0372900 test(fitness-debt): pin R10 fix round issues 1, 2, 4, 9, 10, and prose cleanup
 4878134 fix(fitness-debt): re-read guard, single in-flight detector, and home revision signal for R10
 50ca676 test(fitness-debt): pin R10 delivery detection and the range-fetch stub

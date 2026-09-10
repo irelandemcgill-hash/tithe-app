@@ -24,10 +24,15 @@ full suite 1416 / 0 failures), staged as `2026-09-10-fitness-debt-r10-delivery.p
 applies on top of the first conversion (the tree after the combined patch). The combined patch
 file now also carries R10 for a fresh tree. Reports in the reports directory (`r10-*`).
 
-Two observations carried to the founder from the R10 review, not defects: (1) `latestBreakDate`
-is the midnight after the break day (the existing convention at both mint sites), so movement on
-the evening of the break day is outside the delivery window; (2) a detector run before that
-midnight reads 0. Say the word if the window should start at the break instant instead.
+**R11 ruled and cut (founder, 2026-09-10): the 48-hour window starts at the break instant.**
+`FitnessDebt.earnBackWindow` (48 hours exact) runs from `latestBreakDate`, which both mint sites
+now set to the break instant; `startDate` stays the midnight after the break day and still drives
+the carried-days clock, the day-7 alert and the day-14 ceiling; `isActive` runs from the instant.
+Implemented on the proposal branch (0372900..7ce89b4), re-reviewed clean, full suite 1420 / 0
+failures. Folded into `2026-09-10-fitness-debt-r10-delivery.patch` (R10 plus R11, applies on top
+of the first conversion) and into the combined patch. Follow-up for the Home plan, not a defect:
+the carried card's delivered figure uses today's HealthKit day value, so on the break day it
+includes movement from before the break; the R10 detector reads from the instant and is correct.
 
 **Founder ruling (2026-09-10), the numbers as given:**
 
@@ -56,7 +61,7 @@ Surfaces Task 1) and the open-ended carry in the M2 proposal. Keeps: the 48-hour
 ## 1. Rules, stated so a test can pin each one
 
 R1. A debt's `startDate` is set once, at the first break, and is never moved by a later break.
-R2. Earn-back runs for 48 hours from the most recent break (`earnBackEndDate`).
+R2. Earn-back runs for 48 hours from the most recent break instant (`earnBackEndDate`, R11).
 R3. Carried days count from `startDate`. Day 7 from `startDate` is the alert; the settle deck
     is reachable only from day 7.
 R4. Day 14 from `startDate` is the ceiling. On the first foreground sweep at or after it, an
