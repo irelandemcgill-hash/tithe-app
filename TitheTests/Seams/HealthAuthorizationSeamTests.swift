@@ -364,4 +364,43 @@ final class HealthAuthorizationSeamTests: XCTestCase {
         XCTAssertGreaterThan(shield.clearCallCount, 0,
                              "the shields must come down here too — the member never denied anything explicitly, which is precisely why this path was easy to miss")
     }
+
+    // MARK: - 11. settleDeliveredFitnessDebtIfNeeded(), through the existential
+
+    /// R10 fix round, issue 9: `deliveredTotal` on `UnverifiedHealthService` was
+    /// declared but never read by a test. This is that test: it sets the total
+    /// far above the gap and asserts the unverified-access guard in
+    /// `settleDeliveredFitnessDebtIfNeeded()` still blocks settlement when the
+    /// service is held through the `HealthKitServiceProtocol?` existential, the
+    /// exact reference type `SessionService.healthKitService` is, and the exact
+    /// shape the earlier tests in this file exist to cover for
+    /// `hasVerifiedReadAccess`.
+    func testSettleDeliveredFitnessDebtIfNeeded_unverifiedThroughExistential_leavesDebtUntouched() async {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        }
+
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
+
+        let health = UnverifiedHealthService()
+        health.deliveredTotal = 999_999
+        let session = SessionService(store: MockSessionStore(),
+                                     notificationService: MockNotificationService(),
+                                     shieldService: MockShieldEnforcement())
+        session.healthKitService = health
+
+        await session.settleDeliveredFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
+                        "an existential reference that cannot read must block settlement, however high its delivered total reads")
+        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty)
+    }
 }

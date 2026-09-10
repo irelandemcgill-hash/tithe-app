@@ -61,8 +61,16 @@ final class MockHealthKitService: HealthKitServiceProtocol {
     /// was `[latestBreakDate, min(now, ceilingDate))`, not some other window.
     private(set) var fetchTotalCalls: [(type: FitnessGoalType, start: Date, end: Date)] = []
 
+    /// Runs inside `fetchTotal`, before it returns. A test seam for the
+    /// stale-debt re-read guard (R10 fix round, issue 1): a test can replace
+    /// the stored debt with a merged, larger one from inside this hook to
+    /// simulate a second break landing while the detector's fetch is in
+    /// flight, and assert the detector leaves that larger debt untouched.
+    var onFetch: (() -> Void)?
+
     func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
         fetchTotalCalls.append((type, start, end))
+        onFetch?()
         return deliveredTotals[type] ?? 0
     }
 
