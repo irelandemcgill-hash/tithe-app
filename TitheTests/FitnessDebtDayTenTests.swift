@@ -12,12 +12,12 @@ import XCTest
 /// pbxproj lines for identical coverage.
 final class FitnessDebtThresholdTests: XCTestCase {
 
-    private func debt(startedDaysAgo days: Double, from now: Date) -> FitnessDebt {
+    private func debt(startedDaysAgo days: Int, from now: Date) -> FitnessDebt {
         FitnessDebt(
             goalType: .steps,
             originalGoal: 8_000,
             completedProgress: 3_000,
-            startDate: now.addingTimeInterval(-days * 86_400),
+            startDate: Calendar.current.date(byAdding: .day, value: -days, to: now)!,
             weeklyBreakCount: 1
         )
     }

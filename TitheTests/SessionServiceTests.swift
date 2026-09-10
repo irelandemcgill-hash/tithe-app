@@ -519,7 +519,7 @@ final class SessionServiceTests: XCTestCase {
 
         let atCeiling = FitnessDebt(
             goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
-            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-14 * 86_400)),
+            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
             weeklyBreakCount: 1
         )
         let data = try! JSONEncoder().encode(atCeiling)
@@ -549,7 +549,7 @@ final class SessionServiceTests: XCTestCase {
 
         let atCeiling = FitnessDebt(
             goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
-            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-14 * 86_400)),
+            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
             weeklyBreakCount: 1
         )
         let data = try! JSONEncoder().encode(atCeiling)
