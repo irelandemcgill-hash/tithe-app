@@ -275,6 +275,10 @@ final class FitnessConsequenceService: ObservableObject {
         let startDate = Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400))
         let weeklyBreakCount = defaults.integer(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
 
+        // `latestBreakDate` is the break INSTANT, not the midnight `startDate`
+        // holds (founder ruling 2026-09-10, R11): the 48-hour earn-back window
+        // runs from right now — when the earn-back window expired unmet — not
+        // from tomorrow's midnight. `startDate` is unaffected.
         let debt = FitnessDebt(
             goalType: goal.primary.type,
             originalGoal: goal.primary.target,
@@ -283,7 +287,8 @@ final class FitnessConsequenceService: ObservableObject {
             secondaryOriginalGoal: goal.secondary?.target,
             secondaryCompletedProgress: goal.secondary == nil ? nil : currentSecondaryProgress,
             startDate: startDate,
-            weeklyBreakCount: weeklyBreakCount
+            weeklyBreakCount: weeklyBreakCount,
+            latestBreakDate: Date()
         )
 
         // Route through FitnessDebtManager rather than writing the key directly:

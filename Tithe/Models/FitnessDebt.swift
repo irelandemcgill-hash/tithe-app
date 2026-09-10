@@ -34,11 +34,17 @@ struct FitnessDebt: Codable, Equatable {
     ///
     /// **Founder ruling 2026-07-31: two days** (was three).
     ///
-    /// Sets the length of the debt window AND the divisor: the gap is split evenly
-    /// across these days (spec §4.1, 2026-08-07). Changing it changes what a member
-    /// owes per day, not just for how long.
+    /// The DIVISOR: the gap is split evenly across this many days (spec §4.1,
+    /// 2026-08-07). Changing it changes what a member owes per day. It is also
+    /// the cap Home's `daysLeft` display uses, and the day count named in copy.
     ///
-    /// Single source of truth for the day count; every mention derives from here.
+    /// It does NOT set the window's length any more — that is
+    /// `earnBackWindow`, an exact duration rather than a calendar-day count
+    /// (2026-09-10 amendment, R11). The two happen to agree numerically (2
+    /// days ⇔ 48 hours) because the founder has never separated them, but
+    /// they are read from different places for different reasons: this one
+    /// for "how many days do we divide by", `earnBackWindow` for "how long is
+    /// the window, to the second".
     static let carryForwardDays = 2
 
     /// The fitness metric being tracked (steps, activeCalories, exerciseMinutes).
@@ -119,27 +125,57 @@ struct FitnessDebt: Codable, Equatable {
     /// moved by a later break (2026-09-10 amendment, R1).
     let startDate: Date
 
-    /// Holds the START of the carry window opened by the most recent break,
-    /// not the break instant itself: both mint sites (`SessionService.
-    /// chooseFitnessDebt`, `FitnessConsequenceService.persistCarryForwardDebt`)
-    /// pass `startOfDay(tomorrow)`, the midnight after the break day. So the
-    /// "48 hours" in R2/R6 are the two calendar days after the break day, up
-    /// to roughly 72 hours from the break instant depending on time of day.
-    /// Equal to `startDate` for a debt with only one break; moves forward
-    /// when a second break reopens the earn-back window while the debt is
-    /// still open (2026-09-10 amendment, R6). `startDate` never moves; this
-    /// does.
+    /// The break INSTANT of the most recent break — not a midnight, not a
+    /// day boundary, the actual moment the member broke the session (founder
+    /// ruling 2026-09-10, R11). The 48-hour earn-back window (`earnBackEndDate`)
+    /// runs from exactly here.
+    ///
+    /// This is a correction, not the original shape: before R11, both mint
+    /// sites (`SessionService.chooseFitnessDebt`,
+    /// `FitnessConsequenceService.persistCarryForwardDebt`) passed
+    /// `startOfDay(tomorrow)` here too — the midnight after the break day,
+    /// the same value `startDate` holds. That made the "48 hours" actually
+    /// run anywhere from 48 to roughly 72 hours after the real break instant
+    /// depending on time of day, and made a first-break debt's `isActive`
+    /// false for the rest of the break day (R10 review). R11 fixes both by
+    /// separating the two: `startDate` stays the midnight after the first
+    /// break day and keeps driving the carried-days clock, the day-7 alert,
+    /// and the day-14 ceiling untouched; `latestBreakDate` moves to the
+    /// instant and is what `earnBackEndDate` and `isActive` read.
+    ///
+    /// Equal to `startDate` for a debt with only one break — coincidentally,
+    /// since the two are still passed the same production `Date()` call by
+    /// each mint site, not because either derives from the other. Moves
+    /// forward when a second break reopens the earn-back window while the
+    /// debt is still open (2026-09-10 amendment, R6). `startDate` never
+    /// moves; this does.
     ///
     /// Custom-decoded: a debt persisted before this field existed has no
-    /// `latestBreakDate` key, and decodes it as `startDate`, which is exactly
-    /// what a single-break debt's value would have been.
+    /// `latestBreakDate` key, and decodes it as `startDate` — the closest
+    /// available value, not a claim that the two ever meant the same thing.
     let latestBreakDate: Date
 
-    /// When the 48-hour earn-back window closes: `carryForwardDays` after
-    /// the MOST RECENT break, not the original one (R2, R6).
+    /// When the earn-back window closes: exactly `earnBackWindow` after the
+    /// MOST RECENT break (R2, R6), not the original one, and not rounded to
+    /// a calendar day (R11 — see `earnBackWindow`'s own comment).
     var earnBackEndDate: Date {
-        Calendar.current.date(byAdding: .day, value: Self.carryForwardDays, to: latestBreakDate) ?? latestBreakDate
+        latestBreakDate.addingTimeInterval(Self.earnBackWindow)
     }
+
+    /// The earn-back window's length: 48 hours, exactly, from
+    /// `latestBreakDate` (founder ruling 2026-09-10, R11). Single source of
+    /// truth for the window duration — `earnBackEndDate` is the only reader.
+    ///
+    /// Deliberately a `TimeInterval`, not a day count added via `Calendar`:
+    /// the founder's number is 48 hours, not "the break day plus the next
+    /// calendar day," and a calendar-day add is what R10 shipped with and
+    /// R11 corrects — it let the window run past 48 hours depending on what
+    /// time of day the break landed. `carryForwardDays` is a different
+    /// number for a different job: the divisor the gap is split across, and
+    /// the cap Home's `daysLeft` display uses. The two agree numerically (2
+    /// days, 48 hours) only because the founder has not yet pulled them
+    /// apart; nothing here assumes they always will.
+    static let earnBackWindow: TimeInterval = 48 * 3600
 
     /// Kept for existing callers under its original name; now derives from
     /// `earnBackEndDate` so it follows the most recent break rather than the
@@ -151,9 +187,15 @@ struct FitnessDebt: Codable, Equatable {
 
     /// Whether the debt period is currently active: within the earn-back
     /// window reopened by the most recent break.
+    ///
+    /// Active from the break INSTANT (R11), not `startDate` (the midnight
+    /// after the break day): the R10 shape read `now >= startDate`, which
+    /// made a first-break debt inactive for the rest of the break day itself
+    /// — the exact window the member could still be earning it back in — an
+    /// asymmetry the R10 review flagged and R11 resolves.
     var isActive: Bool {
         let now = Date()
-        return now >= startDate && now < earnBackEndDate
+        return now >= latestBreakDate && now < earnBackEndDate
     }
 
     // MARK: - Initializer
@@ -186,11 +228,17 @@ struct FitnessDebt: Codable, Equatable {
         self.latestBreakDate = latestBreakDate
     }
 
-    /// Convenience initializer for a first break: nothing has renewed the
-    /// window yet, so `latestBreakDate` starts equal to `startDate`. Every
-    /// existing call site (`SessionService.chooseFitnessDebt`,
-    /// `FitnessConsequenceService.persistCarryForwardDebt`) mints a debt this
-    /// way and compiles unchanged.
+    /// Convenience initializer that defaults `latestBreakDate` to `startDate`.
+    ///
+    /// Production no longer calls this (R11, 2026-09-10 amendment): both mint
+    /// sites now pass the real break instant through the designated
+    /// initializer above, since `latestBreakDate == startDate` is exactly the
+    /// bug this amendment fixes — it made the earn-back window run from a
+    /// midnight rather than the break itself. This initializer stays for
+    /// tests and legacy-shaped fixtures that legitimately want the two equal
+    /// (a single-break debt with no distinguishable break instant to assert
+    /// on) and for symmetry with what `init(from:)` decodes for a debt
+    /// persisted before `latestBreakDate` existed.
     init(
         goalType: FitnessGoalType,
         originalGoal: Double,
@@ -241,8 +289,8 @@ struct FitnessDebt: Codable, Equatable {
 extension FitnessDebt {
     /// Founder ruling (2026-09-10, superseding the earlier day-10 reading): a
     /// carried debt escalates to the Home alert card once it has been carried
-    /// this many days from `startDate`, independent of `carryForwardDays`
-    /// (the 48-hour earn-back window), which only gates the polling loop.
+    /// this many days from `startDate`, independent of `earnBackWindow` (the
+    /// 48-hour earn-back window), which only gates the polling loop.
     /// Single source of truth; the resolver, HomeView, and the Ledger's
     /// freshness note all derive from here, never a local literal.
     static let alertThresholdDays = 7
