@@ -1723,3 +1723,33 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   matching the measured delta exactly. `xcodebuild test -scheme Tithe -destination
   id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData `tithe-redesign-p2a`, `xcresulttool get
   test-results summary`: 1931 total (1927 passed, 4 skipped, 0 failed). Floor 1926 -> 1931.
+
+2026-09-10 Part 2 plan 2 Task 1 (redesign-2026-09, lane `tithe-redesign-p2a`): C4 merge of
+  `ui-ux-audit-polish` (FD-22 fitness debt lifecycle, FD-23 single-unit fitness model) into
+  the redesign lane. Both conflicts were in this file's own split-out sibling
+  (`scripts/ship-check.sh`) and here — this file's two divergent history blocks (the lane's
+  registration/polish/appSelection/permissions rounds and mainline's own worthy-habits/
+  community-rules/FD-22/FD-23 entries, sharing the 2026-08-30 core-loop-merge and
+  2026-09-07 Day-10-engine-half entries as common ancestors) are both kept, in the order
+  git's own conflict regions already placed them: mainline's 2026-09-10 FD-23/FD-22 entries
+  sit above the lane's newest (this 1931 entry). No entry was dropped or reworded.
+  `scripts/ship-check.sh` took the lane's floor-line and line-count-prose hunks verbatim (per
+  plan); the merge commit is `db476ac`. Money-path hard-gate files (`SessionService.swift`,
+  `ConsequenceRecord.swift`, `FitnessExitDecisionView.swift`, `HealthKitService.swift`,
+  `FitnessDebt.swift`, `OnboardingStore.swift`, `Screen11_FitnessConfig.swift`,
+  `FitnessConsequenceService.swift`, `ConsequenceService.swift`,
+  `ConsequenceConfirmationView.swift`) each had zero lane-side changes since the merge-base
+  (`6e591ff`), so every one resolved to mainline's version with no conflict, as required.
+  `Tithe.xcodeproj/project.pbxproj` auto-merged; verified by set comparison of every
+  `... in Sources` registration across lane, mainline and merged trees: 430 (lane) + 4 new
+  mainline files (`FitnessConfigCopyTests`, `FitnessDebtManagerTests`,
+  `FitnessDebtThresholdTests`, `FitnessGoalMigrationTests`) - 1 removed
+  (`FitnessDebtDayTenTests.swift`, renamed by mainline into `FitnessDebtThresholdTests`) =
+  433, exactly matching the merged file; nothing from either parent is missing and nothing
+  orphaned appears. Full suite on the merged tree, foreground,
+  `xcodebuild test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`,
+  DerivedData `tithe-redesign-p2a`, `xcresulttool get test-results summary`: 1997 total
+  (1993 passed, 4 skipped, 0 failed), 0 compile breaks. Arithmetic: 1931 (lane floor) + 66
+  (mainline's net-new tests since the shared 1377 Day-10-engine-half baseline: FD-22 debt
+  lifecycle +43 to 1420, FD-23 single-unit model +23 to 1443) = 1997, matching the
+  measured total exactly. Floor 1931 -> 1997.
