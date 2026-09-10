@@ -1,9 +1,32 @@
 # Proposal amendment: fitness debt lifecycle 2 / 7 / 14 (founder ruling 2026-09-10)
 
-**Status:** proposal only, NOT applied. Amends `2026-09-day10-session-service.md` (M2 on the
-Founder Desk). Money-path files are never edited autonomously; this document specifies the
-change at line level so the founder can convert it, and the patch is produced on the
-founder's word once the one open interpretation point below is settled.
+**Status:** proposal only, NOT applied to any ship branch. Amends `2026-09-day10-session-service.md`
+(M2 on the Founder Desk). Founder confirmed Reading A (§5) on 2026-09-10 and asked for the
+patch. It was cut on the throwaway branch `proposal/fitness-debt-lifecycle` (head 27979b0,
+pushed as a backup), reviewed (0 Critical, 2 Important, 8 Minor; one fix round; full suite
+1397 / 0 failures on that branch), and staged as two patch files:
+
+- `2026-09-10-fitness-debt-lifecycle-combined.patch`: mainline `ceb5f5b` to the branch head
+  (M2's hunks plus this amendment). `git apply --check` passes against mainline. Convert with
+  `git apply` from the repo root, then move the floor to the measured total.
+- `2026-09-10-fitness-debt-lifecycle-amendment.patch`: the amendment alone, for a tree that
+  already has M2 applied.
+
+Reports (implementer, review, fix round, branch commit list) are in
+`2026-09-10-fitness-debt-lifecycle-reports/`.
+
+**One point still open at conversion (review Important 2, needs a founder word):** nothing
+in the app detects that a carried gap was delivered. Reading A says a debt earned back within
+the 48 hours closes as settled, but no code path closes a delivered debt: the only closer today
+is the day-14 sweep, which writes `lapsed`. Before this patch a delivered debt lingered (M2) or
+was deleted at day 2 (shipped); after it, a delivered but never explicitly settled debt is
+recorded as lapsed at day 14, which contradicts "Lapsed means the commitment was not completed".
+Options: (a) add a delivery detector, R10 below, in the same conversion or in the Obligation
+plan; (b) settlement is explicit only, and the register records that a delivered-but-unsettled
+debt lapses at day 14. Engineering recommends (a). Proposed R10: when the HealthKit day values
+for the debt's metric across the carry window sum to at least the remaining gap, the debt
+closes as settled; checked wherever Home computes delivered-against-owed for the carried card,
+and by the sweep when HealthKit is authorised.
 
 **Founder ruling (2026-09-10), the numbers as given:**
 
