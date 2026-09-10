@@ -562,6 +562,36 @@ final class SessionServiceTests: XCTestCase {
                        "a second sweep over an already-closed debt writes nothing further")
     }
 
+    /// Spec §7: "a settled debt is never re-lapsed." `clearDebt` (the
+    /// "Give instead" / community settlement path) closes the debt as
+    /// settled at the ceiling; the sweep running afterward finds the active
+    /// key already empty and writes nothing more, so history still holds
+    /// exactly the one `.settled` entry, never a second `.lapsed` one
+    /// (review Minor 4a).
+    func testExpireStaleFitnessDebtIfNeeded_afterClearDebt_historyStaysSettledOnly() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        }
+
+        let atCeiling = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
+            weeklyBreakCount: 1
+        )
+        let data = try! JSONEncoder().encode(atCeiling)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+
+        FitnessDebtManager.clearDebt()
+        service.expireStaleFitnessDebtIfNeeded()
+
+        let history = FitnessDebtManager.loadHistory()
+        XCTAssertEqual(history.count, 1, "settling before the sweep leaves exactly one history entry")
+        XCTAssertEqual(history.first?.outcome, .settled, "a settled debt is never re-lapsed by the sweep")
+    }
+
     /// A debt still short of the ceiling (5 days old, as in Test 20) is
     /// untouched: the active key survives and no history entry is written;
     /// the sweep only acts at or after day 14.

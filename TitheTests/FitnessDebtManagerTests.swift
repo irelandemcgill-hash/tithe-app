@@ -98,6 +98,30 @@ final class FitnessDebtManagerTests: XCTestCase {
                        "latestBreakDate still moves to the new break, even though its figures lost")
     }
 
+    /// Spec §7: "day 7 still arrives on schedule" after a day-6 second break.
+    /// `startDate` never moving (asserted above) implies this, but this
+    /// pins the actual consumer: `isPastAlertThreshold` at the original
+    /// schedule's day 7 is true even though the earn-back window just
+    /// reopened on the second break (review Minor 4b).
+    func testSecondBreak_dayCount_isPastAlertThresholdOnOriginalSchedule() {
+        let now = Date()
+        let originalStart = now.addingTimeInterval(-6 * 86_400)
+        let firstBreak = debt(originalGoal: 8_000, completedProgress: 5_000, startDate: originalStart)
+        FitnessDebtManager.saveDebt(firstBreak, defaults: defaults)
+
+        let secondBreakDate = now
+        let secondBreak = debt(
+            originalGoal: 8_000, completedProgress: 1_000,
+            startDate: secondBreakDate, latestBreakDate: secondBreakDate
+        )
+        FitnessDebtManager.saveDebt(secondBreak, defaults: defaults)
+
+        let merged = FitnessDebtManager.loadStoredDebt(defaults: defaults)
+        let daySeven = Calendar.current.date(byAdding: .day, value: 7, to: originalStart)!
+        XCTAssertTrue(merged?.isPastAlertThreshold(now: daySeven) ?? false,
+                      "day 7 from the ORIGINAL startDate is still the alert threshold, second break or not")
+    }
+
     /// No stored debt: the new debt persists as is.
     func testSaveDebt_noExistingDebt_persistsAsIs() {
         let now = Date()
