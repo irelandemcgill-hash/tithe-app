@@ -1666,12 +1666,6 @@ final class SessionService: ObservableObject {
         return Date(timeIntervalSince1970: interval)
     }
 
-    /// Writes the per-session compound fitness goal (steps + optional active minutes)
-    /// to the App Group so the shield extension and the fitness exit decision screen
-    /// read a real target instead of zeros. No-op unless the user's method is
-    /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
-    /// updates it once the user chooses to earn their way back in.
-    ///
     /// This method is the day-14 ceiling sweep (2026-09-10 amendment, founder
     /// ruling 2 / 7 / 14, R4). History: build-24/audit-P1 deleted a carried
     /// debt once its 2-day earn-back window closed, because at the time
@@ -1702,6 +1696,11 @@ final class SessionService: ObservableObject {
         FitnessDebtManager.closeDebt(outcome: .lapsed)
     }
 
+    /// Writes the per-session compound fitness goal (steps + optional active minutes)
+    /// to the App Group so the shield extension and the fitness exit decision screen
+    /// read a real target instead of zeros. No-op unless the user's method is
+    /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
+    /// updates it once the user chooses to earn their way back in.
     private func persistFitnessGoalForSessionStart() {
         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
             .flatMap { TitheMethod(rawValue: $0) }
