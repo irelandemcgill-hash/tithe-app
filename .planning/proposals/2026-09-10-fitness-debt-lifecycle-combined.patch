@@ -87,7 +87,7 @@ index 1bc521c..bf13c40 100644
          /// Reset weekly; used for repeat-break messaging.
          static let weeklyFitnessBreakCount = "tithe.fitness.weeklyBreakCount"
 diff --git a/Tithe/Models/FitnessDebt.swift b/Tithe/Models/FitnessDebt.swift
-index bfda394..d2774a1 100644
+index bfda394..7034c2f 100644
 --- a/Tithe/Models/FitnessDebt.swift
 +++ b/Tithe/Models/FitnessDebt.swift
 @@ -115,28 +115,54 @@ struct FitnessDebt: Codable, Equatable {
@@ -247,17 +247,24 @@ index bfda394..d2774a1 100644
  
      /// True once `startDate` is at least `alertThresholdDays` in the past.
      func isPastAlertThreshold(now: Date = Date()) -> Bool {
-@@ -176,4 +260,32 @@ extension FitnessDebt {
+@@ -176,4 +260,39 @@ extension FitnessDebt {
          ) else { return false }
          return now >= alertDate
      }
 +
++    /// The day-14 ceiling, computed once from `startDate`. Single definition;
++    /// `isPastCeiling` and `SessionService.settleDeliveredFitnessDebtIfNeeded`
++    /// (R10, 2026-09-10 amendment) both read this rather than repeating the
++    /// calendar arithmetic. Falls back to `.distantFuture`, not `startDate`,
++    /// so a nil calendar result reads as never past the ceiling, the same
++    /// safe default `isPastCeiling` had before this was hoisted out.
++    var ceilingDate: Date {
++        Calendar.current.date(byAdding: .day, value: Self.ceilingDays, to: startDate) ?? .distantFuture
++    }
++
 +    /// True once `startDate` is at least `ceilingDays` in the past.
 +    func isPastCeiling(now: Date = Date()) -> Bool {
-+        guard let ceilingDate = Calendar.current.date(
-+            byAdding: .day, value: Self.ceilingDays, to: startDate
-+        ) else { return false }
-+        return now >= ceilingDate
++        now >= ceilingDate
 +    }
 +}
 +
@@ -280,11 +287,234 @@ index bfda394..d2774a1 100644
 +    let outcome: FitnessDebtOutcome
 +    let closedAt: Date
  }
+diff --git a/Tithe/Screens/Home/HomeView.swift b/Tithe/Screens/Home/HomeView.swift
+index 586d93e..5abe1d3 100644
+--- a/Tithe/Screens/Home/HomeView.swift
++++ b/Tithe/Screens/Home/HomeView.swift
+@@ -598,6 +598,13 @@ struct HomeView: View {
+                 // active cycle refreshes the record so it reflects the world.
+                 if newPhase == .active { refresh() }
+             }
++            .onChange(of: sessionService.fitnessDebtRevision) { _, _ in
++                // R10 fix round, issue 4: the delivery detector's close lands
++                // asynchronously, after the .onAppear / scenePhase refresh above
++                // has already run. Without this, a settled or lapsed debt stayed
++                // on screen for the rest of the same foreground.
++                refresh()
++            }
+             .onChange(of: sessionService.phase) { oldPhase, newPhase in
+                 handlePhaseChange(from: oldPhase, to: newPhase)
+             }
+diff --git a/Tithe/Services/HealthKitService.swift b/Tithe/Services/HealthKitService.swift
+index d8ef5cc..14ba590 100644
+--- a/Tithe/Services/HealthKitService.swift
++++ b/Tithe/Services/HealthKitService.swift
+@@ -49,6 +49,21 @@ protocol HealthKitServiceProtocol: AnyObject {
+ 
+     func refreshAll() async
+     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
++
++    /// R10 (founder ruling 2026-09-10): the HealthKit total for one metric over an
++    /// arbitrary `[start, end)` range, not just today. What
++    /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` compares against a
++    /// carried debt's `remainingDeficit` to decide whether the gap has been
++    /// delivered since the most recent break.
++    ///
++    /// DECLARED HERE FOR THE SAME REASON AS `hasVerifiedReadAccess` AND
++    /// `workoutsCompletedToday()` ABOVE: `HealthKitService` implements it, and an
++    /// extension-only member would be dispatched statically on the STATIC type of
++    /// the reference. Every call through `SessionService.healthKitService` (a
++    /// `HealthKitServiceProtocol?`) would then resolve to the extension's `0`
++    /// default and no carried debt could ever settle early, which is precisely
++    /// the shape of the bug this project has shipped twice already.
++    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double
+ }
+ 
+ extension HealthKitServiceProtocol {
+@@ -59,6 +74,11 @@ extension HealthKitServiceProtocol {
+     /// a conformer's own declaration now genuinely wins through the protocol.
+     var hasVerifiedReadAccess: Bool { true }
+ 
++    /// Default for conformers that track no range totals. `0` is the SAFE answer,
++    /// same reasoning as `workoutsCompletedToday()` below: under-reporting delivery
++    /// can only leave a debt open longer, never falsely settle one.
++    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double { 0 }
++
+     /// Default for conformers that track no workouts. `0` is the SAFE answer and not
+     /// merely a convenient one: under-reporting progress can only under-discharge an
+     /// obligation (the member stays held to their goal), never falsely discharge one.
+@@ -471,6 +491,109 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
+         }
+     }
+ 
++    // MARK: - Range Total (R10, 2026-09-10 amendment)
++
++    /// The HealthKit total for one metric over `[start, end)`, generalising the
++    /// three today-queries above (`fetchStepsToday`, `fetchActiveCaloriesToday`,
++    /// `fetchExerciseMinutesToday`) over an arbitrary range instead of
++    /// `[startOfDay, now)`. `.specificWorkout` returns the COUNT of qualifying
++    /// workouts in the range (`workoutCount(from:to:)`, same ≥10-minute floor as
++    /// `workoutsCompletedToday()`), not a duration or calorie sum.
++    ///
++    /// DEBUG builds do NOT stub this the way the today-fetches do (4500 steps, 22
++    /// minutes, see above): stubbing a non-zero total here would let every Debug
++    /// carried debt settle itself the instant
++    /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` ran, since this is the
++    /// one read that decision depends on. It returns 0 unless the launch argument
++    /// `-titheDebugDeliveredTotal <double>` is present (e.g.
++    /// `-titheDebugDeliveredTotal 5000`), in which case it returns that value for
++    /// every metric, a deliberate DEBUG-only test seam, parsed by the pure
++    /// `debugDeliveredOverride(arguments:)` below so it is testable without
++    /// touching `ProcessInfo` itself.
++    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
++        #if DEBUG
++        return Self.debugDeliveredOverride(arguments: ProcessInfo.processInfo.arguments) ?? 0
++        #else
++        if type == .specificWorkout {
++            return Double(await workoutCount(from: start, to: end))
++        }
++        guard let quantityType = Self.quantityType(for: type) else { return 0 }
++        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
++        return await withCheckedContinuation { continuation in
++            let query = HKStatisticsQuery(
++                quantityType: quantityType,
++                quantitySamplePredicate: predicate,
++                options: .cumulativeSum
++            ) { _, statistics, _ in
++                let total = statistics?.sumQuantity()?.doubleValue(for: Self.unit(for: type)) ?? 0
++                continuation.resume(returning: total)
++            }
++            healthStore.execute(query)
++        }
++        #endif
++    }
++
++    /// Workout count in `[start, end)`, same ≥10-minute floor as
++    /// `workoutsCompletedToday()`. Shares `fetchWorkoutsThisWeek`'s `HKSampleQuery`
++    /// shape over the given range instead of the current calendar week.
++    private func workoutCount(from start: Date, to end: Date) async -> Int {
++        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
++        let sortDescriptor = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
++        return await withCheckedContinuation { continuation in
++            let query = HKSampleQuery(
++                sampleType: HKObjectType.workoutType(),
++                predicate: predicate,
++                limit: HKObjectQueryNoLimit,
++                sortDescriptors: [sortDescriptor]
++            ) { _, samples, _ in
++                let workouts = (samples as? [HKWorkout]) ?? []
++                let count = workouts.filter { $0.duration >= 600 }.count
++                continuation.resume(returning: count)
++            }
++            healthStore.execute(query)
++        }
++    }
++
++    /// Metric → `HKQuantityType` mapping for the numeric metrics. `nil` for
++    /// `.specificWorkout`, which is not a quantity sample at all.
++    private static func quantityType(for type: FitnessGoalType) -> HKQuantityType? {
++        switch type {
++        case .steps:           return HKQuantityType.quantityType(forIdentifier: .stepCount)
++        case .activeCalories:  return HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)
++        case .exerciseMinutes: return HKQuantityType.quantityType(forIdentifier: .appleExerciseTime)
++        case .specificWorkout: return nil
++        }
++    }
++
++    /// Metric → unit mapping, mirroring the units each today-query already reads
++    /// its statistic in (`fetchStepsToday`, `fetchActiveCaloriesToday`,
++    /// `fetchExerciseMinutesToday`).
++    private static func unit(for type: FitnessGoalType) -> HKUnit {
++        switch type {
++        case .steps:           return HKUnit.count()
++        case .activeCalories:  return .kilocalorie()
++        case .exerciseMinutes: return .minute()
++        case .specificWorkout: return .count()
++        }
++    }
++
++    #if DEBUG
++    /// Parses the DEBUG-only override launch argument `-titheDebugDeliveredTotal
++    /// <double>` (Xcode launch-argument convention: a bare flag followed by its
++    /// value as the next array element). Returns nil when the flag is absent or
++    /// its value does not parse as a `Double`, so `fetchTotal(for:from:to:)`'s
++    /// `#if DEBUG` branch falls back to its safe default (0). A pure function so
++    /// it is unit-testable without touching `ProcessInfo` or HealthKit.
++    ///
++    /// Wrapped in `#if DEBUG`, like its only caller above: it has no Release
++    /// purpose, and the test target builds DEBUG, so the tests still see it.
++    static func debugDeliveredOverride(arguments: [String]) -> Double? {
++        guard let flagIndex = arguments.firstIndex(of: "-titheDebugDeliveredTotal"),
++              arguments.indices.contains(flagIndex + 1) else { return nil }
++        return Double(arguments[flagIndex + 1])
++    }
++    #endif
++
+     // MARK: - Tithe Fulfillment Check
+ 
+     /// Returns true if the user has met the calorie target for the current tithe.
 diff --git a/Tithe/Services/SessionService.swift b/Tithe/Services/SessionService.swift
-index b4b09e8..4c1c037 100644
+index b4b09e8..daa50d9 100644
 --- a/Tithe/Services/SessionService.swift
 +++ b/Tithe/Services/SessionService.swift
-@@ -1666,32 +1666,41 @@ final class SessionService: ObservableObject {
+@@ -71,6 +71,19 @@ final class SessionService: ObservableObject {
+     /// reads this value; only its change matters.
+     @Published private(set) var fitnessProgressRevision: Int = 0
+ 
++    /// Bumped once each time this service closes a stored fitness debt, whether
++    /// the day-14 sweep lapses it (`expireStaleFitnessDebtIfNeeded`) or the
++    /// delivery detector settles it (`settleDeliveredFitnessDebtIfNeeded`).
++    ///
++    /// R10 fix round, issue 4: `HomeView.refresh()` reads `storedDebt` synchronously
++    /// on `.onAppear` and `scenePhase == .active`, the same two triggers that call
++    /// `reconcile()`. The detector's close lands asynchronously after both reads
++    /// have already run, so without this the debt card stayed up for the rest of
++    /// that foreground even though the debt had already closed. `HomeView` observes
++    /// this value and re-reads. Nothing reads the value itself; only its change
++    /// matters, same shape as `fitnessProgressRevision` above.
++    @Published private(set) var fitnessDebtRevision: Int = 0
++
+     /// Why the last start attempt was refused. Slice 5's surface reads this
+     /// to say so; nil after a successful start.
+     enum StartRefusal: Equatable { case lifecycleInProgress, obligationOutstanding }
+@@ -116,6 +129,23 @@ final class SessionService: ObservableObject {
+     /// sleep, and cancels it to pin that a superseded refresh cannot write.
+     private(set) var fitnessProgressRefreshTask: Task<Void, Never>?
+ 
++    /// Handle on the in-flight R10 delivery detector started by `reconcile()`.
++    ///
++    /// `reconcile()` runs on cold launch AND on every `scenePhase == .active`
++    /// (`TitheApp.swift`), so a cold launch fires both in quick succession and
++    /// would otherwise start two unstructured `Task`s, each issuing one or two
++    /// HealthKit queries for the same debt (R10 fix round, issue 5). `reconcile()`
++    /// skips spawning a new detector while one is already running; the task
++    /// clears this handle when it finishes, mirroring `fitnessProgressRefreshTask`
++    /// above.
++    ///
++    /// Deliberately not `private`, for the same reason as
++    /// `fitnessProgressRefreshTask`: `SessionServiceTests` awaits it so
++    /// "after `reconcile()` has settled or lapsed the debt" is a defined moment
++    /// through the real entry point, not a hand-ordered call to the sweep and
++    /// the detector.
++    private(set) var settleDeliveredTask: Task<Void, Never>?
++
+     // MARK: - Dependencies
+ 
+     private let store: SessionStoreProtocol
+@@ -654,6 +684,12 @@ final class SessionService: ObservableObject {
+             return
+         }
+         expireStaleFitnessDebtIfNeeded()
++        if settleDeliveredTask == nil {
++            settleDeliveredTask = Task { @MainActor [weak self] in
++                await self?.settleDeliveredFitnessDebtIfNeeded()
++                self?.settleDeliveredTask = nil
++            }
++        }
+         guard phase == .idle || phase.isRunningFocusSession else { return }
+ 
+         guard let scheduledEnd = loadScheduledEnd() else {
+@@ -1666,32 +1702,72 @@ final class SessionService: ObservableObject {
          return Date(timeIntervalSince1970: interval)
      }
  
@@ -337,8 +567,39 @@ index b4b09e8..4c1c037 100644
 +        }
 +        TitheLog.session.info("fitness debt reached the 14-day ceiling; closing as lapsed")
 +        FitnessDebtManager.closeDebt(outcome: .lapsed)
++        fitnessDebtRevision &+= 1
      }
  
++    /// R10 (founder ruling 2026-09-10): a carried debt whose remaining gap has been
++    /// delivered since the most recent break closes as settled. Runs after the
++    /// ceiling sweep on every foreground reconcile, only when Health reads are
++    /// verified. Never lapses; the sweep owns that.
++    func settleDeliveredFitnessDebtIfNeeded() async {
++        guard let debt = FitnessDebtManager.loadStoredDebt(), !debt.isPastCeiling() else { return }
++        guard let health = healthKitService, health.hasVerifiedReadAccess else { return }
++        // The guard above already requires now < debt.ceilingDate, so the window's
++        // end is always Date(); no min() against the ceiling is needed here.
++        let end = Date()
++        let primary = await health.fetchTotal(for: debt.goalType, from: debt.latestBreakDate, to: end)
++        guard primary >= debt.remainingDeficit else { return }
++        var secondaryCovered = true
++        if let type = debt.secondaryGoalType, let secondaryGap = debt.secondaryRemainingDeficit {
++            secondaryCovered = await health.fetchTotal(for: type, from: debt.latestBreakDate, to: end) >= secondaryGap
++        }
++        guard secondaryCovered else { return }
++        // A second break can land while the awaits above are in flight, merging
++        // into a larger stored debt with a new latestBreakDate (FitnessDebtManager
++        // .saveDebt). Re-read and compare the whole value before closing, so that
++        // merge is not silently closed as settled against the smaller, stale gap.
++        guard let current = FitnessDebtManager.loadStoredDebt(), current == debt else {
++            TitheLog.session.info("stored fitness debt changed while the delivery read was in flight, leaving it for the next reconcile")
++            return
++        }
++        TitheLog.session.info("fitness debt delivered since the most recent break; closing as settled")
++        FitnessDebtManager.closeDebt(outcome: .settled)
++        fitnessDebtRevision &+= 1
++    }
++
 +    /// Writes the per-session compound fitness goal (steps + optional active minutes)
 +    /// to the App Group so the shield extension and the fitness exit decision screen
 +    /// read a real target instead of zeros. No-op unless the user's method is
@@ -479,6 +740,47 @@ index e2c207d..2aab799 100644
  }
  
  // MARK: - Preview
+diff --git a/TitheTests/FitnessConsequenceTests.swift b/TitheTests/FitnessConsequenceTests.swift
+index 0f8a510..c64ee15 100644
+--- a/TitheTests/FitnessConsequenceTests.swift
++++ b/TitheTests/FitnessConsequenceTests.swift
+@@ -44,6 +44,36 @@ final class MockHealthKitService: HealthKitServiceProtocol {
+     /// does NOT pay for a probe round trip it does not need.
+     private(set) var reverifyCallCount = 0
+ 
++    // MARK: R10 range fetch (2026-09-10 amendment)
++
++    /// What `fetchTotal(for:from:to:)` returns per metric, so a compound-debt
++    /// test can cover one metric while leaving the other short. Empty → 0 for
++    /// every metric, matching the protocol extension's safe-zero default.
++    ///
++    /// Declared EXPLICITLY, like `workoutsCompletedToday()` and
++    /// `hasVerifiedReadAccess` above and for the same reason: a test reading it
++    /// through a `HealthKitServiceProtocol` reference is also testing that the
++    /// requirement dispatches dynamically rather than resolving to the
++    /// extension's always-0 default.
++    var deliveredTotals: [FitnessGoalType: Double] = [:]
++
++    /// Records every call's arguments so a test can assert the range passed
++    /// was `[latestBreakDate, min(now, ceilingDate))`, not some other window.
++    private(set) var fetchTotalCalls: [(type: FitnessGoalType, start: Date, end: Date)] = []
++
++    /// Runs inside `fetchTotal`, before it returns. A test seam for the
++    /// stale-debt re-read guard (R10 fix round, issue 1): a test can replace
++    /// the stored debt with a merged, larger one from inside this hook to
++    /// simulate a second break landing while the detector's fetch is in
++    /// flight, and assert the detector leaves that larger debt untouched.
++    var onFetch: (() -> Void)?
++
++    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
++        fetchTotalCalls.append((type, start, end))
++        onFetch?()
++        return deliveredTotals[type] ?? 0
++    }
++
+     /// Declared EXPLICITLY, like `workoutsCompletedToday()` above and for the same
+     /// reason: a test reading it through a `HealthKitServiceProtocol` reference is
+     /// also testing that the requirement dispatches dynamically. Demote it to an
 diff --git a/TitheTests/FitnessDebtDayTenTests.swift b/TitheTests/FitnessDebtDayTenTests.swift
 deleted file mode 100644
 index 98b9aec..0000000
@@ -849,6 +1151,59 @@ index 0000000..66fb761
 +        XCTAssertEqual(FitnessDebt.ceilingDays, 14)
 +    }
 +}
+diff --git a/TitheTests/HealthKitServiceTests.swift b/TitheTests/HealthKitServiceTests.swift
+index 8a55ef8..faff644 100644
+--- a/TitheTests/HealthKitServiceTests.swift
++++ b/TitheTests/HealthKitServiceTests.swift
+@@ -97,4 +97,48 @@ final class HealthKitServiceTests: XCTestCase {
+         // Mock workouts are in the past (yesterday, 2 days ago) — should be false
+         XCTAssertFalse(fulfilled, "Mock workouts are in the past, not today")
+     }
++
++    // MARK: - fetchTotal (R10, 2026-09-10 amendment): DEBUG stub must NOT self-settle
++
++    /// This test binary's real launch arguments do not carry
++    /// `-titheDebugDeliveredTotal`, so the DEBUG stub must read as an honest 0,
++    /// not the today-fetches' non-zero mock (4500 steps). A non-zero default here
++    /// would let every Debug carried debt settle itself the moment
++    /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` ran.
++    func testFetchTotal_debugWithoutOverrideArgument_returnsZero() async {
++        let total = await service.fetchTotal(
++            for: .steps,
++            from: Date().addingTimeInterval(-2 * 86_400),
++            to: Date()
++        )
++        XCTAssertEqual(total, 0, "the DEBUG range-fetch stub must return 0 without the override launch argument")
++    }
++
++    // MARK: - debugDeliveredOverride(arguments:): pure parser
++
++    func testDebugDeliveredOverride_argumentAbsent_returnsNil() {
++        let result = HealthKitService.debugDeliveredOverride(arguments: ["/path/to/binary", "-someOtherFlag"])
++        XCTAssertNil(result, "no override flag present, must return nil so the caller falls back to 0")
++    }
++
++    func testDebugDeliveredOverride_argumentPresent_returnsParsedValue() {
++        let result = HealthKitService.debugDeliveredOverride(
++            arguments: ["/path/to/binary", "-titheDebugDeliveredTotal", "1234.5"]
++        )
++        XCTAssertEqual(result, 1234.5, "the value immediately following the flag must be parsed as the override")
++    }
++
++    func testDebugDeliveredOverride_valueNotParseableAsDouble_returnsNil() {
++        let result = HealthKitService.debugDeliveredOverride(
++            arguments: ["/path/to/binary", "-titheDebugDeliveredTotal", "notanumber"]
++        )
++        XCTAssertNil(result, "an unparseable value must not silently become a settlement")
++    }
++
++    func testDebugDeliveredOverride_flagIsLastArgumentWithNoValue_returnsNil() {
++        let result = HealthKitService.debugDeliveredOverride(
++            arguments: ["/path/to/binary", "-titheDebugDeliveredTotal"]
++        )
++        XCTAssertNil(result, "a flag with nothing after it must not index out of bounds or fabricate a value")
++    }
+ }
 diff --git a/TitheTests/HomeViewTests.swift b/TitheTests/HomeViewTests.swift
 index a4ddfab..80699e5 100644
 --- a/TitheTests/HomeViewTests.swift
@@ -888,11 +1243,77 @@ index a4ddfab..80699e5 100644
      // MARK: - (c) The standard module through the full wiring
  
      /// Nil standard in → nil module out, END TO END: narrative → metric model
+diff --git a/TitheTests/Seams/HealthAuthorizationSeamTests.swift b/TitheTests/Seams/HealthAuthorizationSeamTests.swift
+index a025b23..6cbf775 100644
+--- a/TitheTests/Seams/HealthAuthorizationSeamTests.swift
++++ b/TitheTests/Seams/HealthAuthorizationSeamTests.swift
+@@ -293,6 +293,17 @@ final class HealthAuthorizationSeamTests: XCTestCase {
+         var hasVerifiedReadAccess: Bool { false }
+         func refreshAll() async {}
+         func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool { false }
++
++        /// R10 (2026-09-10 amendment) test seam: settable so a test can assert
++        /// `settleDeliveredFitnessDebtIfNeeded()`'s unverified-access guard blocks
++        /// settlement even when this would otherwise satisfy the debt outright.
++        /// Declared EXPLICITLY for the same reason as `hasVerifiedReadAccess`
++        /// above: read through a `HealthKitServiceProtocol` reference, this must
++        /// dispatch dynamically, not resolve to the extension's always-0 default.
++        var deliveredTotal: Double = 0
++        func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
++            deliveredTotal
++        }
+     }
+ 
+     /// `hasVerifiedReadAccess` must be a PROTOCOL REQUIREMENT, not an extension-only
+@@ -353,4 +364,43 @@ final class HealthAuthorizationSeamTests: XCTestCase {
+         XCTAssertGreaterThan(shield.clearCallCount, 0,
+                              "the shields must come down here too — the member never denied anything explicitly, which is precisely why this path was easy to miss")
+     }
++
++    // MARK: - 11. settleDeliveredFitnessDebtIfNeeded(), through the existential
++
++    /// R10 fix round, issue 9: `deliveredTotal` on `UnverifiedHealthService` was
++    /// declared but never read by a test. This is that test: it sets the total
++    /// far above the gap and asserts the unverified-access guard in
++    /// `settleDeliveredFitnessDebtIfNeeded()` still blocks settlement when the
++    /// service is held through the `HealthKitServiceProtocol?` existential, the
++    /// exact reference type `SessionService.healthKitService` is, and the exact
++    /// shape the earlier tests in this file exist to cover for
++    /// `hasVerifiedReadAccess`.
++    func testSettleDeliveredFitnessDebtIfNeeded_unverifiedThroughExistential_leavesDebtUntouched() async {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        defer {
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = UnverifiedHealthService()
++        health.deliveredTotal = 999_999
++        let session = SessionService(store: MockSessionStore(),
++                                     notificationService: MockNotificationService(),
++                                     shieldService: MockShieldEnforcement())
++        session.healthKitService = health
++
++        await session.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
++                        "an existential reference that cannot read must block settlement, however high its delivered total reads")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty)
++    }
+ }
 diff --git a/TitheTests/SessionServiceTests.swift b/TitheTests/SessionServiceTests.swift
-index 7559fce..6a18063 100644
+index 7559fce..377fab2 100644
 --- a/TitheTests/SessionServiceTests.swift
 +++ b/TitheTests/SessionServiceTests.swift
-@@ -471,6 +471,152 @@ final class SessionServiceTests: XCTestCase {
+@@ -471,6 +471,544 @@ final class SessionServiceTests: XCTestCase {
          XCTAssertEqual(mockStore.recordedSessions.count, 0, "Should not record any sessions")
      }
  
@@ -1040,6 +1461,398 @@ index 7559fce..6a18063 100644
 +
 +        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(), "5 days carried has not reached the ceiling")
 +        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry before the ceiling")
++    }
++
++    // MARK: - Test 24-30: settleDeliveredFitnessDebtIfNeeded() (R10, 2026-09-10 amendment)
++    //
++    // R10: a carried debt closes as settled when the member has delivered the
++    // remaining gap since the most recent break. `deliveredTotals` on the mock
++    // health service stands in for the HealthKit range read; `remainingDeficit`
++    // is the primary metric's gap (originalGoal 8,000 − completedProgress 3,000
++    // = 5,000 throughout this block, unless noted).
++
++    private func clearDebtKeys() {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++    }
++
++    /// (a) Delivered at or above the remaining gap closes the debt as settled:
++    /// the active key clears and history holds exactly one `.settled` entry.
++    func testSettleDeliveredFitnessDebtIfNeeded_deliveredAboveGap_settles() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 6_000]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt(), "delivering more than the gap settles the debt")
++        let history = FitnessDebtManager.loadHistory()
++        XCTAssertEqual(history.count, 1, "exactly one history entry is written")
++        XCTAssertEqual(history.first?.outcome, .settled, "delivery before the ceiling closes as settled, not lapsed")
++    }
++
++    /// Named mutant (g): change `>=` to `>` in the primary comparison. This
++    /// test delivers EXACTLY the remaining gap (not one unit more), so the
++    /// mutant fails here specifically while (a)'s over-delivery would still
++    /// pass under either operator.
++    func testSettleDeliveredFitnessDebtIfNeeded_deliveredExactlyTheGap_settles() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        XCTAssertEqual(debt.remainingDeficit, 5_000, "precondition: the gap this test delivers exactly")
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 5_000]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt(), "delivering exactly the gap settles the debt, R10 says so explicitly")
++        XCTAssertEqual(FitnessDebtManager.loadHistory().first?.outcome, .settled)
++    }
++
++    /// (b) Delivered below the gap leaves the debt untouched: no active-key
++    /// change, no history entry.
++    func testSettleDeliveredFitnessDebtIfNeeded_deliveredBelowGap_untouched() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 4_999]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(), "delivering short of the gap leaves the debt open")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry is written for an undelivered debt")
++    }
++
++    /// (c) Compound debt: primary covered, secondary short, untouched. Both
++    /// metrics must clear for settlement (R10: "for a compound debt the
++    /// secondary metric must also be covered").
++    func testSettleDeliveredFitnessDebtIfNeeded_compoundSecondaryShort_untouched() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            secondaryGoalType: .exerciseMinutes, secondaryOriginalGoal: 60, secondaryCompletedProgress: 30,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        XCTAssertEqual(debt.secondaryRemainingDeficit, 30, "precondition: the secondary gap this test leaves uncovered")
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 6_000, .exerciseMinutes: 10]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
++                        "primary covered but secondary short must not settle a compound debt")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty)
++    }
++
++    /// (d) Unverified Health read access blocks settlement even when the
++    /// delivered totals are far above the gap.
++    ///
++    /// Named mutant (h): removing the `hasVerifiedReadAccess` guard makes this
++    /// test fail: the debt would settle on unverified reads.
++    func testSettleDeliveredFitnessDebtIfNeeded_unverifiedReadAccess_untouched() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = false
++        health.deliveredTotals = [.steps: 999_999]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
++                        "unverified Health reads must never be trusted to settle a debt, however high the total")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty)
++    }
++
++    /// (e) A debt already past the ceiling is untouched by the detector: the
++    /// day-14 sweep owns whatever was not delivered, not this method.
++    ///
++    /// Named mutant (i): removing the `!debt.isPastCeiling()` guard makes this
++    /// test fail: the debt would settle past the ceiling instead of staying
++    /// for the sweep.
++    func testSettleDeliveredFitnessDebtIfNeeded_pastCeiling_untouched() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        XCTAssertTrue(debt.isPastCeiling(), "precondition: the 14-day ceiling has been reached")
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 999_999]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
++                        "the detector must not act past the ceiling, the sweep owns that debt now")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no settled entry is written past the ceiling")
++    }
++
++    /// (f) Order of operations: on a debt at the ceiling that would otherwise
++    /// have been delivered, the SWEEP runs first and lapses it. The detector,
++    /// run afterward, finds no active debt to settle. History holds exactly
++    /// one entry, and it is `.lapsed`, never `.settled`.
++    ///
++    /// R10 fix round, issue 10: driven through `reconcile()` itself rather than
++    /// calling the sweep and the detector by hand, so a reorder inside
++    /// `reconcile()` would fail this test too. `settleDeliveredTask` is the
++    /// handle `reconcile()` leaves on the tracked, unstructured detector Task
++    /// (issue 5); awaiting its `.value` is what turns "after the detector has
++    /// run" into a defined moment instead of a sleep.
++    func testSweepThenDetector_deliveredDayFourteenDebt_lapsesNotSettles() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 999_999]
++        service.healthKitService = health
++
++        // Pinning the order through the real entry point: reconcile() runs the
++        // sweep synchronously, then spawns the detector as a tracked Task.
++        service.reconcile()
++        await service.settleDeliveredTask?.value
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt())
++        let history = FitnessDebtManager.loadHistory()
++        XCTAssertEqual(history.count, 1, "the sweep closes it once; the detector finds nothing left to close")
++        XCTAssertEqual(history.first?.outcome, .lapsed,
++                       "a delivered day-14 debt still lapses, the sweep runs first and the detector never sees it")
++    }
++
++    /// R10 fix round, issue 2: the fetch window is pinned to `latestBreakDate`,
++    /// not `startDate`, the R6 interaction this detector depends on (a second
++    /// break reopens the window from ITS date, not the first). Named mutant
++    /// (j): replacing `debt.latestBreakDate` with `debt.startDate` at both call
++    /// sites in the detector fails this test, since `startDate` and
++    /// `latestBreakDate` are five and two days ago respectively, distinct
++    /// instants a single-break debt (every other case in this file) could
++    /// never distinguish.
++    func testSettleDeliveredFitnessDebtIfNeeded_fetchWindow_pinnedToLatestBreakDate() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let startDate = Calendar.current.date(byAdding: .day, value: -5, to: Date())!
++        let latestBreakDate = Calendar.current.date(byAdding: .day, value: -2, to: Date())!
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: startDate, weeklyBreakCount: 2, latestBreakDate: latestBreakDate
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertEqual(health.fetchTotalCalls.count, 1, "a single-metric debt makes exactly one fetch")
++        let call = health.fetchTotalCalls[0]
++        XCTAssertEqual(call.start, debt.latestBreakDate,
++                       "the window opens at the most recent break, not the original startDate")
++        XCTAssertEqual(call.end.timeIntervalSinceNow, 0, accuracy: 1, "the window closes at now")
++        XCTAssertEqual(call.type, debt.goalType)
++    }
++
++    /// R10 fix round, issue 2: a compound debt with the primary covered and the
++    /// secondary delivered EXACTLY `secondaryRemainingDeficit` settles, and two
++    /// fetch calls were made, the second reading the secondary metric. Also
++    /// pins that the issue 11 short-circuit still runs the secondary fetch
++    /// once the primary clears. Named mutant (k): weakening the secondary
++    /// comparison's `>=` to `>` fails this test, since it delivers exactly
++    /// the gap.
++    func testSettleDeliveredFitnessDebtIfNeeded_compoundSecondaryExactly_settles() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            secondaryGoalType: .exerciseMinutes, secondaryOriginalGoal: 60, secondaryCompletedProgress: 30,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        XCTAssertEqual(debt.secondaryRemainingDeficit, 30, "precondition: the secondary gap this test delivers exactly")
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 5_000, .exerciseMinutes: 30]
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt(), "delivering exactly the secondary gap settles a compound debt")
++        XCTAssertEqual(FitnessDebtManager.loadHistory().first?.outcome, .settled)
++        XCTAssertEqual(health.fetchTotalCalls.count, 2, "primary covered, so the secondary fetch also runs")
++        XCTAssertEqual(health.fetchTotalCalls[1].type, .exerciseMinutes, "the second call reads the secondary metric")
++    }
++
++    /// R10 fix round, issue 1: a second break landing while the delivery read
++    /// is in flight must not be silently closed as settled against the
++    /// smaller, stale gap. The mock's `onFetch` hook fires from inside
++    /// `fetchTotal`, after the awaited read has genuinely resumed, and
++    /// replaces the stored debt with a merged, larger one carrying a new
++    /// `latestBreakDate`, the exact shape `FitnessDebtManager.saveDebt`
++    /// produces on a real merge (`SessionService.swift:1226`,
++    /// `FitnessConsequenceService.swift:293`).
++    func testSettleDeliveredFitnessDebtIfNeeded_debtChangedWhileFetchInFlight_leftUntouched() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let originalDebt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(originalDebt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let mergedDebt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: originalDebt.startDate, weeklyBreakCount: 2,
++            latestBreakDate: Date()
++        )
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 6_000]
++        health.onFetch = {
++            AppGroup.defaults.set(try! JSONEncoder().encode(mergedDebt), forKey: AppGroup.Keys.activeFitnessDebt)
++        }
++        service.healthKitService = health
++
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertEqual(FitnessDebtManager.loadStoredDebt(), mergedDebt,
++                       "the larger, merged debt written mid-fetch must survive untouched")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry when the stored debt changed mid-flight")
++    }
++
++    // MARK: - fitnessDebtRevision (R10 fix round, issue 4)
++
++    /// After the detector settles a debt, `fitnessDebtRevision` has moved by
++    /// exactly one, so `HomeView`'s `.onChange` fires once, not zero or twice.
++    func testFitnessDebtRevision_detectorSettles_incrementsByOne() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 6_000]
++        service.healthKitService = health
++
++        let before = service.fitnessDebtRevision
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertEqual(service.fitnessDebtRevision, before + 1, "settling the debt bumps the revision by exactly one")
++    }
++
++    /// After the day-14 sweep lapses a debt, `fitnessDebtRevision` has moved by
++    /// exactly one.
++    func testFitnessDebtRevision_sweepLapses_incrementsByOne() {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let stale = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(stale), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let before = service.fitnessDebtRevision
++        service.expireStaleFitnessDebtIfNeeded()
++
++        XCTAssertEqual(service.fitnessDebtRevision, before + 1, "lapsing the debt bumps the revision by exactly one")
++    }
++
++    /// When neither the sweep nor the detector closes anything, the revision
++    /// does not move.
++    func testFitnessDebtRevision_nothingCloses_unchanged() async {
++        clearDebtKeys()
++        defer { clearDebtKeys() }
++
++        let debt = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -5, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        AppGroup.defaults.set(try! JSONEncoder().encode(debt), forKey: AppGroup.Keys.activeFitnessDebt)
++
++        let health = MockHealthKitService()
++        health.verifiedReadAccess = true
++        health.deliveredTotals = [.steps: 100]
++        service.healthKitService = health
++
++        let before = service.fitnessDebtRevision
++        service.expireStaleFitnessDebtIfNeeded()
++        await service.settleDeliveredFitnessDebtIfNeeded()
++
++        XCTAssertEqual(service.fitnessDebtRevision, before, "nothing closed, so the revision must not move")
 +    }
 +
      // MARK: - Shield restore failure (launch-readiness audit P1)

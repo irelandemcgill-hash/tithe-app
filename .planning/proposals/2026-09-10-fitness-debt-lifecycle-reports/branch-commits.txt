@@ -1,3 +1,10 @@
+0372900 test(fitness-debt): pin R10 fix round issues 1, 2, 4, 9, 10, and prose cleanup
+4878134 fix(fitness-debt): re-read guard, single in-flight detector, and home revision signal for R10
+50ca676 test(fitness-debt): pin R10 delivery detection and the range-fetch stub
+7bc681c feat(fitness-debt): settle a carried debt on delivery since the last break (R10)
+2000574 test(fitness-debt): give the Health mocks a controllable range total (R10)
+c878dc2 feat(fitness-debt): add a HealthKit range-total read (R10)
+585454e refactor(fitness-debt): hoist the day-14 ceiling date out of isPastCeiling
 27979b0 test(fitness-debt): pin the three spec §7 lines the review found only implied
 3d76212 docs(fitness-debt): move misattached doc paragraph to its own function
 0a5a1ae fix(fitness-debt): guard closeDebt against a failed history write, fix docs

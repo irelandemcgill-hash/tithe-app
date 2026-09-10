@@ -15,18 +15,19 @@ pushed as a backup), reviewed (0 Critical, 2 Important, 8 Minor; one fix round; 
 Reports (implementer, review, fix round, branch commit list) are in
 `2026-09-10-fitness-debt-lifecycle-reports/`.
 
-**One point still open at conversion (review Important 2, needs a founder word):** nothing
-in the app detects that a carried gap was delivered. Reading A says a debt earned back within
-the 48 hours closes as settled, but no code path closes a delivered debt: the only closer today
-is the day-14 sweep, which writes `lapsed`. Before this patch a delivered debt lingered (M2) or
-was deleted at day 2 (shipped); after it, a delivered but never explicitly settled debt is
-recorded as lapsed at day 14, which contradicts "Lapsed means the commitment was not completed".
-Options: (a) add a delivery detector, R10 below, in the same conversion or in the Obligation
-plan; (b) settlement is explicit only, and the register records that a delivered-but-unsettled
-debt lapses at day 14. Engineering recommends (a). Proposed R10: when the HealthKit day values
-for the debt's metric across the carry window sum to at least the remaining gap, the debt
-closes as settled; checked wherever Home computes delivered-against-owed for the carried card,
-and by the sweep when HealthKit is authorised.
+**R10 ruled and cut (founder, 2026-09-10: "yes to R10").** A carried debt closes as settled
+when the member has delivered the remaining gap since the most recent break (HealthKit total
+for the metric from `latestBreakDate` to now; compound debts need both metrics covered);
+delivery any time before the day-14 ceiling settles it. Implemented on the proposal branch
+(27979b0..0372900), reviewed (0 Critical, 3 Important, 8 Minor; one fix round; re-review clean;
+full suite 1416 / 0 failures), staged as `2026-09-10-fitness-debt-r10-delivery.patch`, which
+applies on top of the first conversion (the tree after the combined patch). The combined patch
+file now also carries R10 for a fresh tree. Reports in the reports directory (`r10-*`).
+
+Two observations carried to the founder from the R10 review, not defects: (1) `latestBreakDate`
+is the midnight after the break day (the existing convention at both mint sites), so movement on
+the evening of the break day is outside the delivery window; (2) a detector run before that
+midnight reads 0. Say the word if the window should start at the break instant instead.
 
 **Founder ruling (2026-09-10), the numbers as given:**
 
@@ -70,6 +71,10 @@ R8. "Carry it forward" on the settle deck changes nothing: the debt stays open w
     `startDate`, and the day-14 ceiling still applies.
 R9. "Give instead" and the community settlement surface call `FitnessDebtManager.clearDebt`,
     which records the settlement in history (settled, not lapsed) and clears the active key.
+R10. A carried debt closes as settled when the HealthKit total for its metric from
+    `latestBreakDate` to now covers `remainingDeficit` (and the secondary gap for a compound
+    debt), any time before the ceiling; checked on every foreground reconcile after the sweep,
+    only when Health reads are verified, and only if the stored debt is unchanged after the read.
 
 ## 2. Model changes: `Tithe/Models/FitnessDebt.swift`
 
