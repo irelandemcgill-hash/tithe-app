@@ -277,7 +277,7 @@ final class FitnessConsequenceService: ObservableObject {
 
         // `latestBreakDate` is the break INSTANT, not the midnight `startDate`
         // holds (founder ruling 2026-09-10, R11): the 48-hour earn-back window
-        // runs from right now — when the earn-back window expired unmet — not
+        // runs from right now, when the earn-back window expired unmet, not
         // from tomorrow's midnight. `startDate` is unaffected.
         let debt = FitnessDebt(
             goalType: goal.primary.type,

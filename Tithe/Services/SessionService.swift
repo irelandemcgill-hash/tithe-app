@@ -1249,7 +1249,7 @@ final class SessionService: ObservableObject {
         // `latestBreakDate` is the break INSTANT, not the midnight `startDate`
         // holds (founder ruling 2026-09-10, R11): the 48-hour earn-back window
         // runs from right now, not from tomorrow's midnight. `startDate` is
-        // unaffected — it still opens tomorrow and keeps driving the carried-
+        // unaffected, it still opens tomorrow and keeps driving the carried-
         // days clock, the day-7 alert, and the day-14 ceiling.
         let debt = FitnessDebt(
             goalType: goalType,

@@ -45,7 +45,7 @@ final class FitnessDebtManagerTests: XCTestCase {
 
     /// Named mutant target (l): `earnBackWindow = 72 * 3600` (instead of
     /// `48 * 3600`) still passes the "true one second after" half but fails
-    /// the exact-equality assertion below — pinned to the second, not to a
+    /// the exact-equality assertion below, pinned to the second, not to a
     /// looser "sometime after" check, so a wrong window length is caught here.
     func testDesignatedInit_earnBackEndDate_isExactly48HoursAfterLatestBreakDate() {
         let breakInstant = Date()
@@ -55,7 +55,7 @@ final class FitnessDebtManagerTests: XCTestCase {
     }
 
     /// `isActive` is true starting at the break INSTANT, not at the midnight
-    /// `startDate` holds — the R10 asymmetry this amendment resolves.
+    /// `startDate` holds, the R10 asymmetry this amendment resolves.
     func testDesignatedInit_isActive_trueOneSecondAfterLatestBreakDate() {
         let breakInstant = Date().addingTimeInterval(-1) // so "one second after" is in the past, not the future
         let d = debt(startDate: breakInstant, latestBreakDate: breakInstant)
@@ -95,7 +95,7 @@ final class FitnessDebtManagerTests: XCTestCase {
         XCTAssertEqual(merged?.startDate, originalStart, "the ORIGINAL startDate never moves")
         XCTAssertEqual(merged?.latestBreakDate, secondBreakDate, "latestBreakDate moves to the new break's instant")
         // R11: the window is an exact 48-hour TimeInterval from the break instant,
-        // not a calendar-day add — pinned against addingTimeInterval, not
+        // not a calendar-day add, pinned against addingTimeInterval, not
         // Calendar.date(byAdding:), so this stays exact across a DST boundary too.
         XCTAssertEqual(
             merged?.earnBackEndDate,

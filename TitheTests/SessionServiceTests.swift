@@ -1402,7 +1402,7 @@ final class SessionServiceTests: XCTestCase {
 
     /// Named mutant target (m): passing `startDate` instead of `Date()` as
     /// `latestBreakDate` in `chooseFitnessDebt` makes `latestBreakDate` equal
-    /// tomorrow's midnight rather than "now" — this assertion, pinned to
+    /// tomorrow's midnight rather than "now", this assertion, pinned to
     /// within 2 seconds of the instant this test calls `Date()`, catches
     /// that immediately (tomorrow's midnight is never within 2 seconds of
     /// "now" unless this test happens to run in the last 2 seconds before
@@ -1461,6 +1461,6 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(stored?.latestBreakDate.timeIntervalSince(breakInstant) ?? .infinity, 0, accuracy: 2,
                        "latestBreakDate is the break INSTANT, not tomorrow's midnight")
         XCTAssertEqual(stored?.startDate, Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)),
-                       "startDate is still tomorrow's midnight — only latestBreakDate changed")
+                       "startDate is still tomorrow's midnight, only latestBreakDate changed")
     }
 }
