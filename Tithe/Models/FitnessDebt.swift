@@ -115,29 +115,76 @@ struct FitnessDebt: Codable, Equatable {
         return Self.carriedDailyGap(target: target, current: current)
     }
 
-    /// When the debt period starts (the day after the break).
+    /// When the debt period starts: set once, at the first break, and never
+    /// moved by a later break (2026-09-10 amendment, R1).
     let startDate: Date
 
-    /// When the debt period ends (`carryForwardDays` after start).
-    var endDate: Date {
-        Calendar.current.date(byAdding: .day, value: Self.carryForwardDays, to: startDate) ?? startDate
+    /// The most recent break that produced or renewed this debt. Equal to
+    /// `startDate` for a debt with only one break; moves forward when a
+    /// second break reopens the earn-back window while the debt is still
+    /// open (2026-09-10 amendment, R6). `startDate` never moves; this does.
+    ///
+    /// Custom-decoded: a debt persisted before this field existed has no
+    /// `latestBreakDate` key, and decodes it as `startDate`, which is exactly
+    /// what a single-break debt's value would have been.
+    let latestBreakDate: Date
+
+    /// When the 48-hour earn-back window closes: `carryForwardDays` after
+    /// the MOST RECENT break, not the original one (R2, R6).
+    var earnBackEndDate: Date {
+        Calendar.current.date(byAdding: .day, value: Self.carryForwardDays, to: latestBreakDate) ?? latestBreakDate
     }
+
+    /// Kept for existing callers under its original name; now derives from
+    /// `earnBackEndDate` so it follows the most recent break rather than the
+    /// original one (2026-09-10 amendment).
+    var endDate: Date { earnBackEndDate }
 
     /// Number of times the user has broken a fitness session this week.
     let weeklyBreakCount: Int
 
-    /// Whether the debt period is currently active.
+    /// Whether the debt period is currently active: within the earn-back
+    /// window reopened by the most recent break.
     var isActive: Bool {
         let now = Date()
-        return now >= startDate && now < endDate
+        return now >= startDate && now < earnBackEndDate
     }
 
     // MARK: - Initializer
     //
-    // Explicit so the optional secondary metric defaults to nil — existing
-    // single-metric call sites compile unchanged, and Codable stays synthesized
-    // (optional fields decode with decodeIfPresent, so pre-compound debts load).
+    // Explicit so the optional secondary metric defaults to nil: existing
+    // single-metric call sites compile unchanged. `latestBreakDate` is added
+    // LAST with no default (a default parameter cannot reference another
+    // parameter), so every call site that needs `latestBreakDate == startDate`
+    // uses the convenience initializer below instead.
 
+    init(
+        goalType: FitnessGoalType,
+        originalGoal: Double,
+        completedProgress: Double,
+        secondaryGoalType: FitnessGoalType? = nil,
+        secondaryOriginalGoal: Double? = nil,
+        secondaryCompletedProgress: Double? = nil,
+        startDate: Date,
+        weeklyBreakCount: Int,
+        latestBreakDate: Date
+    ) {
+        self.goalType = goalType
+        self.originalGoal = originalGoal
+        self.completedProgress = completedProgress
+        self.secondaryGoalType = secondaryGoalType
+        self.secondaryOriginalGoal = secondaryOriginalGoal
+        self.secondaryCompletedProgress = secondaryCompletedProgress
+        self.startDate = startDate
+        self.weeklyBreakCount = weeklyBreakCount
+        self.latestBreakDate = latestBreakDate
+    }
+
+    /// Convenience initializer for a first break: nothing has renewed the
+    /// window yet, so `latestBreakDate` starts equal to `startDate`. Every
+    /// existing call site (`SessionService.chooseFitnessDebt`,
+    /// `FitnessConsequenceService.persistCarryForwardDebt`) mints a debt this
+    /// way and compiles unchanged.
     init(
         goalType: FitnessGoalType,
         originalGoal: Double,
@@ -148,26 +195,57 @@ struct FitnessDebt: Codable, Equatable {
         startDate: Date,
         weeklyBreakCount: Int
     ) {
-        self.goalType = goalType
-        self.originalGoal = originalGoal
-        self.completedProgress = completedProgress
-        self.secondaryGoalType = secondaryGoalType
-        self.secondaryOriginalGoal = secondaryOriginalGoal
-        self.secondaryCompletedProgress = secondaryCompletedProgress
-        self.startDate = startDate
-        self.weeklyBreakCount = weeklyBreakCount
+        self.init(
+            goalType: goalType,
+            originalGoal: originalGoal,
+            completedProgress: completedProgress,
+            secondaryGoalType: secondaryGoalType,
+            secondaryOriginalGoal: secondaryOriginalGoal,
+            secondaryCompletedProgress: secondaryCompletedProgress,
+            startDate: startDate,
+            weeklyBreakCount: weeklyBreakCount,
+            latestBreakDate: startDate
+        )
+    }
+
+    // MARK: - Decoding
+    //
+    // Manual `init(from:)` so a debt persisted before `latestBreakDate`
+    // existed keeps loading: the key is simply absent, and the fallback is
+    // `startDate`, the value a single-break debt's `latestBreakDate` would
+    // hold anyway. `encode(to:)` and `CodingKeys` stay compiler-synthesized;
+    // writing this initializer alone does not disable that synthesis.
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        goalType = try container.decode(FitnessGoalType.self, forKey: .goalType)
+        originalGoal = try container.decode(Double.self, forKey: .originalGoal)
+        completedProgress = try container.decode(Double.self, forKey: .completedProgress)
+        secondaryGoalType = try container.decodeIfPresent(FitnessGoalType.self, forKey: .secondaryGoalType)
+        secondaryOriginalGoal = try container.decodeIfPresent(Double.self, forKey: .secondaryOriginalGoal)
+        secondaryCompletedProgress = try container.decodeIfPresent(Double.self, forKey: .secondaryCompletedProgress)
+        startDate = try container.decode(Date.self, forKey: .startDate)
+        weeklyBreakCount = try container.decode(Int.self, forKey: .weeklyBreakCount)
+        latestBreakDate = try container.decodeIfPresent(Date.self, forKey: .latestBreakDate) ?? startDate
     }
 }
 
-// MARK: - Day-10 alert threshold (Tabs & Surfaces, Task 1)
+// MARK: - Alert threshold and ceiling (2026-09-10 amendment, founder ruling 2 / 7 / 14)
 
 extension FitnessDebt {
-    /// Founder ruling (Tabs & Surfaces spec §3, L-tier obDayTen): a carried debt
-    /// escalates to the Home alert card once it has been carried this many days —
-    /// independent of `carryForwardDays` (the 2-day earn-back window), which only
-    /// gates the polling loop. Single source of truth; the resolver, HomeView, and
-    /// the Ledger's freshness note all derive from here, never a local literal "10".
-    static let alertThresholdDays = 10
+    /// Founder ruling (2026-09-10, superseding the earlier day-10 reading): a
+    /// carried debt escalates to the Home alert card once it has been carried
+    /// this many days from `startDate`, independent of `carryForwardDays`
+    /// (the 48-hour earn-back window), which only gates the polling loop.
+    /// Single source of truth; the resolver, HomeView, and the Ledger's
+    /// freshness note all derive from here, never a local literal.
+    static let alertThresholdDays = 7
+
+    /// Founder ruling (2026-09-10): the day, counted from `startDate`, at or
+    /// after which an unsettled debt is closed as lapsed on the next
+    /// foreground sweep: kept in history, removed from the active key,
+    /// never silently deleted. Single source of truth for the ceiling sweep.
+    static let ceilingDays = 14
 
     /// True once `startDate` is at least `alertThresholdDays` in the past.
     func isPastAlertThreshold(now: Date = Date()) -> Bool {
@@ -176,4 +254,32 @@ extension FitnessDebt {
         ) else { return false }
         return now >= alertDate
     }
+
+    /// True once `startDate` is at least `ceilingDays` in the past.
+    func isPastCeiling(now: Date = Date()) -> Bool {
+        guard let ceilingDate = Calendar.current.date(
+            byAdding: .day, value: Self.ceilingDays, to: startDate
+        ) else { return false }
+        return now >= ceilingDate
+    }
+}
+
+// MARK: - History
+
+/// How a closed fitness debt was resolved: earned back (or "Give instead" /
+/// community settlement) reads `.settled`; reaching the day-14 ceiling
+/// unsettled reads `.lapsed`. "Lapsed" names an incomplete commitment, not an
+/// ongoing consequence: the record is closed either way.
+enum FitnessDebtOutcome: String, Codable, Equatable {
+    case settled
+    case lapsed
+}
+
+/// One closed fitness debt, kept for the Ledger and any history surface.
+/// Appended by `FitnessDebtManager.closeDebt(outcome:defaults:)` whenever the
+/// active debt is resolved, whichever way.
+struct FitnessDebtHistoryEntry: Codable, Equatable {
+    let debt: FitnessDebt
+    let outcome: FitnessDebtOutcome
+    let closedAt: Date
 }
