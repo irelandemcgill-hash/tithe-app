@@ -84,6 +84,13 @@ enum ScreenFixtures {
     /// removed 2026-09-08 when that fixed list was deleted).
     static let linkChooseDestination: RedesignLinkDestination? = .savings
 
+    /// Part 2 plan 2, Task 5. The fixture linked SOURCE account for the seeded link-flow route
+    /// (`-titheSeedLink checking|consent|complete`). "Chase Checking, ending 4289" matches
+    /// `LinkCompleteScreen.Copy.headline`'s own hardcoded string verbatim — that screen's copy
+    /// is static, never account-driven, so this fixture and the reference agree on the same
+    /// account regardless.
+    static let linkedSourceAccount = LinkedAccount(institutionName: "Chase", accountName: "Checking", accountMask: "4289", accountType: "checking")
+
     /// `fitGoal`'s initial selection / `fitTarget`'s unit — `s.unit` defaults to `'steps'`
     /// (`Tithe Prototype.dc.html`), matching `fitnessStepTargetLabel`'s own "1,500 steps"
     /// fixture above (same unit, verified consistent, not two independent guesses).

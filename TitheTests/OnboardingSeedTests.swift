@@ -171,4 +171,32 @@ final class OnboardingSeedTests: XCTestCase {
     func test_charityCatalogueSeedIsFalseOnAnUnrecognizedValue() {
         XCTAssertFalse(OnboardingSeed.charityCatalogue(arguments: ["x", "-titheSeedCharityCatalogue", "live"]))
     }
+
+    // MARK: - Task 5 (plan 2): link node seed
+
+    func test_linkSeedParsesEachStep() {
+        XCTAssertEqual(OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "choose"])?.step, .choose)
+        XCTAssertEqual(OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "checking"])?.step, .checking)
+        XCTAssertEqual(OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "consent"])?.step, .consent)
+        XCTAssertEqual(OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "complete"])?.step, .complete)
+    }
+
+    /// `-titheSeedLinkOutcome` absent -> `linked` (true), matching the brief's own default.
+    func test_linkSeedDefaultsOutcomeToLinked() {
+        let s = OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "checking"])
+        XCTAssertEqual(s?.outcomeLinked, true)
+    }
+
+    func test_linkSeedParsesExitedOutcome() {
+        let s = OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "checking", "-titheSeedLinkOutcome", "exited"])
+        XCTAssertEqual(s?.outcomeLinked, false)
+    }
+
+    func test_linkSeedIsNilWhenTheFlagIsAbsent() {
+        XCTAssertNil(OnboardingSeed.link(arguments: ["x"]))
+    }
+
+    func test_linkSeedIsNilOnAnUnrecognizedStep() {
+        XCTAssertNil(OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "confirm"]))
+    }
 }

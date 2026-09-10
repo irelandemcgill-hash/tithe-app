@@ -159,5 +159,31 @@ enum OnboardingSeed {
     static func charityCatalogue(arguments: [String]) -> Bool {
         arguments.value(after: "-titheSeedCharityCatalogue") == "spec"
     }
+
+    // MARK: - Task 5 (plan 2): link node seeding
+    //
+    // `-titheSeedLink <choose|checking|consent|complete> [-titheSeedLinkOutcome linked|exited]`.
+    // Read by the container's `.linkAccounts` case directly (not by `apply(to:arguments:)`
+    // above, which only sets the top-level `OnboardingScreen`): lets the diff loop capture any
+    // of the four link-flow steps through the real route. `outcomeLinked` (default true, i.e.
+    // "linked") governs what the seeded bridge's `requestLink` returns for whichever step's own
+    // Continue is tapped; the step the flow LANDS ON always starts from the shipped
+    // restore-from-facts shape (`RedesignLinkFlowModel.initialStep`'s own `:88-93` rule), built
+    // by `RedesignLinkFlowModel.seededState(step:destination:account:)`. An unrecognized step
+    // name is simply not applied, the same "no crash on a bad seed" discipline `screen(named:)`
+    // establishes above.
+    static func link(arguments: [String]) -> (step: LinkStep, outcomeLinked: Bool)? {
+        guard let name = arguments.value(after: "-titheSeedLink") else { return nil }
+        let step: LinkStep
+        switch name {
+        case "choose": step = .choose
+        case "checking": step = .checking
+        case "consent": step = .consent
+        case "complete": step = .complete
+        default: return nil
+        }
+        let outcomeLinked = arguments.value(after: "-titheSeedLinkOutcome") != "exited"
+        return (step, outcomeLinked)
+    }
 }
 #endif

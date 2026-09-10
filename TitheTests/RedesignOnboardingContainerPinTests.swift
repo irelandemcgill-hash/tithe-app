@@ -54,6 +54,14 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
         // for fallback-parity comparison.
         "charityPicker",
+        // NOTE, not an addition (Part 2 plan 2, Task 5, ruling B2): `.linkAccounts` is
+        // DELIBERATELY absent from this set. The default path (no `-titheSeedLink` seed, and
+        // every Release build) is still the shipped `Screen9B_LinkAccounts()` — the live bridge
+        // that would make `RedesignLinkFlow` the real path is Task 6's staged proposal, not
+        // landed here. `caseBodies(in:)`'s `normalizeCaseBody` helper below reads past the
+        // case's `#if DEBUG` seed check to its `#else` branch, which IS
+        // `Screen9B_LinkAccounts()`, so `.linkAccounts` still passes the comparison below
+        // without joining this set.
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a
@@ -101,15 +109,37 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         for (m, marker) in markers.enumerated() {
             let bodyEnd = m + 1 < markers.count ? markers[m + 1].lineIndex : lines.count
             let bodyLines = [marker.inlineRest] + lines[(marker.lineIndex + 1)..<bodyEnd]
-            let normalized = bodyLines.compactMap { line -> String? in
-                var l = line
-                if let commentRange = l.range(of: "//") { l = String(l[..<commentRange.lowerBound]) }
-                let trimmed = l.trimmingCharacters(in: .whitespaces)
-                return trimmed.isEmpty ? nil : trimmed
-            }.joined(separator: "\n")
-            bodies[marker.name] = normalized
+            bodies[marker.name] = normalizeCaseBody(bodyLines)
         }
         return bodies
+    }
+
+    /// Strips comments and blank lines exactly as before, plus one addition (Part 2 plan 2,
+    /// Task 5): for a `#if DEBUG ... #else ... #endif` region, this drops the DEBUG-only branch
+    /// and keeps only the `#else` branch's own lines — the code Release actually compiles. The
+    /// `.linkAccounts` case wraps its DEBUG seed check in exactly this shape (a `-titheSeedLink`
+    /// launch renders `RedesignLinkFlow`; otherwise, and always in Release, the bare shipped
+    /// `Screen9B_LinkAccounts()`), so a fallback-parity comparison must read what Release
+    /// ACTUALLY renders, not the raw DEBUG-inclusive source text — the pin's own doc comment
+    /// says every unwired case "must render the SAME shipped view the shipped container
+    /// renders," which for `.linkAccounts` in Release is exactly `Screen9B_LinkAccounts()`. A
+    /// case with no `#if DEBUG` region (every other case today) is unaffected: `inDebugOnlyBranch`
+    /// never turns true, so every line still passes through as before.
+    private func normalizeCaseBody(_ lines: [String]) -> String {
+        var out: [String] = []
+        var inDebugOnlyBranch = false
+        for raw in lines {
+            var l = raw
+            if let commentRange = l.range(of: "//") { l = String(l[..<commentRange.lowerBound]) }
+            let trimmed = l.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("#if DEBUG") { inDebugOnlyBranch = true; continue }
+            if trimmed.hasPrefix("#else") { inDebugOnlyBranch = false; continue }
+            if trimmed.hasPrefix("#endif") { inDebugOnlyBranch = false; continue }
+            if inDebugOnlyBranch { continue }
+            if trimmed.isEmpty { continue }
+            out.append(trimmed)
+        }
+        return out.joined(separator: "\n")
     }
 
     func test_unwiredCasesFallBackToTheShippedViews() throws {

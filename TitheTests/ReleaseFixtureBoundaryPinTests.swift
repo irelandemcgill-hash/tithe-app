@@ -139,4 +139,18 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: tmp) }
         XCTAssertEqual(try offendingLines(in: tmp, token: "OnboardingSeed."), [1, 2, 5])
     }
+
+    /// Part 2 plan 2, Task 5. `RedesignOnboardingContainerView.swift`'s `.linkAccounts` case is
+    /// the first call site to reference `OnboardingSeed.link(...)`. The generic sweep above
+    /// already covers it (the swept token is `OnboardingSeed.`, not method-specific), but this
+    /// pins that the new call site exists and stays fenced, so it is not silently invisible to
+    /// `test_noOnboardingSeedReferencesOutsideDebug`'s own coverage.
+    func test_linkSeedCallSiteInTheContainerStaysInsideDebug() throws {
+        let file = repoRoot.appendingPathComponent("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertTrue(source.contains("OnboardingSeed.link(arguments:"),
+                      "the container must call OnboardingSeed.link(arguments:) for the .linkAccounts seed check")
+        XCTAssertEqual(try offendingLines(in: file, token: "OnboardingSeed."), [],
+                       "OnboardingSeed. must stay inside #if DEBUG in the container")
+    }
 }

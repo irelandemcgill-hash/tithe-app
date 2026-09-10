@@ -100,7 +100,38 @@ struct RedesignOnboardingContainerView: View {
                     onBack: { state.goBack() }
                 )
             case .kycCollection: Color.clear.onAppear { state.advance() }      // parity with the shipped container
-            case .linkAccounts: Screen9B_LinkAccounts()
+            case .linkAccounts:
+                // Plan 2, Task 5 (G5 to G11, G17, G19; ruling B2). The live bridge that would
+                // let `RedesignLinkFlow` render on every launch is Task 6's staged proposal
+                // (money-path, founder converts); until then this DEBUG-only branch renders it
+                // ONLY on a `-titheSeedLink` launch, and Release keeps the bare shipped call —
+                // no new `REDESIGN_ENABLED` site, this is inside the existing one.
+                // `RedesignOnboardingContainerPinTests.wiredCases` deliberately does NOT carry
+                // "linkAccounts": the fallback-parity pin is taught to read past this `#if
+                // DEBUG` region to the `#else` branch below, which is byte-identical to the
+                // shipped case body.
+                #if DEBUG
+                if let seed = OnboardingSeed.link(arguments: ProcessInfo.processInfo.arguments) {
+                    RedesignLinkFlow(
+                        bridge: SeededLinkAccountsBridge(outcomeLinked: seed.outcomeLinked, account: ScreenFixtures.linkedSourceAccount),
+                        initial: RedesignLinkFlowModel.seededState(
+                            step: seed.step,
+                            destination: RedesignLinkMapping.destination(for: state.destinationType),
+                            account: ScreenFixtures.linkedSourceAccount
+                        ),
+                        saveDestination: { type in state.destinationType = type },
+                        setLinked: { purpose, account in
+                            if purpose == .source { state.linkedAccount = account } else { state.linkedDestinationAccount = account }
+                        },
+                        onComplete: { state.advance() },
+                        onBack: { state.goBack() }
+                    )
+                } else {
+                    Screen9B_LinkAccounts()
+                }
+                #else
+                Screen9B_LinkAccounts()
+                #endif
             case .healthKitPriming: Color.clear.onAppear { state.advance() }
             case .fitnessConfig:
                 // Plan 2, Task 3 (G12, G13, G14, G19). `RedesignFitnessFlow` owns the model that
