@@ -328,8 +328,12 @@ struct Screen9B_LinkAccounts: View {
 
     /// The commitment (S4-2). Written verbatim to `tithe.commitment.text` on
     /// acceptance; the session gate enforces it.
+    ///
+    /// Part 2 plan 2, Task 6 (staged proposal): routed through `LinkCommitmentText.text(...)`,
+    /// a shared, non-view helper the redesign live bridge also calls, so the formula has one
+    /// implementation. Output unchanged.
     private var commitmentText: String {
-        CopyBank.Commitment.statement(amount: Int(state.titheAmount), destination: state.destinationType.label)
+        LinkCommitmentText.text(amount: Int(state.titheAmount), destinationLabel: state.destinationType.label)
     }
 
     private var completeContent: some View {
@@ -477,10 +481,15 @@ struct Screen9B_LinkAccounts: View {
             case .complete:
                 SolidPill(title: "Continue", isEnabled: hasCommitted) {
                     // Persist the exact commitment shown, plus an auditable
-                    // server-side consent record (IP + timestamp).
-                    UserDefaults.standard.set(commitmentText, forKey: "tithe.commitment.text")
-                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "tithe.commitment.acceptedAt")
-                    Task { await bankService.recordConsent(type: "commitment", text: commitmentText) }
+                    // server-side consent record (IP + timestamp). Part 2 plan 2,
+                    // Task 6 (staged proposal): the three writes moved to
+                    // LinkAccountsHandoff.recordCommitment, the same copy the
+                    // redesign live bridge's recordCommitment() calls.
+                    LinkAccountsHandoff.recordCommitment(
+                        bankService: bankService,
+                        amount: Int(state.titheAmount),
+                        destinationLabel: state.destinationType.label
+                    )
                     state.advance()
                 }
                 .padding(.horizontal, Space.xl)
@@ -512,6 +521,13 @@ struct Screen9B_LinkAccounts: View {
 
     // MARK: - Plaid Link Handling
 
+    // Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
+    // HARD GATE). The Dwolla-funding-source / identity-verification / token-exchange sequences
+    // below now run through `LinkAccountsHandoff.linkSource`/`linkDestination`, the same shared
+    // copy the redesign live bridge (`LinkAccountsLiveBridge`, that branch only) calls. Every
+    // line outside those two calls is unchanged: the unconditional `handleSuccess`/
+    // `activeHandler = nil`, the mock-mode synchronous account write and 0.8s beat, the live-mode
+    // `isVerifyingSource`/`isVerifyingDestination` toggling, and both hardcoded error strings.
     private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
         let account = LinkedAccount(
             institutionName: institutionName,
@@ -522,7 +538,7 @@ struct Screen9B_LinkAccounts: View {
 
         switch bankService.linkingPurpose {
         case .source:
-            // Use existing BankConnectionService flow — saves account, exchanges token.
+            // Use existing BankConnectionService flow: saves account, exchanges token.
             sourceLinkError = nil
             bankService.handleSuccess(
                 publicToken: publicToken,
@@ -537,29 +553,25 @@ struct Screen9B_LinkAccounts: View {
                 // SOURCE funding source actually exists. If it can't be created, the
                 // rail has no account to debit, so surface an error and let the user
                 // retry rather than advancing into a silently broken setup. Identity-
-                // match verification stays non-blocking — it's a fraud signal, not a gate.
+                // match verification stays non-blocking: it's a fraud signal, not a gate.
                 isVerifyingSource = true
                 Task {
-                    let ok = await bankService.createDwollaFundingSource(
-                        purpose: .source,
-                        accountName: "\(institutionName) \(accountName)"
-                    )
-                    let _ = await bankService.verifyAccountOwnership(purpose: .source)
+                    let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
                     await MainActor.run {
                         isVerifyingSource = false
-                        if ok {
+                        switch outcome {
+                        case .linked:
                             state.linkedAccount = account
                             withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                                 linkStep = .linkDestination
                             }
-                        } else {
+                        case .failed, .exited:
                             sourceLinkError = "We couldn't set up transfers from that account. Make sure it's a checking account that supports transfers, then try again."
                         }
-                        bankService.reset()
                     }
                 }
             } else {
-                // Mock mode: no backend wiring — link + advance after a brief beat.
+                // Mock mode: no backend wiring, link + advance after a brief beat.
                 state.linkedAccount = account
                 Task {
                     try? await Task.sleep(for: .seconds(0.8))
@@ -582,25 +594,22 @@ struct Screen9B_LinkAccounts: View {
                 // verification (it gates on linkedDestinationAccount != nil).
                 isVerifyingDestination = true
                 Task {
-                    await bankService.exchangePublicToken(publicToken, accountId: accountId)
-                    let ok = await bankService.createDwollaFundingSource(
-                        purpose: .destination,
-                        accountName: "\(institutionName) \(accountName)"
-                    )
+                    let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
                     await MainActor.run {
                         isVerifyingDestination = false
-                        if ok {
+                        switch outcome {
+                        case .linked:
                             state.linkedDestinationAccount = account
                             withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                                 linkStep = .complete
                             }
-                        } else {
+                        case .failed, .exited:
                             destinationLinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
                         }
                     }
                 }
             } else {
-                // Mock mode: no backend wiring — link + advance after a brief beat.
+                // Mock mode: no backend wiring, link + advance after a brief beat.
                 state.linkedDestinationAccount = account
                 Task {
                     try? await Task.sleep(for: .seconds(0.8))

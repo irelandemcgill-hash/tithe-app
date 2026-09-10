@@ -1,0 +1,168 @@
+import Foundation
+
+// MARK: - LinkAccountsLiveBridge
+//
+// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, cut from the
+// lane's Task 5 head; money-path HARD GATE, founder converts). The live `LinkAccountsBridge`
+// conformer Task 5's own doc comment named as follow-up work: this type is what would let
+// `RedesignLinkFlow` render on every launch, not only a DEBUG `-titheSeedLink` one. NOT wired
+// into the lane's container: landing that wiring is the founder's conversion step, not this
+// branch's.
+//
+// Presents Plaid the way `Screen9B_LinkAccounts` does (`:95-114`): a `.sheet` over
+// `PlaidLinkView`. Since this type is not itself a View, it cannot own that sheet, so it exposes
+// `pendingLinkToken` (published) so `RedesignLinkFlow` can attach the sheet and forward Plaid's
+// own `onSuccess`/`onExit` callbacks back through `resolvePresentation(_:)`, which resumes the
+// continuation `presentPlaidLink(token:purpose:)` is suspended on.
+@MainActor
+final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
+
+    /// What `resolvePresentation(_:)` hands back to the suspended `presentPlaidLink` call.
+    /// Mirrors `PlaidLinkView`'s own `onSuccess`/`onExit` closure shapes exactly (`:14-15`).
+    enum PlaidPresentationResult {
+        case success(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String)
+        case exited
+    }
+
+    private let bankService: BankConnectionService
+    private let state: OnboardingState
+
+    /// Observed by `RedesignLinkFlow`'s sheet: non-nil while Plaid should be presented.
+    @Published var pendingLinkToken: String?
+
+    /// Hides "I'll do this later" the same shipped moment `Screen9B_LinkAccounts` does
+    /// (`:470-474`, `:583`): only while a LIVE destination link is verifying. Mock mode never
+    /// sets this true, matching the shipped screen's own mode-gated `isVerifyingDestination`.
+    @Published private(set) var isVerifyingDestination = false
+
+    private var pendingContinuation: CheckedContinuation<PlaidPresentationResult, Never>?
+
+    init(bankService: BankConnectionService, state: OnboardingState) {
+        self.bankService = bankService
+        self.state = state
+    }
+
+    // MARK: - LinkAccountsBridge
+
+    /// Mirrors `Screen9B_LinkAccounts`'s own request sequence: set the purpose, fetch a link
+    /// token, then react to the state the fetch actually reached (`:201-216`, `:290-304`). Mock
+    /// mode synthesizes success the way `mockLinkSuccess()` does (`:502-511`); live mode presents
+    /// Plaid and awaits its outcome.
+    func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
+        bankService.linkingPurpose = bankLinkingPurpose(for: purpose)
+        await bankService.fetchLinkToken()
+
+        switch bankService.linkState {
+        case .ready(let token):
+            if bankService.mode == .mock {
+                return await resolveMockSuccess(purpose: purpose)
+            }
+            return await presentPlaidLink(token: token, purpose: purpose)
+        case .error(let linkError):
+            let memberLine = BankConnectionService.memberLine(for: linkError, purpose: bankLinkingPurpose(for: purpose))
+            TitheLog.plaid.error("LinkAccountsLiveBridge.requestLink: \(memberLine)")
+            return .failed
+        case .idle, .loading, .success:
+            // fetchLinkToken() always resolves to .ready or .error before returning; these
+            // three are unreachable in practice, kept only for exhaustiveness over
+            // PlaidLinkState.
+            return .failed
+        }
+    }
+
+    /// The complete step's writes (shipped `:481-483`), through the shared
+    /// `LinkAccountsHandoff.recordCommitment` both this bridge and Screen9B call.
+    func recordCommitment() async {
+        LinkAccountsHandoff.recordCommitment(
+            bankService: bankService,
+            amount: Int(state.titheAmount),
+            destinationLabel: state.destinationType.label
+        )
+    }
+
+    // MARK: - Mock success (mirrors Screen9B's own mockLinkSuccess, `:502-511`)
+
+    private func resolveMockSuccess(purpose: LinkPurpose) async -> LinkOutcome {
+        let mock = bankService.mockLinkedAccount
+        return await resolve(
+            purpose: purpose,
+            publicToken: mock.publicToken,
+            institutionName: mock.institutionName,
+            accountName: mock.accountName,
+            accountMask: mock.accountMask,
+            accountType: mock.accountType,
+            accountId: ""
+        )
+    }
+
+    // MARK: - Live presentation
+
+    /// Presents Plaid via `pendingLinkToken` (observed by `RedesignLinkFlow`'s sheet) and
+    /// suspends until `resolvePresentation(_:)` resumes it. Not `private`, so tests can drive
+    /// the presentation/continuation plumbing directly without a real `fetchLinkToken()` network
+    /// round trip (`requestLink` itself is the only production call site).
+    func presentPlaidLink(token: String, purpose: LinkPurpose) async -> LinkOutcome {
+        let result = await withCheckedContinuation { (continuation: CheckedContinuation<PlaidPresentationResult, Never>) in
+            pendingContinuation = continuation
+            pendingLinkToken = token
+        }
+        switch result {
+        case .exited:
+            bankService.handleExit()
+            return .exited
+        case .success(let publicToken, let institutionName, let accountName, let accountMask, let accountType, let accountId):
+            return await resolve(
+                purpose: purpose,
+                publicToken: publicToken,
+                institutionName: institutionName,
+                accountName: accountName,
+                accountMask: accountMask,
+                accountType: accountType,
+                accountId: accountId
+            )
+        }
+    }
+
+    /// Called by `RedesignLinkFlow`'s sheet `onSuccess`/`onExit` closures in production, but not
+    /// `private`, so a test can resolve a presentation it started with
+    /// `presentPlaidLink(token:purpose:)` directly.
+    func resolvePresentation(_ result: PlaidPresentationResult) {
+        pendingLinkToken = nil
+        pendingContinuation?.resume(returning: result)
+        pendingContinuation = nil
+    }
+
+    // MARK: - Shared resolution
+
+    private func resolve(purpose: LinkPurpose, publicToken: String, institutionName: String, accountName: String,
+                          accountMask: String, accountType: String, accountId: String) async -> LinkOutcome {
+        let account = LinkedAccount(institutionName: institutionName, accountName: accountName, accountMask: accountMask, accountType: accountType)
+
+        switch purpose {
+        case .source:
+            bankService.handleSuccess(
+                publicToken: publicToken,
+                institutionName: institutionName,
+                accountName: accountName,
+                accountMask: accountMask,
+                accountType: accountType,
+                accountId: accountId
+            )
+            return await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+
+        case .destination:
+            bankService.activeHandler = nil
+            guard bankService.mode == .live else {
+                return await LinkAccountsHandoff.linkDestination(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
+            }
+            isVerifyingDestination = true
+            let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
+            isVerifyingDestination = false
+            return outcome
+        }
+    }
+
+    private func bankLinkingPurpose(for purpose: LinkPurpose) -> BankConnectionService.LinkingPurpose {
+        purpose == .source ? .source : .destination
+    }
+}

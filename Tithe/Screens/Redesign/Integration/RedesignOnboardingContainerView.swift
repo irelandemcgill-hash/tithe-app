@@ -19,6 +19,19 @@ struct RedesignOnboardingContainerView: View {
     // Consumed by the `.charityPicker` case below, to perform the shipped screen's second
     // write (`donationService.selectCharity(charity)`) alongside `state.selectedCharity`.
     @EnvironmentObject var donationService: DonationService
+    // Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this
+    // branch only). Gate 1's modifier chain (`TitheApp.swift` `.environmentObject(bankService)`)
+    // already carries this, the same instance the shipped `Screen9B_LinkAccounts` reads.
+    // Consumed by the `.linkAccounts` case below to construct `LinkAccountsLiveBridge`.
+    @EnvironmentObject var bankService: BankConnectionService
+
+    /// Part 2 plan 2, Task 6 (staged proposal, this branch only). Holds the live bridge's
+    /// identity stable across body re-evaluations: `linkAccountsLiveBridge()` below returns the
+    /// SAME instance every render (constructing one only the first time it is called), so
+    /// `RedesignLinkFlow`'s `@StateObject` model and the `.sheet` this container hands it are
+    /// always driven by the one bridge, never a fresh throwaway one a later render would
+    /// silently replace it with.
+    @State private var linkAccountsLiveBridgeBox = LinkAccountsLiveBridgeBox()
 
     var body: some View {
         Group {
@@ -101,15 +114,14 @@ struct RedesignOnboardingContainerView: View {
                 )
             case .kycCollection: Color.clear.onAppear { state.advance() }      // parity with the shipped container
             case .linkAccounts:
-                // Plan 2, Task 5 (G5 to G11, G17, G19; ruling B2). The live bridge that would
-                // let `RedesignLinkFlow` render on every launch is Task 6's staged proposal
-                // (money-path, founder converts); until then this DEBUG-only branch renders it
-                // ONLY on a `-titheSeedLink` launch, and Release keeps the bare shipped call —
-                // no new `REDESIGN_ENABLED` site, this is inside the existing one.
-                // `RedesignOnboardingContainerPinTests.wiredCases` deliberately does NOT carry
-                // "linkAccounts": the fallback-parity pin is taught to read past this `#if
-                // DEBUG` region to the `#else` branch below, which is byte-identical to the
-                // shipped case body.
+                // Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`,
+                // cut from this lane's Task 5 head; money-path HARD GATE, founder converts). The
+                // live bridge Task 5's own doc comment named as follow-up now renders on every
+                // launch (the DEBUG seed branch stays, for capture/QA): `RedesignLinkFlow` is
+                // wired everywhere `.linkAccounts` is reached, so this case joins
+                // `RedesignOnboardingContainerPinTests.wiredCases` on THIS branch (never on the
+                // lane, where the bare shipped fallback is still what Release renders). No new
+                // `REDESIGN_ENABLED` site: this is inside the existing one.
                 #if DEBUG
                 if let seed = OnboardingSeed.link(arguments: ProcessInfo.processInfo.arguments) {
                     RedesignLinkFlow(
@@ -127,10 +139,10 @@ struct RedesignOnboardingContainerView: View {
                         onBack: { state.goBack() }
                     )
                 } else {
-                    Screen9B_LinkAccounts()
+                    liveLinkAccountsFlow
                 }
                 #else
-                Screen9B_LinkAccounts()
+                liveLinkAccountsFlow
                 #endif
             case .healthKitPriming: Color.clear.onAppear { state.advance() }
             case .fitnessConfig:
@@ -161,5 +173,51 @@ struct RedesignOnboardingContainerView: View {
                 )
             }
         }
+    }
+
+    // MARK: - Live link accounts (Part 2 plan 2, Task 6; staged proposal, this branch only)
+
+    /// The initial `LinkFlowState` for the live route: the shipped restore-from-facts rule
+    /// (`Screen9B_LinkAccounts.swift:88-93`, `RedesignLinkFlowModel.initialStep`), read from the
+    /// real linked-account facts rather than a seed.
+    private var liveLinkAccountsFlow: some View {
+        let bridge = linkAccountsLiveBridgeBox.bridge(bankService: bankService, state: state)
+        return RedesignLinkFlow(
+            bridge: bridge,
+            liveBridge: bridge,
+            initial: LinkFlowState(
+                step: RedesignLinkFlowModel.initialStep(sourceLinked: state.linkedAccount != nil, destinationLinked: state.linkedDestinationAccount != nil),
+                destination: RedesignLinkMapping.destination(for: state.destinationType),
+                sourceAccount: state.linkedAccount,
+                destinationAccount: state.linkedDestinationAccount,
+                isRequesting: false
+            ),
+            saveDestination: { type in state.destinationType = type },
+            setLinked: { purpose, account in
+                if purpose == .source { state.linkedAccount = account } else { state.linkedDestinationAccount = account }
+            },
+            onComplete: { state.advance() },
+            onBack: { state.goBack() }
+        )
+    }
+}
+
+/// Plain reference-type cache, held in `@State` so its OWN identity survives every body
+/// re-evaluation of `RedesignOnboardingContainerView` (the container itself has no environment
+/// dependency to construct at init time, so it cannot hold `LinkAccountsLiveBridge` directly in
+/// a `@StateObject`). `bridge(bankService:state:)` builds the real bridge exactly once, on the
+/// first call, using whatever `bankService`/`state` are current at that moment (both stable,
+/// app-lifetime environment objects), and returns that SAME instance on every later call, so
+/// `RedesignLinkFlow`'s `@StateObject` model and this container's `.sheet` never observe two
+/// different bridge instances.
+final class LinkAccountsLiveBridgeBox {
+    private var stored: LinkAccountsLiveBridge?
+
+    @MainActor
+    func bridge(bankService: BankConnectionService, state: OnboardingState) -> LinkAccountsLiveBridge {
+        if let stored { return stored }
+        let created = LinkAccountsLiveBridge(bankService: bankService, state: state)
+        stored = created
+        return created
     }
 }

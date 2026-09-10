@@ -283,9 +283,19 @@ final class RedesignLinkFlowModelTests: XCTestCase {
     // MARK: - source-scan: no live conformer on the lane
 
     /// The live bridge (Dwolla funding-source creation, Plaid token exchange) is Task 6's staged
-    /// proposal on a throwaway branch — never this lane. Sweeps every `.swift` file under the
-    /// two redesign directories (the same scope `ReleaseFixtureBoundaryPinTests` sweeps) for the
-    /// one shipped call this task must never duplicate or re-host.
+    /// proposal on a throwaway branch, never the lane. Sweeps every `.swift` file under the two
+    /// redesign directories (the same scope `ReleaseFixtureBoundaryPinTests` sweeps) for the one
+    /// shipped call this task must never duplicate or re-host.
+    ///
+    /// ON THE LANE this asserts `offenders == []`. ON THIS BRANCH (`proposal/link-accounts-live-
+    /// bridge`, Task 6's own deliverable) the assertion below is changed, by design, per that
+    /// task's brief: the money-path call now legitimately appears in exactly one file,
+    /// `LinkAccountsHandoff.swift`, the shared sequence both `Screen9B_LinkAccounts` and
+    /// `LinkAccountsLiveBridge` call through (`createDwollaFundingSource` itself is never called
+    /// a second time from `LinkAccountsLiveBridge.swift`; that type calls into the handoff enum,
+    /// same as the shipped screen does). See the proposal doc
+    /// `.planning/proposals/2026-09-10-link-accounts-live-bridge.md` on the lane for the
+    /// disclosure this change carries there.
     func test_bridgeProtocolHasNoLiveConformerOnTheLane() throws {
         let root = try Self.repoRoot()
         var offenders: [String] = []
@@ -297,9 +307,9 @@ final class RedesignLinkFlowModelTests: XCTestCase {
                 if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
             }
         }
-        XCTAssertEqual(offenders, [], "no type under Tithe/Screens/Redesign or Tithe/Components/Redesign may call the "
-                       + "money-path createDwollaFundingSource — the live conformer is Task 6's proposal, on a "
-                       + "throwaway branch, never this lane: \(offenders)")
+        XCTAssertEqual(offenders, ["LinkAccountsHandoff.swift"], "expected exactly the staged proposal's shared "
+                       + "Dwolla/Plaid handoff to call createDwollaFundingSource on this branch, and no other file "
+                       + "under Tithe/Screens/Redesign or Tithe/Components/Redesign: \(offenders)")
     }
 
     private static func codeOnly(_ source: String) -> String {

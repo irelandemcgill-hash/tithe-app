@@ -12,18 +12,38 @@ import SwiftUI
 /// capture shows no account row (`accountStatus` was `'none'` on the calibration capture), and
 /// this task's hard visual gate is that the seeded `linkConsent` shot is byte-identical to that
 /// same fixture capture. Populating the row from a real linked source account is exactly the
-/// "later screen/state" the screen's own `account` parameter already anticipates — that is
+/// "later screen/state" the screen's own `account` parameter already anticipates: that is
 /// Task 6's live route, not this task's seeded one.
+///
+/// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this branch
+/// only): the optional `liveBridge` parameter lets this view attach the `.sheet` that presents
+/// `PlaidLinkView` the way `Screen9B_LinkAccounts` does (`:95-114`), forwarding Plaid's own
+/// `onSuccess`/`onExit` to `LinkAccountsLiveBridge.resolvePresentation(_:)`. `nil` (the default,
+/// and the lane's own DEBUG-seeded route) attaches no sheet: `SeededLinkAccountsBridge` never
+/// sets a pending token, so there is nothing to present.
 struct RedesignLinkFlow: View {
     @StateObject private var model: RedesignLinkFlowModel
+    private let liveBridge: LinkAccountsLiveBridge?
 
-    init(bridge: LinkAccountsBridge, initial: LinkFlowState, saveDestination: @escaping (DestinationType) -> Void,
+    init(bridge: LinkAccountsBridge, liveBridge: LinkAccountsLiveBridge? = nil, initial: LinkFlowState, saveDestination: @escaping (DestinationType) -> Void,
          setLinked: @escaping (LinkPurpose, LinkedAccount) -> Void, onComplete: @escaping () -> Void, onBack: @escaping () -> Void) {
         _model = StateObject(wrappedValue: RedesignLinkFlowModel(bridge: bridge, initial: initial, saveDestination: saveDestination,
                                                                   setLinked: setLinked, onComplete: onComplete, onBack: onBack))
+        self.liveBridge = liveBridge
     }
 
     var body: some View {
+        Group {
+            if let liveBridge {
+                content.modifier(LinkAccountsPlaidSheetModifier(bridge: liveBridge))
+            } else {
+                content
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch model.state.step {
         case .choose:
             LinkChooseScreen(
@@ -61,4 +81,45 @@ struct RedesignLinkFlow: View {
             )
         }
     }
+}
+
+// MARK: - LinkAccountsPlaidSheetModifier
+//
+// Part 2 plan 2, Task 6 (staged proposal, this branch only). `@ObservedObject` needs a
+// non-Optional wrapped value, so this modifier (applied only when `RedesignLinkFlow` was handed
+// a live bridge) is the seam that observes `bridge.pendingLinkToken` and presents `PlaidLinkView`
+// exactly as `Screen9B_LinkAccounts` does (`:95-114`), routing `onSuccess`/`onExit` back through
+// `resolvePresentation(_:)`.
+private struct LinkAccountsPlaidSheetModifier: ViewModifier {
+    @ObservedObject var bridge: LinkAccountsLiveBridge
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: Binding(
+            get: { bridge.pendingLinkToken != nil },
+            set: { isPresented in
+                if !isPresented { bridge.resolvePresentation(.exited) }
+            }
+        )) {
+            if let token = bridge.pendingLinkToken {
+                PlaidLinkView(
+                    linkToken: token,
+                    bankService: bankServiceForSheet,
+                    onSuccess: { publicToken, institution, accountName, mask, type, accountId in
+                        bridge.resolvePresentation(.success(
+                            publicToken: publicToken, institutionName: institution, accountName: accountName,
+                            accountMask: mask, accountType: type, accountId: accountId
+                        ))
+                    },
+                    onExit: { bridge.resolvePresentation(.exited) }
+                )
+            }
+        }
+    }
+
+    /// `PlaidLinkView` needs a `BankConnectionService` to stash its active handler
+    /// (`activeHandler`, shipped `PlaidLinkView.swift:52`) for the OAuth-redirect resume path.
+    /// The live bridge already owns the one the flow is driving; this reaches it the same way
+    /// `Screen9B_LinkAccounts` reaches its own `@EnvironmentObject var bankService`, through the
+    /// environment, since the bridge itself does not expose its private `bankService` reference.
+    @EnvironmentObject private var bankServiceForSheet: BankConnectionService
 }

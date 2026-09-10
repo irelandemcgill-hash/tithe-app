@@ -54,14 +54,15 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
         // for fallback-parity comparison.
         "charityPicker",
-        // NOTE, not an addition (Part 2 plan 2, Task 5, ruling B2): `.linkAccounts` is
-        // DELIBERATELY absent from this set. The default path (no `-titheSeedLink` seed, and
-        // every Release build) is still the shipped `Screen9B_LinkAccounts()` — the live bridge
-        // that would make `RedesignLinkFlow` the real path is Task 6's staged proposal, not
-        // landed here. `caseBodies(in:)`'s `normalizeCaseBody` helper below reads past the
-        // case's `#if DEBUG` seed check to its `#else` branch, which IS
-        // `Screen9B_LinkAccounts()`, so `.linkAccounts` still passes the comparison below
-        // without joining this set.
+        // 2026-09-10 (Part 2 plan 2, Task 6, staged proposal on
+        // `proposal/link-accounts-live-bridge`, this branch only): `.linkAccounts` now renders
+        // `RedesignLinkFlow` with the live bridge on every non-seeded launch (Release included),
+        // not the shipped `Screen9B_LinkAccounts()` fallback: no longer eligible for
+        // fallback-parity comparison. THIS DIFFERS FROM THE LANE, where `.linkAccounts` is
+        // deliberately absent from this set (the lane's `#else` branch is still the bare shipped
+        // call) — this branch's own container flip is the money-path conversion this task
+        // proposes, not something the lane itself does.
+        "linkAccounts",
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a
@@ -152,7 +153,12 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // fallback-parity comparison. Same reasoning as Tasks 2 and 3's own additions to
         // `wiredCases` — this guard tracks the count down as each node is wired, it does not
         // hold a case back from being wired.
-        XCTAssertGreaterThanOrEqual(unwired.count, 8, "sweep guard: expected at least 8 unwired cases to compare")
+        //
+        // 2026-09-10 DATED CORRECTION (Part 2 plan 2, Task 6, staged proposal on
+        // `proposal/link-accounts-live-bridge`, THIS BRANCH ONLY): the floor moved 8 -> 7 as
+        // `linkAccounts` joined `wiredCases` above. Not a lane change: on the lane itself
+        // `linkAccounts` is still unwired and this guard stays at 8 there.
+        XCTAssertGreaterThanOrEqual(unwired.count, 7, "sweep guard: expected at least 7 unwired cases to compare")
 
         for name in unwired.sorted() {
             guard let shipped = shippedBodies[name] else {
