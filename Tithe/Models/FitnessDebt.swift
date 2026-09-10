@@ -261,12 +261,19 @@ extension FitnessDebt {
         return now >= alertDate
     }
 
+    /// The day-14 ceiling, computed once from `startDate`. Single definition;
+    /// `isPastCeiling` and `SessionService.settleDeliveredFitnessDebtIfNeeded`
+    /// (R10, 2026-09-10 amendment) both read this rather than repeating the
+    /// calendar arithmetic. Falls back to `.distantFuture`, not `startDate`,
+    /// so a calendar failure reads as "never past the ceiling" — the same
+    /// safe default `isPastCeiling` had before this was hoisted out.
+    var ceilingDate: Date {
+        Calendar.current.date(byAdding: .day, value: Self.ceilingDays, to: startDate) ?? .distantFuture
+    }
+
     /// True once `startDate` is at least `ceilingDays` in the past.
     func isPastCeiling(now: Date = Date()) -> Bool {
-        guard let ceilingDate = Calendar.current.date(
-            byAdding: .day, value: Self.ceilingDays, to: startDate
-        ) else { return false }
-        return now >= ceilingDate
+        now >= ceilingDate
     }
 }
 
