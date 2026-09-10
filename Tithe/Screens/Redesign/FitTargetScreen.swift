@@ -14,11 +14,26 @@ import SwiftUI
 // centered-amount screen scaffold.
 //
 // Track-fill asymmetry (see `TitheAmountBlock.fillMin`'s own doc comment): the prototype's
-// formula is `target/5000`, NOT `(target−500)/4500` — this screen passes `fillMin: 0` to
-// preserve that exactly, while the stepper still clamps to `[500, 5000]`.
+// formula is `target/5000`, NOT `(target−500)/4500`; the default `.prototype` fill mode passes
+// `fillMin: 0` to preserve that exactly, while the stepper still clamps to `[500, 5000]`.
+//
+// Part 2 plan 2, Task 3 (G12, G14; ruling B3): `bounds`/`step`/`fillMode` became init
+// parameters so the live route (`RedesignFitnessFlow`) can drive this screen off
+// `FitnessGoalPolicy`'s founder-ruled band instead of the illustrative 500...5,000/250 numbers,
+// while every default stays exactly what it was: the fixture router
+// (`DebugScreenRouter.swift:504-506`) and the reference gate are unchanged.
 struct FitTargetScreen: View {
+    /// `.prototype` (the default) keeps the fixture route's illustrative track-fill formula,
+    /// `fillMin: 0`, see the type doc comment above. `.policy` passes `fillMin: bounds
+    /// .lowerBound` so the live route's fill reads `(value − floor) / (cap − floor)`, empty at
+    /// the floor, per the fitness-dial state matrix (`03-branches.md` §3).
+    enum FillMode { case prototype, policy }
+
     let initialValue: Double
     var unit: RedesignFitnessUnit = .steps
+    var bounds: ClosedRange<Double> = Metrics.min...Metrics.max
+    var step: Double = Metrics.step
+    var fillMode: FillMode = .prototype
     var primaryAction: (Double) -> Void = { _ in }
     var backAction: () -> Void = {}
 
@@ -27,11 +42,17 @@ struct FitTargetScreen: View {
     init(
         initialValue: Double,
         unit: RedesignFitnessUnit = .steps,
+        bounds: ClosedRange<Double> = Metrics.min...Metrics.max,
+        step: Double = Metrics.step,
+        fillMode: FillMode = .prototype,
         primaryAction: @escaping (Double) -> Void = { _ in },
         backAction: @escaping () -> Void = {}
     ) {
         self.initialValue = initialValue
         self.unit = unit
+        self.bounds = bounds
+        self.step = step
+        self.fillMode = fillMode
         self.primaryAction = primaryAction
         self.backAction = backAction
         _value = State(initialValue: initialValue)
@@ -47,10 +68,11 @@ struct FitTargetScreen: View {
                     head
                     TitheAmountBlock(
                         value: RedesignAmountPolicy.grouped(Int(value)), caption: unit.captionLabel,
-                        min: Metrics.min, max: Metrics.max, step: Metrics.step, currentValue: $value,
-                        minLabel: RedesignAmountPolicy.grouped(Int(Metrics.min)),
-                        maxLabel: RedesignAmountPolicy.grouped(Int(Metrics.max)),
-                        fillMin: 0 // see the type doc comment — target/5000, not (target-500)/4500
+                        min: bounds.lowerBound, max: bounds.upperBound, step: step, currentValue: $value,
+                        minLabel: RedesignAmountPolicy.grouped(Int(bounds.lowerBound)),
+                        maxLabel: RedesignAmountPolicy.grouped(Int(bounds.upperBound)),
+                        // see the type doc comment: .prototype is target/5000, not (target-500)/4500
+                        fillMin: fillMode == .policy ? bounds.lowerBound : 0
                     )
                     .frame(maxHeight: .infinity)
                     TithePillButton(Copy.cta) { primaryAction(value) }

@@ -46,6 +46,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // 2026-09-10 (Part 2 plan 2, Task 2, G3/G4): `amount` now renders `RedesignAmountFlow`,
         // not the shipped `Screen9_Amount()` — no longer eligible for fallback-parity comparison.
         "amount",
+        // 2026-09-10 (Part 2 plan 2, Task 3, G12/G13/G14/G19): `fitnessConfig` now renders
+        // `RedesignFitnessFlow`, not the shipped `Screen11_FitnessConfig()`: no longer eligible
+        // for fallback-parity comparison.
+        "fitnessConfig",
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a

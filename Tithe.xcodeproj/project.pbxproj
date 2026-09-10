@@ -297,6 +297,8 @@
 		0B6A9057288D91B8E5E34581 /* RedesignAmountFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF11A410B92B484C9E6542A /* RedesignAmountFlowTests.swift */; };
 		8B258E5901402F05B4D9A7B7 /* RedesignOnboardingContainerPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */; };
 		4EFE4CFA90C67F465F5F8950 /* OnboardingSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */; };
+		FF499934068B9AF95822B30A /* RedesignFitnessMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E83FB8CAC11B952692ACD1 /* RedesignFitnessMappingTests.swift */; };
+		702D040A037204E189C2069E /* RedesignFitnessFlowModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE7D6F365E61D503CE4F616 /* RedesignFitnessFlowModelTests.swift */; };
 		C363B4841BD4EBEF41A54324 /* RedesignAppSelectionFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A7F1AEED6EB8C7DFA963EE /* RedesignAppSelectionFlowTests.swift */; };
 		DB8916D17AA94BDF580F044F /* RedesignAuditMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F9757AD9076C0521A1FD47 /* RedesignAuditMappingTests.swift */; };
 		5981797049C4EC61B94BB3F9 /* RedesignAuditFlowModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15E215B80DABAD74A9759D0 /* RedesignAuditFlowModelTests.swift */; };
@@ -446,6 +448,9 @@
 		5751AE42FF7EB11002F9498B /* RedesignAuditFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40322DD815EB23A41D5F794B /* RedesignAuditFlow.swift */; };
 		93BF6B3466FEFC3A57729D5A /* RedesignAppSelectionFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9032A5E8ED6E437CEA66E41E /* RedesignAppSelectionFlow.swift */; };
 		5ADD1995BC6ED4796A7C1C1C /* RedesignAmountFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DD95E626673D3FEE64BF1DA /* RedesignAmountFlow.swift */; };
+		5C7BEBB0501AD3A713A5D88E /* RedesignFitnessMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD5D79E6ACFC78C52B4A4BF5 /* RedesignFitnessMapping.swift */; };
+		DE6892679BB6A4924E77374A /* RedesignFitnessFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1696A5C5CFC7475E9EB6A87 /* RedesignFitnessFlowModel.swift */; };
+		68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */; };
 		9831DA5E6B2AB5A8285FF6D2 /* RedesignAuditFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C10B8DCDFE7A1377775237B /* RedesignAuditFlowModel.swift */; };
 		029C69A94431B6C1F0A27524 /* RedesignPermissionsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED470ACC36B209964C82A0B /* RedesignPermissionsBridge.swift */; };
 		687AED53DD9B821FF9452ECF /* RedesignPermissionsFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FEADBC8118B44825E8B9B32 /* RedesignPermissionsFlowModel.swift */; };
@@ -885,6 +890,8 @@
 		7EF11A410B92B484C9E6542A /* RedesignAmountFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAmountFlowTests.swift; sourceTree = "<group>"; };
 		BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignOnboardingContainerPinTests.swift; sourceTree = "<group>"; };
 		B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSeedTests.swift; sourceTree = "<group>"; };
+		B8E83FB8CAC11B952692ACD1 /* RedesignFitnessMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignFitnessMappingTests.swift; sourceTree = "<group>"; };
+		FCE7D6F365E61D503CE4F616 /* RedesignFitnessFlowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignFitnessFlowModelTests.swift; sourceTree = "<group>"; };
 		B2A7F1AEED6EB8C7DFA963EE /* RedesignAppSelectionFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAppSelectionFlowTests.swift; sourceTree = "<group>"; };
 		C6F9757AD9076C0521A1FD47 /* RedesignAuditMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAuditMappingTests.swift; sourceTree = "<group>"; };
 		C15E215B80DABAD74A9759D0 /* RedesignAuditFlowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignAuditFlowModelTests.swift; sourceTree = "<group>"; };
@@ -1002,6 +1009,9 @@
 		40322DD815EB23A41D5F794B /* RedesignAuditFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignAuditFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignAuditFlow.swift; sourceTree = SOURCE_ROOT; };
 		9032A5E8ED6E437CEA66E41E /* RedesignAppSelectionFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignAppSelectionFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignAppSelectionFlow.swift; sourceTree = SOURCE_ROOT; };
 		9DD95E626673D3FEE64BF1DA /* RedesignAmountFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignAmountFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignAmountFlow.swift; sourceTree = SOURCE_ROOT; };
+		CD5D79E6ACFC78C52B4A4BF5 /* RedesignFitnessMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessMapping.swift; sourceTree = SOURCE_ROOT; };
+		A1696A5C5CFC7475E9EB6A87 /* RedesignFitnessFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessFlowModel.swift; sourceTree = SOURCE_ROOT; };
+		E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessFlow.swift; sourceTree = SOURCE_ROOT; };
 		6C10B8DCDFE7A1377775237B /* RedesignAuditFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignAuditFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignAuditFlowModel.swift; sourceTree = SOURCE_ROOT; };
 		1ED470ACC36B209964C82A0B /* RedesignPermissionsBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignPermissionsBridge.swift; path = Tithe/Screens/Redesign/Integration/RedesignPermissionsBridge.swift; sourceTree = SOURCE_ROOT; };
 		3FEADBC8118B44825E8B9B32 /* RedesignPermissionsFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignPermissionsFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignPermissionsFlowModel.swift; sourceTree = SOURCE_ROOT; };
@@ -1402,6 +1412,9 @@
 				40322DD815EB23A41D5F794B /* RedesignAuditFlow.swift */,
 				9032A5E8ED6E437CEA66E41E /* RedesignAppSelectionFlow.swift */,
 				9DD95E626673D3FEE64BF1DA /* RedesignAmountFlow.swift */,
+				CD5D79E6ACFC78C52B4A4BF5 /* RedesignFitnessMapping.swift */,
+				A1696A5C5CFC7475E9EB6A87 /* RedesignFitnessFlowModel.swift */,
+				E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */,
 				6C10B8DCDFE7A1377775237B /* RedesignAuditFlowModel.swift */,
 				1ED470ACC36B209964C82A0B /* RedesignPermissionsBridge.swift */,
 				3FEADBC8118B44825E8B9B32 /* RedesignPermissionsFlowModel.swift */,
@@ -1769,6 +1782,8 @@
 				7EF11A410B92B484C9E6542A /* RedesignAmountFlowTests.swift */,
 				BE35916C6AFF2C927AF07C1A /* RedesignOnboardingContainerPinTests.swift */,
 				B6F583E8C48605D83C85CA03 /* OnboardingSeedTests.swift */,
+				B8E83FB8CAC11B952692ACD1 /* RedesignFitnessMappingTests.swift */,
+				FCE7D6F365E61D503CE4F616 /* RedesignFitnessFlowModelTests.swift */,
 				B2A7F1AEED6EB8C7DFA963EE /* RedesignAppSelectionFlowTests.swift */,
 				C6F9757AD9076C0521A1FD47 /* RedesignAuditMappingTests.swift */,
 				C15E215B80DABAD74A9759D0 /* RedesignAuditFlowModelTests.swift */,
@@ -2453,6 +2468,9 @@
 				5751AE42FF7EB11002F9498B /* RedesignAuditFlow.swift in Sources */,
 				93BF6B3466FEFC3A57729D5A /* RedesignAppSelectionFlow.swift in Sources */,
 				5ADD1995BC6ED4796A7C1C1C /* RedesignAmountFlow.swift in Sources */,
+				5C7BEBB0501AD3A713A5D88E /* RedesignFitnessMapping.swift in Sources */,
+				DE6892679BB6A4924E77374A /* RedesignFitnessFlowModel.swift in Sources */,
+				68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */,
 				9831DA5E6B2AB5A8285FF6D2 /* RedesignAuditFlowModel.swift in Sources */,
 				029C69A94431B6C1F0A27524 /* RedesignPermissionsBridge.swift in Sources */,
 				687AED53DD9B821FF9452ECF /* RedesignPermissionsFlowModel.swift in Sources */,
@@ -2628,6 +2646,8 @@
 				0B6A9057288D91B8E5E34581 /* RedesignAmountFlowTests.swift in Sources */,
 				8B258E5901402F05B4D9A7B7 /* RedesignOnboardingContainerPinTests.swift in Sources */,
 				4EFE4CFA90C67F465F5F8950 /* OnboardingSeedTests.swift in Sources */,
+				FF499934068B9AF95822B30A /* RedesignFitnessMappingTests.swift in Sources */,
+				702D040A037204E189C2069E /* RedesignFitnessFlowModelTests.swift in Sources */,
 				C363B4841BD4EBEF41A54324 /* RedesignAppSelectionFlowTests.swift in Sources */,
 				DB8916D17AA94BDF580F044F /* RedesignAuditMappingTests.swift in Sources */,
 				5981797049C4EC61B94BB3F9 /* RedesignAuditFlowModelTests.swift in Sources */,

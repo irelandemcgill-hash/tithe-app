@@ -115,5 +115,37 @@ enum OnboardingSeed {
         guard parts.count == 3 else { return nil }
         return (parts[0], parts[1], parts[2])
     }
+
+    // MARK: - Task 3 (plan 2): fitness node seeding
+    //
+    // `-titheSeedFitness <fitGoal|fitTarget> [-titheSeedFitnessUnit steps|calories|minutes|
+    // workouts] [-titheSeedFitnessDial min,max,step,value]`. Read by `RedesignFitnessFlow`
+    // itself (not by `apply(to:arguments:)` above), the same way `permissions(arguments:)` above
+    // is read by `RedesignPermissionsFlow`: lets the diff loop capture either step of the real
+    // fitness route, and (`-titheSeedFitnessDial`, ruling B3) override the live dial's bounds/
+    // step/starting value so a seeded `fitTarget` capture can match the fixture route's
+    // illustrative 500...5,000/250/1,500 numbers exactly.
+    static func fitness(arguments: [String]) -> (step: RedesignFitnessStep, unit: RedesignFitnessUnit,
+                                                  dial: (min: Double, max: Double, step: Double, value: Double)?)? {
+        guard let stepName = arguments.value(after: "-titheSeedFitness") else { return nil }
+        let step: RedesignFitnessStep
+        switch stepName {
+        case "fitGoal": step = .fitGoal
+        case "fitTarget": step = .fitTarget
+        default: return nil
+        }
+        let unit = arguments.value(after: "-titheSeedFitnessUnit").flatMap { RedesignFitnessUnit(rawValue: $0) } ?? .steps
+        let dial = arguments.value(after: "-titheSeedFitnessDial").flatMap(parseDial)
+        return (step, unit, dial)
+    }
+
+    /// `"500,5000,250,1500"` -> `(500, 5000, 250, 1500)`. Pure: nil on anything but exactly
+    /// four comma-separated numeric tokens, so a malformed value simply leaves the override
+    /// unapplied rather than crashing the seed parse.
+    private static func parseDial(_ raw: String) -> (min: Double, max: Double, step: Double, value: Double)? {
+        let parts = raw.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }
+        guard parts.count == 4, let min = parts[0], let max = parts[1], let step = parts[2], let value = parts[3] else { return nil }
+        return (min, max, step, value)
+    }
 }
 #endif

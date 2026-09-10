@@ -96,7 +96,12 @@ struct RedesignOnboardingContainerView: View {
             case .kycCollection: Color.clear.onAppear { state.advance() }      // parity with the shipped container
             case .linkAccounts: Screen9B_LinkAccounts()
             case .healthKitPriming: Color.clear.onAppear { state.advance() }
-            case .fitnessConfig: Screen11_FitnessConfig()
+            case .fitnessConfig:
+                // Plan 2, Task 3 (G12, G13, G14, G19). `RedesignFitnessFlow` owns the model that
+                // drives `FitGoalScreen`/`FitTargetScreen` from the shipped fitness store, on
+                // `FitnessGoalPolicy`'s founder-ruled dial band (ruling B3), writing through the
+                // same single-unit save the shipped `Screen11_FitnessConfig` uses.
+                RedesignFitnessFlow(onComplete: { state.advance() }, onBack: { state.goBack() }, store: OnboardingStore())
             case .notifications: Color.clear.onAppear { state.advance() }
             case .paywall: Screen13_Paywall()
             case .startingSchedule: StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })

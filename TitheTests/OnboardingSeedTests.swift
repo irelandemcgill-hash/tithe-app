@@ -116,4 +116,45 @@ final class OnboardingSeedTests: XCTestCase {
         XCTAssertNil(RedesignPermissionsFlow.initialDeniedLine(seed: (step: .notifications, denied: false, grants: (false, false, false))))
         XCTAssertNil(RedesignPermissionsFlow.initialDeniedLine(seed: nil))
     }
+
+    // MARK: - Task 3 (plan 2): fitness node seeding
+
+    func test_fitnessSeedParsesStepAndUnit() {
+        let s = OnboardingSeed.fitness(arguments: ["x", "-titheSeedFitness", "fitTarget", "-titheSeedFitnessUnit", "minutes"])
+        XCTAssertEqual(s?.step, .fitTarget)
+        XCTAssertEqual(s?.unit, .minutes)
+        XCTAssertNil(s?.dial)
+    }
+
+    /// `-titheSeedFitnessUnit` absent -> `.steps`, matching `FitGoalScreen`'s own default
+    /// selection and `ScreenFixtures.redesignFitnessUnit`.
+    func test_fitnessSeedDefaultsUnitToSteps() {
+        let s = OnboardingSeed.fitness(arguments: ["x", "-titheSeedFitness", "fitGoal"])
+        XCTAssertEqual(s?.step, .fitGoal)
+        XCTAssertEqual(s?.unit, .steps)
+    }
+
+    func test_fitnessSeedParsesTheDialOverride() {
+        let s = OnboardingSeed.fitness(arguments: ["x", "-titheSeedFitness", "fitTarget",
+                                                    "-titheSeedFitnessUnit", "steps",
+                                                    "-titheSeedFitnessDial", "500,5000,250,1500"])
+        XCTAssertEqual(s?.dial?.min, 500)
+        XCTAssertEqual(s?.dial?.max, 5000)
+        XCTAssertEqual(s?.dial?.step, 250)
+        XCTAssertEqual(s?.dial?.value, 1500)
+    }
+
+    func test_fitnessSeedIsNilWhenTheFlagIsAbsent() {
+        XCTAssertNil(OnboardingSeed.fitness(arguments: ["x"]))
+    }
+
+    func test_fitnessSeedIsNilOnAnUnrecognizedStep() {
+        XCTAssertNil(OnboardingSeed.fitness(arguments: ["x", "-titheSeedFitness", "sleep"]))
+    }
+
+    func test_fitnessSeedDialIsNilOnAMalformedValue() {
+        let s = OnboardingSeed.fitness(arguments: ["x", "-titheSeedFitness", "fitTarget", "-titheSeedFitnessDial", "not,a,dial"])
+        XCTAssertNotNil(s)
+        XCTAssertNil(s?.dial)
+    }
 }
