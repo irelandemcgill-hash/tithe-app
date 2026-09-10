@@ -31,7 +31,7 @@
 		AAA9SO04 /* OccurrenceReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO04 /* OccurrenceReconciler.swift */; };
 		HM100011 /* HomeStateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100001 /* HomeStateResolver.swift */; };
 		HM100012 /* HomeStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100002 /* HomeStateResolverTests.swift */; };
-		FD100002 /* FitnessDebtDayTenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD100001 /* FitnessDebtDayTenTests.swift */; };
+		FD100002 /* FitnessDebtThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD100001 /* FitnessDebtThresholdTests.swift */; };
 		HM100013 /* HomeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100003 /* HomeComponents.swift */; };
 		HM100014 /* HomeDestinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100004 /* HomeDestinations.swift */; };
 		HM100015 /* HomeCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100005 /* HomeCopyTests.swift */; };
@@ -469,7 +469,7 @@
 		BBB9SO04 /* OccurrenceReconciler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OccurrenceReconciler.swift; sourceTree = "<group>"; };
 		HM100001 /* HomeStateResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolver.swift; sourceTree = "<group>"; };
 		HM100002 /* HomeStateResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolverTests.swift; sourceTree = "<group>"; };
-		FD100001 /* FitnessDebtDayTenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessDebtDayTenTests.swift; sourceTree = "<group>"; };
+		FD100001 /* FitnessDebtThresholdTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessDebtThresholdTests.swift; sourceTree = "<group>"; };
 		HM100003 /* HomeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeComponents.swift; sourceTree = "<group>"; };
 		HM100004 /* HomeDestinations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeDestinations.swift; sourceTree = "<group>"; };
 		HM100005 /* HomeCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeCopyTests.swift; sourceTree = "<group>"; };
@@ -1370,7 +1370,7 @@
 				HM100005 /* HomeCopyTests.swift */,
 				HM100007 /* HomeViewTests.swift */,
 				HM100009 /* HomeInsightTests.swift */,
-				FD100001 /* FitnessDebtDayTenTests.swift */,
+				FD100001 /* FitnessDebtThresholdTests.swift */,
 				BBB9AR02 /* AuditResultStoreTests.swift */,
 				BBB9IN02 /* IntentionTests.swift */,
 				BBB9WC03 /* LinkedAccountConsentTests.swift */,
@@ -1989,7 +1989,7 @@
 				HM100015 /* HomeCopyTests.swift in Sources */,
 				HM100017 /* HomeViewTests.swift in Sources */,
 				HM100019 /* HomeInsightTests.swift in Sources */,
-				FD100002 /* FitnessDebtDayTenTests.swift in Sources */,
+				FD100002 /* FitnessDebtThresholdTests.swift in Sources */,
 				AAA9AR02 /* AuditResultStoreTests.swift in Sources */,
 				AAA9IN02 /* IntentionTests.swift in Sources */,
 				AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */,

@@ -5,11 +5,11 @@ import XCTest
 /// (now 7) and `ceilingDays` (14), the single sources of truth every other seam
 /// (`HomeView.fitnessStanding`, `standingCards`, `alertStanding`,
 /// `SessionService.expireStaleFitnessDebtIfNeeded`) derives from. Never a local
-/// literal anywhere else. File kept as `FitnessDebtDayTenTests.swift`; only the
-/// class inside is renamed to `FitnessDebtThresholdTests`, so the pbxproj
-/// PBXFileReference/group/Sources entries (which key off the file path, not the
-/// class name) needed no edit. Renaming the file itself would touch four
-/// pbxproj lines for identical coverage.
+/// literal anywhere else. Renamed from `FitnessDebtDayTenTests.swift` (review
+/// Minor 7): the file name had stopped matching its class, and
+/// `-only-testing:TitheTests/FitnessDebtDayTenTests` silently matched zero
+/// tests. `git mv` plus the four pbxproj entries (PBXBuildFile, PBXFileReference,
+/// group, Sources phase) keep the class and the file name in sync.
 final class FitnessDebtThresholdTests: XCTestCase {
 
     private func debt(startedDaysAgo days: Int, from now: Date) -> FitnessDebt {
