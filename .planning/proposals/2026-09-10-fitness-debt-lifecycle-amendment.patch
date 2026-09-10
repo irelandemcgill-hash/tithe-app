@@ -1,0 +1,1034 @@
+diff --git a/Tithe.xcodeproj/project.pbxproj b/Tithe.xcodeproj/project.pbxproj
+index 91a0695..c8c56e0 100644
+--- a/Tithe.xcodeproj/project.pbxproj
++++ b/Tithe.xcodeproj/project.pbxproj
+@@ -31,7 +31,7 @@
+ 		AAA9SO04 /* OccurrenceReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO04 /* OccurrenceReconciler.swift */; };
+ 		HM100011 /* HomeStateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100001 /* HomeStateResolver.swift */; };
+ 		HM100012 /* HomeStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100002 /* HomeStateResolverTests.swift */; };
+-		FD100002 /* FitnessDebtDayTenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD100001 /* FitnessDebtDayTenTests.swift */; };
++		FD100002 /* FitnessDebtThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD100001 /* FitnessDebtThresholdTests.swift */; };
+ 		HM100013 /* HomeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100003 /* HomeComponents.swift */; };
+ 		HM100014 /* HomeDestinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100004 /* HomeDestinations.swift */; };
+ 		HM100015 /* HomeCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100005 /* HomeCopyTests.swift */; };
+@@ -261,6 +261,7 @@
+ 		AAA50012 /* ConsequenceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50012 /* ConsequenceServiceTests.swift */; };
+ 		AAA50013 /* HealthKitServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50013 /* HealthKitServiceTests.swift */; };
+ 		AAA50014 /* FitnessConsequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50014 /* FitnessConsequenceTests.swift */; };
++		AAA50200 /* FitnessDebtManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50200 /* FitnessDebtManagerTests.swift */; };
+ 		AAA50015 /* KeychainServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50015 /* KeychainServiceTests.swift */; };
+ 		AAA50016 /* LinkedAccountStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50016 /* LinkedAccountStoreTests.swift */; };
+ 		AAA50017 /* TrialStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50017 /* TrialStatsTests.swift */; };
+@@ -468,7 +469,7 @@
+ 		BBB9SO04 /* OccurrenceReconciler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OccurrenceReconciler.swift; sourceTree = "<group>"; };
+ 		HM100001 /* HomeStateResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolver.swift; sourceTree = "<group>"; };
+ 		HM100002 /* HomeStateResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolverTests.swift; sourceTree = "<group>"; };
+-		FD100001 /* FitnessDebtDayTenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessDebtDayTenTests.swift; sourceTree = "<group>"; };
++		FD100001 /* FitnessDebtThresholdTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessDebtThresholdTests.swift; sourceTree = "<group>"; };
+ 		HM100003 /* HomeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeComponents.swift; sourceTree = "<group>"; };
+ 		HM100004 /* HomeDestinations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeDestinations.swift; sourceTree = "<group>"; };
+ 		HM100005 /* HomeCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeCopyTests.swift; sourceTree = "<group>"; };
+@@ -707,6 +708,7 @@
+ 		BBB50012 /* ConsequenceServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceServiceTests.swift; sourceTree = "<group>"; };
+ 		BBB50013 /* HealthKitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitServiceTests.swift; sourceTree = "<group>"; };
+ 		BBB50014 /* FitnessConsequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessConsequenceTests.swift; sourceTree = "<group>"; };
++		BBB50200 /* FitnessDebtManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessDebtManagerTests.swift; sourceTree = "<group>"; };
+ 		BBB50015 /* KeychainServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainServiceTests.swift; sourceTree = "<group>"; };
+ 		BBB50016 /* LinkedAccountStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStoreTests.swift; sourceTree = "<group>"; };
+ 		BBB50017 /* TrialStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialStatsTests.swift; sourceTree = "<group>"; };
+@@ -1316,6 +1318,7 @@
+ 				BBB50012 /* ConsequenceServiceTests.swift */,
+ 				BBB50013 /* HealthKitServiceTests.swift */,
+ 				BBB50014 /* FitnessConsequenceTests.swift */,
++				BBB50200 /* FitnessDebtManagerTests.swift */,
+ 				6F71224736125510F7AD342C /* LedgerViewTests.swift */,
+ 				BBB50015 /* KeychainServiceTests.swift */,
+ 				BBB50016 /* LinkedAccountStoreTests.swift */,
+@@ -1367,7 +1370,7 @@
+ 				HM100005 /* HomeCopyTests.swift */,
+ 				HM100007 /* HomeViewTests.swift */,
+ 				HM100009 /* HomeInsightTests.swift */,
+-				FD100001 /* FitnessDebtDayTenTests.swift */,
++				FD100001 /* FitnessDebtThresholdTests.swift */,
+ 				BBB9AR02 /* AuditResultStoreTests.swift */,
+ 				BBB9IN02 /* IntentionTests.swift */,
+ 				BBB9WC03 /* LinkedAccountConsentTests.swift */,
+@@ -1986,7 +1989,7 @@
+ 				HM100015 /* HomeCopyTests.swift in Sources */,
+ 				HM100017 /* HomeViewTests.swift in Sources */,
+ 				HM100019 /* HomeInsightTests.swift in Sources */,
+-				FD100002 /* FitnessDebtDayTenTests.swift in Sources */,
++				FD100002 /* FitnessDebtThresholdTests.swift in Sources */,
+ 				AAA9AR02 /* AuditResultStoreTests.swift in Sources */,
+ 				AAA9IN02 /* IntentionTests.swift in Sources */,
+ 				AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */,
+@@ -2030,6 +2033,7 @@
+ 				AAA50012 /* ConsequenceServiceTests.swift in Sources */,
+ 				AAA50013 /* HealthKitServiceTests.swift in Sources */,
+ 				AAA50014 /* FitnessConsequenceTests.swift in Sources */,
++				AAA50200 /* FitnessDebtManagerTests.swift in Sources */,
+ 				FBE0669A3744D0B7721014ED /* LedgerViewTests.swift in Sources */,
+ 				AAA50015 /* KeychainServiceTests.swift in Sources */,
+ 				AAA50016 /* LinkedAccountStoreTests.swift in Sources */,
+diff --git a/Tithe/AppGroup.swift b/Tithe/AppGroup.swift
+index 1bc521c..bf13c40 100644
+--- a/Tithe/AppGroup.swift
++++ b/Tithe/AppGroup.swift
+@@ -310,6 +310,11 @@ enum AppGroup {
+         /// Written by SessionService when user chooses "Carry Forward"; read by extensions and session start.
+         static let activeFitnessDebt = "tithe.fitness.activeDebt"
+ 
++        /// Data (JSON-encoded [FitnessDebtHistoryEntry]): closed fitness debts, settled or
++        /// lapsed. Appended by FitnessDebtManager.closeDebt(outcome:defaults:) whenever the
++        /// active debt above is resolved; read by the Ledger and any history surface.
++        static let fitnessDebtHistory = "tithe.fitness.debtHistory"
++
+         /// Int — number of fitness session breaks in the current calendar week.
+         /// Reset weekly; used for repeat-break messaging.
+         static let weeklyFitnessBreakCount = "tithe.fitness.weeklyBreakCount"
+diff --git a/Tithe/Models/FitnessDebt.swift b/Tithe/Models/FitnessDebt.swift
+index bfda394..d2774a1 100644
+--- a/Tithe/Models/FitnessDebt.swift
++++ b/Tithe/Models/FitnessDebt.swift
+@@ -115,28 +115,54 @@ struct FitnessDebt: Codable, Equatable {
+         return Self.carriedDailyGap(target: target, current: current)
+     }
+ 
+-    /// When the debt period starts (the day after the break).
++    /// When the debt period starts: set once, at the first break, and never
++    /// moved by a later break (2026-09-10 amendment, R1).
+     let startDate: Date
+ 
+-    /// When the debt period ends (`carryForwardDays` after start).
+-    var endDate: Date {
+-        Calendar.current.date(byAdding: .day, value: Self.carryForwardDays, to: startDate) ?? startDate
++    /// Holds the START of the carry window opened by the most recent break,
++    /// not the break instant itself: both mint sites (`SessionService.
++    /// chooseFitnessDebt`, `FitnessConsequenceService.persistCarryForwardDebt`)
++    /// pass `startOfDay(tomorrow)`, the midnight after the break day. So the
++    /// "48 hours" in R2/R6 are the two calendar days after the break day, up
++    /// to roughly 72 hours from the break instant depending on time of day.
++    /// Equal to `startDate` for a debt with only one break; moves forward
++    /// when a second break reopens the earn-back window while the debt is
++    /// still open (2026-09-10 amendment, R6). `startDate` never moves; this
++    /// does.
++    ///
++    /// Custom-decoded: a debt persisted before this field existed has no
++    /// `latestBreakDate` key, and decodes it as `startDate`, which is exactly
++    /// what a single-break debt's value would have been.
++    let latestBreakDate: Date
++
++    /// When the 48-hour earn-back window closes: `carryForwardDays` after
++    /// the MOST RECENT break, not the original one (R2, R6).
++    var earnBackEndDate: Date {
++        Calendar.current.date(byAdding: .day, value: Self.carryForwardDays, to: latestBreakDate) ?? latestBreakDate
+     }
+ 
++    /// Kept for existing callers under its original name; now derives from
++    /// `earnBackEndDate` so it follows the most recent break rather than the
++    /// original one (2026-09-10 amendment).
++    var endDate: Date { earnBackEndDate }
++
+     /// Number of times the user has broken a fitness session this week.
+     let weeklyBreakCount: Int
+ 
+-    /// Whether the debt period is currently active.
++    /// Whether the debt period is currently active: within the earn-back
++    /// window reopened by the most recent break.
+     var isActive: Bool {
+         let now = Date()
+-        return now >= startDate && now < endDate
++        return now >= startDate && now < earnBackEndDate
+     }
+ 
+     // MARK: - Initializer
+     //
+-    // Explicit so the optional secondary metric defaults to nil — existing
+-    // single-metric call sites compile unchanged, and Codable stays synthesized
+-    // (optional fields decode with decodeIfPresent, so pre-compound debts load).
++    // Explicit so the optional secondary metric defaults to nil: existing
++    // single-metric call sites compile unchanged. `latestBreakDate` is added
++    // LAST with no default (a default parameter cannot reference another
++    // parameter), so every call site that needs `latestBreakDate == startDate`
++    // uses the convenience initializer below instead.
+ 
+     init(
+         goalType: FitnessGoalType,
+@@ -146,7 +172,8 @@ struct FitnessDebt: Codable, Equatable {
+         secondaryOriginalGoal: Double? = nil,
+         secondaryCompletedProgress: Double? = nil,
+         startDate: Date,
+-        weeklyBreakCount: Int
++        weeklyBreakCount: Int,
++        latestBreakDate: Date
+     ) {
+         self.goalType = goalType
+         self.originalGoal = originalGoal
+@@ -156,18 +183,75 @@ struct FitnessDebt: Codable, Equatable {
+         self.secondaryCompletedProgress = secondaryCompletedProgress
+         self.startDate = startDate
+         self.weeklyBreakCount = weeklyBreakCount
++        self.latestBreakDate = latestBreakDate
++    }
++
++    /// Convenience initializer for a first break: nothing has renewed the
++    /// window yet, so `latestBreakDate` starts equal to `startDate`. Every
++    /// existing call site (`SessionService.chooseFitnessDebt`,
++    /// `FitnessConsequenceService.persistCarryForwardDebt`) mints a debt this
++    /// way and compiles unchanged.
++    init(
++        goalType: FitnessGoalType,
++        originalGoal: Double,
++        completedProgress: Double,
++        secondaryGoalType: FitnessGoalType? = nil,
++        secondaryOriginalGoal: Double? = nil,
++        secondaryCompletedProgress: Double? = nil,
++        startDate: Date,
++        weeklyBreakCount: Int
++    ) {
++        self.init(
++            goalType: goalType,
++            originalGoal: originalGoal,
++            completedProgress: completedProgress,
++            secondaryGoalType: secondaryGoalType,
++            secondaryOriginalGoal: secondaryOriginalGoal,
++            secondaryCompletedProgress: secondaryCompletedProgress,
++            startDate: startDate,
++            weeklyBreakCount: weeklyBreakCount,
++            latestBreakDate: startDate
++        )
++    }
++
++    // MARK: - Decoding
++    //
++    // Manual `init(from:)` so a debt persisted before `latestBreakDate`
++    // existed keeps loading: the key is simply absent, and the fallback is
++    // `startDate`, the value a single-break debt's `latestBreakDate` would
++    // hold anyway. `encode(to:)` and `CodingKeys` stay compiler-synthesized;
++    // writing this initializer alone does not disable that synthesis.
++
++    init(from decoder: Decoder) throws {
++        let container = try decoder.container(keyedBy: CodingKeys.self)
++        goalType = try container.decode(FitnessGoalType.self, forKey: .goalType)
++        originalGoal = try container.decode(Double.self, forKey: .originalGoal)
++        completedProgress = try container.decode(Double.self, forKey: .completedProgress)
++        secondaryGoalType = try container.decodeIfPresent(FitnessGoalType.self, forKey: .secondaryGoalType)
++        secondaryOriginalGoal = try container.decodeIfPresent(Double.self, forKey: .secondaryOriginalGoal)
++        secondaryCompletedProgress = try container.decodeIfPresent(Double.self, forKey: .secondaryCompletedProgress)
++        startDate = try container.decode(Date.self, forKey: .startDate)
++        weeklyBreakCount = try container.decode(Int.self, forKey: .weeklyBreakCount)
++        latestBreakDate = try container.decodeIfPresent(Date.self, forKey: .latestBreakDate) ?? startDate
+     }
+ }
+ 
+-// MARK: - Day-10 alert threshold (Tabs & Surfaces, Task 1)
++// MARK: - Alert threshold and ceiling (2026-09-10 amendment, founder ruling 2 / 7 / 14)
+ 
+ extension FitnessDebt {
+-    /// Founder ruling (Tabs & Surfaces spec §3, L-tier obDayTen): a carried debt
+-    /// escalates to the Home alert card once it has been carried this many days —
+-    /// independent of `carryForwardDays` (the 2-day earn-back window), which only
+-    /// gates the polling loop. Single source of truth; the resolver, HomeView, and
+-    /// the Ledger's freshness note all derive from here, never a local literal "10".
+-    static let alertThresholdDays = 10
++    /// Founder ruling (2026-09-10, superseding the earlier day-10 reading): a
++    /// carried debt escalates to the Home alert card once it has been carried
++    /// this many days from `startDate`, independent of `carryForwardDays`
++    /// (the 48-hour earn-back window), which only gates the polling loop.
++    /// Single source of truth; the resolver, HomeView, and the Ledger's
++    /// freshness note all derive from here, never a local literal.
++    static let alertThresholdDays = 7
++
++    /// Founder ruling (2026-09-10): the day, counted from `startDate`, at or
++    /// after which an unsettled debt is closed as lapsed on the next
++    /// foreground sweep: kept in history, removed from the active key,
++    /// never silently deleted. Single source of truth for the ceiling sweep.
++    static let ceilingDays = 14
+ 
+     /// True once `startDate` is at least `alertThresholdDays` in the past.
+     func isPastAlertThreshold(now: Date = Date()) -> Bool {
+@@ -176,4 +260,32 @@ extension FitnessDebt {
+         ) else { return false }
+         return now >= alertDate
+     }
++
++    /// True once `startDate` is at least `ceilingDays` in the past.
++    func isPastCeiling(now: Date = Date()) -> Bool {
++        guard let ceilingDate = Calendar.current.date(
++            byAdding: .day, value: Self.ceilingDays, to: startDate
++        ) else { return false }
++        return now >= ceilingDate
++    }
++}
++
++// MARK: - History
++
++/// How a closed fitness debt was resolved: earned back (or "Give instead" /
++/// community settlement) reads `.settled`; reaching the day-14 ceiling
++/// unsettled reads `.lapsed`. "Lapsed" names an incomplete commitment, not an
++/// ongoing consequence: the record is closed either way.
++enum FitnessDebtOutcome: String, Codable, Equatable {
++    case settled
++    case lapsed
++}
++
++/// One closed fitness debt, kept for the Ledger and any history surface.
++/// Appended by `FitnessDebtManager.closeDebt(outcome:defaults:)` whenever the
++/// active debt is resolved, whichever way.
++struct FitnessDebtHistoryEntry: Codable, Equatable {
++    let debt: FitnessDebt
++    let outcome: FitnessDebtOutcome
++    let closedAt: Date
+ }
+diff --git a/Tithe/Services/SessionService.swift b/Tithe/Services/SessionService.swift
+index 8537659..4c1c037 100644
+--- a/Tithe/Services/SessionService.swift
++++ b/Tithe/Services/SessionService.swift
+@@ -1666,36 +1666,18 @@ final class SessionService: ObservableObject {
+         return Date(timeIntervalSince1970: interval)
+     }
+ 
+-    /// Writes the per-session compound fitness goal (steps + optional active minutes)
+-    /// to the App Group so the shield extension and the fitness exit decision screen
+-    /// read a real target instead of zeros. No-op unless the user's method is
+-    /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
+-    /// updates it once the user chooses to earn their way back in.
+-    /// No longer deletes a carried fitness debt once its 2-day earn-back window
+-    /// closes (Tabs & Surfaces, Task 1 — supersedes the build-24/audit-P1 fix
+-    /// below, which is corrected here, visibly, rather than silently edited).
+-    ///
+-    /// audit-P1's diagnosis stands: `activeFitnessDebt`/`loadActiveDebt` filter on
+-    /// `isActive` (now < endDate), so reading THROUGH that accessor made the old
+-    /// `now >= debt.endDate` guard unsatisfiable — a debt past its window came
+-    /// back nil and was never removed, surviving method switches forever. Fixed
+-    /// by reading `FitnessDebtManager.loadStoredDebt()` (unfiltered) instead —
+-    /// that fix is UNCHANGED here and still keeps the detection guard truthful.
+-    ///
+-    /// What changes is what happens once the guard fires. audit-P1 then deleted
+-    /// the debt (`AppGroup.defaults.removeObject`), because at the time nothing
+-    /// else could ever end a lingering debt — there was no settlement UI, so
+-    /// deletion was the only way out. `obDebtSettle` (Task 4) is that resolution
+-    /// path now: the member explicitly carries the debt forward (no-op) or
+-    /// settles it another way (`FitnessDebtManager.clearDebt`, gated). Deleting
+-    /// it here again would discard a debt the comp promises to keep visible for
+-    /// 10+ days (`FitnessDebt.alertThresholdDays`) before it silently vanished
+-    /// with nothing settled — the exact "lingered forever, no way to resolve it"
+-    /// shape audit-P1 fixed, just moved earlier instead of removed. So this
+-    /// method now only logs the transition for observability; it performs no
+-    /// mutation. Kept as a named call site (not deleted outright) so a future
+-    /// absolute-retention ceiling has somewhere to attach without re-litigating
+-    /// every call site.
++    /// This method is the day-14 ceiling sweep (2026-09-10 amendment, founder
++    /// ruling 2 / 7 / 14, R4). History: build-24/audit-P1 deleted a carried
++    /// debt once its 2-day earn-back window closed, because at the time
++    /// nothing else could ever end a lingering one. Tabs & Surfaces Task 1
++    /// stopped that deletion and made this method a no-op logger, since there
++    /// was still no absolute ceiling, only `obDebtSettle`'s explicit carry
++    /// or settle. This amendment gives the debt an actual close: an
++    /// unsettled debt reaching day 14 from `startDate` is closed as lapsed,
++    /// kept in `FitnessDebtManager`'s history and removed from the active key,
++    /// on the first foreground sweep at or after the ceiling. Before the
++    /// ceiling, it still only logs; it never mutates a debt that has not
++    /// reached day 14.
+     ///
+     /// Called from reconcile(), so every foreground sweeps it — EXCEPT while
+     /// onboarding is incomplete, where reconcile's pre-onboarding gate returns
+@@ -1703,10 +1685,22 @@ final class SessionService: ObservableObject {
+     /// (Dashboard, FitnessExitDecisionView) live behind the onboarding gate in
+     /// `TitheApp.body` and cannot render before then.
+     func expireStaleFitnessDebtIfNeeded() {
+-        guard let debt = FitnessDebtManager.loadStoredDebt(), Date() >= debt.endDate else { return }
+-        TitheLog.session.info("fitness debt past its 2-day earn-back window; now carried indefinitely pending settlement")
++        guard let debt = FitnessDebtManager.loadStoredDebt() else { return }
++        guard debt.isPastCeiling() else {
++            if Date() >= debt.earnBackEndDate {
++                TitheLog.session.info("fitness debt carried past its 48-hour earn-back; open until day 14")
++            }
++            return
++        }
++        TitheLog.session.info("fitness debt reached the 14-day ceiling; closing as lapsed")
++        FitnessDebtManager.closeDebt(outcome: .lapsed)
+     }
+ 
++    /// Writes the per-session compound fitness goal (steps + optional active minutes)
++    /// to the App Group so the shield extension and the fitness exit decision screen
++    /// read a real target instead of zeros. No-op unless the user's method is
++    /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
++    /// updates it once the user chooses to earn their way back in.
+     private func persistFitnessGoalForSessionStart() {
+         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
+             .flatMap { TitheMethod(rawValue: $0) }
+diff --git a/Tithe/Views/FitnessExitDecisionView.swift b/Tithe/Views/FitnessExitDecisionView.swift
+index c1a553d..2aab799 100644
+--- a/Tithe/Views/FitnessExitDecisionView.swift
++++ b/Tithe/Views/FitnessExitDecisionView.swift
+@@ -662,51 +662,41 @@ enum FitnessDebtManager {
+     /// the member "the window closed. the debt extends." The app was forgiving debts
+     /// it had promised to carry.
+     ///
+-    /// This keeps whichever obligation is larger and whichever window ends later. It
+-    /// deliberately does NOT sum the two deficits: what "extends" should mean
+-    /// arithmetically is a founder ruling on consequence severity, not an
+-    /// engineering default, and summing would silently make the product harsher.
+-    /// Non-destructive now; the real rule is flagged for a ruling. (audit P1)
++    /// 2026-09-10 amendment (founder ruling 2 / 7 / 14, R5/R6/R7): whenever a
++    /// stored debt exists, at any age, this keeps whichever obligation is
++    /// larger (comparing `carriedDailyGap`, the outstanding gap, not the
++    /// original target), ALWAYS keeps the original `startDate` (R1: the
++    /// clock never resets), and sets `latestBreakDate` to the new break's
++    /// date (R6: reopening the 48-hour window on the stored, larger
++    /// commitment, Reading A). `weeklyBreakCount` carries from the new
++    /// debt. Debts never add together (R7): the previous "extend the
++    /// window" branch, which kept a longer-running smaller debt over a
++    /// larger, shorter one, is gone; there is one merge rule now, not two.
+     ///
+-    /// WHAT "LARGER" MEANS CHANGED, without this line being edited. The comparison
+-    /// below reads `carriedDailyGap`, which until the §4.1 correction returned
+-    /// `originalGoal` — so it compared the two debts' ORIGINAL TARGETS, and a member
+-    /// who broke a 10,000-step session at 9,500 (gap 500) outranked one who broke a
+-    /// 4,000-step session at 0 (gap 4,000). It now compares outstanding gaps, which
+-    /// is what the paragraph above always claimed it did. Believed to be a
+-    /// correction rather than a policy change, but it is a real behavior change on
+-    /// the consequence path and is flagged for the same ruling.
+-    ///
+-    /// Still unresolved and NOT decided here: the comparison looks only at the
+-    /// primary metric, so a compound debt can lose to a larger single-metric one and
+-    /// take its secondary gap with it.
++    /// Still unresolved and NOT decided here: the comparison looks only at
++    /// the primary daily figure (`carriedDailyGap`), so a compound debt can
++    /// lose to a larger single-metric one and drop its secondary gap along
++    /// with it. Carried in the register, not fixed by this amendment.
+     static func saveDebt(_ debt: FitnessDebt, defaults: UserDefaults = AppGroup.defaults) {
+-        if let existing = loadStoredDebt(defaults: defaults), Date() < existing.endDate {
+-            let keepsLargerGoal = existing.carriedDailyGap > debt.carriedDailyGap
+-            let merged = keepsLargerGoal ? existing : debt
+-            TitheLog.session.info("carry-forward debt already open — keeping the larger obligation rather than overwriting")
+-            // Preserve the later end date regardless of which shape won.
+-            if existing.endDate > debt.endDate, !keepsLargerGoal {
+-                // The new debt is larger but the old window runs longer: store the
+-                // new debt, then let the old window stand by keeping the earlier
+-                // startDate, which is what produces the longer window.
+-                let extended = FitnessDebt(
+-                    goalType: debt.goalType,
+-                    originalGoal: debt.originalGoal,
+-                    completedProgress: debt.completedProgress,
+-                    secondaryGoalType: debt.secondaryGoalType,
+-                    secondaryOriginalGoal: debt.secondaryOriginalGoal,
+-                    secondaryCompletedProgress: debt.secondaryCompletedProgress,
+-                    startDate: existing.startDate,
+-                    weeklyBreakCount: debt.weeklyBreakCount
+-                )
+-                persist(extended, defaults: defaults)
+-                return
+-            }
+-            persist(merged, defaults: defaults)
++        guard let existing = loadStoredDebt(defaults: defaults) else {
++            persist(debt, defaults: defaults)
+             return
+         }
+-        persist(debt, defaults: defaults)
++        let keepsExistingFigures = existing.carriedDailyGap > debt.carriedDailyGap
++        let winner = keepsExistingFigures ? existing : debt
++        TitheLog.session.info("carry-forward debt already open, keeping the larger obligation, the original start date, and reopening the earn-back window on the new break")
++        let merged = FitnessDebt(
++            goalType: winner.goalType,
++            originalGoal: winner.originalGoal,
++            completedProgress: winner.completedProgress,
++            secondaryGoalType: winner.secondaryGoalType,
++            secondaryOriginalGoal: winner.secondaryOriginalGoal,
++            secondaryCompletedProgress: winner.secondaryCompletedProgress,
++            startDate: existing.startDate,
++            weeklyBreakCount: debt.weeklyBreakCount,
++            latestBreakDate: debt.latestBreakDate
++        )
++        persist(merged, defaults: defaults)
+     }
+ 
+     private static func persist(_ debt: FitnessDebt, defaults: UserDefaults) {
+@@ -715,17 +705,44 @@ enum FitnessDebtManager {
+         }
+     }
+ 
+-    /// The ONE way a carried fitness debt is ever removed now that
+-    /// `expireStaleFitnessDebtIfNeeded` no longer deletes on window close
+-    /// (Tabs & Surfaces, Task 1). Explicit-settlement callers only: the Debt
+-    /// Settle deck's "Give instead" (Task 4, J.1-gated) and Community's own
+-    /// settlement surface (Task 2). "Carry it forward" is deliberately NOT a
+-    /// caller — it does nothing but dismiss, per the comp, and the debt stays
+-    /// open with no deadline change.
+-    static func clearDebt(defaults: UserDefaults = AppGroup.defaults) {
++    /// Reads the closed-debt history: every debt this manager has ever
++    /// closed, settled or lapsed, most recent appended last.
++    static func loadHistory(defaults: UserDefaults = AppGroup.defaults) -> [FitnessDebtHistoryEntry] {
++        guard let data = defaults.data(forKey: AppGroup.Keys.fitnessDebtHistory),
++              let history = try? JSONDecoder().decode([FitnessDebtHistoryEntry].self, from: data) else {
++            return []
++        }
++        return history
++    }
++
++    /// The ONE way a carried fitness debt is ever removed: append a history
++    /// entry recording how it closed, then remove the active key. Settlement
++    /// callers, the Debt Settle deck's "Give instead" and Community's own
++    /// settlement surface, pass `.settled`. The day-14 ceiling sweep
++    /// (`SessionService.expireStaleFitnessDebtIfNeeded`) passes `.lapsed`.
++    /// "Carry it forward" is deliberately NOT a caller: it does nothing but
++    /// dismiss, and the debt stays open with the same `startDate` (R8).
++    static func closeDebt(outcome: FitnessDebtOutcome, defaults: UserDefaults = AppGroup.defaults) {
++        guard let debt = loadStoredDebt(defaults: defaults) else { return }
++        var history = loadHistory(defaults: defaults)
++        history.append(FitnessDebtHistoryEntry(debt: debt, outcome: outcome, closedAt: Date()))
++        // If the history write fails, the debt must stay active rather than
++        // vanish unrecorded: a failed write here leaves it in the App Group
++        // for the next sweep to try again, which is the only outcome R4 allows.
++        guard let data = try? JSONEncoder().encode(history) else {
++            TitheLog.session.error("failed to encode fitness debt history; leaving the active debt in place for the next sweep")
++            return
++        }
++        defaults.set(data, forKey: AppGroup.Keys.fitnessDebtHistory)
+         defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+     }
+ 
++    /// Thin wrapper over `closeDebt(outcome: .settled)` so every existing
++    /// "Give instead" / community-settlement caller needs no rename (R9).
++    static func clearDebt(defaults: UserDefaults = AppGroup.defaults) {
++        closeDebt(outcome: .settled, defaults: defaults)
++    }
++
+ }
+ 
+ // MARK: - Preview
+diff --git a/TitheTests/FitnessDebtDayTenTests.swift b/TitheTests/FitnessDebtDayTenTests.swift
+deleted file mode 100644
+index 98b9aec..0000000
+--- a/TitheTests/FitnessDebtDayTenTests.swift
++++ /dev/null
+@@ -1,53 +0,0 @@
+-import XCTest
+-@testable import Tithe
+-
+-/// Task 1 (Tabs & Surfaces): `FitnessDebt.alertThresholdDays` and
+-/// `isPastAlertThreshold(now:)` — the single source of truth every other
+-/// Day-10 seam (`HomeView.fitnessStanding`, `standingCards`, `alertStanding`)
+-/// derives from. Never a local literal "10" anywhere else.
+-final class FitnessDebtDayTenTests: XCTestCase {
+-
+-    private func debt(startedDaysAgo days: Double, from now: Date) -> FitnessDebt {
+-        FitnessDebt(
+-            goalType: .steps,
+-            originalGoal: 8_000,
+-            completedProgress: 3_000,
+-            startDate: now.addingTimeInterval(-days * 86_400),
+-            weeklyBreakCount: 1
+-        )
+-    }
+-
+-    /// Named mutant target (Step 3, Mutant B): hardcoding `alertThresholdDays
+-    /// = 2` flips this to `true` and dies here.
+-    func testNineDaysCarried_isNotPastTheAlertThreshold() {
+-        let now = Date()
+-        let d = debt(startedDaysAgo: 9, from: now)
+-        XCTAssertFalse(d.isPastAlertThreshold(now: now),
+-                       "9 days carried has not reached the Day-10 escalation")
+-    }
+-
+-    func testExactlyTenDaysCarried_isPastTheAlertThreshold() {
+-        let now = Date()
+-        let d = debt(startedDaysAgo: 10, from: now)
+-        XCTAssertTrue(d.isPastAlertThreshold(now: now),
+-                      "exactly 10 days carried IS the escalation, not one short of it")
+-    }
+-
+-    func testTenDaysAndAnHourCarried_isPastTheAlertThreshold() {
+-        let now = Date()
+-        let d = FitnessDebt(
+-            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+-            startDate: now.addingTimeInterval(-(10 * 86_400 + 3_600)),
+-            weeklyBreakCount: 1
+-        )
+-        XCTAssertTrue(d.isPastAlertThreshold(now: now),
+-                      "past the threshold stays past it, not just at the boundary")
+-    }
+-
+-    /// `alertThresholdDays` itself is the single source of truth — pinned so a
+-    /// silent change to the constant is visible here, not just inferred from
+-    /// the boundary tests above.
+-    func testAlertThresholdDaysIsTen() {
+-        XCTAssertEqual(FitnessDebt.alertThresholdDays, 10)
+-    }
+-}
+diff --git a/TitheTests/FitnessDebtManagerTests.swift b/TitheTests/FitnessDebtManagerTests.swift
+new file mode 100644
+index 0000000..6e4653d
+--- /dev/null
++++ b/TitheTests/FitnessDebtManagerTests.swift
+@@ -0,0 +1,206 @@
++import XCTest
++@testable import Tithe
++
++/// `FitnessDebtManager` under the 2026-09-10 amendment (founder ruling
++/// 2 / 7 / 14, Reading A): the merge rule in `saveDebt`, the close/history
++/// pair (`closeDebt`, `clearDebt`, `loadHistory`), and the `latestBreakDate`
++/// decode fallback. Each test uses an isolated `UserDefaults(suiteName:)`:
++/// every method under test here takes `defaults:`, so nothing touches the
++/// real App Group.
++final class FitnessDebtManagerTests: XCTestCase {
++
++    private var defaults: UserDefaults!
++    private var suiteName: String!
++
++    override func setUp() {
++        super.setUp()
++        suiteName = "FitnessDebtManagerTests.\(UUID().uuidString)"
++        defaults = UserDefaults(suiteName: suiteName)
++    }
++
++    override func tearDown() {
++        defaults.removePersistentDomain(forName: suiteName)
++        defaults = nil
++        suiteName = nil
++        super.tearDown()
++    }
++
++    private func debt(
++        originalGoal: Double = 8_000,
++        completedProgress: Double = 3_000,
++        startDate: Date,
++        latestBreakDate: Date? = nil
++    ) -> FitnessDebt {
++        FitnessDebt(
++            goalType: .steps,
++            originalGoal: originalGoal,
++            completedProgress: completedProgress,
++            startDate: startDate,
++            weeklyBreakCount: 1,
++            latestBreakDate: latestBreakDate ?? startDate
++        )
++    }
++
++    // MARK: - saveDebt merge rule (R5, R6, R7)
++
++    /// Named mutant target: resetting `startDate` on merge (i.e. letting the
++    /// second break's `startDate` win) dies on the `startDate` assertion.
++    /// R1's "never moved by a later break" is the whole point of this test.
++    func testSecondBreak_largerGap_keepsNewFiguresAndOriginalStartDateAndReopensWindow() {
++        let now = Date()
++        let originalStart = now.addingTimeInterval(-6 * 86_400)
++        let firstBreak = debt(originalGoal: 8_000, completedProgress: 5_000, startDate: originalStart)
++        FitnessDebtManager.saveDebt(firstBreak, defaults: defaults)
++
++        // Second break, day 6: a larger gap (8,000 - 1,000 = 7,000 vs the
++        // first break's 3,000).
++        let secondBreakDate = now
++        let secondBreak = debt(
++            originalGoal: 8_000, completedProgress: 1_000,
++            startDate: secondBreakDate, latestBreakDate: secondBreakDate
++        )
++        FitnessDebtManager.saveDebt(secondBreak, defaults: defaults)
++
++        let merged = FitnessDebtManager.loadStoredDebt(defaults: defaults)
++        XCTAssertEqual(merged?.completedProgress, 1_000, "the new, larger figures win")
++        XCTAssertEqual(merged?.originalGoal, 8_000)
++        XCTAssertEqual(merged?.startDate, originalStart, "the ORIGINAL startDate never moves")
++        XCTAssertEqual(
++            merged?.earnBackEndDate,
++            Calendar.current.date(byAdding: .day, value: FitnessDebt.carryForwardDays, to: secondBreakDate),
++            "earnBackEndDate is 48 hours after the SECOND break"
++        )
++    }
++
++    /// A smaller second break keeps the old figures and only moves
++    /// `latestBreakDate`: the stored obligation stays the larger one, but
++    /// the earn-back window still reopens on the new break (Reading A).
++    func testSecondBreak_smallerGap_keepsOldFiguresButMovesLatestBreakDate() {
++        let now = Date()
++        let originalStart = now.addingTimeInterval(-6 * 86_400)
++        let firstBreak = debt(originalGoal: 8_000, completedProgress: 1_000, startDate: originalStart)
++        FitnessDebtManager.saveDebt(firstBreak, defaults: defaults)
++
++        // Second break, day 6: a smaller gap (8,000 - 7,500 = 500 vs the
++        // first break's 7,000).
++        let secondBreakDate = now
++        let secondBreak = debt(
++            originalGoal: 8_000, completedProgress: 7_500,
++            startDate: secondBreakDate, latestBreakDate: secondBreakDate
++        )
++        FitnessDebtManager.saveDebt(secondBreak, defaults: defaults)
++
++        let merged = FitnessDebtManager.loadStoredDebt(defaults: defaults)
++        XCTAssertEqual(merged?.completedProgress, 1_000, "the OLD, larger figures win")
++        XCTAssertEqual(merged?.originalGoal, 8_000)
++        XCTAssertEqual(merged?.startDate, originalStart, "startDate is unchanged either way")
++        XCTAssertEqual(merged?.latestBreakDate, secondBreakDate,
++                       "latestBreakDate still moves to the new break, even though its figures lost")
++    }
++
++    /// Spec §7: "day 7 still arrives on schedule" after a day-6 second break.
++    /// `startDate` never moving (asserted above) implies this, but this
++    /// pins the actual consumer: `isPastAlertThreshold` at the original
++    /// schedule's day 7 is true even though the earn-back window just
++    /// reopened on the second break (review Minor 4b).
++    func testSecondBreak_dayCount_isPastAlertThresholdOnOriginalSchedule() {
++        let now = Date()
++        let originalStart = now.addingTimeInterval(-6 * 86_400)
++        let firstBreak = debt(originalGoal: 8_000, completedProgress: 5_000, startDate: originalStart)
++        FitnessDebtManager.saveDebt(firstBreak, defaults: defaults)
++
++        let secondBreakDate = now
++        let secondBreak = debt(
++            originalGoal: 8_000, completedProgress: 1_000,
++            startDate: secondBreakDate, latestBreakDate: secondBreakDate
++        )
++        FitnessDebtManager.saveDebt(secondBreak, defaults: defaults)
++
++        let merged = FitnessDebtManager.loadStoredDebt(defaults: defaults)
++        let daySeven = Calendar.current.date(byAdding: .day, value: 7, to: originalStart)!
++        XCTAssertTrue(merged?.isPastAlertThreshold(now: daySeven) ?? false,
++                      "day 7 from the ORIGINAL startDate is still the alert threshold, second break or not")
++    }
++
++    /// No stored debt: the new debt persists as is.
++    func testSaveDebt_noExistingDebt_persistsAsIs() {
++        let now = Date()
++        let first = debt(startDate: now)
++        FitnessDebtManager.saveDebt(first, defaults: defaults)
++
++        let stored = FitnessDebtManager.loadStoredDebt(defaults: defaults)
++        XCTAssertEqual(stored, first)
++    }
++
++    // MARK: - Decoding: latestBreakDate falls back to startDate
++
++    /// A debt encoded before `latestBreakDate` existed decodes it as
++    /// `startDate`: the persisted-debt compatibility the custom
++    /// `init(from:)` exists for.
++    func testDecodingWithoutLatestBreakDate_fallsBackToStartDate() throws {
++        let start = Date().addingTimeInterval(-3 * 86_400)
++        // Hand-built JSON with no "latestBreakDate" key, matching the shape
++        // persisted before this amendment.
++        let json = """
++        {
++            "goalType": "steps",
++            "originalGoal": 8000,
++            "completedProgress": 3000,
++            "startDate": \(start.timeIntervalSinceReferenceDate),
++            "weeklyBreakCount": 1
++        }
++        """
++        let decoded = try JSONDecoder().decode(FitnessDebt.self, from: Data(json.utf8))
++        XCTAssertEqual(decoded.latestBreakDate, decoded.startDate,
++                       "a debt with no latestBreakDate key falls back to startDate")
++    }
++
++    // MARK: - closeDebt / clearDebt (R9)
++
++    func testCloseDebt_settled_writesSettledHistoryEntryAndClearsKey() {
++        let d = debt(startDate: Date())
++        FitnessDebtManager.saveDebt(d, defaults: defaults)
++
++        FitnessDebtManager.closeDebt(outcome: .settled, defaults: defaults)
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt(defaults: defaults), "the active key is cleared")
++        let history = FitnessDebtManager.loadHistory(defaults: defaults)
++        XCTAssertEqual(history.count, 1)
++        XCTAssertEqual(history.first?.outcome, .settled)
++        XCTAssertEqual(history.first?.debt, d)
++    }
++
++    func testClearDebt_isEquivalentToSettledClose() {
++        let d = debt(startDate: Date())
++        FitnessDebtManager.saveDebt(d, defaults: defaults)
++
++        FitnessDebtManager.clearDebt(defaults: defaults)
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt(defaults: defaults))
++        let history = FitnessDebtManager.loadHistory(defaults: defaults)
++        XCTAssertEqual(history.count, 1)
++        XCTAssertEqual(history.first?.outcome, .settled, "clearDebt is a thin wrapper over closeDebt(outcome: .settled)")
++    }
++
++    func testCloseDebt_lapsed_writesLapsedHistoryEntry() {
++        let d = debt(startDate: Date().addingTimeInterval(-14 * 86_400))
++        FitnessDebtManager.saveDebt(d, defaults: defaults)
++
++        FitnessDebtManager.closeDebt(outcome: .lapsed, defaults: defaults)
++
++        let history = FitnessDebtManager.loadHistory(defaults: defaults)
++        XCTAssertEqual(history.count, 1)
++        XCTAssertEqual(history.first?.outcome, .lapsed)
++    }
++
++    /// Closing with no active debt is a no-op: nothing to append, nothing
++    /// to clear.
++    func testCloseDebt_noActiveDebt_writesNothing() {
++        FitnessDebtManager.closeDebt(outcome: .lapsed, defaults: defaults)
++        XCTAssertTrue(FitnessDebtManager.loadHistory(defaults: defaults).isEmpty)
++    }
++
++    func testLoadHistory_empty_returnsEmptyArray() {
++        XCTAssertEqual(FitnessDebtManager.loadHistory(defaults: defaults), [])
++    }
++}
+diff --git a/TitheTests/FitnessDebtThresholdTests.swift b/TitheTests/FitnessDebtThresholdTests.swift
+new file mode 100644
+index 0000000..66fb761
+--- /dev/null
++++ b/TitheTests/FitnessDebtThresholdTests.swift
+@@ -0,0 +1,93 @@
++import XCTest
++@testable import Tithe
++
++/// 2026-09-10 amendment (founder ruling 2 / 7 / 14): `FitnessDebt.alertThresholdDays`
++/// (now 7) and `ceilingDays` (14), the single sources of truth every other seam
++/// (`HomeView.fitnessStanding`, `standingCards`, `alertStanding`,
++/// `SessionService.expireStaleFitnessDebtIfNeeded`) derives from. Never a local
++/// literal anywhere else. Renamed from `FitnessDebtDayTenTests.swift` (review
++/// Minor 7): the file name had stopped matching its class, and
++/// `-only-testing:TitheTests/FitnessDebtDayTenTests` silently matched zero
++/// tests. `git mv` plus the four pbxproj entries (PBXBuildFile, PBXFileReference,
++/// group, Sources phase) keep the class and the file name in sync.
++final class FitnessDebtThresholdTests: XCTestCase {
++
++    private func debt(startedDaysAgo days: Int, from now: Date) -> FitnessDebt {
++        FitnessDebt(
++            goalType: .steps,
++            originalGoal: 8_000,
++            completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -days, to: now)!,
++            weeklyBreakCount: 1
++        )
++    }
++
++    // MARK: - Alert threshold (day 7)
++
++    /// Named mutant target: hardcoding `alertThresholdDays = 10` flips this
++    /// to `false` and dies here.
++    func testSixDaysCarried_isNotPastTheAlertThreshold() {
++        let now = Date()
++        let d = debt(startedDaysAgo: 6, from: now)
++        XCTAssertFalse(d.isPastAlertThreshold(now: now),
++                       "6 days carried has not reached the day-7 escalation")
++    }
++
++    func testExactlySevenDaysCarried_isPastTheAlertThreshold() {
++        let now = Date()
++        let d = debt(startedDaysAgo: 7, from: now)
++        XCTAssertTrue(d.isPastAlertThreshold(now: now),
++                      "exactly 7 days carried IS the escalation, not one short of it")
++    }
++
++    func testSevenDaysAndAnHourCarried_isPastTheAlertThreshold() {
++        let now = Date()
++        let d = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: now.addingTimeInterval(-(7 * 86_400 + 3_600)),
++            weeklyBreakCount: 1
++        )
++        XCTAssertTrue(d.isPastAlertThreshold(now: now),
++                      "past the threshold stays past it, not just at the boundary")
++    }
++
++    /// `alertThresholdDays` itself is the single source of truth — pinned so a
++    /// silent change to the constant is visible here, not just inferred from
++    /// the boundary tests above.
++    func testAlertThresholdDaysIsSeven() {
++        XCTAssertEqual(FitnessDebt.alertThresholdDays, 7)
++    }
++
++    // MARK: - Ceiling (day 14)
++
++    /// Named mutant target: hardcoding `ceilingDays = 30` flips this to
++    /// `false` and dies here.
++    func testThirteenDaysCarried_isNotPastTheCeiling() {
++        let now = Date()
++        let d = debt(startedDaysAgo: 13, from: now)
++        XCTAssertFalse(d.isPastCeiling(now: now),
++                       "13 days carried has not reached the day-14 ceiling")
++    }
++
++    func testExactlyFourteenDaysCarried_isPastTheCeiling() {
++        let now = Date()
++        let d = debt(startedDaysAgo: 14, from: now)
++        XCTAssertTrue(d.isPastCeiling(now: now),
++                      "exactly 14 days carried IS the ceiling, not one short of it")
++    }
++
++    func testFourteenDaysAndAnHourCarried_isPastTheCeiling() {
++        let now = Date()
++        let d = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: now.addingTimeInterval(-(14 * 86_400 + 3_600)),
++            weeklyBreakCount: 1
++        )
++        XCTAssertTrue(d.isPastCeiling(now: now),
++                      "past the ceiling stays past it, not just at the boundary")
++    }
++
++    func testCeilingDaysIsFourteen() {
++        XCTAssertEqual(FitnessDebt.ceilingDays, 14)
++    }
++}
+diff --git a/TitheTests/HomeViewTests.swift b/TitheTests/HomeViewTests.swift
+index a4ddfab..80699e5 100644
+--- a/TitheTests/HomeViewTests.swift
++++ b/TitheTests/HomeViewTests.swift
+@@ -280,6 +280,34 @@ final class HomeViewTests: XCTestCase {
+                        "past the Day-10 threshold, the standing escalates rather than vanishing")
+     }
+ 
++    /// Review Minor 4c: the boundary above only checks `.alert` at
++    /// `alertThresholdDays + 60s`; nothing at the Home layer pinned the
++    /// day-6 `.carried` side of the same boundary. Dates built with
++    /// `Calendar.current.date(byAdding:)`, matching the calendar-day
++    /// arithmetic `isPastAlertThreshold` itself uses (not a fixed-interval
++    /// subtraction, which the review flagged as DST-sensitive elsewhere).
++    func testFitnessStandingIsCarriedAtDaySixAndAlertAtDaySeven() {
++        let start = tuesdayMorning
++        let debt = FitnessDebt(goalType: .steps, originalGoal: 10_000,
++                               completedProgress: 7_000,
++                               startDate: start,
++                               weeklyBreakCount: 1)
++
++        let daySix = Calendar.current.date(byAdding: .day, value: 6, to: start)!
++        let atDaySix = HomeView.makeInputs(
++            isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
++            ledgerUnreadable: false, reclaimedIsEmpty: false, now: daySix)
++        XCTAssertEqual(atDaySix.fitnessStanding, .carried,
++                       "day 6 has not reached the day-7 alert threshold")
++
++        let daySeven = Calendar.current.date(byAdding: .day, value: 7, to: start)!
++        let atDaySeven = HomeView.makeInputs(
++            isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
++            ledgerUnreadable: false, reclaimedIsEmpty: false, now: daySeven)
++        XCTAssertEqual(atDaySeven.fitnessStanding, .alert,
++                       "exactly day 7 IS the alert threshold")
++    }
++
+     // MARK: - (c) The standard module through the full wiring
+ 
+     /// Nil standard in → nil module out, END TO END: narrative → metric model
+diff --git a/TitheTests/SessionServiceTests.swift b/TitheTests/SessionServiceTests.swift
+index d625c74..6a18063 100644
+--- a/TitheTests/SessionServiceTests.swift
++++ b/TitheTests/SessionServiceTests.swift
+@@ -503,6 +503,120 @@ final class SessionServiceTests: XCTestCase {
+                         "a debt past its 2-day earn-back window is carried indefinitely, not deleted")
+     }
+ 
++    // MARK: - Test 21-23: the day-14 ceiling sweep (2026-09-10 amendment, R4)
++
++    /// A debt at day 14 from `startDate` (the ceiling) is closed as lapsed on
++    /// the sweep: removed from the active key, appended to history with
++    /// outcome `.lapsed`. Named mutant: reverting the sweep body to remove
++    /// the active key without writing history dies on the history assertion.
++    func testExpireStaleFitnessDebtIfNeeded_atCeiling_closesAsLapsed() {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        defer {
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        }
++
++        let atCeiling = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        let data = try! JSONEncoder().encode(atCeiling)
++        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
++
++        XCTAssertTrue(atCeiling.isPastCeiling(), "precondition: the 14-day ceiling has been reached")
++        service.expireStaleFitnessDebtIfNeeded()
++
++        XCTAssertNil(FitnessDebtManager.loadStoredDebt(),
++                     "a debt at the ceiling is closed: the active key is empty")
++        let history = FitnessDebtManager.loadHistory()
++        XCTAssertEqual(history.count, 1, "exactly one history entry is written")
++        XCTAssertEqual(history.first?.outcome, .lapsed,
++                       "reaching the ceiling unsettled closes as lapsed, not settled")
++    }
++
++    /// Running the sweep twice over an already-lapsed debt adds no second
++    /// history entry: the active key is already empty, so the second sweep
++    /// has nothing to close.
++    func testExpireStaleFitnessDebtIfNeeded_sweptTwice_addsNoSecondEntry() {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        defer {
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        }
++
++        let atCeiling = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        let data = try! JSONEncoder().encode(atCeiling)
++        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
++
++        service.expireStaleFitnessDebtIfNeeded()
++        service.expireStaleFitnessDebtIfNeeded()
++
++        XCTAssertEqual(FitnessDebtManager.loadHistory().count, 1,
++                       "a second sweep over an already-closed debt writes nothing further")
++    }
++
++    /// Spec §7: "a settled debt is never re-lapsed." `clearDebt` (the
++    /// "Give instead" / community settlement path) closes the debt as
++    /// settled at the ceiling; the sweep running afterward finds the active
++    /// key already empty and writes nothing more, so history still holds
++    /// exactly the one `.settled` entry, never a second `.lapsed` one
++    /// (review Minor 4a).
++    func testExpireStaleFitnessDebtIfNeeded_afterClearDebt_historyStaysSettledOnly() {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        defer {
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        }
++
++        let atCeiling = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.date(byAdding: .day, value: -14, to: Date())!,
++            weeklyBreakCount: 1
++        )
++        let data = try! JSONEncoder().encode(atCeiling)
++        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
++
++        FitnessDebtManager.clearDebt()
++        service.expireStaleFitnessDebtIfNeeded()
++
++        let history = FitnessDebtManager.loadHistory()
++        XCTAssertEqual(history.count, 1, "settling before the sweep leaves exactly one history entry")
++        XCTAssertEqual(history.first?.outcome, .settled, "a settled debt is never re-lapsed by the sweep")
++    }
++
++    /// A debt still short of the ceiling (5 days old, as in Test 20) is
++    /// untouched: the active key survives and no history entry is written;
++    /// the sweep only acts at or after day 14.
++    func testExpireStaleFitnessDebtIfNeeded_beforeCeiling_writesNoHistory() {
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        defer {
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
++            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
++        }
++
++        let stale = FitnessDebt(
++            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
++            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-5 * 86_400)),
++            weeklyBreakCount: 1
++        )
++        let data = try! JSONEncoder().encode(stale)
++        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
++
++        service.expireStaleFitnessDebtIfNeeded()
++
++        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(), "5 days carried has not reached the ceiling")
++        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry before the ceiling")
++    }
++
+     // MARK: - Shield restore failure (launch-readiness audit P1)
+ 
+     /// A session must never resume without app blocking. It previously logged the

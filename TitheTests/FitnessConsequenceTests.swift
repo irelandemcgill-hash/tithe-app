@@ -44,6 +44,36 @@ final class MockHealthKitService: HealthKitServiceProtocol {
     /// does NOT pay for a probe round trip it does not need.
     private(set) var reverifyCallCount = 0
 
+    // MARK: R10 range fetch (2026-09-10 amendment)
+
+    /// What `fetchTotal(for:from:to:)` returns per metric, so a compound-debt
+    /// test can cover one metric while leaving the other short. Empty → 0 for
+    /// every metric, matching the protocol extension's safe-zero default.
+    ///
+    /// Declared EXPLICITLY, like `workoutsCompletedToday()` and
+    /// `hasVerifiedReadAccess` above and for the same reason: a test reading it
+    /// through a `HealthKitServiceProtocol` reference is also testing that the
+    /// requirement dispatches dynamically rather than resolving to the
+    /// extension's always-0 default.
+    var deliveredTotals: [FitnessGoalType: Double] = [:]
+
+    /// Records every call's arguments so a test can assert the range passed
+    /// was `[latestBreakDate, min(now, ceilingDate))`, not some other window.
+    private(set) var fetchTotalCalls: [(type: FitnessGoalType, start: Date, end: Date)] = []
+
+    /// Runs inside `fetchTotal`, before it returns. A test seam for the
+    /// stale-debt re-read guard (R10 fix round, issue 1): a test can replace
+    /// the stored debt with a merged, larger one from inside this hook to
+    /// simulate a second break landing while the detector's fetch is in
+    /// flight, and assert the detector leaves that larger debt untouched.
+    var onFetch: (() -> Void)?
+
+    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
+        fetchTotalCalls.append((type, start, end))
+        onFetch?()
+        return deliveredTotals[type] ?? 0
+    }
+
     /// Declared EXPLICITLY, like `workoutsCompletedToday()` above and for the same
     /// reason: a test reading it through a `HealthKitServiceProtocol` reference is
     /// also testing that the requirement dispatches dynamically. Demote it to an
@@ -405,6 +435,98 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertEqual(record?.goalType, .steps)
         XCTAssertEqual(record?.secondaryGoalType, .exerciseMinutes)
         XCTAssertEqual(record?.secondaryAmountOrGoal ?? 0, 30, accuracy: 0.001)
+    }
+
+    // MARK: - Task 10 (OB-2) — single-unit goal, engine boundary
+    //
+    // Named mutant (task-10-report.md): "unit dropped from consequence
+    // record → dies". `FitnessConsequenceService.makeRecord` already reads
+    // `goal.primary.type` directly (unchanged by this task), so this is a
+    // REGRESSION pin at the full engine boundary — proving a member's
+    // choice of a NON-steps single unit survives all the way from a
+    // `CompoundFitnessGoal` through polling to the persisted
+    // `ConsequenceRecord`, for all four units, with `secondaryGoalType`
+    // correctly nil (single-unit, no compound).
+
+    /// Runs every `FitnessGoalType` through the SAME goal-met path
+    /// `testGoalMetRecordsConsequence` exercises for steps, and asserts
+    /// the resulting record's `goalType` matches the CHOSEN unit — never
+    /// silently falling back to `.steps`, which is exactly what dropping
+    /// the unit on the way into the record would look like (the fallback
+    /// default `OnboardingStore.loadPrimaryGoalType()` uses makes a
+    /// silent `.steps` fallback plausible enough to need its own pin).
+    func testEachSingleUnitGoalPreservesItsOwnTypeInTheConsequenceRecord() async throws {
+        for unit in FitnessGoalType.allCases {
+            healthKit.forceGoalFulfilled = true
+            let goal = CompoundFitnessGoal(primary: FitnessGoal(type: unit, target: 42))
+
+            await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
+            await service.simulatePollTick()
+            try await Task.sleep(nanoseconds: 50_000_000)
+
+            let records = ConsequenceStore(defaults: defaults).loadAll()
+            let record = try XCTUnwrap(records.last, "\(unit): expected a recorded consequence")
+            XCTAssertEqual(record.goalType, unit, "\(unit): the record must carry the CHOSEN unit, not a fallback")
+            XCTAssertNil(record.secondaryGoalType, "\(unit): a single-unit selection must never carry a secondary")
+
+            service.stopPolling()
+        }
+
+        let records = ConsequenceStore(defaults: defaults).loadAll()
+        XCTAssertEqual(records.count, FitnessGoalType.allCases.count,
+                       "one record per unit iterated — none dropped, none duplicated")
+    }
+
+    // MARK: - Task 10 (OB-2) — mid-session unit integrity
+    //
+    // Interrogation item (task-10-report.md): "mid-session unit integrity"
+    // — once `startGoalPolling` captures a goal, a member's config change
+    // elsewhere (Settings, or another in-flight write) must NOT retroactively
+    // change what an ALREADY-POLLING session measures. The goal is held by
+    // VALUE in `fitnessState`/the `performPollTick` closure, never re-read
+    // from `OnboardingStore`/`AppGroup.defaults` per tick — this test proves
+    // that invariant rather than merely asserting it in a comment.
+
+    func testMidSessionConfigChangeDoesNotAlterAnAlreadyPollingGoal() async throws {
+        // A steps session is already polling.
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 10_000))
+        healthKit.stepsToday = 3_000
+        healthKit.exerciseMinutesToday = 5
+        healthKit.fulfillAfterRefreshCount = Int.max
+
+        await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.fitnessGoalType), FitnessGoalType.steps.rawValue)
+
+        // The member (or another write path) changes the GOAL-CONFIG while
+        // this session is already in flight — exactly what a Settings edit
+        // mid-session would do.
+        defaults.set(FitnessGoalType.activeCalories.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
+        defaults.set(500, forKey: AppGroup.Keys.caloriesBenchmark)
+
+        // Tick — the poll must still evaluate the ORIGINAL steps goal, not
+        // silently pick up the config change.
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.fitnessGoalType), FitnessGoalType.steps.rawValue,
+                       "an already-polling session's measured unit must not drift when config changes mid-session")
+        if case .tracking(let trackedGoal, _) = service.fitnessState {
+            XCTAssertEqual(trackedGoal.primary.type, .steps,
+                           "fitnessState must keep holding the goal it started with, by value")
+        } else {
+            XCTFail("expected .tracking after a mid-flight config change — the session must not have terminated")
+        }
+
+        // Meeting the ORIGINAL steps goal still completes the session —
+        // proof the engine kept measuring steps, not calories (which was
+        // never fed a fulfilling value).
+        healthKit.stepsToday = 12_000
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(service.fitnessState, .completed)
+        let record = ConsequenceStore(defaults: defaults).loadAll().first
+        XCTAssertEqual(record?.goalType, .steps, "the completed record must still be the ORIGINAL steps goal")
     }
 
     // MARK: - Carry-Forward Debt Math

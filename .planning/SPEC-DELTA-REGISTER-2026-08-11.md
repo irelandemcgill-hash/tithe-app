@@ -671,3 +671,55 @@ Founder: "phase 5 looks good, proceed", after the Phase 5 hard-stop packet (11 H
 ## O · Redesign Phase 6 (Session loop) approved — 2026-09-03
 
 Founder: "looks great keep progressing" on the Phase 6 packet (17 composites; 8/17 pass, 9 attributed; exit chain verified: no amount before exitConfirm; slide-to-commit; 900ms hold). Divergences awaiting spec reconciliation: shield CTA 338pt in Session Loop markup vs spec's 272; sessionActive routes to the shield panel; sessionSetup prose vs markup; 3h fixture. Controller rulings under the go-ahead: corner mask in compare.mjs; line-height treatment in TitheTypography (prototype line boxes) with program-wide re-diff. Photo-tier list unchanged (FD-11 territory). Phases 7-10 proceed on green diffs.
+
+## P · appSelection two-state (founder rulings FD-19, FD-20, FD-21) — 2026-09-08
+
+Context: Part 2 plan 1 left `appSelection` on the shipped `Screen8_AppSelection` because iOS
+selects apps only through `FamilyActivityPicker` (`Screen8_AppSelection.swift:35`), whose
+tokens are opaque; the redesign's fixed eight-app list (`AppSelectionScreen.swift:121-122`)
+cannot pre-fill it. Founder chose option B (two-state screen), approved the new strings on the
+canvas, and ruled `includeEntireCategory: true` (FD-19/20/21 in FOUNDER-OPEN-DECISIONS.md).
+
+Consequences recorded here, not decided silently:
+- The prototype source gains a second node for the post-pick state (`appSelectionSet`) and its
+  `case 'appSelection'` becomes the pre-pick statement; both references are regenerated. This is
+  a founder-authorised prototype edit under FD-19 (precedent FD-14), reported to the designer,
+  and the screen universe grows from 99 to 100 ids. The progress spine stays sixteen steps: the
+  new node maps to the `appSelection` spine index.
+- `includeEntireCategory` is a `let` fixed at `FamilyActivitySelection.init`. The redesign seam
+  constructs fresh selections with `true` and re-wraps a persisted selection whose flag is
+  `false` (tokens copied, flag `true`) before presenting the picker. Persistence key and codec
+  unchanged (`AppGroup.Keys.blockedAppsData`, JSON). `ShieldEnforcementService.applyShields`
+  is untouched: it already shields `categoryTokens`.
+- FOLLOW-UP (not in this plan): `AuditDetailView.swift:220`, `SessionSetupView.swift:63`,
+  `SetupFlowView.swift:111`, `ScheduleEditorView.swift:74` still construct
+  `FamilyActivitySelection()` (flag false). Their redesign plans adopt the same rule; until then a
+  member who edits the selection from one of those screens keeps whatever flag the persisted
+  selection carries. `SessionService.swift:54` is money-path and is not touched.
+
+### §P follow-ups from the plan 1a execution (2026-09-08)
+
+- FOUNDER DECISION: a member who empties the picker after a saved selection leaves the old record
+  persisted (the redesign flow, like `Screen8_AppSelection`, writes only when something is
+  shielded); session start would shield the old set. Should "cleared in the picker" clear the
+  record? Parity kept until ruled (controller ruling P7).
+- Recorded: the redesign flow carries the shipped simulator-only escape hatch (`#if
+  targetEnvironment(simulator)`, mirrors `Screen8_AppSelection.swift:36-48`) so real-route walks
+  can pass the node on a simulator; no device effect (ruling P6).
+- Recorded: the set state keys off `BlockedApps.hasSomethingToShield` (apps or categories), a
+  deliberate divergence from `Screen8_AppSelection.swift:49-53`, which also counts web domains
+  that the app never shields (ruling P4).
+- House rule: back up `_claude_code/reference/` before any reference regeneration. The plan 1a
+  regeneration changed 98 existing PNG hashes; accepted as gate-equivalent on the 16-node
+  post-registration recheck (Δ 0.00 each, 81/99 pass set unchanged), but the pre-edit bytes are
+  unrecoverable (ruling P2, amended).
+
+## Q · Gap Audit standard for every plan (founder standing rule) — 2026-09-09
+
+Founder: "when writing the plan and all future plans, bake in" the Principal UX and Systems
+Architect audit (role and goal, three steps: Gap Audit Checklist; interaction sequence diagram and
+state machine for async or multi-step gaps; state matrix, component hierarchy with tokens, and
+interaction rules per missing screen or state). Recorded verbatim in
+`.planning/plans/_GAP-AUDIT-TEMPLATE.md`; bound in `CLAUDE.md` (Plan-first) and
+`ENGINEERING-METHOD.md`. Applies from the must-fix-before-C7 screen-fix plan onward. Each plan's
+audit is delivered to the founder with the plan, rendered, before execution.

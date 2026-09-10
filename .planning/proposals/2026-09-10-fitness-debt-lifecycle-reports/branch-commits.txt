@@ -1,0 +1,22 @@
+7ce89b4 docs(fitness-debt): comment prose without em dashes on the R11 lines (re-review)
+25e0526 test(fitness-debt): pin R11 earn-back-from-instant behavior
+8f101d1 fix(fitness-debt): earn-back window runs from the break instant (R11)
+0372900 test(fitness-debt): pin R10 fix round issues 1, 2, 4, 9, 10, and prose cleanup
+4878134 fix(fitness-debt): re-read guard, single in-flight detector, and home revision signal for R10
+50ca676 test(fitness-debt): pin R10 delivery detection and the range-fetch stub
+7bc681c feat(fitness-debt): settle a carried debt on delivery since the last break (R10)
+2000574 test(fitness-debt): give the Health mocks a controllable range total (R10)
+c878dc2 feat(fitness-debt): add a HealthKit range-total read (R10)
+585454e refactor(fitness-debt): hoist the day-14 ceiling date out of isPastCeiling
+27979b0 test(fitness-debt): pin the three spec §7 lines the review found only implied
+3d76212 docs(fitness-debt): move misattached doc paragraph to its own function
+0a5a1ae fix(fitness-debt): guard closeDebt against a failed history write, fix docs
+29a6141 chore(fitness-debt): update pbxproj references and doc comment for the rename
+94e790b chore(fitness-debt): rename FitnessDebtDayTenTests.swift to match its class
+66c4db3 fix(fitness-debt): DST-safe boundary date construction in tests
+61646e5 test(fitness-debt): cover the 2/7/14 amendment (threshold, sweep, manager)
+aa49b3c feat(fitness-debt): expireStaleFitnessDebtIfNeeded is the day-14 sweep
+1bc24a0 feat(fitness-debt): rewrite saveDebt merge rule; add closeDebt/history
+1315b1e feat(fitness-debt): add fitnessDebtHistory App Group key
+aff5fe6 feat(fitness-debt): amend debt model to founder ruling 2/7/14 (Reading A)
+d4d5022 proposal(M2): apply the staged Day-10 session-service hunks (9e47053 money-path half) on the proposal branch

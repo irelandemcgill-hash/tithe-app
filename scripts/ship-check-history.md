@@ -1511,6 +1511,26 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   verified separately and is NOT folded into MIN_BACKEND_TESTS, per that
   same lane commit's explicit note. Rules were NOT deployed — emulator
   only; no `firebase deploy` was run.
+2026-09-10: fitness single-unit model conversion (founder ruling FD-23, option 1):
+  739344a cherry-picked from the retired onboarding-redesign lane (Screen11
+  two-step fitGoal/fitTarget, OnboardingStore.saveSingleUnitFitnessGoal,
+  FitnessGoalMigration in ConsequenceRecord.swift, CopyBank.FitnessConfig).
+  Conflicts resolved: the source lane's onboarding copy block not carried;
+  pins moved from OnboardingRedesignCopyTests (absent here) into a new
+  FitnessConfigCopyTests.swift; pbxproj registrations rebuilt. New pins:
+  FitnessGoalMigrationTests, FitnessConfigCopyTests, FitnessConsequenceTests
+  and OnboardingStoreTests additions. xcresulttool total 1443 (1439 passed,
+  4 skipped, 0 failed). Floor 1420 -> 1443.
+2026-09-10: fitness debt lifecycle conversion (founder rulings FD-22, R10, R11):
+  M2's Day-10 session-service hunks plus the 2 / 7 / 14 amendment (alert day 7,
+  ceiling day 14 closing as lapsed into history, latestBreakDate, larger-debt
+  merge with the original clock), R10 delivery detection (HealthKit range read,
+  settles on delivery), R11 window from the break instant. Cut and reviewed on
+  proposal/fitness-debt-lifecycle (7ce89b4), applied by the founder. New pins:
+  FitnessDebtThresholdTests (renamed from DayTen), FitnessDebtManagerTests,
+  SessionServiceTests sweep/detector/order cases, HealthKitServiceTests range
+  stub, HomeViewTests day 6/7, seam test. xcresulttool total 1420 (1416
+  passed, 4 skipped, 0 failed). Floor 1377 -> 1420.
 2026-09-07: Day-10 engine half (9e47053 minus money-path hunks -> proposal)
   + onboarding non-visual models (AuditResult, OnboardingState,
   StartingScheduleBuilder) -- xcresulttool total 1377 (1373 passed,

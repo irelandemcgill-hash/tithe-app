@@ -280,6 +280,34 @@ final class HomeViewTests: XCTestCase {
                        "past the Day-10 threshold, the standing escalates rather than vanishing")
     }
 
+    /// Review Minor 4c: the boundary above only checks `.alert` at
+    /// `alertThresholdDays + 60s`; nothing at the Home layer pinned the
+    /// day-6 `.carried` side of the same boundary. Dates built with
+    /// `Calendar.current.date(byAdding:)`, matching the calendar-day
+    /// arithmetic `isPastAlertThreshold` itself uses (not a fixed-interval
+    /// subtraction, which the review flagged as DST-sensitive elsewhere).
+    func testFitnessStandingIsCarriedAtDaySixAndAlertAtDaySeven() {
+        let start = tuesdayMorning
+        let debt = FitnessDebt(goalType: .steps, originalGoal: 10_000,
+                               completedProgress: 7_000,
+                               startDate: start,
+                               weeklyBreakCount: 1)
+
+        let daySix = Calendar.current.date(byAdding: .day, value: 6, to: start)!
+        let atDaySix = HomeView.makeInputs(
+            isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
+            ledgerUnreadable: false, reclaimedIsEmpty: false, now: daySix)
+        XCTAssertEqual(atDaySix.fitnessStanding, .carried,
+                       "day 6 has not reached the day-7 alert threshold")
+
+        let daySeven = Calendar.current.date(byAdding: .day, value: 7, to: start)!
+        let atDaySeven = HomeView.makeInputs(
+            isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
+            ledgerUnreadable: false, reclaimedIsEmpty: false, now: daySeven)
+        XCTAssertEqual(atDaySeven.fitnessStanding, .alert,
+                       "exactly day 7 IS the alert threshold")
+    }
+
     // MARK: - (c) The standard module through the full wiring
 
     /// Nil standard in → nil module out, END TO END: narrative → metric model
