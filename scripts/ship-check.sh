@@ -71,7 +71,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # own `chore(gate):` commit, and append the entry to ship-check-history.md in
 # that same commit. Lower one only in the commit that deletes the tests, and say
 # why, there.
-MIN_IOS_TESTS=1377
+MIN_IOS_TESTS=1420
 MIN_BACKEND_TESTS=104
 
 FAILED=0

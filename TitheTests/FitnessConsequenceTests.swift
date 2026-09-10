@@ -44,6 +44,36 @@ final class MockHealthKitService: HealthKitServiceProtocol {
     /// does NOT pay for a probe round trip it does not need.
     private(set) var reverifyCallCount = 0
 
+    // MARK: R10 range fetch (2026-09-10 amendment)
+
+    /// What `fetchTotal(for:from:to:)` returns per metric, so a compound-debt
+    /// test can cover one metric while leaving the other short. Empty → 0 for
+    /// every metric, matching the protocol extension's safe-zero default.
+    ///
+    /// Declared EXPLICITLY, like `workoutsCompletedToday()` and
+    /// `hasVerifiedReadAccess` above and for the same reason: a test reading it
+    /// through a `HealthKitServiceProtocol` reference is also testing that the
+    /// requirement dispatches dynamically rather than resolving to the
+    /// extension's always-0 default.
+    var deliveredTotals: [FitnessGoalType: Double] = [:]
+
+    /// Records every call's arguments so a test can assert the range passed
+    /// was `[latestBreakDate, min(now, ceilingDate))`, not some other window.
+    private(set) var fetchTotalCalls: [(type: FitnessGoalType, start: Date, end: Date)] = []
+
+    /// Runs inside `fetchTotal`, before it returns. A test seam for the
+    /// stale-debt re-read guard (R10 fix round, issue 1): a test can replace
+    /// the stored debt with a merged, larger one from inside this hook to
+    /// simulate a second break landing while the detector's fetch is in
+    /// flight, and assert the detector leaves that larger debt untouched.
+    var onFetch: (() -> Void)?
+
+    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
+        fetchTotalCalls.append((type, start, end))
+        onFetch?()
+        return deliveredTotals[type] ?? 0
+    }
+
     /// Declared EXPLICITLY, like `workoutsCompletedToday()` above and for the same
     /// reason: a test reading it through a `HealthKitServiceProtocol` reference is
     /// also testing that the requirement dispatches dynamically. Demote it to an

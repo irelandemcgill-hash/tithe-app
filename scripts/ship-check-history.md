@@ -1169,6 +1169,16 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   verified separately and is NOT folded into MIN_BACKEND_TESTS, per that
   same lane commit's explicit note. Rules were NOT deployed — emulator
   only; no `firebase deploy` was run.
+2026-09-10: fitness debt lifecycle conversion (founder rulings FD-22, R10, R11):
+  M2's Day-10 session-service hunks plus the 2 / 7 / 14 amendment (alert day 7,
+  ceiling day 14 closing as lapsed into history, latestBreakDate, larger-debt
+  merge with the original clock), R10 delivery detection (HealthKit range read,
+  settles on delivery), R11 window from the break instant. Cut and reviewed on
+  proposal/fitness-debt-lifecycle (7ce89b4), applied by the founder. New pins:
+  FitnessDebtThresholdTests (renamed from DayTen), FitnessDebtManagerTests,
+  SessionServiceTests sweep/detector/order cases, HealthKitServiceTests range
+  stub, HomeViewTests day 6/7, seam test. xcresulttool total 1420 (1416
+  passed, 4 skipped, 0 failed). Floor 1377 -> 1420.
 2026-09-07: Day-10 engine half (9e47053 minus money-path hunks -> proposal)
   + onboarding non-visual models (AuditResult, OnboardingState,
   StartingScheduleBuilder) -- xcresulttool total 1377 (1373 passed,

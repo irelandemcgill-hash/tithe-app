@@ -71,6 +71,19 @@ final class SessionService: ObservableObject {
     /// reads this value; only its change matters.
     @Published private(set) var fitnessProgressRevision: Int = 0
 
+    /// Bumped once each time this service closes a stored fitness debt, whether
+    /// the day-14 sweep lapses it (`expireStaleFitnessDebtIfNeeded`) or the
+    /// delivery detector settles it (`settleDeliveredFitnessDebtIfNeeded`).
+    ///
+    /// R10 fix round, issue 4: `HomeView.refresh()` reads `storedDebt` synchronously
+    /// on `.onAppear` and `scenePhase == .active`, the same two triggers that call
+    /// `reconcile()`. The detector's close lands asynchronously after both reads
+    /// have already run, so without this the debt card stayed up for the rest of
+    /// that foreground even though the debt had already closed. `HomeView` observes
+    /// this value and re-reads. Nothing reads the value itself; only its change
+    /// matters, same shape as `fitnessProgressRevision` above.
+    @Published private(set) var fitnessDebtRevision: Int = 0
+
     /// Why the last start attempt was refused. Slice 5's surface reads this
     /// to say so; nil after a successful start.
     enum StartRefusal: Equatable { case lifecycleInProgress, obligationOutstanding }
@@ -115,6 +128,23 @@ final class SessionService: ObservableObject {
     /// awaits it so "after entering the decision" is a defined moment rather than a
     /// sleep, and cancels it to pin that a superseded refresh cannot write.
     private(set) var fitnessProgressRefreshTask: Task<Void, Never>?
+
+    /// Handle on the in-flight R10 delivery detector started by `reconcile()`.
+    ///
+    /// `reconcile()` runs on cold launch AND on every `scenePhase == .active`
+    /// (`TitheApp.swift`), so a cold launch fires both in quick succession and
+    /// would otherwise start two unstructured `Task`s, each issuing one or two
+    /// HealthKit queries for the same debt (R10 fix round, issue 5). `reconcile()`
+    /// skips spawning a new detector while one is already running; the task
+    /// clears this handle when it finishes, mirroring `fitnessProgressRefreshTask`
+    /// above.
+    ///
+    /// Deliberately not `private`, for the same reason as
+    /// `fitnessProgressRefreshTask`: `SessionServiceTests` awaits it so
+    /// "after `reconcile()` has settled or lapsed the debt" is a defined moment
+    /// through the real entry point, not a hand-ordered call to the sweep and
+    /// the detector.
+    private(set) var settleDeliveredTask: Task<Void, Never>?
 
     // MARK: - Dependencies
 
@@ -654,6 +684,12 @@ final class SessionService: ObservableObject {
             return
         }
         expireStaleFitnessDebtIfNeeded()
+        if settleDeliveredTask == nil {
+            settleDeliveredTask = Task { @MainActor [weak self] in
+                await self?.settleDeliveredFitnessDebtIfNeeded()
+                self?.settleDeliveredTask = nil
+            }
+        }
         guard phase == .idle || phase.isRunningFocusSession else { return }
 
         guard let scheduledEnd = loadScheduledEnd() else {
@@ -1210,6 +1246,11 @@ final class SessionService: ObservableObject {
             return
         }
 
+        // `latestBreakDate` is the break INSTANT, not the midnight `startDate`
+        // holds (founder ruling 2026-09-10, R11): the 48-hour earn-back window
+        // runs from right now, not from tomorrow's midnight. `startDate` is
+        // unaffected, it still opens tomorrow and keeps driving the carried-
+        // days clock, the day-7 alert, and the day-14 ceiling.
         let debt = FitnessDebt(
             goalType: goalType,
             originalGoal: target,
@@ -1218,7 +1259,8 @@ final class SessionService: ObservableObject {
             secondaryOriginalGoal: secondaryTarget,
             secondaryCompletedProgress: secondaryCurrent,
             startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)),
-            weeklyBreakCount: FitnessDebtManager.currentWeeklyBreakCount()
+            weeklyBreakCount: FitnessDebtManager.currentWeeklyBreakCount(),
+            latestBreakDate: Date()
         )
         FitnessDebtManager.saveDebt(debt)
 
@@ -1666,32 +1708,72 @@ final class SessionService: ObservableObject {
         return Date(timeIntervalSince1970: interval)
     }
 
+    /// This method is the day-14 ceiling sweep (2026-09-10 amendment, founder
+    /// ruling 2 / 7 / 14, R4). History: build-24/audit-P1 deleted a carried
+    /// debt once its 2-day earn-back window closed, because at the time
+    /// nothing else could ever end a lingering one. Tabs & Surfaces Task 1
+    /// stopped that deletion and made this method a no-op logger, since there
+    /// was still no absolute ceiling, only `obDebtSettle`'s explicit carry
+    /// or settle. This amendment gives the debt an actual close: an
+    /// unsettled debt reaching day 14 from `startDate` is closed as lapsed,
+    /// kept in `FitnessDebtManager`'s history and removed from the active key,
+    /// on the first foreground sweep at or after the ceiling. Before the
+    /// ceiling, it still only logs; it never mutates a debt that has not
+    /// reached day 14.
+    ///
+    /// Called from reconcile(), so every foreground sweeps it — EXCEPT while
+    /// onboarding is incomplete, where reconcile's pre-onboarding gate returns
+    /// before reaching this. Harmless: the only surfaces that read a debt
+    /// (Dashboard, FitnessExitDecisionView) live behind the onboarding gate in
+    /// `TitheApp.body` and cannot render before then.
+    func expireStaleFitnessDebtIfNeeded() {
+        guard let debt = FitnessDebtManager.loadStoredDebt() else { return }
+        guard debt.isPastCeiling() else {
+            if Date() >= debt.earnBackEndDate {
+                TitheLog.session.info("fitness debt carried past its 48-hour earn-back; open until day 14")
+            }
+            return
+        }
+        TitheLog.session.info("fitness debt reached the 14-day ceiling; closing as lapsed")
+        FitnessDebtManager.closeDebt(outcome: .lapsed)
+        fitnessDebtRevision &+= 1
+    }
+
+    /// R10 (founder ruling 2026-09-10): a carried debt whose remaining gap has been
+    /// delivered since the most recent break closes as settled. Runs after the
+    /// ceiling sweep on every foreground reconcile, only when Health reads are
+    /// verified. Never lapses; the sweep owns that.
+    func settleDeliveredFitnessDebtIfNeeded() async {
+        guard let debt = FitnessDebtManager.loadStoredDebt(), !debt.isPastCeiling() else { return }
+        guard let health = healthKitService, health.hasVerifiedReadAccess else { return }
+        // The guard above already requires now < debt.ceilingDate, so the window's
+        // end is always Date(); no min() against the ceiling is needed here.
+        let end = Date()
+        let primary = await health.fetchTotal(for: debt.goalType, from: debt.latestBreakDate, to: end)
+        guard primary >= debt.remainingDeficit else { return }
+        var secondaryCovered = true
+        if let type = debt.secondaryGoalType, let secondaryGap = debt.secondaryRemainingDeficit {
+            secondaryCovered = await health.fetchTotal(for: type, from: debt.latestBreakDate, to: end) >= secondaryGap
+        }
+        guard secondaryCovered else { return }
+        // A second break can land while the awaits above are in flight, merging
+        // into a larger stored debt with a new latestBreakDate (FitnessDebtManager
+        // .saveDebt). Re-read and compare the whole value before closing, so that
+        // merge is not silently closed as settled against the smaller, stale gap.
+        guard let current = FitnessDebtManager.loadStoredDebt(), current == debt else {
+            TitheLog.session.info("stored fitness debt changed while the delivery read was in flight, leaving it for the next reconcile")
+            return
+        }
+        TitheLog.session.info("fitness debt delivered since the most recent break; closing as settled")
+        FitnessDebtManager.closeDebt(outcome: .settled)
+        fitnessDebtRevision &+= 1
+    }
+
     /// Writes the per-session compound fitness goal (steps + optional active minutes)
     /// to the App Group so the shield extension and the fitness exit decision screen
     /// read a real target instead of zeros. No-op unless the user's method is
     /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
     /// updates it once the user chooses to earn their way back in.
-    /// Clears a carried fitness debt whose window has closed (build 24 —
-    /// nothing consumed or expired the debt before; it lingered forever).
-    /// Called from reconcile(), so every foreground sweeps it — EXCEPT while
-    /// onboarding is incomplete, where reconcile's pre-onboarding gate returns
-    /// before reaching this. A closed-window debt therefore waits until the first
-    /// foreground after onboarding completes. Harmless: the only surfaces that
-    /// read a debt (Dashboard, FitnessExitDecisionView) live behind the
-    /// onboarding gate in `TitheApp.body` and cannot render before then. Whether
-    /// a debt should survive INTO a pre-onboarding state at all is a separate
-    /// question, and not one this method should answer on its own.
-    func expireStaleFitnessDebtIfNeeded() {
-        // Reads the STORED debt, not the active one. `activeFitnessDebt` filters on
-        // `isActive` (now < endDate), so a debt past its window came back nil and
-        // this guard could never be satisfied — the record was never removed and
-        // survived method switches forever, contradicting this method's own doc
-        // comment. (audit P1)
-        guard let debt = FitnessDebtManager.loadStoredDebt(), Date() >= debt.endDate else { return }
-        TitheLog.session.info("expiring fitness debt whose carry-forward window closed")
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
-    }
-
     private func persistFitnessGoalForSessionStart() {
         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
             .flatMap { TitheMethod(rawValue: $0) }
