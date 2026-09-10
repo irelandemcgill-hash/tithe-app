@@ -654,6 +654,9 @@ final class SessionService: ObservableObject {
             return
         }
         expireStaleFitnessDebtIfNeeded()
+        Task { @MainActor in
+            await settleDeliveredFitnessDebtIfNeeded()
+        }
         guard phase == .idle || phase.isRunningFocusSession else { return }
 
         guard let scheduledEnd = loadScheduledEnd() else {
@@ -1694,6 +1697,24 @@ final class SessionService: ObservableObject {
         }
         TitheLog.session.info("fitness debt reached the 14-day ceiling; closing as lapsed")
         FitnessDebtManager.closeDebt(outcome: .lapsed)
+    }
+
+    /// R10 (founder ruling 2026-09-10): a carried debt whose remaining gap has been
+    /// delivered since the most recent break closes as settled. Runs after the
+    /// ceiling sweep on every foreground reconcile, only when Health reads are
+    /// verified. Never lapses; the sweep owns that.
+    func settleDeliveredFitnessDebtIfNeeded() async {
+        guard let debt = FitnessDebtManager.loadStoredDebt(), !debt.isPastCeiling() else { return }
+        guard let health = healthKitService, health.hasVerifiedReadAccess else { return }
+        let end = min(Date(), debt.ceilingDate)
+        let primary = await health.fetchTotal(for: debt.goalType, from: debt.latestBreakDate, to: end)
+        var secondaryCovered = true
+        if let type = debt.secondaryGoalType, let owed = debt.secondaryRemainingDeficit {
+            secondaryCovered = await health.fetchTotal(for: type, from: debt.latestBreakDate, to: end) >= owed
+        }
+        guard primary >= debt.remainingDeficit, secondaryCovered else { return }
+        TitheLog.session.info("fitness debt delivered since the most recent break; closing as settled")
+        FitnessDebtManager.closeDebt(outcome: .settled)
     }
 
     /// Writes the per-session compound fitness goal (steps + optional active minutes)
