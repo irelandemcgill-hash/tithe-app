@@ -136,7 +136,7 @@ Design decision: two internal steps under one `OnboardingScreen` case, as mainli
 ```mermaid
 stateDiagram-v2
     [*] --> fitGoal
-    fitGoal --> fitTarget : Continue (unit chosen, dial = defaultTarget(unit))
+    fitGoal --> fitTarget : Continue (unit chosen, dial = saved benchmark for the unit, else defaultTarget(unit))
     fitTarget --> fitGoal : Back
     fitGoal --> appSelection : Back (state.goBack)
     fitTarget --> paywall : Continue (saveSingleUnitFitnessGoal, advance)
@@ -157,7 +157,7 @@ Single screens; no async work. Amount: value in `[floor, cap]` step 5, Continue 
 | exited (after Plaid cancel) | enabled | visible | visible |
 | verifying destination | disabled | hidden (shipped `:470-474`) | disabled |
 
-**State matrix, fitness dial.** idle at `defaultTarget(unit)`; at floor: minus stepper disabled; at cap: plus stepper disabled; fill `(value − floor)/(cap − floor)`; caption is the unit's label; no currency glyph anywhere (`03-branches.md:100`).
+**State matrix, fitness dial.** idle at the saved benchmark for the unit when one exists, else `defaultTarget(unit)` (mirror of `Screen11_FitnessConfig.hydrateFromStore`); at floor: minus stepper disabled; at cap: plus stepper disabled; fill `(value − floor)/(cap − floor)`; caption is the unit's label; no currency glyph anywhere (`03-branches.md:100`).
 
 **State matrix, charity picker.** no selection: pill inert; selection: pill enabled; Continue disabled while the two writes run (synchronous today).
 
