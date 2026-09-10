@@ -320,7 +320,16 @@ final class BranchesPinTests: XCTestCase {
     // technique `AuditScreensPinTests`/`OnboardingFinalScreensPinTests` already established.
 
     func testNoScreenFileTouchesShippedMoneyPathOrAmountPolicyFiles() throws {
-        let files = [
+        // Ruling B1 (plan `2026-09-10-redesign-branches.md`, Task 2) wired `AmountFutureScreen`'s
+        // two call sites through `RedesignAmountPolicy.titheBounds`, and `RedesignAmountPolicy.
+        // clamped` now calls through to `TitheAmountPolicy.clamp` for the tithe bounds: one
+        // deliberate bridge from this lane's own pure helper to the shipped amount policy.
+        // Ruling S4 narrows this source-scan pin rather than dropping it. `BranchContentBlocks.
+        // swift` is the ONE file admitted to reference `TitheAmountPolicy`, and only through
+        // `TitheAmountPolicy.clamp`, exactly once, below. Every other swept file stays forbidden
+        // outright, and a second bridge (a new `TitheAmountPolicy.clamp` call site anywhere in
+        // this sweep, or a second occurrence inside `BranchContentBlocks.swift`) still fails.
+        let forbiddenFiles = [
             "Tithe/Screens/Redesign/AmountFutureScreen.swift",
             "Tithe/Screens/Redesign/LinkChooseScreen.swift",
             "Tithe/Screens/Redesign/LinkCheckingScreen.swift",
@@ -329,9 +338,8 @@ final class BranchesPinTests: XCTestCase {
             "Tithe/Screens/Redesign/FitGoalScreen.swift",
             "Tithe/Screens/Redesign/FitTargetScreen.swift",
             "Tithe/Screens/Redesign/CharityPickerScreen.swift",
-            "Tithe/Components/Redesign/BranchContentBlocks.swift",
         ]
-        for file in files {
+        for file in forbiddenFiles {
             let code = Self.codeOnly(try Self.sourceFile(file))
             XCTAssertFalse(code.contains("TitheAmountPolicy"), "\(file) must not reference the SHIPPED amount policy (Services/OnboardingStore.swift) — this batch's own pure helper is named RedesignAmountPolicy precisely to avoid this collision")
             XCTAssertFalse(code.contains("BankConnectionService"), "\(file) must not touch the real Plaid connection service")
@@ -341,6 +349,22 @@ final class BranchesPinTests: XCTestCase {
             XCTAssertFalse(code.contains("Screen9_Amount"), "\(file) must not reference the shipped amount screen")
             XCTAssertFalse(code.contains("Screen9B_LinkAccounts"), "\(file) must not reference the shipped link-accounts screen")
         }
+
+        // `BranchContentBlocks.swift`: the single permitted bridge. It must call through
+        // `TitheAmountPolicy.clamp` exactly once (ruling B1) and must not touch any of the other
+        // shipped money-path surfaces this sweep forbids.
+        let bridgeFile = "Tithe/Components/Redesign/BranchContentBlocks.swift"
+        let bridgeCode = Self.codeOnly(try Self.sourceFile(bridgeFile))
+        XCTAssertEqual(
+            bridgeCode.components(separatedBy: "TitheAmountPolicy.clamp").count - 1, 1,
+            "\(bridgeFile) is the one call-through bridge to TitheAmountPolicy.clamp (ruling B1) — a second occurrence would mean a second clamp bridge, which ruling S4 says must still fail"
+        )
+        XCTAssertFalse(bridgeCode.contains("BankConnectionService"), "\(bridgeFile) must not touch the real Plaid connection service")
+        XCTAssertFalse(bridgeCode.contains("PlaidLinkView"), "\(bridgeFile) must not open the real Plaid Link view")
+        XCTAssertFalse(bridgeCode.contains("WitnessConsentPrompt"), "\(bridgeFile) must not call the real consent-prompt service")
+        XCTAssertFalse(bridgeCode.contains("import StoreKit"), "\(bridgeFile) must not touch StoreKit")
+        XCTAssertFalse(bridgeCode.contains("Screen9_Amount"), "\(bridgeFile) must not reference the shipped amount screen")
+        XCTAssertFalse(bridgeCode.contains("Screen9B_LinkAccounts"), "\(bridgeFile) must not reference the shipped link-accounts screen")
     }
 
     /// `CopyBank` IS referenced by `LinkConsentScreen.swift` and this test file — but only to

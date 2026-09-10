@@ -135,7 +135,16 @@ final class NodePairIdentityPinTests: XCTestCase {
         )
         // The four values that make the picture. If a later edit gives either
         // node its own range or step, the two nodes stop being one picture.
-        for shared in ["min: 10, max: 200, step: 5", "minLabel: \"$10\", maxLabel: \"$200\""] {
+        // Ruling B1 (plan `2026-09-10-redesign-branches.md`, Task 2) unified the amount clamp:
+        // both call sites now read their bounds from `RedesignAmountPolicy.titheBounds` (itself
+        // derived from `TitheAmountPolicy.floor`/`cap`) instead of the literal `10`/`200`.
+        // Ruling S4 narrows this pin to the bounds expression actually in the file, rather than
+        // dropping it, so it still proves both screens are call sites of the one shared picker
+        // with identical bounds.
+        for shared in [
+            "min: RedesignAmountPolicy.titheBounds.min, max: RedesignAmountPolicy.titheBounds.max, step: 5",
+            "minLabel: \"$10\", maxLabel: \"$200\"",
+        ] {
             XCTAssertEqual(
                 source.components(separatedBy: shared).count - 1, 2,
                 "both nodes carry the same `\(shared)` — the reference pair shows one rail"
