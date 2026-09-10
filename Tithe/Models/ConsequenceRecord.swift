@@ -68,6 +68,15 @@ struct CompoundFitnessGoal: Codable, Equatable {
     /// minutes stays available as the optional secondary (skipped when it IS
     /// the primary). Absent keys fall back to each band's floor.
     static func fromOnboarding(_ defaults: UserDefaults = AppGroup.defaults) -> CompoundFitnessGoal? {
+        // Task 10 (OB-2, controller ruling R-T10-1) — force-migrate a legacy
+        // steps+minutes compound goal-config record to steps-primary before
+        // reading it. See `FitnessGoalMigration`'s doc comment for the exact
+        // signature it targets and the hard boundary it respects (goal
+        // CONFIG only — never the consequence ledger or an in-flight
+        // obligation). A no-op for every member who is not that exact
+        // legacy shape, so this is safe on every call.
+        FitnessGoalMigration.migrateLegacyCompoundGoalIfNeeded(defaults)
+
         func clamped(_ key: String, _ floor: Int, _ cap: Int) -> Int {
             let v = defaults.object(forKey: key) != nil ? defaults.integer(forKey: key) : floor
             return min(max(v, floor), cap)

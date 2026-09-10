@@ -57,6 +57,54 @@ enum FitnessGoalPolicy {
     static let caloriesCap = 1_500
     static let workoutsFloor = 1
     static let workoutsCap = 5
+
+    // MARK: - Per-unit range/step/default (Task 10, OB-2)
+    //
+    // Canonical single-select fitness config table — the counterpart to the
+    // per-unit `switch` that already exists three times over
+    // (`SessionSetupView.sliderModel(for:)`/`.fitnessUnitNoun`,
+    // `Screen6_Redirect`'s private stepRange table). This is a NEW, fourth
+    // canonical location, added here (alongside the floor/cap constants it
+    // reads) rather than by touching those three existing call sites —
+    // consolidating them is a pre-existing DRY opportunity out of this
+    // task's scope (task-10-recon.md §4/§8), not something this addition
+    // fixes. `Screen11_FitnessConfig`'s fitTarget step is this table's one
+    // consumer.
+    //
+    // The design bundle's fitTarget node shows an ILLUSTRATIVE "500-5,000"
+    // example for steps — that is the prototype mockup's placeholder dial,
+    // not a policy instruction. This table stays on the founder-ruled band
+    // above (steps 8,000-30,000, 2026-07-20) rather than the mockup number;
+    // flagged in task-10-report.md rather than silently decided either way.
+    static func range(for unit: FitnessGoalType) -> ClosedRange<Double> {
+        switch unit {
+        case .steps:           return Double(stepsFloor)...Double(stepsCap)
+        case .activeCalories:  return Double(caloriesFloor)...Double(caloriesCap)
+        case .exerciseMinutes: return Double(minutesFloor)...Double(minutesCap)
+        case .specificWorkout: return Double(workoutsFloor)...Double(workoutsCap)
+        }
+    }
+
+    /// Dial increment per unit — mirrors `Screen6_Redirect`'s existing
+    /// per-metric step table (500 / 50 / 5 / 1) so the two fitness-goal
+    /// dials in the app (onboarding, Settings editor) feel the same.
+    static func step(for unit: FitnessGoalType) -> Double {
+        switch unit {
+        case .steps:           return 500
+        case .activeCalories:  return 50
+        case .exerciseMinutes: return 5
+        case .specificWorkout: return 1
+        }
+    }
+
+    /// The dial's starting value when a member first lands on fitTarget for
+    /// a given unit with no prior benchmark saved for it — the range floor,
+    /// the same "start conservative, let the member raise it" posture the
+    /// original single-goal Screen11 used (`steps = 5000` was its own
+    /// floor-adjacent starting point before this table existed).
+    static func defaultTarget(for unit: FitnessGoalType) -> Double {
+        range(for: unit).lowerBound
+    }
 }
 
 // MARK: - MonthlyStandardPolicy
@@ -250,6 +298,41 @@ struct OnboardingStore {
         AppGroup.defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled)
     }
 
+    // MARK: - Single-unit fitness goal write path (Task 10, OB-2)
+
+    /// THE one write path for the new `fitGoal`/`fitTarget` onboarding
+    /// screens (`Screen11_FitnessConfig`). Writes the chosen unit as the
+    /// primary type, writes the target into THAT unit's own benchmark key
+    /// (steps/calories/minutes/workouts — never a mismatched key), and
+    /// explicitly sets `activeMinutesEnabled = false`.
+    ///
+    /// That last write is deliberate, not incidental: OB-2 retires the
+    /// steps+minutes compound model from onboarding going forward (spec §2,
+    /// "supersedes the shipped compound steps+active-minutes model"). Every
+    /// write through this function is therefore single-unit by construction
+    /// — it is impossible for a member who goes through the new onboarding
+    /// screens to land with a live secondary goal. `activeMinutesBenchmark`
+    /// itself is left alone (untouched, not cleared) when the chosen unit
+    /// is exerciseMinutes, since in that case it IS the benchmark being
+    /// written by the switch below — clearing it after would erase the
+    /// value this same call just saved.
+    ///
+    /// The compound-secondary capability is NOT deleted from the app by
+    /// this function — `SessionSetupView`/`Screen6_Redirect` (the in-app
+    /// Settings fitness editor) may still explicitly opt a member into a
+    /// secondary goal after onboarding; that is a distinct, still-supported
+    /// path this function does not touch (task-10-recon.md §6, R1).
+    func saveSingleUnitFitnessGoal(type: FitnessGoalType, target: Int) {
+        savePrimaryGoalType(type)
+        switch type {
+        case .steps:           saveStepsBenchmark(target)
+        case .activeCalories:  saveCaloriesBenchmark(target)
+        case .exerciseMinutes: saveActiveMinutesBenchmark(target)
+        case .specificWorkout: saveWorkoutsBenchmark(target)
+        }
+        saveActiveMinutesEnabled(false)
+    }
+
     // MARK: - destinationType
 
     func saveDestinationType(_ type: DestinationType) {
@@ -358,6 +441,60 @@ struct OnboardingStore {
         IntentionStore().clear()
         ScheduledOccurrenceStore().clear()
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.clarityOccurrenceWatermark)
+    }
+}
+
+// MARK: - FitnessGoalMigration (Task 10, OB-2 — controller ruling R-T10-1)
+
+/// Force-migrates the fitness GOAL-CONFIG record (the App Group scalar keys
+/// `OnboardingStore` owns) for a member who onboarded under the retired
+/// steps+minutes compound model, before this task's single-unit rebuild
+/// existed. Existing steps+minutes members map to steps primary; the
+/// minutes-as-secondary shape is retired. This is the "ledger note":
+/// task-10-report.md documents this migration as the record of what
+/// happened to those members' config, per controller ruling R-T10-1 — no
+/// persisted ledger field is written, only this report.
+///
+/// HARD BOUNDARY (R-T10-1, verbatim): this migrates goal CONFIG only. It
+/// never touches `ConsequenceStore`, any `ConsequenceRecord` (open or
+/// settled), `FitnessConsequenceService.handleGoalMet`/`handleExpired`, or
+/// `SessionService.chooseFitnessEarnBack`. An in-flight obligation (a
+/// member mid-carry-forward, or a session currently polling under
+/// `FitnessConsequenceService.startGoalPolling`) settles under its
+/// original terms — that goal was already captured by VALUE into
+/// `FitnessConsequenceService.fitnessState`/`FitnessConsequenceService
+/// .startGoalPolling`'s `goal` parameter before this migration could ever
+/// run again, and nothing in this migration reaches backward to rewrite
+/// it. Only a FUTURE call to `CompoundFitnessGoal.fromOnboarding(_:)` —
+/// i.e. a session that has not yet started — reads the migrated goal.
+enum FitnessGoalMigration {
+
+    /// A "legacy compound record" is identified by the ABSENCE of
+    /// `fitnessPrimaryType` (a key that did not exist before Build 24's
+    /// member-selectable primary metric, and that the OLD
+    /// `Screen11_FitnessConfig` never wrote) combined with
+    /// `activeMinutesEnabled == true` (the old screen's compound-secondary
+    /// toggle). A legacy member who never enabled the secondary is already
+    /// correctly read as steps-primary, no-secondary by
+    /// `OnboardingStore.loadPrimaryGoalType()`'s own absent-key default —
+    /// nothing to migrate, so this function is a no-op for them.
+    ///
+    /// A member who already has `fitnessPrimaryType` set (Build 24 onward,
+    /// or already migrated) is NEVER touched here even if
+    /// `activeMinutesEnabled == true` for them — that is the distinct,
+    /// still-supported "explicitly opted into a secondary via the Settings
+    /// editor" case (task-10-recon.md §6, R1), not a legacy record.
+    ///
+    /// Idempotent: the first call writes `fitnessPrimaryType`, so the
+    /// legacy signature no longer matches on any subsequent call — safe to
+    /// call from every `CompoundFitnessGoal.fromOnboarding(_:)` invocation.
+    static func migrateLegacyCompoundGoalIfNeeded(_ defaults: UserDefaults = AppGroup.defaults) {
+        let hasPrimaryType = defaults.object(forKey: AppGroup.Keys.fitnessPrimaryType) != nil
+        let minutesEnabled = defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled)
+        guard !hasPrimaryType, minutesEnabled else { return }
+
+        defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
+        defaults.set(false, forKey: AppGroup.Keys.activeMinutesEnabled)
     }
 }
 

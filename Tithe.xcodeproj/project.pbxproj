@@ -262,6 +262,8 @@
 		AAA50013 /* HealthKitServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50013 /* HealthKitServiceTests.swift */; };
 		AAA50014 /* FitnessConsequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50014 /* FitnessConsequenceTests.swift */; };
 		AAA50200 /* FitnessDebtManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50200 /* FitnessDebtManagerTests.swift */; };
+		AAA50301 /* FitnessConfigCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50301 /* FitnessConfigCopyTests.swift */; };
+		AAA50300 /* FitnessGoalMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50300 /* FitnessGoalMigrationTests.swift */; };
 		AAA50015 /* KeychainServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50015 /* KeychainServiceTests.swift */; };
 		AAA50016 /* LinkedAccountStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50016 /* LinkedAccountStoreTests.swift */; };
 		AAA50017 /* TrialStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50017 /* TrialStatsTests.swift */; };
@@ -709,6 +711,8 @@
 		BBB50013 /* HealthKitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitServiceTests.swift; sourceTree = "<group>"; };
 		BBB50014 /* FitnessConsequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessConsequenceTests.swift; sourceTree = "<group>"; };
 		BBB50200 /* FitnessDebtManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessDebtManagerTests.swift; sourceTree = "<group>"; };
+		BBB50301 /* FitnessConfigCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessConfigCopyTests.swift; sourceTree = "<group>"; };
+		BBB50300 /* FitnessGoalMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessGoalMigrationTests.swift; sourceTree = "<group>"; };
 		BBB50015 /* KeychainServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainServiceTests.swift; sourceTree = "<group>"; };
 		BBB50016 /* LinkedAccountStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStoreTests.swift; sourceTree = "<group>"; };
 		BBB50017 /* TrialStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialStatsTests.swift; sourceTree = "<group>"; };
@@ -1319,6 +1323,8 @@
 				BBB50013 /* HealthKitServiceTests.swift */,
 				BBB50014 /* FitnessConsequenceTests.swift */,
 				BBB50200 /* FitnessDebtManagerTests.swift */,
+				BBB50301 /* FitnessConfigCopyTests.swift */,
+				BBB50300 /* FitnessGoalMigrationTests.swift */,
 				6F71224736125510F7AD342C /* LedgerViewTests.swift */,
 				BBB50015 /* KeychainServiceTests.swift */,
 				BBB50016 /* LinkedAccountStoreTests.swift */,
@@ -2034,6 +2040,8 @@
 				AAA50013 /* HealthKitServiceTests.swift in Sources */,
 				AAA50014 /* FitnessConsequenceTests.swift in Sources */,
 				AAA50200 /* FitnessDebtManagerTests.swift in Sources */,
+				AAA50301 /* FitnessConfigCopyTests.swift in Sources */,
+				AAA50300 /* FitnessGoalMigrationTests.swift in Sources */,
 				FBE0669A3744D0B7721014ED /* LedgerViewTests.swift in Sources */,
 				AAA50015 /* KeychainServiceTests.swift in Sources */,
 				AAA50016 /* LinkedAccountStoreTests.swift in Sources */,

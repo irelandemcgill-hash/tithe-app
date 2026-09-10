@@ -1169,6 +1169,16 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   verified separately and is NOT folded into MIN_BACKEND_TESTS, per that
   same lane commit's explicit note. Rules were NOT deployed — emulator
   only; no `firebase deploy` was run.
+2026-09-10: fitness single-unit model conversion (founder ruling FD-23, option 1):
+  739344a cherry-picked from the retired onboarding-redesign lane (Screen11
+  two-step fitGoal/fitTarget, OnboardingStore.saveSingleUnitFitnessGoal,
+  FitnessGoalMigration in ConsequenceRecord.swift, CopyBank.FitnessConfig).
+  Conflicts resolved: the source lane's onboarding copy block not carried;
+  pins moved from OnboardingRedesignCopyTests (absent here) into a new
+  FitnessConfigCopyTests.swift; pbxproj registrations rebuilt. New pins:
+  FitnessGoalMigrationTests, FitnessConfigCopyTests, FitnessConsequenceTests
+  and OnboardingStoreTests additions. xcresulttool total 1443 (1439 passed,
+  4 skipped, 0 failed). Floor 1420 -> 1443.
 2026-09-10: fitness debt lifecycle conversion (founder rulings FD-22, R10, R11):
   M2's Day-10 session-service hunks plus the 2 / 7 / 14 amendment (alert day 7,
   ceiling day 14 closing as lapsed into history, latestBreakDate, larger-debt
