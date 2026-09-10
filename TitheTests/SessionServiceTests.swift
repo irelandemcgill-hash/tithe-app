@@ -503,6 +503,90 @@ final class SessionServiceTests: XCTestCase {
                         "a debt past its 2-day earn-back window is carried indefinitely, not deleted")
     }
 
+    // MARK: - Test 21-23: the day-14 ceiling sweep (2026-09-10 amendment, R4)
+
+    /// A debt at day 14 from `startDate` (the ceiling) is closed as lapsed on
+    /// the sweep: removed from the active key, appended to history with
+    /// outcome `.lapsed`. Named mutant: reverting the sweep body to remove
+    /// the active key without writing history dies on the history assertion.
+    func testExpireStaleFitnessDebtIfNeeded_atCeiling_closesAsLapsed() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        }
+
+        let atCeiling = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-14 * 86_400)),
+            weeklyBreakCount: 1
+        )
+        let data = try! JSONEncoder().encode(atCeiling)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+
+        XCTAssertTrue(atCeiling.isPastCeiling(), "precondition: the 14-day ceiling has been reached")
+        service.expireStaleFitnessDebtIfNeeded()
+
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt(),
+                     "a debt at the ceiling is closed: the active key is empty")
+        let history = FitnessDebtManager.loadHistory()
+        XCTAssertEqual(history.count, 1, "exactly one history entry is written")
+        XCTAssertEqual(history.first?.outcome, .lapsed,
+                       "reaching the ceiling unsettled closes as lapsed, not settled")
+    }
+
+    /// Running the sweep twice over an already-lapsed debt adds no second
+    /// history entry: the active key is already empty, so the second sweep
+    /// has nothing to close.
+    func testExpireStaleFitnessDebtIfNeeded_sweptTwice_addsNoSecondEntry() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        }
+
+        let atCeiling = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-14 * 86_400)),
+            weeklyBreakCount: 1
+        )
+        let data = try! JSONEncoder().encode(atCeiling)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+
+        service.expireStaleFitnessDebtIfNeeded()
+        service.expireStaleFitnessDebtIfNeeded()
+
+        XCTAssertEqual(FitnessDebtManager.loadHistory().count, 1,
+                       "a second sweep over an already-closed debt writes nothing further")
+    }
+
+    /// A debt still short of the ceiling (5 days old, as in Test 20) is
+    /// untouched: the active key survives and no history entry is written;
+    /// the sweep only acts at or after day 14.
+    func testExpireStaleFitnessDebtIfNeeded_beforeCeiling_writesNoHistory() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessDebtHistory)
+        }
+
+        let stale = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-5 * 86_400)),
+            weeklyBreakCount: 1
+        )
+        let data = try! JSONEncoder().encode(stale)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+
+        service.expireStaleFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(), "5 days carried has not reached the ceiling")
+        XCTAssertTrue(FitnessDebtManager.loadHistory().isEmpty, "no history entry before the ceiling")
+    }
+
     // MARK: - Shield restore failure (launch-readiness audit P1)
 
     /// A session must never resume without app blocking. It previously logged the

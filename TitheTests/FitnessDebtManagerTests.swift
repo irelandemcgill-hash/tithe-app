@@ -1,0 +1,182 @@
+import XCTest
+@testable import Tithe
+
+/// `FitnessDebtManager` under the 2026-09-10 amendment (founder ruling
+/// 2 / 7 / 14, Reading A): the merge rule in `saveDebt`, the close/history
+/// pair (`closeDebt`, `clearDebt`, `loadHistory`), and the `latestBreakDate`
+/// decode fallback. Each test uses an isolated `UserDefaults(suiteName:)`:
+/// every method under test here takes `defaults:`, so nothing touches the
+/// real App Group.
+final class FitnessDebtManagerTests: XCTestCase {
+
+    private var defaults: UserDefaults!
+    private var suiteName: String!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "FitnessDebtManagerTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        suiteName = nil
+        super.tearDown()
+    }
+
+    private func debt(
+        originalGoal: Double = 8_000,
+        completedProgress: Double = 3_000,
+        startDate: Date,
+        latestBreakDate: Date? = nil
+    ) -> FitnessDebt {
+        FitnessDebt(
+            goalType: .steps,
+            originalGoal: originalGoal,
+            completedProgress: completedProgress,
+            startDate: startDate,
+            weeklyBreakCount: 1,
+            latestBreakDate: latestBreakDate ?? startDate
+        )
+    }
+
+    // MARK: - saveDebt merge rule (R5, R6, R7)
+
+    /// Named mutant target: resetting `startDate` on merge (i.e. letting the
+    /// second break's `startDate` win) dies on the `startDate` assertion.
+    /// R1's "never moved by a later break" is the whole point of this test.
+    func testSecondBreak_largerGap_keepsNewFiguresAndOriginalStartDateAndReopensWindow() {
+        let now = Date()
+        let originalStart = now.addingTimeInterval(-6 * 86_400)
+        let firstBreak = debt(originalGoal: 8_000, completedProgress: 5_000, startDate: originalStart)
+        FitnessDebtManager.saveDebt(firstBreak, defaults: defaults)
+
+        // Second break, day 6: a larger gap (8,000 - 1,000 = 7,000 vs the
+        // first break's 3,000).
+        let secondBreakDate = now
+        let secondBreak = debt(
+            originalGoal: 8_000, completedProgress: 1_000,
+            startDate: secondBreakDate, latestBreakDate: secondBreakDate
+        )
+        FitnessDebtManager.saveDebt(secondBreak, defaults: defaults)
+
+        let merged = FitnessDebtManager.loadStoredDebt(defaults: defaults)
+        XCTAssertEqual(merged?.completedProgress, 1_000, "the new, larger figures win")
+        XCTAssertEqual(merged?.originalGoal, 8_000)
+        XCTAssertEqual(merged?.startDate, originalStart, "the ORIGINAL startDate never moves")
+        XCTAssertEqual(
+            merged?.earnBackEndDate,
+            Calendar.current.date(byAdding: .day, value: FitnessDebt.carryForwardDays, to: secondBreakDate),
+            "earnBackEndDate is 48 hours after the SECOND break"
+        )
+    }
+
+    /// A smaller second break keeps the old figures and only moves
+    /// `latestBreakDate`: the stored obligation stays the larger one, but
+    /// the earn-back window still reopens on the new break (Reading A).
+    func testSecondBreak_smallerGap_keepsOldFiguresButMovesLatestBreakDate() {
+        let now = Date()
+        let originalStart = now.addingTimeInterval(-6 * 86_400)
+        let firstBreak = debt(originalGoal: 8_000, completedProgress: 1_000, startDate: originalStart)
+        FitnessDebtManager.saveDebt(firstBreak, defaults: defaults)
+
+        // Second break, day 6: a smaller gap (8,000 - 7,500 = 500 vs the
+        // first break's 7,000).
+        let secondBreakDate = now
+        let secondBreak = debt(
+            originalGoal: 8_000, completedProgress: 7_500,
+            startDate: secondBreakDate, latestBreakDate: secondBreakDate
+        )
+        FitnessDebtManager.saveDebt(secondBreak, defaults: defaults)
+
+        let merged = FitnessDebtManager.loadStoredDebt(defaults: defaults)
+        XCTAssertEqual(merged?.completedProgress, 1_000, "the OLD, larger figures win")
+        XCTAssertEqual(merged?.originalGoal, 8_000)
+        XCTAssertEqual(merged?.startDate, originalStart, "startDate is unchanged either way")
+        XCTAssertEqual(merged?.latestBreakDate, secondBreakDate,
+                       "latestBreakDate still moves to the new break, even though its figures lost")
+    }
+
+    /// No stored debt: the new debt persists as is.
+    func testSaveDebt_noExistingDebt_persistsAsIs() {
+        let now = Date()
+        let first = debt(startDate: now)
+        FitnessDebtManager.saveDebt(first, defaults: defaults)
+
+        let stored = FitnessDebtManager.loadStoredDebt(defaults: defaults)
+        XCTAssertEqual(stored, first)
+    }
+
+    // MARK: - Decoding: latestBreakDate falls back to startDate
+
+    /// A debt encoded before `latestBreakDate` existed decodes it as
+    /// `startDate`: the persisted-debt compatibility the custom
+    /// `init(from:)` exists for.
+    func testDecodingWithoutLatestBreakDate_fallsBackToStartDate() throws {
+        let start = Date().addingTimeInterval(-3 * 86_400)
+        // Hand-built JSON with no "latestBreakDate" key, matching the shape
+        // persisted before this amendment.
+        let json = """
+        {
+            "goalType": "steps",
+            "originalGoal": 8000,
+            "completedProgress": 3000,
+            "startDate": \(start.timeIntervalSinceReferenceDate),
+            "weeklyBreakCount": 1
+        }
+        """
+        let decoded = try JSONDecoder().decode(FitnessDebt.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded.latestBreakDate, decoded.startDate,
+                       "a debt with no latestBreakDate key falls back to startDate")
+    }
+
+    // MARK: - closeDebt / clearDebt (R9)
+
+    func testCloseDebt_settled_writesSettledHistoryEntryAndClearsKey() {
+        let d = debt(startDate: Date())
+        FitnessDebtManager.saveDebt(d, defaults: defaults)
+
+        FitnessDebtManager.closeDebt(outcome: .settled, defaults: defaults)
+
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt(defaults: defaults), "the active key is cleared")
+        let history = FitnessDebtManager.loadHistory(defaults: defaults)
+        XCTAssertEqual(history.count, 1)
+        XCTAssertEqual(history.first?.outcome, .settled)
+        XCTAssertEqual(history.first?.debt, d)
+    }
+
+    func testClearDebt_isEquivalentToSettledClose() {
+        let d = debt(startDate: Date())
+        FitnessDebtManager.saveDebt(d, defaults: defaults)
+
+        FitnessDebtManager.clearDebt(defaults: defaults)
+
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt(defaults: defaults))
+        let history = FitnessDebtManager.loadHistory(defaults: defaults)
+        XCTAssertEqual(history.count, 1)
+        XCTAssertEqual(history.first?.outcome, .settled, "clearDebt is a thin wrapper over closeDebt(outcome: .settled)")
+    }
+
+    func testCloseDebt_lapsed_writesLapsedHistoryEntry() {
+        let d = debt(startDate: Date().addingTimeInterval(-14 * 86_400))
+        FitnessDebtManager.saveDebt(d, defaults: defaults)
+
+        FitnessDebtManager.closeDebt(outcome: .lapsed, defaults: defaults)
+
+        let history = FitnessDebtManager.loadHistory(defaults: defaults)
+        XCTAssertEqual(history.count, 1)
+        XCTAssertEqual(history.first?.outcome, .lapsed)
+    }
+
+    /// Closing with no active debt is a no-op: nothing to append, nothing
+    /// to clear.
+    func testCloseDebt_noActiveDebt_writesNothing() {
+        FitnessDebtManager.closeDebt(outcome: .lapsed, defaults: defaults)
+        XCTAssertTrue(FitnessDebtManager.loadHistory(defaults: defaults).isEmpty)
+    }
+
+    func testLoadHistory_empty_returnsEmptyArray() {
+        XCTAssertEqual(FitnessDebtManager.loadHistory(defaults: defaults), [])
+    }
+}
