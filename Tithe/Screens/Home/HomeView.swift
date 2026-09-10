@@ -598,6 +598,13 @@ struct HomeView: View {
                 // active cycle refreshes the record so it reflects the world.
                 if newPhase == .active { refresh() }
             }
+            .onChange(of: sessionService.fitnessDebtRevision) { _, _ in
+                // R10 fix round, issue 4: the delivery detector's close lands
+                // asynchronously, after the .onAppear / scenePhase refresh above
+                // has already run. Without this, a settled or lapsed debt stayed
+                // on screen for the rest of the same foreground.
+                refresh()
+            }
             .onChange(of: sessionService.phase) { oldPhase, newPhase in
                 handlePhaseChange(from: oldPhase, to: newPhase)
             }

@@ -51,7 +51,7 @@ protocol HealthKitServiceProtocol: AnyObject {
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
 
     /// R10 (founder ruling 2026-09-10): the HealthKit total for one metric over an
-    /// arbitrary `[start, end)` range, not just today — what
+    /// arbitrary `[start, end)` range, not just today. What
     /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` compares against a
     /// carried debt's `remainingDeficit` to decide whether the gap has been
     /// delivered since the most recent break.
@@ -61,7 +61,7 @@ protocol HealthKitServiceProtocol: AnyObject {
     /// extension-only member would be dispatched statically on the STATIC type of
     /// the reference. Every call through `SessionService.healthKitService` (a
     /// `HealthKitServiceProtocol?`) would then resolve to the extension's `0`
-    /// default and no carried debt could ever settle early — which is precisely
+    /// default and no carried debt could ever settle early, which is precisely
     /// the shape of the bug this project has shipped twice already.
     func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double
 }
@@ -507,7 +507,7 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
     /// one read that decision depends on. It returns 0 unless the launch argument
     /// `-titheDebugDeliveredTotal <double>` is present (e.g.
     /// `-titheDebugDeliveredTotal 5000`), in which case it returns that value for
-    /// every metric — a deliberate DEBUG-only test seam, parsed by the pure
+    /// every metric, a deliberate DEBUG-only test seam, parsed by the pure
     /// `debugDeliveredOverride(arguments:)` below so it is testable without
     /// touching `ProcessInfo` itself.
     func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
@@ -577,17 +577,22 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
         }
     }
 
+    #if DEBUG
     /// Parses the DEBUG-only override launch argument `-titheDebugDeliveredTotal
     /// <double>` (Xcode launch-argument convention: a bare flag followed by its
     /// value as the next array element). Returns nil when the flag is absent or
     /// its value does not parse as a `Double`, so `fetchTotal(for:from:to:)`'s
     /// `#if DEBUG` branch falls back to its safe default (0). A pure function so
     /// it is unit-testable without touching `ProcessInfo` or HealthKit.
+    ///
+    /// Wrapped in `#if DEBUG`, like its only caller above: it has no Release
+    /// purpose, and the test target builds DEBUG, so the tests still see it.
     static func debugDeliveredOverride(arguments: [String]) -> Double? {
         guard let flagIndex = arguments.firstIndex(of: "-titheDebugDeliveredTotal"),
               arguments.indices.contains(flagIndex + 1) else { return nil }
         return Double(arguments[flagIndex + 1])
     }
+    #endif
 
     // MARK: - Tithe Fulfillment Check
 

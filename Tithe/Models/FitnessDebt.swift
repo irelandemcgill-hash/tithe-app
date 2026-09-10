@@ -265,7 +265,7 @@ extension FitnessDebt {
     /// `isPastCeiling` and `SessionService.settleDeliveredFitnessDebtIfNeeded`
     /// (R10, 2026-09-10 amendment) both read this rather than repeating the
     /// calendar arithmetic. Falls back to `.distantFuture`, not `startDate`,
-    /// so a calendar failure reads as "never past the ceiling" — the same
+    /// so a nil calendar result reads as never past the ceiling, the same
     /// safe default `isPastCeiling` had before this was hoisted out.
     var ceilingDate: Date {
         Calendar.current.date(byAdding: .day, value: Self.ceilingDays, to: startDate) ?? .distantFuture
