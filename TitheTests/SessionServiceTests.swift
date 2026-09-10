@@ -1397,4 +1397,70 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                      "a refused start must not overwrite the persisted selection — precondition removed it above, so nil (not merely 'unchanged') proves nothing was written")
     }
+
+    // MARK: - chooseFitnessDebt mint site: latestBreakDate is the break instant (R11, 2026-09-10)
+
+    /// Named mutant target (m): passing `startDate` instead of `Date()` as
+    /// `latestBreakDate` in `chooseFitnessDebt` makes `latestBreakDate` equal
+    /// tomorrow's midnight rather than "now" — this assertion, pinned to
+    /// within 2 seconds of the instant this test calls `Date()`, catches
+    /// that immediately (tomorrow's midnight is never within 2 seconds of
+    /// "now" unless this test happens to run in the last 2 seconds before
+    /// midnight, which the `startDate` assertion below independently pins
+    /// regardless).
+    func testChooseFitnessDebt_mintsDebtWithLatestBreakDateAtTheBreakInstant() {
+        for key in [
+            AppGroup.Keys.fitnessGoalTarget,
+            AppGroup.Keys.fitnessGoalCurrent,
+            AppGroup.Keys.fitnessGoalType,
+            AppGroup.Keys.fitnessGoalSecondaryTarget,
+            AppGroup.Keys.fitnessGoalSecondaryCurrent,
+            AppGroup.Keys.fitnessGoalSecondaryType,
+            AppGroup.Keys.selectedMethod,
+            AppGroup.Keys.activeFitnessDebt,
+            AppGroup.Keys.fitnessDebtHistory,
+            AppGroup.Keys.weeklyFitnessBreakCount,
+            AppGroup.Keys.weeklyBreakCountResetDate,
+        ] {
+            AppGroup.defaults.removeObject(forKey: key)
+        }
+        defer {
+            for key in [
+                AppGroup.Keys.fitnessGoalTarget,
+                AppGroup.Keys.fitnessGoalCurrent,
+                AppGroup.Keys.fitnessGoalType,
+                AppGroup.Keys.fitnessGoalSecondaryTarget,
+                AppGroup.Keys.fitnessGoalSecondaryCurrent,
+                AppGroup.Keys.fitnessGoalSecondaryType,
+                AppGroup.Keys.selectedMethod,
+                AppGroup.Keys.activeFitnessDebt,
+                AppGroup.Keys.fitnessDebtHistory,
+                AppGroup.Keys.weeklyFitnessBreakCount,
+                AppGroup.Keys.weeklyBreakCountResetDate,
+            ] {
+                AppGroup.defaults.removeObject(forKey: key)
+            }
+        }
+
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision,
+                       "precondition: chooseFitnessDebt only does anything from the fitness exit decision screen")
+
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+
+        let breakInstant = Date()
+        service.chooseFitnessDebt()
+
+        let stored = FitnessDebtManager.loadStoredDebt()
+        XCTAssertNotNil(stored, "chooseFitnessDebt mints a debt when there is a real gap")
+        XCTAssertEqual(stored?.latestBreakDate.timeIntervalSince(breakInstant) ?? .infinity, 0, accuracy: 2,
+                       "latestBreakDate is the break INSTANT, not tomorrow's midnight")
+        XCTAssertEqual(stored?.startDate, Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)),
+                       "startDate is still tomorrow's midnight — only latestBreakDate changed")
+    }
 }

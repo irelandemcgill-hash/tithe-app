@@ -41,6 +41,34 @@ final class FitnessDebtManagerTests: XCTestCase {
         )
     }
 
+    // MARK: - earnBackEndDate / isActive from the break instant (R11, 2026-09-10)
+
+    /// Named mutant target (l): `earnBackWindow = 72 * 3600` (instead of
+    /// `48 * 3600`) still passes the "true one second after" half but fails
+    /// the exact-equality assertion below — pinned to the second, not to a
+    /// looser "sometime after" check, so a wrong window length is caught here.
+    func testDesignatedInit_earnBackEndDate_isExactly48HoursAfterLatestBreakDate() {
+        let breakInstant = Date()
+        let d = debt(startDate: breakInstant, latestBreakDate: breakInstant)
+        XCTAssertEqual(d.earnBackEndDate, breakInstant.addingTimeInterval(48 * 3600),
+                       "earnBackEndDate is exactly 48 hours after latestBreakDate, to the second")
+    }
+
+    /// `isActive` is true starting at the break INSTANT, not at the midnight
+    /// `startDate` holds — the R10 asymmetry this amendment resolves.
+    func testDesignatedInit_isActive_trueOneSecondAfterLatestBreakDate() {
+        let breakInstant = Date().addingTimeInterval(-1) // so "one second after" is in the past, not the future
+        let d = debt(startDate: breakInstant, latestBreakDate: breakInstant)
+        XCTAssertTrue(d.isActive, "one second after latestBreakDate, the debt is active")
+    }
+
+    /// `isActive` is false once the 48-hour window has fully elapsed.
+    func testDesignatedInit_isActive_falseAtLatestBreakDatePlus48Hours() {
+        let breakInstant = Date().addingTimeInterval(-48 * 3600)
+        let d = debt(startDate: breakInstant, latestBreakDate: breakInstant)
+        XCTAssertFalse(d.isActive, "at exactly latestBreakDate + 48h, the window has closed")
+    }
+
     // MARK: - saveDebt merge rule (R5, R6, R7)
 
     /// Named mutant target: resetting `startDate` on merge (i.e. letting the
@@ -65,10 +93,14 @@ final class FitnessDebtManagerTests: XCTestCase {
         XCTAssertEqual(merged?.completedProgress, 1_000, "the new, larger figures win")
         XCTAssertEqual(merged?.originalGoal, 8_000)
         XCTAssertEqual(merged?.startDate, originalStart, "the ORIGINAL startDate never moves")
+        XCTAssertEqual(merged?.latestBreakDate, secondBreakDate, "latestBreakDate moves to the new break's instant")
+        // R11: the window is an exact 48-hour TimeInterval from the break instant,
+        // not a calendar-day add — pinned against addingTimeInterval, not
+        // Calendar.date(byAdding:), so this stays exact across a DST boundary too.
         XCTAssertEqual(
             merged?.earnBackEndDate,
-            Calendar.current.date(byAdding: .day, value: FitnessDebt.carryForwardDays, to: secondBreakDate),
-            "earnBackEndDate is 48 hours after the SECOND break"
+            secondBreakDate.addingTimeInterval(FitnessDebt.earnBackWindow),
+            "earnBackEndDate is exactly 48 hours after the SECOND break"
         )
     }
 
