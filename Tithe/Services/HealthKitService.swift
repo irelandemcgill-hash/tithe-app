@@ -49,6 +49,21 @@ protocol HealthKitServiceProtocol: AnyObject {
 
     func refreshAll() async
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
+
+    /// R10 (founder ruling 2026-09-10): the HealthKit total for one metric over an
+    /// arbitrary `[start, end)` range, not just today — what
+    /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` compares against a
+    /// carried debt's `remainingDeficit` to decide whether the gap has been
+    /// delivered since the most recent break.
+    ///
+    /// DECLARED HERE FOR THE SAME REASON AS `hasVerifiedReadAccess` AND
+    /// `workoutsCompletedToday()` ABOVE: `HealthKitService` implements it, and an
+    /// extension-only member would be dispatched statically on the STATIC type of
+    /// the reference. Every call through `SessionService.healthKitService` (a
+    /// `HealthKitServiceProtocol?`) would then resolve to the extension's `0`
+    /// default and no carried debt could ever settle early — which is precisely
+    /// the shape of the bug this project has shipped twice already.
+    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double
 }
 
 extension HealthKitServiceProtocol {
@@ -58,6 +73,11 @@ extension HealthKitServiceProtocol {
     /// a DEFAULT IMPLEMENTATION of the requirement above, not a substitute for it, and
     /// a conformer's own declaration now genuinely wins through the protocol.
     var hasVerifiedReadAccess: Bool { true }
+
+    /// Default for conformers that track no range totals. `0` is the SAFE answer,
+    /// same reasoning as `workoutsCompletedToday()` below: under-reporting delivery
+    /// can only leave a debt open longer, never falsely settle one.
+    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double { 0 }
 
     /// Default for conformers that track no workouts. `0` is the SAFE answer and not
     /// merely a convenient one: under-reporting progress can only under-discharge an
@@ -469,6 +489,104 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
             }
             healthStore.execute(query)
         }
+    }
+
+    // MARK: - Range Total (R10, 2026-09-10 amendment)
+
+    /// The HealthKit total for one metric over `[start, end)`, generalising the
+    /// three today-queries above (`fetchStepsToday`, `fetchActiveCaloriesToday`,
+    /// `fetchExerciseMinutesToday`) over an arbitrary range instead of
+    /// `[startOfDay, now)`. `.specificWorkout` returns the COUNT of qualifying
+    /// workouts in the range (`workoutCount(from:to:)`, same ≥10-minute floor as
+    /// `workoutsCompletedToday()`), not a duration or calorie sum.
+    ///
+    /// DEBUG builds do NOT stub this the way the today-fetches do (4500 steps, 22
+    /// minutes, see above): stubbing a non-zero total here would let every Debug
+    /// carried debt settle itself the instant
+    /// `SessionService.settleDeliveredFitnessDebtIfNeeded()` ran, since this is the
+    /// one read that decision depends on. It returns 0 unless the launch argument
+    /// `-titheDebugDeliveredTotal <double>` is present (e.g.
+    /// `-titheDebugDeliveredTotal 5000`), in which case it returns that value for
+    /// every metric — a deliberate DEBUG-only test seam, parsed by the pure
+    /// `debugDeliveredOverride(arguments:)` below so it is testable without
+    /// touching `ProcessInfo` itself.
+    func fetchTotal(for type: FitnessGoalType, from start: Date, to end: Date) async -> Double {
+        #if DEBUG
+        return Self.debugDeliveredOverride(arguments: ProcessInfo.processInfo.arguments) ?? 0
+        #else
+        if type == .specificWorkout {
+            return Double(await workoutCount(from: start, to: end))
+        }
+        guard let quantityType = Self.quantityType(for: type) else { return 0 }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: quantityType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { _, statistics, _ in
+                let total = statistics?.sumQuantity()?.doubleValue(for: Self.unit(for: type)) ?? 0
+                continuation.resume(returning: total)
+            }
+            healthStore.execute(query)
+        }
+        #endif
+    }
+
+    /// Workout count in `[start, end)`, same ≥10-minute floor as
+    /// `workoutsCompletedToday()`. Shares `fetchWorkoutsThisWeek`'s `HKSampleQuery`
+    /// shape over the given range instead of the current calendar week.
+    private func workoutCount(from start: Date, to end: Date) async -> Int {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let sortDescriptor = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKObjectType.workoutType(),
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: [sortDescriptor]
+            ) { _, samples, _ in
+                let workouts = (samples as? [HKWorkout]) ?? []
+                let count = workouts.filter { $0.duration >= 600 }.count
+                continuation.resume(returning: count)
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    /// Metric → `HKQuantityType` mapping for the numeric metrics. `nil` for
+    /// `.specificWorkout`, which is not a quantity sample at all.
+    private static func quantityType(for type: FitnessGoalType) -> HKQuantityType? {
+        switch type {
+        case .steps:           return HKQuantityType.quantityType(forIdentifier: .stepCount)
+        case .activeCalories:  return HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)
+        case .exerciseMinutes: return HKQuantityType.quantityType(forIdentifier: .appleExerciseTime)
+        case .specificWorkout: return nil
+        }
+    }
+
+    /// Metric → unit mapping, mirroring the units each today-query already reads
+    /// its statistic in (`fetchStepsToday`, `fetchActiveCaloriesToday`,
+    /// `fetchExerciseMinutesToday`).
+    private static func unit(for type: FitnessGoalType) -> HKUnit {
+        switch type {
+        case .steps:           return HKUnit.count()
+        case .activeCalories:  return .kilocalorie()
+        case .exerciseMinutes: return .minute()
+        case .specificWorkout: return .count()
+        }
+    }
+
+    /// Parses the DEBUG-only override launch argument `-titheDebugDeliveredTotal
+    /// <double>` (Xcode launch-argument convention: a bare flag followed by its
+    /// value as the next array element). Returns nil when the flag is absent or
+    /// its value does not parse as a `Double`, so `fetchTotal(for:from:to:)`'s
+    /// `#if DEBUG` branch falls back to its safe default (0). A pure function so
+    /// it is unit-testable without touching `ProcessInfo` or HealthKit.
+    static func debugDeliveredOverride(arguments: [String]) -> Double? {
+        guard let flagIndex = arguments.firstIndex(of: "-titheDebugDeliveredTotal"),
+              arguments.indices.contains(flagIndex + 1) else { return nil }
+        return Double(arguments[flagIndex + 1])
     }
 
     // MARK: - Tithe Fulfillment Check
