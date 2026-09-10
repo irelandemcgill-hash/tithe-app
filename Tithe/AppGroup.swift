@@ -310,6 +310,11 @@ enum AppGroup {
         /// Written by SessionService when user chooses "Carry Forward"; read by extensions and session start.
         static let activeFitnessDebt = "tithe.fitness.activeDebt"
 
+        /// Data (JSON-encoded [FitnessDebtHistoryEntry]): closed fitness debts, settled or
+        /// lapsed. Appended by FitnessDebtManager.closeDebt(outcome:defaults:) whenever the
+        /// active debt above is resolved; read by the Ledger and any history surface.
+        static let fitnessDebtHistory = "tithe.fitness.debtHistory"
+
         /// Int — number of fitness session breaks in the current calendar week.
         /// Reset weekly; used for repeat-break messaging.
         static let weeklyFitnessBreakCount = "tithe.fitness.weeklyBreakCount"
