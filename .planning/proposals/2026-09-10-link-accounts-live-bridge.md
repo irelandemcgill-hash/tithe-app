@@ -1,4 +1,4 @@
-# Proposal: live link bridge for the redesign link flow (Part 2 plan 2, Task 6) — v2
+# Proposal: live link bridge for the redesign link flow (Part 2 plan 2, Task 6), v2
 
 **Status: NOT APPLIED.** Staged as a proposal only, per the money-path hard gate
 (`CLAUDE.md` Engineering Method: "Dwolla / Plaid / StoreKit / settlement /
@@ -23,13 +23,13 @@ the witness model and added the savings-only policy (commit `fae2d8f`).
 
 **Patch file:** `.planning/proposals/2026-09-10-link-accounts-live-bridge.patch`
 (`git diff redesign-2026-09..fae2d8f` on the proposal branch), unapplied on the
-lane. The base is now the lane head `b2a4f5b` (after this branch's own merge of
-the lane's fix wave in Step 0) — the patch includes everything from `c726435`
-through `fae2d8f` that is not already on `redesign-2026-09` at `b2a4f5b`, which is
-this branch's own bridge/witness-model work plus the two v1-only files
-(`LinkAccountsHandoff.swift`, `LinkAccountsLiveBridge.swift`, `LinkCommitmentText.swift`
-carried from v1's Task 6) and the new v2 files. `git apply --check` from the lane
-passes clean against `b2a4f5b`.
+lane. The base is now the lane head `b2a4f5b`, since this branch merged the lane's
+fix wave in Step 0: the patch includes everything from `c726435` through `fae2d8f`
+that is not already on `redesign-2026-09` at `b2a4f5b`, which is this branch's own
+bridge/witness-model work plus the two v1-only files (`LinkAccountsHandoff.swift`,
+`LinkAccountsLiveBridge.swift`, `LinkCommitmentText.swift`, carried from v1's Task
+6) and the new v2 files. `git apply --check` from the lane passes clean against
+`b2a4f5b`.
 
 **Reports:** `.planning/proposals/2026-09-10-link-accounts-live-bridge-reports/`
 (v1's `task-6-report.md`, `fix-round-1-report.md`, plus `v2-report.md` for this
@@ -49,23 +49,23 @@ codebase.
 - **The witness sequence replaces the Dwolla sequence.** `LinkAccountsHandoff
   .linkSource`/`.linkDestination` no longer call `BankConnectionService
   .createDwollaFundingSource`. Linking succeeds when Plaid returns the account
-  and the public-token exchange (`exchangePublicToken`) succeeds — nothing else.
-  No funding source is created or checked anywhere in this path.
+  and the public-token exchange (`exchangePublicToken`) succeeds, and nothing
+  else. No funding source is created or checked anywhere in this path.
 - **No funding source.** `createDwollaFundingSource` stays in
   `BankConnectionService` exactly as the lane shipped it (an honest, logged
-  refusal — Dwolla was retired 2026-08-06) but gains no new callers from this
-  proposal. A source-scan sweep (`RedesignLinkFlowModelTests
+  refusal, since Dwolla was retired 2026-08-06) but gains no new callers from
+  this proposal. A source-scan sweep (`RedesignLinkFlowModelTests
   .test_noOnboardingSurfaceCallsCreateDwollaFundingSource`) now asserts NO file
   under `Tithe/Screens/` calls it, except the one carried, disclosed exception
   below.
 - **The two permitted `BankConnectionService.swift` edits, per this task's
   brief:**
   1. `exchangePublicToken(_:accountId:)` now returns `Bool`
-     (`@discardableResult`) — `true` when the callable succeeded, `false` on the
+     (`@discardableResult`): `true` when the callable succeeded, `false` on the
      caught error, with the existing `.error` state set exactly as before. This
      lets a caller await the outcome instead of firing the exchange off
      detached and hoping `linkState` changed by the time anything looked at it.
-  2. A new `recordLinkedAccount(_:)` — the four local bookkeeping lines
+  2. A new `recordLinkedAccount(_:)`: the four local bookkeeping lines
      `handleSuccess` performed before its own detached exchange (save, publish,
      clear the active handler), extracted so a live caller can perform that
      SAME bookkeeping without ALSO triggering `handleSuccess`'s detached
@@ -76,7 +76,7 @@ codebase.
   `LinkAccountsLiveBridge.resolve(purpose: .source, ...)` called
   `bankService.handleSuccess(...)` unconditionally (spawning a detached
   exchange) and then, in the old Dwolla design, called `LinkAccountsHandoff
-  .linkSource` which called `createDwollaFundingSource` — no second exchange,
+  .linkSource`, which called `createDwollaFundingSource`: no second exchange,
   because the old `linkSource` never exchanged a token itself. Once
   `linkSource` itself became the ONE place that exchanges the token (the
   witness model), leaving `handleSuccess` in place at that same live call site
@@ -94,25 +94,25 @@ codebase.
   branch sets `.error(.linkError(...))`), falling back to the SAME generic
   exchange-failed line (`.linkError("")`, an EXISTING `PlaidLinkError` case)
   when it is not. No new user-facing string is introduced.
-- **Savings-only at V1** — new `Tithe/Screens/Redesign/Integration
-  /LinkAccountsPolicy.swift`: `static let brokerageEnabled = false`;
+- **Savings-only at V1**: new `Tithe/Screens/Redesign/Integration
+  /LinkAccountsPolicy.swift`, `static let brokerageEnabled = false`.
   `destinations: [RedesignLinkDestination]` and `shippedDestinations:
   [DestinationType]` both narrow to `[.savings]` while the flag is off, and to
   every case if it is ever flipped on. The flip is a founder decision, to be
-  recorded in the register when it happens — not a code change made
+  recorded in the register when it happens, not a code change made
   independently of that decision.
   - `LinkChooseScreen` gains an `options: [RedesignLinkDestination] =
     RedesignLinkDestination.allCases` parameter. The default stays the FULL
     case list on purpose, so the fixture route (`DebugScreenRouter`) and the
     DEBUG-seeded route (`-titheSeedLink`) both keep rendering exactly what
-    they did before this proposal — neither route's capture moves. Only the
+    they did before this proposal: neither route's capture moves. Only the
     LIVE route (`RedesignLinkFlow`'s `.choose` case, when `liveBridge != nil`)
     passes `LinkAccountsPolicy.destinations`, narrowing to Savings alone.
   - `Screen9B_LinkAccounts`'s destination-choice step renders the Investments
     card only when `LinkAccountsPolicy.shippedDestinations.contains
     (.investments)`, OR the member's `state.destinationType` is already
     `.investments` (an escape hatch for a member who already selected it on
-    an older install, pre-policy — the ruling narrows what NEW members can
+    an older install, pre-policy: the ruling narrows what NEW members can
     pick, not what an already-selected member sees, so nobody is stranded).
 
 ## Why it is money-path
@@ -127,7 +127,7 @@ codebase.
   later holds the member to.
 - It decides, for the first time on a live build, whether the redesign's link
   screens or the shipped screens are what a real member sees for the entire
-  savings/investments onboarding path — a decision this proposal stages, not
+  savings/investments onboarding path: a decision this proposal stages, not
   applies.
 
 None of the above changes what the app does today: the Future/savings path
@@ -140,7 +140,7 @@ of converting this proposal.
 
 **Source (checking):**
 
-1. Local bookkeeping (unconditional, both modes, inline at each caller — not
+1. Local bookkeeping (unconditional, both modes, inline at each caller, not
    moved into the handoff): mock mode calls `bankService.handleSuccess(...)`
    as shipped; live mode calls `bankService.recordLinkedAccount(account)`
    instead, so `handleSuccess`'s own detached exchange never spawns
@@ -177,14 +177,14 @@ of converting this proposal.
 route's own `linkChoose.png` is the reference this task does not touch). To
 verify the policy actually narrows the LIVE route (not just the source and the
 unit tests), this round launched the built app on `tithe-p2a-sim`
-(`A4A9C095-2498-4583-8DB7-53A7713106F0`) via `xcrun simctl launch … -titheSeedOnboarding
-linkAccounts -titheSeedMethod future` — the existing `OnboardingSeed.apply`
-mechanism that sets `state.currentScreen` directly and boots straight into
-`RedesignOnboardingContainerView`'s `.linkAccounts` case WITHOUT
-`-titheSeedLink`, so the container takes its `liveLinkAccountsFlow` branch (the
-real, non-fixture, non-seeded live bridge route) in mock mode (DEBUG default).
-The resulting screenshot shows exactly one card, Savings, with no Investments
-card present — `linkChoose-live.png`, captured to
+(`A4A9C095-2498-4583-8DB7-53A7713106F0`) via `xcrun simctl launch` with
+`-titheSeedOnboarding linkAccounts -titheSeedMethod future`, the existing
+`OnboardingSeed.apply` mechanism that sets `state.currentScreen` directly and
+boots straight into `RedesignOnboardingContainerView`'s `.linkAccounts` case
+WITHOUT `-titheSeedLink`, so the container takes its `liveLinkAccountsFlow`
+branch (the real, non-fixture, non-seeded live bridge route) in mock mode
+(DEBUG default). The resulting screenshot shows exactly one card, Savings,
+with no Investments card present: `linkChoose-live.png`, captured to
 `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/linkChoose-live.png`.
 Reaching this screen from a true cold start (walking the full onboarding flow
 manually) would additionally require Sign in with Apple, which this
@@ -197,7 +197,7 @@ same code path without that dependency.
    (`LinkChooseScreen`/`LinkCheckingScreen`/`LinkConsentScreen`/
    `LinkCompleteScreen`) still have no error-line slot; `RedesignLinkFlowModel
    .linkSource()`/`linkDestination()` still discard any non-`.linked` outcome
-   silently (the pill just re-enables). Carried from v1 unchanged — a designer
+   silently (the pill just re-enables). Carried from v1 unchanged: a designer
    item, not resolved here.
 2. **FD-12 CTA.** Not addressed by this proposal; carried from the plan's own
    outstanding items list.
@@ -208,13 +208,13 @@ same code path without that dependency.
    `createDwollaFundingSource`.** Two call sites (`SettingsView.swift:897,
    927`) still call the honest-refusal stub. This is the ONE disclosed
    exception the source-scan pin
-   (`test_noOnboardingSurfaceCallsCreateDwollaFundingSource`) allows —
-   removing or rewriting that section is a product follow-up outside this
-   proposal's scope, not a regression this proposal introduces.
+   (`test_noOnboardingSurfaceCallsCreateDwollaFundingSource`) allows: removing
+   or rewriting that section is a product follow-up outside this proposal's
+   scope, not a regression this proposal introduces.
 5. **The brokerage flip is a founder decision.** `LinkAccountsPolicy
    .brokerageEnabled` stays `false` until the founder rules brokerage
    verification is proven out (`FUTURE-PATH-SELF-TRANSFER.md` Decision #7:
-   "Brokerage: V2 — Plaid Investments = separate evaluation"). Flipping it is
+   "Brokerage: V2, Plaid Investments = separate evaluation"). Flipping it is
    a one-line change gated on that ruling, to be recorded in the register when
    it happens.
 6. **The Future/savings path stays behind `config/launch.savingsEnabled`**
@@ -226,7 +226,7 @@ same code path without that dependency.
 
 **Focused run** (foreground, `-derivedDataPath ~/Library/Developer/Xcode/DerivedData/tithe-
 proposal-link`, simulator `A4A9C095-2498-4583-8DB7-53A7713106F0`), after Step 0's merge, before
-any v2 code change — the merge-verification run:
+any v2 code change: the merge-verification run.
 
 - `LinkAccountsLiveBridgeTests`, `RedesignLinkFlowModelTests`,
   `RedesignOnboardingContainerPinTests`, `RedesignLinkFlowPinTests`: **31/31 passed, 0 failed.**
@@ -241,13 +241,13 @@ any v2 code change — the merge-verification run:
   including the new `exchangePublicToken` source-scan pin): **56/56 passed, 0
   failed.** Bundle: `focused-baseline.xcresult`.
 - `LinkFailureMapperTests` (5, including the updated
-  `testScreen9BWiresBothOnChangeSitesToTheMapper` — the call count moves from
+  `testScreen9BWiresBothOnChangeSitesToTheMapper`: the call count moves from
   2 to 4, a dated correction for the two new call sites inside the new
   `linkFailureLine` helper), `SignInErrorCopyTests` (3), `CoreLoopCopyTests`
   (65): **73/73 passed, 0 failed.** Bundle: `copy-fix-rerun.xcresult` (an
   earlier run, `copy-and-boundary.xcresult`, caught the stale pin before the
-  fix — 1 failure, as expected of a legitimate count change not yet applied
-  to the test).
+  fix: one test did not pass, as expected of a legitimate count change not
+  yet applied to the test).
 
 **Full suite**, same DerivedData: **2096 total, 2092 passed, 4 skipped
 (pre-existing), 0 failed** (`xcrun xcresulttool get test-results summary`).
@@ -269,7 +269,8 @@ ddf018f648ca02d7384802f042afab2218bce11d0c0b742ed6cd2f39ba8892a6  Tithe/Screens/
   Mutated shasum
   `76178212906572ec0a9084092679666dd1f8d408142875b312d02411f5354f48`. Bundle
   `mutant-w-1789159850.xcresult`: `LinkAccountsHandoffTests` 7/8 passed, 1
-  failed as expected (`test_linkSource_liveMode_exchangeFails_returnsFailed`:
+  did not pass, as expected
+  (`test_linkSource_liveMode_exchangeFails_returnsFailed`:
   `XCTAssertEqual failed: ("linked(...)") is not equal to ("failed")`).
   Restored; shasum matched the baseline exactly.
 - **(x) `linkDestination` calls `createDwollaFundingSource` again.** Added
@@ -277,17 +278,17 @@ ddf018f648ca02d7384802f042afab2218bce11d0c0b742ed6cd2f39ba8892a6  Tithe/Screens/
   accountName: account.institutionName)` after the exchange. Mutated shasum
   `f2950d14ae27f5983c93b6a76f4e4ff18ea3d9f27808ceb1cfef9c1b9cec18b9`. Bundle
   `mutant-x-1789159900.xcresult`: `LinkAccountsHandoffTests` 6/8 passed, 2
-  failed as expected — both zero-calls pins
+  did not pass, as expected: both zero-calls pins
   (`test_linkDestination_liveMode_neverCallsCreateDwollaFundingSource`,
   `test_linkDestination_liveMode_exchangeFails_returnsFailed`'s own zero-calls
-  assertion): `XCTAssertEqual failed: ("1") is not equal to ("0")`. Restored;
+  assertion), `XCTAssertEqual failed: ("1") is not equal to ("0")`. Restored;
   shasum matched the baseline exactly.
 - **(y) `LinkAccountsPolicy.brokerageEnabled` flips to `true`.** Bundle
   `mutant-y-1789159960.xcresult`: `LinkAccountsPolicyTests` 4/5 passed, 1
-  failed as expected
+  did not pass, as expected
   (`test_destinationsAndShippedDestinationsAreSavingsOnlyWhileBrokerageDisabled`,
-  three assertion failures inside it). Restored; shasum matched the baseline
-  exactly.
+  three assertions inside it did not hold). Restored; shasum matched the
+  baseline exactly.
 
 Post-restore re-run (`postrevert.xcresult`): the full touched-area set (`LinkAccountsHandoffTests`,
 `LinkAccountsLiveBridgeTests`, `LinkAccountsPolicyTests`, `RedesignLinkFlowModelTests`,
