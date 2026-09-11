@@ -53,14 +53,14 @@ final class LinkAccountsHandoffTests: XCTestCase {
     /// NAMED MUTANT (p): "return .linked without awaiting createDwollaFundingSource success."
     /// The mutation replaces `return ok ? .linked(account) : .failed` with
     /// `return .linked(account)` in `LinkAccountsHandoff.linkSource`: this test is the one that
-    /// fails when that happens, since the stubbed funding source explicitly reports failure here.
+    /// fails when that happens, since the stubbed funding source explicitly reports refusal here.
     func test_linkSource_liveMode_fundingSourceRefused_returnsFailed() async {
         let bankService = RecordingBankConnectionService()
         bankService.stubbedFundingSourceOK = false
         let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: fixtureAccount())
         XCTAssertEqual(outcome, .failed)
         XCTAssertEqual(bankService.verifyAccountOwnershipCalls, [.source], "identity verification still runs; it is non-blocking, not skipped")
-        XCTAssertEqual(bankService.linkState, .idle, "reset() runs on failure too, exactly as shipped")
+        XCTAssertEqual(bankService.linkState, .idle, "reset() runs when the funding source is not created too, exactly as shipped")
     }
 
     // MARK: - linkDestination
@@ -231,6 +231,69 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
             return XCTFail("expected .linked, got \(result)")
         }
         XCTAssertFalse(bridge.isVerifyingDestination, "cleared once resolution completes")
+    }
+
+    // MARK: - abandonPresentation (Task 6 fix round 1, review I1)
+
+    /// Test (a) from the review's I1 fix: start `presentPlaidLink`, abandon while it is
+    /// suspended waiting on Plaid, expect `.exited`, a cleared `pendingLinkToken`, and the bank
+    /// service reset to `.idle`, exactly as a real Plaid exit would leave it.
+    func test_abandonPresentation_duringPresentPlaidLink_returnsExitedAndClearsState() async {
+        let bankService = BankConnectionService(mode: .mock)
+        await bankService.fetchLinkToken() // moves linkState off .idle so the reset is observable
+        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
+
+        async let outcome = bridge.presentPlaidLink(token: "tok", purpose: .source)
+        while bridge.pendingLinkToken == nil { await Task.yield() }
+
+        bridge.abandonPresentation()
+
+        let result = await outcome
+        XCTAssertEqual(result, .exited)
+        XCTAssertNil(bridge.pendingLinkToken)
+        XCTAssertEqual(bankService.linkState, .idle)
+    }
+
+    /// Test (b) from the review's I1 fix: start `requestLink` on a mock service (its
+    /// `fetchLinkToken()` sleeps 1.5s), abandon before that fetch resolves, and expect `.exited`
+    /// with `pendingLinkToken` never set, proving the generation check discards the fetch's
+    /// result rather than presenting Plaid for a flow that is already gone.
+    func test_abandonPresentation_duringRequestLinkFetch_returnsExitedAndNeverPresentsPlaid() async {
+        let bankService = BankConnectionService(mode: .mock)
+        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
+
+        async let outcome = bridge.requestLink(purpose: .source)
+        while bankService.linkState != .loading { await Task.yield() }
+
+        bridge.abandonPresentation()
+
+        let result = await outcome
+        XCTAssertEqual(result, .exited)
+        XCTAssertNil(bridge.pendingLinkToken, "the abandoned fetch's result never triggers a presentation")
+    }
+
+    // MARK: - In-flight guard (Task 6 fix round 1, review I2)
+
+    /// A second `requestLink` call while the first is still awaiting `fetchLinkToken()` refuses
+    /// outright rather than re-setting `linkingPurpose` and refetching underneath the first
+    /// caller. The bridge is `@MainActor`, so the second call below runs synchronously up to its
+    /// own first suspension point: `requestLink`'s in-flight guard returns before any `await`,
+    /// so it resolves without yielding, proving the guard (not scheduling luck) is what
+    /// serializes the two calls.
+    func test_requestLink_secondConcurrentCall_refusesWhileFirstInFlight() async {
+        let bankService = BankConnectionService(mode: .mock)
+        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
+
+        async let firstOutcome = bridge.requestLink(purpose: .source)
+        while bankService.linkState != .loading { await Task.yield() }
+
+        let secondOutcome = await bridge.requestLink(purpose: .source)
+        XCTAssertEqual(secondOutcome, .failed, "a second call while one is in flight refuses outright")
+
+        guard case .linked(let account) = await firstOutcome else {
+            return XCTFail("expected the first call to still resolve .linked")
+        }
+        XCTAssertEqual(account.institutionName, "Chase")
     }
 }
 

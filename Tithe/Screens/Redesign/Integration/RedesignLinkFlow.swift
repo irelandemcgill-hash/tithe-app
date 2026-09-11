@@ -12,7 +12,7 @@ import SwiftUI
 /// capture shows no account row (`accountStatus` was `'none'` on the calibration capture), and
 /// this task's hard visual gate is that the seeded `linkConsent` shot is byte-identical to that
 /// same fixture capture. Populating the row from a real linked source account is exactly the
-/// "later screen/state" the screen's own `account` parameter already anticipates: that is
+/// "later screen/state" the screen's own `account` parameter already anticipates — that is
 /// Task 6's live route, not this task's seeded one.
 ///
 /// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this branch
@@ -90,30 +90,38 @@ struct RedesignLinkFlow: View {
 // a live bridge) is the seam that observes `bridge.pendingLinkToken` and presents `PlaidLinkView`
 // exactly as `Screen9B_LinkAccounts` does (`:95-114`), routing `onSuccess`/`onExit` back through
 // `resolvePresentation(_:)`.
+//
+// Task 6 fix round 1 (review I1): `.onDisappear` calls `bridge.abandonPresentation()`. The
+// bridge outlives this modifier (cached on the container for its lifetime), but the flow this
+// modifier is attached to does not: without this, a request left in flight when the flow is torn
+// down (a member navigating back mid-fetch) can present Plaid unbidden on the NEXT visit to
+// `.linkAccounts`, driven by a bridge nobody is watching for that purpose anymore.
 private struct LinkAccountsPlaidSheetModifier: ViewModifier {
     @ObservedObject var bridge: LinkAccountsLiveBridge
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: Binding(
-            get: { bridge.pendingLinkToken != nil },
-            set: { isPresented in
-                if !isPresented { bridge.resolvePresentation(.exited) }
+        content
+            .sheet(isPresented: Binding(
+                get: { bridge.pendingLinkToken != nil },
+                set: { isPresented in
+                    if !isPresented { bridge.resolvePresentation(.exited) }
+                }
+            )) {
+                if let token = bridge.pendingLinkToken {
+                    PlaidLinkView(
+                        linkToken: token,
+                        bankService: bankServiceForSheet,
+                        onSuccess: { publicToken, institution, accountName, mask, type, accountId in
+                            bridge.resolvePresentation(.success(
+                                publicToken: publicToken, institutionName: institution, accountName: accountName,
+                                accountMask: mask, accountType: type, accountId: accountId
+                            ))
+                        },
+                        onExit: { bridge.resolvePresentation(.exited) }
+                    )
+                }
             }
-        )) {
-            if let token = bridge.pendingLinkToken {
-                PlaidLinkView(
-                    linkToken: token,
-                    bankService: bankServiceForSheet,
-                    onSuccess: { publicToken, institution, accountName, mask, type, accountId in
-                        bridge.resolvePresentation(.success(
-                            publicToken: publicToken, institutionName: institution, accountName: accountName,
-                            accountMask: mask, accountType: type, accountId: accountId
-                        ))
-                    },
-                    onExit: { bridge.resolvePresentation(.exited) }
-                )
-            }
-        }
+            .onDisappear { bridge.abandonPresentation() }
     }
 
     /// `PlaidLinkView` needs a `BankConnectionService` to stash its active handler

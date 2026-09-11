@@ -538,7 +538,7 @@ struct Screen9B_LinkAccounts: View {
 
         switch bankService.linkingPurpose {
         case .source:
-            // Use existing BankConnectionService flow: saves account, exchanges token.
+            // Use existing BankConnectionService flow — saves account, exchanges token.
             sourceLinkError = nil
             bankService.handleSuccess(
                 publicToken: publicToken,
@@ -553,7 +553,7 @@ struct Screen9B_LinkAccounts: View {
                 // SOURCE funding source actually exists. If it can't be created, the
                 // rail has no account to debit, so surface an error and let the user
                 // retry rather than advancing into a silently broken setup. Identity-
-                // match verification stays non-blocking: it's a fraud signal, not a gate.
+                // match verification stays non-blocking — it's a fraud signal, not a gate.
                 isVerifyingSource = true
                 Task {
                     let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
@@ -571,7 +571,7 @@ struct Screen9B_LinkAccounts: View {
                     }
                 }
             } else {
-                // Mock mode: no backend wiring, link + advance after a brief beat.
+                // Mock mode: no backend wiring — link + advance after a brief beat.
                 state.linkedAccount = account
                 Task {
                     try? await Task.sleep(for: .seconds(0.8))
@@ -609,7 +609,7 @@ struct Screen9B_LinkAccounts: View {
                     }
                 }
             } else {
-                // Mock mode: no backend wiring, link + advance after a brief beat.
+                // Mock mode: no backend wiring — link + advance after a brief beat.
                 state.linkedDestinationAccount = account
                 Task {
                     try? await Task.sleep(for: .seconds(0.8))

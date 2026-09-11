@@ -60,7 +60,7 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // not the shipped `Screen9B_LinkAccounts()` fallback: no longer eligible for
         // fallback-parity comparison. THIS DIFFERS FROM THE LANE, where `.linkAccounts` is
         // deliberately absent from this set (the lane's `#else` branch is still the bare shipped
-        // call) — this branch's own container flip is the money-path conversion this task
+        // call): this branch's own container flip is the money-path conversion this task
         // proposes, not something the lane itself does.
         "linkAccounts",
     ]

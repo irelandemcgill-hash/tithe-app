@@ -37,6 +37,17 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
 
     private var pendingContinuation: CheckedContinuation<PlaidPresentationResult, Never>?
 
+    /// Task 6 fix round 1 (review I2): true while `requestLink` is between its
+    /// `fetchLinkToken()` call and its return, so a second concurrent call refuses instead of
+    /// re-setting `linkingPurpose`/refetching underneath the first caller.
+    private var isRequestInFlight = false
+
+    /// Task 6 fix round 1 (review I1): bumped by `abandonPresentation()`. `requestLink` reads
+    /// this before and after its `fetchLinkToken()` await; a mismatch means the flow that made
+    /// the request is gone, so the fetch's result (a link token that would otherwise trigger an
+    /// unbidden Plaid presentation on the NEXT visit to `.linkAccounts`) is discarded.
+    private var generation = 0
+
     init(bankService: BankConnectionService, state: OnboardingState) {
         self.bankService = bankService
         self.state = state
@@ -48,9 +59,19 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
     /// token, then react to the state the fetch actually reached (`:201-216`, `:290-304`). Mock
     /// mode synthesizes success the way `mockLinkSuccess()` does (`:502-511`); live mode presents
     /// Plaid and awaits its outcome.
+    ///
+    /// Task 6 fix round 1 (review I1, I2): refuses a second concurrent call outright
+    /// (`isRequestInFlight`), and returns `.exited` rather than acting on a stale fetch if
+    /// `abandonPresentation()` ran while `fetchLinkToken()` was in flight (the generation moved).
     func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
+        guard !isRequestInFlight else { return .failed }
+        isRequestInFlight = true
+        defer { isRequestInFlight = false }
+
+        let requestGeneration = generation
         bankService.linkingPurpose = bankLinkingPurpose(for: purpose)
         await bankService.fetchLinkToken()
+        guard requestGeneration == generation else { return .exited }
 
         switch bankService.linkState {
         case .ready(let token):
@@ -68,6 +89,22 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
             // PlaidLinkState.
             return .failed
         }
+    }
+
+    /// Task 6 fix round 1 (review I1). Called from `RedesignLinkFlow`'s sheet modifier's
+    /// `.onDisappear`: the flow (and its `@StateObject` model) is being torn down, but this
+    /// bridge is cached for the container's lifetime, so anything still pending here would
+    /// otherwise survive to the next visit. Resumes any suspended `presentPlaidLink` as
+    /// `.exited` (so it returns instead of leaking its continuation), resets the bank service
+    /// the same way a real Plaid exit does, clears `pendingLinkToken` so no stale sheet
+    /// reappears, and bumps `generation` so an in-flight `requestLink`'s `fetchLinkToken()`
+    /// await notices on return and discards its result.
+    func abandonPresentation() {
+        pendingContinuation?.resume(returning: .exited)
+        pendingContinuation = nil
+        bankService.handleExit()
+        pendingLinkToken = nil
+        generation += 1
     }
 
     /// The complete step's writes (shipped `:481-483`), through the shared
@@ -102,6 +139,9 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
     /// the presentation/continuation plumbing directly without a real `fetchLinkToken()` network
     /// round trip (`requestLink` itself is the only production call site).
     func presentPlaidLink(token: String, purpose: LinkPurpose) async -> LinkOutcome {
+        // Task 6 fix round 1 (review I2): a second call while one is already pending would
+        // overwrite `pendingContinuation`, releasing the first caller's continuation un-resumed.
+        guard pendingContinuation == nil else { return .failed }
         let result = await withCheckedContinuation { (continuation: CheckedContinuation<PlaidPresentationResult, Never>) in
             pendingContinuation = continuation
             pendingLinkToken = token
@@ -148,7 +188,15 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
                 accountType: accountType,
                 accountId: accountId
             )
-            return await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+            let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+            // Task 6 fix round 1 (review M1): the shipped mock branch resets `linkState` back
+            // to `.idle` after a mock source link (`Screen9B_LinkAccounts.swift`'s own mock
+            // branch, outside the handoff); `LinkAccountsHandoff.linkSource` only resets in
+            // live mode, so the bridge does the mock-mode reset here itself.
+            if bankService.mode == .mock {
+                bankService.reset()
+            }
+            return outcome
 
         case .destination:
             bankService.activeHandler = nil
