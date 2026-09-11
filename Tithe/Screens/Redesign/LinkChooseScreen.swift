@@ -27,6 +27,13 @@ struct LinkChooseScreen: View {
     /// (`Screen9B_LinkAccounts.swift:470-474`): while requesting or while a destination link is
     /// still verifying. Default keeps every fixture-route render pixel-identical.
     var showsLater: Bool = true
+    /// Founder ruling 2026-09-11 (savings-only at V1, `LinkAccountsPolicy`). Defaults to every
+    /// case, keeping the fixture route and the DEBUG-seeded route pixel-identical to the
+    /// reference capture; the live bridge route passes `LinkAccountsPolicy.destinations`
+    /// instead (same pattern `RedesignFitnessFlow`'s dial override and `RedesignCharityFlow`'s
+    /// catalogue parameter already use to keep a seeded/fixture default distinct from the live
+    /// route's real, policy-narrowed value).
+    var options: [RedesignLinkDestination] = RedesignLinkDestination.allCases
 
     @State private var selection: RedesignLinkDestination?
 
@@ -36,7 +43,8 @@ struct LinkChooseScreen: View {
         secondaryAction: @escaping () -> Void = {},
         backAction: @escaping () -> Void = {},
         isPrimaryEnabled: Bool = true,
-        showsLater: Bool = true
+        showsLater: Bool = true,
+        options: [RedesignLinkDestination] = RedesignLinkDestination.allCases
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
@@ -44,6 +52,7 @@ struct LinkChooseScreen: View {
         self.backAction = backAction
         self.isPrimaryEnabled = isPrimaryEnabled
         self.showsLater = showsLater
+        self.options = options
         _selection = State(initialValue: initialSelection)
     }
 
@@ -67,7 +76,7 @@ struct LinkChooseScreen: View {
                         .titheLineBox(.headlineBold)
                         .padding(.bottom, Metrics.gap)
                     TitheWeightedChoiceBlock(
-                        options: RedesignLinkDestination.allCases.map(\.option),
+                        options: options.map(\.option),
                         selection: Binding(
                             get: { selection?.rawValue },
                             set: { newValue in selection = newValue.flatMap(RedesignLinkDestination.init) }

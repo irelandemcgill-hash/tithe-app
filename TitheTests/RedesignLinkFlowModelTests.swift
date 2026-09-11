@@ -358,36 +358,32 @@ final class RedesignLinkFlowModelTests: XCTestCase {
         XCTAssertEqual(completeModel.state.step, .consent)
     }
 
-    // MARK: - source-scan: no live conformer on the lane
+    // MARK: - source-scan: the funding-source gate is out of onboarding entirely (witness model)
 
-    /// The live bridge (Dwolla funding-source creation, Plaid token exchange) is Task 6's staged
-    /// proposal on a throwaway branch, never the lane. Sweeps every `.swift` file under the two
-    /// redesign directories (the same scope `ReleaseFixtureBoundaryPinTests` sweeps) for the one
-    /// shipped call this task must never duplicate or re-host.
-    ///
-    /// ON THE LANE this asserts `offenders == []`. ON THIS BRANCH (`proposal/link-accounts-live-
-    /// bridge`, Task 6's own deliverable) the assertion below is changed, by design, per that
-    /// task's brief: the money-path call now legitimately appears in exactly one file,
-    /// `LinkAccountsHandoff.swift`, the shared sequence both `Screen9B_LinkAccounts` and
-    /// `LinkAccountsLiveBridge` call through (`createDwollaFundingSource` itself is never called
-    /// a second time from `LinkAccountsLiveBridge.swift`; that type calls into the handoff enum,
-    /// same as the shipped screen does). See the proposal doc
-    /// `.planning/proposals/2026-09-10-link-accounts-live-bridge.md` on the lane for the
-    /// disclosure this change carries there.
-    func test_bridgeProtocolHasNoLiveConformerOnTheLane() throws {
+    /// Part 2 plan 2, Task 6 v2 (witness model re-base, founder rulings 2026-09-11).
+    /// `LinkAccountsHandoff.linkSource`/`linkDestination` no longer call
+    /// `createDwollaFundingSource` at all — the witness model links an account when Plaid
+    /// returns it and the token exchange succeeds, with no funding source anywhere in the
+    /// onboarding path. This DATED CORRECTION replaces the prior Task 6 version of this test
+    /// (which asserted the call legitimately appeared in exactly `LinkAccountsHandoff.swift`,
+    /// under the retired Dwolla design): under the witness model the offenders list must be
+    /// EMPTY across all of `Tithe/Screens/`, except the one carried, disclosed exception —
+    /// `SettingsView.swift`'s bank-linking section, which still calls the honest-refusal stub
+    /// and is a product follow-up outside this task's scope (see the proposal doc on the lane).
+    /// A regression that reintroduces the funding-source gate anywhere under `Tithe/Screens/`
+    /// (onboarding included) fails this pin.
+    func test_noOnboardingSurfaceCallsCreateDwollaFundingSource() throws {
         let root = try Self.repoRoot()
         var offenders: [String] = []
-        for dir in ["Tithe/Screens/Redesign", "Tithe/Components/Redesign"] {
-            let dirURL = root.appendingPathComponent(dir)
-            guard let enumerator = FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil) else { continue }
-            for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-                let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
-                if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
-            }
+        let dirURL = root.appendingPathComponent("Tithe/Screens")
+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil))
+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+            let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
+            if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
         }
-        XCTAssertEqual(offenders, ["LinkAccountsHandoff.swift"], "expected exactly the staged proposal's shared "
-                       + "Dwolla/Plaid handoff to call createDwollaFundingSource on this branch, and no other file "
-                       + "under Tithe/Screens/Redesign or Tithe/Components/Redesign: \(offenders)")
+        XCTAssertEqual(offenders, ["SettingsView.swift"], "expected the witness model to have removed every "
+                       + "createDwollaFundingSource call from Tithe/Screens/ except SettingsView.swift's carried, "
+                       + "disclosed one: \(offenders)")
     }
 
     private static func codeOnly(_ source: String) -> String {

@@ -1,23 +1,23 @@
 import XCTest
 @testable import Tithe
 
-// MARK: - LinkAccountsLiveBridgeTests
+// MARK: - LinkAccountsHandoffTests
 //
-// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
-// HARD GATE). Covers `LinkAccountsHandoff` (the shared Dwolla/Plaid sequence) and
-// `LinkAccountsLiveBridge` (the `LinkAccountsBridge` conformer over it).
+// Part 2 plan 2, Task 6 v2 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
+// HARD GATE). Covers `LinkAccountsHandoff` (the shared witness sequence) and
+// `LinkAccountsLiveBridge` (the `LinkAccountsBridge` conformer over it). Re-based on the witness
+// model 2026-09-11: an account is linked when Plaid returns it and the public-token exchange
+// succeeds — no funding source. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model.
 //
 // Money-rail coverage posture mirrors `BankConnectionServiceTests`' own doc comment: mock mode
-// (zero network) plus pure logic, never a real backend call. `createDwollaFundingSource` is
-// safe to call directly regardless of `mode` (shipped `BankConnectionService.swift:412-415`: it
-// is a pure stub, Dwolla retired 2026-08-06, always returns false, no network), but
-// `verifyAccountOwnership` and `exchangePublicToken` DO call Firebase Functions when
-// `mode == .live`, and `FirebaseApp.configure()` runs at the test host's own launch
-// (`TitheApp.swift:74`), so a real `mode: .live` `BankConnectionService` would hit the real
-// backend. `RecordingBankConnectionService` below overrides exactly those three methods (plus
-// `recordConsent`, which is unconditional in the shipped service, `:364-373`, and would also
-// reach Firebase even in mock mode) so the LIVE branch of `LinkAccountsHandoff` can be exercised
-// at runtime, deterministically, with zero network.
+// (zero network) plus pure logic, never a real backend call. `verifyAccountOwnership` and
+// `exchangePublicToken` DO call Firebase Functions when `mode == .live`, and `recordConsent` does
+// so UNCONDITIONALLY regardless of mode; `FirebaseApp.configure()` runs at the test host's own
+// launch (`TitheApp.swift:74`), so a naive `mode: .live` `BankConnectionService` in a test would
+// reach the real backend. `RecordingBankConnectionService` below overrides those methods (plus
+// `createDwollaFundingSource`, kept ONLY so the witness-model tests can assert ZERO calls reach
+// it — the honest-refusal stub is otherwise never exercised here) so the live branch of
+// `LinkAccountsHandoff` can be exercised at runtime, deterministically, with zero network.
 @MainActor
 final class LinkAccountsHandoffTests: XCTestCase {
 
@@ -31,36 +31,38 @@ final class LinkAccountsHandoffTests: XCTestCase {
     func test_linkSource_mockMode_returnsLinkedImmediately_noNetwork() async {
         let bankService = BankConnectionService(mode: .mock)
         let account = fixtureAccount()
-        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: "pub", accountId: "acct-1")
         XCTAssertEqual(outcome, .linked(account))
     }
 
-    func test_linkSource_liveMode_fundingSourceCreated_returnsLinkedAndVerifiesThenResets() async {
+    func test_linkSource_liveMode_exchangeSucceeds_returnsLinkedAndVerifiesThenResets() async {
         let bankService = RecordingBankConnectionService()
-        bankService.stubbedFundingSourceOK = true
+        bankService.stubbedExchangeOK = true
         let account = fixtureAccount()
 
-        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: "pub-token", accountId: "acct-1")
 
         XCTAssertEqual(outcome, .linked(account))
-        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.count, 1)
-        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.first?.purpose, .source)
-        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.first?.accountName, "Chase Checking")
+        XCTAssertEqual(bankService.exchangePublicTokenCalls.count, 1)
+        XCTAssertEqual(bankService.exchangePublicTokenCalls.first?.publicToken, "pub-token")
+        XCTAssertEqual(bankService.exchangePublicTokenCalls.first?.accountId, "acct-1")
         XCTAssertEqual(bankService.verifyAccountOwnershipCalls, [.source])
         XCTAssertEqual(bankService.linkState, .idle, "reset() runs even on success")
+        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.count, 0, "witness model: no funding source")
     }
 
-    /// NAMED MUTANT (p): "return .linked without awaiting createDwollaFundingSource success."
-    /// The mutation replaces `return ok ? .linked(account) : .failed` with
-    /// `return .linked(account)` in `LinkAccountsHandoff.linkSource`: this test is the one that
-    /// fails when that happens, since the stubbed funding source explicitly reports refusal here.
-    func test_linkSource_liveMode_fundingSourceRefused_returnsFailed() async {
+    /// NAMED MUTANT (w): "make linkSource ignore the exchange result." The mutation replaces
+    /// `return ok ? .linked(account) : .failed` with `return .linked(account)` in
+    /// `LinkAccountsHandoff.linkSource`: this test is the one that fails when that happens, since
+    /// the stubbed exchange explicitly reports failure here.
+    func test_linkSource_liveMode_exchangeFails_returnsFailed() async {
         let bankService = RecordingBankConnectionService()
-        bankService.stubbedFundingSourceOK = false
-        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: fixtureAccount())
+        bankService.stubbedExchangeOK = false
+        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: fixtureAccount(), publicToken: "pub", accountId: "acct-1")
         XCTAssertEqual(outcome, .failed)
         XCTAssertEqual(bankService.verifyAccountOwnershipCalls, [.source], "identity verification still runs; it is non-blocking, not skipped")
-        XCTAssertEqual(bankService.linkState, .idle, "reset() runs when the funding source is not created too, exactly as shipped")
+        XCTAssertEqual(bankService.linkState, .idle, "reset() runs when the exchange fails too, exactly as shipped")
+        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.count, 0, "witness model: a failing exchange never falls back to a funding source")
     }
 
     // MARK: - linkDestination
@@ -72,9 +74,9 @@ final class LinkAccountsHandoffTests: XCTestCase {
         XCTAssertEqual(outcome, .linked(account))
     }
 
-    func test_linkDestination_liveMode_exchangesTokenBeforeCheckingFundingSource() async {
+    func test_linkDestination_liveMode_exchangeSucceeds_returnsLinked() async {
         let bankService = RecordingBankConnectionService()
-        bankService.stubbedFundingSourceOK = true
+        bankService.stubbedExchangeOK = true
         let account = fixtureAccount(institutionName: "Ally Bank", accountName: "Savings", accountMask: "7731", accountType: "savings")
 
         let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: account, publicToken: "pub-token", accountId: "acct-1")
@@ -83,14 +85,29 @@ final class LinkAccountsHandoffTests: XCTestCase {
         XCTAssertEqual(bankService.exchangePublicTokenCalls.count, 1)
         XCTAssertEqual(bankService.exchangePublicTokenCalls.first?.publicToken, "pub-token")
         XCTAssertEqual(bankService.exchangePublicTokenCalls.first?.accountId, "acct-1")
-        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.first?.purpose, .destination)
     }
 
-    func test_linkDestination_liveMode_fundingSourceRefused_returnsFailed() async {
+    /// NAMED MUTANT (x): "call createDwollaFundingSource again in linkDestination." The witness
+    /// model retires the funding source entirely from this path — this pin asserts ZERO calls,
+    /// so reintroducing a `createDwollaFundingSource` call anywhere inside `linkDestination`
+    /// fails it (a "the pin must fail" test, per the brief: the mutation is adding a call the
+    /// pin says must never happen, not changing a return value).
+    func test_linkDestination_liveMode_neverCallsCreateDwollaFundingSource() async {
         let bankService = RecordingBankConnectionService()
-        bankService.stubbedFundingSourceOK = false
+        bankService.stubbedExchangeOK = true
+        let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: fixtureAccount(), publicToken: "pub", accountId: "acct-1")
+        guard case .linked = outcome else {
+            return XCTFail("expected .linked, got \(outcome)")
+        }
+        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.count, 0, "witness model: linkDestination must never call createDwollaFundingSource")
+    }
+
+    func test_linkDestination_liveMode_exchangeFails_returnsFailed() async {
+        let bankService = RecordingBankConnectionService()
+        bankService.stubbedExchangeOK = false
         let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: fixtureAccount(), publicToken: "pub", accountId: "")
         XCTAssertEqual(outcome, .failed)
+        XCTAssertEqual(bankService.createDwollaFundingSourceCalls.count, 0, "witness model: a failing exchange never falls back to a funding source")
     }
 
     // MARK: - recordCommitment
@@ -203,10 +220,15 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
         XCTAssertNil(bridge.pendingLinkToken)
     }
 
-    func test_presentPlaidLink_destination_liveMode_isVerifyingDestinationTrueWhileFundingSourceCreationIsInFlight() async {
+    /// Witness model: the only live-mode await left in `linkDestination` is the public-token
+    /// exchange (no funding source), so `isVerifyingDestination` must hold true across THAT
+    /// await now. Gates `exchangePublicToken` (rather than the retired `createDwollaFundingSource`
+    /// gate this test used before the re-base) to prove the flag is set before the exchange is
+    /// entered and cleared only once it resolves.
+    func test_presentPlaidLink_destination_liveMode_isVerifyingDestinationTrueWhileExchangeIsInFlight() async {
         let bankService = RecordingBankConnectionService()
-        bankService.stubbedFundingSourceOK = true
-        bankService.gateFundingSourceCreation = true
+        bankService.stubbedExchangeOK = true
+        bankService.gateExchange = true
         let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
 
         XCTAssertFalse(bridge.isVerifyingDestination)
@@ -218,13 +240,13 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
             accountMask: "7731", accountType: "savings", accountId: "acct-2"
         ))
 
-        // Wait until createDwollaFundingSource has actually been entered, proving
-        // isVerifyingDestination was set true before the gate (not merely before the resolve
-        // chain started), then hold there and assert, before releasing the gate.
-        while bankService.createDwollaFundingSourceCalls.isEmpty { await Task.yield() }
-        XCTAssertTrue(bridge.isVerifyingDestination, "must be true while funding-source creation is in flight")
+        // Wait until exchangePublicToken has actually been entered, proving isVerifyingDestination
+        // was set true before the gate (not merely before the resolve chain started), then hold
+        // there and assert, before releasing the gate.
+        while bankService.exchangePublicTokenCalls.isEmpty { await Task.yield() }
+        XCTAssertTrue(bridge.isVerifyingDestination, "must be true while the exchange is in flight")
 
-        bankService.openFundingSourceGate()
+        bankService.openExchangeGate()
         let result = await outcome
 
         guard case .linked = result else {
@@ -305,10 +327,14 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
 // `final` restrictions on the base class prevented this (`BankConnectionService` is an ordinary,
 // non-`final` `class`); this is the same subclass-as-test-double technique, applied to the one
 // class in this money path that is not protocol-seamed.
+//
+// `createDwollaFundingSource` is overridden and its calls recorded for one reason only under the
+// witness model: several tests below assert ZERO calls reach it (the mutant (x) guard) — the
+// override itself always refuses, matching the shipped honest-refusal stub.
 @MainActor
 private final class RecordingBankConnectionService: BankConnectionService {
-    var stubbedFundingSourceOK = true
-    var gateFundingSourceCreation = false
+    var stubbedExchangeOK = true
+    var gateExchange = false
     var recordConsentExpectation: XCTestExpectation?
 
     private(set) var createDwollaFundingSourceCalls: [(purpose: LinkingPurpose, accountName: String?)] = []
@@ -316,26 +342,21 @@ private final class RecordingBankConnectionService: BankConnectionService {
     private(set) var exchangePublicTokenCalls: [(publicToken: String, accountId: String)] = []
     private(set) var recordConsentCalls: [(type: String, text: String?)] = []
 
-    private var fundingSourceGateContinuation: CheckedContinuation<Void, Never>?
+    private var exchangeGateContinuation: CheckedContinuation<Void, Never>?
 
     init() {
         super.init(mode: .live)
     }
 
-    /// Resumes a `createDwollaFundingSource` call parked mid-flight by `gateFundingSourceCreation`.
-    func openFundingSourceGate() {
-        fundingSourceGateContinuation?.resume()
-        fundingSourceGateContinuation = nil
+    /// Resumes an `exchangePublicToken` call parked mid-flight by `gateExchange`.
+    func openExchangeGate() {
+        exchangeGateContinuation?.resume()
+        exchangeGateContinuation = nil
     }
 
     override func createDwollaFundingSource(purpose: LinkingPurpose, accountName: String? = nil) async -> Bool {
         createDwollaFundingSourceCalls.append((purpose, accountName))
-        if gateFundingSourceCreation {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                fundingSourceGateContinuation = continuation
-            }
-        }
-        return stubbedFundingSourceOK
+        return false
     }
 
     override func verifyAccountOwnership(purpose: LinkingPurpose = .source) async -> IdentityMatchResult? {
@@ -343,8 +364,14 @@ private final class RecordingBankConnectionService: BankConnectionService {
         return IdentityMatchResult(isMatch: true, nameScore: nil, emailScore: nil)
     }
 
-    override func exchangePublicToken(_ publicToken: String, accountId: String = "") async {
+    override func exchangePublicToken(_ publicToken: String, accountId: String = "") async -> Bool {
         exchangePublicTokenCalls.append((publicToken, accountId))
+        if gateExchange {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                exchangeGateContinuation = continuation
+            }
+        }
+        return stubbedExchangeOK
     }
 
     override func recordConsent(type: String, version: String? = nil, text: String? = nil) async {

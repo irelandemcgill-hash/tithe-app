@@ -150,12 +150,20 @@ struct Screen9B_LinkAccounts: View {
                     isSelected: state.destinationType == .savings,
                     action: { state.destinationType = .savings }
                 )
-                DestinationRadioRow(
-                    title: "Investments",
-                    subtitle: DestinationType.investments.subtitle,
-                    isSelected: state.destinationType == .investments,
-                    action: { state.destinationType = .investments }
-                )
+                // Founder ruling 2026-09-11 (savings-only at V1, `LinkAccountsPolicy`): the
+                // Investments card is hidden while brokerage is off. The `|| state
+                // .destinationType == .investments` keeps it showing for a member whose state
+                // already carries `.investments` from an older install (pre-policy, or a flip
+                // and un-flip) — the ruling narrows what new members can PICK, not what an
+                // already-selected member sees, so nobody is stranded on a card that vanished.
+                if LinkAccountsPolicy.shippedDestinations.contains(.investments) || state.destinationType == .investments {
+                    DestinationRadioRow(
+                        title: "Investments",
+                        subtitle: DestinationType.investments.subtitle,
+                        isSelected: state.destinationType == .investments,
+                        action: { state.destinationType = .investments }
+                    )
+                }
             }
             .padding(.horizontal, Space.xl)
         }
@@ -521,13 +529,16 @@ struct Screen9B_LinkAccounts: View {
 
     // MARK: - Plaid Link Handling
 
-    // Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
-    // HARD GATE). The Dwolla-funding-source / identity-verification / token-exchange sequences
-    // below now run through `LinkAccountsHandoff.linkSource`/`linkDestination`, the same shared
-    // copy the redesign live bridge (`LinkAccountsLiveBridge`, that branch only) calls. Every
-    // line outside those two calls is unchanged: the unconditional `handleSuccess`/
-    // `activeHandler = nil`, the mock-mode synchronous account write and 0.8s beat, the live-mode
-    // `isVerifyingSource`/`isVerifyingDestination` toggling, and both hardcoded error strings.
+    // Part 2 plan 2, Task 6 v2 (staged proposal on `proposal/link-accounts-live-bridge`;
+    // money-path HARD GATE). Re-based on the witness model 2026-09-11 (founder rulings that
+    // date): the token-exchange / read-only-verification sequences below now run through
+    // `LinkAccountsHandoff.linkSource`/`linkDestination`, the same shared copy the redesign live
+    // bridge (`LinkAccountsLiveBridge`, that branch only) calls. No funding source is created or
+    // checked; see `FUTURE-PATH-SELF-TRANSFER.md` for the model. Every line outside those two
+    // calls is unchanged: `activeHandler = nil`, the mock-mode synchronous account write and
+    // 0.8s beat, and the live-mode `isVerifyingSource`/`isVerifyingDestination` toggling. The
+    // two hardcoded Dwolla-era error strings are gone — `.failed` now shows `linkFailureLine`
+    // below, derived from `BankConnectionService.memberLine`.
     private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
         let account = LinkedAccount(
             institutionName: institutionName,
@@ -538,25 +549,22 @@ struct Screen9B_LinkAccounts: View {
 
         switch bankService.linkingPurpose {
         case .source:
-            // Use existing BankConnectionService flow — saves account, exchanges token.
             sourceLinkError = nil
-            bankService.handleSuccess(
-                publicToken: publicToken,
-                institutionName: institutionName,
-                accountName: accountName,
-                accountMask: accountMask,
-                accountType: accountType,
-                accountId: accountId
-            )
             if bankService.mode == .live {
-                // Live: commit the linked-account state + advance ONLY once the Dwolla
-                // SOURCE funding source actually exists. If it can't be created, the
-                // rail has no account to debit, so surface an error and let the user
-                // retry rather than advancing into a silently broken setup. Identity-
-                // match verification stays non-blocking — it's a fraud signal, not a gate.
+                // Live: `recordLinkedAccount` performs the same local bookkeeping
+                // `handleSuccess` would (save, publish, clear the active handler) WITHOUT
+                // `handleSuccess`'s own detached exchange `Task` — `LinkAccountsHandoff
+                // .linkSource` below awaits the ONE exchange itself, so calling
+                // `handleSuccess` here too would exchange the same public token twice.
+                bankService.recordLinkedAccount(account)
+                // Commit the linked-account state + advance ONLY once the witness
+                // exchange actually succeeds. If it fails, the backend holds no access
+                // token for this account, so surface an error and let the member retry
+                // rather than advancing into a silently broken link. Identity-match
+                // verification stays non-blocking — it's a fraud signal, not a gate.
                 isVerifyingSource = true
                 Task {
-                    let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+                    let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
                     await MainActor.run {
                         isVerifyingSource = false
                         switch outcome {
@@ -566,12 +574,20 @@ struct Screen9B_LinkAccounts: View {
                                 linkStep = .linkDestination
                             }
                         case .failed, .exited:
-                            sourceLinkError = "We couldn't set up transfers from that account. Make sure it's a checking account that supports transfers, then try again."
+                            sourceLinkError = linkFailureLine(purpose: .source)
                         }
                     }
                 }
             } else {
                 // Mock mode: no backend wiring — link + advance after a brief beat.
+                bankService.handleSuccess(
+                    publicToken: publicToken,
+                    institutionName: institutionName,
+                    accountName: accountName,
+                    accountMask: accountMask,
+                    accountType: accountType,
+                    accountId: accountId
+                )
                 state.linkedAccount = account
                 Task {
                     try? await Task.sleep(for: .seconds(0.8))
@@ -586,12 +602,10 @@ struct Screen9B_LinkAccounts: View {
             bankService.activeHandler = nil
             destinationLinkError = nil
             if bankService.mode == .live {
-                // Live: do NOT link optimistically. A non-ACH-routable account
-                // (common for pure investment/brokerage holding accounts) fails
-                // funding-source creation; commit the link + advance ONLY once the
-                // Dwolla destination funding source actually exists. Holding the
-                // link until success keeps the Continue button from appearing mid-
-                // verification (it gates on linkedDestinationAccount != nil).
+                // Live: do NOT link optimistically. Commit the link + advance ONLY once
+                // the witness exchange actually succeeds. Holding the link until success
+                // keeps the Continue button from appearing mid-verification (it gates on
+                // linkedDestinationAccount != nil).
                 isVerifyingDestination = true
                 Task {
                     let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
@@ -604,7 +618,7 @@ struct Screen9B_LinkAccounts: View {
                                 linkStep = .complete
                             }
                         case .failed, .exited:
-                            destinationLinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
+                            destinationLinkError = linkFailureLine(purpose: .destination)
                         }
                     }
                 }
@@ -619,6 +633,20 @@ struct Screen9B_LinkAccounts: View {
                 }
             }
         }
+    }
+
+    /// The member-facing line for a `.failed` outcome from `LinkAccountsHandoff.linkSource`/
+    /// `linkDestination` (Part 2 plan 2, Task 6 v2, witness model). Derived from `bankService
+    /// .linkState` when the failure carries a real `PlaidLinkError` — the exchange's catch sets
+    /// `.error(.linkError(...))` (`BankConnectionService.exchangePublicToken`) — falling back to
+    /// the same generic exchange-failed line (`.linkError`'s own mapping) for a `.failed` that
+    /// reaches here with `linkState` in some other state. Replaces the two Dwolla-era hardcoded
+    /// strings this task retires; no new user-facing string is introduced.
+    private func linkFailureLine(purpose: BankConnectionService.LinkingPurpose) -> String {
+        if case .error(let linkError) = bankService.linkState {
+            return BankConnectionService.memberLine(for: linkError, purpose: purpose)
+        }
+        return BankConnectionService.memberLine(for: .linkError(""), purpose: purpose)
     }
 }
 

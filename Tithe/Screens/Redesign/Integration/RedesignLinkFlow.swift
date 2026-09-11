@@ -57,7 +57,13 @@ struct RedesignLinkFlow: View {
                 secondaryAction: { model.skip() },
                 backAction: { model.back() },
                 isPrimaryEnabled: !model.state.isRequesting,
-                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
+                // Founder ruling 2026-09-11 (savings-only at V1). `liveBridge` is non-nil only
+                // on the live route (the DEBUG-seeded route always passes `nil`, its own
+                // default) — the same signal this file already uses to decide whether to
+                // attach the Plaid sheet, reused here so the seeded capture stays byte-identical
+                // to the fixture while the live route actually narrows to the policy.
+                options: liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases
             )
         case .checking:
             LinkCheckingScreen(

@@ -2,12 +2,17 @@ import Foundation
 
 // MARK: - LinkAccountsLiveBridge
 //
-// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, cut from the
+// Part 2 plan 2, Task 6 v2 (staged proposal on `proposal/link-accounts-live-bridge`, cut from the
 // lane's Task 5 head; money-path HARD GATE, founder converts). The live `LinkAccountsBridge`
 // conformer Task 5's own doc comment named as follow-up work: this type is what would let
 // `RedesignLinkFlow` render on every launch, not only a DEBUG `-titheSeedLink` one. NOT wired
-// into the lane's container: landing that wiring is the founder's conversion step, not this
+// into the LANE's container: landing that wiring is the founder's conversion step, not this
 // branch's.
+//
+// Re-based on the witness model 2026-09-11 (founder rulings that date): the sequence below is
+// Plaid link, then public-token exchange, then read-only verification — no funding source, no
+// ACH origination. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model; Dwolla, the rail this
+// sequence used to call through, was retired 2026-08-06.
 //
 // Presents Plaid the way `Screen9B_LinkAccounts` does (`:95-114`): a `.sheet` over
 // `PlaidLinkView`. Since this type is not itself a View, it cannot own that sheet, so it exposes
@@ -180,15 +185,25 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
 
         switch purpose {
         case .source:
-            bankService.handleSuccess(
-                publicToken: publicToken,
-                institutionName: institutionName,
-                accountName: accountName,
-                accountMask: accountMask,
-                accountType: accountType,
-                accountId: accountId
-            )
-            let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
+            // Task 6 v2 (witness model): live mode must NOT call `handleSuccess` — it would
+            // spawn its own detached `exchangePublicToken` `Task`, exchanging the same public
+            // token a second time alongside the one `LinkAccountsHandoff.linkSource` below
+            // awaits. `recordLinkedAccount` performs the same local bookkeeping without the
+            // exchange. Mock mode keeps calling `handleSuccess` as shipped — it never exchanges
+            // in mock, so there is nothing to double.
+            if bankService.mode == .live {
+                bankService.recordLinkedAccount(account)
+            } else {
+                bankService.handleSuccess(
+                    publicToken: publicToken,
+                    institutionName: institutionName,
+                    accountName: accountName,
+                    accountMask: accountMask,
+                    accountType: accountType,
+                    accountId: accountId
+                )
+            }
+            let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
             // Task 6 fix round 1 (review M1): the shipped mock branch resets `linkState` back
             // to `.idle` after a mock source link (`Screen9B_LinkAccounts.swift`'s own mock
             // branch, outside the handoff); `LinkAccountsHandoff.linkSource` only resets in
