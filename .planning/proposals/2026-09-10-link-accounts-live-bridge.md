@@ -1,346 +1,320 @@
-# Proposal: live link bridge for the redesign link flow (Part 2 plan 2, Task 6)
+# Proposal: live link bridge for the redesign link flow (Part 2 plan 2, Task 6) — v2
 
 **Status: NOT APPLIED.** Staged as a proposal only, per the money-path hard gate
 (`CLAUDE.md` Engineering Method: "Dwolla / Plaid / StoreKit / settlement /
 consequence-execution logic is NEVER changed autonomously; findings are staged as
 proposals; the founder converts them with an explicit approval").
 
-**Branch head:** `13c12cd` on `proposal/link-accounts-live-bridge`, a throwaway branch cut
-from the redesign lane's Task 5 fix-round head, `c726435`
-(`git worktree add /Users/irelandmcgill/Tithe/.claude/worktrees/proposal-link -b
-proposal/link-accounts-live-bridge c726435`). `13c12cd` is Task 6 fix round 1 (ruling S8),
-applied on top of the reviewed head `adbcb8d`: see "Fix round 1" under "Tests and mutants"
-below.
+**Founder rulings, 2026-09-11, verbatim as given:** "Go with option 1, savings-only
+at V1, cut it." Option 1 is the witness model: an account is linked when Plaid
+returns it and the public-token exchange succeeds, with no funding source and no
+ACH origination anywhere in onboarding. Savings-only at V1 means the Investments
+destination is hidden on both link screens until brokerage verification is proven
+out. Both rulings are money-path and land in this same staged proposal for the
+founder to convert once.
+
+**Branch head:** `fae2d8f` on `proposal/link-accounts-live-bridge`, a throwaway
+branch cut from the redesign lane's Task 5 fix-round head, `c726435`. Between v1
+and v2 the branch merged the lane's final fix wave (`git merge --no-ff
+redesign-2026-09`, commit `780c3da`, resolving one conflict in
+`RedesignLinkFlow.swift`'s header comment by keeping both the lane's M1 correction
+and this branch's Task 6 documentation), then re-based the money-path sequence on
+the witness model and added the savings-only policy (commit `fae2d8f`).
 
 **Patch file:** `.planning/proposals/2026-09-10-link-accounts-live-bridge.patch`
-(`git diff c726435..13c12cd` on the proposal branch), unapplied on the lane.
+(`git diff redesign-2026-09..fae2d8f` on the proposal branch), unapplied on the
+lane. The base is now the lane head `b2a4f5b` (after this branch's own merge of
+the lane's fix wave in Step 0) — the patch includes everything from `c726435`
+through `fae2d8f` that is not already on `redesign-2026-09` at `b2a4f5b`, which is
+this branch's own bridge/witness-model work plus the two v1-only files
+(`LinkAccountsHandoff.swift`, `LinkAccountsLiveBridge.swift`, `LinkCommitmentText.swift`
+carried from v1's Task 6) and the new v2 files. `git apply --check` from the lane
+passes clean against `b2a4f5b`.
 
-**Reports:** `.planning/proposals/2026-09-10-link-accounts-live-bridge-reports/` (copy of
-the implementer's `task-6-report.md`, plus `fix-round-1-report.md` for this round).
+**Reports:** `.planning/proposals/2026-09-10-link-accounts-live-bridge-reports/`
+(v1's `task-6-report.md`, `fix-round-1-report.md`, plus `v2-report.md` for this
+round).
 
-## What moves, and why it is money-path
+## What moves and what changes
 
-Task 5 (`93e0824`, fix round `c726435`) wired `RedesignLinkFlow` over a `LinkAccountsBridge`
-protocol, but ONLY the DEBUG-seeded conformer (`SeededLinkAccountsBridge`) ships on the
-lane. Every real member, on every launch, still sees the shipped `Screen9B_LinkAccounts`
-for the link-accounts node, because the live conformer that would actually call Plaid and
-Dwolla was explicitly deferred to this task, per ruling B2 ("until conversion the flagged
-build shows the shipped link screens").
+**What moves** (carried unchanged from v1): the Dwolla-era money-path sequence
+that used to live inside `Screen9B_LinkAccounts`'s private `handleLinkSuccess` is
+still out of that method and into a shared type, `LinkAccountsHandoff`, that both
+the shipped screen and the new live bridge, `LinkAccountsLiveBridge`, call
+through. There remains exactly one copy of the link decision logic in the
+codebase.
 
-This task builds that live conformer, `LinkAccountsLiveBridge`, and stages it as a proposal
-because it is money-path in exactly the sense the hard gate names:
+**What changes** (v2, this round, all under the founder's 2026-09-11 rulings):
 
-- It creates Dwolla funding sources (`BankConnectionService.createDwollaFundingSource`) for
-  both the source (checking, debited) and destination (savings/investment, credited)
-  accounts.
-- It exchanges a real Plaid public token for a backend access token
-  (`BankConnectionService.exchangePublicToken`).
-- It runs Plaid Identity Match verification (`verifyAccountOwnership`).
-- It records the member's ACH-debit commitment consent server-side
-  (`BankConnectionService.recordConsent`), the same write the session gate later holds the
-  member to.
+- **The witness sequence replaces the Dwolla sequence.** `LinkAccountsHandoff
+  .linkSource`/`.linkDestination` no longer call `BankConnectionService
+  .createDwollaFundingSource`. Linking succeeds when Plaid returns the account
+  and the public-token exchange (`exchangePublicToken`) succeeds — nothing else.
+  No funding source is created or checked anywhere in this path.
+- **No funding source.** `createDwollaFundingSource` stays in
+  `BankConnectionService` exactly as the lane shipped it (an honest, logged
+  refusal — Dwolla was retired 2026-08-06) but gains no new callers from this
+  proposal. A source-scan sweep (`RedesignLinkFlowModelTests
+  .test_noOnboardingSurfaceCallsCreateDwollaFundingSource`) now asserts NO file
+  under `Tithe/Screens/` calls it, except the one carried, disclosed exception
+  below.
+- **The two permitted `BankConnectionService.swift` edits, per this task's
+  brief:**
+  1. `exchangePublicToken(_:accountId:)` now returns `Bool`
+     (`@discardableResult`) — `true` when the callable succeeded, `false` on the
+     caught error, with the existing `.error` state set exactly as before. This
+     lets a caller await the outcome instead of firing the exchange off
+     detached and hoping `linkState` changed by the time anything looked at it.
+  2. A new `recordLinkedAccount(_:)` — the four local bookkeeping lines
+     `handleSuccess` performed before its own detached exchange (save, publish,
+     clear the active handler), extracted so a live caller can perform that
+     SAME bookkeeping without ALSO triggering `handleSuccess`'s detached
+     `Task`, which would exchange the same public token a second time.
+     `handleSuccess` itself now calls this new method too, so there is one
+     copy of the four lines, not two.
+- **The double-exchange hazard this closes.** Before this change,
+  `LinkAccountsLiveBridge.resolve(purpose: .source, ...)` called
+  `bankService.handleSuccess(...)` unconditionally (spawning a detached
+  exchange) and then, in the old Dwolla design, called `LinkAccountsHandoff
+  .linkSource` which called `createDwollaFundingSource` — no second exchange,
+  because the old `linkSource` never exchanged a token itself. Once
+  `linkSource` itself became the ONE place that exchanges the token (the
+  witness model), leaving `handleSuccess` in place at that same live call site
+  would have exchanged the same public token twice. Both live callers
+  (`LinkAccountsLiveBridge` and `Screen9B_LinkAccounts.handleLinkSuccess`) now
+  call `recordLinkedAccount` then `LinkAccountsHandoff.linkSource` in live
+  mode; mock mode is untouched and still calls `handleSuccess` (which never
+  exchanges in mock).
+- **The two Dwolla-era error strings are deleted**, not replaced with new
+  copy. `Screen9B_LinkAccounts`'s `sourceLinkError`/`destinationLinkError`
+  literals ("We couldn't set up transfers from that account…" / "…to that
+  account…") are gone. On `.failed`, the screen now shows a line derived from
+  `BankConnectionService.memberLine(for:purpose:)`: the real `PlaidLinkError`
+  from `bankService.linkState` when one is present (the exchange's catch
+  branch sets `.error(.linkError(...))`), falling back to the SAME generic
+  exchange-failed line (`.linkError("")`, an EXISTING `PlaidLinkError` case)
+  when it is not. No new user-facing string is introduced.
+- **Savings-only at V1** — new `Tithe/Screens/Redesign/Integration
+  /LinkAccountsPolicy.swift`: `static let brokerageEnabled = false`;
+  `destinations: [RedesignLinkDestination]` and `shippedDestinations:
+  [DestinationType]` both narrow to `[.savings]` while the flag is off, and to
+  every case if it is ever flipped on. The flip is a founder decision, to be
+  recorded in the register when it happens — not a code change made
+  independently of that decision.
+  - `LinkChooseScreen` gains an `options: [RedesignLinkDestination] =
+    RedesignLinkDestination.allCases` parameter. The default stays the FULL
+    case list on purpose, so the fixture route (`DebugScreenRouter`) and the
+    DEBUG-seeded route (`-titheSeedLink`) both keep rendering exactly what
+    they did before this proposal — neither route's capture moves. Only the
+    LIVE route (`RedesignLinkFlow`'s `.choose` case, when `liveBridge != nil`)
+    passes `LinkAccountsPolicy.destinations`, narrowing to Savings alone.
+  - `Screen9B_LinkAccounts`'s destination-choice step renders the Investments
+    card only when `LinkAccountsPolicy.shippedDestinations.contains
+    (.investments)`, OR the member's `state.destinationType` is already
+    `.investments` (an escape hatch for a member who already selected it on
+    an older install, pre-policy — the ruling narrows what NEW members can
+    pick, not what an already-selected member sees, so nobody is stranded).
 
-None of these were touched in their logic. What moved is WHERE the sequence lives: out of
-`Screen9B_LinkAccounts`'s private `handleLinkSuccess` and into a shared enum,
-`LinkAccountsHandoff`, that both the shipped screen and the new live bridge call. There is
-now exactly one copy of the Dwolla/Plaid decision logic in the codebase; before this task
-there was one copy, inside a private method the redesign lane's HARD GATE forbade touching
-directly.
+## Why it is money-path
 
-## Files
+- The witness sequence exchanges a real Plaid public token for a backend
+  access token (`BankConnectionService.exchangePublicToken`), the credential
+  that lets the backend read the member's bank data.
+- It runs Plaid Identity Match verification (`verifyAccountOwnership`), a
+  fraud signal tied to the member's real financial identity.
+- It records the member's commitment consent server-side
+  (`BankConnectionService.recordConsent`), the same write the session gate
+  later holds the member to.
+- It decides, for the first time on a live build, whether the redesign's link
+  screens or the shipped screens are what a real member sees for the entire
+  savings/investments onboarding path — a decision this proposal stages, not
+  applies.
 
-**New, on the proposal branch only:**
+None of the above changes what the app does today: the Future/savings path
+stays gated dark by `config/launch.savingsEnabled` (`LaunchConfigService`,
+fail-closed), so no real member reaches either the shipped or the redesigned
+link screens live until the founder flips that flag at cutover, independently
+of converting this proposal.
 
-- `Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift`: the shared money-path
-  sequence. `static func linkSource(bankService:account:) async -> LinkOutcome`,
-  `static func linkDestination(bankService:account:publicToken:accountId:) async ->
-  LinkOutcome`, `static func recordCommitment(bankService:amount:destinationLabel:)`. See
-  "Exact call sequence" below.
-- `Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift`: `@MainActor final class
-  LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge`. Owns a `BankConnectionService`
-  and an `OnboardingState` reference (the latter only for `recordCommitment`'s read of
-  `titheAmount`/`destinationType`, since the protocol method takes no parameters and those
-  values cannot be routed through the flow's `setLinked` closure, which only ever carries a
-  `LinkedAccount`). Presents Plaid through a `@Published var pendingLinkToken: String?` and a
-  `CheckedContinuation`, resumed by `resolvePresentation(_:)`.
-  **Fix round 1 (review I1, I2, M1):** gains `func abandonPresentation()`, called by
-  `RedesignLinkFlow`'s sheet modifier's `.onDisappear`. It resumes any pending continuation
-  with `.exited`, calls `bankService.handleExit()`, clears `pendingLinkToken`, and bumps a
-  private `generation` counter; `requestLink` captures that counter before its
-  `fetchLinkToken()` await and returns `.exited` instead of acting on the fetch's result if the
-  counter moved while it awaited, so a request whose flow disappeared mid-fetch cannot present
-  Plaid unbidden on the NEXT visit to `.linkAccounts`. A private `isRequestInFlight` flag
-  refuses (`.failed`) a second concurrent `requestLink` call, and `presentPlaidLink` refuses
-  (`.failed`) rather than overwrite `pendingContinuation` while one is already pending. The
-  mock-mode source resolution in `resolve(purpose:...)` now calls `bankService.reset()` after
-  the mock link, matching the shipped mock branch's own `reset()` (`Screen9B_LinkAccounts`'s
-  mock-mode `Task` closure, outside the handoff); the 0.8s beat before that `reset()` in the
-  shipped screen is a screen-owned UI delay, not part of the money-path sequence, and is not
-  reproduced by the bridge.
-- `Tithe/Screens/Redesign/Integration/LinkCommitmentText.swift`: `LinkCommitmentText.text(
-  amount:destinationLabel:)`, a one-line wrapper around `CopyBank.Commitment.statement` so the
-  formula has one call site both the screen (display) and the bridge (write) share.
-- `TitheTests/LinkAccountsLiveBridgeTests.swift`: `LinkAccountsHandoffTests` (7 tests) and
-  `LinkAccountsLiveBridgeTests` (6 tests). See "Tests and mutants" below.
+## Exact sequence per purpose (witness model, v2)
 
-**Modified, on the proposal branch only:**
+**Source (checking):**
 
-- `Tithe/Screens/Screen9B_LinkAccounts.swift`: `handleLinkSuccess`'s two mode-conditional
-  Dwolla/Plaid blocks now call `LinkAccountsHandoff.linkSource`/`linkDestination` instead of
-  running the sequence inline; the complete step's three writes now call
-  `LinkAccountsHandoff.recordCommitment`; `commitmentText` now calls `LinkCommitmentText.text`.
-  Every other line (the unconditional `handleSuccess`/`activeHandler = nil` calls, the
-  mock-mode synchronous account write and 0.8s beat, the `isVerifyingSource`/
-  `isVerifyingDestination` toggling, both hardcoded error strings) is byte-identical to the
-  shipped code. This file is otherwise read-only per the Task 6 brief; behavior is unchanged
-  and its own tests (`LinkFailureMapperTests`, `SignInErrorCopyTests`, `CoreLoopCopyTests`)
-  pass unmodified.
-- `Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift`: gains an optional `liveBridge:
-  LinkAccountsLiveBridge? = nil` init parameter. When non-nil, the view attaches
-  `LinkAccountsPlaidSheetModifier`, a `ViewModifier` holding `@ObservedObject var bridge:
-  LinkAccountsLiveBridge` (non-Optional, since `@ObservedObject` cannot wrap an Optional
-  directly), which presents `PlaidLinkView(linkToken:bankService:onSuccess:onExit:)` exactly
-  as `Screen9B_LinkAccounts` does (`:95-114`) and forwards Plaid's callbacks to
-  `bridge.resolvePresentation(_:)`. `nil` (the seeded route's own default) attaches no sheet.
-  **Fix round 1 (review I1):** the modifier's `.onDisappear` calls `bridge.abandonPresentation()`,
-  so a request left in flight when the flow is torn down (the member navigated back while a
-  fetch or presentation was pending) does not survive to the bridge's next use.
-- `Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift`: gains
-  `@EnvironmentObject var bankService: BankConnectionService` (already injected by
-  `TitheApp.swift`'s Gate 1 modifier chain, no new environment wiring needed upstream) and a
-  `@State private var linkAccountsLiveBridgeBox = LinkAccountsLiveBridgeBox()` (a plain
-  reference-type cache, so the live bridge's identity survives every body re-evaluation; see
-  "The container flip" below). The `.linkAccounts` case's DEBUG-seeded `if let seed = ...`
-  branch is unchanged; its `else` (and the non-DEBUG `#else`) now render a `liveLinkAccountsFlow`
-  computed view instead of the bare `Screen9B_LinkAccounts()` fallback.
+1. Local bookkeeping (unconditional, both modes, inline at each caller — not
+   moved into the handoff): mock mode calls `bankService.handleSuccess(...)`
+   as shipped; live mode calls `bankService.recordLinkedAccount(account)`
+   instead, so `handleSuccess`'s own detached exchange never spawns
+   alongside the one below.
+2. Mock mode: `LinkAccountsHandoff.linkSource` returns `.linked(account)`
+   immediately. No network.
+3. Live mode: `let ok = await bankService.exchangePublicToken(publicToken,
+   accountId: accountId)`, then (non-blocking on the result, a fraud signal
+   not a gate) `let _ = await bankService.verifyAccountOwnership(purpose:
+   .source)`, then `bankService.reset()`, then return `.linked(account)` if
+   `ok`, `.failed` otherwise.
 
-## Exact call sequence (moved unchanged from `Screen9B_LinkAccounts.handleLinkSuccess`)
+**Destination (savings/investment):**
 
-**Source (checking), shipped `:523-571`:**
+1. `bankService.activeHandler = nil` (unconditional; not `handleSuccess`,
+   which the destination arm never called).
+2. Mock mode: `LinkAccountsHandoff.linkDestination` returns `.linked(account)`
+   immediately.
+3. Live mode: `let ok = await bankService.exchangePublicToken(publicToken,
+   accountId: accountId)`, then return `.linked(account)` if `ok`, `.failed`
+   otherwise. No funding source is created or checked.
 
-1. `bankService.handleSuccess(publicToken:institutionName:accountName:accountMask:accountType:accountId:)`
-   (unconditional, both modes; stays inline at each caller, not moved into the handoff).
-2. Mock mode: return `.linked(account)` immediately. No network.
-3. Live mode: `await bankService.createDwollaFundingSource(purpose: .source, accountName:)`,
-   then (regardless of the result) `await bankService.verifyAccountOwnership(purpose: .source)`
-   (non-blocking on the outcome, a fraud signal not a gate), then `bankService.reset()`, then
-   return `.linked(account)` if the funding source was created, `.failed` otherwise. Correction
-   (M2): `reset()` now runs inside the handoff, before the screen's own
-   `isVerifyingSource`/`linkedAccount`/`sourceLinkError` writes, rather than after them as
-   shipped; the service-call order itself (create, verify, reset) is unchanged.
-
-**Destination (savings/investment), shipped `:576-600`:**
-
-1. `bankService.activeHandler = nil` (unconditional; NOT `handleSuccess`, which the shipped
-   destination arm never calls).
-2. Mock mode: return `.linked(account)` immediately.
-3. Live mode: `await bankService.exchangePublicToken(publicToken:accountId:)`, then `await
-   bankService.createDwollaFundingSource(purpose: .destination, accountName:)`, then return
-   `.linked(account)` if the funding source was created, `.failed` otherwise. A non-ACH-routable
-   brokerage/investment account fails here, exactly as shipped.
-
-**Commitment (complete step), shipped `:481-483`:**
+**Commitment (complete step), unchanged from v1:**
 
 1. `UserDefaults.standard.set(text, forKey: "tithe.commitment.text")`.
 2. `UserDefaults.standard.set(Date().timeIntervalSince1970, forKey:
    "tithe.commitment.acceptedAt")`.
-3. `Task { await bankService.recordConsent(type: "commitment", text: text) }` (fire-and-forget
-   in both callers, exactly as shipped: the screen advances without waiting on it).
+3. `Task { await bankService.recordConsent(type: "commitment", text: text) }`
+   (fire-and-forget in both callers, exactly as shipped).
 
-## The container flip
+## Live-route capture
 
-Task 5's `.linkAccounts` case rendered the shipped `Screen9B_LinkAccounts()` in every branch
-except a DEBUG `-titheSeedLink` launch. This task's flip keeps that DEBUG-seeded branch
-(useful for capture/QA) and replaces every OTHER branch (non-seeded DEBUG, and the entire
-`#else` for Release) with `RedesignLinkFlow` over the live bridge:
+`_claude_code`/reference captures have no `linkChoose-live` node (the fixture
+route's own `linkChoose.png` is the reference this task does not touch). To
+verify the policy actually narrows the LIVE route (not just the source and the
+unit tests), this round launched the built app on `tithe-p2a-sim`
+(`A4A9C095-2498-4583-8DB7-53A7713106F0`) via `xcrun simctl launch … -titheSeedOnboarding
+linkAccounts -titheSeedMethod future` — the existing `OnboardingSeed.apply`
+mechanism that sets `state.currentScreen` directly and boots straight into
+`RedesignOnboardingContainerView`'s `.linkAccounts` case WITHOUT
+`-titheSeedLink`, so the container takes its `liveLinkAccountsFlow` branch (the
+real, non-fixture, non-seeded live bridge route) in mock mode (DEBUG default).
+The resulting screenshot shows exactly one card, Savings, with no Investments
+card present — `linkChoose-live.png`, captured to
+`/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/linkChoose-live.png`.
+Reaching this screen from a true cold start (walking the full onboarding flow
+manually) would additionally require Sign in with Apple, which this
+non-interactive session cannot complete; the seed mechanism reaches the exact
+same code path without that dependency.
 
-```swift
-#if DEBUG
-if let seed = OnboardingSeed.link(arguments: ProcessInfo.processInfo.arguments) {
-    RedesignLinkFlow(bridge: SeededLinkAccountsBridge(...), initial: ..., ...)
-} else {
-    liveLinkAccountsFlow
-}
-#else
-liveLinkAccountsFlow
-#endif
-```
+## Carried items (not resolved by this proposal; disclosed for the founder)
 
-`liveLinkAccountsFlow` builds the initial `LinkFlowState` from the real linked-account facts
-(`RedesignLinkFlowModel.initialStep(sourceLinked:destinationLinked:)`, the shipped
-`Screen9B_LinkAccounts.swift:88-93` restore rule Task 5 already implements and pins), not a
-seed, and passes the SAME `LinkAccountsLiveBridge` instance as both `bridge:` and `liveBridge:`
-to `RedesignLinkFlow`.
-
-**Why a box, not a plain `@StateObject`:** `RedesignOnboardingContainerView` has no
-environment dependency to construct `LinkAccountsLiveBridge` at struct-init time (its
-`bankService`/`state` only become available once the view is placed in the environment), so
-it cannot hold the bridge in a `@StateObject` directly. `LinkAccountsLiveBridgeBox` is a plain
-class held in `@State` (so the BOX's own identity survives every re-render); its
-`bridge(bankService:state:)` method builds the real bridge exactly once, on the first call,
-and returns that SAME instance on every later call. Without this, a container re-render could
-hand `RedesignLinkFlow` a freshly constructed bridge whose `pendingLinkToken` the already-
-running `@StateObject` model's `requestLink` call is not the one driving the `.sheet`: a
-silent mismatch, not a crash, and hard to notice in manual testing. The box closes that gap.
-
-**`RedesignOnboardingContainerPinTests.wiredCases`** gains `"linkAccounts"` on this branch
-only (the lane's own `wiredCases` set is untouched by this proposal; the note explaining why
-`.linkAccounts` is absent there stays correct). The sweep-guard floor in
-`test_unwiredCasesFallBackToTheShippedViews` moves from `>= 8` to `>= 7` on this branch,
-dated-corrected in place, matching the pattern each earlier wiring task in this plan used.
-
-## Carried items (not resolved by this task; disclosed for the founder)
-
-1. **No redesign surface for the shipped error strings.** `Screen9B_LinkAccounts`'s
-   `sourceLinkError`/`destinationLinkError` (`:556`, `:598`) are shown inline on the shipped
-   screen. `LinkAccountsBridge.requestLink`/the `LinkOutcome` enum carry no message: `.failed`
-   is a bare case. The redesign's four link screens (`LinkChooseScreen` /
-   `LinkCheckingScreen` / `LinkConsentScreen` / `LinkCompleteScreen`) have no error-line slot
-   at all today, and `RedesignLinkFlowModel.linkSource()`/`linkDestination()` (Task 5) already
-   discard any non-`.linked` outcome silently (the pill just re-enables). This task does not
-   add one. Correction (M5): only a token-fetch error (`bankService.linkState == .error`)
-   logs via `TitheLog.plaid.error(BankConnectionService.memberLine(for:purpose:))`, in
-   `LinkAccountsLiveBridge.requestLink`; a funding-source refusal is logged separately, inside
-   `createDwollaFundingSource` itself (`TitheLog.bank`), and the bridge is silent about it.
-   Both cases otherwise behave like `.exited` from the member's point of view. This is a
-   designer item: someone has to decide where an error state lives on the redesigned screens
-   before a live error is anything but silent there.
-2. **FD-12 CTA.** Not addressed by this task; carried from the plan's own outstanding items
-   list (not re-litigated here since it does not intersect the link-account flow).
-3. **FD-25, commitment act on Continue (ruling B4).** `RedesignLinkFlowModel.complete()`
-   already calls `bridge.recordCommitment()` then `onComplete()` in that order (Task 5), which
-   is the shape ruling B4 requires. This task's `LinkAccountsLiveBridge.recordCommitment()`
-   performs the actual shipped writes (rather than Task 5's no-op seeded stub); no further
-   change to the model or the container's `.linkAccounts` `onComplete` closure was needed.
-4. **Dwolla is retired.** `BankConnectionService.createDwollaFundingSource` (shipped
-   `:394-415`) was retired 2026-08-06 and unconditionally returns `false`, logging an error,
-   regardless of mode. This means `LinkAccountsHandoff.linkSource`/`linkDestination`'s LIVE
-   branch can never presently return `.linked` in a real build; every live-mode link attempt
-   resolves to `.failed` today. This is inherited shipped behavior (the savings/Future path is
-   gated dark by `config/launch.savingsEnabled` and filtered out of onboarding at
-   `Screen6_Redirect`, so no member can reach this live path today either way): this task
-   mirrors the shipped sequence exactly rather than "fixing" the retirement, which is out of
-   scope for a link-bridge task and is itself a money-path decision for the founder.
-5. **The source-scan pin `test_bridgeProtocolHasNoLiveConformerOnTheLane` now asserts a
-   different set.** On the lane, this test asserts no file under `Tithe/Screens/Redesign` or
-   `Tithe/Components/Redesign` calls `createDwollaFundingSource`. On this proposal branch it
-   asserts EXACTLY `["LinkAccountsHandoff.swift"]`: the one file that legitimately calls it
-   now, per this task's own design. This is a deliberate, disclosed change to the test's
-   assertion on this branch only (see the test's own updated doc comment); the lane's own copy
-   of this test is untouched (confirmed: `git diff --stat c726435..HEAD -- Tithe TitheTests`
-   is empty on the lane).
+1. **No redesign surface for a failed link.** The redesign's four link screens
+   (`LinkChooseScreen`/`LinkCheckingScreen`/`LinkConsentScreen`/
+   `LinkCompleteScreen`) still have no error-line slot; `RedesignLinkFlowModel
+   .linkSource()`/`linkDestination()` still discard any non-`.linked` outcome
+   silently (the pill just re-enables). Carried from v1 unchanged — a designer
+   item, not resolved here.
+2. **FD-12 CTA.** Not addressed by this proposal; carried from the plan's own
+   outstanding items list.
+3. **FD-25, commitment act on Continue (ruling B4).**
+   `RedesignLinkFlowModel.complete()` calls `bridge.recordCommitment()` then
+   `onComplete()`, the shape ruling B4 requires. Unchanged by this round.
+4. **`SettingsView`'s bank-linking section still calls
+   `createDwollaFundingSource`.** Two call sites (`SettingsView.swift:897,
+   927`) still call the honest-refusal stub. This is the ONE disclosed
+   exception the source-scan pin
+   (`test_noOnboardingSurfaceCallsCreateDwollaFundingSource`) allows —
+   removing or rewriting that section is a product follow-up outside this
+   proposal's scope, not a regression this proposal introduces.
+5. **The brokerage flip is a founder decision.** `LinkAccountsPolicy
+   .brokerageEnabled` stays `false` until the founder rules brokerage
+   verification is proven out (`FUTURE-PATH-SELF-TRANSFER.md` Decision #7:
+   "Brokerage: V2 — Plaid Investments = separate evaluation"). Flipping it is
+   a one-line change gated on that ruling, to be recorded in the register when
+   it happens.
+6. **The Future/savings path stays behind `config/launch.savingsEnabled`**
+   until the founder flips it at cutover. This proposal changes what happens
+   WHEN a member reaches the link screens; it does not change whether they can
+   reach them today.
 
 ## Tests and mutants
 
 **Focused run** (foreground, `-derivedDataPath ~/Library/Developer/Xcode/DerivedData/tithe-
-proposal-link`, simulator `A4A9C095-2498-4583-8DB7-53A7713106F0`):
+proposal-link`, simulator `A4A9C095-2498-4583-8DB7-53A7713106F0`), after Step 0's merge, before
+any v2 code change — the merge-verification run:
 
-- `LinkAccountsHandoffTests` (7), `LinkAccountsLiveBridgeTests` (6),
-  `RedesignLinkFlowModelTests` (10, including the changed
-  `test_bridgeProtocolHasNoLiveConformerOnTheLane`), `RedesignLinkFlowPinTests` (9),
-  `LinkAccountsSeededBridgeTests` (5), `RedesignOnboardingContainerPinTests` (2, including the
-  changed sweep-guard floor), `BankConnectionServiceTests` (6): **45/45 passed, 0 failed.**
-- `SignInErrorCopyTests` (3), `LinkFailureMapperTests` (5), `CoreLoopCopyTests` (65): confirms
-  Screen9B's own edits did not disturb the mapper call-count pin
-  (`testScreen9BWiresBothOnChangeSitesToTheMapper`, unaffected since the `onChange` handlers
-  themselves were never touched). **73/73 passed, 0 failed.**
+- `LinkAccountsLiveBridgeTests`, `RedesignLinkFlowModelTests`,
+  `RedesignOnboardingContainerPinTests`, `RedesignLinkFlowPinTests`: **31/31 passed, 0 failed.**
+  Bundle: `step0-merge-link-tests.xcresult`.
 
-**Full suite**, same DerivedData: **2081 total, 2077 passed, 4 skipped (pre-existing), 0
-failed** (`xcrun xcresulttool get test-results summary`). Task 5's fix round reported 2068
-total; 2068 + 13 new tests (7 + 6) = 2081, exactly the new total, no other test count moved.
-The floor (`MIN_IOS_TESTS`, `scripts/ship-check.sh:74`) was not touched, per the plan's own
-constraint that floor bumps happen only after Task 1 and at the plan's end.
+**Focused run, after the v2 witness-model + policy changes:**
 
-**Test posture on Firebase network calls.** `BankConnectionService.verifyAccountOwnership`
-and `.exchangePublicToken` call real Firebase Functions when `mode == .live`, and
-`.recordConsent` does so UNCONDITIONALLY regardless of mode. `FirebaseApp.configure()` runs at
-the test host's own launch (`TitheApp.swift:74`), so a naive `mode: .live`
-`BankConnectionService` in a test would reach the real backend. `LinkAccountsLiveBridgeTests`
-mirrors `BankConnectionServiceTests`' own restraint (mock mode + pure logic only) for the
-`BankConnectionService(mode: .mock)` paths, and adds `RecordingBankConnectionService`, a test
-subclass (the base class is not `final`) overriding exactly those four methods, to exercise the
-LIVE branch of `LinkAccountsHandoff` at runtime with zero network. This subclassing technique
-is the escape hatch the Task 6 brief itself offered ("if it cannot be faked without editing it,
-test the pure handoff enum through the mode path and say so"), used here to go further than
-the brief's fallback, since `BankConnectionService` turned out to be an ordinary (non-final)
-class and therefore genuinely fakeable this way.
+- `LinkAccountsHandoffTests` (8), `LinkAccountsLiveBridgeTests` (9),
+  `LinkAccountsPolicyTests` (5, new), `RedesignLinkFlowModelTests` (12),
+  `RedesignLinkFlowPinTests` (8), `LinkAccountsSeededBridgeTests` (5),
+  `RedesignOnboardingContainerPinTests` (2), `BankConnectionServiceTests` (7,
+  including the new `exchangePublicToken` source-scan pin): **56/56 passed, 0
+  failed.** Bundle: `focused-baseline.xcresult`.
+- `LinkFailureMapperTests` (5, including the updated
+  `testScreen9BWiresBothOnChangeSitesToTheMapper` — the call count moves from
+  2 to 4, a dated correction for the two new call sites inside the new
+  `linkFailureLine` helper), `SignInErrorCopyTests` (3), `CoreLoopCopyTests`
+  (65): **73/73 passed, 0 failed.** Bundle: `copy-fix-rerun.xcresult` (an
+  earlier run, `copy-and-boundary.xcresult`, caught the stale pin before the
+  fix — 1 failure, as expected of a legitimate count change not yet applied
+  to the test).
 
-**Named mutants**, each shasum-verified before and after:
+**Full suite**, same DerivedData: **2096 total, 2092 passed, 4 skipped
+(pre-existing), 0 failed** (`xcrun xcresulttool get test-results summary`).
+Bundles: `full-suite-baseline.xcresult` (before mutation testing),
+`full-suite-final.xcresult` (final, before committing). The floor
+(`MIN_IOS_TESTS`, `scripts/ship-check.sh`) was not touched, matching v1's own
+posture and the plan's constraint that floor bumps happen only after Task 1
+and at the plan's end.
 
-Original `LinkAccountsHandoff.swift` shasum (confirmed identical before mutation and after
-each restore):
+**Named mutants**, each shasum-verified before and after. Baseline shasums:
+
 ```
-cef05327c265230f2086907f7b8468cd3125bd01dfd51e81981517a200888407  Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift
+b493ff5b24b489d052cb7e9ecff3955da4f1e93bd8aff1587b0b6592b5afed12  Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift
+ddf018f648ca02d7384802f042afab2218bce11d0c0b742ed6cd2f39ba8892a6  Tithe/Screens/Redesign/Integration/LinkAccountsPolicy.swift
 ```
 
-- **(p) return `.linked` without awaiting `createDwollaFundingSource` success.** Mutated
-  `linkSource`'s `return ok ? .linked(account) : .failed` to `return .linked(account)`.
+- **(w) `linkSource` ignores the exchange result.** Mutated
+  `return ok ? .linked(account) : .failed` to `return .linked(account)`.
   Mutated shasum
-  `c4eb96b610b847f3b80c3c4c6329dde4769112610f8b5d1f25db71861d6d6d28`. Bundle
-  `mutant-p-1789081462.xcresult`: `LinkAccountsHandoffTests` 6/7 passed, 1 failed;
-  `test_linkSource_liveMode_fundingSourceRefused_returnsFailed` failed as expected
-  (`XCTAssertEqual failed: ("linked(...)") is not equal to ("failed")`). Restored; shasum
-  matched the original exactly, `diff` clean.
-- **(q) skip `recordConsent` in `recordCommitment`.** Removed the
-  `Task { await bankService.recordConsent(...) }` line. Mutated shasum
-  `72255503824cf592cb8fed53e29587aee7bc149720b77e35e18f6f8abe3386eb`. Bundle
-  `mutant-q-1789081544.xcresult`: `LinkAccountsHandoffTests` 6/7 passed, 1 failed;
-  `test_recordCommitment_writesUserDefaultsAndFiresRecordConsent` failed as expected (an
-  `XCTestExpectation` timeout, plus the three follow-on assertions on `recordConsentCalls`).
-  Restored; shasum matched the original exactly, `diff` clean.
-
-Post-restore re-run (`postrevert` bundle): `LinkAccountsHandoffTests` + `LinkAccountsLiveBridgeTests`
-13/13 passed, 0 failed.
-
-### Fix round 1 (Task 6 review I1, I2, M1, M3, M4; ruling S8)
-
-Three tests added to `LinkAccountsLiveBridgeTests` (6 -> 9): the two named in the review's I1
-fix (`test_abandonPresentation_duringPresentPlaidLink_returnsExitedAndClearsState`,
-`test_abandonPresentation_duringRequestLinkFetch_returnsExitedAndNeverPresentsPlaid`) and the
-one named in I2's fix (`test_requestLink_secondConcurrentCall_refusesWhileFirstInFlight`).
-`LinkAccountsHandoff.swift` was not touched this round; its shasum
-(`cef05327c265230f2086907f7b8468cd3125bd01dfd51e81981517a200888407`) is unchanged from the
-original review, so named mutants (p) and (q) above still stand as verified.
-
-- Focused (foreground, same DerivedData and simulator as above): `LinkAccountsHandoffTests` (7),
-  `LinkAccountsLiveBridgeTests` (9), `RedesignLinkFlowModelTests` (10),
-  `RedesignOnboardingContainerPinTests` (2): **28/28 passed, 0 failed.**
-- Full suite: **2084 total, 2080 passed, 4 skipped (pre-existing), 0 failed**
-  (`xcrun xcresulttool get test-results summary`). 2081 (original review total) + 3 new tests
-  = 2084, exactly the new total; no other test count moved.
-- **(r) remove the generation check** (`guard requestGeneration == generation else { return
-  .exited }` deleted from `requestLink`). Baseline shasum
-  `4dff6233dbf46047940ae408be8aa5091bd850aaa707181d2f85eebd479825cf`
-  `Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift`. Mutated shasum
-  `9d0fce98395520d1b584e51f59194107ac8fb3781f6ac2af523d5701d82f8e22`. `LinkAccountsLiveBridgeTests`
-  8/9 passed, 1 failed: `test_abandonPresentation_duringRequestLinkFetch_returnsExitedAndNeverPresentsPlaid`
-  failed as expected (`XCTAssertEqual failed: ("linked(...)") is not equal to ("exited")`).
+  `76178212906572ec0a9084092679666dd1f8d408142875b312d02411f5354f48`. Bundle
+  `mutant-w-1789159850.xcresult`: `LinkAccountsHandoffTests` 7/8 passed, 1
+  failed as expected (`test_linkSource_liveMode_exchangeFails_returnsFailed`:
+  `XCTAssertEqual failed: ("linked(...)") is not equal to ("failed")`).
   Restored; shasum matched the baseline exactly.
-- **(s) remove the in-flight guard** (the `guard !isRequestInFlight ... isRequestInFlight = true
-  ... defer { isRequestInFlight = false }` block deleted from `requestLink`). Same baseline
-  shasum. Mutated shasum `74aabcb31f16c3dd36e6b14327196e7469b10ff4e367f263d95bd0fb41ba244f`.
-  `LinkAccountsLiveBridgeTests` 8/9 passed, 1 failed:
-  `test_requestLink_secondConcurrentCall_refusesWhileFirstInFlight` failed as expected
-  (`XCTAssertEqual failed: ("linked(...)") is not equal to ("failed") - a second call while one
-  is in flight refuses outright`). Restored; shasum matched the baseline exactly.
-- Post-restore re-run (`postrevert` bundle): `LinkAccountsLiveBridgeTests` +
-  `LinkAccountsHandoffTests` 16/16 passed, 0 failed.
+- **(x) `linkDestination` calls `createDwollaFundingSource` again.** Added
+  `_ = await bankService.createDwollaFundingSource(purpose: .destination,
+  accountName: account.institutionName)` after the exchange. Mutated shasum
+  `f2950d14ae27f5983c93b6a76f4e4ff18ea3d9f27808ceb1cfef9c1b9cec18b9`. Bundle
+  `mutant-x-1789159900.xcresult`: `LinkAccountsHandoffTests` 6/8 passed, 2
+  failed as expected — both zero-calls pins
+  (`test_linkDestination_liveMode_neverCallsCreateDwollaFundingSource`,
+  `test_linkDestination_liveMode_exchangeFails_returnsFailed`'s own zero-calls
+  assertion): `XCTAssertEqual failed: ("1") is not equal to ("0")`. Restored;
+  shasum matched the baseline exactly.
+- **(y) `LinkAccountsPolicy.brokerageEnabled` flips to `true`.** Bundle
+  `mutant-y-1789159960.xcresult`: `LinkAccountsPolicyTests` 4/5 passed, 1
+  failed as expected
+  (`test_destinationsAndShippedDestinationsAreSavingsOnlyWhileBrokerageDisabled`,
+  three assertion failures inside it). Restored; shasum matched the baseline
+  exactly.
+
+Post-restore re-run (`postrevert.xcresult`): the full touched-area set (`LinkAccountsHandoffTests`,
+`LinkAccountsLiveBridgeTests`, `LinkAccountsPolicyTests`, `RedesignLinkFlowModelTests`,
+`RedesignLinkFlowPinTests`, `LinkAccountsSeededBridgeTests`,
+`RedesignOnboardingContainerPinTests`, `BankConnectionServiceTests`, `LinkFailureMapperTests`,
+`SignInErrorCopyTests`, `CoreLoopCopyTests`) **129/129 passed, 0 failed.**
+
+All ten `.xcresult` bundles above are confirmed present on disk (checked immediately before
+writing this report) under
+`/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/`.
 
 ## Apply command
 
-From the redesign lane, at the Task 5 fix-round head (`c726435`) or later, with a clean
-working tree:
+From the redesign lane, at head `b2a4f5b` or later, with a clean working tree:
 
 ```bash
 git apply .planning/proposals/2026-09-10-link-accounts-live-bridge.patch
 ```
 
-`git apply --check` was confirmed clean against the lane at `c726435` (this document's own
-verification step). If the lane has moved past `c726435` by the time this is converted, re-run
-`git apply --check` first; a 3-way apply (`git apply -3`) is the fallback if straightforward
-context has drifted.
+`git apply --check` was confirmed clean against the lane at `b2a4f5b` (this
+document's own verification step). If the lane has moved past `b2a4f5b` by the
+time this is converted, re-run `git apply --check` first; a 3-way apply
+(`git apply -3`) is the fallback if straightforward context has drifted.
 
-After applying, the new files' project registration lines are already part of the patch (the
-`Tithe.xcodeproj/project.pbxproj` hunk), so no manual Xcode project-file editing is needed.
-Re-run the focused and full test suites named above before committing the converted change on
-the lane.
+After applying, the new files' project registration lines are already part of the
+patch (the `Tithe.xcodeproj/project.pbxproj` hunk), so no manual Xcode
+project-file editing is needed. Re-run the focused and full test suites named
+above before committing the converted change on the lane.
+
+**Branch head:** `proposal/link-accounts-live-bridge` at `fae2d8f`.
