@@ -155,10 +155,10 @@ index 0000000..47bc7cd
 +}
 diff --git a/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift b/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
 new file mode 100644
-index 0000000..5ffb42a
+index 0000000..438b2ad
 --- /dev/null
 +++ b/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,216 @@
 +import Foundation
 +
 +// MARK: - LinkAccountsLiveBridge
@@ -198,6 +198,17 @@ index 0000000..5ffb42a
 +
 +    private var pendingContinuation: CheckedContinuation<PlaidPresentationResult, Never>?
 +
++    /// Task 6 fix round 1 (review I2): true while `requestLink` is between its
++    /// `fetchLinkToken()` call and its return, so a second concurrent call refuses instead of
++    /// re-setting `linkingPurpose`/refetching underneath the first caller.
++    private var isRequestInFlight = false
++
++    /// Task 6 fix round 1 (review I1): bumped by `abandonPresentation()`. `requestLink` reads
++    /// this before and after its `fetchLinkToken()` await; a mismatch means the flow that made
++    /// the request is gone, so the fetch's result (a link token that would otherwise trigger an
++    /// unbidden Plaid presentation on the NEXT visit to `.linkAccounts`) is discarded.
++    private var generation = 0
++
 +    init(bankService: BankConnectionService, state: OnboardingState) {
 +        self.bankService = bankService
 +        self.state = state
@@ -209,9 +220,19 @@ index 0000000..5ffb42a
 +    /// token, then react to the state the fetch actually reached (`:201-216`, `:290-304`). Mock
 +    /// mode synthesizes success the way `mockLinkSuccess()` does (`:502-511`); live mode presents
 +    /// Plaid and awaits its outcome.
++    ///
++    /// Task 6 fix round 1 (review I1, I2): refuses a second concurrent call outright
++    /// (`isRequestInFlight`), and returns `.exited` rather than acting on a stale fetch if
++    /// `abandonPresentation()` ran while `fetchLinkToken()` was in flight (the generation moved).
 +    func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
++        guard !isRequestInFlight else { return .failed }
++        isRequestInFlight = true
++        defer { isRequestInFlight = false }
++
++        let requestGeneration = generation
 +        bankService.linkingPurpose = bankLinkingPurpose(for: purpose)
 +        await bankService.fetchLinkToken()
++        guard requestGeneration == generation else { return .exited }
 +
 +        switch bankService.linkState {
 +        case .ready(let token):
@@ -229,6 +250,22 @@ index 0000000..5ffb42a
 +            // PlaidLinkState.
 +            return .failed
 +        }
++    }
++
++    /// Task 6 fix round 1 (review I1). Called from `RedesignLinkFlow`'s sheet modifier's
++    /// `.onDisappear`: the flow (and its `@StateObject` model) is being torn down, but this
++    /// bridge is cached for the container's lifetime, so anything still pending here would
++    /// otherwise survive to the next visit. Resumes any suspended `presentPlaidLink` as
++    /// `.exited` (so it returns instead of leaking its continuation), resets the bank service
++    /// the same way a real Plaid exit does, clears `pendingLinkToken` so no stale sheet
++    /// reappears, and bumps `generation` so an in-flight `requestLink`'s `fetchLinkToken()`
++    /// await notices on return and discards its result.
++    func abandonPresentation() {
++        pendingContinuation?.resume(returning: .exited)
++        pendingContinuation = nil
++        bankService.handleExit()
++        pendingLinkToken = nil
++        generation += 1
 +    }
 +
 +    /// The complete step's writes (shipped `:481-483`), through the shared
@@ -263,6 +300,9 @@ index 0000000..5ffb42a
 +    /// the presentation/continuation plumbing directly without a real `fetchLinkToken()` network
 +    /// round trip (`requestLink` itself is the only production call site).
 +    func presentPlaidLink(token: String, purpose: LinkPurpose) async -> LinkOutcome {
++        // Task 6 fix round 1 (review I2): a second call while one is already pending would
++        // overwrite `pendingContinuation`, releasing the first caller's continuation un-resumed.
++        guard pendingContinuation == nil else { return .failed }
 +        let result = await withCheckedContinuation { (continuation: CheckedContinuation<PlaidPresentationResult, Never>) in
 +            pendingContinuation = continuation
 +            pendingLinkToken = token
@@ -309,7 +349,15 @@ index 0000000..5ffb42a
 +                accountType: accountType,
 +                accountId: accountId
 +            )
-+            return await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
++            let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account)
++            // Task 6 fix round 1 (review M1): the shipped mock branch resets `linkState` back
++            // to `.idle` after a mock source link (`Screen9B_LinkAccounts.swift`'s own mock
++            // branch, outside the handoff); `LinkAccountsHandoff.linkSource` only resets in
++            // live mode, so the bridge does the mock-mode reset here itself.
++            if bankService.mode == .mock {
++                bankService.reset()
++            }
++            return outcome
 +
 +        case .destination:
 +            bankService.activeHandler = nil
@@ -354,15 +402,12 @@ index 0000000..a3205ca
 +    }
 +}
 diff --git a/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift b/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift
-index ee0c817..e50a5eb 100644
+index ee0c817..90f24d8 100644
 --- a/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift
 +++ b/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift
-@@ -12,18 +12,38 @@ import SwiftUI
- /// capture shows no account row (`accountStatus` was `'none'` on the calibration capture), and
- /// this task's hard visual gate is that the seeded `linkConsent` shot is byte-identical to that
+@@ -14,16 +14,36 @@ import SwiftUI
  /// same fixture capture. Populating the row from a real linked source account is exactly the
--/// "later screen/state" the screen's own `account` parameter already anticipates — that is
-+/// "later screen/state" the screen's own `account` parameter already anticipates: that is
+ /// "later screen/state" the screen's own `account` parameter already anticipates — that is
  /// Task 6's live route, not this task's seeded one.
 +///
 +/// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this branch
@@ -398,7 +443,7 @@ index ee0c817..e50a5eb 100644
          switch model.state.step {
          case .choose:
              LinkChooseScreen(
-@@ -62,3 +82,44 @@ struct RedesignLinkFlow: View {
+@@ -62,3 +82,52 @@ struct RedesignLinkFlow: View {
          }
      }
  }
@@ -410,30 +455,38 @@ index ee0c817..e50a5eb 100644
 +// a live bridge) is the seam that observes `bridge.pendingLinkToken` and presents `PlaidLinkView`
 +// exactly as `Screen9B_LinkAccounts` does (`:95-114`), routing `onSuccess`/`onExit` back through
 +// `resolvePresentation(_:)`.
++//
++// Task 6 fix round 1 (review I1): `.onDisappear` calls `bridge.abandonPresentation()`. The
++// bridge outlives this modifier (cached on the container for its lifetime), but the flow this
++// modifier is attached to does not: without this, a request left in flight when the flow is torn
++// down (a member navigating back mid-fetch) can present Plaid unbidden on the NEXT visit to
++// `.linkAccounts`, driven by a bridge nobody is watching for that purpose anymore.
 +private struct LinkAccountsPlaidSheetModifier: ViewModifier {
 +    @ObservedObject var bridge: LinkAccountsLiveBridge
 +
 +    func body(content: Content) -> some View {
-+        content.sheet(isPresented: Binding(
-+            get: { bridge.pendingLinkToken != nil },
-+            set: { isPresented in
-+                if !isPresented { bridge.resolvePresentation(.exited) }
++        content
++            .sheet(isPresented: Binding(
++                get: { bridge.pendingLinkToken != nil },
++                set: { isPresented in
++                    if !isPresented { bridge.resolvePresentation(.exited) }
++                }
++            )) {
++                if let token = bridge.pendingLinkToken {
++                    PlaidLinkView(
++                        linkToken: token,
++                        bankService: bankServiceForSheet,
++                        onSuccess: { publicToken, institution, accountName, mask, type, accountId in
++                            bridge.resolvePresentation(.success(
++                                publicToken: publicToken, institutionName: institution, accountName: accountName,
++                                accountMask: mask, accountType: type, accountId: accountId
++                            ))
++                        },
++                        onExit: { bridge.resolvePresentation(.exited) }
++                    )
++                }
 +            }
-+        )) {
-+            if let token = bridge.pendingLinkToken {
-+                PlaidLinkView(
-+                    linkToken: token,
-+                    bankService: bankServiceForSheet,
-+                    onSuccess: { publicToken, institution, accountName, mask, type, accountId in
-+                        bridge.resolvePresentation(.success(
-+                            publicToken: publicToken, institutionName: institution, accountName: accountName,
-+                            accountMask: mask, accountType: type, accountId: accountId
-+                        ))
-+                    },
-+                    onExit: { bridge.resolvePresentation(.exited) }
-+                )
-+            }
-+        }
++            .onDisappear { bridge.abandonPresentation() }
 +    }
 +
 +    /// `PlaidLinkView` needs a `BankConnectionService` to stash its active handler
@@ -556,7 +609,7 @@ index 7341b24..33676f3 100644
 +    }
  }
 diff --git a/Tithe/Screens/Screen9B_LinkAccounts.swift b/Tithe/Screens/Screen9B_LinkAccounts.swift
-index 0832246..088983e 100644
+index 0832246..f6051ef 100644
 --- a/Tithe/Screens/Screen9B_LinkAccounts.swift
 +++ b/Tithe/Screens/Screen9B_LinkAccounts.swift
 @@ -328,8 +328,12 @@ struct Screen9B_LinkAccounts: View {
@@ -607,21 +660,8 @@ index 0832246..088983e 100644
      private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
          let account = LinkedAccount(
              institutionName: institutionName,
-@@ -522,7 +538,7 @@ struct Screen9B_LinkAccounts: View {
- 
-         switch bankService.linkingPurpose {
-         case .source:
--            // Use existing BankConnectionService flow — saves account, exchanges token.
-+            // Use existing BankConnectionService flow: saves account, exchanges token.
-             sourceLinkError = nil
-             bankService.handleSuccess(
-                 publicToken: publicToken,
-@@ -537,29 +553,25 @@ struct Screen9B_LinkAccounts: View {
-                 // SOURCE funding source actually exists. If it can't be created, the
-                 // rail has no account to debit, so surface an error and let the user
-                 // retry rather than advancing into a silently broken setup. Identity-
--                // match verification stays non-blocking — it's a fraud signal, not a gate.
-+                // match verification stays non-blocking: it's a fraud signal, not a gate.
+@@ -540,22 +556,18 @@ struct Screen9B_LinkAccounts: View {
+                 // match verification stays non-blocking — it's a fraud signal, not a gate.
                  isVerifyingSource = true
                  Task {
 -                    let ok = await bankService.createDwollaFundingSource(
@@ -647,12 +687,7 @@ index 0832246..088983e 100644
                      }
                  }
              } else {
--                // Mock mode: no backend wiring — link + advance after a brief beat.
-+                // Mock mode: no backend wiring, link + advance after a brief beat.
-                 state.linkedAccount = account
-                 Task {
-                     try? await Task.sleep(for: .seconds(0.8))
-@@ -582,25 +594,22 @@ struct Screen9B_LinkAccounts: View {
+@@ -582,19 +594,16 @@ struct Screen9B_LinkAccounts: View {
                  // verification (it gates on linkedDestinationAccount != nil).
                  isVerifyingDestination = true
                  Task {
@@ -676,19 +711,12 @@ index 0832246..088983e 100644
                              destinationLinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
                          }
                      }
-                 }
-             } else {
--                // Mock mode: no backend wiring — link + advance after a brief beat.
-+                // Mock mode: no backend wiring, link + advance after a brief beat.
-                 state.linkedDestinationAccount = account
-                 Task {
-                     try? await Task.sleep(for: .seconds(0.8))
 diff --git a/TitheTests/LinkAccountsLiveBridgeTests.swift b/TitheTests/LinkAccountsLiveBridgeTests.swift
 new file mode 100644
-index 0000000..c8204fe
+index 0000000..2bed605
 --- /dev/null
 +++ b/TitheTests/LinkAccountsLiveBridgeTests.swift
-@@ -0,0 +1,291 @@
+@@ -0,0 +1,354 @@
 +import XCTest
 +@testable import Tithe
 +
@@ -744,14 +772,14 @@ index 0000000..c8204fe
 +    /// NAMED MUTANT (p): "return .linked without awaiting createDwollaFundingSource success."
 +    /// The mutation replaces `return ok ? .linked(account) : .failed` with
 +    /// `return .linked(account)` in `LinkAccountsHandoff.linkSource`: this test is the one that
-+    /// fails when that happens, since the stubbed funding source explicitly reports failure here.
++    /// fails when that happens, since the stubbed funding source explicitly reports refusal here.
 +    func test_linkSource_liveMode_fundingSourceRefused_returnsFailed() async {
 +        let bankService = RecordingBankConnectionService()
 +        bankService.stubbedFundingSourceOK = false
 +        let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: fixtureAccount())
 +        XCTAssertEqual(outcome, .failed)
 +        XCTAssertEqual(bankService.verifyAccountOwnershipCalls, [.source], "identity verification still runs; it is non-blocking, not skipped")
-+        XCTAssertEqual(bankService.linkState, .idle, "reset() runs on failure too, exactly as shipped")
++        XCTAssertEqual(bankService.linkState, .idle, "reset() runs when the funding source is not created too, exactly as shipped")
 +    }
 +
 +    // MARK: - linkDestination
@@ -923,6 +951,69 @@ index 0000000..c8204fe
 +        }
 +        XCTAssertFalse(bridge.isVerifyingDestination, "cleared once resolution completes")
 +    }
++
++    // MARK: - abandonPresentation (Task 6 fix round 1, review I1)
++
++    /// Test (a) from the review's I1 fix: start `presentPlaidLink`, abandon while it is
++    /// suspended waiting on Plaid, expect `.exited`, a cleared `pendingLinkToken`, and the bank
++    /// service reset to `.idle`, exactly as a real Plaid exit would leave it.
++    func test_abandonPresentation_duringPresentPlaidLink_returnsExitedAndClearsState() async {
++        let bankService = BankConnectionService(mode: .mock)
++        await bankService.fetchLinkToken() // moves linkState off .idle so the reset is observable
++        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
++
++        async let outcome = bridge.presentPlaidLink(token: "tok", purpose: .source)
++        while bridge.pendingLinkToken == nil { await Task.yield() }
++
++        bridge.abandonPresentation()
++
++        let result = await outcome
++        XCTAssertEqual(result, .exited)
++        XCTAssertNil(bridge.pendingLinkToken)
++        XCTAssertEqual(bankService.linkState, .idle)
++    }
++
++    /// Test (b) from the review's I1 fix: start `requestLink` on a mock service (its
++    /// `fetchLinkToken()` sleeps 1.5s), abandon before that fetch resolves, and expect `.exited`
++    /// with `pendingLinkToken` never set, proving the generation check discards the fetch's
++    /// result rather than presenting Plaid for a flow that is already gone.
++    func test_abandonPresentation_duringRequestLinkFetch_returnsExitedAndNeverPresentsPlaid() async {
++        let bankService = BankConnectionService(mode: .mock)
++        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
++
++        async let outcome = bridge.requestLink(purpose: .source)
++        while bankService.linkState != .loading { await Task.yield() }
++
++        bridge.abandonPresentation()
++
++        let result = await outcome
++        XCTAssertEqual(result, .exited)
++        XCTAssertNil(bridge.pendingLinkToken, "the abandoned fetch's result never triggers a presentation")
++    }
++
++    // MARK: - In-flight guard (Task 6 fix round 1, review I2)
++
++    /// A second `requestLink` call while the first is still awaiting `fetchLinkToken()` refuses
++    /// outright rather than re-setting `linkingPurpose` and refetching underneath the first
++    /// caller. The bridge is `@MainActor`, so the second call below runs synchronously up to its
++    /// own first suspension point: `requestLink`'s in-flight guard returns before any `await`,
++    /// so it resolves without yielding, proving the guard (not scheduling luck) is what
++    /// serializes the two calls.
++    func test_requestLink_secondConcurrentCall_refusesWhileFirstInFlight() async {
++        let bankService = BankConnectionService(mode: .mock)
++        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
++
++        async let firstOutcome = bridge.requestLink(purpose: .source)
++        while bankService.linkState != .loading { await Task.yield() }
++
++        let secondOutcome = await bridge.requestLink(purpose: .source)
++        XCTAssertEqual(secondOutcome, .failed, "a second call while one is in flight refuses outright")
++
++        guard case .linked(let account) = await firstOutcome else {
++            return XCTFail("expected the first call to still resolve .linked")
++        }
++        XCTAssertEqual(account.institutionName, "Chase")
++    }
 +}
 +
 +// MARK: - RecordingBankConnectionService
@@ -1021,7 +1112,7 @@ index 96ebf59..7894185 100644
  
      private static func codeOnly(_ source: String) -> String {
 diff --git a/TitheTests/RedesignOnboardingContainerPinTests.swift b/TitheTests/RedesignOnboardingContainerPinTests.swift
-index 4bffe6a..e1b9193 100644
+index 4bffe6a..2f6da68 100644
 --- a/TitheTests/RedesignOnboardingContainerPinTests.swift
 +++ b/TitheTests/RedesignOnboardingContainerPinTests.swift
 @@ -54,14 +54,15 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
@@ -1042,7 +1133,7 @@ index 4bffe6a..e1b9193 100644
 +        // not the shipped `Screen9B_LinkAccounts()` fallback: no longer eligible for
 +        // fallback-parity comparison. THIS DIFFERS FROM THE LANE, where `.linkAccounts` is
 +        // deliberately absent from this set (the lane's `#else` branch is still the bare shipped
-+        // call) — this branch's own container flip is the money-path conversion this task
++        // call): this branch's own container flip is the money-path conversion this task
 +        // proposes, not something the lane itself does.
 +        "linkAccounts",
      ]

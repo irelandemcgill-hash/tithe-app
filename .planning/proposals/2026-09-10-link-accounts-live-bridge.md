@@ -5,16 +5,18 @@
 consequence-execution logic is NEVER changed autonomously; findings are staged as
 proposals; the founder converts them with an explicit approval").
 
-**Branch head:** `adbcb8d` on `proposal/link-accounts-live-bridge`, a throwaway branch cut
+**Branch head:** `13c12cd` on `proposal/link-accounts-live-bridge`, a throwaway branch cut
 from the redesign lane's Task 5 fix-round head, `c726435`
 (`git worktree add /Users/irelandmcgill/Tithe/.claude/worktrees/proposal-link -b
-proposal/link-accounts-live-bridge c726435`).
+proposal/link-accounts-live-bridge c726435`). `13c12cd` is Task 6 fix round 1 (ruling S8),
+applied on top of the reviewed head `adbcb8d`: see "Fix round 1" under "Tests and mutants"
+below.
 
 **Patch file:** `.planning/proposals/2026-09-10-link-accounts-live-bridge.patch`
-(`git diff c726435..adbcb8d` on the proposal branch), unapplied on the lane.
+(`git diff c726435..13c12cd` on the proposal branch), unapplied on the lane.
 
 **Reports:** `.planning/proposals/2026-09-10-link-accounts-live-bridge-reports/` (copy of
-the implementer's `task-6-report.md`).
+the implementer's `task-6-report.md`, plus `fix-round-1-report.md` for this round).
 
 ## What moves, and why it is money-path
 
@@ -61,6 +63,20 @@ directly.
   values cannot be routed through the flow's `setLinked` closure, which only ever carries a
   `LinkedAccount`). Presents Plaid through a `@Published var pendingLinkToken: String?` and a
   `CheckedContinuation`, resumed by `resolvePresentation(_:)`.
+  **Fix round 1 (review I1, I2, M1):** gains `func abandonPresentation()`, called by
+  `RedesignLinkFlow`'s sheet modifier's `.onDisappear`. It resumes any pending continuation
+  with `.exited`, calls `bankService.handleExit()`, clears `pendingLinkToken`, and bumps a
+  private `generation` counter; `requestLink` captures that counter before its
+  `fetchLinkToken()` await and returns `.exited` instead of acting on the fetch's result if the
+  counter moved while it awaited, so a request whose flow disappeared mid-fetch cannot present
+  Plaid unbidden on the NEXT visit to `.linkAccounts`. A private `isRequestInFlight` flag
+  refuses (`.failed`) a second concurrent `requestLink` call, and `presentPlaidLink` refuses
+  (`.failed`) rather than overwrite `pendingContinuation` while one is already pending. The
+  mock-mode source resolution in `resolve(purpose:...)` now calls `bankService.reset()` after
+  the mock link, matching the shipped mock branch's own `reset()` (`Screen9B_LinkAccounts`'s
+  mock-mode `Task` closure, outside the handoff); the 0.8s beat before that `reset()` in the
+  shipped screen is a screen-owned UI delay, not part of the money-path sequence, and is not
+  reproduced by the bridge.
 - `Tithe/Screens/Redesign/Integration/LinkCommitmentText.swift`: `LinkCommitmentText.text(
   amount:destinationLabel:)`, a one-line wrapper around `CopyBank.Commitment.statement` so the
   formula has one call site both the screen (display) and the bridge (write) share.
@@ -86,6 +102,9 @@ directly.
   directly), which presents `PlaidLinkView(linkToken:bankService:onSuccess:onExit:)` exactly
   as `Screen9B_LinkAccounts` does (`:95-114`) and forwards Plaid's callbacks to
   `bridge.resolvePresentation(_:)`. `nil` (the seeded route's own default) attaches no sheet.
+  **Fix round 1 (review I1):** the modifier's `.onDisappear` calls `bridge.abandonPresentation()`,
+  so a request left in flight when the flow is torn down (the member navigated back while a
+  fetch or presentation was pending) does not survive to the bridge's next use.
 - `Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift`: gains
   `@EnvironmentObject var bankService: BankConnectionService` (already injected by
   `TitheApp.swift`'s Gate 1 modifier chain, no new environment wiring needed upstream) and a
@@ -105,7 +124,10 @@ directly.
 3. Live mode: `await bankService.createDwollaFundingSource(purpose: .source, accountName:)`,
    then (regardless of the result) `await bankService.verifyAccountOwnership(purpose: .source)`
    (non-blocking on the outcome, a fraud signal not a gate), then `bankService.reset()`, then
-   return `.linked(account)` if the funding source was created, `.failed` otherwise.
+   return `.linked(account)` if the funding source was created, `.failed` otherwise. Correction
+   (M2): `reset()` now runs inside the handoff, before the screen's own
+   `isVerifyingSource`/`linkedAccount`/`sourceLinkError` writes, rather than after them as
+   shipped; the service-call order itself (create, verify, reset) is unchanged.
 
 **Destination (savings/investment), shipped `:576-600`:**
 
@@ -176,10 +198,13 @@ dated-corrected in place, matching the pattern each earlier wiring task in this 
    `LinkCheckingScreen` / `LinkConsentScreen` / `LinkCompleteScreen`) have no error-line slot
    at all today, and `RedesignLinkFlowModel.linkSource()`/`linkDestination()` (Task 5) already
    discard any non-`.linked` outcome silently (the pill just re-enables). This task does not
-   add one; a `.failed` outcome logs via `TitheLog.plaid.error(BankConnectionService
-   .memberLine(for:purpose:))` and otherwise behaves like `.exited` from the member's point of
-   view. This is a designer item: someone has to decide where an error state lives on the
-   redesigned screens before a live error is anything but silent there.
+   add one. Correction (M5): only a token-fetch error (`bankService.linkState == .error`)
+   logs via `TitheLog.plaid.error(BankConnectionService.memberLine(for:purpose:))`, in
+   `LinkAccountsLiveBridge.requestLink`; a funding-source refusal is logged separately, inside
+   `createDwollaFundingSource` itself (`TitheLog.bank`), and the bridge is silent about it.
+   Both cases otherwise behave like `.exited` from the member's point of view. This is a
+   designer item: someone has to decide where an error state lives on the redesigned screens
+   before a live error is anything but silent there.
 2. **FD-12 CTA.** Not addressed by this task; carried from the plan's own outstanding items
    list (not re-litigated here since it does not intersect the link-account flow).
 3. **FD-25, commitment act on Continue (ruling B4).** `RedesignLinkFlowModel.complete()`
@@ -267,6 +292,40 @@ cef05327c265230f2086907f7b8468cd3125bd01dfd51e81981517a200888407  Tithe/Screens/
 Post-restore re-run (`postrevert` bundle): `LinkAccountsHandoffTests` + `LinkAccountsLiveBridgeTests`
 13/13 passed, 0 failed.
 
+### Fix round 1 (Task 6 review I1, I2, M1, M3, M4; ruling S8)
+
+Three tests added to `LinkAccountsLiveBridgeTests` (6 -> 9): the two named in the review's I1
+fix (`test_abandonPresentation_duringPresentPlaidLink_returnsExitedAndClearsState`,
+`test_abandonPresentation_duringRequestLinkFetch_returnsExitedAndNeverPresentsPlaid`) and the
+one named in I2's fix (`test_requestLink_secondConcurrentCall_refusesWhileFirstInFlight`).
+`LinkAccountsHandoff.swift` was not touched this round; its shasum
+(`cef05327c265230f2086907f7b8468cd3125bd01dfd51e81981517a200888407`) is unchanged from the
+original review, so named mutants (p) and (q) above still stand as verified.
+
+- Focused (foreground, same DerivedData and simulator as above): `LinkAccountsHandoffTests` (7),
+  `LinkAccountsLiveBridgeTests` (9), `RedesignLinkFlowModelTests` (10),
+  `RedesignOnboardingContainerPinTests` (2): **28/28 passed, 0 failed.**
+- Full suite: **2084 total, 2080 passed, 4 skipped (pre-existing), 0 failed**
+  (`xcrun xcresulttool get test-results summary`). 2081 (original review total) + 3 new tests
+  = 2084, exactly the new total; no other test count moved.
+- **(r) remove the generation check** (`guard requestGeneration == generation else { return
+  .exited }` deleted from `requestLink`). Baseline shasum
+  `4dff6233dbf46047940ae408be8aa5091bd850aaa707181d2f85eebd479825cf`
+  `Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift`. Mutated shasum
+  `9d0fce98395520d1b584e51f59194107ac8fb3781f6ac2af523d5701d82f8e22`. `LinkAccountsLiveBridgeTests`
+  8/9 passed, 1 failed: `test_abandonPresentation_duringRequestLinkFetch_returnsExitedAndNeverPresentsPlaid`
+  failed as expected (`XCTAssertEqual failed: ("linked(...)") is not equal to ("exited")`).
+  Restored; shasum matched the baseline exactly.
+- **(s) remove the in-flight guard** (the `guard !isRequestInFlight ... isRequestInFlight = true
+  ... defer { isRequestInFlight = false }` block deleted from `requestLink`). Same baseline
+  shasum. Mutated shasum `74aabcb31f16c3dd36e6b14327196e7469b10ff4e367f263d95bd0fb41ba244f`.
+  `LinkAccountsLiveBridgeTests` 8/9 passed, 1 failed:
+  `test_requestLink_secondConcurrentCall_refusesWhileFirstInFlight` failed as expected
+  (`XCTAssertEqual failed: ("linked(...)") is not equal to ("failed") - a second call while one
+  is in flight refuses outright`). Restored; shasum matched the baseline exactly.
+- Post-restore re-run (`postrevert` bundle): `LinkAccountsLiveBridgeTests` +
+  `LinkAccountsHandoffTests` 16/16 passed, 0 failed.
+
 ## Apply command
 
 From the redesign lane, at the Task 5 fix-round head (`c726435`) or later, with a clean
@@ -281,7 +340,7 @@ verification step). If the lane has moved past `c726435` by the time this is con
 `git apply --check` first; a 3-way apply (`git apply -3`) is the fallback if straightforward
 context has drifted.
 
-After applying, register the four new files' registration lines are already part of the patch
-(the `Tithe.xcodeproj/project.pbxproj` hunk), so no manual Xcode project-file editing is
-needed. Re-run the focused and full test suites named above before committing the converted
-change on the lane.
+After applying, the new files' project registration lines are already part of the patch (the
+`Tithe.xcodeproj/project.pbxproj` hunk), so no manual Xcode project-file editing is needed.
+Re-run the focused and full test suites named above before committing the converted change on
+the lane.
