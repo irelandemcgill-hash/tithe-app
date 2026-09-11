@@ -400,3 +400,5 @@ had a test fail that a scoped run had missed. This is the same class of gap plan
 report recorded for `RedesignDesignLinterTests` (a scoped run hides a regression a full run
 catches); recorded here as the finding this plan's mandated full-suite runs exist to catch,
 not as a defect in Task 3.
+
+- Process note (ruling S10): three em dashes in the final fix wave's own commit messages (26ccb15, 149a110) stand unrewritten; future briefs name commit messages as prose files.
