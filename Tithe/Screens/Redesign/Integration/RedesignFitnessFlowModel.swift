@@ -34,16 +34,17 @@ struct FitnessFlowState {
 /// owns one of these, publishes `state`, and renders whichever screen `state.step` names.
 ///
 /// On `continueFromGoal`, the target starts at a saved benchmark for the chosen unit when one
-/// exists, read through `OnboardingStore` the same way `Screen11_FitnessConfig.hydrateFromStore()`
-/// reads the primary type's benchmark (`Screen11_FitnessConfig.swift:82-88`), one load call per
-/// unit's own key (`loadStepsBenchmark`/`loadCaloriesBenchmark`/`loadActiveMinutesBenchmark`/
-/// `loadWorkoutsBenchmark`), never a mismatched one, or `FitnessGoalPolicy.defaultTarget(for:)`
-/// (the range floor) otherwise.
+/// exists, read through the injected `loadBenchmark` (M2 fix: `RedesignFitnessFlow` builds it
+/// from the container's own `OnboardingStore`, mirroring `Screen11_FitnessConfig
+/// .hydrateFromStore()`'s own read, `Screen11_FitnessConfig.swift:82-88`, one load call per
+/// unit's own key, never a mismatched one), or `FitnessGoalPolicy.defaultTarget(for:)` (the range
+/// floor) when `loadBenchmark` answers nil.
 @MainActor
 final class RedesignFitnessFlowModel: ObservableObject {
     @Published private(set) var state: FitnessFlowState
 
     private let save: (FitnessGoalType, Int) -> Void
+    private let loadBenchmark: (FitnessGoalType) -> Int?
     private let onComplete: () -> Void
     private let onBack: () -> Void
 
@@ -65,9 +66,11 @@ final class RedesignFitnessFlowModel: ObservableObject {
          initialTarget: Double? = nil,
          dialOverride: DialOverride? = nil,
          save: @escaping (FitnessGoalType, Int) -> Void,
+         loadBenchmark: @escaping (FitnessGoalType) -> Int?,
          onComplete: @escaping () -> Void,
          onBack: @escaping () -> Void) {
         self.save = save
+        self.loadBenchmark = loadBenchmark
         self.onComplete = onComplete
         self.onBack = onBack
         state = Self.initialState(unit: initialUnit, initialTarget: initialTarget, dialOverride: dialOverride)
@@ -76,9 +79,11 @@ final class RedesignFitnessFlowModel: ObservableObject {
     init(initialUnit: RedesignFitnessUnit,
          initialTarget: Double? = nil,
          save: @escaping (FitnessGoalType, Int) -> Void,
+         loadBenchmark: @escaping (FitnessGoalType) -> Int?,
          onComplete: @escaping () -> Void,
          onBack: @escaping () -> Void) {
         self.save = save
+        self.loadBenchmark = loadBenchmark
         self.onComplete = onComplete
         self.onBack = onBack
         state = Self.initialState(unit: initialUnit, initialTarget: initialTarget)
@@ -127,7 +132,7 @@ final class RedesignFitnessFlowModel: ObservableObject {
 
     func continueFromGoal() {
         let mapped = RedesignFitnessMapping.goalType(for: state.unit)
-        let saved = Self.savedBenchmark(for: mapped)
+        let saved = loadBenchmark(mapped)
         state.target = saved.map(Double.init) ?? FitnessGoalPolicy.defaultTarget(for: mapped)
         state.bounds = FitnessGoalPolicy.range(for: mapped)
         state.stepSize = FitnessGoalPolicy.step(for: mapped)
@@ -154,19 +159,6 @@ final class RedesignFitnessFlowModel: ObservableObject {
         switch state.step {
         case .fitTarget: state.step = .fitGoal
         case .fitGoal: onBack()
-        }
-    }
-
-    /// Per-unit saved benchmark, one load call per unit's own key, mirroring
-    /// `Screen11_FitnessConfig.hydrateFromStore()`'s own read but keyed to whichever unit was
-    /// just chosen on `fitGoal`, not only the store's current primary type.
-    private static func savedBenchmark(for type: FitnessGoalType) -> Int? {
-        let store = OnboardingStore()
-        switch type {
-        case .steps:           return store.loadStepsBenchmark()
-        case .activeCalories:  return store.loadCaloriesBenchmark()
-        case .exerciseMinutes: return store.loadActiveMinutesBenchmark()
-        case .specificWorkout: return store.loadWorkoutsBenchmark()
         }
     }
 }

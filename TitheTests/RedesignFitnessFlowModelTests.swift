@@ -6,19 +6,6 @@ import XCTest
 /// Continue writes through the single-unit save exactly, and the two distinct Back behaviours
 /// (step-back without saving vs leaving the section).
 final class RedesignFitnessFlowModelTests: XCTestCase {
-    var store: OnboardingStore!
-
-    override func setUp() {
-        super.setUp()
-        store = OnboardingStore()
-        store.clear()
-    }
-
-    override func tearDown() {
-        store.clear()
-        store = nil
-        super.tearDown()
-    }
 
     @MainActor
     private func makeModel(
@@ -26,11 +13,12 @@ final class RedesignFitnessFlowModelTests: XCTestCase {
         initialTarget: Double? = nil,
         dialOverride: RedesignFitnessFlowModel.DialOverride? = nil,
         save: @escaping (FitnessGoalType, Int) -> Void = { _, _ in },
+        loadBenchmark: @escaping (FitnessGoalType) -> Int? = { _ in nil },
         onComplete: @escaping () -> Void = {},
         onBack: @escaping () -> Void = {}
     ) -> RedesignFitnessFlowModel {
         RedesignFitnessFlowModel(initialUnit: unit, initialTarget: initialTarget, dialOverride: dialOverride,
-                                 save: save, onComplete: onComplete, onBack: onBack)
+                                 save: save, loadBenchmark: loadBenchmark, onComplete: onComplete, onBack: onBack)
     }
 
     // MARK: - target defaults to the policy floor
@@ -48,14 +36,25 @@ final class RedesignFitnessFlowModelTests: XCTestCase {
         XCTAssertEqual(workouts.state.target, 1)
     }
 
-    /// A saved benchmark for the chosen unit wins over the policy floor.
+    /// A saved benchmark for the chosen unit wins over the policy floor. `loadBenchmark` is
+    /// injected directly (M2 fix: the model no longer constructs its own `OnboardingStore()`),
+    /// so this pins the model's own preference logic without touching the App Group defaults.
     @MainActor
     func test_continueFromGoalPrefersASavedBenchmarkOverThePolicyFloor() {
-        store.saveStepsBenchmark(12_000)
-        let model = makeModel(unit: .steps)
+        let model = makeModel(unit: .steps, loadBenchmark: { type in type == .steps ? 12_000 : nil })
         model.chooseUnit(.steps)
         model.continueFromGoal()
         XCTAssertEqual(model.state.target, 12_000)
+    }
+
+    /// The other half: no saved benchmark for the chosen unit (`loadBenchmark` answers nil) must
+    /// still fall back to the policy floor, not silently carry a stale value.
+    @MainActor
+    func test_continueFromGoalFallsBackToPolicyFloorWhenNoBenchmarkIsSaved() {
+        let model = makeModel(unit: .steps, loadBenchmark: { _ in nil })
+        model.chooseUnit(.steps)
+        model.continueFromGoal()
+        XCTAssertEqual(model.state.target, 8_000)
     }
 
     // MARK: - dial bounds are policy
@@ -129,26 +128,29 @@ final class RedesignFitnessFlowModelTests: XCTestCase {
 
     // MARK: - the override type exists only under #if DEBUG (source-scan pin)
 
+    /// M5 fix: `#else` must leave the DEBUG region, the same way the container pin's own
+    /// `#if DEBUG`/`#else`/`#endif` normaliser treats it
+    /// (`RedesignOnboardingContainerPinTests`'s `inDebugOnlyBranch`, reset to `false` on both
+    /// `#else` and `#endif`): a depth counter that only decrements on `#endif` would still
+    /// count a `DialOverride` moved into an `#else` branch as "inside DEBUG".
     func test_dialOverrideOnlyInDebug() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFitnessFlowModel.swift")
         let lines = source.components(separatedBy: "\n")
-        var debugDepth = 0
+        var insideDebugBranch = false
         var sawInsideDebug = false
         var sawOutsideDebug = false
         for raw in lines {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("#if DEBUG") { debugDepth += 1; continue }
-            if line.hasPrefix("#endif") {
-                if debugDepth > 0 { debugDepth -= 1 }
-                continue
-            }
+            if line.hasPrefix("#if DEBUG") { insideDebugBranch = true; continue }
+            if line.hasPrefix("#else") { insideDebugBranch = false; continue }
+            if line.hasPrefix("#endif") { insideDebugBranch = false; continue }
             if line.hasPrefix("//") { continue }
             if line.contains("struct DialOverride") {
-                if debugDepth > 0 { sawInsideDebug = true } else { sawOutsideDebug = true }
+                if insideDebugBranch { sawInsideDebug = true } else { sawOutsideDebug = true }
             }
         }
         XCTAssertTrue(sawInsideDebug, "DialOverride must be declared inside a #if DEBUG region")
-        XCTAssertFalse(sawOutsideDebug, "DialOverride must not be declared outside a #if DEBUG region")
+        XCTAssertFalse(sawOutsideDebug, "DialOverride must not be declared outside a #if DEBUG region (including inside an #else branch)")
     }
 
     // MARK: - source helper (mirrors RedesignAmountFlowTests' own copy; no shared

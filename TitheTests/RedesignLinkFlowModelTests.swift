@@ -24,14 +24,22 @@ final class RedesignLinkFlowModelTests: XCTestCase {
     /// A bridge whose `requestLink` suspends until the test resumes it — same shape as
     /// `RedesignPermissionsFlowModelTests`' own `AsyncStream` gate, used here to land a call
     /// mid-flight so `back()`/`skip()` can run while `isRequesting` is still true.
+    ///
+    /// `commitmentGate`, when supplied, makes `recordCommitment()` suspend the same way so
+    /// `complete()`'s own guards (final review I1) can be exercised mid-flight; nil keeps the
+    /// no-op behaviour every other test here already relies on.
     private struct GatedBridge: LinkAccountsBridge {
         let stream: AsyncStream<LinkOutcome>
+        var commitmentGate: AsyncStream<Void>? = nil
         var isVerifyingDestination: Bool = false
         func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
             for await outcome in stream { return outcome }
             return .exited
         }
-        func recordCommitment() async {}
+        func recordCommitment() async {
+            guard let commitmentGate else { return }
+            for await _ in commitmentGate { return }
+        }
     }
 
     private func fixtureAccount() -> LinkedAccount {
@@ -87,6 +95,76 @@ final class RedesignLinkFlowModelTests: XCTestCase {
             "setLinked(destination, 4289)",
             "recordCommitment",
         ])
+    }
+
+    // MARK: - complete() in-flight and stale-step guards (final review I1)
+
+    /// *** NAMED MUTANT (t) *** removing the `state.isRequesting`/`stepAtRequest` guards from
+    /// `complete()` kills this: a second Continue tap while the first `recordCommitment()` is
+    /// still in flight would fire `onComplete()` a second time, double-advancing the container
+    /// past the paywall.
+    func test_completeIgnoredWhileRequesting() async {
+        let recorder = Recorder()
+        let commitGate = AsyncStream<Void>.makeStream()
+        var completeCount = 0
+        let account = fixtureAccount()
+        let model = makeModel(
+            bridge: GatedBridge(stream: AsyncStream<LinkOutcome>.makeStream().stream, commitmentGate: commitGate.stream),
+            initial: LinkFlowState(step: .complete, destination: .savings, sourceAccount: account, destinationAccount: account, isRequesting: false),
+            recorder: recorder,
+            onComplete: { completeCount += 1 }
+        )
+
+        let resolved = expectation(description: "second complete() ignored while the first is in flight")
+        Task {
+            let first = Task { await model.complete() }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            XCTAssertTrue(model.state.isRequesting)
+            await model.complete()
+            XCTAssertEqual(completeCount, 0, "the second call must not proceed while the first is in flight")
+            commitGate.continuation.yield(())
+            commitGate.continuation.finish()
+            await first.value
+            resolved.fulfill()
+        }
+        await fulfillment(of: [resolved], timeout: 2.0)
+
+        XCTAssertEqual(completeCount, 1, "the in-flight call itself must still complete normally")
+        XCTAssertFalse(model.state.isRequesting)
+    }
+
+    /// *** NAMED MUTANT (t) *** removing the `state.step == stepAtRequest` guard in
+    /// `complete()` kills this: a commitment record that resolves after `back()` already moved
+    /// the flow to `consent` would otherwise still call `onComplete()` and advance the container
+    /// past the paywall from a step the member is no longer on.
+    func test_staleCompleteAfterBackDoesNotAdvance() async {
+        let recorder = Recorder()
+        let commitGate = AsyncStream<Void>.makeStream()
+        var completeCount = 0
+        let account = fixtureAccount()
+        let model = makeModel(
+            bridge: GatedBridge(stream: AsyncStream<LinkOutcome>.makeStream().stream, commitmentGate: commitGate.stream),
+            initial: LinkFlowState(step: .complete, destination: .savings, sourceAccount: account, destinationAccount: account, isRequesting: false),
+            recorder: recorder,
+            onComplete: { completeCount += 1 }
+        )
+
+        let resolved = expectation(description: "a stale complete() after back() does not advance")
+        Task {
+            let request = Task { await model.complete() }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            XCTAssertTrue(model.state.isRequesting)
+            model.back()
+            XCTAssertEqual(model.state.step, .consent, "back() moves synchronously even mid-request")
+            commitGate.continuation.yield(())
+            commitGate.continuation.finish()
+            await request.value
+            resolved.fulfill()
+        }
+        await fulfillment(of: [resolved], timeout: 2.0)
+
+        XCTAssertEqual(completeCount, 0, "a stale commitment outcome must not fire onComplete after back() left the step")
+        XCTAssertFalse(model.state.isRequesting)
     }
 
     // MARK: - Plaid exit

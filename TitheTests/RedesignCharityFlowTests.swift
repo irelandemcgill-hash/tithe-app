@@ -53,30 +53,47 @@ final class RedesignCharityFlowTests: XCTestCase {
         XCTAssertEqual(flow.initialSelectionID, charity.everyOrgSlug)
     }
 
-    // MARK: - Continue resolves the tapped row back to its Charity
+    // MARK: - charity(for:in:): the row-to-Charity resolution both `resolve` branches call
+    // (final review I2)
+    //
+    // `RedesignCharityFlow.resolve` is a `private let` closure, and there is no ViewInspector in
+    // this project to drive a real Continue tap through `CharityPickerScreen.primaryAction`. The
+    // fix for I2 pulled the actual lookup out into `charity(for:in:)`, a pure static function
+    // both the live and spec-placeholder branches of `init` call; these pins exercise that
+    // function directly, which is the flow's own resolution, not a tautology performed by the
+    // test.
 
-    /// `primaryAction` on `CharityPickerScreen` hands the flow a row id; the flow must resolve
-    /// it back to the matching `Charity` in the catalogue and forward that to `onContinue`
-    /// (verified here by calling `body`'s effective behavior — reaching into the screen this
-    /// view constructs is not possible without ViewInspector, so this exercises the flow's own
-    /// `resolve` closure the same way a real Continue tap would, via the public `onContinue`
-    /// this test drives directly. See `RedesignAmountFlowTests.
-    /// test_continueWritesThroughTheCallback` for the same shape).
-    func test_pickResolvesTheTappedRowToItsCharity() {
-        var received: [Charity] = []
-        let flow = RedesignCharityFlow(
-            catalogue: Charity.curated,
-            initialSelection: nil,
-            onPick: { received.append($0) },
-            onBack: {}
-        )
-        // Drive the flow exactly as CharityPickerScreen's primaryAction would: a tapped row's
-        // id resolves back to a catalogue Charity, then `onContinue` fires with it.
+    /// A tapped row whose id is in the catalogue resolves to the matching `Charity`.
+    ///
+    /// *** NAMED MUTANT (u) *** replacing the filter with `return catalogue.first` kills this:
+    /// row 1's tapped id would still resolve to row 0's charity instead of its own.
+    func test_charityForRowIDResolvesAHitToItsMatchingCharity() {
         let tappedRowID = Charity.curated[1].everyOrgSlug
-        if let charity = Charity.curated.first(where: { $0.everyOrgSlug == tappedRowID }) {
-            flow.onContinue(charity)
-        }
-        XCTAssertEqual(received, [Charity.curated[1]])
+        let resolved = RedesignCharityFlow.charity(for: tappedRowID, in: Charity.curated)
+        XCTAssertEqual(resolved, Charity.curated[1])
+    }
+
+    /// A row id absent from the catalogue resolves to `nil` (`primaryAction`'s own `guard let
+    /// charity = resolve(rowID) else { return }` silently does nothing on a miss).
+    ///
+    /// *** NAMED MUTANT (u) *** `return catalogue.first` would resolve a miss to the first
+    /// catalogue entry instead of `nil`, wrongly reaching `donationService.selectCharity` with
+    /// the wrong charity.
+    func test_charityForRowIDReturnsNilOnAMiss() {
+        XCTAssertNil(RedesignCharityFlow.charity(for: "not-a-real-slug", in: Charity.curated))
+    }
+
+    /// The spec-placeholder branch (`-titheSeedCharityCatalogue spec`) builds its own
+    /// placeholder catalogue from `RedesignCause.allCases` and resolves through the same
+    /// function; a hit there must resolve by row id exactly as the live branch does.
+    func test_charityForRowIDResolvesTheSpecPlaceholderBranch() {
+        let specRows = RedesignCause.allCases.map(\.row)
+        let placeholderCatalogue = specRows.map { Charity(name: $0.name, category: "", everyOrgSlug: $0.id) }
+        let tappedRowID = specRows[1].id
+        let resolved = RedesignCharityFlow.charity(for: tappedRowID, in: placeholderCatalogue)
+        XCTAssertEqual(resolved?.everyOrgSlug, tappedRowID)
+        XCTAssertEqual(resolved?.name, specRows[1].name)
+        XCTAssertEqual(resolved?.category, "")
     }
 
     // MARK: - Container: two shipped writes, then advance, in that order — NAMED MUTANT

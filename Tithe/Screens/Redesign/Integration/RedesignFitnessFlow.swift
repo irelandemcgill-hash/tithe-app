@@ -13,13 +13,16 @@ struct RedesignFitnessFlow: View {
 
     init(onComplete: @escaping () -> Void, onBack: @escaping () -> Void, store: OnboardingStore) {
         self.onComplete = onComplete
-        let seed = Self.seed()
+        // `seed` (M3 fix) lives inside the DEBUG branch below: the `#else` branch never reads
+        // it, so binding it above the `#if` produced an unused-value warning on a Release build.
         #if DEBUG
+        let seed = Self.seed()
         _model = StateObject(wrappedValue: RedesignFitnessFlowModel(
             initialUnit: seed?.unit ?? .steps,
             initialTarget: Self.initialTarget(seed: seed),
             dialOverride: Self.dialOverride(seed: seed),
             save: store.saveSingleUnitFitnessGoal(type:target:),
+            loadBenchmark: Self.loadBenchmark(from: store),
             onComplete: onComplete,
             onBack: onBack))
         #else
@@ -27,6 +30,7 @@ struct RedesignFitnessFlow: View {
             initialUnit: .steps,
             initialTarget: nil,
             save: store.saveSingleUnitFitnessGoal(type:target:),
+            loadBenchmark: Self.loadBenchmark(from: store),
             onComplete: onComplete,
             onBack: onBack))
         #endif
@@ -102,4 +106,23 @@ struct RedesignFitnessFlow: View {
         return .init(bounds: dial.min...dial.max, step: dial.step, value: dial.value)
     }
     #endif
+
+    // MARK: - benchmark read (M2 fix)
+    //
+    // `RedesignFitnessFlowModel.continueFromGoal()` used to construct its own `OnboardingStore()`
+    // to read a saved per-unit benchmark, an unmocked dependency on the App Group defaults. The
+    // container already owns the single `OnboardingStore()` instance passed into this view's own
+    // `init` (see the type doc comment above); this closure reads through that same instance, one
+    // load call per unit's own key, mirroring `Screen11_FitnessConfig.hydrateFromStore()`'s own
+    // read (`Screen11_FitnessConfig.swift:82-88`).
+    private static func loadBenchmark(from store: OnboardingStore) -> (FitnessGoalType) -> Int? {
+        { type in
+            switch type {
+            case .steps:           return store.loadStepsBenchmark()
+            case .activeCalories:  return store.loadCaloriesBenchmark()
+            case .exerciseMinutes: return store.loadActiveMinutesBenchmark()
+            case .specificWorkout: return store.loadWorkoutsBenchmark()
+            }
+        }
+    }
 }

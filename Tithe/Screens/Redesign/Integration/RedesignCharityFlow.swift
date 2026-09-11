@@ -31,17 +31,19 @@ struct RedesignCharityFlow: View {
     ) {
         if Self.usesSpecCatalogue() {
             let specRows = RedesignCause.allCases.map(\.row)
+            // The spec's five slugs are not in `Charity.curated` (I2 fix), so this branch builds
+            // its own placeholder catalogue (`everyOrgSlug` = row id, `category` = `""`) and
+            // resolves through the same pure lookup the live branch uses below, rather than a
+            // second, untested resolution path.
+            let placeholderCatalogue = specRows.map { Charity(name: $0.name, category: "", everyOrgSlug: $0.id) }
             self.rows = specRows
             self.initialSelectionID = specRows.first { $0.id == initialSelection?.everyOrgSlug }?.id
-            self.resolve = { rowID in
-                guard let row = specRows.first(where: { $0.id == rowID }) else { return nil }
-                return Charity(name: row.name, category: "", everyOrgSlug: row.id)
-            }
+            self.resolve = { rowID in Self.charity(for: rowID, in: placeholderCatalogue) }
         } else {
             let catalogueRows = Self.rows(for: catalogue)
             self.rows = catalogueRows
             self.initialSelectionID = initialSelection?.everyOrgSlug
-            self.resolve = { rowID in catalogue.first { $0.everyOrgSlug == rowID } }
+            self.resolve = { rowID in Self.charity(for: rowID, in: catalogue) }
         }
         self.onContinue = onPick
         self.onBack = onBack
@@ -64,6 +66,14 @@ struct RedesignCharityFlow: View {
     /// id = `everyOrgSlug`, name = `name`, catalogue order preserved.
     static func rows(for catalogue: [Charity]) -> [CharityPickerRow] {
         catalogue.map { CharityPickerRow(id: $0.everyOrgSlug, name: $0.name) }
+    }
+
+    /// The row-to-`Charity` resolution both `resolve` branches above call (final review I2):
+    /// finds the catalogue entry whose `everyOrgSlug` matches the tapped row's id, or `nil` on a
+    /// miss. Pure and same shape as `rows(for:)` above, so it is directly pinnable without a
+    /// view-inspection library.
+    static func charity(for rowID: String, in catalogue: [Charity]) -> Charity? {
+        catalogue.first { $0.everyOrgSlug == rowID }
     }
 
     // MARK: DEBUG catalogue seed

@@ -1753,3 +1753,47 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   (mainline's net-new tests since the shared 1377 Day-10-engine-half baseline: FD-22 debt
   lifecycle +43 to 1420, FD-23 single-unit model +23 to 1443) = 1997, matching the
   measured total exactly. Floor 1931 -> 1997.
+
+2026-09-10 Part 2 plan 2 Tasks 2 through 5, closeout at Task 7 (redesign-2026-09, lane
+  `tithe-redesign-p2a`): floor bump for the nine-node Branches wiring (amount both paths,
+  fitness goal and target, charity picker, the four link nodes over a seeded bridge). Net
+  +71 over the 1997 baseline set at Task 1: Task 2 (amount) +11
+  (`RedesignAmountFlowTests` +9, `OnboardingSeedTests` +2; fix round 1 narrowed two
+  pre-existing pins, `NodePairIdentityPinTests` and `BranchesPinTests`, without changing
+  their case counts, ruling S4); Task 3 (fitness) +19 (`RedesignFitnessMappingTests` +5,
+  `RedesignFitnessFlowModelTests` +8, `OnboardingSeedTests` +6); Task 4 (charity) +11
+  (`RedesignCharityFlowTests` +8, `OnboardingSeedTests` +3); Task 5 (link flow, seeded)
+  +21 (`RedesignLinkFlowModelTests`, `LinkAccountsSeededBridgeTests`, `OnboardingSeedTests`
+  +5, `ReleaseFixtureBoundaryPinTests` +1); Task 5 fix round 1 (ruling S7, the requesting
+  state shows on the screens, not only in the model) +9 (`RedesignLinkFlowPinTests`, new
+  file). Task 6 (the live link bridge) lives entirely on the throwaway branch
+  `proposal/link-accounts-live-bridge` and adds no test to this lane; its own full suite
+  there read 2081, then 2084 after its fix round, neither of which this floor counts.
+  Arithmetic: 1997 + 11 + 19 + 11 + 21 + 9 = 2068, matching the measured total exactly.
+  `xcodebuild test -scheme Tithe -destination id=A4A9C095-2498-4583-8DB7-53A7713106F0`,
+  DerivedData `tithe-redesign-p2a`, result bundle
+  `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/task7/fullsuite-task7-1789087895.xcresult`,
+  `xcresulttool get test-results summary`: 2068 total (2064 passed, 4 skipped, 0 failed).
+  Floor 1997 -> 2068.
+
+2026-09-10 Part 2 plan 2 final review fix wave (ruling S9, redesign-2026-09, lane
+  `tithe-redesign-p2a`): I1 (`RedesignLinkFlowModel.complete()` guarded like
+  `linkSource()`/`linkDestination()`) +2 (`RedesignLinkFlowModelTests
+  .test_completeIgnoredWhileRequesting`, `.test_staleCompleteAfterBackDoesNotAdvance`); I2
+  (`RedesignCharityFlow.charity(for:in:)` extracted, both `resolve` branches call it) net +2
+  in `RedesignCharityFlowTests` (the old tautological
+  `test_pickResolvesTheTappedRowToItsCharity` removed, three pins on the extracted function
+  added: a hit, a miss, the spec-placeholder branch); I3 (the plan's missing currency-glyph
+  pin) +1 (`BranchesPinTests.testFitnessScreensAndFlowNeverRenderACurrencyGlyph`); M2
+  (`loadBenchmark` injected into `RedesignFitnessFlowModel`, the internal
+  `OnboardingStore()` construction dropped) +1
+  (`RedesignFitnessFlowModelTests.test_continueFromGoalFallsBackToPolicyFloorWhenNoBenchmarkIsSaved`,
+  alongside the existing preference test rewritten in place, not counted twice); M4 (the
+  vacuous chrome test deleted) -1 (`RedesignLinkFlowPinTests
+  .testChromeStatesForIdleRequestingAndVerifying` removed). M3, M5, M1, M6, M7, M9 touch no
+  test count. Arithmetic: 2068 + 2 + 2 + 1 + 1 - 1 = 2073, matching the measured total
+  exactly. `xcodebuild test -scheme Tithe -destination
+  id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData `tithe-redesign-p2a`, result bundle
+  `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/fullsuite-final-fix-1789092623.xcresult`,
+  `xcresulttool get test-results summary`: 2073 total (2069 passed, 4 skipped, 0 failed).
+  Floor 2068 -> 2073.

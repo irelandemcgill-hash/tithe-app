@@ -169,26 +169,8 @@ final class RedesignLinkFlowPinTests: XCTestCase {
         XCTAssertTrue(verifying.isVerifyingDestination)
     }
 
-    /// The three chrome states `RedesignLinkFlow`'s call sites compute from
-    /// (`!state.isRequesting`, `!(state.isRequesting || isVerifyingDestination)`), exercised
-    /// directly against `LinkFlowState`/`isVerifyingDestination` rather than through an
-    /// extracted pure function: `RedesignLinkFlow`'s call sites are required (ruling S7) to
-    /// read the boolean expression literally inline, so a separate `chrome(for:verifying:)`
-    /// helper would either duplicate this logic (a drift risk) or replace the literal text the
-    /// source-scan pins above require. This test is the equivalent oracle without that
-    /// extraction: idle (both true), requesting (both false), verifying-only (primary true,
-    /// later false).
-    func testChromeStatesForIdleRequestingAndVerifying() {
-        let idle = LinkFlowState(step: .choose, destination: .savings, sourceAccount: nil, destinationAccount: nil, isRequesting: false)
-        XCTAssertTrue(!idle.isRequesting, "idle: primary enabled")
-        XCTAssertTrue(!(idle.isRequesting || false), "idle, not verifying: later shown")
-
-        let requesting = LinkFlowState(step: .checking, destination: .savings, sourceAccount: nil, destinationAccount: nil, isRequesting: true)
-        XCTAssertFalse(!requesting.isRequesting, "requesting: primary disabled")
-        XCTAssertFalse(!(requesting.isRequesting || false), "requesting: later hidden")
-
-        let verifyingOnly = LinkFlowState(step: .consent, destination: .savings, sourceAccount: nil, destinationAccount: nil, isRequesting: false)
-        XCTAssertTrue(!verifyingOnly.isRequesting, "not requesting: primary stays enabled while only verifying")
-        XCTAssertFalse(!(verifyingOnly.isRequesting || true), "verifying alone still hides later")
-    }
+    // `testChromeStatesForIdleRequestingAndVerifying` (final review M4) was removed here: it
+    // asserted boolean expressions over literal `LinkFlowState` values and reached no production
+    // code; the two count pins above it (and the model-level tests in
+    // `RedesignLinkFlowModelTests`) are the real proof of the chrome states.
 }

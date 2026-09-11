@@ -11,16 +11,18 @@ import SwiftUI
 /// mapped from `state.sourceAccount`: the screen's header note records that its ONE reference
 /// capture shows no account row (`accountStatus` was `'none'` on the calibration capture), and
 /// this task's hard visual gate is that the seeded `linkConsent` shot is byte-identical to that
-/// same fixture capture. Populating the row from a real linked source account is exactly the
-/// "later screen/state" the screen's own `account` parameter already anticipates — that is
-/// Task 6's live route, not this task's seeded one.
+/// same fixture capture. Final review M1: this row is not populated on EITHER route today, and
+/// Task 6's live bridge does not pass it either (its patch has no `RedesignLinkFlow` call site
+/// adding it): populating it from a real linked source account is a Designer/Founder item
+/// (carried), not work a later task has already picked up.
 ///
 /// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this branch
-/// only): the optional `liveBridge` parameter lets this view attach the `.sheet` that presents
-/// `PlaidLinkView` the way `Screen9B_LinkAccounts` does (`:95-114`), forwarding Plaid's own
-/// `onSuccess`/`onExit` to `LinkAccountsLiveBridge.resolvePresentation(_:)`. `nil` (the default,
-/// and the lane's own DEBUG-seeded route) attaches no sheet: `SeededLinkAccountsBridge` never
-/// sets a pending token, so there is nothing to present.
+/// only, now re-based on the witness model — see `LinkAccountsHandoff.swift`): the optional
+/// `liveBridge` parameter lets this view attach the `.sheet` that presents `PlaidLinkView` the
+/// way `Screen9B_LinkAccounts` does (`:95-114`), forwarding Plaid's own `onSuccess`/`onExit` to
+/// `LinkAccountsLiveBridge.resolvePresentation(_:)`. `nil` (the default, and the lane's own
+/// DEBUG-seeded route) attaches no sheet: `SeededLinkAccountsBridge` never sets a pending token,
+/// so there is nothing to present.
 struct RedesignLinkFlow: View {
     @StateObject private var model: RedesignLinkFlowModel
     private let liveBridge: LinkAccountsLiveBridge?
