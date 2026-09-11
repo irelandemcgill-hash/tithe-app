@@ -300,10 +300,73 @@ struct TitheApp: App {
         #endif
     }
 
+    // MARK: - Design-proof host (THROWAWAY — reverted after screenshot capture)
+    //
+    // Task: render the early-exit "consequence moment" A/B for founder review.
+    // Gated behind TITHE_DESIGN_PROOF (mirrors the debugSessionPhaseActive idiom):
+    // absent in every normal launch, nil in release, so the real gate chain is
+    // untouched. NOT a navigation seam; holds no money/session logic.
+    private var designProofEnv: String? {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["TITHE_DESIGN_PROOF"]
+        #else
+        return nil
+        #endif
+    }
+
+    private func designProofHost(_ which: String) -> AnyView {
+        switch which {
+        case "A":
+            // (A) CURRENT shipped treatment: sky-ground EarlyExitDecisionView with
+            // representative values ($25 → Future; 0 strikes; minutes come from the
+            // sanctioned TITHE_SESSION_PHASE capture hook when co-set at launch).
+            let ob = OnboardingState()
+            ob.selectedMethod = .future
+            ob.titheAmount = 25
+            return AnyView(
+                EarlyExitDecisionView()
+                    .environmentObject(SessionService())
+                    .environmentObject(ob)
+                    .environmentObject(FocusAuthorizationService())
+            )
+        // (C/D/E) Espresso layout study — same type ramp, different placement/rhythm.
+        case "C": return AnyView(ConsequenceMomentProof(layout: .topAnchored))
+        case "D": return AnyView(ConsequenceMomentProof(layout: .center))
+        case "E": return AnyView(ConsequenceMomentProof(layout: .editorial))
+        // (F) Focus Home dashboard proof — LOCKED ground: blue-50 + veil.
+        // F2 = same screen, pre-scrolled to the bottom so the lower modules can
+        // be captured without a synthetic swipe.
+        case "F": return AnyView(FocusHomeProof())
+        case "F2": return AnyView(FocusHomeProof(startScrolledToBottom: true))
+        // (U) The dInUnlock overlay — LOCKED ground: espresso, rate in cream.
+        // SETTLED: the editorial masthead composition (no photography) won the
+        // founder call against the design's 3-up photo row; the row is deleted, so
+        // there is one unlock type and one launch string.
+        case "U": return AnyView(UnlockOverlayProof())
+        // (S) dInSession — the 236pt dial. Ground DEVIATES from the design's blue-50
+        // to espresso, matching the SHIPPED ActiveSessionView; see SessionProofs.swift.
+        case "S": return AnyView(SessionDialProof())
+        // (SL) dInSession on the DESIGN's blue-50 ground — founder comparison only.
+        // See SessionGroundLightProof.swift: the design's blue arc has no accessible
+        // window on a near-white ground, so the light build is necessarily monochrome.
+        case "SL": return AnyView(SessionDialLightProof())
+        // (M) dInMoved — the settled moment, espresso-700. Copy corrected to
+        // self-transfer + the no-fee / nothing-owed nuance.
+        case "M": return AnyView(SettledMomentProof())
+        default:
+            // (B) Espresso alternate proof — lower-third focal (default layout).
+            return AnyView(ConsequenceMomentProof())
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
-                if !onboardingState.isOnboardingComplete {
+                if let proof = designProofEnv {
+                    // THROWAWAY design-proof branch (see designProofHost). Inert in
+                    // release + every normal launch; short-circuits the gate chain.
+                    designProofHost(proof)
+                } else if !onboardingState.isOnboardingComplete {
                     // Gate 1: Onboarding (sign-in deferred to after app selection; trial paywall after notifications)
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
@@ -531,6 +594,9 @@ struct TitheApp: App {
                 // Session-screen verification: skip StoreKit setup, which prompts an
                 // Apple Account system alert that dims/blocks the cover. ios-clean removes this.
                 if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil { return }
+                // THROWAWAY: skip StoreKit setup under the design-proof host too, so no
+                // Apple Account alert dims the proof. Reverted after screenshot capture.
+                if ProcessInfo.processInfo.environment["TITHE_DESIGN_PROOF"] != nil { return }
                 #endif
                 await subscriptionService.setup()
             }
