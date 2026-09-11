@@ -1775,3 +1775,25 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/task7/fullsuite-task7-1789087895.xcresult`,
   `xcresulttool get test-results summary`: 2068 total (2064 passed, 4 skipped, 0 failed).
   Floor 1997 -> 2068.
+
+2026-09-10 Part 2 plan 2 final review fix wave (ruling S9, redesign-2026-09, lane
+  `tithe-redesign-p2a`): I1 (`RedesignLinkFlowModel.complete()` guarded like
+  `linkSource()`/`linkDestination()`) +2 (`RedesignLinkFlowModelTests
+  .test_completeIgnoredWhileRequesting`, `.test_staleCompleteAfterBackDoesNotAdvance`); I2
+  (`RedesignCharityFlow.charity(for:in:)` extracted, both `resolve` branches call it) net +2
+  in `RedesignCharityFlowTests` (the old tautological
+  `test_pickResolvesTheTappedRowToItsCharity` removed, three pins on the extracted function
+  added: a hit, a miss, the spec-placeholder branch); I3 (the plan's missing currency-glyph
+  pin) +1 (`BranchesPinTests.testFitnessScreensAndFlowNeverRenderACurrencyGlyph`); M2
+  (`loadBenchmark` injected into `RedesignFitnessFlowModel`, the internal
+  `OnboardingStore()` construction dropped) +1
+  (`RedesignFitnessFlowModelTests.test_continueFromGoalFallsBackToPolicyFloorWhenNoBenchmarkIsSaved`,
+  alongside the existing preference test rewritten in place, not counted twice); M4 (the
+  vacuous chrome test deleted) -1 (`RedesignLinkFlowPinTests
+  .testChromeStatesForIdleRequestingAndVerifying` removed). M3, M5, M1, M6, M7, M9 touch no
+  test count. Arithmetic: 2068 + 2 + 2 + 1 + 1 - 1 = 2073, matching the measured total
+  exactly. `xcodebuild test -scheme Tithe -destination
+  id=A4A9C095-2498-4583-8DB7-53A7713106F0`, DerivedData `tithe-redesign-p2a`, result bundle
+  `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/fullsuite-final-fix-1789092623.xcresult`,
+  `xcresulttool get test-results summary`: 2073 total (2069 passed, 4 skipped, 0 failed).
+  Floor 2068 -> 2073.
