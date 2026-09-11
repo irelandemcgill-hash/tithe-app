@@ -63,3 +63,19 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
    until a real device is used.
    Owner: `Tithe/Screens/Redesign/Integration/RedesignAppSelectionFlow.swift`. Wiring proven on
    simulator only; see `.planning/redesign/part2-plan1a-report.md` §3.
+
+7. **The link flow's live bridge is a staged proposal, not converted.** Part 2 plan 2 Task 5
+   wires all four link nodes (`linkChoose`, `linkChecking`, `linkConsent`, `linkComplete`)
+   through `RedesignLinkFlow` over a `LinkAccountsBridge`, but only the DEBUG seeded conformer
+   ships on the lane. Until the proposal is converted, the flagged build shows the shipped
+   `Screen9B_LinkAccounts` for `.linkAccounts` on every real launch; the four redesign nodes
+   are captured only on the DEBUG `-titheSeedLink` route. Task 6 cut the live bridge
+   (`LinkAccountsLiveBridge`, `LinkAccountsHandoff`) as a patch on the throwaway branch
+   `proposal/link-accounts-live-bridge` (reviewed, fix round closed), reproducing the shipped
+   Dwolla/Plaid sequence exactly; the shipped `createDwollaFundingSource` returns false today
+   (Dwolla retired), so live linking cannot succeed on either the shipped screen or the bridge
+   until the backend cutover (gate 5).
+   Owner: **Founder** (convert the proposal). Once converted, the container flip to
+   `RedesignLinkFlow` over `LinkAccountsLiveBridge` is already inside the patch, a one-commit
+   apply. See `.planning/proposals/2026-09-10-link-accounts-live-bridge.md` and
+   `.planning/redesign/part2-plan2-report.md`.
