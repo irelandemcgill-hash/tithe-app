@@ -280,6 +280,31 @@ final class BranchesPinTests: XCTestCase {
         XCTAssertEqual(ScreenFixtures.redesignFitnessUnit, .steps)
     }
 
+    /// Plan Task 3 Step 2's own pin, missing until the final review caught it (I3): "Never
+    /// render a currency glyph" (`CLAUDE.md` Do NOT 12, plan §3 matrix): a Fitness obligation is
+    /// native units only (steps, calories, minutes, workouts), never dollars. Source-scan pin,
+    /// comments stripped, over the two fitness screens plus the flow that wires them.
+    ///
+    /// Checks for the substring `"$` (a string literal starting with a dollar sign) rather than
+    /// a bare `$`, because `$0`/`$value` (a closure shorthand argument, a `Binding` projection)
+    /// are ordinary Swift syntax in these files and are not currency glyphs; see
+    /// `FitGoalScreen.swift`'s `$0.label` and `FitTargetScreen.swift`'s `currentValue: $value`.
+    ///
+    /// *** NAMED MUTANT (v) *** prepending `$` to `FitTargetScreen`'s value-formatting output
+    /// (`RedesignAmountPolicy.grouped(...)`'s call site becoming `"$" + RedesignAmountPolicy
+    /// .grouped(...)` or similar) would kill this pin.
+    func testFitnessScreensAndFlowNeverRenderACurrencyGlyph() throws {
+        let files = [
+            "Tithe/Screens/Redesign/FitGoalScreen.swift",
+            "Tithe/Screens/Redesign/FitTargetScreen.swift",
+            "Tithe/Screens/Redesign/Integration/RedesignFitnessFlow.swift",
+        ]
+        for file in files {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(code.contains("\"$"), "\(file) must never render a currency glyph for a Fitness obligation (native units only)")
+        }
+    }
+
     // MARK: - 9 · charityPicker — byte-verbatim copy (screen 9 of 9), cause order, NAMED MUTANT
     // (CTA stays inert until a cause is picked)
 

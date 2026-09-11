@@ -131,9 +131,19 @@ final class RedesignLinkFlowModel: ObservableObject {
     }
 
     /// `complete`'s Continue: records the commitment consent (shipped `:481-484`, the write the
-    /// live conformer performs) before advancing.
+    /// live conformer performs) before advancing. Same shape as `linkSource()`/`linkDestination()`
+    /// above: guarded against a second tap while the record is in flight (so the pill's
+    /// `isPrimaryEnabled: !isRequesting` wiring, ruling S7, has something to disable), and against
+    /// a stale outcome that lands after `back()` already moved the flow off `complete` (final
+    /// review I1: the seeded conformer's `recordCommitment()` is a synchronous no-op today, but
+    /// the protocol declares it `async`, and a suspending live conformer needs this guard).
     func complete() async {
+        guard !state.isRequesting else { return }
+        state.isRequesting = true
+        let stepAtRequest = state.step
         await bridge.recordCommitment()
+        state.isRequesting = false
+        guard state.step == stepAtRequest else { return }
         onComplete()
     }
 
