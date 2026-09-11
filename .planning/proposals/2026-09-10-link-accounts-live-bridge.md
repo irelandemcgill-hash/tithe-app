@@ -13,27 +13,31 @@ destination is hidden on both link screens until brokerage verification is prove
 out. Both rulings are money-path and land in this same staged proposal for the
 founder to convert once.
 
-**Branch head:** `fae2d8f` on `proposal/link-accounts-live-bridge`, a throwaway
-branch cut from the redesign lane's Task 5 fix-round head, `c726435`. Between v1
-and v2 the branch merged the lane's final fix wave (`git merge --no-ff
-redesign-2026-09`, commit `780c3da`, resolving one conflict in
-`RedesignLinkFlow.swift`'s header comment by keeping both the lane's M1 correction
-and this branch's Task 6 documentation), then re-based the money-path sequence on
-the witness model and added the savings-only policy (commit `fae2d8f`).
+**Branch head:** `91d5c7c` on `proposal/link-accounts-live-bridge` (fix round 2,
+review v2). A throwaway branch originally cut from the redesign lane's Task 5
+fix-round head, `c726435`. Between v1 and v2 the branch merged the lane's final
+fix wave (`git merge --no-ff redesign-2026-09`, commit `780c3da`, resolving one
+conflict in `RedesignLinkFlow.swift`'s header comment by keeping both the lane's
+M1 correction and this branch's Task 6 documentation), then re-based the
+money-path sequence on the witness model and added the savings-only policy
+(commit `fae2d8f`, the v2 review's head). Fix round 2 (commit `91d5c7c`) landed
+the v2 review's one Important finding (I1, the live-route clamp below) plus its
+five Minor items.
 
 **Patch file:** `.planning/proposals/2026-09-10-link-accounts-live-bridge.patch`
-(`git diff redesign-2026-09..fae2d8f` on the proposal branch), unapplied on the
-lane. The base is now the lane head `b2a4f5b`, since this branch merged the lane's
-fix wave in Step 0: the patch includes everything from `c726435` through `fae2d8f`
-that is not already on `redesign-2026-09` at `b2a4f5b`, which is this branch's own
-bridge/witness-model work plus the two v1-only files (`LinkAccountsHandoff.swift`,
+(`git diff redesign-2026-09..91d5c7c -- Tithe Tithe.xcodeproj TitheTests` on the
+proposal branch), unapplied on the lane. The base is now the lane head `b2a4f5b`,
+since this branch merged the lane's fix wave in Step 0: the patch includes
+everything from `c726435` through `91d5c7c` that is not already on
+`redesign-2026-09` at `b2a4f5b`, which is this branch's own bridge/witness-model
+work plus the three v1-only files (`LinkAccountsHandoff.swift`,
 `LinkAccountsLiveBridge.swift`, `LinkCommitmentText.swift`, carried from v1's Task
 6) and the new v2 files. `git apply --check` from the lane passes clean against
-`b2a4f5b`.
+`2d9241d` (the lane's current head as of this fix round).
 
 **Reports:** `.planning/proposals/2026-09-10-link-accounts-live-bridge-reports/`
-(v1's `task-6-report.md`, `fix-round-1-report.md`, plus `v2-report.md` for this
-round).
+(v1's `task-6-report.md`, `fix-round-1-report.md`, `v2-report.md`, plus a fix
+round 2 section appended to `v2-report.md` for this review round).
 
 ## What moves and what changes
 
@@ -56,8 +60,10 @@ codebase.
   refusal, since Dwolla was retired 2026-08-06) but gains no new callers from
   this proposal. A source-scan sweep (`RedesignLinkFlowModelTests
   .test_noOnboardingSurfaceCallsCreateDwollaFundingSource`) now asserts NO file
-  under `Tithe/Screens/` calls it, except the one carried, disclosed exception
-  below.
+  under `Tithe/Screens/` **or `Tithe/Components/Redesign/`** calls it, except
+  the one carried, disclosed exception below. **Fix round 2 (review v2, Minor
+  M3):** the v2 version of this sweep had narrowed to `Tithe/Screens/` only;
+  the v1 sweep enumerated both roots. Both are swept again as of this round.
 - **The two permitted `BankConnectionService.swift` edits, per this task's
   brief:**
   1. `exchangePublicToken(_:accountId:)` now returns `Bool`
@@ -93,7 +99,18 @@ codebase.
   from `bankService.linkState` when one is present (the exchange's catch
   branch sets `.error(.linkError(...))`), falling back to the SAME generic
   exchange-failed line (`.linkError("")`, an EXISTING `PlaidLinkError` case)
-  when it is not. No new user-facing string is introduced.
+  when it is not. No new user-facing string is introduced. **Fix round 2
+  (review v2, Minor M2), corrected sentence:** the source purpose's `.error`
+  branch is unreachable in practice, not merely a fallback of last resort.
+  `LinkAccountsHandoff.linkSource` calls `bankService.reset()` (back to
+  `.idle`) before returning, so by the time `Screen9B_LinkAccounts` reads
+  `linkFailureLine(purpose: .source)` the state is already `.idle`, and the
+  fallback `.linkError("")` line is always what the source arm shows. This
+  has no member-visible effect, since `memberLine(for: .linkError(_))`
+  ignores its payload either way and the destination arm (which has no
+  `reset()`) does reach the real `.error` case: the two arms resolve to the
+  same line regardless. Documented on `linkFailureLine`'s own doc comment
+  rather than changed in code (the smaller of the review's two fixes).
 - **Savings-only at V1**: new `Tithe/Screens/Redesign/Integration
   /LinkAccountsPolicy.swift`, `static let brokerageEnabled = false`.
   `destinations: [RedesignLinkDestination]` and `shippedDestinations:
@@ -114,6 +131,27 @@ codebase.
     `.investments` (an escape hatch for a member who already selected it on
     an older install, pre-policy: the ruling narrows what NEW members can
     pick, not what an already-selected member sees, so nobody is stranded).
+  - **Fix round 2 (review v2, Important I1).** The live route's own
+    `LinkChooseScreen` call had no equivalent protection: it passed the
+    member's stored destination straight through as `initialSelection` while
+    `options` had narrowed to `[.savings]`, so a member whose stored
+    `destinationType` was already `.investments` (from before this ruling, or
+    a flip and un-flip) saw an enabled Continue with no card selected, and
+    Continue saved `.investments` anyway. Fixed by clamping, not by adding an
+    escape hatch: `RedesignLinkFlow.clampedInitialSelection(stored:options:)`
+    (a new `static` pure function, pinned directly by
+    `RedesignLinkFlowModelTests`) returns the stored destination only when it
+    is among the current options, and the policy's own first option
+    (Savings) otherwise. `chooseInitialSelection` and the existing
+    `chooseOptions` both route through it, so `LinkChooseScreen` never
+    receives a selection outside its own `options`: the member sees Savings
+    selected and Continue saves `.savings`. This is the smaller of the
+    review's two options (clamp vs. an Investments escape hatch matching
+    Screen9B's); nothing in this proposal's own wording required parity with
+    Screen9B's hatch, so the clamp was preferred as the minimal fix. Both
+    `LinkAccountsHandoff.swift` and `LinkAccountsPolicy.swift` were touched
+    only for the comment sweep below (M1), not for this fix; their baseline
+    shasums are re-recorded in the Tests and mutants section.
 
 ## Why it is money-path
 
@@ -221,6 +259,20 @@ same code path without that dependency.
    until the founder flips it at cutover. This proposal changes what happens
    WHEN a member reaches the link screens; it does not change whether they can
    reach them today.
+7. **The local account bookkeeping is written before the exchange is known to
+   succeed (review v2, Minor M5).** `recordLinkedAccount`
+   (`BankConnectionService.swift:147-152`) saves to `LinkedAccountStore` and
+   publishes `.success(account)` before `LinkAccountsHandoff.linkSource`
+   awaits the exchange, so on `.failed` the local store holds an account the
+   backend has no token for (`state.linkedAccount` itself stays nil, since
+   the screen only commits it on `.linked`). This is the same order the
+   shipped `handleSuccess` used before this proposal touched it, so it is a
+   carried behaviour, not a regression this round introduces. Under the
+   witness model's own definition, "linked when Plaid returns it and the
+   exchange succeeds," the strictly honest order would write the bookkeeping
+   AFTER `ok` is known, which is a third `BankConnectionService.swift` edit
+   beyond the two this task's brief permits, and a founder call on its own.
+   Not made here.
 
 ## Tests and mutants
 
@@ -300,22 +352,62 @@ All ten `.xcresult` bundles above are confirmed present on disk (checked immedia
 writing this report) under
 `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/`.
 
+### Fix round 2 (review v2: Important I1, Minor M1-M5)
+
+Baseline shasums moved because M1's comment sweep touched both shasum-pinned files (I1's own
+clamp fix lives entirely in `RedesignLinkFlow.swift`, which is not one of the two). Re-recorded:
+
+```
+da12280652d212fd566cec3f2c2e88789361a2a3e47b1068c4f5f36f00cdbd12  Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift
+6f25e48340ca6daa742f54ebbd8e7272f22ac20422070a5e6639a0e792e265e1  Tithe/Screens/Redesign/Integration/LinkAccountsPolicy.swift
+```
+
+`RedesignLinkFlow.swift` before/after this round's clamp (not shasum-pinned by the doc, recorded
+here for the fix round's own record):
+
+```
+28ac0c8b62e78042e73674feb89fdafdbca4bb9cd6efc4504b5aa509542c1f82  before (fae2d8f)
+3b85181a960f8c722a72c5af39f1dbde39a5a4f71810b220686edaafa1833c20  after (91d5c7c)
+```
+
+- **(z) I1's clamp removed** (`clampedInitialSelection` returns `stored` unconditionally,
+  ignoring `options`). Bundle `mutant-z-1789161614.xcresult`: `RedesignLinkFlowModelTests` 13/14
+  passed, 1 did not pass, exactly the new pin
+  (`test_clampedInitialSelectionFallsBackToTheFirstPolicyOptionWhenStoredDestinationIsExcluded`).
+  Restored; shasum matched `3b85181a...` (this round's own baseline) exactly, confirmed by a
+  post-restore re-run (`postrevert-i1-1789161614.xcresult`): 14/14 passed.
+
+**Focused run** (foreground, same DerivedData and simulator as above), the six classes named in
+this fix round: `LinkAccountsLiveBridgeTests` (9), `LinkAccountsPolicyTests` (5),
+`RedesignLinkFlowModelTests` (16, two new: the clamp pin and its pass-through companion),
+`RedesignLinkFlowPinTests` (8), `BankConnectionServiceTests` (7),
+`RedesignOnboardingContainerPinTests` (2): **45/45 passed, 0 failed.** Bundle:
+`focused-1789161614.xcresult`.
+
+**Full suite**, same DerivedData: **2098 total, 2094 passed, 4 skipped (pre-existing), 0
+failed** (`xcrun xcresulttool get test-results summary`). Bundle:
+`full-suite-final-1789161614.xcresult`. The floor was not touched.
+
+All four `.xcresult` bundles from this fix round are confirmed present on disk under
+`/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/`.
+
 ## Apply command
 
-From the redesign lane, at head `b2a4f5b` or later, with a clean working tree:
+From the redesign lane, at head `2d9241d` or later, with a clean working tree:
 
 ```bash
 git apply .planning/proposals/2026-09-10-link-accounts-live-bridge.patch
 ```
 
-`git apply --check` was confirmed clean against the lane at `b2a4f5b` (this
-document's own verification step). If the lane has moved past `b2a4f5b` by the
-time this is converted, re-run `git apply --check` first; a 3-way apply
-(`git apply -3`) is the fallback if straightforward context has drifted.
+`git apply --check` was confirmed clean against the lane at `2d9241d` (this
+document's own verification step, this fix round). If the lane has moved past
+`2d9241d` by the time this is converted, re-run `git apply --check` first; a
+3-way apply (`git apply -3`) is the fallback if straightforward context has
+drifted.
 
 After applying, the new files' project registration lines are already part of the
 patch (the `Tithe.xcodeproj/project.pbxproj` hunk), so no manual Xcode
 project-file editing is needed. Re-run the focused and full test suites named
 above before committing the converted change on the lane.
 
-**Branch head:** `proposal/link-accounts-live-bridge` at `fae2d8f`.
+**Branch head:** `proposal/link-accounts-live-bridge` at `91d5c7c` (fix round 2, review v2).

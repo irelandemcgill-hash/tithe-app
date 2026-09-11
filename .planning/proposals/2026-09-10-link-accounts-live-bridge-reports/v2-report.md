@@ -146,3 +146,80 @@ confirmed clean. `git diff --stat b2a4f5b..HEAD -- Tithe TitheTests` on the lane
 - Lane (`redesign-2026-09`): docs-only commit adding the v2 proposal document, the
   regenerated patch, and this report under `.planning/proposals/` (see the lane's own git
   log for the exact SHA; the lane's `Tithe/`/`TitheTests/` trees are unchanged by it).
+
+## Fix round 2 (review v2: Important I1, Minor M1-M5)
+
+Reviewed at `.superpowers/review-link-v2.md` (lane), against the proposal branch at `fae2d8f`.
+Proposal branch head after this round: `91d5c7c`. Six items addressed.
+
+**I1 (Important): a stored Investments choice on the live route.** The live route's
+`RedesignLinkFlow` `.choose` call passed `model.state.destination` straight through as
+`initialSelection` while `options` had narrowed to `[.savings]`. A member whose stored
+`destinationType` was already `.investments` (pre-policy, or a flip and un-flip) reached
+`LinkChooseScreen` with a selection the weighted-choice block could not highlight, and an
+enabled Continue that saved `.investments` anyway. Fixed with the clamp option (the smaller
+of the review's two): a new `static func RedesignLinkFlow.clampedInitialSelection(stored:
+options:)` returns the stored value only when it is among the current options, the policy's
+own first option (Savings) otherwise; `chooseInitialSelection` and `chooseOptions` both
+route through it. Neither `LinkAccountsHandoff.swift` nor `LinkAccountsPolicy.swift` (the
+shasum-pinned files) carries the fix itself. Pin:
+`RedesignLinkFlowModelTests.test_clampedInitialSelectionFallsBackToTheFirstPolicyOptionWhenStoredDestinationIsExcluded`
+(plus a pass-through companion test for the non-excluded case). Named mutant (z): the clamp
+removed (return `stored` unconditionally); bundle `mutant-z-1789161614.xcresult`,
+`RedesignLinkFlowModelTests` 13/14 passed, 1 did not pass (exactly the new pin); restored,
+confirmed via `postrevert-i1-1789161614.xcresult` (14/14) and a shasum match against this
+round's own baseline (`3b85181a...`).
+
+**M1 (Minor): em dash sweep.** 35 of the 36 added-line em dashes the review counted were
+swept from this proposal's new Swift comments (replaced with commas, colons, or full stops).
+The one line NOT touched: `Screen9B_LinkAccounts.swift`'s "fraud signal, not a gate" comment,
+which the review itself identified as carried unchanged from the shipped file, not a new
+line this proposal added. Touching `LinkAccountsHandoff.swift` and `LinkAccountsPolicy.swift`
+for this sweep changed their shasums (re-recorded in the proposal doc); the mutants (w), (x),
+(y) recorded against the prior baseline are unaffected, since the sweep changed only comment
+text, never the logic those mutants target.
+
+**M2 (Minor): `linkFailureLine`'s reset ordering.** Documented, not changed in code (the
+smaller of the review's two fixes): a new paragraph on `linkFailureLine`'s own doc comment
+in `Screen9B_LinkAccounts.swift` states that the source purpose's `.error` branch is
+unreachable in practice (`linkSource` calls `reset()` before returning `.failed`, so
+`linkState` is already `.idle` by the time the screen reads it), and that this has no
+member-visible effect since both arms resolve to the same generic line either way.
+
+**M3 (Minor): funding-source sweep scope.** `RedesignLinkFlowModelTests
+.test_noOnboardingSurfaceCallsCreateDwollaFundingSource` now enumerates both
+`Tithe/Screens/` and `Tithe/Components/Redesign/` (the v1 scope), not `Tithe/Screens/` alone
+(the v2 regression this review caught). Same expected offenders list,
+`["SettingsView.swift"]`.
+
+**M4 (Minor): two doc inaccuracies.** (a) The proposal doc's patch paragraph now says "the
+three v1-only files" and lists all three it already named
+(`LinkAccountsHandoff.swift`/`LinkAccountsLiveBridge.swift`/`LinkCommitmentText.swift`). (b)
+`LinkAccountsPolicyTests
+.test_destinationsAndShippedDestinationsWouldBeEveryCaseIfBrokerageWereEnabled`'s doc comment
+now says what the test actually proves (the two enums' `allCases`), rather than claiming it
+exercises the ternary's untaken arm, which a compile-time constant cannot do at runtime.
+
+**M5 (Minor): carried, not changed.** Added as carried item 7 in the proposal doc: the local
+account bookkeeping is written before the exchange is known to succeed, exactly as the
+shipped `handleSuccess` already did. The strictly honest order under the witness model's own
+definition would be a third `BankConnectionService.swift` edit, beyond the two this task's
+brief permits, and a founder call.
+
+**Verification, this round:** focused
+(`LinkAccountsLiveBridgeTests`, `LinkAccountsPolicyTests`, `RedesignLinkFlowModelTests`,
+`RedesignLinkFlowPinTests`, `BankConnectionServiceTests`,
+`RedesignOnboardingContainerPinTests`): 45/45 passed. Full suite: 2098 total, 2094 passed, 4
+skipped (pre-existing), 0 failed. Bundles (`focused-1789161614.xcresult`,
+`mutant-z-1789161614.xcresult`, `postrevert-i1-1789161614.xcresult`,
+`full-suite-final-1789161614.xcresult`) confirmed present under
+`/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/`.
+
+**Commit, proposal branch:** `91d5c7c` (redesign link route clamps a stored Investments
+choice to the savings-only policy; comment and doc corrections, v2 review).
+
+**Patch re-cut:** `git diff redesign-2026-09..91d5c7c -- Tithe Tithe.xcodeproj TitheTests`
+on the proposal branch, written to
+`.planning/proposals/2026-09-10-link-accounts-live-bridge.patch` on the lane. `git apply
+--check` from the lane at `2d9241d` passes clean. `git diff --stat 2d9241d..HEAD -- Tithe
+TitheTests` on the lane is empty (this fix round is doc-and-patch-only on the lane).

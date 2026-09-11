@@ -84,7 +84,7 @@ index 940156b..94c268f 100644
  				FF499934068B9AF95822B30A /* RedesignFitnessMappingTests.swift in Sources */,
 diff --git a/Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift b/Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift
 new file mode 100644
-index 0000000..fbdfc03
+index 0000000..46b0ed7
 --- /dev/null
 +++ b/Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift
 @@ -0,0 +1,79 @@
@@ -95,7 +95,7 @@ index 0000000..fbdfc03
 +// Part 2 plan 2, Task 6 v2 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
 +// HARD GATE, founder converts). Re-based on the witness model 2026-09-11, per the founder's
 +// rulings of that date: an account is linked when Plaid returns it and the public-token exchange
-+// succeeds — no funding source, no ACH origination. `Screen9B_LinkAccounts.handleLinkSuccess`
++// succeeds: no funding source, no ACH origination. `Screen9B_LinkAccounts.handleLinkSuccess`
 +// (shipped) ran this sequence privately, once per screen, before this task moved it here. This
 +// enum is the ONE shared copy: Screen9B calls it from its own `handleLinkSuccess`, and
 +// `LinkAccountsLiveBridge` (this task's live conformer) calls it from its own success handling.
@@ -104,11 +104,11 @@ index 0000000..fbdfc03
 +// The model this now follows is `FUTURE-PATH-SELF-TRANSFER.md`'s verified self-transfer plan:
 +// Tithe never originates a transfer or holds a funding source; it links the member's own
 +// accounts read-only, and a later read-only verification pass (Plaid Transactions/balance-delta
-+// matching, not built by this task) confirms the member's own transfer landed. Dwolla — the
-+// ACH-origination rail this sequence used to call through `createDwollaFundingSource` — was
++// matching, not built by this task) confirms the member's own transfer landed. Dwolla, the
++// ACH-origination rail this sequence used to call through `createDwollaFundingSource`, was
 +// retired 2026-08-06 (priced out at a ~$5k/mo enterprise floor); `createDwollaFundingSource`
 +// stays in `BankConnectionService` as an honest, logged refusal (never deleted outright, since
-+// `SettingsView` still calls it — a carried follow-up, not this task's scope) but gains no new
++// `SettingsView` still calls it, a carried follow-up, not this task's scope) but gains no new
 +// callers here.
 +//
 +// Left OUT of this enum, deliberately: the local linked-account bookkeeping (`BankConnectionService
@@ -116,19 +116,19 @@ index 0000000..fbdfc03
 +// the shipped sequence (both mock and live), synchronously, before any await; moving them in here
 +// would force every caller through an `await`, delaying the mock-mode synchronous account write
 +// the shipped screen relies on for its own timing. Each caller keeps that bookkeeping inline; this
-+// enum owns only the mode-conditional witness decision that follows it — the actual money-path
++// enum owns only the mode-conditional witness decision that follows it: the actual money-path
 +// logic (the shipped code's `if bankService.mode == .live { ... } else { ... }` branches).
 +enum LinkAccountsHandoff {
 +
 +    /// SOURCE (checking) witness sequence. Mock mode returns `.linked` immediately: no network,
-+    /// exactly as shipped — the caller has already recorded the account locally (`handleSuccess`
++    /// exactly as shipped: the caller has already recorded the account locally (`handleSuccess`
 +    /// in mock mode) before calling this. Live mode awaits the Plaid public-token exchange, then
 +    /// (non-blocking on the result, a fraud signal not a gate) Plaid Identity Match verification,
 +    /// then resets the link state, and returns `.linked` only when the exchange itself succeeded;
 +    /// `.failed` otherwise, so a member is never advanced into a source account whose access
 +    /// token the backend never actually holds.
 +    ///
-+    /// The caller must NOT also call `bankService.handleSuccess(...)` in live mode — that method
++    /// The caller must NOT also call `bankService.handleSuccess(...)` in live mode: that method
 +    /// spawns its own detached `exchangePublicToken` `Task`, which would exchange the same public
 +    /// token twice. Live callers instead call `bankService.recordLinkedAccount(_:)` for the same
 +    /// local bookkeeping `handleSuccess` performs, then await this function, which performs the
@@ -144,7 +144,7 @@ index 0000000..fbdfc03
 +
 +    /// DESTINATION (savings/investment) witness sequence. Mock mode returns `.linked`
 +    /// immediately. Live mode exchanges the public token and returns `.linked` only when that
-+    /// exchange succeeded — no funding source is created or checked; the witness model verifies
++    /// exchange succeeded: no funding source is created or checked; the witness model verifies
 +    /// the member's own later transfer read-only, not at link time.
 +    @MainActor
 +    static func linkDestination(bankService: BankConnectionService, account: LinkedAccount, publicToken: String, accountId: String) async -> LinkOutcome {
@@ -169,7 +169,7 @@ index 0000000..fbdfc03
 +}
 diff --git a/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift b/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
 new file mode 100644
-index 0000000..8f1ddce
+index 0000000..c028318
 --- /dev/null
 +++ b/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
 @@ -0,0 +1,231 @@
@@ -185,7 +185,7 @@ index 0000000..8f1ddce
 +// branch's.
 +//
 +// Re-based on the witness model 2026-09-11 (founder rulings that date): the sequence below is
-+// Plaid link, then public-token exchange, then read-only verification — no funding source, no
++// Plaid link, then public-token exchange, then read-only verification: no funding source, no
 +// ACH origination. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model; Dwolla, the rail this
 +// sequence used to call through, was retired 2026-08-06.
 +//
@@ -360,11 +360,11 @@ index 0000000..8f1ddce
 +
 +        switch purpose {
 +        case .source:
-+            // Task 6 v2 (witness model): live mode must NOT call `handleSuccess` — it would
++            // Task 6 v2 (witness model): live mode must NOT call `handleSuccess`: it would
 +            // spawn its own detached `exchangePublicToken` `Task`, exchanging the same public
 +            // token a second time alongside the one `LinkAccountsHandoff.linkSource` below
 +            // awaits. `recordLinkedAccount` performs the same local bookkeeping without the
-+            // exchange. Mock mode keeps calling `handleSuccess` as shipped — it never exchanges
++            // exchange. Mock mode keeps calling `handleSuccess` as shipped: it never exchanges
 +            // in mock, so there is nothing to double.
 +            if bankService.mode == .live {
 +                bankService.recordLinkedAccount(account)
@@ -406,7 +406,7 @@ index 0000000..8f1ddce
 +}
 diff --git a/Tithe/Screens/Redesign/Integration/LinkAccountsPolicy.swift b/Tithe/Screens/Redesign/Integration/LinkAccountsPolicy.swift
 new file mode 100644
-index 0000000..8d0fd54
+index 0000000..54a3cd7
 --- /dev/null
 +++ b/Tithe/Screens/Redesign/Integration/LinkAccountsPolicy.swift
 @@ -0,0 +1,31 @@
@@ -415,21 +415,21 @@ index 0000000..8d0fd54
 +// MARK: - LinkAccountsPolicy
 +//
 +// Founder ruling, 2026-09-11: savings-only at V1. Plaid's brokerage/investments coverage
-+// varies by institution (`FUTURE-PATH-SELF-TRANSFER.md`, Decision #7: "Brokerage: V2 — Plaid
++// varies by institution (`FUTURE-PATH-SELF-TRANSFER.md`, Decision #7: "Brokerage: V2, Plaid
 +// Investments = separate evaluation; positioning copy stays 'savings or brokerage'...
 +// verification ships savings-first"), so the Investments destination is hidden from onboarding
 +// until brokerage verification is proven out, on both link screens (the redesign's
 +// `LinkChooseScreen` and the shipped `Screen9B_LinkAccounts`).
 +//
 +// `brokerageEnabled` is the single switch both `destinations` and `shippedDestinations` read.
-+// Flipping it back on is a founder decision, recorded in the register alongside this ruling —
++// Flipping it back on is a founder decision, recorded in the register alongside this ruling,
 +// not a code change made independently of that ruling.
 +enum LinkAccountsPolicy {
 +    static let brokerageEnabled = false
 +
 +    /// The redesign `LinkChooseScreen`'s options under the policy. `RedesignLinkDestination
 +    /// .allCases` stays the type's own full case list (and `LinkChooseScreen`'s fixture-route
-+    /// default) — this is the policy's narrowed view of it.
++    /// default), this is the policy's narrowed view of it.
 +    static var destinations: [RedesignLinkDestination] {
 +        brokerageEnabled ? RedesignLinkDestination.allCases : [.savings]
 +    }
@@ -468,16 +468,16 @@ index 0000000..a3205ca
 +    }
 +}
 diff --git a/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift b/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift
-index 4f8b5b0..4a2fd9a 100644
+index 4f8b5b0..87eca65 100644
 --- a/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift
 +++ b/Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift
-@@ -15,16 +15,37 @@ import SwiftUI
+@@ -15,20 +15,66 @@ import SwiftUI
  /// Task 6's live bridge does not pass it either (its patch has no `RedesignLinkFlow` call site
  /// adding it): populating it from a real linked source account is a Designer/Founder item
  /// (carried), not work a later task has already picked up.
 +///
 +/// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this branch
-+/// only, now re-based on the witness model — see `LinkAccountsHandoff.swift`): the optional
++/// only, now re-based on the witness model: see `LinkAccountsHandoff.swift`): the optional
 +/// `liveBridge` parameter lets this view attach the `.sheet` that presents `PlaidLinkView` the
 +/// way `Screen9B_LinkAccounts` does (`:95-114`), forwarding Plaid's own `onSuccess`/`onExit` to
 +/// `LinkAccountsLiveBridge.resolvePresentation(_:)`. `nil` (the default, and the lane's own
@@ -505,12 +505,42 @@ index 4f8b5b0..4a2fd9a 100644
 +        }
 +    }
 +
++    /// The `LinkChooseScreen` options for this route: the fixture and DEBUG-seeded routes
++    /// (`liveBridge == nil`) keep every case, matching the reference capture; the live route
++    /// narrows to `LinkAccountsPolicy.destinations` (founder ruling 2026-09-11, savings-only
++    /// at V1).
++    private var chooseOptions: [RedesignLinkDestination] {
++        liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases
++    }
++
++    /// Task 6 fix round 2 (review I1). `model.state.destination` can be `.investments` on the
++    /// live route for a member whose stored `destinationType` predates this ruling (or came
++    /// from a flip and un-flip): passing that value straight through as `initialSelection` while
++    /// `options` has narrowed to `[.savings]` left the weighted-choice block with nothing
++    /// highlighted, and an enabled Continue that saved `.investments` anyway. Clamping here means
++    /// `LinkChooseScreen` never sees a selection outside its own `options`, so a member always
++    /// sees a selected card and Continue always saves what is shown. `static` (not `private`) so
++    /// `RedesignLinkFlowModelTests` can pin the clamp directly, without hosting the view.
++    static func clampedInitialSelection(stored: RedesignLinkDestination?, options: [RedesignLinkDestination]) -> RedesignLinkDestination? {
++        if let stored, options.contains(stored) { return stored }
++        return options.first
++    }
++
++    private var chooseInitialSelection: RedesignLinkDestination? {
++        Self.clampedInitialSelection(stored: model.state.destination, options: chooseOptions)
++    }
++
 +    @ViewBuilder
 +    private var content: some View {
          switch model.state.step {
          case .choose:
              LinkChooseScreen(
-@@ -36,7 +57,13 @@ struct RedesignLinkFlow: View {
+-                initialSelection: model.state.destination,
++                initialSelection: chooseInitialSelection,
+                 primaryAction: { destination in
+                     guard let destination else { return }
+                     model.chooseDestination(destination)
+@@ -36,7 +82,13 @@ struct RedesignLinkFlow: View {
                  secondaryAction: { model.skip() },
                  backAction: { model.back() },
                  isPrimaryEnabled: !model.state.isRequesting,
@@ -518,14 +548,14 @@ index 4f8b5b0..4a2fd9a 100644
 +                showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
 +                // Founder ruling 2026-09-11 (savings-only at V1). `liveBridge` is non-nil only
 +                // on the live route (the DEBUG-seeded route always passes `nil`, its own
-+                // default) — the same signal this file already uses to decide whether to
++                // default): the same signal this file already uses to decide whether to
 +                // attach the Plaid sheet, reused here so the seeded capture stays byte-identical
 +                // to the fixture while the live route actually narrows to the policy.
-+                options: liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases
++                options: chooseOptions
              )
          case .checking:
              LinkCheckingScreen(
-@@ -63,3 +90,52 @@ struct RedesignLinkFlow: View {
+@@ -63,3 +115,52 @@ struct RedesignLinkFlow: View {
          }
      }
  }
@@ -736,7 +766,7 @@ index 792bba9..057d76e 100644
                              get: { selection?.rawValue },
                              set: { newValue in selection = newValue.flatMap(RedesignLinkDestination.init) }
 diff --git a/Tithe/Screens/Screen9B_LinkAccounts.swift b/Tithe/Screens/Screen9B_LinkAccounts.swift
-index 0832246..baed5c9 100644
+index 0832246..7441300 100644
 --- a/Tithe/Screens/Screen9B_LinkAccounts.swift
 +++ b/Tithe/Screens/Screen9B_LinkAccounts.swift
 @@ -150,12 +150,20 @@ struct Screen9B_LinkAccounts: View {
@@ -753,7 +783,7 @@ index 0832246..baed5c9 100644
 +                // Investments card is hidden while brokerage is off. The `|| state
 +                // .destinationType == .investments` keeps it showing for a member whose state
 +                // already carries `.investments` from an older install (pre-policy, or a flip
-+                // and un-flip) — the ruling narrows what new members can PICK, not what an
++                // and un-flip): the ruling narrows what new members can PICK, not what an
 +                // already-selected member sees, so nobody is stranded on a card that vanished.
 +                if LinkAccountsPolicy.shippedDestinations.contains(.investments) || state.destinationType == .investments {
 +                    DestinationRadioRow(
@@ -812,7 +842,7 @@ index 0832246..baed5c9 100644
 +    // checked; see `FUTURE-PATH-SELF-TRANSFER.md` for the model. Every line outside those two
 +    // calls is unchanged: `activeHandler = nil`, the mock-mode synchronous account write and
 +    // 0.8s beat, and the live-mode `isVerifyingSource`/`isVerifyingDestination` toggling. The
-+    // two hardcoded Dwolla-era error strings are gone — `.failed` now shows `linkFailureLine`
++    // two hardcoded Dwolla-era error strings are gone: `.failed` now shows `linkFailureLine`
 +    // below, derived from `BankConnectionService.memberLine`.
      private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
          let account = LinkedAccount(
@@ -839,7 +869,7 @@ index 0832246..baed5c9 100644
 -                // match verification stays non-blocking — it's a fraud signal, not a gate.
 +                // Live: `recordLinkedAccount` performs the same local bookkeeping
 +                // `handleSuccess` would (save, publish, clear the active handler) WITHOUT
-+                // `handleSuccess`'s own detached exchange `Task` — `LinkAccountsHandoff
++                // `handleSuccess`'s own detached exchange `Task`: `LinkAccountsHandoff
 +                // .linkSource` below awaits the ONE exchange itself, so calling
 +                // `handleSuccess` here too would exchange the same public token twice.
 +                bankService.recordLinkedAccount(account)
@@ -924,18 +954,24 @@ index 0832246..baed5c9 100644
                          }
                      }
                  }
-@@ -611,6 +634,20 @@ struct Screen9B_LinkAccounts: View {
+@@ -611,6 +634,26 @@ struct Screen9B_LinkAccounts: View {
              }
          }
      }
 +
 +    /// The member-facing line for a `.failed` outcome from `LinkAccountsHandoff.linkSource`/
 +    /// `linkDestination` (Part 2 plan 2, Task 6 v2, witness model). Derived from `bankService
-+    /// .linkState` when the failure carries a real `PlaidLinkError` — the exchange's catch sets
-+    /// `.error(.linkError(...))` (`BankConnectionService.exchangePublicToken`) — falling back to
++    /// .linkState` when the failure carries a real `PlaidLinkError`: the exchange's catch sets
++    /// `.error(.linkError(...))` (`BankConnectionService.exchangePublicToken`), falling back to
 +    /// the same generic exchange-failed line (`.linkError`'s own mapping) for a `.failed` that
 +    /// reaches here with `linkState` in some other state. Replaces the two Dwolla-era hardcoded
 +    /// strings this task retires; no new user-facing string is introduced.
++    ///
++    /// The source arm always takes the fallback in practice: `linkSource` calls `reset()`
++    /// (`linkState` back to `.idle`) before returning `.failed`, so by the time this runs for
++    /// `purpose: .source` the state is already `.idle`, not `.error`. The destination arm has no
++    /// such reset and does reach the `.error` branch. Both arms resolve to the same member-visible
++    /// line either way, since `memberLine(for: .linkError(_))` ignores its payload.
 +    private func linkFailureLine(purpose: BankConnectionService.LinkingPurpose) -> String {
 +        if case .error(let linkError) = bankService.linkState {
 +            return BankConnectionService.memberLine(for: linkError, purpose: purpose)
@@ -946,7 +982,7 @@ index 0832246..baed5c9 100644
  
  // MARK: - Destination radio row (UI 2.0 — Paper single-choice card)
 diff --git a/Tithe/Services/BankConnectionService.swift b/Tithe/Services/BankConnectionService.swift
-index 726b46c..3715173 100644
+index 726b46c..7bde73a 100644
 --- a/Tithe/Services/BankConnectionService.swift
 +++ b/Tithe/Services/BankConnectionService.swift
 @@ -123,10 +123,7 @@ class BankConnectionService: ObservableObject {
@@ -968,8 +1004,8 @@ index 726b46c..3715173 100644
 +    /// The local bookkeeping `handleSuccess` performs before its own detached exchange:
 +    /// saves the account, publishes it, and clears the active Plaid handler. Extracted
 +    /// (Part 2 plan 2, Task 6 v2, witness model) so a caller that awaits its own exchange
-+    /// through `LinkAccountsHandoff.linkSource` — rather than letting `handleSuccess` spawn
-+    /// a second, untracked one — can still perform this same bookkeeping. One copy of the
++    /// through `LinkAccountsHandoff.linkSource`, rather than letting `handleSuccess` spawn
++    /// a second, untracked one, can still perform this same bookkeeping. One copy of the
 +    /// four lines; `handleSuccess` above is the other caller.
 +    func recordLinkedAccount(_ account: LinkedAccount) {
 +        store.save(account)
@@ -987,7 +1023,7 @@ index 726b46c..3715173 100644
      /// Internal visibility so Screen9B_LinkAccounts can call it for the destination account.
 -    func exchangePublicToken(_ publicToken: String, accountId: String = "") async {
 +    ///
-+    /// Returns whether the callable succeeded — `true` on success, `false` on the caught
++    /// Returns whether the callable succeeded: `true` on success, `false` on the caught
 +    /// error below (with `linkState` already set to `.error` in that case, as before). Part 2
 +    /// plan 2, Task 6 v2 (witness model): the return value lets `LinkAccountsHandoff.linkSource`/
 +    /// `linkDestination` await the outcome directly instead of firing this off detached and
@@ -1015,7 +1051,7 @@ index 726b46c..3715173 100644
      }
  
 diff --git a/TitheTests/BankConnectionServiceTests.swift b/TitheTests/BankConnectionServiceTests.swift
-index 1fa9dba..79e1cde 100644
+index 1fa9dba..29b346c 100644
 --- a/TitheTests/BankConnectionServiceTests.swift
 +++ b/TitheTests/BankConnectionServiceTests.swift
 @@ -87,4 +87,52 @@ final class BankConnectionServiceTests: XCTestCase {
@@ -1025,7 +1061,7 @@ index 1fa9dba..79e1cde 100644
 +
 +    // MARK: - exchangePublicToken returns Bool (Part 2 plan 2, Task 6 v2, witness model)
 +    //
-+    // `exchangePublicToken` calls a real Firebase Functions callable — there is no seam here to
++    // `exchangePublicToken` calls a real Firebase Functions callable: there is no seam here to
 +    // fake the network call itself (the two edits this task's brief permits on this file are
 +    // the `Bool` return and `recordLinkedAccount`; a testable callable seam is a larger change,
 +    // out of scope). This is a source-scan pin instead, per the brief's own fallback: it proves
@@ -1073,7 +1109,7 @@ index 1fa9dba..79e1cde 100644
  }
 diff --git a/TitheTests/LinkAccountsLiveBridgeTests.swift b/TitheTests/LinkAccountsLiveBridgeTests.swift
 new file mode 100644
-index 0000000..ec0910a
+index 0000000..b6639de
 --- /dev/null
 +++ b/TitheTests/LinkAccountsLiveBridgeTests.swift
 @@ -0,0 +1,381 @@
@@ -1086,7 +1122,7 @@ index 0000000..ec0910a
 +// HARD GATE). Covers `LinkAccountsHandoff` (the shared witness sequence) and
 +// `LinkAccountsLiveBridge` (the `LinkAccountsBridge` conformer over it). Re-based on the witness
 +// model 2026-09-11: an account is linked when Plaid returns it and the public-token exchange
-+// succeeds — no funding source. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model.
++// succeeds, with no funding source. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model.
 +//
 +// Money-rail coverage posture mirrors `BankConnectionServiceTests`' own doc comment: mock mode
 +// (zero network) plus pure logic, never a real backend call. `verifyAccountOwnership` and
@@ -1095,7 +1131,7 @@ index 0000000..ec0910a
 +// launch (`TitheApp.swift:74`), so a naive `mode: .live` `BankConnectionService` in a test would
 +// reach the real backend. `RecordingBankConnectionService` below overrides those methods (plus
 +// `createDwollaFundingSource`, kept ONLY so the witness-model tests can assert ZERO calls reach
-+// it — the honest-refusal stub is otherwise never exercised here) so the live branch of
++// it, the honest-refusal stub is otherwise never exercised here) so the live branch of
 +// `LinkAccountsHandoff` can be exercised at runtime, deterministically, with zero network.
 +@MainActor
 +final class LinkAccountsHandoffTests: XCTestCase {
@@ -1167,7 +1203,7 @@ index 0000000..ec0910a
 +    }
 +
 +    /// NAMED MUTANT (x): "call createDwollaFundingSource again in linkDestination." The witness
-+    /// model retires the funding source entirely from this path — this pin asserts ZERO calls,
++    /// model retires the funding source entirely from this path: this pin asserts ZERO calls,
 +    /// so reintroducing a `createDwollaFundingSource` call anywhere inside `linkDestination`
 +    /// fails it (a "the pin must fail" test, per the brief: the mutation is adding a call the
 +    /// pin says must never happen, not changing a return value).
@@ -1408,7 +1444,7 @@ index 0000000..ec0910a
 +// class in this money path that is not protocol-seamed.
 +//
 +// `createDwollaFundingSource` is overridden and its calls recorded for one reason only under the
-+// witness model: several tests below assert ZERO calls reach it (the mutant (x) guard) — the
++// witness model: several tests below assert ZERO calls reach it (the mutant (x) guard); the
 +// override itself always refuses, matching the shipped honest-refusal stub.
 +@MainActor
 +private final class RecordingBankConnectionService: BankConnectionService {
@@ -1460,10 +1496,10 @@ index 0000000..ec0910a
 +}
 diff --git a/TitheTests/LinkAccountsPolicyTests.swift b/TitheTests/LinkAccountsPolicyTests.swift
 new file mode 100644
-index 0000000..9131a89
+index 0000000..9742597
 --- /dev/null
 +++ b/TitheTests/LinkAccountsPolicyTests.swift
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,107 @@
 +import XCTest
 +@testable import Tithe
 +
@@ -1471,7 +1507,7 @@ index 0000000..9131a89
 +//
 +// Part 2 plan 2, Task 6 v2 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
 +// HARD GATE). Founder ruling 2026-09-11: savings-only at V1. Covers `LinkAccountsPolicy` itself
-+// (a real behavioral pin — `brokerageEnabled` is a compile-time constant, so this is what a
++// (a real behavioral pin: `brokerageEnabled` is a compile-time constant, so this is what a
 +// runtime assertion over it looks like) plus three source-scan pins proving the three call
 +// sites that must read the policy actually do, in the shape that keeps every DEBUG-seeded and
 +// fixture-route render byte-identical to its reference capture.
@@ -1509,7 +1545,7 @@ index 0000000..9131a89
 +    // MARK: - 1 · The policy itself (NAMED MUTANT (y))
 +    //
 +    // Flipping `LinkAccountsPolicy.brokerageEnabled` to `true` flips both computed lists to
-+    // every case, failing every assertion below — that is mutant (y).
++    // every case, failing every assertion below: that is mutant (y).
 +
 +    func test_destinationsAndShippedDestinationsAreSavingsOnlyWhileBrokerageDisabled() {
 +        XCTAssertFalse(LinkAccountsPolicy.brokerageEnabled,
@@ -1518,12 +1554,15 @@ index 0000000..9131a89
 +        XCTAssertEqual(LinkAccountsPolicy.shippedDestinations, [.savings])
 +    }
 +
-+    /// The policy narrows the FULL case lists, never invents its own — so a case added to
++    /// The policy narrows the FULL case lists, never invents its own, so a case added to
 +    /// either enum later is still reachable once `brokerageEnabled` flips, with no second edit
 +    /// to this type required.
 +    func test_destinationsAndShippedDestinationsWouldBeEveryCaseIfBrokerageWereEnabled() {
-+        // Exercises the `brokerageEnabled ? allCases : [.savings]` branch that only the ternary's
-+        // untaken arm covers today, without needing a second, flippable copy of the flag.
++        // Dated correction (M4b, 2026-09-11): this pins the two enums' `allCases`, not the
++        // ternary's untaken arm; `brokerageEnabled` is a compile-time constant, so this test
++        // cannot flip it at runtime to actually exercise that branch. What it does prove: if
++        // `brokerageEnabled` were flipped, `destinations`/`shippedDestinations` would return
++        // exactly these two lists, since both are defined as `brokerageEnabled ? allCases : ...`.
 +        XCTAssertEqual(RedesignLinkDestination.allCases, [.savings, .investments])
 +        XCTAssertEqual(DestinationType.allCases, [.savings, .investments])
 +    }
@@ -1531,7 +1570,7 @@ index 0000000..9131a89
 +    // MARK: - 2 · LinkChooseScreen's own default stays the FULL case list (source pin)
 +    //
 +    // The fixture route and the DEBUG-seeded route both rely on `LinkChooseScreen()`'s implicit
-+    // default rendering every case — narrowing this default to the policy would silently change
++    // default rendering every case: narrowing this default to the policy would silently change
 +    // those two routes' captures, not just the live route's.
 +
 +    func test_linkChooseScreenDefaultOptionsIsAllCasesNotThePolicy() throws {
@@ -1544,12 +1583,19 @@ index 0000000..9131a89
 +    }
 +
 +    // MARK: - 3 · The live bridge route passes the policy list (source pin)
++    //
++    // Dated correction, Task 6 fix round 2 (review I1, 2026-09-11): the narrowing expression
++    // moved from the `.choose` case's `options:` argument into the `chooseOptions` computed
++    // property so `chooseInitialSelection` (the I1 clamp) can share it; this pin now reads
++    // `chooseOptions`'s body instead of the old inline ternary at the call site.
 +
 +    func test_redesignLinkFlowPassesPolicyDestinationsOnTheLiveRoute() throws {
 +        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift"))
-+        XCTAssertTrue(source.contains("options: liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases"),
-+                      "the .choose case must narrow to the policy only when a live bridge is attached, "
++        XCTAssertTrue(source.contains("liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases"),
++                      "chooseOptions must narrow to the policy only when a live bridge is attached, "
 +                      + "so the DEBUG-seeded route (liveBridge always nil) keeps rendering every case")
++        XCTAssertTrue(source.contains("options: chooseOptions"),
++                      "the .choose case must pass the shared chooseOptions, not a duplicated inline expression")
 +    }
 +
 +    // MARK: - 4 · Screen9B renders the Investments card only under the policy (source pin)
@@ -1606,10 +1652,10 @@ index a4a5616..29a88a6 100644
  }
  
 diff --git a/TitheTests/RedesignLinkFlowModelTests.swift b/TitheTests/RedesignLinkFlowModelTests.swift
-index 8b1ed04..bf6aa36 100644
+index 8b1ed04..2ad63fe 100644
 --- a/TitheTests/RedesignLinkFlowModelTests.swift
 +++ b/TitheTests/RedesignLinkFlowModelTests.swift
-@@ -358,26 +358,32 @@ final class RedesignLinkFlowModelTests: XCTestCase {
+@@ -358,26 +358,67 @@ final class RedesignLinkFlowModelTests: XCTestCase {
          XCTAssertEqual(completeModel.state.step, .consent)
      }
  
@@ -1624,38 +1670,69 @@ index 8b1ed04..bf6aa36 100644
 +
 +    /// Part 2 plan 2, Task 6 v2 (witness model re-base, founder rulings 2026-09-11).
 +    /// `LinkAccountsHandoff.linkSource`/`linkDestination` no longer call
-+    /// `createDwollaFundingSource` at all — the witness model links an account when Plaid
++    /// `createDwollaFundingSource` at all: the witness model links an account when Plaid
 +    /// returns it and the token exchange succeeds, with no funding source anywhere in the
 +    /// onboarding path. This DATED CORRECTION replaces the prior Task 6 version of this test
 +    /// (which asserted the call legitimately appeared in exactly `LinkAccountsHandoff.swift`,
 +    /// under the retired Dwolla design): under the witness model the offenders list must be
-+    /// EMPTY across all of `Tithe/Screens/`, except the one carried, disclosed exception —
-+    /// `SettingsView.swift`'s bank-linking section, which still calls the honest-refusal stub
-+    /// and is a product follow-up outside this task's scope (see the proposal doc on the lane).
-+    /// A regression that reintroduces the funding-source gate anywhere under `Tithe/Screens/`
-+    /// (onboarding included) fails this pin.
++    /// EMPTY across all of `Tithe/Screens/` and `Tithe/Components/Redesign/`, except the one
++    /// carried, disclosed exception: `SettingsView.swift`'s bank-linking section, which still
++    /// calls the honest-refusal stub and is a product follow-up outside this task's scope (see
++    /// the proposal doc on the lane).
++    ///
++    /// Dated correction (M3, 2026-09-11): the v1 sweep enumerated both `Tithe/Screens` and
++    /// `Tithe/Components/Redesign`; this v2 version had narrowed to `Tithe/Screens` only. A
++    /// component calling the service directly would be odd, but the old scope existed for a
++    /// reason, so both roots are swept again here. A regression that reintroduces the
++    /// funding-source gate anywhere under either root (onboarding included) fails this pin.
 +    func test_noOnboardingSurfaceCallsCreateDwollaFundingSource() throws {
          let root = try Self.repoRoot()
          var offenders: [String] = []
 -        for dir in ["Tithe/Screens/Redesign", "Tithe/Components/Redesign"] {
 -            let dirURL = root.appendingPathComponent(dir)
 -            guard let enumerator = FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil) else { continue }
--            for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
--                let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
--                if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
--            }
-+        let dirURL = root.appendingPathComponent("Tithe/Screens")
-+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil))
-+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-+            let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
-+            if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
++        for relativeDirectory in ["Tithe/Screens", "Tithe/Components/Redesign"] {
++            let dirURL = root.appendingPathComponent(relativeDirectory)
++            let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil))
+             for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+                 let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
+                 if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
+             }
          }
 -        XCTAssertEqual(offenders, [], "no type under Tithe/Screens/Redesign or Tithe/Components/Redesign may call the "
 -                       + "money-path createDwollaFundingSource — the live conformer is Task 6's proposal, on a "
 -                       + "throwaway branch, never this lane: \(offenders)")
 +        XCTAssertEqual(offenders, ["SettingsView.swift"], "expected the witness model to have removed every "
-+                       + "createDwollaFundingSource call from Tithe/Screens/ except SettingsView.swift's carried, "
-+                       + "disclosed one: \(offenders)")
++                       + "createDwollaFundingSource call from Tithe/Screens/ and Tithe/Components/Redesign/ except "
++                       + "SettingsView.swift's carried, disclosed one: \(offenders)")
++    }
++
++    // MARK: - I1 (fix round 2): a stored Investments choice clamps to the savings-only policy
++
++    /// Review v2 I1. On the live route, a member whose stored `destinationType` is already
++    /// `.investments` (from before this ruling, or a flip and un-flip) must not reach
++    /// `LinkChooseScreen` with a selection outside its own `options`: `RedesignLinkFlow
++    /// .clampedInitialSelection` is the pure function behind `chooseInitialSelection` that
++    /// enforces this, pinned here directly so the test does not need to host the view. Named
++    /// mutant (z): remove the clamp (return `stored` unconditionally) and this test fails,
++    /// since `stored` (`.investments`) is not in `options` (`[.savings]`).
++    func test_clampedInitialSelectionFallsBackToTheFirstPolicyOptionWhenStoredDestinationIsExcluded() {
++        XCTAssertEqual(
++            RedesignLinkFlow.clampedInitialSelection(stored: .investments, options: [.savings]),
++            .savings,
++            "a stored Investments choice must clamp to the savings-only policy's own first option"
++        )
++    }
++
++    /// The companion path: a stored selection that IS among the options passes through
++    /// unchanged, so a member who legitimately picked Savings (or Investments, once the policy
++    /// allows it again) is not disturbed by the clamp.
++    func test_clampedInitialSelectionPassesThroughAStoredDestinationThatIsInOptions() {
++        XCTAssertEqual(RedesignLinkFlow.clampedInitialSelection(stored: .savings, options: [.savings]), .savings)
++        XCTAssertEqual(
++            RedesignLinkFlow.clampedInitialSelection(stored: .investments, options: [.savings, .investments]),
++            .investments
++        )
      }
  
      private static func codeOnly(_ source: String) -> String {
