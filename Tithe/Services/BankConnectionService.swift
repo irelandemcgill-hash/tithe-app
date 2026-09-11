@@ -141,8 +141,8 @@ class BankConnectionService: ObservableObject {
     /// The local bookkeeping `handleSuccess` performs before its own detached exchange:
     /// saves the account, publishes it, and clears the active Plaid handler. Extracted
     /// (Part 2 plan 2, Task 6 v2, witness model) so a caller that awaits its own exchange
-    /// through `LinkAccountsHandoff.linkSource` — rather than letting `handleSuccess` spawn
-    /// a second, untracked one — can still perform this same bookkeeping. One copy of the
+    /// through `LinkAccountsHandoff.linkSource`, rather than letting `handleSuccess` spawn
+    /// a second, untracked one, can still perform this same bookkeeping. One copy of the
     /// four lines; `handleSuccess` above is the other caller.
     func recordLinkedAccount(_ account: LinkedAccount) {
         store.save(account)
@@ -272,7 +272,7 @@ class BankConnectionService: ObservableObject {
     /// Passes the current `linkingPurpose` so the backend knows which account role this is.
     /// Internal visibility so Screen9B_LinkAccounts can call it for the destination account.
     ///
-    /// Returns whether the callable succeeded — `true` on success, `false` on the caught
+    /// Returns whether the callable succeeded: `true` on success, `false` on the caught
     /// error below (with `linkState` already set to `.error` in that case, as before). Part 2
     /// plan 2, Task 6 v2 (witness model): the return value lets `LinkAccountsHandoff.linkSource`/
     /// `linkDestination` await the outcome directly instead of firing this off detached and

@@ -362,28 +362,63 @@ final class RedesignLinkFlowModelTests: XCTestCase {
 
     /// Part 2 plan 2, Task 6 v2 (witness model re-base, founder rulings 2026-09-11).
     /// `LinkAccountsHandoff.linkSource`/`linkDestination` no longer call
-    /// `createDwollaFundingSource` at all — the witness model links an account when Plaid
+    /// `createDwollaFundingSource` at all: the witness model links an account when Plaid
     /// returns it and the token exchange succeeds, with no funding source anywhere in the
     /// onboarding path. This DATED CORRECTION replaces the prior Task 6 version of this test
     /// (which asserted the call legitimately appeared in exactly `LinkAccountsHandoff.swift`,
     /// under the retired Dwolla design): under the witness model the offenders list must be
-    /// EMPTY across all of `Tithe/Screens/`, except the one carried, disclosed exception —
-    /// `SettingsView.swift`'s bank-linking section, which still calls the honest-refusal stub
-    /// and is a product follow-up outside this task's scope (see the proposal doc on the lane).
-    /// A regression that reintroduces the funding-source gate anywhere under `Tithe/Screens/`
-    /// (onboarding included) fails this pin.
+    /// EMPTY across all of `Tithe/Screens/` and `Tithe/Components/Redesign/`, except the one
+    /// carried, disclosed exception: `SettingsView.swift`'s bank-linking section, which still
+    /// calls the honest-refusal stub and is a product follow-up outside this task's scope (see
+    /// the proposal doc on the lane).
+    ///
+    /// Dated correction (M3, 2026-09-11): the v1 sweep enumerated both `Tithe/Screens` and
+    /// `Tithe/Components/Redesign`; this v2 version had narrowed to `Tithe/Screens` only. A
+    /// component calling the service directly would be odd, but the old scope existed for a
+    /// reason, so both roots are swept again here. A regression that reintroduces the
+    /// funding-source gate anywhere under either root (onboarding included) fails this pin.
     func test_noOnboardingSurfaceCallsCreateDwollaFundingSource() throws {
         let root = try Self.repoRoot()
         var offenders: [String] = []
-        let dirURL = root.appendingPathComponent("Tithe/Screens")
-        let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil))
-        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-            let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
-            if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
+        for relativeDirectory in ["Tithe/Screens", "Tithe/Components/Redesign"] {
+            let dirURL = root.appendingPathComponent(relativeDirectory)
+            let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: dirURL, includingPropertiesForKeys: nil))
+            for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+                let code = Self.codeOnly(try String(contentsOf: fileURL, encoding: .utf8))
+                if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
+            }
         }
         XCTAssertEqual(offenders, ["SettingsView.swift"], "expected the witness model to have removed every "
-                       + "createDwollaFundingSource call from Tithe/Screens/ except SettingsView.swift's carried, "
-                       + "disclosed one: \(offenders)")
+                       + "createDwollaFundingSource call from Tithe/Screens/ and Tithe/Components/Redesign/ except "
+                       + "SettingsView.swift's carried, disclosed one: \(offenders)")
+    }
+
+    // MARK: - I1 (fix round 2): a stored Investments choice clamps to the savings-only policy
+
+    /// Review v2 I1. On the live route, a member whose stored `destinationType` is already
+    /// `.investments` (from before this ruling, or a flip and un-flip) must not reach
+    /// `LinkChooseScreen` with a selection outside its own `options`: `RedesignLinkFlow
+    /// .clampedInitialSelection` is the pure function behind `chooseInitialSelection` that
+    /// enforces this, pinned here directly so the test does not need to host the view. Named
+    /// mutant (z): remove the clamp (return `stored` unconditionally) and this test fails,
+    /// since `stored` (`.investments`) is not in `options` (`[.savings]`).
+    func test_clampedInitialSelectionFallsBackToTheFirstPolicyOptionWhenStoredDestinationIsExcluded() {
+        XCTAssertEqual(
+            RedesignLinkFlow.clampedInitialSelection(stored: .investments, options: [.savings]),
+            .savings,
+            "a stored Investments choice must clamp to the savings-only policy's own first option"
+        )
+    }
+
+    /// The companion path: a stored selection that IS among the options passes through
+    /// unchanged, so a member who legitimately picked Savings (or Investments, once the policy
+    /// allows it again) is not disturbed by the clamp.
+    func test_clampedInitialSelectionPassesThroughAStoredDestinationThatIsInOptions() {
+        XCTAssertEqual(RedesignLinkFlow.clampedInitialSelection(stored: .savings, options: [.savings]), .savings)
+        XCTAssertEqual(
+            RedesignLinkFlow.clampedInitialSelection(stored: .investments, options: [.savings, .investments]),
+            .investments
+        )
     }
 
     private static func codeOnly(_ source: String) -> String {

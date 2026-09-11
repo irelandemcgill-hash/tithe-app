@@ -10,7 +10,7 @@ import Foundation
 // branch's.
 //
 // Re-based on the witness model 2026-09-11 (founder rulings that date): the sequence below is
-// Plaid link, then public-token exchange, then read-only verification — no funding source, no
+// Plaid link, then public-token exchange, then read-only verification: no funding source, no
 // ACH origination. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model; Dwolla, the rail this
 // sequence used to call through, was retired 2026-08-06.
 //
@@ -185,11 +185,11 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
 
         switch purpose {
         case .source:
-            // Task 6 v2 (witness model): live mode must NOT call `handleSuccess` — it would
+            // Task 6 v2 (witness model): live mode must NOT call `handleSuccess`: it would
             // spawn its own detached `exchangePublicToken` `Task`, exchanging the same public
             // token a second time alongside the one `LinkAccountsHandoff.linkSource` below
             // awaits. `recordLinkedAccount` performs the same local bookkeeping without the
-            // exchange. Mock mode keeps calling `handleSuccess` as shipped — it never exchanges
+            // exchange. Mock mode keeps calling `handleSuccess` as shipped: it never exchanges
             // in mock, so there is nothing to double.
             if bankService.mode == .live {
                 bankService.recordLinkedAccount(account)

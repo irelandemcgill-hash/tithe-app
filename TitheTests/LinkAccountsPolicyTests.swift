@@ -5,7 +5,7 @@ import XCTest
 //
 // Part 2 plan 2, Task 6 v2 (staged proposal on `proposal/link-accounts-live-bridge`; money-path
 // HARD GATE). Founder ruling 2026-09-11: savings-only at V1. Covers `LinkAccountsPolicy` itself
-// (a real behavioral pin — `brokerageEnabled` is a compile-time constant, so this is what a
+// (a real behavioral pin: `brokerageEnabled` is a compile-time constant, so this is what a
 // runtime assertion over it looks like) plus three source-scan pins proving the three call
 // sites that must read the policy actually do, in the shape that keeps every DEBUG-seeded and
 // fixture-route render byte-identical to its reference capture.
@@ -43,7 +43,7 @@ final class LinkAccountsPolicyTests: XCTestCase {
     // MARK: - 1 · The policy itself (NAMED MUTANT (y))
     //
     // Flipping `LinkAccountsPolicy.brokerageEnabled` to `true` flips both computed lists to
-    // every case, failing every assertion below — that is mutant (y).
+    // every case, failing every assertion below: that is mutant (y).
 
     func test_destinationsAndShippedDestinationsAreSavingsOnlyWhileBrokerageDisabled() {
         XCTAssertFalse(LinkAccountsPolicy.brokerageEnabled,
@@ -52,12 +52,15 @@ final class LinkAccountsPolicyTests: XCTestCase {
         XCTAssertEqual(LinkAccountsPolicy.shippedDestinations, [.savings])
     }
 
-    /// The policy narrows the FULL case lists, never invents its own — so a case added to
+    /// The policy narrows the FULL case lists, never invents its own, so a case added to
     /// either enum later is still reachable once `brokerageEnabled` flips, with no second edit
     /// to this type required.
     func test_destinationsAndShippedDestinationsWouldBeEveryCaseIfBrokerageWereEnabled() {
-        // Exercises the `brokerageEnabled ? allCases : [.savings]` branch that only the ternary's
-        // untaken arm covers today, without needing a second, flippable copy of the flag.
+        // Dated correction (M4b, 2026-09-11): this pins the two enums' `allCases`, not the
+        // ternary's untaken arm; `brokerageEnabled` is a compile-time constant, so this test
+        // cannot flip it at runtime to actually exercise that branch. What it does prove: if
+        // `brokerageEnabled` were flipped, `destinations`/`shippedDestinations` would return
+        // exactly these two lists, since both are defined as `brokerageEnabled ? allCases : ...`.
         XCTAssertEqual(RedesignLinkDestination.allCases, [.savings, .investments])
         XCTAssertEqual(DestinationType.allCases, [.savings, .investments])
     }
@@ -65,7 +68,7 @@ final class LinkAccountsPolicyTests: XCTestCase {
     // MARK: - 2 · LinkChooseScreen's own default stays the FULL case list (source pin)
     //
     // The fixture route and the DEBUG-seeded route both rely on `LinkChooseScreen()`'s implicit
-    // default rendering every case — narrowing this default to the policy would silently change
+    // default rendering every case: narrowing this default to the policy would silently change
     // those two routes' captures, not just the live route's.
 
     func test_linkChooseScreenDefaultOptionsIsAllCasesNotThePolicy() throws {
@@ -78,12 +81,19 @@ final class LinkAccountsPolicyTests: XCTestCase {
     }
 
     // MARK: - 3 · The live bridge route passes the policy list (source pin)
+    //
+    // Dated correction, Task 6 fix round 2 (review I1, 2026-09-11): the narrowing expression
+    // moved from the `.choose` case's `options:` argument into the `chooseOptions` computed
+    // property so `chooseInitialSelection` (the I1 clamp) can share it; this pin now reads
+    // `chooseOptions`'s body instead of the old inline ternary at the call site.
 
     func test_redesignLinkFlowPassesPolicyDestinationsOnTheLiveRoute() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift"))
-        XCTAssertTrue(source.contains("options: liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases"),
-                      "the .choose case must narrow to the policy only when a live bridge is attached, "
+        XCTAssertTrue(source.contains("liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases"),
+                      "chooseOptions must narrow to the policy only when a live bridge is attached, "
                       + "so the DEBUG-seeded route (liveBridge always nil) keeps rendering every case")
+        XCTAssertTrue(source.contains("options: chooseOptions"),
+                      "the .choose case must pass the shared chooseOptions, not a duplicated inline expression")
     }
 
     // MARK: - 4 · Screen9B renders the Investments card only under the policy (source pin)

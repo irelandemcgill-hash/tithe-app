@@ -90,7 +90,7 @@ final class BankConnectionServiceTests: XCTestCase {
 
     // MARK: - exchangePublicToken returns Bool (Part 2 plan 2, Task 6 v2, witness model)
     //
-    // `exchangePublicToken` calls a real Firebase Functions callable — there is no seam here to
+    // `exchangePublicToken` calls a real Firebase Functions callable: there is no seam here to
     // fake the network call itself (the two edits this task's brief permits on this file are
     // the `Bool` return and `recordLinkedAccount`; a testable callable seam is a larger change,
     // out of scope). This is a source-scan pin instead, per the brief's own fallback: it proves

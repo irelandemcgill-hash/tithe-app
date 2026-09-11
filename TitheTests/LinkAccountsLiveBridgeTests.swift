@@ -7,7 +7,7 @@ import XCTest
 // HARD GATE). Covers `LinkAccountsHandoff` (the shared witness sequence) and
 // `LinkAccountsLiveBridge` (the `LinkAccountsBridge` conformer over it). Re-based on the witness
 // model 2026-09-11: an account is linked when Plaid returns it and the public-token exchange
-// succeeds — no funding source. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model.
+// succeeds, with no funding source. `FUTURE-PATH-SELF-TRANSFER.md` is the ratified model.
 //
 // Money-rail coverage posture mirrors `BankConnectionServiceTests`' own doc comment: mock mode
 // (zero network) plus pure logic, never a real backend call. `verifyAccountOwnership` and
@@ -16,7 +16,7 @@ import XCTest
 // launch (`TitheApp.swift:74`), so a naive `mode: .live` `BankConnectionService` in a test would
 // reach the real backend. `RecordingBankConnectionService` below overrides those methods (plus
 // `createDwollaFundingSource`, kept ONLY so the witness-model tests can assert ZERO calls reach
-// it — the honest-refusal stub is otherwise never exercised here) so the live branch of
+// it, the honest-refusal stub is otherwise never exercised here) so the live branch of
 // `LinkAccountsHandoff` can be exercised at runtime, deterministically, with zero network.
 @MainActor
 final class LinkAccountsHandoffTests: XCTestCase {
@@ -88,7 +88,7 @@ final class LinkAccountsHandoffTests: XCTestCase {
     }
 
     /// NAMED MUTANT (x): "call createDwollaFundingSource again in linkDestination." The witness
-    /// model retires the funding source entirely from this path — this pin asserts ZERO calls,
+    /// model retires the funding source entirely from this path: this pin asserts ZERO calls,
     /// so reintroducing a `createDwollaFundingSource` call anywhere inside `linkDestination`
     /// fails it (a "the pin must fail" test, per the brief: the mutation is adding a call the
     /// pin says must never happen, not changing a return value).
@@ -329,7 +329,7 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
 // class in this money path that is not protocol-seamed.
 //
 // `createDwollaFundingSource` is overridden and its calls recorded for one reason only under the
-// witness model: several tests below assert ZERO calls reach it (the mutant (x) guard) — the
+// witness model: several tests below assert ZERO calls reach it (the mutant (x) guard); the
 // override itself always refuses, matching the shipped honest-refusal stub.
 @MainActor
 private final class RecordingBankConnectionService: BankConnectionService {

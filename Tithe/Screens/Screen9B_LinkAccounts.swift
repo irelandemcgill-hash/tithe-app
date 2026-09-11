@@ -154,7 +154,7 @@ struct Screen9B_LinkAccounts: View {
                 // Investments card is hidden while brokerage is off. The `|| state
                 // .destinationType == .investments` keeps it showing for a member whose state
                 // already carries `.investments` from an older install (pre-policy, or a flip
-                // and un-flip) — the ruling narrows what new members can PICK, not what an
+                // and un-flip): the ruling narrows what new members can PICK, not what an
                 // already-selected member sees, so nobody is stranded on a card that vanished.
                 if LinkAccountsPolicy.shippedDestinations.contains(.investments) || state.destinationType == .investments {
                     DestinationRadioRow(
@@ -537,7 +537,7 @@ struct Screen9B_LinkAccounts: View {
     // checked; see `FUTURE-PATH-SELF-TRANSFER.md` for the model. Every line outside those two
     // calls is unchanged: `activeHandler = nil`, the mock-mode synchronous account write and
     // 0.8s beat, and the live-mode `isVerifyingSource`/`isVerifyingDestination` toggling. The
-    // two hardcoded Dwolla-era error strings are gone — `.failed` now shows `linkFailureLine`
+    // two hardcoded Dwolla-era error strings are gone: `.failed` now shows `linkFailureLine`
     // below, derived from `BankConnectionService.memberLine`.
     private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
         let account = LinkedAccount(
@@ -553,7 +553,7 @@ struct Screen9B_LinkAccounts: View {
             if bankService.mode == .live {
                 // Live: `recordLinkedAccount` performs the same local bookkeeping
                 // `handleSuccess` would (save, publish, clear the active handler) WITHOUT
-                // `handleSuccess`'s own detached exchange `Task` — `LinkAccountsHandoff
+                // `handleSuccess`'s own detached exchange `Task`: `LinkAccountsHandoff
                 // .linkSource` below awaits the ONE exchange itself, so calling
                 // `handleSuccess` here too would exchange the same public token twice.
                 bankService.recordLinkedAccount(account)
@@ -637,11 +637,17 @@ struct Screen9B_LinkAccounts: View {
 
     /// The member-facing line for a `.failed` outcome from `LinkAccountsHandoff.linkSource`/
     /// `linkDestination` (Part 2 plan 2, Task 6 v2, witness model). Derived from `bankService
-    /// .linkState` when the failure carries a real `PlaidLinkError` — the exchange's catch sets
-    /// `.error(.linkError(...))` (`BankConnectionService.exchangePublicToken`) — falling back to
+    /// .linkState` when the failure carries a real `PlaidLinkError`: the exchange's catch sets
+    /// `.error(.linkError(...))` (`BankConnectionService.exchangePublicToken`), falling back to
     /// the same generic exchange-failed line (`.linkError`'s own mapping) for a `.failed` that
     /// reaches here with `linkState` in some other state. Replaces the two Dwolla-era hardcoded
     /// strings this task retires; no new user-facing string is introduced.
+    ///
+    /// The source arm always takes the fallback in practice: `linkSource` calls `reset()`
+    /// (`linkState` back to `.idle`) before returning `.failed`, so by the time this runs for
+    /// `purpose: .source` the state is already `.idle`, not `.error`. The destination arm has no
+    /// such reset and does reach the `.error` branch. Both arms resolve to the same member-visible
+    /// line either way, since `memberLine(for: .linkError(_))` ignores its payload.
     private func linkFailureLine(purpose: BankConnectionService.LinkingPurpose) -> String {
         if case .error(let linkError) = bankService.linkState {
             return BankConnectionService.memberLine(for: linkError, purpose: purpose)
