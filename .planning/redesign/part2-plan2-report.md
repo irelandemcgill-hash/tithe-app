@@ -32,6 +32,12 @@ gate commit) measured **2068 total, 2064 passed, 4 skipped, 0 failed**
 scripts/ship-check.sh` exited 0 against the new floor (iOS 2068/4/0, backend 104/104, Release
 build clean, amount-clamp guard clean).
 
+**Final review fix wave (ruling S9, after this task).** The whole-branch final review
+(`.superpowers/sdd/2026-09-10-redesign-branches/final-review.md`) found 0 Critical, 3 Important
+(I1 to I3) and 9 Minor (M1 to M9) issues; one fix wave addressed I1 to I3 and M1 to M7, M9 (M8 is
+parked as test hygiene for a later plan, per S9). See `final-fix-report.md` for the fixes, the
+named mutants (t, u, v), and the re-measured floor.
+
 ## 2. Nine-node table
 
 Bundle paths and exact numbers are taken from `task-2-report.md`, `task-3-report.md`,
@@ -198,15 +204,14 @@ a throwaway branch (Task 6); the founder converts it, as with FD-22 and FD-23. U
 conversion the flagged build shows the shipped link screens. Cost if wrong: the container flip
 is one line either way.
 
-B3 (G12, G14, the fitness dial). The live dial reads FitnessGoalPolicy.range/step/defaultTarget
-for the mapped unit (founder-ruled bands), never the prototype's illustrative numbers, and the
-fill fraction on the live route is (value - floor) / (cap - floor) so the dial reads empty at
-the floor. The fixture router keeps the prototype's 500 / 5,000 / 250 / 1,500 with the
-prototype's value / max fill so the reference gate keeps measuring layout. A DEBUG launch
-argument -titheSeedFitnessDial <min>,<max>,<step>,<value> overrides the live dial so the
-seeded route can be captured byte-identical to the fixture route; the report shows a
-live-route capture at policy values beside it and labels the difference. Cost if wrong: one
-override to delete.
+B3 (G12, G14, the fitness dial). The live dial reads `FitnessGoalPolicy.range/step/defaultTarget`
+for the mapped unit (founder-ruled bands), never the prototype's illustrative numbers; the fill
+fraction on the live route is `(value − floor) / (cap − floor)` so the dial reads empty at the
+floor. The fixture router keeps the prototype's 500 / 5,000 / 250 / 1,500 with the prototype's
+`value / max` fill so the reference gate keeps measuring layout. A DEBUG launch argument
+`-titheSeedFitnessDial <min>,<max>,<step>,<value>` overrides the live dial so the seeded route
+can be captured byte-identical to the fixture route; the report shows a live-route capture at
+policy values beside it and labels the difference. Cost if wrong: one override to delete.
 
 B4 (G9, linkComplete). The redesign linkComplete step keeps the prototype's static "Agreed"
 row as its VISUAL, and Continue records the same consent the shipped toggle records
@@ -278,11 +283,14 @@ comment-only hunks from the shipped file), M4 (pin comment), M5 (two doc sentenc
 lane's Tithe/ tree stays unchanged.
 ```
 
-The ledger's own text for B1 to B6 and S1 to S8 uses em dashes throughout (each ruling ends
-"... ; costs <N>" in the source, joined there with an em dash). Per ruling S3 itself (the
-em-dash clause governs prose files; the controller normalises a report's own prose
-mechanically rather than spending a fix round), every em dash above is rendered here as a
-semicolon; no word of either ruling set is added, removed, or reworded.
+The plan's own rulings B1 to B6 (`2026-09-10-redesign-branches.md:46-53`) are quoted verbatim
+above: they contain no em dashes, so nothing needed normalising to reproduce them here (final
+review M6 corrected an earlier, inaccurate quoting of B3 in this section). The ledger's own
+rulings S1 to S8 (`progress.md`) do use em dashes throughout (each ruling ends "... ; costs <N>"
+in the source, joined there with an em dash); per ruling S3 itself (the em-dash clause governs
+prose files; the controller normalises a report's own prose mechanically rather than spending a
+fix round), every em dash in S1 to S8 above is rendered here as a semicolon. No word of either
+ruling set is otherwise added, removed, or reworded.
 
 ## 7. Commits
 
@@ -301,7 +309,10 @@ This plan's own commits, `e56c23b..HEAD` on `redesign-2026-09` (lane worktree):
 - `a24acdb` `docs(proposals): live link bridge for the redesign link flow, staged for founder conversion` (Task 6, docs only on the lane)
 - `c0ff681` `docs(proposals): live link bridge patch re-cut after review fixes (Task 6 fix round 1)` (docs only on the lane)
 - `92902bb` `chore(gate): bump iOS test floor 1997 -> 2068 (plan 2 pins, +71)` (Task 7)
-- this task's docs commit (below)
+- `d578232` `docs(redesign): Part 2 plan 2 report (Branches); register FD-24, FD-25; must-fix; status` (Task 7's own docs commit)
+- `26ccb15` `fix(redesign): link complete guarded, charity resolve pinned, fitness currency pin and injected benchmark read (plan 2 final review)` (final review fix wave, S9)
+- `0d1a9e8` `chore(gate): bump iOS test floor 2068 -> 2073 (plan 2 final-review pins)` (final review fix wave, S9)
+- this section's own docs commit (below) (final review fix wave, S9; see `final-fix-report.md`)
 
 **Task 6's own code**, cut on the throwaway branch `proposal/link-accounts-live-bridge`
 (worktree `/Users/irelandmcgill/Tithe/.claude/worktrees/proposal-link`), never merged into this
@@ -350,6 +361,12 @@ lane:
   strings and prose files (member-facing copy, reports, planning docs); Swift comments follow
   each file's own house style and are not swept. Every implementer brief from here forward
   should say "prose files" explicitly rather than leaving it implicit.
+- **M8, five copies of the same `sourceFile` source-scan walker** (test hygiene, later plan).
+  `RedesignAmountFlowTests`, `RedesignCharityFlowTests`, `RedesignFitnessFlowModelTests`,
+  `RedesignLinkFlowModelTests`, and `RedesignLinkFlowPinTests` each carry their own copy of the
+  "no shared test-utilities target" `sourceFile`/`codeOnly` walker. Final review ruling S9 parks
+  consolidating these into a single `SourceScan.swift` in `TitheTests/` for a later plan rather
+  than folding it into this fix wave; costs five duplicated helpers until then.
 
 ## 9. What the full suite found
 

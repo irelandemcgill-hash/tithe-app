@@ -163,7 +163,7 @@ the lane changed).
 
 ## Concerns (disclosed, none blocking)
 
-1. **No redesign surface for a link failure today.** `LinkOutcome.failed` carries no message,
+1. **No redesign surface for a failed link today.** `LinkOutcome.failed` carries no message,
    and the four redesign link screens have no error-line slot. A live `.failed` outcome is
    presently silent to the member beyond the pill re-enabling. Logged via `TitheLog.plaid`;
    flagged in the proposal doc as a designer item, not something this task's scope covers.

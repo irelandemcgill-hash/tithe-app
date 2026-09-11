@@ -153,9 +153,9 @@ Single screens; no async work. Amount: value in `[floor, cap]` step 5, Continue 
 | State | Primary pill | Later action | Back |
 |---|---|---|---|
 | idle | enabled, `TitheColors.flowCream` fill per `TithePillButton` | visible on choose and checking | visible |
-| requesting | disabled (`TitheOpacity.disabled`), same label | hidden | disabled |
+| requesting | disabled (`TitheOpacity.disabled`), same label | hidden | allowed; a stale outcome is discarded (Task 5 pin) |
 | exited (after Plaid cancel) | enabled | visible | visible |
-| verifying destination | disabled | hidden (shipped `:470-474`) | disabled |
+| verifying destination | disabled | hidden (shipped `:470-474`) | allowed; a stale outcome is discarded (Task 5 pin) |
 
 **State matrix, fitness dial.** idle at the saved benchmark for the unit when one exists, else `defaultTarget(unit)` (mirror of `Screen11_FitnessConfig.hydrateFromStore`); at floor: minus stepper disabled; at cap: plus stepper disabled; fill `(value − floor)/(cap − floor)`; caption is the unit's label; no currency glyph anywhere (`03-branches.md:100`).
 
