@@ -19,6 +19,10 @@ struct RedesignOnboardingContainerView: View {
     // Consumed by the `.charityPicker` case below, to perform the shipped screen's second
     // write (`donationService.selectCharity(charity)`) alongside `state.selectedCharity`.
     @EnvironmentObject var donationService: DonationService
+    // PROPOSAL (plan 3, Task 2): Gate 1's modifier chain already carries this
+    // (`TitheApp.swift` `.environmentObject(subscriptionService)`; the shipped `Screen13_Paywall`
+    // reads it the same way). Consumed by the `.paywall` case below through `PaywallLiveBridge`.
+    @EnvironmentObject var subscriptionService: SubscriptionService
 
     var body: some View {
         Group {
@@ -141,14 +145,11 @@ struct RedesignOnboardingContainerView: View {
                 RedesignFitnessFlow(onComplete: { state.advance() }, onBack: { state.goBack() }, store: OnboardingStore())
             case .notifications: Color.clear.onAppear { state.advance() }
             case .paywall:
-                // Plan 3, Task 1 (G1, G2, G3, G6; ruling C1). The live bridge that would let
-                // `RedesignPaywallFlow` render on every launch is Task 2's staged proposal
-                // (money-path, founder converts); until then this DEBUG-only branch renders it
-                // ONLY on a `-titheSeedPaywall` launch, and Release keeps the bare shipped call,
-                // the exact shape of `.linkAccounts` below. `RedesignOnboardingContainerPinTests
-                // .wiredCases` deliberately does NOT carry "paywall": the fallback-parity pin
-                // reads past this `#if DEBUG` region to the `#else` branch, byte-identical to
-                // the shipped case body.
+                // Plan 3, Task 1 (G1, G2, G3, G6; ruling C1), CONVERTED by Task 2's proposal: the
+                // live bridge renders `RedesignPaywallFlow` on every launch over
+                // `PaywallLiveBridge` (the shipped `Screen13_Paywall` handlers over
+                // `SubscriptionService`, case for case); the DEBUG seeded branch stays so the
+                // diff loop's `-titheSeedPaywall` captures keep their seeded outcomes.
                 #if DEBUG
                 if let seed = OnboardingSeed.paywall(arguments: ProcessInfo.processInfo.arguments) {
                     RedesignPaywallFlow(
@@ -159,10 +160,10 @@ struct RedesignOnboardingContainerView: View {
                         onBack: { state.goBack() }
                     )
                 } else {
-                    Screen13_Paywall()
+                    livePaywall
                 }
                 #else
-                Screen13_Paywall()
+                livePaywall
                 #endif
             case .startingSchedule: StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })
             case .celebration: Screen14_Celebration()
@@ -184,5 +185,16 @@ struct RedesignOnboardingContainerView: View {
                 )
             }
         }
+    }
+    /// PROPOSAL (plan 3, Task 2). Annual preselected: the shipped default (`Screen13_Paywall
+    /// .swift:114-119`, "annual preferred is house law") and the node's own acceptance line.
+    private var livePaywall: some View {
+        RedesignPaywallFlow(
+            bridge: PaywallLiveBridge(service: subscriptionService),
+            forwardArrival: !state.lastNavigationWasBack,
+            initialSelection: .annual,
+            onAdvance: { state.advance() },
+            onBack: { state.goBack() }
+        )
     }
 }

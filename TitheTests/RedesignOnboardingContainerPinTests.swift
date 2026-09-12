@@ -54,6 +54,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
         // for fallback-parity comparison.
         "charityPicker",
+        // 2026-09-12 (Part 2 plan 3, Task 2 CONVERTED, ruling C1): `paywall` now renders
+        // `RedesignPaywallFlow` over `PaywallLiveBridge` on every launch, not the shipped
+        // `Screen13_Paywall()`: no longer eligible for fallback-parity comparison.
+        "paywall",
         // NOTE, not an addition (Part 2 plan 2, Task 5, ruling B2): `.linkAccounts` is
         // DELIBERATELY absent from this set. The default path (no `-titheSeedLink` seed, and
         // every Release build) is still the shipped `Screen9B_LinkAccounts()` — the live bridge
@@ -152,7 +156,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // fallback-parity comparison. Same reasoning as Tasks 2 and 3's own additions to
         // `wiredCases` — this guard tracks the count down as each node is wired, it does not
         // hold a case back from being wired.
-        XCTAssertGreaterThanOrEqual(unwired.count, 8, "sweep guard: expected at least 8 unwired cases to compare")
+        // 2026-09-12 DATED CORRECTION (Part 2 plan 3, Task 2 conversion): 8 -> 7 as `paywall`
+        // joined `wiredCases` above (the lane's Tasks 3 and 4 move it further, to 5, when this
+        // patch is applied after them; the patch's own hunk carries that arithmetic).
+        XCTAssertGreaterThanOrEqual(unwired.count, 7, "sweep guard: expected at least 7 unwired cases to compare")
 
         for name in unwired.sorted() {
             guard let shipped = shippedBodies[name] else {
