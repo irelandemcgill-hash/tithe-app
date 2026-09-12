@@ -1819,3 +1819,13 @@ Lane `redesign-2026-09` at `1053055`. Net-new tests in `RedesignStartingSchedule
 simulator and DerivedData as the previous line; result bundle `scratchpad/plan3/fullsuite2-*.xcresult`
 (session scratch), `xcresulttool get test-results summary`: 2124 total (2120 passed, 4 skipped,
 0 failed). Floor 2122 -> 2124.
+
+## 2026-09-12 — Part 2 plan 4 (Home), pins: 2124 -> 2151
+
+Lane `redesign-2026-09` after the plan 4 flag-site fix. Net-new tests, all in `TitheTests/`:
+`RedesignHomeMappingTests` +18, `HomeSeedTests` +6, `RedesignHomeFlowPinTests` +3. Arithmetic:
+2124 + 18 + 6 + 3 = 2151, matching the measured total exactly. `xcodebuild test -scheme Tithe
+-destination id=21BBED78-8619-4DEC-863D-BC0822AC0764` (`tithe-p3-sim`), DerivedData
+`tithe-redesign-p3`, result bundle `scratchpad/plan4/fullsuite2-*.xcresult` (session scratch),
+`xcresulttool get test-results summary`: 2151 total (2147 passed, 4 skipped, 0 failed). Floor
+2124 -> 2151.
