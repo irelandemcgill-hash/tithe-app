@@ -54,6 +54,18 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
         // for fallback-parity comparison.
         "charityPicker",
+        // 2026-09-12 (Part 2 plan 3, Task 3, G8 to G12, rulings C2/C3): `startingSchedule` now
+        // renders `RedesignStartingScheduleFlow` (the OB-1 hybrid) on every launch, not the bare
+        // shipped `StartingScheduleFlowView(...)`: no longer eligible for fallback-parity comparison.
+        "startingSchedule",
+        // 2026-09-12 (Part 2 plan 3, Task 4, G13/G14, rulings C4/C5): `celebration` now renders
+        // `CelebrationScreen` over the accepted draft's hour, not the shipped
+        // `Screen14_Celebration()`: no longer eligible for fallback-parity comparison.
+        "celebration",
+        // NOTE, not an addition (Part 2 plan 3, Task 1, ruling C1): `.paywall` is DELIBERATELY
+        // absent from this set for the same reason as `.linkAccounts` below — its default path
+        // (no `-titheSeedPaywall` seed, and every Release build) is still the shipped
+        // `Screen13_Paywall()`; the live StoreKit bridge is Task 2's staged proposal.
         // NOTE, not an addition (Part 2 plan 2, Task 5, ruling B2): `.linkAccounts` is
         // DELIBERATELY absent from this set. The default path (no `-titheSeedLink` seed, and
         // every Release build) is still the shipped `Screen9B_LinkAccounts()` — the live bridge
@@ -152,7 +164,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // fallback-parity comparison. Same reasoning as Tasks 2 and 3's own additions to
         // `wiredCases` — this guard tracks the count down as each node is wired, it does not
         // hold a case back from being wired.
-        XCTAssertGreaterThanOrEqual(unwired.count, 8, "sweep guard: expected at least 8 unwired cases to compare")
+        // 2026-09-12 DATED CORRECTION (Part 2 plan 3, Tasks 3 and 4): the floor moved 8 -> 6 as
+        // `startingSchedule` and `celebration` joined `wiredCases` above. Same reasoning as the
+        // plan 2 correction: this guard tracks the count down as nodes are wired.
+        XCTAssertGreaterThanOrEqual(unwired.count, 6, "sweep guard: expected at least 6 unwired cases to compare")
 
         for name in unwired.sorted() {
             guard let shipped = shippedBodies[name] else {

@@ -229,4 +229,43 @@ final class OnboardingSeedTests: XCTestCase {
     func test_paywallSeedIsNilOnAnUnrecognizedEntry() {
         XCTAssertNil(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "trialing"]))
     }
+    // MARK: - Tasks 3 and 4 (plan 3): starting schedule and celebration seeds
+
+    func test_scheduleSeedParsesEachStep() {
+        XCTAssertEqual(OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "intake"])?.step, .intake)
+        XCTAssertEqual(OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "reveal"])?.step, .reveal)
+        XCTAssertNil(OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "accept"]))
+        XCTAssertNil(OnboardingSeed.schedule(arguments: ["x"]))
+    }
+
+    func test_scheduleSeedSpecRowsAndAnswers() {
+        let spec = OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "reveal", "-titheSeedScheduleRows", "spec"])
+        XCTAssertEqual(spec?.specRows, true)
+        XCTAssertNil(spec?.answers)
+        let live = OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "reveal", "-titheSeedScheduleAnswers", "morning,coupleBlocks,weekdays"])
+        XCTAssertEqual(live?.specRows, false)
+        XCTAssertEqual(live?.answers, IntakeAnswers(timing: .morning, amount: .coupleBlocks, days: .weekdays))
+        let weekends = OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "reveal", "-titheSeedScheduleAnswers", "evening,oneShortBlock,weekends"])
+        XCTAssertEqual(weekends?.answers?.days, .custom([1, 7]))
+        let malformed = OnboardingSeed.schedule(arguments: ["x", "-titheSeedSchedule", "reveal", "-titheSeedScheduleAnswers", "dawn,coupleBlocks,weekdays"])
+        XCTAssertNil(malformed?.answers, "a malformed triple leaves answers nil rather than crashing the parse")
+    }
+
+    func test_celebrationHourSeedParsesAndRangeChecks() {
+        XCTAssertEqual(OnboardingSeed.celebrationHour(arguments: ["x", "-titheSeedCelebrationHour", "7"]), 7)
+        XCTAssertEqual(OnboardingSeed.celebrationHour(arguments: ["x", "-titheSeedCelebrationHour", "0"]), 0)
+        XCTAssertNil(OnboardingSeed.celebrationHour(arguments: ["x", "-titheSeedCelebrationHour", "24"]))
+        XCTAssertNil(OnboardingSeed.celebrationHour(arguments: ["x", "-titheSeedCelebrationHour", "seven"]))
+        XCTAssertNil(OnboardingSeed.celebrationHour(arguments: ["x"]))
+    }
+
+    func test_celebrationSeedSetsTheEarliestHourOnTheState() {
+        let state = OnboardingState()
+        XCTAssertTrue(OnboardingSeed.apply(to: state, arguments: ["x", "-titheSeedOnboarding", "celebration", "-titheSeedCelebrationHour", "18"]))
+        XCTAssertEqual(state.currentScreen, .celebration)
+        XCTAssertEqual(state.startingScheduleEarliestHour, 18)
+        let bare = OnboardingState()
+        XCTAssertTrue(OnboardingSeed.apply(to: bare, arguments: ["x", "-titheSeedOnboarding", "celebration"]))
+        XCTAssertNil(bare.startingScheduleEarliestHour, "no hour seed leaves the no-draft variant")
+    }
 }

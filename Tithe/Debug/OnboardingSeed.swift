@@ -28,6 +28,12 @@ enum OnboardingSeed {
         // `appSelectionSet(arguments:)` above, which seeds what a screen SHOWS for capture
         // rather than leaving it to whatever happened to persist.
         if screen == .amount { state.titheAmount = ScreenFixtures.redesignAmountInitialValue }
+        // Plan 3, Task 4 (G13, G16): `-titheSeedCelebrationHour <0-23>` hands the celebration
+        // node a drafted hour on the seeded route, the way an accepted schedule would; the
+        // fixture route shows `ScreenFixtures.redesignStartHour` (7). Absent, the node renders
+        // its no-draft variant (line dropped), which is also what a real "Start from nothing"
+        // produces.
+        if screen == .celebration, let hour = celebrationHour(arguments: arguments) { state.startingScheduleEarliestHour = hour }
         state.currentScreen = screen
         return true
     }
@@ -214,6 +220,52 @@ enum OnboardingSeed {
         default: outcome = .subscribed
         }
         return (entry, outcome)
+    }
+    // MARK: - Task 3 (plan 3): starting schedule node seeding
+    //
+    // `-titheSeedSchedule <intake|reveal> [-titheSeedScheduleRows spec]
+    // [-titheSeedScheduleAnswers <timing>,<amount>,<days>]`. Read by
+    // `RedesignStartingScheduleFlow` itself (not by `apply(to:arguments:)` above), the same way
+    // `fitness(arguments:)` is read by `RedesignFitnessFlow`: `reveal` with `spec` rows renders
+    // the frame's three literal rows (`RedesignScheduleRow.draft`) so a seeded capture matches
+    // the fixture route byte for byte (ruling C3); `reveal` with answers builds a REAL draft
+    // through `StartingScheduleBuilder.build`, the live-route capture. Answers use the shipped
+    // enums' raw values (`morning|workday|evening|lateNight`, `oneShortBlock|coupleBlocks|
+    // structuredDay`, `everyDay|weekdays|weekends`); a malformed triple leaves `answers` nil.
+    // An unrecognized step name is simply not applied.
+    static func schedule(arguments: [String]) -> (step: StartingScheduleStep, specRows: Bool, answers: IntakeAnswers?)? {
+        guard let name = arguments.value(after: "-titheSeedSchedule") else { return nil }
+        let step: StartingScheduleStep
+        switch name {
+        case "intake": step = .intake
+        case "reveal": step = .reveal
+        default: return nil
+        }
+        let specRows = arguments.value(after: "-titheSeedScheduleRows") == "spec"
+        let answers = arguments.value(after: "-titheSeedScheduleAnswers").flatMap(parseAnswers)
+        return (step, specRows, answers)
+    }
+
+    /// `"morning,coupleBlocks,weekdays"` -> `IntakeAnswers`. Pure; nil on anything but three
+    /// recognized raw values.
+    private static func parseAnswers(_ raw: String) -> IntakeAnswers? {
+        let parts = raw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count == 3,
+              let timing = AttentionTiming(rawValue: parts[0]),
+              let amount = FocusAmount(rawValue: parts[1]),
+              let days = DayChoice(rawValue: parts[2]) else { return nil }
+        return IntakeAnswers(timing: timing, amount: amount, days: days.coverage)
+    }
+
+    // MARK: - Task 4 (plan 3): celebration hour seed
+
+    /// `-titheSeedCelebrationHour <0-23>`, the 24-hour value `OnboardingState
+    /// .startingScheduleEarliestHour` would hold after an accepted draft. Applied by
+    /// `apply(to:arguments:)` above when the seeded screen is `.celebration`. Out-of-range or
+    /// non-numeric values are simply not applied.
+    static func celebrationHour(arguments: [String]) -> Int? {
+        guard let raw = arguments.value(after: "-titheSeedCelebrationHour"), let hour = Int(raw), (0...23).contains(hour) else { return nil }
+        return hour
     }
 }
 #endif

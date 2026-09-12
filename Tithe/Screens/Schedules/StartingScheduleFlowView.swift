@@ -38,6 +38,14 @@ struct StartingScheduleFlowView: View {
     /// accepted or dismissed. Onboarding passes `state.advance`. Defaults to no-op.
     var onFinish: () -> Void = {}
 
+    /// Redesign integration, Part 2 plan 3, Task 3 (ruling C2, OB-1 hybrid). When set, "Build
+    /// it" hands the member's answers and the built draft to the caller instead of switching to
+    /// this view's own reveal, so the redesign container can render the node-grammar reveal
+    /// (`StartingScheduleScreen`) over the same draft. Default nil: the shipped container never
+    /// sets it (`OnboardingContainerView.swift:87`, pinned), and with it nil nothing in this view
+    /// changes. Additive only; every other line of this file is untouched.
+    var onDraft: ((IntakeAnswers, [StartingScheduleBlock]) -> Void)? = nil
+
     private enum Step { case intake, reveal }
     @State private var step: Step = .intake
 
@@ -197,6 +205,10 @@ struct StartingScheduleFlowView: View {
         )
         let answers = IntakeAnswers(timing: timing, amount: amount, days: days.coverage)
         draft = StartingScheduleBuilder.build(answers: answers, signal: signal)
+        if let onDraft {
+            onDraft(answers, draft)
+            return
+        }
         withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             step = .reveal
         }
