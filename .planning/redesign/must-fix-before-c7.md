@@ -79,3 +79,26 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
    `RedesignLinkFlow` over `LinkAccountsLiveBridge` is already inside the patch, a one-commit
    apply. See `.planning/proposals/2026-09-10-link-accounts-live-bridge.md` and
    `.planning/redesign/part2-plan2-report.md`.
+
+8. **The starting-schedule intake is in shipped chrome under the flag.** Part 2 plan 3 Task 3
+   wires `startingSchedule` as OB-1's hybrid: the shipped three-question intake
+   (`StartingScheduleFlowView`, mist ground, `AppColor`/`AppFont` tokens) runs first and hands
+   its draft to the node-grammar reveal (`StartingScheduleScreen`). The prototype draws no
+   intake node, so a member on the flagged build sees one old-chrome screen between
+   `paywall` and the reveal, the same visual style jump class as item 4. Evidence:
+   `$DROP/build/shots/startingSchedule-intake.png`.
+   Owner: **Founder (FD-28)**, then Designer. Either a drawn intake node in the section's
+   grammar, or the FD-28 alternative (derive the draft from the audit's commitments, no intake),
+   closes it. **Screen change or product ruling**, not wiring.
+
+9. **The paywall's live bridge is a staged proposal, not converted.** Part 2 plan 3 Task 1 wires
+   `paywall` through `RedesignPaywallFlow` over a `PaywallBridge`, but only the DEBUG seeded
+   conformer ships on the lane. Until the proposal is converted, the flagged build shows the
+   shipped `Screen13_Paywall` for `.paywall` on every real launch; the redesign node is captured
+   only on the DEBUG `-titheSeedPaywall` route. Task 2 cut the live bridge (`PaywallLiveBridge`,
+   the shipped `Screen13_Paywall` entry, purchase and restore handling over
+   `SubscriptionService`, case for case) as a patch on the throwaway branch
+   `proposal/paywall-live-bridge`.
+   Owner: **Founder** (convert the proposal; it can travel with item 7's link bridge). Once
+   converted, the container flip is inside the patch, a one-commit apply. See
+   `.planning/proposals/2026-09-12-paywall-live-bridge.md`.
