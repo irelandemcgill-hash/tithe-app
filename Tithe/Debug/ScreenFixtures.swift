@@ -105,6 +105,17 @@ enum ScreenFixtures {
     /// `reference/paywall.png`'s own pre-selected Annual card.
     static let redesignPlanSelection: RedesignPlan = .annual
 
+    /// Plan 3, Task 1. The seeded paywall bridge's `.pending` message: the SHIPPED approval
+    /// string (`Screen13_Paywall.swift:346`), verbatim, so a seeded pending capture shows the
+    /// copy a real member reads.
+    static let paywallPendingMessage = "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again."
+
+    /// The seeded `.failed` message. On the live route this text is StoreKit's own upstream
+    /// error (`purchaseError ?? error.localizedDescription`, `Screen13_Paywall.swift:357`),
+    /// never Tithe-authored; this stand-in exists only so a seeded failed capture has a message
+    /// to show. DEBUG only, never member-facing.
+    static let paywallFailedMessage = "The purchase did not go through."
+
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
     /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
     /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line

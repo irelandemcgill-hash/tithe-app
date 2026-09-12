@@ -27,17 +27,24 @@ struct PaywallScreen: View {
     var initialSelection: RedesignPlan = .annual
     var primaryAction: (RedesignPlan) -> Void = { _ in }
     var backAction: () -> Void = {}
+    /// Plan 3, Task 1 (G2, G4). The container's flow disables the pill while a request is in
+    /// flight and while no product is available; the fixture route leaves it at `true`, so the
+    /// reference capture is unchanged. Same additive shape as `LinkCheckingScreen`'s own
+    /// `isPrimaryEnabled`.
+    var isPrimaryEnabled: Bool = true
 
     @State private var selection: RedesignPlan
 
     init(
         initialSelection: RedesignPlan = .annual,
         primaryAction: @escaping (RedesignPlan) -> Void = { _ in },
-        backAction: @escaping () -> Void = {}
+        backAction: @escaping () -> Void = {},
+        isPrimaryEnabled: Bool = true
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
         self.backAction = backAction
+        self.isPrimaryEnabled = isPrimaryEnabled
         _selection = State(initialValue: initialSelection)
     }
 
@@ -97,7 +104,7 @@ struct PaywallScreen: View {
     }
 
     private var bottomCTA: some View {
-        TithePillButton(Copy.cta) { primaryAction(selection) }
+        TithePillButton(Copy.cta, enabled: isPrimaryEnabled) { primaryAction(selection) }
             .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
             .padding(.bottom, TitheSpacing.contentBottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

@@ -140,7 +140,30 @@ struct RedesignOnboardingContainerView: View {
                 // same single-unit save the shipped `Screen11_FitnessConfig` uses.
                 RedesignFitnessFlow(onComplete: { state.advance() }, onBack: { state.goBack() }, store: OnboardingStore())
             case .notifications: Color.clear.onAppear { state.advance() }
-            case .paywall: Screen13_Paywall()
+            case .paywall:
+                // Plan 3, Task 1 (G1, G2, G3, G6; ruling C1). The live bridge that would let
+                // `RedesignPaywallFlow` render on every launch is Task 2's staged proposal
+                // (money-path, founder converts); until then this DEBUG-only branch renders it
+                // ONLY on a `-titheSeedPaywall` launch, and Release keeps the bare shipped call,
+                // the exact shape of `.linkAccounts` below. `RedesignOnboardingContainerPinTests
+                // .wiredCases` deliberately does NOT carry "paywall": the fallback-parity pin
+                // reads past this `#if DEBUG` region to the `#else` branch, byte-identical to
+                // the shipped case body.
+                #if DEBUG
+                if let seed = OnboardingSeed.paywall(arguments: ProcessInfo.processInfo.arguments) {
+                    RedesignPaywallFlow(
+                        bridge: SeededPaywallBridge(entry: seed.entry, purchaseOutcome: seed.outcome),
+                        forwardArrival: !state.lastNavigationWasBack,
+                        initialSelection: ScreenFixtures.redesignPlanSelection,
+                        onAdvance: { state.advance() },
+                        onBack: { state.goBack() }
+                    )
+                } else {
+                    Screen13_Paywall()
+                }
+                #else
+                Screen13_Paywall()
+                #endif
             case .startingSchedule: StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })
             case .celebration: Screen14_Celebration()
             case .charityPicker:

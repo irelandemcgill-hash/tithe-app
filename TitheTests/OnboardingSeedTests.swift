@@ -199,4 +199,34 @@ final class OnboardingSeedTests: XCTestCase {
     func test_linkSeedIsNilOnAnUnrecognizedStep() {
         XCTAssertNil(OnboardingSeed.link(arguments: ["x", "-titheSeedLink", "confirm"]))
     }
+    // MARK: - Task 1 (plan 3): paywall node seed
+
+    func test_paywallSeedParsesEachEntry() {
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "ready"])?.entry, .ready(productsAvailable: true))
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "entitled"])?.entry, .entitled)
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "unavailable"])?.entry, .ready(productsAvailable: false))
+    }
+
+    /// `-titheSeedPaywallOutcome` absent -> `subscribed`, the plan's own default.
+    func test_paywallSeedDefaultsOutcomeToSubscribed() {
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "ready"])?.outcome, .subscribed)
+    }
+
+    func test_paywallSeedParsesEachOutcome() {
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "ready", "-titheSeedPaywallOutcome", "pending"])?.outcome,
+                       .pending(message: ScreenFixtures.paywallPendingMessage))
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "ready", "-titheSeedPaywallOutcome", "cancelled"])?.outcome, .cancelled)
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "ready", "-titheSeedPaywallOutcome", "failed"])?.outcome,
+                       .failed(message: ScreenFixtures.paywallFailedMessage))
+        XCTAssertEqual(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "ready", "-titheSeedPaywallOutcome", "refunded"])?.outcome, .subscribed,
+                       "an unrecognized outcome falls back to the default rather than crashing the parse")
+    }
+
+    func test_paywallSeedIsNilWhenTheFlagIsAbsent() {
+        XCTAssertNil(OnboardingSeed.paywall(arguments: ["x"]))
+    }
+
+    func test_paywallSeedIsNilOnAnUnrecognizedEntry() {
+        XCTAssertNil(OnboardingSeed.paywall(arguments: ["x", "-titheSeedPaywall", "trialing"]))
+    }
 }

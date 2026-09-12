@@ -1,0 +1,141 @@
+import Foundation
+
+// MARK: - PaywallFlowState / RedesignPaywallFlowModel
+//
+// Part 2 plan 3, Task 1 (G1, G2, G3, G6; ruling C1). Drives `PaywallScreen` from a
+// `PaywallBridge` rather than StoreKit directly, mirroring `Screen13_Paywall`'s own rules
+// case for case: leave the paywall exactly once however many success paths fire (`:349-353`,
+// `hasAdvanced`); an already-entitled member advances only on a forward arrival (`:98-113`,
+// `:129-133`); a pending purchase shows the approval message and the later entitlement change
+// advances (`:341-347`); a cancelled purchase stays with nothing shown (`:348`); an error shows
+// its message (`:355-359`). The pill is disabled while any request is in flight (plan 1b's
+// `isRequesting` pattern) and while no product is available (G4, the 2026-07-11 dead-CTA class).
+
+struct PaywallFlowState: Equatable {
+    /// `prepare()` has returned. Until then the primary is disabled, so a tap can never race the
+    /// entry sequence (the shipped screen's `.task` runs before its CTA is meaningful).
+    var isPrepared: Bool
+    var productsAvailable: Bool
+    var isRequesting: Bool
+    /// The one alert the section shows, under the shipped title (`Screen13_Paywall.swift:107`).
+    var alertMessage: String?
+
+    static let initial = PaywallFlowState(isPrepared: false, productsAvailable: false, isRequesting: false, alertMessage: nil)
+}
+
+@MainActor
+final class RedesignPaywallFlowModel: ObservableObject {
+    @Published private(set) var state: PaywallFlowState = .initial
+
+    private let bridge: PaywallBridge
+    /// `!state.lastNavigationWasBack` at the time the node appeared — the shipped screen reads
+    /// the same flag at each of its three auto-advance sites, and it cannot change while the
+    /// member is on this screen.
+    private let forwardArrival: Bool
+    private let onAdvance: () -> Void
+    private let onBack: () -> Void
+    private var hasAdvanced = false
+    /// Set by `back()`: an outcome that lands after the member left this node is discarded
+    /// rather than advancing the state machine from whichever screen they are on now (the
+    /// stale-outcome guard `RedesignLinkFlowModel` applies per step; here the node has one step
+    /// and leaving it is the only way the answer can go stale).
+    private var hasLeft = false
+
+    init(bridge: PaywallBridge, forwardArrival: Bool, onAdvance: @escaping () -> Void, onBack: @escaping () -> Void) {
+        self.bridge = bridge
+        self.forwardArrival = forwardArrival
+        self.onAdvance = onAdvance
+        self.onBack = onBack
+    }
+
+    /// The pill's enabled state: prepared, a product to buy, nothing in flight.
+    var isPrimaryEnabled: Bool {
+        state.isPrepared && state.productsAvailable && !state.isRequesting && !hasAdvanced
+    }
+
+    // MARK: - intents
+
+    /// The shipped `.task` (`Screen13_Paywall.swift:79-119`) through the bridge. Runs once.
+    func prepare() async {
+        guard !state.isPrepared, !state.isRequesting else { return }
+        state.isRequesting = true
+        let entry = await bridge.prepare(forwardArrival: forwardArrival)
+        state.isRequesting = false
+        guard !hasLeft else { return }
+        state.isPrepared = true
+        switch entry {
+        case .entitled:
+            state.productsAvailable = true
+            if forwardArrival { advanceOnce() }
+        case .ready(let productsAvailable):
+            state.productsAvailable = productsAvailable
+        }
+    }
+
+    /// "Start the trial" for the selected plan: the shipped `handlePurchase` (`:336-362`)
+    /// through the bridge. Ignored while disabled (in flight, unprepared, no product).
+    func startTrial(_ plan: RedesignPlan) async {
+        guard isPrimaryEnabled else { return }
+        state.isRequesting = true
+        let outcome = await bridge.purchase(plan)
+        state.isRequesting = false
+        guard !hasLeft else { return }
+        switch outcome {
+        case .subscribed:
+            advanceOnce()
+        case .pending(let message):
+            state.alertMessage = message
+        case .cancelled:
+            break
+        case .failed(let message):
+            state.alertMessage = message
+        }
+    }
+
+    /// The shipped restore action (`:238-256`) through the bridge. No control renders it yet
+    /// (FD-29); the intent exists so the control is a one-line add once drawn.
+    func restore() async {
+        guard state.isPrepared, !state.isRequesting else { return }
+        state.isRequesting = true
+        let outcome = await bridge.restore()
+        state.isRequesting = false
+        guard !hasLeft else { return }
+        switch outcome {
+        case .entitled:
+            advanceOnce()
+        case .notEntitled:
+            break
+        case .failed(let message):
+            state.alertMessage = message
+        }
+    }
+
+    /// The shipped `.onChange(of: subscriptionService.isSubscribed)` (`:129-133`): an
+    /// entitlement that arrives while the member is on the screen (a pending purchase approved,
+    /// a restore delivered by the updates listener) advances, forward flow only.
+    func entitlementChanged(_ isEntitled: Bool) {
+        guard isEntitled, forwardArrival, !hasLeft else { return }
+        advanceOnce()
+    }
+
+    func dismissAlert() {
+        state.alertMessage = nil
+    }
+
+    /// Leaves the node (`state.goBack()`, routed by path in `OnboardingState.swift:825-836`).
+    /// Callable regardless of `isRequesting`; the stale-outcome guards above discard whatever
+    /// lands afterwards.
+    func back() {
+        hasLeft = true
+        onBack()
+    }
+
+    // MARK: - private
+
+    /// Leaves the paywall exactly once (`Screen13_Paywall.swift:349-353`).
+    private func advanceOnce() {
+        guard !hasAdvanced else { return }
+        hasAdvanced = true
+        onAdvance()
+    }
+}

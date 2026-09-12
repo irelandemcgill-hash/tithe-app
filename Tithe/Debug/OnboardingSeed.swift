@@ -185,5 +185,35 @@ enum OnboardingSeed {
         let outcomeLinked = arguments.value(after: "-titheSeedLinkOutcome") != "exited"
         return (step, outcomeLinked)
     }
+    // MARK: - Task 1 (plan 3): paywall node seeding
+    //
+    // `-titheSeedPaywall <ready|entitled|unavailable> [-titheSeedPaywallOutcome
+    // subscribed|pending|cancelled|failed]`. Read by the container's `.paywall` case directly
+    // (not by `apply(to:arguments:)` above), the same way `link(arguments:)` is: lets the diff
+    // loop capture the paywall node through the real route over `SeededPaywallBridge`. `entry`
+    // is what `prepare` returns (`ready` = products available; `entitled` = the shipped
+    // already-entitled case, advances on a forward arrival; `unavailable` = the shipped
+    // store-unreachable state, pill disabled); `outcome` (default `subscribed`) is what
+    // `purchase` returns when the pill is tapped. An unrecognized entry name is simply not
+    // applied, the same "no crash on a bad seed" discipline `screen(named:)` establishes above;
+    // an unrecognized outcome falls back to the default.
+    static func paywall(arguments: [String]) -> (entry: PaywallEntry, outcome: PaywallPurchaseOutcome)? {
+        guard let name = arguments.value(after: "-titheSeedPaywall") else { return nil }
+        let entry: PaywallEntry
+        switch name {
+        case "ready": entry = .ready(productsAvailable: true)
+        case "entitled": entry = .entitled
+        case "unavailable": entry = .ready(productsAvailable: false)
+        default: return nil
+        }
+        let outcome: PaywallPurchaseOutcome
+        switch arguments.value(after: "-titheSeedPaywallOutcome") {
+        case "pending": outcome = .pending(message: ScreenFixtures.paywallPendingMessage)
+        case "cancelled": outcome = .cancelled
+        case "failed": outcome = .failed(message: ScreenFixtures.paywallFailedMessage)
+        default: outcome = .subscribed
+        }
+        return (entry, outcome)
+    }
 }
 #endif
