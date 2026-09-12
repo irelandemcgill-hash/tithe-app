@@ -27,6 +27,9 @@ struct ObPendingScreen: View {
     let figureLabel: String
     let headline: String
     let attestedValue: String
+    /// Plan 4, Task 1 (G4; ruling H7): Done's action, default no-op (fixture route unchanged);
+    /// the container passes the shipped view-details route.
+    var done: () -> Void = {}
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -81,7 +84,7 @@ struct ObPendingScreen: View {
 
                 Spacer(minLength: 0)
 
-                TithePillButton(Copy.doneCTA) {}
+                TithePillButton(Copy.doneCTA, action: done)
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, Metrics.bottomInset)

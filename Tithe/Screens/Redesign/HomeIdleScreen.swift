@@ -42,6 +42,12 @@ struct HomeIdleScreen: View {
     var dateLabel: String = "Thursday, Aug 28"
     var reclaimedValueLabel: String = "42h 18m"
     var comparisonLabel: String = "+8h 12m from July"
+    /// Plan 4, Task 1 (G4): the pill's action, default no-op so the fixture route is unchanged;
+    /// the container passes the shipped `beginSetupFlow`.
+    var startReclaiming: () -> Void = {}
+    /// Plan 4, Task 1 (G6, ruling H2): in the shipped tab shell the real bar is the one
+    /// functional bar, so the drawn one is omitted there; the fixture route keeps it.
+    var showsTabBar: Bool = true
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -52,9 +58,11 @@ struct HomeIdleScreen: View {
             recordSheet
                 .offset(y: Metrics.sheetTop)
 
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                TitheTabBar(active: .home)
+            if showsTabBar {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    TitheTabBar(active: .home)
+                }
             }
         }
         .ignoresSafeArea()
@@ -137,7 +145,7 @@ struct HomeIdleScreen: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.subLineOpacity))
                 .titheLineBox(.bodySmall)
-            TithePillButton(Copy.startCTA) {}
+            TithePillButton(Copy.startCTA, action: startReclaiming)
                 .padding(.top, Metrics.ctaTopMargin)
         }
         .padding(.horizontal, Metrics.heroGutter)

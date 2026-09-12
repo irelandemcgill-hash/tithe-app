@@ -56,6 +56,22 @@ struct RedesignHomeScreen: View {
     /// where they are and a third cell appears below them.
     var habitsBound: Bool = false
 
+    // Plan 4, Task 1 (G4; ruling H1): the actions the shipped Home wires, as parameters with no-op
+    // defaults so the fixture route is unchanged. The container passes the shipped closures
+    // verbatim (`HomeView.swift`'s own hero call sites); this screen never decides what they do.
+    var restoreAccess: () -> Void = {}
+    var completeTransfer: () -> Void = {}
+    var viewTerms: () -> Void = {}
+    var endEarly: () -> Void = {}
+    var startReclaiming: () -> Void = {}
+    var done: () -> Void = {}
+    var tryAgain: () -> Void = {}
+    var carriedAlertTap: () -> Void = {}
+    // Plan 4, Task 1 (G6; ruling H2): in the shipped tab shell the real bar is the one functional
+    // bar, so the drawn one is omitted there and the content region keeps its inset; the fixture
+    // route keeps the drawn bar.
+    var showsTabBar: Bool = true
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             TitheDark.homeGround.ignoresSafeArea()
@@ -190,11 +206,13 @@ struct RedesignHomeScreen: View {
             // its alignment: it ignores the bottom safe area, which is what
             // `position:absolute;bottom:0` means for a bar the source draws
             // flush with the device edge.
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                TitheTabBar(active: .home, style: .standard)
+            if showsTabBar {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    TitheTabBar(active: .home, style: .standard)
+                }
+                .ignoresSafeArea(edges: .bottom)
             }
-            .ignoresSafeArea(edges: .bottom)
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -350,7 +368,7 @@ struct RedesignHomeScreen: View {
                 .titheLineBox(.bodyMedium)
                 .frame(maxWidth: 280)
             Spacer().frame(height: 34)
-            TithePillButton(Copy.failureCTA) {}
+            TithePillButton(Copy.failureCTA, action: restoreAccess)
         }
         .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -364,13 +382,17 @@ struct RedesignHomeScreen: View {
             // a different role than the figure-label micro-caption the
             // primitive's `label` slot is built for (confirmed against
             // `reference/obOutstanding.png`: lowercase, not tracked-caps).
-            TitheHeroFigure(content.outstandingReclaimedLabel, variant: .clock, ink: TitheColors.statementInk)
-            Spacer().frame(height: 9)
-            Text(Copy.reclaimedLabel)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                .titheLineBox(.bodySmall)
-            Spacer().frame(height: 24)
+            // Plan 4 (ruling H8): an empty label means the flow found no session to read the
+            // reclaimed time from; the figure and its word are absent, never a zero.
+            if !content.outstandingReclaimedLabel.isEmpty {
+                TitheHeroFigure(content.outstandingReclaimedLabel, variant: .clock, ink: TitheColors.statementInk)
+                Spacer().frame(height: 9)
+                Text(Copy.reclaimedLabel)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+                    .titheLineBox(.bodySmall)
+                Spacer().frame(height: 24)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(content.outstandingAmountLabel)
                     .font(TitheTypography.homeTitleHeadline)
@@ -388,7 +410,7 @@ struct RedesignHomeScreen: View {
                     .foregroundStyle(TitheColors.statementInk.opacity(0.66))
                     .titheLineBox(.bodyMedium)
                 Spacer().frame(height: 16)
-                TithePillButton(Copy.completeTransferCTA) {}
+                TithePillButton(Copy.completeTransferCTA, action: completeTransfer)
             }
             .padding(20)
             .background(
@@ -418,9 +440,15 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk.opacity(0.78))
                 .titheLineBox(.bodySmall)
             Spacer().frame(height: 26)
+            // Plan 4 (ruling H4): an empty value is an absent tile — no countable apps, or a
+            // member off the Future path (the shipped `activeAppCount`/`futureStakeText` rules).
             HStack(spacing: 10) {
-                termsTile(value: content.appsShieldedLabel, label: Copy.shieldedLabel)
-                termsTile(value: content.futureIfEndedLabel, label: Copy.futureIfEndedLabel)
+                if !content.appsShieldedLabel.isEmpty {
+                    termsTile(value: content.appsShieldedLabel, label: Copy.shieldedLabel)
+                }
+                if !content.futureIfEndedLabel.isEmpty {
+                    termsTile(value: content.futureIfEndedLabel, label: Copy.futureIfEndedLabel)
+                }
             }
             if habitsBound {
                 Spacer().frame(height: Metrics.boundCellGap)
@@ -439,14 +467,20 @@ struct RedesignHomeScreen: View {
             // was 81.50pt in the reference and 61.00pt in the build — a
             // 20.50pt shortfall, this exact padding.
             HStack(spacing: 30) {
-                Text(Copy.viewTerms)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                    .titheLineBox(.bodySmall)
-                Text(Copy.endEarly)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.60))
-                    .titheLineBox(.bodySmall)
+                Button(action: viewTerms) {
+                    Text(Copy.viewTerms)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+                        .titheLineBox(.bodySmall)
+                }
+                .buttonStyle(.plain)
+                Button(action: endEarly) {
+                    Text(Copy.endEarly)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundStyle(TitheColors.statementInk.opacity(0.60))
+                        .titheLineBox(.bodySmall)
+                }
+                .buttonStyle(.plain)
             }
             .padding(.vertical, Metrics.quietLinkVerticalPadding)
             .frame(maxWidth: .infinity, alignment: .center)
@@ -528,7 +562,7 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.homeIdleHeadline)
             Spacer().frame(height: 26)
-            TithePillButton(Copy.startReclaimingCTA) {}
+            TithePillButton(Copy.startReclaimingCTA, action: startReclaiming)
         }
     }
 
@@ -553,7 +587,7 @@ struct RedesignHomeScreen: View {
             // `Tithe Tabs.dc.html:190` — `border:1px solid rgba(245,241,234,0.40)`,
             // NOT the 0.15 hairline `02-TOKENS.md §5` names for the outline pill.
             TithePillButton(Copy.doneCTA, style: .outlineDark,
-                            borderAlpha: Metrics.homeOutlineBorderAlpha) {}
+                            borderAlpha: Metrics.homeOutlineBorderAlpha, action: done)
         }
     }
 
@@ -579,7 +613,7 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.homeIdleHeadline)
             Spacer().frame(height: 26)
-            TithePillButton(Copy.startReclaimingCTA) {}
+            TithePillButton(Copy.startReclaimingCTA, action: startReclaiming)
         }
     }
 
@@ -609,7 +643,7 @@ struct RedesignHomeScreen: View {
             // stay at 0.15: `:353`/`:450` draw `{{ hairline }}`, which `:1023`
             // resolves to `rgba(245,241,234,0.15)`. See `TabSurfaceBlocks`.
             TithePillButton(Copy.tryAgainCTA, style: .outlineDark,
-                            borderAlpha: Metrics.homeOutlineBorderAlpha) {}
+                            borderAlpha: Metrics.homeOutlineBorderAlpha, action: tryAgain)
         }
     }
 
@@ -619,6 +653,7 @@ struct RedesignHomeScreen: View {
     private var standingCard: some View {
         switch fitnessStanding {
         case .alert:
+            Button(action: carriedAlertTap) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(content.carriedRemainingLabel)
                     .font(TitheTypography.blockTitle)
@@ -652,6 +687,8 @@ struct RedesignHomeScreen: View {
             .padding(18)
             .background(RoundedRectangle(cornerRadius: 18).fill(TitheColors.cream))
             .padding(.top, 26)
+            }
+            .buttonStyle(.plain)
         case .none, .carried, .settled:
             EmptyView()
         }
@@ -674,11 +711,15 @@ struct RedesignHomeScreen: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.78))
                 .titheLineBox(.bodySmall)
-            Spacer().frame(height: 7)
-            Text(content.reclaimedComparisonLabel)
-                .font(TitheTypography.subtitleSmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.62))
-                .titheLineBox(.subtitleSmall)
+            // Plan 4 (ruling H4): the comparison renders only when both months have data
+            // (`05-home.md`); the flow passes an empty label otherwise.
+            if !content.reclaimedComparisonLabel.isEmpty {
+                Spacer().frame(height: 7)
+                Text(content.reclaimedComparisonLabel)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(0.62))
+                    .titheLineBox(.subtitleSmall)
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

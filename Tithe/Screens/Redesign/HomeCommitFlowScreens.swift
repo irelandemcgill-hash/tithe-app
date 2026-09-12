@@ -27,6 +27,11 @@ struct HomeSoonScreen: View {
     let subLine: String
     let reclaimedValueLabel: String
     let comparisonLabel: String
+    /// Plan 4, Task 1 (G4): the "View terms" link's action, default no-op (fixture route
+    /// unchanged); the container passes the shipped terms surface.
+    var viewTerms: () -> Void = {}
+    /// Plan 4, Task 1 (G6, ruling H2).
+    var showsTabBar: Bool = true
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -37,7 +42,9 @@ struct HomeSoonScreen: View {
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopResting,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
-            widget: nil
+            widget: nil,
+            viewTerms: viewTerms,
+            showsTabBar: showsTabBar
         )
     }
 }
@@ -53,6 +60,8 @@ struct HomeReclaimedScreen: View {
     let comparisonLabel: String
     let widgetValue: String
     let widgetLabel: String
+    /// Plan 4, Task 1 (G6, ruling H2).
+    var showsTabBar: Bool = true
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -63,7 +72,10 @@ struct HomeReclaimedScreen: View {
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopRestingAfter,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
-            widget: (value: widgetValue, label: widgetLabel)
+            // Plan 4 (ruling H5): an empty value means nothing moved (a completed session);
+            // the card is absent, never a zero. The fixture route always carries a value.
+            widget: widgetValue.isEmpty ? nil : (value: widgetValue, label: widgetLabel),
+            showsTabBar: showsTabBar
         )
     }
 }
@@ -84,6 +96,9 @@ struct HomeCommitFlowLayout: View {
     let reclaimedValueLabel: String
     let comparisonLabel: String
     let widget: (value: String, label: String)?
+    /// Plan 4, Task 1 (G4, G6): the terms link's action and whether the drawn bar renders.
+    var viewTerms: () -> Void = {}
+    var showsTabBar: Bool = true
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -94,9 +109,11 @@ struct HomeCommitFlowLayout: View {
             recordSheet
                 .offset(y: sheetTop)
 
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                TitheTabBar(active: .home)
+            if showsTabBar {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    TitheTabBar(active: .home)
+                }
             }
         }
         .ignoresSafeArea()
@@ -162,16 +179,19 @@ struct HomeCommitFlowLayout: View {
             case .none:
                 EmptyView()
             case .viewTermsLink:
-                Text("View terms")
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.bodyMedium)
-                    .padding(.bottom, 2)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(TitheColors.statementInk.opacity(0.42))
-                            .frame(height: 1)
-                    }
+                Button(action: viewTerms) {
+                    Text("View terms")
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.bodyMedium)
+                        .padding(.bottom, 2)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(TitheColors.statementInk.opacity(0.42))
+                                .frame(height: 1)
+                        }
+                }
+                .buttonStyle(.plain)
                     .padding(.top, 6)
             }
         }
