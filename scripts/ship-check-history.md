@@ -1810,3 +1810,12 @@ id=21BBED78-8619-4DEC-863D-BC0822AC0764` (simulator `tithe-p3-sim`, iPhone 16 Pr
 new machine's first lane simulator), DerivedData `tithe-redesign-p3`, result bundle
 `scratchpad/plan3/fullsuite-*.xcresult` (session scratch), `xcresulttool get test-results
 summary`: 2122 total (2118 passed, 4 skipped, 0 failed). Floor 2073 -> 2122.
+
+## 2026-09-12 — Part 2 plan 3 review fixes, pins: 2122 -> 2124
+
+Lane `redesign-2026-09` at `1053055`. Net-new tests in `RedesignStartingScheduleFlowModelTests`:
+`test_acceptOnAnEmptyDraftIsTheEmptyExit` (review M4) and `test_shippedContainerNeverSetsOnDraft`
+(review I1), +2. Arithmetic: 2122 + 2 = 2124, matching the measured total exactly. Same
+simulator and DerivedData as the previous line; result bundle `scratchpad/plan3/fullsuite2-*.xcresult`
+(session scratch), `xcresulttool get test-results summary`: 2124 total (2120 passed, 4 skipped,
+0 failed). Floor 2122 -> 2124.
