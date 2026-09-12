@@ -150,6 +150,119 @@ struct HomeView: View {
     @State private var obligationWorking = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
 
+    #if REDESIGN_ENABLED
+    // MARK: - Redesign surface (Part 2 plan 4, ruling H1)
+    //
+    // Under the flag this view keeps every piece of orchestration above and below (inputs,
+    // refresh, the minute timeline, the covers, the destinations, the money-path obligation
+    // actions) and renders the redesign Home surface in place of its own hero-and-record
+    // surface. Nothing here decides anything about money: the redesign screens receive the
+    // same closures the shipped heroes call, verbatim, and data built by
+    // `RedesignHomeMapping` from the same accessors the shipped heroes read.
+
+    /// The attestation-only habits register the tab shell already injects
+    /// (`TitheApp.swift`, `.environmentObject(habitsService)`; `part2-entry-notes.md`), read for
+    /// the active card's bound-habits cell. Nothing else on Home reads it.
+    @EnvironmentObject var habitsService: HabitsService
+    /// The recorded sessions' end stamps and lengths, refreshed with the record, for the
+    /// outstanding state's reclaimed figure (ruling H8: joined to the session that ended at the
+    /// record's trigger, or absent).
+    @State private var redesignSessionStamps: [RedesignHomeMapping.SessionStamp] = []
+
+    @ViewBuilder
+    private func redesignSurface(state: HomeState, now: Date) -> some View {
+        let surface = obligationSurface(now: now)
+        let mappedState = RedesignHomeMapping.state(state)
+        let standing = RedesignHomeMapping.standing(Self.fitnessStanding(for: storedDebt, now: now))
+        let actions = redesignActions(surface: surface)
+        #if DEBUG
+        if let node = HomeSeed.node(arguments: ProcessInfo.processInfo.arguments) {
+            // Ruling H6: the fixture's values on the real route, the drawn bar in place of the
+            // shell's, so the capture can be byte-identical to the fixture route.
+            let fixture = HomeSeed.fixture(for: node)
+            RedesignHomeFlow(state: mappedState, standing: standing, content: fixture.content, variants: fixture.variants,
+                             dateLabel: fixture.dateLabel, monogram: fixture.monogram, habitsBound: fixture.habitsBound,
+                             actions: actions, showsTabBar: true)
+                .toolbar(.hidden, for: .tabBar)
+        } else {
+            redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now)
+        }
+        #else
+        redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now)
+        #endif
+    }
+
+    private func redesignLiveSurface(state: RedesignHomeState, standing: RedesignFitnessStanding, surface: ObligationSurface,
+                                     actions: RedesignHomeActions, now: Date) -> some View {
+        let metric = Self.metricModel(from: ledgerNarrative)
+        let outstanding = obligationCard(surface)?.0
+        let settledAmount: Double? = { if case .settledRecede(let r, _) = surface { return r.amountOrGoal } else { return nil } }()
+        let pendingRecord: ConsequenceRecord? = { if case .pending(let r) = surface { return r } else { return nil } }()
+        let carried: String? = storedDebt.flatMap { debt in
+            guard debt.isPastAlertThreshold(now: now), case .alert(let remaining, _) = Self.alertStanding(debt: debt) else { return nil }
+            return remaining
+        }
+        let habitsBound = habitsService.isBound()
+        let sources = RedesignHomeMapping.Sources(
+            reclaimedThisMonth: metric?.value,
+            reclaimedComparison: metric?.comparison,
+            activeEndTime: activeEndText,
+            remainingSeconds: sessionService.remainingSeconds,
+            appCount: activeAppCount,
+            stake: futureStakeText,
+            outstandingAmount: outstanding?.amountOrGoal,
+            outstandingReclaimedSeconds: outstanding.flatMap {
+                RedesignHomeMapping.outstandingReclaimedSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps)
+            },
+            settledAmount: settledAmount,
+            carriedRemaining: carried,
+            boundHabitsLeft: habitsBound ? habitsService.unmarkedTodayCount() : nil
+        )
+        var variants = RedesignHomeVariants()
+        let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0
+        variants.soonHeroLine = RedesignHomeMapping.soonHeroLine(minutes: minutes)
+        variants.soonSubLine = RedesignHomeMapping.soonSubLine(
+            appCount: upcoming?.appCount,
+            endTime: upcoming.map { $0.end.formatted(date: .omitted, time: .shortened).replacingOccurrences(of: "\u{202F}", with: " ") } ?? ""
+        )
+        variants.reclaimedHeroLine = RedesignHomeMapping.reclaimedHeroLine(durationSeconds: sessionService.lastSessionDurationSeconds)
+        // `.completed` is never an early exit (that path ends in `.earlyExit` under the terminal
+        // cover), so on the live route nothing has moved and the widget is absent (ruling H5).
+        variants.reclaimedWidget = RedesignHomeMapping.reclaimedWidget(pendingAmount: nil)
+        variants.pendingFigure = pendingRecord.map { LedgerNarrative.formatDollars($0.amountOrGoal) } ?? ""
+        variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: onboardingState.destinationType.label)
+        variants.pendingAttestedValue = RedesignHomeMapping.attestedValue(claimedAt: pendingRecord?.claimedAt, now: now) ?? ""
+        let givenName = authService.currentUser?.displayName?.split(separator: " ").first.map(String.init)
+        return RedesignHomeFlow(
+            state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
+            dateLabel: RedesignHomeMapping.dateLabel(now: now), monogram: RedesignHomeMapping.monogram(givenName: givenName),
+            habitsBound: habitsBound, actions: actions, showsTabBar: false
+        )
+    }
+
+    /// The shipped heroes' closures, verbatim (`heroContent(for:now:)` below), handed to the
+    /// redesign screens. `completeTransfer` resolves the same record and the same unlinked fact
+    /// the shipped outstanding hero resolves; `viewTerms` on the starting-soon variant reaches
+    /// the schedule (the shipped soon hero has no terms surface; the upcoming card's own reach).
+    private func redesignActions(surface: ObligationSurface) -> RedesignHomeActions {
+        RedesignHomeActions(
+            restoreAccess: { Task { await focusAuthService.requestAuthorization() } },
+            completeTransfer: {
+                guard let (record, _, _) = obligationCard(surface) else { return }
+                let unlinked = record.method == .future && !settlementService.hasLinkedDestination
+                obligationPrimaryAction(record: record, unlinked: unlinked)
+            },
+            viewTerms: { if sessionService.phase.isRunningFocusSession { sessionCoverHidden = false } else { showSchedule = true } },
+            endEarly: { sessionService.requestEarlyExit() },
+            startReclaiming: beginSetupFlow,
+            settledDone: { if case .settledRecede(let record, _) = surface { dismissRecede(record) } },
+            pendingDone: { showLedgerFromLine = true },
+            tryAgain: refresh,
+            carriedAlertTap: { isPresentingDebtSettle = true }
+        )
+    }
+    #endif
+
     /// Set by ReceiptView before returnToIdle; consumed in the phase onChange
     /// below so "Back to history" lands on Tithe History. The KEY STRING is
     /// the dashboard's, kept verbatim — it is a persisted UserDefaults key
@@ -591,6 +704,11 @@ struct HomeView: View {
                 if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] == "setup" {
                     showingSetup = true
                 }
+                // Plan 4 (ruling H6): capture the active Home surface itself, under the cover
+                // the member can dismiss.
+                if HomeSeed.coverHidden(arguments: ProcessInfo.processInfo.arguments) {
+                    sessionCoverHidden = true
+                }
                 #endif
             }
             .onChange(of: homeScenePhase) { _, newPhase in
@@ -652,6 +770,9 @@ struct HomeView: View {
                 )
                 let state = HomeStateResolver.resolve(inputs)
 
+                #if REDESIGN_ENABLED
+                redesignSurface(state: state, now: now)
+                #else
                 ZStack {
                     // The comp's Home ground — espresso in BOTH modes (the
                     // photo-surface rule EditorialImageView documents; R8
@@ -706,6 +827,7 @@ struct HomeView: View {
                     }
                     .ignoresSafeArea(edges: .top)
                 }
+                #endif
             }
         }
     }
@@ -1110,6 +1232,25 @@ struct HomeView: View {
 
         let schedules = (try? modelContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())) ?? []
         upcoming = Self.nextUpcoming(slots: schedules.map(Self.slot(from:)), now: Date())
+        #if DEBUG
+        // Plan 4 (ruling H6): capture seeds for the two Home states a simulator cannot reach on
+        // its own, an imminent scheduled session and an aged fitness debt. Launch arguments,
+        // read here only, applied on every refresh so a scene change never clears them.
+        if let minutes = HomeSeed.upcomingMinutes(arguments: ProcessInfo.processInfo.arguments) {
+            let start = Date().addingTimeInterval(TimeInterval(minutes * 60))
+            upcoming = HomeUpcomingSession(start: start, end: start.addingTimeInterval(2 * 3_600), appCount: 14, stake: "$25")
+        }
+        if let days = HomeSeed.debtDays(arguments: ProcessInfo.processInfo.arguments) {
+            let start = Date().addingTimeInterval(-TimeInterval(days) * 86_400)
+            storedDebt = FitnessDebt(goalType: .steps, originalGoal: 1_500, completedProgress: 0,
+                                     startDate: start, weeklyBreakCount: 1, latestBreakDate: start)
+        }
+        #endif
+        #if REDESIGN_ENABLED
+        // Plan 4 (ruling H8): the record's sessions, for the outstanding state's reclaimed figure.
+        redesignSessionStamps = ((try? modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())) ?? [])
+            .map { RedesignHomeMapping.SessionStamp(endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) }
+        #endif
 
         #if DEBUG
         // Demo mode seeds RECORDS, not display strings (moved verbatim from

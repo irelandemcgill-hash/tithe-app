@@ -1,0 +1,100 @@
+#if DEBUG
+import Foundation
+
+/// Part 2 plan 4, Task 2 (G16; ruling H6). `-titheSeedHome <node>` makes the redesign Home surface
+/// inside the shipped `HomeView` render the FIXTURE values the router renders for that node (the
+/// same `ScreenFixtures` table, the same date and monogram, the drawn tab bar with the shell's
+/// bar hidden), so a capture through Gate 4 can be byte-identical to the fixture-route capture
+/// while the STATE still comes from the real resolver over the real seams
+/// (`TITHE_OBLIGATION_STATE`, `TITHE_SESSION_PHASE`, `-titheSeedRevokedScreenTime`). If the
+/// resolver answers a different state than the node names, the capture differs, which is the
+/// point: the seed proves the route, never the state.
+enum HomeSeed {
+    /// The eleven Home nodes plus the Worthy Habits variant, `06-SCREEN-INDEX.md` ids.
+    static let nodes: [String] = ["homeFailure", "obOutstanding", "obDayTen", "homeActive", "homeSoon", "homeReclaimed",
+                                  "obPending", "obVerified", "homeIdle", "homeEmpty", "homeUnreadable", "homeActiveBound"]
+
+    /// Pure parser: the node named after `-titheSeedHome`, or nil when absent or unrecognized
+    /// (the "no crash on a bad seed" discipline `OnboardingSeed.screen(named:)` establishes).
+    static func node(arguments: [String]) -> String? {
+        guard let name = arguments.value(after: "-titheSeedHome"), nodes.contains(name) else { return nil }
+        return name
+    }
+
+    /// `-titheSeedHomeUpcoming <minutes>`: a starting-soon session that many minutes out, with the
+    /// fixture's app count and stake, so `homeSoon` resolves on a simulator with no schedules.
+    static func upcomingMinutes(arguments: [String]) -> Int? {
+        guard let raw = arguments.value(after: "-titheSeedHomeUpcoming"), let m = Int(raw), (0...60).contains(m) else { return nil }
+        return m
+    }
+
+    /// `-titheSeedHomeDebtDays <days>`: a stored fitness debt started that many days ago (steps,
+    /// 1,500 owed, nothing delivered), so `obDayTen`'s carried standing resolves past the Day-7
+    /// threshold on a simulator with no HealthKit history.
+    static func debtDays(arguments: [String]) -> Int? {
+        guard let raw = arguments.value(after: "-titheSeedHomeDebtDays"), let d = Int(raw), (0...30).contains(d) else { return nil }
+        return d
+    }
+
+    /// `-titheSeedHomeCoverHidden`: the member has dismissed the active-session cover (build 24
+    /// made it dismissible; the session keeps running), so `homeActive` itself is on screen
+    /// rather than the shipped `ActiveSessionView` cover over it.
+    static func coverHidden(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeCoverHidden")
+    }
+
+    /// Everything the fixture router hands the node's screen, gathered for the flow. `state` is
+    /// what the router's own case resolves to (`DebugScreenRouter.swift`); the flow renders the
+    /// REAL resolver's state and these values, so a mismatch shows.
+    struct Fixture {
+        let content: RedesignHomeContent
+        let variants: RedesignHomeVariants
+        let dateLabel: String
+        let monogram: String
+        let habitsBound: Bool
+    }
+
+    static func fixture(for node: String) -> Fixture {
+        let standardDate = ScreenFixtures.homeStandardDateLabel
+        let commitDate = ScreenFixtures.dateLabel
+        var content = ScreenFixtures.homeContent(for: .idle)
+        var variants = RedesignHomeVariants()
+        var date = standardDate
+        var habitsBound = false
+        switch node {
+        case "homeIdle":
+            date = commitDate
+        case "homeSoon":
+            date = commitDate
+            variants.soonHeroLine = ScreenFixtures.homeSoonHeroLine
+            variants.soonSubLine = ScreenFixtures.homeSoonSubLine
+        case "homeReclaimed":
+            date = commitDate
+            // The router hands `homeReclaimed` the sheet's own "42h 56m" (the figure has already
+            // moved), not the standard "42h 18m" (`DebugScreenRouter.swift`, `.homeReclaimed`).
+            content = withReclaimedMonth(content, ScreenFixtures.homeReclaimedMonthLabel)
+            variants.reclaimedHeroLine = ScreenFixtures.homeReclaimedHeroLine
+            variants.reclaimedWidget = (ScreenFixtures.homeReclaimedWidgetValue, ScreenFixtures.homeReclaimedWidgetLabel)
+        case "obPending":
+            variants.pendingFigure = ScreenFixtures.obPendingFigureLabel
+            variants.pendingHeadline = ScreenFixtures.obPendingHeadline
+            variants.pendingAttestedValue = ScreenFixtures.obPendingAttestedValue
+        case "homeActiveBound":
+            habitsBound = true
+        default:
+            break
+        }
+        return Fixture(content: content, variants: variants, dateLabel: date, monogram: ScreenFixtures.homeMonogram, habitsBound: habitsBound)
+    }
+
+    private static func withReclaimedMonth(_ c: RedesignHomeContent, _ label: String) -> RedesignHomeContent {
+        RedesignHomeContent(
+            outstandingReclaimedLabel: c.outstandingReclaimedLabel, outstandingAmountLabel: c.outstandingAmountLabel,
+            activeHeadline: c.activeHeadline, activeRemainingLabel: c.activeRemainingLabel, appsShieldedLabel: c.appsShieldedLabel,
+            futureIfEndedLabel: c.futureIfEndedLabel, boundHabitsCountLabel: c.boundHabitsCountLabel,
+            settledFigureLabel: c.settledFigureLabel, carriedRemainingLabel: c.carriedRemainingLabel,
+            reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel
+        )
+    }
+}
+#endif

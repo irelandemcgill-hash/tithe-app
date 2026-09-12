@@ -1,0 +1,136 @@
+import SwiftUI
+
+// MARK: - RedesignHomeActions / RedesignHomeFlow
+//
+// Part 2 plan 4, Task 2 (G1, G4, G6, G13, G14; rulings H1, H2, H6, H7). The redesign Home
+// surface as ONE view over the answer the shipped `HomeStateResolver` already gives: the
+// shipped `HomeView` keeps every piece of orchestration (inputs, refresh, the minute timeline,
+// the four covers, the ledger and schedule destinations, the money-path obligation actions) and,
+// under `REDESIGN_ENABLED`, renders this in place of its own hero-and-record surface. This view
+// receives data and closures; it reads no service and decides nothing about money.
+//
+// One state, one screen: `RedesignHomeScreen` for the eight standard-variant states,
+// `HomeIdleScreen` for `idle` (the Commit Flow variant the router uses for `homeIdle`; `idle`
+// with an alert standing is `obDayTen`, drawn by `RedesignHomeScreen` as the router draws it),
+// `HomeSoonScreen`, `HomeReclaimedScreen` and `ObPendingScreen` for their own variants. The
+// switch is exhaustive with no default (pinned).
+
+/// The shipped Home's actions, passed through verbatim from `HomeView`'s hero call sites.
+struct RedesignHomeActions {
+    var restoreAccess: () -> Void = {}
+    var completeTransfer: () -> Void = {}
+    var viewTerms: () -> Void = {}
+    var endEarly: () -> Void = {}
+    var startReclaiming: () -> Void = {}
+    var settledDone: () -> Void = {}
+    var pendingDone: () -> Void = {}
+    var tryAgain: () -> Void = {}
+    var carriedAlertTap: () -> Void = {}
+}
+
+/// The values the three bespoke variants render beyond `RedesignHomeContent`.
+struct RedesignHomeVariants: Equatable {
+    /// `homeSoon`: the frame's two sentences with live numbers (ruling H5); the sub line is nil
+    /// when the slot has no countable apps.
+    var soonHeroLine: String = ""
+    var soonSubLine: String? = nil
+    /// `homeReclaimed`: the frame's sentence with the session's duration; the widget only for a
+    /// pending early exit (ruling H5).
+    var reclaimedHeroLine: String = ""
+    var reclaimedWidget: (value: String, label: String)? = nil
+    /// `obPending`: the record's amount, the destination sentence, the attested stamp.
+    var pendingFigure: String = ""
+    var pendingHeadline: String = ""
+    var pendingAttestedValue: String = ""
+
+    static func == (lhs: RedesignHomeVariants, rhs: RedesignHomeVariants) -> Bool {
+        lhs.soonHeroLine == rhs.soonHeroLine && lhs.soonSubLine == rhs.soonSubLine
+            && lhs.reclaimedHeroLine == rhs.reclaimedHeroLine
+            && lhs.reclaimedWidget?.value == rhs.reclaimedWidget?.value && lhs.reclaimedWidget?.label == rhs.reclaimedWidget?.label
+            && lhs.pendingFigure == rhs.pendingFigure && lhs.pendingHeadline == rhs.pendingHeadline
+            && lhs.pendingAttestedValue == rhs.pendingAttestedValue
+    }
+}
+
+struct RedesignHomeFlow: View {
+    let state: RedesignHomeState
+    let standing: RedesignFitnessStanding
+    let content: RedesignHomeContent
+    let variants: RedesignHomeVariants
+    let dateLabel: String
+    let monogram: String
+    let habitsBound: Bool
+    let actions: RedesignHomeActions
+    /// Ruling H2: false in the shipped tab shell (its real bar is the functional one); true on the
+    /// fixture route and on a DEBUG `-titheSeedHome` capture, where the shell's bar is hidden.
+    let showsTabBar: Bool
+
+    var body: some View {
+        switch state {
+        case .shieldFailure, .actionOutstanding, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
+            standard
+        case .idle:
+            // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
+            // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
+            // the Commit Flow variant the router draws for `homeIdle`.
+            if standing == .alert {
+                standard
+            } else {
+                HomeIdleScreen(
+                    dateLabel: dateLabel,
+                    reclaimedValueLabel: content.reclaimedThisMonthLabel,
+                    comparisonLabel: content.reclaimedComparisonLabel,
+                    startReclaiming: actions.startReclaiming,
+                    showsTabBar: showsTabBar
+                )
+            }
+        case .startingSoon:
+            HomeSoonScreen(
+                dateLabel: dateLabel,
+                heroLine: variants.soonHeroLine,
+                subLine: variants.soonSubLine ?? "",
+                reclaimedValueLabel: content.reclaimedThisMonthLabel,
+                comparisonLabel: content.reclaimedComparisonLabel,
+                viewTerms: actions.viewTerms,
+                showsTabBar: showsTabBar
+            )
+        case .justReclaimed:
+            HomeReclaimedScreen(
+                dateLabel: dateLabel,
+                heroLine: variants.reclaimedHeroLine,
+                reclaimedValueLabel: content.reclaimedThisMonthLabel,
+                comparisonLabel: content.reclaimedComparisonLabel,
+                widgetValue: variants.reclaimedWidget?.value ?? "",
+                widgetLabel: variants.reclaimedWidget?.label ?? "",
+                showsTabBar: showsTabBar
+            )
+        case .transferPending:
+            ObPendingScreen(
+                figureLabel: variants.pendingFigure,
+                headline: variants.pendingHeadline,
+                attestedValue: variants.pendingAttestedValue,
+                done: actions.pendingDone
+            )
+        }
+    }
+
+    private var standard: some View {
+        RedesignHomeScreen(
+            state: state,
+            content: content,
+            fitnessStanding: standing,
+            dateLabel: dateLabel,
+            monogram: monogram,
+            habitsBound: habitsBound,
+            restoreAccess: actions.restoreAccess,
+            completeTransfer: actions.completeTransfer,
+            viewTerms: actions.viewTerms,
+            endEarly: actions.endEarly,
+            startReclaiming: actions.startReclaiming,
+            done: actions.settledDone,
+            tryAgain: actions.tryAgain,
+            carriedAlertTap: actions.carriedAlertTap,
+            showsTabBar: showsTabBar
+        )
+    }
+}

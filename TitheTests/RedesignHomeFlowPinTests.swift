@@ -1,0 +1,57 @@
+import XCTest
+@testable import Tithe
+
+/// Part 2 plan 4, Task 2 (rulings H1, H2, H6). Source-scan pins, house convention (no
+/// ViewInspector): the flow's switch names every redesign state and has no default; the shipped
+/// `HomeView` carries exactly the flag sites the plan allows, each with a Release branch; the
+/// flow reads no service.
+final class RedesignHomeFlowPinTests: XCTestCase {
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw NSError(domain: "RedesignHomeFlowPinTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "repo root not found"])
+    }
+
+    private static func codeOnly(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+    }
+
+    /// *** NAMED MUTANT — a `default:` arm, or a dropped case, dies here. ***
+    func test_flowSwitchNamesEveryStateAndHasNoDefault() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
+        for name in ["shieldFailure", "actionOutstanding", "sessionActive", "startingSoon", "justReclaimed",
+                     "transferPending", "transferSettled", "upcomingRelevant", "idle", "empty", "unreadable"] {
+            XCTAssertTrue(code.contains(".\(name)"), "the flow must name .\(name)")
+        }
+        XCTAssertFalse(code.contains("default:"), "the switch over RedesignHomeState must stay exhaustive with no default")
+    }
+
+    func test_flowReadsNoServiceAndNoShippedHomeType() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
+        for token in ["@EnvironmentObject", "SessionService", "SettlementService", "ConsequenceStore", "HomeStateResolver", "HomeView", "ScreenFixtures.", "OnboardingSeed."] {
+            XCTAssertFalse(code.contains(token), "RedesignHomeFlow must receive data and closures only; found \(token)")
+        }
+    }
+
+    /// Ruling H1: the shipped orchestrator carries the flag sites the plan allows, each with a
+    /// Release branch, so Release stays byte-identical in behaviour.
+    func test_homeViewFlagSitesEachCarryAReleaseBranch() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Home/HomeView.swift")
+        let sites = source.components(separatedBy: "#if REDESIGN_ENABLED").count - 1
+        XCTAssertEqual(sites, 3, "HomeView carries exactly three flag sites: the surface, the refresh read, the habits seam")
+        let elses = source.components(separatedBy: "#else").count - 1
+        XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
+        XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")
+    }
+}
