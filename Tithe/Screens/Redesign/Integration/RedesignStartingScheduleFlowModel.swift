@@ -62,9 +62,14 @@ final class RedesignStartingScheduleFlowModel: ObservableObject {
     }
 
     /// "Looks right": the shipped writes, then the hour handoff, then advance — in that order,
-    /// so a crash mid-write can never leave a handed-off hour without its schedule.
+    /// so a crash mid-write can never leave a handed-off hour without its schedule. An empty
+    /// draft (unreachable from the shipped intake, whose three day choices are never empty;
+    /// reachable on a DEBUG seeded reveal) is the empty exit, never an accepted schedule: the
+    /// shipped reveal disables accept on an empty draft (`StartingScheduleFlowView.swift`,
+    /// `isEnabled: !draft.isEmpty`), review M4.
     func accept() {
         guard state.step == .reveal, !hasCompleted else { return }
+        guard !state.draft.isEmpty else { startFromNothing(); return }
         hasCompleted = true
         writer.write(state.draft)
         setEarliestHour(StartingScheduleBuilder.earliestStartHour(in: state.draft))

@@ -67,6 +67,36 @@ final class RedesignStartingScheduleFlowModelTests: XCTestCase {
         XCTAssertEqual(recorder.calls, ["hour(nil)", "complete"])
     }
 
+    /// *** NAMED MUTANT (e) — an empty draft accepted as a schedule would hand off nil AFTER a
+    /// write of nothing; the shipped reveal disables accept on an empty draft instead (review M4). ***
+    func test_acceptOnAnEmptyDraftIsTheEmptyExit() {
+        let recorder = Recorder()
+        let model = makeModel(recorder: recorder)
+        model.receiveDraft(answers: IntakeAnswers(timing: .morning, amount: .oneShortBlock, days: .custom([])), blocks: [])
+        XCTAssertEqual(model.state.step, .reveal)
+        model.accept()
+        XCTAssertEqual(recorder.calls, ["hour(nil)", "complete"], "nothing written, no hour, advance — never write([])")
+    }
+
+    /// The shipped container must never set the hook: ruling C2's "Release behaviour identical
+    /// when nil" rests on `OnboardingContainerView.swift`'s call site staying as shipped
+    /// (review I1). Comment-stripped source scan, house convention.
+    func test_shippedContainerNeverSetsOnDraft() throws {
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while directory.path != "/" && !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            directory = directory.deletingLastPathComponent()
+        }
+        let source = try String(contentsOf: directory.appendingPathComponent("Tithe/OnboardingContainerView.swift"), encoding: .utf8)
+        let code = source.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("onDraft"), "the shipped container must call StartingScheduleFlowView without the redesign hook")
+        XCTAssertTrue(code.contains("StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })"), "the shipped call site is the one ruling C2 cites")
+    }
+
     func test_acceptAndStartFromNothingAreIgnoredOnTheIntakeStep() {
         let recorder = Recorder()
         let model = makeModel(recorder: recorder)

@@ -17,21 +17,34 @@ import SwiftUI
 /// container's signal, the live-route capture the report shows beside it. `seed()` returns nil
 /// unconditionally in Release.
 struct RedesignStartingScheduleFlow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var model: RedesignStartingScheduleFlowModel
+    private let setEarliestHour: (Int?) -> Void
     private let onComplete: () -> Void
 
     init(writer: ScheduleWriter, makeSignal: @escaping () -> AuditSignal,
          setEarliestHour: @escaping (Int?) -> Void, onComplete: @escaping () -> Void) {
+        self.setEarliestHour = setEarliestHour
         self.onComplete = onComplete
-        let initial = Self.initialState(seed: Self.seed(), makeSignal: makeSignal)
-        _model = StateObject(wrappedValue: RedesignStartingScheduleFlowModel(initial: initial, writer: writer,
-                                                                              setEarliestHour: setEarliestHour, onComplete: onComplete))
+        // Inside the `StateObject` autoclosure (review I5): the seed parse and, on a seeded-answers
+        // launch, the builder run happen once, when the object is first created, not on every
+        // re-evaluation of the container's body.
+        _model = StateObject(wrappedValue: RedesignStartingScheduleFlowModel(
+            initial: Self.initialState(seed: Self.seed(), makeSignal: makeSignal),
+            writer: writer, setEarliestHour: setEarliestHour, onComplete: onComplete))
     }
 
     var body: some View {
         ZStack {
-            StartingScheduleFlowView(onSuede: true, onFinish: onComplete, onDraft: { answers, blocks in
-                model.receiveDraft(answers: answers, blocks: blocks)
+            // "Not now" on the intake is the shipped `finish()` (advance, nothing written); it also
+            // hands nil to the hour handoff (review M7) so no earlier value can outlive it.
+            StartingScheduleFlowView(onSuede: true, onFinish: { setEarliestHour(nil); onComplete() }, onDraft: { answers, blocks in
+                // The step change fades, the shipped intake-to-reveal transition
+                // (`StartingScheduleFlowView.swift`'s own `withAnimation(TitheAnimation.motion(
+                // TitheAnimation.standard, reduceMotion:))` around `step = .reveal`), review I2.
+                withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
+                    model.receiveDraft(answers: answers, blocks: blocks)
+                }
             })
             .opacity(model.state.step == .intake ? 1 : 0)
             .allowsHitTesting(model.state.step == .intake)
@@ -42,7 +55,11 @@ struct RedesignStartingScheduleFlow: View {
                     rows: model.state.rows,
                     primaryAction: { model.accept() },
                     secondaryAction: { model.startFromNothing() },
-                    backAction: { model.back() }
+                    backAction: {
+                        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
+                            model.back()
+                        }
+                    }
                 )
             }
         }
@@ -60,7 +77,7 @@ struct RedesignStartingScheduleFlow: View {
         #endif
     }
 
-    /// Internal, not private, so `RedesignStartingScheduleFlowTests` can pin the seed-to-state
+    /// Internal, not private, so `RedesignStartingScheduleFlowModelTests` can pin the seed-to-state
     /// rule directly: `spec` rows win over seeded answers; seeded answers build a real draft; a
     /// `reveal` seed with neither lands on an empty reveal; no seed is the intake.
     static func initialState(seed: Seed?, makeSignal: () -> AuditSignal) -> StartingScheduleFlowState {

@@ -42,7 +42,8 @@ struct StartingScheduleFlowView: View {
     /// it" hands the member's answers and the built draft to the caller instead of switching to
     /// this view's own reveal, so the redesign container can render the node-grammar reveal
     /// (`StartingScheduleScreen`) over the same draft. Default nil: the shipped container never
-    /// sets it (`OnboardingContainerView.swift:87`, pinned), and with it nil nothing in this view
+    /// sets it (`OnboardingContainerView.swift:87`, pinned by `RedesignStartingScheduleFlowModelTests
+    /// .test_shippedContainerNeverSetsOnDraft`), and with it nil nothing in this view
     /// changes. Additive only; every other line of this file is untouched.
     var onDraft: ((IntakeAnswers, [StartingScheduleBlock]) -> Void)? = nil
 

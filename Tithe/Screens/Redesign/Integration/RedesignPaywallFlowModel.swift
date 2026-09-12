@@ -19,8 +19,12 @@ struct PaywallFlowState: Equatable {
     var isRequesting: Bool
     /// The one alert the section shows, under the shipped title (`Screen13_Paywall.swift:107`).
     var alertMessage: String?
+    /// Leaves the paywall exactly once (`Screen13_Paywall.swift:349-353`, the shipped screen's own
+    /// `@State hasAdvanced`). Published with the rest so the pill reads disabled on the render
+    /// after an advance from any path (review M3).
+    var hasAdvanced: Bool
 
-    static let initial = PaywallFlowState(isPrepared: false, productsAvailable: false, isRequesting: false, alertMessage: nil)
+    static let initial = PaywallFlowState(isPrepared: false, productsAvailable: false, isRequesting: false, alertMessage: nil, hasAdvanced: false)
 }
 
 @MainActor
@@ -34,7 +38,6 @@ final class RedesignPaywallFlowModel: ObservableObject {
     private let forwardArrival: Bool
     private let onAdvance: () -> Void
     private let onBack: () -> Void
-    private var hasAdvanced = false
     /// Set by `back()`: an outcome that lands after the member left this node is discarded
     /// rather than advancing the state machine from whichever screen they are on now (the
     /// stale-outcome guard `RedesignLinkFlowModel` applies per step; here the node has one step
@@ -50,7 +53,7 @@ final class RedesignPaywallFlowModel: ObservableObject {
 
     /// The pill's enabled state: prepared, a product to buy, nothing in flight.
     var isPrimaryEnabled: Bool {
-        state.isPrepared && state.productsAvailable && !state.isRequesting && !hasAdvanced
+        state.isPrepared && state.productsAvailable && !state.isRequesting && !state.hasAdvanced
     }
 
     // MARK: - intents
@@ -134,8 +137,8 @@ final class RedesignPaywallFlowModel: ObservableObject {
 
     /// Leaves the paywall exactly once (`Screen13_Paywall.swift:349-353`).
     private func advanceOnce() {
-        guard !hasAdvanced else { return }
-        hasAdvanced = true
+        guard !state.hasAdvanced else { return }
+        state.hasAdvanced = true
         onAdvance()
     }
 }
