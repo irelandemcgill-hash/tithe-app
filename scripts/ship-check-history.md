@@ -1797,3 +1797,16 @@ MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
   `/private/tmp/claude-501/-Users-irelandmcgill/c117d5eb-b4a9-41c3-b9b9-5a7a97e184a0/scratchpad/fullsuite-final-fix-1789092623.xcresult`,
   `xcresulttool get test-results summary`: 2073 total (2069 passed, 4 skipped, 0 failed).
   Floor 2068 -> 2073.
+
+## 2026-09-12 — Part 2 plan 3 (Convergence), pins: 2073 -> 2122
+
+Lane `redesign-2026-09` at `b832e68` (Tasks 1, 3, 4 landed; Task 2 is a staged proposal with
+no lane test change). Net-new tests, all in `TitheTests/`: `RedesignPaywallFlowModelTests` +15,
+`PaywallSeededBridgeTests` +4, `OnboardingSeedTests` +5 (paywall seed) +4 (schedule and
+celebration seeds), `RedesignScheduleRowMappingTests` +8, `RedesignStartingScheduleFlowModelTests`
++10, `RedesignCelebrationMappingTests` +3. Arithmetic: 2073 + 15 + 4 + 5 + 4 + 8 + 10 + 3 = 2122,
+matching the measured total exactly. `xcodebuild test -scheme Tithe -destination
+id=21BBED78-8619-4DEC-863D-BC0822AC0764` (simulator `tithe-p3-sim`, iPhone 16 Pro, iOS 26.5, the
+new machine's first lane simulator), DerivedData `tithe-redesign-p3`, result bundle
+`scratchpad/plan3/fullsuite-*.xcresult` (session scratch), `xcresulttool get test-results
+summary`: 2122 total (2118 passed, 4 skipped, 0 failed). Floor 2073 -> 2122.

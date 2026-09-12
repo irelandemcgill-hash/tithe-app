@@ -23,6 +23,18 @@ struct RedesignOnboardingContainerView: View {
     // (`TitheApp.swift` `.environmentObject(subscriptionService)`; the shipped `Screen13_Paywall`
     // reads it the same way). Consumed by the `.paywall` case below through `PaywallLiveBridge`.
     @EnvironmentObject var subscriptionService: SubscriptionService
+    // Plan 3, Task 3 (G10; ruling C2). The shipped `StartingScheduleFlowView.acceptAll`
+    // (`:207-226`) writes through the SwiftData context and `ScheduleService`, and builds its
+    // signal from `AuditService`; Gate 1's modifier chain already injects both services
+    // (`TitheApp.swift` `.environmentObject(auditService)`, `.environmentObject(scheduleService)`)
+    // and the root's `.modelContainer` supplies the context. Consumed by the `.startingSchedule`
+    // case below, which performs the shipped writes in the shipped order.
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject var scheduleService: ScheduleService
+    @EnvironmentObject var auditService: AuditService
+    // Plan 3, Task 4 (G14; ruling C5): the shipped `Screen14_Celebration` success haptic
+    // (`:150-153`), fired once, guarded against a re-appearance the same way.
+    @State private var didFireCelebrationHaptic = false
 
     var body: some View {
         Group {
@@ -165,8 +177,56 @@ struct RedesignOnboardingContainerView: View {
                 #else
                 livePaywall
                 #endif
-            case .startingSchedule: StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })
-            case .celebration: Screen14_Celebration()
+            case .startingSchedule:
+                // Plan 3, Task 3 (G8 to G12; rulings C2, C3). The OB-1 hybrid: the shipped intake
+                // hands its draft to the node-grammar reveal through `onDraft`; "Looks right"
+                // performs the shipped `acceptAll` writes below (`StartingScheduleFlowView.swift:
+                // 207-226`, verbatim), hands the draft's earliest hour to
+                // `state.startingScheduleEarliestHour` (the OB-1 celebration handoff), and
+                // advances; "Start from nothing" writes nothing and advances. `makeSignal` is
+                // the shipped `buildDraft` signal (`:191-200`), used only by the DEBUG seeded
+                // route; on the live route the shipped intake builds its own.
+                RedesignStartingScheduleFlow(
+                    writer: ScheduleWriter { blocks in
+                        let cal = Calendar.current
+                        for block in blocks {
+                            guard let start = cal.date(from: DateComponents(hour: block.startHour, minute: block.startMinute)) else { continue }
+                            let end = start.addingTimeInterval(TimeInterval(block.durationMinutes * 60))
+                            let schedule = SchemaV4.FocusSchedule(dayOfWeek: block.dayOfWeek, startTime: start, endTime: end)
+                            schedule.redirectMethod = block.redirectMethod
+                            schedule.redirectAmount = block.redirectAmount
+                            schedule.appSelectionData = block.appSelectionData
+                            modelContext.insert(schedule)
+                            scheduleService.register(schedule)
+                        }
+                        TitheHaptics.commit()
+                    },
+                    makeSignal: {
+                        AuditSignal(
+                            selectedPlatformCount: auditService.selectedPlatforms.count,
+                            titheMethod: state.selectedMethod?.rawValue,
+                            titheAmount: state.titheAmount,
+                            appSelectionData: AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData)
+                        )
+                    },
+                    setEarliestHour: { hour in state.startingScheduleEarliestHour = hour },
+                    onComplete: { state.advance() }
+                )
+            case .celebration:
+                // Plan 3, Task 4 (G13, G14; rulings C4, C5). The hour is the accepted draft's
+                // earliest block, read as the node's bare 12-hour number; nil (no draft accepted)
+                // drops the line. "Enter Tithe" is the shipped exit (`Screen14_Celebration.swift:
+                // 127`), `completeOnboarding()`, never `advance()`.
+                CelebrationScreen(
+                    startHour: RedesignCelebrationMapping.displayHour(from24: state.startingScheduleEarliestHour),
+                    primaryAction: { state.completeOnboarding() }
+                )
+                .onAppear {
+                    if !didFireCelebrationHaptic {
+                        didFireCelebrationHaptic = true
+                        TitheHaptics.success()
+                    }
+                }
             case .charityPicker:
                 // Plan 2, Task 4 (G15, ruling B5). `RedesignCharityFlow` renders the shipped
                 // catalogue (`Charity.curated`) over `CharityPickerScreen`'s row model and, on
