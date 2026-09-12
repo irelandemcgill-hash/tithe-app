@@ -261,6 +261,8 @@ struct HomeView: View {
             carriedAlertTap: { isPresentingDebtSettle = true }
         )
     }
+    #else
+    // Release: no redesign surface; the shipped surface below is the whole Home.
     #endif
 
     /// Set by ReceiptView before returnToIdle; consumed in the phase onChange
@@ -1250,6 +1252,8 @@ struct HomeView: View {
         // Plan 4 (ruling H8): the record's sessions, for the outstanding state's reclaimed figure.
         redesignSessionStamps = ((try? modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())) ?? [])
             .map { RedesignHomeMapping.SessionStamp(endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) }
+        #else
+        // Release: nothing to read; the shipped Home never joins this figure.
         #endif
 
         #if DEBUG
