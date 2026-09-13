@@ -49,7 +49,10 @@ final class RedesignHomeFlowPinTests: XCTestCase {
     func test_homeViewFlagSitesEachCarryAReleaseBranch() throws {
         let source = try Self.sourceFile("Tithe/Screens/Home/HomeView.swift")
         let sites = source.components(separatedBy: "#if REDESIGN_ENABLED").count - 1
-        XCTAssertEqual(sites, 3, "HomeView carries exactly three flag sites: the surface, the refresh read, the habits seam")
+        // Plan 4: the surface, the refresh read, the habits seam. Plan 5 (rulings L1, L9): the setup
+        // cover, its DEBUG-seeded builder, the active cover, the terminal cover, the terminal binding,
+        // the phase handler's auto-return. Nine, each with a bare #else (RedesignFlagPinTests).
+        XCTAssertEqual(sites, 9, "HomeView carries exactly nine flag sites: plan 4's three and plan 5's six")
         let elses = source.components(separatedBy: "#else").count - 1
         XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
         XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")
