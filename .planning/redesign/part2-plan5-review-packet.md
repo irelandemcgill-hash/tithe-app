@@ -18,5 +18,13 @@ rule:
 7. **FD-33, carried.** `sessionComplete` is the surface and Done goes to idle; `homeReclaimed` stays Debug-only unless the hide-the-cover seam is ruled (needs FD-32's Done).
 8. **P-1 to P-3.** Spelled-out hours on the review headline beyond "Two hours."; the shield name from the clock; the one-day window line.
 9. **L7.** Unlock tiles multiply the session's duration (spec), not elapsed time (shipped).
+10. **Correction, 2026-09-13 (live walk, after the packet was published).** The packet and the plan
+    said the consequence trigger is awaited before `.earlyExit`. It is not: `confirmTitheAndExit`
+    fires it in an unawaited `Task` (`Tithe/Services/SessionService.swift:610-618`) and sets the
+    phase first (`:643`). Under L9 Home auto-returns and refreshes before the record is appended,
+    and cover 5's Done refreshes nothing, so after the money gate the flagged Home shows idle over
+    an owed record until the next foreground (walked, `part2-live-walks-2026-09-13.md` W1). The
+    FD-37 alternatives stand, with this fact: the receipt option masks the race, the auto-return
+    exposes it. Fix in the plan 5 fix wave (must-fix 17), whichever you rule.
 
 Report: `part2-plan5-report.md`. Plan: `.planning/plans/2026-09-12-redesign-session-loop.md`.

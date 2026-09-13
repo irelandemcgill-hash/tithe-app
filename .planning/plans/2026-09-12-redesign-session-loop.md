@@ -13,6 +13,16 @@ Written 2026-09-12 after plan 4 (Home) closed at `db4e4e7`, suite 2151, ship che
 Home packet's rulings (H1, H2, FD-31 to FD-33) still open. This plan carries FD-33 forward rather
 than waiting on it (§1 G16, ruling L10).
 
+> **Correction 2026-09-13 (live walk).** Three places below (the Sources paragraph, the §2.1
+> sequence diagram, §2.3) say `confirmTitheAndExit` awaits the trigger before setting
+> `.earlyExit`. It does not: the trigger runs in an unawaited `Task`
+> (`Tithe/Services/SessionService.swift:610-618`) and `phase = .earlyExit` follows at `:643`. The
+> record is appended inside that task after `await onTriggerSavings`
+> (`ConsequenceService.swift:191-206`). Consequence for ruling L9: Home's auto-return and its
+> terminal refresh run before the record exists, and cover 5's Done refreshes nothing, so the
+> flagged Home shows idle over an owed record until the next foreground. Recorded as must-fix 17
+> and packet item 10; the text below is left as written so the error stays visible.
+
 ---
 
 # Gap Audit: Session loop

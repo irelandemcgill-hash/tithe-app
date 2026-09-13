@@ -54,9 +54,17 @@ figures (0.5 to 0.7% each, ledger S5).
 
 ## 3. Live walks
 
-Deferred with the Home walks until the developer directory is switched (the iOS Simulator tool
+~~Deferred with the Home walks until the developer directory is switched (the iOS Simulator tool
 needs it). The seeded captures went through the real covers with the real engine phase set by the
-existing DEBUG seam; the CTA wiring is covered by the pins in §5, not by a walk.
+existing DEBUG seam; the CTA wiring is covered by the pins in §5, not by a walk.~~
+
+**Walked 2026-09-13** (`part2-live-walks-2026-09-13.md`): idle → terms → paths → review → slide →
+active → unlock → pending hold → money gate → cover 5 → Done, every CTA reaching the state §2
+names. One finding corrects this report and the plan: the trigger is NOT awaited before
+`.earlyExit` (`SessionService.swift:610-618`, an unawaited `Task`), so under L9 Home refreshes
+before the record lands and shows idle over an owed record after Done (W1, must-fix 17). §4's G17
+line ("covered by L9's auto-return") is wrong for the same reason. Not walked: `fulfill`, the
+Fitness exit, the return paths, the natural end.
 
 ## 4. Gap Audit disposition (G1 to G22)
 
