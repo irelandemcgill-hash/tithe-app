@@ -35,6 +35,15 @@ struct RedesignCommunityScreen: View {
 
     let state: State
 
+    /// Other tabs plan (2026-09-13), Task 1. `.fixture` renders byte-identical to the screen's own
+    /// `Fixture` literals below (each item's `byline` filled from `Fixture.displayName`, so the
+    /// fixture route carries the same three names it always has); `RedesignCommunityMapping
+    /// .items(posts:assetExists:)` supplies the live value, always `byline: nil` (ruling T8).
+    var content: RedesignCommunityContent = .fixture
+    /// Pushes the shipped `CommunityPieceReaderView` for the tapped piece (Task 2). No-op by
+    /// default.
+    var openItem: (String) -> Void = { _ in }
+
     /// `Tithe Tabs.dc.html:1552` — `feed: quiet ? [] : [...]`. Nothing stands
     /// in for the absent feed. Pure, so the acceptance line is pinned on the
     /// derivation rather than on a rendered tree.
@@ -59,8 +68,11 @@ struct RedesignCommunityScreen: View {
         TitheTabSurface(activeTab: Self.activeTab) {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                Spacer().frame(height: Metrics.headerToPresence)
-                presence
+                // G19: `nil` hides the whole presence block — never a leftover gap-shaped hole.
+                if let presenceCount = content.presenceCount {
+                    Spacer().frame(height: Metrics.headerToPresence)
+                    presence(presenceCount)
+                }
                 Spacer().frame(height: Metrics.presenceToFeed)
                 feed
                 Spacer(minLength: 0)
@@ -68,6 +80,14 @@ struct RedesignCommunityScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.top, Metrics.columnTop)
         }
+    }
+
+    /// The rendered feed: `content.items` for a live or fixture feed, empty when the resolved
+    /// state is `.quiet` regardless of what `content` carries — the same rule `feedItems(_:)`
+    /// states, kept here rather than routed through it so `content` (not `Fixture`) is the body's
+    /// own source.
+    private var effectiveItems: [RedesignCommunityContent.Item] {
+        state == .quiet ? [] : content.items
     }
 
     /// `:672-680` — eyebrow, headline, and (quiet only) one sub line.
@@ -97,9 +117,9 @@ struct RedesignCommunityScreen: View {
     }
 
     /// `:682-687` — the presence cell. A count of people, not a leaderboard.
-    private var presence: some View {
+    private func presence(_ presenceCount: String) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: Metrics.presenceGap) {
-            Text(Fixture.presenceCount)
+            Text(presenceCount)
                 .font(Metrics.boldPresence)
                 .tracking(Metrics.boldPresenceTracking)
                 .monospacedDigit()
@@ -124,7 +144,7 @@ struct RedesignCommunityScreen: View {
     /// empty and nothing replaces it.
     private var feed: some View {
         VStack(alignment: .leading, spacing: Metrics.feedGap) {
-            ForEach(Self.feedItems(state)) { item in
+            ForEach(effectiveItems) { item in
                 VStack(alignment: .leading, spacing: Metrics.feedItemGap) {
                     photo(item)
                     VStack(alignment: .leading, spacing: Metrics.feedTextGap) {
@@ -141,10 +161,16 @@ struct RedesignCommunityScreen: View {
                             .foregroundStyle(TitheColors.statementInk)
                             .titheLineBox(.bodyMedium)
                             .fixedSize(horizontal: false, vertical: true)
-                        TitheMicroLabel(Fixture.displayName(item.member), variant: .surfaceValue,
-                                        tone: .strongDark, ink: TitheColors.statementInk)
+                        // Ruling T8: `nil` omits the micro label entirely — the live editorial
+                        // feed carries no author, and "A member" would mislabel it (FD-51).
+                        if let byline = item.byline {
+                            TitheMicroLabel(byline, variant: .surfaceValue,
+                                            tone: .strongDark, ink: TitheColors.statementInk)
+                        }
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { openItem(item.id) }
             }
             shareRow
         }
@@ -152,7 +178,7 @@ struct RedesignCommunityScreen: View {
     }
 
     @ViewBuilder
-    private func photo(_ item: Fixture.Item) -> some View {
+    private func photo(_ item: RedesignCommunityContent.Item) -> some View {
         // `:692` — a 20pt-radius block over `trackBg`, with the photograph
         // cover-cropped on top. The placeholder ground shows through where the
         // asset is not in the catalog yet (03-PRIMITIVES §7's own rule for

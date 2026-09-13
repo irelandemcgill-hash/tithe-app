@@ -39,6 +39,17 @@ struct RedesignClarityScreen: View {
 
     let state: State
 
+    /// Other tabs plan (2026-09-13), Task 1. `.fixture` renders byte-identical to the screen's
+    /// own `Fixture`/`Copy` literals below; `RedesignClarityMapping`'s functions supply the live
+    /// values, assembled by the Task 2 container.
+    var content: RedesignClarityContent = .fixture
+    /// `clarEmpty`'s "Start reclaiming" — the cross-tab start intent (ruling T5). No-op by
+    /// default.
+    var emptyAction: () -> Void = {}
+    var retryAction: () -> Void = {}
+    /// The Audit card's "Retake" — pushes the shipped `AuditRetakeView` (Task 2).
+    var retakeAuditAction: () -> Void = {}
+
     // MARK: - Phase 9a — the Worthy Habits card and the record's own tail
     //
     // `Tithe Tabs.dc.html:559-628` continues the record column past the stat
@@ -130,14 +141,16 @@ struct RedesignClarityScreen: View {
                 TitheDegradedBlock(
                     headline: Copy.emptyHeadline,
                     sub: Copy.emptySub,
-                    action: .filled(Copy.emptyCta)
+                    action: .filled(Copy.emptyCta),
+                    tap: emptyAction
                 )
             case .unreadable:
                 TitheDegradedBlock(
                     headline: Copy.unreadableHeadline,
                     sub: Copy.unreadableSub,
                     action: .outline(Copy.unreadableCta),
-                    anchor: .lowTop
+                    anchor: .lowTop,
+                    tap: retryAction
                 )
             }
         }
@@ -156,8 +169,13 @@ struct RedesignClarityScreen: View {
                 scopes
                 Spacer().frame(height: Metrics.scopesGap)
                 lensCard
-                Spacer().frame(height: Metrics.sectionGap)
-                whereItWent
+                // Ruling T7: `FocusSession` carries no per-path hours, so a live member has
+                // nothing to show here — the module disappears rather than zero-filling
+                // (Do-NOT #8). The fixture keeps its three rows and this stays shown.
+                if !content.splits.isEmpty {
+                    Spacer().frame(height: Metrics.sectionGap)
+                    whereItWent
+                }
                 Spacer().frame(height: Metrics.statsGap)
                 statTiles
                 Spacer().frame(height: Metrics.tailGap)
@@ -194,7 +212,7 @@ struct RedesignClarityScreen: View {
                 // which is 03-PRIMITIVES §5's "a cell with no truthful value
                 // is not rendered" applied to a header.
                 if Self.showsHabitsCount(habitsState) {
-                    Text(Copy.habitsCount)
+                    Text(content.habitsCount)
                         .font(TitheTypography.subtitleSmall)
                         .monospacedDigit()
                         .foregroundStyle(TitheDark.ink62)
@@ -279,22 +297,29 @@ struct RedesignClarityScreen: View {
 
     // MARK: - Insights (`:592-598`) and The Audit card (`:601-627`)
 
+    @ViewBuilder
     private var insights: some View {
-        VStack(alignment: .leading, spacing: Metrics.insightGap) {
-            ForEach(Fixture.insights, id: \.line) { insight in
-                VStack(alignment: .leading, spacing: Metrics.insightTextGap) {
-                    Text(insight.line)
-                        .font(Metrics.boldInsight)
-                        .tracking(TitheTypography.RedesignTracking.stepBody)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.stepBody)
-                        .frame(maxWidth: Metrics.insightMeasure, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(insight.sub)
-                        .font(TitheTypography.subtitleMedium)
-                        .foregroundStyle(TitheDark.ink70)
-                        .titheLineBox(.bodySmall)
-                        .fixedSize(horizontal: false, vertical: true)
+        // G14: "one insight maximum, absent without meaningful data" — the whole block
+        // disappears rather than rendering nothing-shaped.
+        if !content.insights.isEmpty {
+            VStack(alignment: .leading, spacing: Metrics.insightGap) {
+                ForEach(content.insights, id: \.line) { insight in
+                    VStack(alignment: .leading, spacing: Metrics.insightTextGap) {
+                        Text(insight.line)
+                            .font(Metrics.boldInsight)
+                            .tracking(TitheTypography.RedesignTracking.stepBody)
+                            .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.stepBody)
+                            .frame(maxWidth: Metrics.insightMeasure, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let sub = insight.sub {
+                            Text(sub)
+                                .font(TitheTypography.subtitleMedium)
+                                .foregroundStyle(TitheDark.ink70)
+                                .titheLineBox(.bodySmall)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
             }
         }
@@ -314,10 +339,11 @@ struct RedesignClarityScreen: View {
                     .foregroundStyle(TitheDark.ink80)
                     .titheLineBox(.bodyMedium15)
                     .padding(.vertical, Metrics.auditRetakePadV)
+                    .onTapGesture(perform: retakeAuditAction)
             }
             Spacer().frame(height: Metrics.auditHeadGap)
             VStack(alignment: .leading, spacing: Metrics.auditRowGap) {
-                ForEach(Fixture.auditRows, id: \.key) { row in
+                ForEach(content.auditRows, id: \.key) { row in
                     HStack(alignment: .firstTextBaseline, spacing: Metrics.auditKeyGap) {
                         Text(row.key)
                             .font(TitheTypography.subtitleSmall)
@@ -331,11 +357,13 @@ struct RedesignClarityScreen: View {
                     }
                 }
             }
-            Spacer().frame(height: Metrics.auditTakenGap)
-            Text(Copy.auditTaken)
-                .font(TitheTypography.subtitleSmall)
-                .foregroundStyle(TitheDark.ink62)
-                .titheLineBox(.subtitleSmall)
+            if let auditTaken = content.auditTaken {
+                Spacer().frame(height: Metrics.auditTakenGap)
+                Text(auditTaken)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink62)
+                    .titheLineBox(.subtitleSmall)
+            }
         }
         .padding(Metrics.cardPad)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -376,7 +404,7 @@ struct RedesignClarityScreen: View {
         HStack(spacing: Metrics.subTabGap) {
             ForEach(Copy.scopes, id: \.self) { name in
                 TitheMicroLabel(name, variant: .surfaceEyebrow,
-                                tone: name == Copy.activeScope ? .flat : .surfaceFaintest,
+                                tone: name == content.scope ? .flat : .surfaceFaintest,
                                 ink: TitheColors.statementInk)
             }
         }
@@ -387,7 +415,7 @@ struct RedesignClarityScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Metrics.lensGap) {
                 ForEach(Copy.lenses, id: \.self) { name in
-                    let isOn = name == Copy.activeLens
+                    let isOn = name == content.lens
                     // FUTURA, explicitly: `:497` names
                     // `font-family:'Futura Cyrillic'` on this chip.
                     TitheMicroLabel(name, tone: isOn ? .flat : .strongDark,
@@ -403,14 +431,14 @@ struct RedesignClarityScreen: View {
             Spacer().frame(height: Metrics.lensToFigureGap)
 
             HStack(alignment: .lastTextBaseline, spacing: Metrics.figureGap) {
-                Text(Copy.figure)
+                Text(content.figure)
                     .font(TitheTypography.statementHeadline)
                     .tracking(TitheTypography.RedesignTracking.statementHeadline)
                     .monospacedDigit()
                     .lineLimit(1)
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.statementHeadline)
-                Text(Copy.figureCaption)
+                Text(content.figureCaption)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheDark.ink62)
                     .titheLineBox(.subtitleSmall)
@@ -419,7 +447,10 @@ struct RedesignClarityScreen: View {
             Spacer().frame(height: Metrics.figureToBarsGap)
 
             barRow
-            if Self.showsStandardTrack { standardTrack }
+            if Self.showsStandardTrack(lens: content.lens, scope: content.scope),
+               let standardFraction = content.standardFraction, let standardLabel = content.standardLabel {
+                standardTrack(fraction: standardFraction, label: standardLabel)
+            }
         }
         .padding(Metrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -436,7 +467,7 @@ struct RedesignClarityScreen: View {
     /// `fill: h ? accent : trackBg`.
     private var barRow: some View {
         HStack(alignment: .bottom, spacing: Metrics.barGap) {
-            ForEach(Array(Fixture.bars.enumerated()), id: \.offset) { _, bar in
+            ForEach(Array(content.bars.enumerated()), id: \.offset) { _, bar in
                 VStack(spacing: Metrics.barLabelGap) {
                     Spacer(minLength: 0)
                     Capsule()
@@ -454,30 +485,37 @@ struct RedesignClarityScreen: View {
     /// left and the value on the right. Rendered only under Time + Month; on
     /// `clarNormal` the scope is All time, so it is absent.
     @ViewBuilder
-    private var standardTrack: some View {
+    private func standardTrack(fraction: CGFloat, label: String) -> some View {
         Spacer().frame(height: Metrics.standardGap)
         VStack(alignment: .leading, spacing: Metrics.standardRowGap) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(TitheDark.track)
                     Capsule().fill(TitheDark.blue)
-                        .frame(width: proxy.size.width * Fixture.standardFraction)
+                        .frame(width: proxy.size.width * fraction)
                 }
             }
             .frame(height: Metrics.standardTrackHeight)
             HStack(spacing: 0) {
-                Text(Copy.standardLabel)
+                Text(label)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheDark.ink62)
                     .titheLineBox(.subtitleSmall)
                 Spacer(minLength: 0)
-                Text(Copy.standardPct)
+                Text(Self.standardPercentText(fraction))
                     .font(TitheTypography.subtitleSmall)
                     .monospacedDigit()
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.subtitleSmall)
             }
         }
+    }
+
+    /// `:1463`'s own `standardPct: '84%'`, derived from the fraction rather than carried as a
+    /// second literal that could drift from it. `0.84 -> "84%"`, matching `Copy.standardPct`
+    /// exactly for the fixture's own fraction.
+    static func standardPercentText(_ fraction: CGFloat) -> String {
+        "\(Int((fraction * 100).rounded()))%"
     }
 
     /// `:526-540` — the eyebrow, then Future / Fitness / Philanthropy in that
@@ -488,7 +526,7 @@ struct RedesignClarityScreen: View {
                             ink: TitheColors.statementInk)
             Spacer().frame(height: Metrics.whereHeadGap)
             VStack(alignment: .leading, spacing: Metrics.splitGap) {
-                ForEach(Fixture.splits, id: \.label) { split in
+                ForEach(content.splits, id: \.label) { split in
                     VStack(alignment: .leading, spacing: Metrics.splitRowGap) {
                         HStack(alignment: .lastTextBaseline, spacing: 0) {
                             Text(split.label)
@@ -518,7 +556,7 @@ struct RedesignClarityScreen: View {
     /// `:542-549` — two 18pt-radius tiles with a 1pt hairline border.
     private var statTiles: some View {
         HStack(spacing: Metrics.tileGap) {
-            ForEach(Fixture.stats, id: \.label) { stat in
+            ForEach(content.stats, id: \.label) { stat in
                 VStack(alignment: .leading, spacing: Metrics.tileTextGap) {
                     Text(stat.value)
                         .font(Metrics.boldTile)

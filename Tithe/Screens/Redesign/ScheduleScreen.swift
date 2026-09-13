@@ -31,6 +31,20 @@ struct RedesignScheduleScreen: View {
 
     let state: State
 
+    /// Other tabs plan (2026-09-13), Task 1. `.fixture` renders byte-identical to the screen's
+    /// own `Fixture`/`Copy` literals below (`RedesignScheduleContent.fixture` is built FROM
+    /// them); `RedesignScheduleMapping.content(schedules:now:...)` supplies the live value. The
+    /// two static routers below (`showsRules`, `weekEvents`, `agendaRows`) stay exactly as they
+    /// were — `OtherTabsPinTests` calls them directly — even though the body now reads `content`
+    /// gated on `state` rather than routing through them.
+    var content: RedesignScheduleContent = .fixture
+    /// Requests calendar access, or opens Settings when access was already denied — the shipped
+    /// banner's own fork (G4). No-op by default (the fixture route and every existing call site).
+    var permissionAction: () -> Void = {}
+    /// Re-reads the calendar/schedule store. `schedUnread` never reaches the live tab (G3), so
+    /// this is a no-op in the shell too — kept for the same shape as every other retry action.
+    var retryAction: () -> Void = {}
+
     /// `Tithe Tabs.dc.html:1427` — `showRules: ss !== 'empty'`. Pure, so the
     /// suite can pin the DERIVATION without instantiating a view (the same
     /// convention `DebugScreenRouter.Resolution` states for itself).
@@ -58,17 +72,31 @@ struct RedesignScheduleScreen: View {
                 TitheDegradedBlock(
                     headline: Copy.permissionHeadline,
                     sub: Copy.permissionSub,
-                    action: .filled(Copy.permissionCta)
+                    action: .filled(Copy.permissionCta),
+                    tap: permissionAction
                 )
             case .unreadable:
                 TitheDegradedBlock(
                     headline: Copy.unreadableHeadline,
                     sub: Copy.unreadableSub,
                     action: .outline(Copy.unreadableCta),
-                    anchor: .lowTop
+                    anchor: .lowTop,
+                    tap: retryAction
                 )
             }
         }
+    }
+
+    /// The rendered event set: `content.events` for a live or fixture week, empty when the
+    /// resolved state is `.empty` regardless of what `content` carries — the same "no zero-fill"
+    /// rule `weekEvents(_:)` states, kept here rather than routed through it so `content` (not
+    /// `Fixture`) is the body's own source.
+    private var effectiveEvents: [RedesignScheduleContent.Event] {
+        state == .empty ? [] : content.events
+    }
+
+    private var effectiveAgendaRows: [RedesignScheduleContent.AgendaRow] {
+        state == .empty ? [] : content.agendaRows
     }
 
     // MARK: - The calendar column (`:356-428`, the `calNormal` branch)
@@ -98,16 +126,21 @@ struct RedesignScheduleScreen: View {
                     // Medium 16 / 1.45 (`:361`). 02-TOKENS §3's only 16pt row
                     // is Roman ("Secondary CTA, choice line"), so the FACE is a
                     // reported table gap; the BOX is §3's own 16 x 1.45.
-                    Text(Copy.month)
+                    Text(content.month)
                         .font(Metrics.mediumBody)
                         .foregroundStyle(TitheDark.ink70)
                         .titheLineBox(.bodySmall)
                 }
                 Spacer(minLength: 0)
-                Text(Copy.source)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheDark.ink62)
-                    .titheLineBox(.subtitleSmall)
+                // Ruling T3: the source label reads "Calendar" only when calendar sync is on;
+                // the empty string (`content.source`'s live "absent" value) hides it entirely
+                // rather than rendering an empty-shaped row.
+                if !content.source.isEmpty {
+                    Text(content.source)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.subtitleSmall)
+                }
             }
             .padding(.horizontal, Metrics.headerRowInset)
 
@@ -148,7 +181,7 @@ struct RedesignScheduleScreen: View {
     /// plus its 2pt gap.
     private var dayStrip: some View {
         HStack(spacing: Metrics.columnGap) {
-            ForEach(Array(Fixture.days.enumerated()), id: \.offset) { index, day in
+            ForEach(Array(content.days.enumerated()), id: \.offset) { index, day in
                 VStack(spacing: Metrics.dayStripGap) {
                     Text(day.letter)
                         .font(TitheTypography.subtitleSmall)
@@ -157,10 +190,10 @@ struct RedesignScheduleScreen: View {
                         .titheLineBox(.dayLetter)
                     Text(day.number)
                         .font(Metrics.mediumBody13)
-                        .foregroundStyle(index == Fixture.selectedDay ? TitheDark.ground : TitheDark.ink70)
+                        .foregroundStyle(index == content.selectedDay ? TitheDark.ground : TitheDark.ink70)
                         .frame(width: Metrics.dayPill, height: Metrics.dayPill)
                         .background(
-                            Circle().fill(index == Fixture.selectedDay ? TitheColors.statementInk : Color.clear)
+                            Circle().fill(index == content.selectedDay ? TitheColors.statementInk : Color.clear)
                         )
                 }
                 .padding(.top, Metrics.dayStripPadTop)
@@ -192,7 +225,7 @@ struct RedesignScheduleScreen: View {
             }
             .frame(width: Metrics.hourGutter, height: Metrics.gridHeight - Metrics.gridPadTop, alignment: .topLeading)
 
-            ForEach(Array(Fixture.days.enumerated()), id: \.offset) { index, _ in
+            ForEach(Array(content.days.enumerated()), id: \.offset) { index, _ in
                 dayColumn(index: index)
             }
         }
@@ -205,7 +238,7 @@ struct RedesignScheduleScreen: View {
     private func dayColumn(index: Int) -> some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: Metrics.columnRadius)
-                .fill(index == Fixture.selectedDay ? TitheDark.selectedColumn : Color.clear)
+                .fill(index == content.selectedDay ? TitheDark.selectedColumn : Color.clear)
             // The hour rules, drawn as the gradient's own 1pt line every 38pt.
             VStack(spacing: 0) {
                 ForEach(0..<Metrics.ruleCount, id: \.self) { _ in
@@ -215,7 +248,7 @@ struct RedesignScheduleScreen: View {
                     Spacer().frame(height: Metrics.rulePitch - Metrics.ruleWidth)
                 }
             }
-            ForEach(Self.weekEvents(state).filter { $0.day == index }) { event in
+            ForEach(effectiveEvents.filter { $0.day == index }) { event in
                     RoundedRectangle(cornerRadius: Metrics.eventRadius)
                         .fill(event.isShielded ? TitheDark.blue : TitheDark.plainBlock)
                         .overlay(
@@ -246,11 +279,11 @@ struct RedesignScheduleScreen: View {
                 // Neue Haas Medium 11 / 0.22em — NOT Futura. `:402` names no
                 // family, so it inherits the frame root's face. See
                 // `TitheMicroLabel.Variant`'s own doc comment.
-                TitheMicroLabel(Fixture.agendaLabel, variant: .surfaceEyebrow, tone: .strongDark,
+                TitheMicroLabel(content.agendaLabel, variant: .surfaceEyebrow, tone: .strongDark,
                                 ink: TitheColors.statementInk)
                 Spacer(minLength: 0)
                 if state != .empty {
-                    Text(Fixture.agendaCount)
+                    Text(content.agendaCount)
                         .font(TitheTypography.subtitleSmall)
                         .foregroundStyle(TitheDark.ink70)
                         .titheLineBox(.subtitleSmall)
@@ -271,17 +304,18 @@ struct RedesignScheduleScreen: View {
                     .padding(.bottom, Metrics.emptyPadBottom)
             } else {
                 VStack(spacing: Metrics.agendaRowGap) {
-                    ForEach(Self.agendaRows(state)) { row in
+                    ForEach(effectiveAgendaRows) { row in
                         agendaRow(row)
                     }
                 }
             }
 
             // `:421-426` — the rules row is ABSENT when the schedule is empty
-            // (`showRules: ss !== 'empty'`), not emptied.
-            if Self.showsRules(state) {
+            // (`showRules: ss !== 'empty'`) or when there is no rule sentence
+            // to show (`content.ruleLine == nil` — no enabled schedules).
+            if state != .empty, let ruleLine = content.ruleLine {
                 Spacer().frame(height: Metrics.rulesGap)
-                rulesRow
+                rulesRow(ruleLine)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -290,7 +324,7 @@ struct RedesignScheduleScreen: View {
         .padding(.bottom, Metrics.agendaBottom)
     }
 
-    private func agendaRow(_ row: Fixture.AgendaRow) -> some View {
+    private func agendaRow(_ row: RedesignScheduleContent.AgendaRow) -> some View {
         HStack(alignment: .center, spacing: Metrics.agendaRowGutter) {
             VStack(alignment: .leading, spacing: Metrics.agendaRowTextGap) {
                 Text(row.title)
@@ -319,9 +353,9 @@ struct RedesignScheduleScreen: View {
         )
     }
 
-    private var rulesRow: some View {
+    private func rulesRow(_ line: String) -> some View {
         HStack(alignment: .center, spacing: Metrics.rulesGutter) {
-            Text(Copy.ruleLine)
+            Text(line)
                 .font(TitheTypography.subtitleSmall)
                 .foregroundStyle(TitheDark.ink70)
                 .titheLineBox(.subtitleSmall)
