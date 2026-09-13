@@ -22,4 +22,27 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 5,
                        "the flow passes the inset at its five construction sites (standard, idle, soon, reclaimed, pending)")
     }
+
+    // Fix round 1 (must-fix 18, controller ruling 2026-09-13): `RedesignHomeScreen`'s content
+    // column is a fixed `VStack` with no scroll (`HomeScreen.swift:88-125`), clipped to
+    // `Metrics.contentRegionHeight`. On the live route this makes the Day-7 `standingCard`'s
+    // third row (`HomeScreen.swift`'s `standingCard`, the "Keep it open, or settle it another
+    // way" chevron row) permanently unreachable once the bottom inset is respected. The column
+    // must scroll on the live route so that row is reachable.
+    func test_theStandardHomeColumnScrollsOnTheLiveRoute() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("ScrollView(.vertical, showsIndicators: false)"),
+                      "HomeScreen.swift wraps its content column in a non-indicator vertical ScrollView")
+        if let scrollRange = code.range(of: "ScrollView(.vertical, showsIndicators: false)") {
+            let beforeScroll = code[code.startIndex..<scrollRange.lowerBound]
+            if let conditionRange = beforeScroll.range(of: "if respectsBottomInset", options: .backwards) {
+                // Went conditional: the ScrollView must be the branch actually gated on the flag,
+                // not merely preceded by an unrelated `if respectsBottomInset` elsewhere in the file
+                // — no unmatched closing brace between the condition and the ScrollView.
+                let between = beforeScroll[conditionRange.upperBound...]
+                XCTAssertEqual(between.filter { $0 == "}" }.count, 0,
+                               "the `if respectsBottomInset` branch immediately preceding the ScrollView is not closed before it opens")
+            }
+        }
+    }
 }

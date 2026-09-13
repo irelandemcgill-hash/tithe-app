@@ -85,44 +85,53 @@ struct RedesignHomeScreen: View {
                     .ignoresSafeArea()
             }
 
-            VStack(alignment: .leading, spacing: 0) {
-                headerRow
-                    .padding(.top, Metrics.headerTop)
-                    .padding(.horizontal, Metrics.gutter)
-
-                // "`min-height:472px;display:flex;flex-direction:column;
-                // justify-content:flex-end`" — a FIXED 472pt region with the
-                // state block bottom-aligned inside it, not a raw `Spacer`
-                // sibling (iteration 1's bug: a bare `Spacer(minLength:472)`
-                // sibling in an unbounded outer `VStack` does not bottom-
-                // align anything — it just inserts 472pt of empty space
-                // ABOVE the block, on top of the block's own natural
-                // position, roughly doubling the vertical offset. Confirmed
-                // by the iteration-1 diff: `homeEmpty`/`obOutstanding` both
-                // showed the headline and CTA at two distinct heights —
-                // this component's own geometry once, the reference's own
-                // geometry once — the tell that this is a pure Y-offset
-                // bug, not literal duplicate content).
+            // Obligation plan Task 0 fix round 1 (must-fix 18): the column below has no scroll of
+            // its own and is clipped to `Metrics.contentRegionHeight` just below — on the fixture
+            // route that clip matches the source markup's own `overflow:hidden` region above the
+            // drawn bar (verified, see the 2026-09-03 correction below), but on the live route it
+            // makes anything past that height (the Day-7 `standingCard`'s third row) permanently
+            // unreachable. Wrapped in a non-indicator `ScrollView` so that content is reachable by
+            // scrolling once the shipped bar's own inset (not this clip) is what bounds the frame.
+            ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    stateBlock
-                }
-                .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
-                .padding(.horizontal, Metrics.gutter)
+                    headerRow
+                        .padding(.top, Metrics.headerTop)
+                        .padding(.horizontal, Metrics.gutter)
 
-                emptyBelowBlockSub
-
-                standingCard
+                    // "`min-height:472px;display:flex;flex-direction:column;
+                    // justify-content:flex-end`" — a FIXED 472pt region with the
+                    // state block bottom-aligned inside it, not a raw `Spacer`
+                    // sibling (iteration 1's bug: a bare `Spacer(minLength:472)`
+                    // sibling in an unbounded outer `VStack` does not bottom-
+                    // align anything — it just inserts 472pt of empty space
+                    // ABOVE the block, on top of the block's own natural
+                    // position, roughly doubling the vertical offset. Confirmed
+                    // by the iteration-1 diff: `homeEmpty`/`obOutstanding` both
+                    // showed the headline and CTA at two distinct heights —
+                    // this component's own geometry once, the reference's own
+                    // geometry once — the tell that this is a pure Y-offset
+                    // bug, not literal duplicate content).
+                    VStack(alignment: .leading, spacing: 0) {
+                        stateBlock
+                    }
+                    .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
                     .padding(.horizontal, Metrics.gutter)
 
-                if showsRecord {
-                    reclaimedRecordCard
-                        .padding(.horizontal, Metrics.gutter)
-                        .padding(.top, Metrics.recordCardGap)
-                }
+                    emptyBelowBlockSub
 
-                Spacer(minLength: 0)
+                    standingCard
+                        .padding(.horizontal, Metrics.gutter)
+
+                    if showsRecord {
+                        reclaimedRecordCard
+                            .padding(.horizontal, Metrics.gutter)
+                            .padding(.top, Metrics.recordCardGap)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
             // 2026-09-03 scoped fix round (`scoreboard-after-primitives.md`
             // item 7 / concern 2): the reclaimed record card was peeking
             // into frame from behind the tab bar on `obDayTen` specifically
