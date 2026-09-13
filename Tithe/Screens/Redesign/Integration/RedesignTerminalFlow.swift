@@ -58,6 +58,15 @@ struct RedesignTerminalFlow: View {
         return method != .wellbeing
     }
 
+    /// Must-fix 17 (the L9 refresh race): the money gate's record is appended inside the trigger's
+    /// unawaited task (`SessionService.swift:610-618`, `ConsequenceService.swift:191-206`), after
+    /// Home's auto-return and its terminal refresh have run. `.confirmed` is the first published
+    /// moment after the append, so Home refreshes on it and shows the obligation behind cover 5.
+    static func refreshesHome(consequencePhase: ConsequencePhase) -> Bool {
+        if case .confirmed = consequencePhase { return true }
+        return false
+    }
+
     // MARK: - The carried block
 
     private struct Figures {

@@ -104,6 +104,12 @@ struct HomeView: View {
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var subscriptionService: SubscriptionService
     @EnvironmentObject var settlementService: SettlementService
+    #if REDESIGN_ENABLED
+    /// Must-fix 17: the consequence phase is the one signal that follows the record's append.
+    @EnvironmentObject var consequenceService: ConsequenceService
+    #else
+    // Release: the shipped receipt's Done refreshes after the append; nothing to observe.
+    #endif
     @EnvironmentObject var calendarService: CalendarService
     @ObservedObject var healthKit: HealthKitService
 
@@ -728,6 +734,12 @@ struct HomeView: View {
             .onChange(of: sessionService.phase) { oldPhase, newPhase in
                 handlePhaseChange(from: oldPhase, to: newPhase)
             }
+            #if REDESIGN_ENABLED
+            .onChange(of: consequenceService.consequencePhase) { _, newPhase in
+                if RedesignTerminalFlow.refreshesHome(consequencePhase: newPhase) { refresh() }
+            }
+            #else
+            #endif
             .task { evaluateUpsell() }
             .onChange(of: subscriptionService.isInTrial) { _, inTrial in
                 // Fallback: if .task fired before setup() completed, trigger

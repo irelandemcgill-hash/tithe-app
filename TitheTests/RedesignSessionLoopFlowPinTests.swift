@@ -122,6 +122,33 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    // MARK: - Must-fix 17: the L9 refresh race — Home refreshes when the consequence is confirmed
+
+    func test_homeRefreshesExactlyWhenTheConsequenceIsConfirmed() {
+        XCTAssertTrue(RedesignTerminalFlow.refreshesHome(consequencePhase: .confirmed(.owed)))
+        XCTAssertTrue(RedesignTerminalFlow.refreshesHome(consequencePhase: .confirmed(.completed)))
+        XCTAssertFalse(RedesignTerminalFlow.refreshesHome(consequencePhase: .idle))
+        XCTAssertFalse(RedesignTerminalFlow.refreshesHome(consequencePhase: .executing))
+        XCTAssertFalse(RedesignTerminalFlow.refreshesHome(consequencePhase: .awaitingDonation))
+        XCTAssertFalse(RedesignTerminalFlow.refreshesHome(consequencePhase: .confirmingSavings))
+    }
+
+    func test_homeObservesTheConsequencePhaseUnderTheFlagOnly() throws {
+        let source = try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift")
+        let code = RedesignSourceScan.codeOnly(source)
+        XCTAssertTrue(code.contains(".onChange(of: consequenceService.consequencePhase)"), "Home observes the published phase")
+        XCTAssertTrue(code.contains("RedesignTerminalFlow.refreshesHome(consequencePhase:"), "the decision is the predicate, not an inline case")
+        // Both sites live inside a flag block: the declaration and the observer each sit between an
+        // `#if REDESIGN_ENABLED` and its `#else`.
+        for needle in ["@EnvironmentObject var consequenceService: ConsequenceService", ".onChange(of: consequenceService.consequencePhase)"] {
+            let idx = code.range(of: needle)!.lowerBound
+            let before = code[..<idx]
+            let lastIf = before.range(of: "#if REDESIGN_ENABLED", options: .backwards)!.lowerBound
+            let lastEnd = before.range(of: "#endif", options: .backwards)?.lowerBound ?? before.startIndex
+            XCTAssertTrue(lastIf > lastEnd, "\(needle) sits inside a REDESIGN_ENABLED block")
+        }
+    }
+
     // MARK: - Rulings L6, L8, L11: which variants keep the shipped view
 
     func test_theShieldFlowKeepsTheShippedViewOnlyForTheEarnBackLock() {
