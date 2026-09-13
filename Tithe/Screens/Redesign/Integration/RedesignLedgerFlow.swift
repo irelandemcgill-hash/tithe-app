@@ -54,14 +54,15 @@ struct RedesignLedgerFlow: View {
                 // `.toolbar(.hidden, for: .navigationBar)` over this whole `Group` would strand.
                 LedgerView()
             } else {
-                // Same iOS 26 floating-tab-bar and double-back-button fix as `RedesignFulfillFlow`
-                // — a full push, same frame as the fixture route, so the shipped tab bar and the
-                // system nav bar (behind this screen's OWN `TitheSessionChrome` back chevron) are
-                // both hidden explicitly. Scoped to this branch only — see the shipped branch's
-                // own comment above for why.
+                // Same shared chrome as `RedesignFulfillFlow`/`RedesignDebtSettleFlow`
+                // (`RedesignPushChrome.swift`) — a full push, same frame as the fixture route, so
+                // the shipped tab bar and the system nav bar (behind this screen's OWN
+                // `TitheSessionChrome` back chevron) are both hidden explicitly. Scoped to this
+                // branch only — see the shipped branch's own comment above for why: it sits on the
+                // inner `LedgerScreen`, not the enclosing `Group`, since the shipped `LedgerView`
+                // branch needs the system nav bar left alone.
                 LedgerScreen(rows: rows, doneAction: { dismiss() }, backAction: { dismiss() })
-                    .toolbar(.hidden, for: .tabBar)
-                    .toolbar(.hidden, for: .navigationBar)
+                    .titheRedesignPush()
             }
         }
     }

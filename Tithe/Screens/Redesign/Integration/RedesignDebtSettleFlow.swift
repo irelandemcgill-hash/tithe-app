@@ -27,9 +27,8 @@ struct RedesignDebtSettleFlow: View {
             continueAction: { _ in dismiss() },
             backAction: { dismiss() }
         )
-        // Same iOS 26 floating-tab-bar and double-back-button fix as `RedesignFulfillFlow`/
-        // `RedesignLedgerFlow`.
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar(.hidden, for: .navigationBar)
+        // Same shared chrome as `RedesignFulfillFlow`/`RedesignLedgerFlow`
+        // (`RedesignPushChrome.swift`).
+        .titheRedesignPush()
     }
 }

@@ -193,4 +193,27 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         XCTAssertLessThan(clearSource.lowerBound, firstSave.lowerBound, "clears .source before the first save(")
         XCTAssertLessThan(clearDestination.lowerBound, firstSave.lowerBound, "clears .destination before the first save(")
     }
+
+    // MARK: - Plan 7 Task 0 (must-fix 23 sibling work): the shared push chrome, the in-shell tab surface
+
+    /// The three plan 6 push flows each hand-rolled the same two `.toolbar(.hidden, …)` lines.
+    /// `.titheRedesignPush()` (`RedesignPushChrome.swift`) is the one shared modifier; this pins
+    /// that all three now call it, and that none still hand-rolls the tab-bar line it replaces.
+    func test_theThreePushesShareOneChromeModifier() throws {
+        for file in ["RedesignFulfillFlow", "RedesignLedgerFlow", "RedesignDebtSettleFlow"] {
+            let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/\(file).swift"))
+            XCTAssertTrue(code.contains(".titheRedesignPush()"), "\(file) uses the shared push chrome")
+            XCTAssertFalse(code.contains(".toolbar(.hidden, for: .tabBar)"), "\(file) no longer hand-rolls the chrome")
+        }
+    }
+
+    /// `TitheTabSurface` gains the same `showsTabBar`/`respectsBottomInset` shape plan 6 Task 0
+    /// gave the Home screens, so the Phase-8 tab nodes can render inside the shipped tab shell.
+    func test_theTabSurfaceConditionsItsBarAndItsSafeAreaForTheShell() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TabSurfaceBlocks.swift"))
+        XCTAssertTrue(code.contains("var showsTabBar: Bool = true"))
+        XCTAssertTrue(code.contains("var respectsBottomInset: Bool = false"))
+        XCTAssertTrue(code.contains("if showsTabBar {"))
+        XCTAssertTrue(code.contains("respectsBottomInset ? [.top, .horizontal] : .all"))
+    }
 }

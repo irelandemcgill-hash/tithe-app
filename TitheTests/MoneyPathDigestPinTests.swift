@@ -1,0 +1,40 @@
+import XCTest
+import CryptoKit
+@testable import Tithe
+
+// MARK: - MoneyPathDigestPinTests
+//
+// Plan 7 Task 0 (must-fix 23, carried from plan 6's final review). The Engineering Method's
+// money-path gate ("Dwolla / Plaid / StoreKit / settlement / consequence-execution logic is
+// NEVER changed autonomously") had no tripwire — nothing failed the suite when one of these nine
+// files changed. This test pins each file's SHA-256 digest at the lane head that last changed it
+// with the founder's word; any later edit to any of the nine — intentional or not — fails this
+// test until the pin is updated in the SAME commit, which forces the diff to carry its own
+// justification rather than sliding through unnoticed inside an unrelated batch.
+//
+// `RedesignSourceScan.sourceFile(_:)` reads the same file bytes `money-path-digest.sh`
+// (`scratchpad/lane-tools/money-path-digest.sh`) hashed to produce the table below — both read
+// the file as UTF-8 with no transformation, so the digests agree.
+final class MoneyPathDigestPinTests: XCTestCase {
+    /// SHA-256 of each money-path file at the lane head that last changed it with the founder's
+    /// word. Updated only in a commit whose message says why (the Engineering Method's tripwire).
+    static let pinned: [String: String] = [
+        "Tithe/Services/SettlementService.swift": "0944ffbfb9d36e448dd4ef9d3d34e0db9160a3e331087ef1d2fe9e5d13041403",
+        "Tithe/Services/ConsequenceService.swift": "311c2befd1f9530441b4d6a5807bee1980106ebba9a606c246e84c112a4f72b3",
+        "Tithe/Services/ConsequenceStore.swift": "d5c8898d48f9671e5d20f827543ccbc9779734dd242c5fba12a1cae052d8e8ec",
+        "Tithe/Services/ObligationPolicy.swift": "ff9851131895bd1b65f85d4b8a08e99a10770def0c64aa29013956ef3d246be0",
+        "Tithe/Services/ObligationSurface.swift": "fb35f76b37f63d2617d19cba408f419eb5d82e145504c09750b22738e8bc2ff9",
+        "Tithe/Services/DonationService.swift": "f67ef71e6d377a28d4d00352d7b4d724d22a1cb942eef9f6696c8a66d7912e14",
+        "Tithe/Services/LinkedAccountStore.swift": "59c1e3eae09d169d38e6ce80e3df8874fd37ad0251783bddcb1163ab62cfb6e1",
+        "Tithe/Views/FitnessExitDecisionView.swift": "9b164b1a6782df49cbbb23ab973a75ea7a9784be5314a6b60b3f5e0d2846f004",
+        "Tithe/Models/ConsequenceRecord.swift": "6c6f50e7cb34e42d6607f61929aeb3b74a5da24a7736e4cc42c4cb7742fbaa6a",
+    ]
+
+    func test_everyMoneyPathFileMatchesItsPinnedDigest() throws {
+        for (path, expected) in Self.pinned {
+            let data = Data(try RedesignSourceScan.sourceFile(path).utf8)
+            let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            XCTAssertEqual(digest, expected, "\(path) changed; a money-path edit needs the founder's word and a new pin in the same commit")
+        }
+    }
+}

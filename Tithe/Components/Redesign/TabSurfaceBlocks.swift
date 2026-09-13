@@ -39,25 +39,42 @@ import SwiftUI
 /// 874 by construction.
 struct TitheTabSurface<Content: View>: View {
     let activeTab: TitheTabBar.Tab
+    /// Plan 7 Task 0 prerequisite. Defaulted `true` so the fixture route (every existing capture)
+    /// is byte-identical; the Phase-8 in-shell nodes pass `false` where the shipped tab shell
+    /// already draws its own bar underneath.
+    var showsTabBar: Bool = true
+    /// Same shape plan 6 Task 0 gave the Home screens: defaulted `false` so the fixture's full
+    /// 402×874 frame is unchanged, `true` on the live route so the shell's own safe areas are
+    /// respected instead of the frame ignoring them wholesale.
+    var respectsBottomInset: Bool = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
+        let column = content()
+            .frame(height: respectsBottomInset ? nil : Metrics.contentRegionHeight, alignment: .topLeading)
+            .containerRelativeFrame(.horizontal, alignment: .topLeading)
+
         ZStack(alignment: .topLeading) {
             TitheDark.ground.ignoresSafeArea()
 
-            content()
-                .frame(height: Metrics.contentRegionHeight, alignment: .topLeading)
-                .containerRelativeFrame(.horizontal, alignment: .topLeading)
-                .clipped()
-                .padding(.top, Metrics.contentRegionTop)
-
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                TitheTabBar(active: activeTab, style: .standard, surface: .tab)
+            Group {
+                if respectsBottomInset {
+                    column
+                } else {
+                    column.clipped()
+                }
             }
-            .ignoresSafeArea(edges: .bottom)
+            .padding(.top, Metrics.contentRegionTop)
+
+            if showsTabBar {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    TitheTabBar(active: activeTab, style: .standard, surface: .tab)
+                }
+                .ignoresSafeArea(edges: .bottom)
+            }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
     }
 

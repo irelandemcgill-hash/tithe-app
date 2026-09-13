@@ -67,16 +67,10 @@ struct RedesignFulfillFlow: View {
         )
         .disabled(working)
         .opacity(working ? 0.5 : 1)
-        // iOS 26's floating tab bar does not auto-hide on a NavigationStack push the way the
-        // pre-26 bar did (measured this session: captured with the bar still drawn, covering the
-        // CTA) — this is a full push, same as the fixture route's standalone frame, so the bar is
-        // hidden explicitly rather than relied on. The system nav bar is hidden too: this screen
-        // draws its own back chevron (`TitheSessionChrome`, built for the fixture route's bare
-        // frame with no system chrome at all), and a real `NavigationStack` push would otherwise
-        // ALSO draw iOS 26's own circular glass back button behind it — a double back button,
-        // measured this session.
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar(.hidden, for: .navigationBar)
+        // Plan 7 Task 0: the shared chrome `RedesignLedgerFlow`/`RedesignDebtSettleFlow` also
+        // apply — see `RedesignPushChrome.swift` for the iOS 26 floating-tab-bar and
+        // double-back-button reasoning this replaces.
+        .titheRedesignPush()
     }
 
     /// The live rule (Ruling C via `RedesignObligationMapping.attestVisible`), overridden true
