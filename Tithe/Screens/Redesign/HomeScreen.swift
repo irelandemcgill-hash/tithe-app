@@ -71,6 +71,10 @@ struct RedesignHomeScreen: View {
     // bar, so the drawn one is omitted there and the content region keeps its inset; the fixture
     // route keeps the drawn bar.
     var showsTabBar: Bool = true
+    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, where the outer
+    /// `.ignoresSafeArea()` below must leave the bottom inset alone so bottom-anchored content
+    /// (the Day-7 alert card) clears the real tab bar; false (default) on the fixture route.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -214,7 +218,7 @@ struct RedesignHomeScreen: View {
                 .ignoresSafeArea(edges: .bottom)
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
     }
 

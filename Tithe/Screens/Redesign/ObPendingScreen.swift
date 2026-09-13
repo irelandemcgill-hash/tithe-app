@@ -30,6 +30,11 @@ struct ObPendingScreen: View {
     /// Plan 4, Task 1 (G4; ruling H7): Done's action, default no-op (fixture route unchanged);
     /// the container passes the shipped view-details route.
     var done: () -> Void = {}
+    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, where the outer
+    /// `.ignoresSafeArea()` below must leave the bottom inset alone so the Done pill clears the
+    /// real tab bar; false (default) on the fixture route, which lays out for the full 874pt
+    /// frame and keeps this screen byte-identical to before.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -89,7 +94,7 @@ struct ObPendingScreen: View {
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, Metrics.bottomInset)
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
     }
 

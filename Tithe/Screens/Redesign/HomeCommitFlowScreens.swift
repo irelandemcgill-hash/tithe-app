@@ -32,6 +32,9 @@ struct HomeSoonScreen: View {
     var viewTerms: () -> Void = {}
     /// Plan 4, Task 1 (G6, ruling H2).
     var showsTabBar: Bool = true
+    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, false (default) on
+    /// the fixture route. Threaded straight through to `HomeCommitFlowLayout`.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -44,7 +47,8 @@ struct HomeSoonScreen: View {
             comparisonLabel: comparisonLabel,
             widget: nil,
             viewTerms: viewTerms,
-            showsTabBar: showsTabBar
+            showsTabBar: showsTabBar,
+            respectsBottomInset: respectsBottomInset
         )
     }
 }
@@ -62,6 +66,9 @@ struct HomeReclaimedScreen: View {
     let widgetLabel: String
     /// Plan 4, Task 1 (G6, ruling H2).
     var showsTabBar: Bool = true
+    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, false (default) on
+    /// the fixture route. Threaded straight through to `HomeCommitFlowLayout`.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -75,7 +82,8 @@ struct HomeReclaimedScreen: View {
             // Plan 4 (ruling H5): an empty value means nothing moved (a completed session);
             // the card is absent, never a zero. The fixture route always carries a value.
             widget: widgetValue.isEmpty ? nil : (value: widgetValue, label: widgetLabel),
-            showsTabBar: showsTabBar
+            showsTabBar: showsTabBar,
+            respectsBottomInset: respectsBottomInset
         )
     }
 }
@@ -99,6 +107,10 @@ struct HomeCommitFlowLayout: View {
     /// Plan 4, Task 1 (G4, G6): the terms link's action and whether the drawn bar renders.
     var viewTerms: () -> Void = {}
     var showsTabBar: Bool = true
+    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, where the outer
+    /// `.ignoresSafeArea()` below must leave the bottom inset alone so bottom-anchored content
+    /// clears the real tab bar; false (default) on the fixture route.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -116,7 +128,7 @@ struct HomeCommitFlowLayout: View {
                 }
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
     }
 

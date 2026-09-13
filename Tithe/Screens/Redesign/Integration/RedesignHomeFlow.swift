@@ -66,52 +66,62 @@ struct RedesignHomeFlow: View {
     let showsTabBar: Bool
 
     var body: some View {
-        switch state {
-        case .shieldFailure, .actionOutstanding, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
-            standard
-        case .idle:
-            // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
-            // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
-            // the Commit Flow variant the router draws for `homeIdle`.
-            if standing == .alert {
+        Group {
+            switch state {
+            case .shieldFailure, .actionOutstanding, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
                 standard
-            } else {
-                HomeIdleScreen(
+            case .idle:
+                // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
+                // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
+                // the Commit Flow variant the router draws for `homeIdle`.
+                if standing == .alert {
+                    standard
+                } else {
+                    HomeIdleScreen(
+                        dateLabel: dateLabel,
+                        reclaimedValueLabel: content.reclaimedThisMonthLabel,
+                        comparisonLabel: content.reclaimedComparisonLabel,
+                        startReclaiming: actions.startReclaiming,
+                        showsTabBar: showsTabBar,
+                        respectsBottomInset: !showsTabBar
+                    )
+                }
+            case .startingSoon:
+                HomeSoonScreen(
                     dateLabel: dateLabel,
+                    heroLine: variants.soonHeroLine,
+                    subLine: variants.soonSubLine ?? "",
                     reclaimedValueLabel: content.reclaimedThisMonthLabel,
                     comparisonLabel: content.reclaimedComparisonLabel,
-                    startReclaiming: actions.startReclaiming,
-                    showsTabBar: showsTabBar
+                    viewTerms: actions.viewTerms,
+                    showsTabBar: showsTabBar,
+                    respectsBottomInset: !showsTabBar
+                )
+            case .justReclaimed:
+                HomeReclaimedScreen(
+                    dateLabel: dateLabel,
+                    heroLine: variants.reclaimedHeroLine,
+                    reclaimedValueLabel: content.reclaimedThisMonthLabel,
+                    comparisonLabel: content.reclaimedComparisonLabel,
+                    widgetValue: variants.reclaimedWidget?.value ?? "",
+                    widgetLabel: variants.reclaimedWidget?.label ?? "",
+                    showsTabBar: showsTabBar,
+                    respectsBottomInset: !showsTabBar
+                )
+            case .transferPending:
+                ObPendingScreen(
+                    figureLabel: variants.pendingFigure,
+                    headline: variants.pendingHeadline,
+                    attestedValue: variants.pendingAttestedValue,
+                    done: actions.pendingDone,
+                    respectsBottomInset: !showsTabBar
                 )
             }
-        case .startingSoon:
-            HomeSoonScreen(
-                dateLabel: dateLabel,
-                heroLine: variants.soonHeroLine,
-                subLine: variants.soonSubLine ?? "",
-                reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                comparisonLabel: content.reclaimedComparisonLabel,
-                viewTerms: actions.viewTerms,
-                showsTabBar: showsTabBar
-            )
-        case .justReclaimed:
-            HomeReclaimedScreen(
-                dateLabel: dateLabel,
-                heroLine: variants.reclaimedHeroLine,
-                reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                comparisonLabel: content.reclaimedComparisonLabel,
-                widgetValue: variants.reclaimedWidget?.value ?? "",
-                widgetLabel: variants.reclaimedWidget?.label ?? "",
-                showsTabBar: showsTabBar
-            )
-        case .transferPending:
-            ObPendingScreen(
-                figureLabel: variants.pendingFigure,
-                headline: variants.pendingHeadline,
-                attestedValue: variants.pendingAttestedValue,
-                done: actions.pendingDone
-            )
         }
+        // Obligation plan Task 0 (must-fix 18, walk W2): the shipped tab bar rendered light over
+        // every in-shell node (measured against `obPending`'s dark ground). Applied on the flow's
+        // own root so it reaches the shipped `TabView`'s chrome for whichever tab hosts this flow.
+        .toolbarColorScheme(.dark, for: .tabBar)
     }
 
     private var standard: some View {
@@ -130,7 +140,8 @@ struct RedesignHomeFlow: View {
             done: actions.settledDone,
             tryAgain: actions.tryAgain,
             carriedAlertTap: actions.carriedAlertTap,
-            showsTabBar: showsTabBar
+            showsTabBar: showsTabBar,
+            respectsBottomInset: !showsTabBar
         )
     }
 }

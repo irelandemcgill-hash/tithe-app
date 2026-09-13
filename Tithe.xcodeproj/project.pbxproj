@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		AAASIT01 /* SignInThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSIT01 /* SignInThresholdTests.swift */; };
 		D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */; };
+		1EEF574767E69C4816AD7432 /* RedesignObligationFlowPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10F0B31759DCA91A097D5CE2 /* RedesignObligationFlowPinTests.swift */; };
 		AAA9AR02 /* AuditResultStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR02 /* AuditResultStoreTests.swift */; };
 		AAA9AR01 /* AuditResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR01 /* AuditResult.swift */; };
 		AAA9AR03 /* AuditResultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR03 /* AuditResultStore.swift */; };
@@ -839,6 +840,7 @@
 		BBBCL005 /* CoreLoopCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopCopyTests.swift; sourceTree = "<group>"; };
 		BBBOF001 /* OnboardingFunnelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFunnelTests.swift; sourceTree = "<group>"; };
 		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
+		10F0B31759DCA91A097D5CE2 /* RedesignObligationFlowPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedesignObligationFlowPinTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
 		BBB00204 /* Screen4_Tagline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_Tagline.swift; sourceTree = "<group>"; };
 		BBB00205 /* Screen5_Intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_Intent.swift; sourceTree = "<group>"; };
@@ -1846,6 +1848,7 @@
 				BBBCL007 /* SessionSetupPeripheralsTests.swift */,
 				BBBOF001 /* OnboardingFunnelTests.swift */,
 				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
+				10F0B31759DCA91A097D5CE2 /* RedesignObligationFlowPinTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
 				HM100002 /* HomeStateResolverTests.swift */,
 				HM100005 /* HomeCopyTests.swift */,
@@ -2639,6 +2642,7 @@
 				AAACL007 /* SessionSetupPeripheralsTests.swift in Sources */,
 				AAAOF001 /* OnboardingFunnelTests.swift in Sources */,
 				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
+				1EEF574767E69C4816AD7432 /* RedesignObligationFlowPinTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,
 				HM100012 /* HomeStateResolverTests.swift in Sources */,
 				HM100015 /* HomeCopyTests.swift in Sources */,

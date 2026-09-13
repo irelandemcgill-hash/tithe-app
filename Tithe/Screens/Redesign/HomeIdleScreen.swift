@@ -48,6 +48,10 @@ struct HomeIdleScreen: View {
     /// Plan 4, Task 1 (G6, ruling H2): in the shipped tab shell the real bar is the one
     /// functional bar, so the drawn one is omitted there; the fixture route keeps it.
     var showsTabBar: Bool = true
+    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, where the outer
+    /// `.ignoresSafeArea()` below must leave the bottom inset alone so bottom-anchored content
+    /// clears the real tab bar; false (default) on the fixture route.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -65,7 +69,7 @@ struct HomeIdleScreen: View {
                 }
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
     }
 
