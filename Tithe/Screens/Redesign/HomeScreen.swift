@@ -674,7 +674,7 @@ struct RedesignHomeScreen: View {
                     .tracking(TitheTypography.RedesignTracking.blockTitle)
                     .foregroundStyle(TitheColors.espresso)
                     .titheLineBox(.blockTitle)
-                Text(Copy.carriedTenDays)
+                Text(content.carriedWindowLabel)
                     .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheColors.espresso.opacity(0.66))
                     .titheLineBox(.bodySmall)
@@ -796,7 +796,6 @@ struct RedesignHomeScreen: View {
         static let unreadableHeadline = "We can't read your Tithe history right now."
         static let tryAgainCTA = "Try again"
 
-        static let carriedTenDays = "carried 10 days"
         static let settleAnotherWay = "Keep it open, or settle it another way"
 
         static let reclaimedThisMonthLabel = "reclaimed this month"

@@ -229,6 +229,10 @@ enum ScreenFixtures {
     /// own `carriedRemaining`/`carriedProgress` defaults.
     static let carriedRemainingLabel = fitnessStepTargetLabel  // "1,500 steps"
 
+    /// The alert card's "carried N days" sub-line — the fixture's own literal ten
+    /// (`RedesignObligationMapping.carriedWindowLabel(days: 10)`, `CopyBank.Home.carriedDaysLabel`).
+    static let carriedWindowLabel = "carried 10 days"
+
     /// Every value `RedesignHomeScreen`'s state blocks render, assembled into
     /// the one `RedesignHomeContent` that screen now takes as a required
     /// parameter (integration plan Part 1, Task 1 — the screen used to read
@@ -255,6 +259,7 @@ enum ScreenFixtures {
             boundHabitsCountLabel: homeActiveBoundHabitsLeft,
             settledFigureLabel: obVerifiedFigureLabel,
             carriedRemainingLabel: carriedRemainingLabel,
+            carriedWindowLabel: carriedWindowLabel,
             reclaimedThisMonthLabel: reclaimedThisMonth.label,
             reclaimedComparisonLabel: reclaimedComparisonLabel
         )

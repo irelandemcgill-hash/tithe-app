@@ -1,0 +1,136 @@
+import Foundation
+
+// MARK: - RedesignObligationMapping
+//
+// Obligation plan (2026-09-13), Task 1. Phase 7's four screens
+// (`ObligationScreens.swift`) are router-only visual and name no service or
+// money symbol (`ObligationScreensPinTests.testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine`)
+// — this is the seam a real member's data crosses on its way to them, same
+// shape as `RedesignHomeMapping` and `RedesignSessionLoopMapping`. Pure
+// static functions over plain values; no clock, no store, no I/O of its own.
+//
+// Pinned row by row in `RedesignObligationMappingTests`.
+enum RedesignObligationMapping {
+
+    // MARK: - Ledger (`ledger`)
+
+    struct LedgerInputs {
+        let records: [ConsequenceRecord]
+        let now: Date
+        /// The member's own linked savings account name; `nil` reads "savings"
+        /// (`ledgerLabel`'s own fallback, the fixture's own noun).
+        let destinationName: String?
+        /// The member's own set cause; `nil` reads "charity".
+        let charityName: String?
+    }
+
+    /// The shipped display order: `LedgerView.groupByDate` groups newest-day-first
+    /// and sorts each day's records newest-first, and a ledger has no other
+    /// grouping to show — flattening reproduces the one order the member sees.
+    static func ledgerRows(_ i: LedgerInputs) -> [RedesignLedgerRow] {
+        LedgerView.groupByDate(i.records).flatMap(\.1).map { record in
+            let status = ledgerStatus(record: record, now: i.now)
+            return RedesignLedgerRow(
+                label: ledgerLabel(record: record, destinationName: i.destinationName, charityName: i.charityName),
+                status: status.word,
+                note: ledgerNote(record: record, now: i.now),
+                isPending: status.isPending
+            )
+        }
+    }
+
+    /// Money records read "$25 to savings" / "$10 to American Red Cross";
+    /// fitness records read their own native-units movement phrase — never a
+    /// dollar figure (Do-NOT #12).
+    static func ledgerLabel(record: ConsequenceRecord, destinationName: String?, charityName: String?) -> String {
+        if record.method == .wellbeing {
+            return LedgerNarrative.movementPhrase(goalType: record.goalType, amount: record.amountOrGoal)
+        }
+        let destination = record.method == .future ? (destinationName ?? "savings") : (charityName ?? "charity")
+        return LedgerNarrative.formatDollars(record.amountOrGoal) + " to " + destination
+    }
+
+    /// The status WORD and whether it is the one tinted status
+    /// (`RedesignLedgerRow.isPending`). Fitness never becomes a money
+    /// obligation (`ObligationPolicy.state` always answers `.notAnObligation`
+    /// for it), so its three words are read directly from the record's own
+    /// facts rather than through that policy.
+    static func ledgerStatus(record: ConsequenceRecord, now: Date) -> (word: String, isPending: Bool) {
+        if record.method == .wellbeing {
+            if record.settledAt != nil { return ("Settled", false) }
+            if record.outcome == .completed { return ("Completed", false) }
+            return ("Carried", false)
+        }
+        switch ObligationPolicy.state(of: record, now: now) {
+        case .outstanding: return ("Outstanding", false)
+        case .pendingWitness: return ("Pending", true)
+        case .verified: return ("Verified", false)
+        case .attested: return ("On your word", false)
+        case .lapsed: return ("Lapsed", false)
+        case .notAnObligation:
+            return (record.settledAt != nil || record.outcome == .completed) ? ("Settled", false) : ("Closed", false)
+        }
+    }
+
+    /// "Opened 2 hours ago" inside a day, else "Aug 18" — P-8. Under 24h uses
+    /// the member's own locale through `RelativeDateTimeFormatter`; at or past
+    /// 24h a record's exact hour stops mattering and the date reads plainly.
+    static func ledgerNote(record: ConsequenceRecord, now: Date, locale: Locale = .current) -> String {
+        if now.timeIntervalSince(record.triggeredAt) < 86_400 {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.unitsStyle = .full
+            formatter.locale = locale
+            return "Opened " + formatter.localizedString(for: record.triggeredAt, relativeTo: now)
+        }
+        return record.triggeredAt.formatted(Date.FormatStyle().month(.abbreviated).day().locale(locale))
+    }
+
+    // MARK: - Fulfill (`fulfill`)
+
+    static func fulfillLinkState(hasDestination: Bool) -> FulfillScreen.LinkState {
+        hasDestination ? .linked : .notLinked
+    }
+
+    /// Linked shows the two account names; not-linked shows the amount and
+    /// "Not linked" — the fixture's own two-row shapes, with real names substituted.
+    static func fulfillRows(linkState: FulfillScreen.LinkState, amount: String, source: String?, destination: String?) -> [TitheMoveRows.Row] {
+        switch linkState {
+        case .linked:
+            return [.init("From", source ?? ""), .init("Into", destination ?? "")]
+        case .notLinked:
+            return [.init("Amount", amount), .init("Into", "Not linked")]
+        }
+    }
+
+    /// The shipped rule, `HomeView.swift:924`: the quiet attest link renders
+    /// only where the witness cannot structurally operate — a capability that
+    /// IS available, or that was never checked, shows nothing.
+    static func attestVisible(capability: WitnessCapability?) -> Bool {
+        guard let capability else { return false }
+        return capability != .available
+    }
+
+    // MARK: - ObDebtSettle (`obDebtSettle`)
+
+    /// "Carried 10 days" / "Carried 8 days" — the eyebrow's own grammar,
+    /// generalized past the fixture's literal ten (P-5).
+    static func carriedEyebrow(days: Int) -> String {
+        "Carried \(days) \(days == 1 ? "day" : "days")"
+    }
+
+    /// `CopyBank.Home.carriedDaysLabel` — the Home alert card's sub-line,
+    /// lowercase, same generalization as `carriedEyebrow`.
+    static func carriedWindowLabel(days: Int) -> String {
+        CopyBank.Home.carriedDaysLabel(days)
+    }
+
+    /// The carry card's native-units remaining deficit and the give card's
+    /// dollar figure — the member's OWN set Tithe amount, never routed here
+    /// (FD-6 is not answered by this mapping either).
+    static func debtValues(debt: FitnessDebt, titheAmount: Double) -> (carry: String, give: String) {
+        (
+            LedgerNarrative.movementPhrase(goalType: debt.goalType, amount: debt.remainingDeficit),
+            LedgerNarrative.formatDollars(titheAmount)
+        )
+    }
+}

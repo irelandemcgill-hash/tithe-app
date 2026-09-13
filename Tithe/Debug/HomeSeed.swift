@@ -93,6 +93,7 @@ enum HomeSeed {
             activeHeadline: c.activeHeadline, activeRemainingLabel: c.activeRemainingLabel, appsShieldedLabel: c.appsShieldedLabel,
             futureIfEndedLabel: c.futureIfEndedLabel, boundHabitsCountLabel: c.boundHabitsCountLabel,
             settledFigureLabel: c.settledFigureLabel, carriedRemainingLabel: c.carriedRemainingLabel,
+            carriedWindowLabel: c.carriedWindowLabel,
             reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel
         )
     }

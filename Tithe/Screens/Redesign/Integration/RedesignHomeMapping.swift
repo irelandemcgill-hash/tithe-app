@@ -88,13 +88,16 @@ enum RedesignHomeMapping {
         var settledAmount: Double?
         /// `alertStanding(debt:).remainingText` ("1,500 steps") for the Day-7 card.
         var carriedRemaining: String?
+        /// `RedesignObligationMapping.carriedWindowLabel(days:)` for the same Day-7 card's
+        /// sub-line; nil when there is no carried debt to name a window for.
+        var carriedWindowLabel: String?
         /// `HabitsService.unmarkedTodayCount()`; nil when habits are not bound.
         var boundHabitsLeft: Int?
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
              outstandingReclaimedSeconds: Int? = nil, settledAmount: Double? = nil, carriedRemaining: String? = nil,
-             boundHabitsLeft: Int? = nil) {
+             carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -105,6 +108,7 @@ enum RedesignHomeMapping {
             self.outstandingReclaimedSeconds = outstandingReclaimedSeconds
             self.settledAmount = settledAmount
             self.carriedRemaining = carriedRemaining
+            self.carriedWindowLabel = carriedWindowLabel
             self.boundHabitsLeft = boundHabitsLeft
         }
     }
@@ -128,6 +132,7 @@ enum RedesignHomeMapping {
             boundHabitsCountLabel: s.boundHabitsLeft.map(String.init) ?? "",
             settledFigureLabel: s.settledAmount.map(LedgerNarrative.formatDollars) ?? "",
             carriedRemainingLabel: s.carriedRemaining ?? "",
+            carriedWindowLabel: s.carriedWindowLabel ?? "",
             reclaimedThisMonthLabel: s.reclaimedThisMonth ?? "",
             reclaimedComparisonLabel: s.reclaimedComparison ?? ""
         )

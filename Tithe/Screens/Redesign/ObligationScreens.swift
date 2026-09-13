@@ -42,6 +42,10 @@ struct ObLapsedScreen: View {
     var transferAction: () -> Void = {}
     var detailsAction: () -> Void = {}
     var backAction: () -> Void = {}
+    /// `TitheSessionChrome(showBack:)`. The fixture route and every existing
+    /// call site keep the chrome's own default (a back control); the mapping
+    /// layer sets this false where the flow gives `obLapsed` no back step.
+    var showsBack: Bool = true
 
     var body: some View {
         ZStack {
@@ -89,7 +93,7 @@ struct ObLapsedScreen: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            TitheSessionChrome(backAction: backAction)
+            TitheSessionChrome(showBack: showsBack, backAction: backAction)
         }
     }
 
@@ -152,10 +156,23 @@ struct ObLapsedScreen: View {
 /// routing is permitted is founder-gated; this view wires nothing and the
 /// deck's selection is local visual state.
 struct ObDebtSettleScreen: View {
+    /// The deck's two cards, in the deck's own order — same shape plan 5 gave
+    /// `FitnessExitScreen.Choice`, so the parent learns which one "Continue"
+    /// applies to without this screen naming an engine type.
+    enum Choice: Int, CaseIterable {
+        case carryForward = 0
+        case giveInstead = 1
+
+        init(cardIndex: Int) { self = Choice(rawValue: cardIndex) ?? .carryForward }
+    }
+
     let carryValue: String
     let giveValue: String
-    var continueAction: () -> Void = {}
+    var eyebrow: String = Copy.eyebrow
+    var continueAction: (Choice) -> Void = { _ in }
     var backAction: () -> Void = {}
+
+    @State private var selected = 0
 
     var body: some View {
         ZStack {
@@ -168,7 +185,7 @@ struct ObDebtSettleScreen: View {
                 VStack(spacing: 0) {
                     VStack(spacing: Metrics.headGap) {
                         TitheMicroLabel(
-                            Copy.eyebrow,
+                            eyebrow,
                             tone: .flat,
                             ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
                         )
@@ -184,12 +201,12 @@ struct ObDebtSettleScreen: View {
 
                     Spacer().frame(height: Metrics.gap)
 
-                    TitheSwipeDeck(cards: Copy.cards(carry: carryValue, give: giveValue))
+                    TitheSwipeDeck(cards: Copy.cards(carry: carryValue, give: giveValue), onSettle: { selected = $0 })
                         .frame(maxHeight: .infinity)
 
                     Spacer().frame(height: Metrics.gap)
 
-                    TithePillButton(Copy.cta, action: continueAction)
+                    TithePillButton(Copy.cta, action: { continueAction(Choice(cardIndex: selected)) })
                         .padding(.top, Metrics.ctaBlockTopPadding)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -288,9 +305,19 @@ struct FulfillScreen: View {
 
     var linkState: LinkState = .notLinked
     let amount: String
+    /// Overrides `Copy.rows(for:amount:)`'s fixture account names with the
+    /// member's real ones. `nil` (the fixture route's default) keeps the
+    /// existing linked/not-linked fixture rows byte-identical.
+    var rows: [TitheMoveRows.Row]? = nil
     var transferAction: () -> Void = {}
     var attestAction: () -> Void = {}
     var backAction: () -> Void = {}
+    /// The shipped rule (`HomeView.swift:924`): the quiet "Confirm on my
+    /// word" link renders only where the witness cannot operate at all — a
+    /// capability that IS available never shows it. Defaults true so every
+    /// existing (fixture) call site is unchanged; the mapping layer supplies
+    /// the real answer via `RedesignObligationMapping.attestVisible`.
+    var attestVisible: Bool = true
 
     var body: some View {
         ZStack {
@@ -339,7 +366,7 @@ struct FulfillScreen: View {
 
                     Spacer().frame(height: Metrics.gap)
 
-                    TitheMoveRows(Copy.rows(for: linkState, amount: amount))
+                    TitheMoveRows(rows ?? Copy.rows(for: linkState, amount: amount))
 
                     Spacer(minLength: Metrics.gap)
 
@@ -354,7 +381,9 @@ struct FulfillScreen: View {
 
                     VStack(spacing: Metrics.ctaBlockGap) {
                         TithePillButton(Copy.cta, action: transferAction)
-                        TitheQuietLink(Copy.secondary, action: attestAction)
+                        if attestVisible {
+                            TitheQuietLink(Copy.secondary, action: attestAction)
+                        }
                     }
                     .padding(.top, Metrics.ctaBlockTopPadding)
                     .frame(maxWidth: .infinity)

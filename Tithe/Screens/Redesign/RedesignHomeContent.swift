@@ -59,6 +59,10 @@ struct RedesignHomeContent: Equatable {
 
     /// The ten-day carried card's figure, in native units.
     let carriedRemainingLabel: String
+    /// The alert card's "carried N days" sub-line (`CopyBank.Home.carriedDaysLabel`), generalized
+    /// past the fixture's literal ten (plan 6 Task 1). `HomeScreen.swift`'s alert card reads this
+    /// in place of the old `Copy.carriedTenDays` constant.
+    let carriedWindowLabel: String
 
     // MARK: the reclaimed record card
 
