@@ -177,3 +177,15 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     close/lapse/settle. Today the fitness terminal cover's Done refreshes after the append, so
     nothing is broken; recorded so the gap is not lost. Owner: **Eng**, with plan 6 or the
     FD-36 work.
+
+22. **A lapsed money obligation reads as outstanding again after the first foreground (2026-09-13,
+    plan 6 Task 2 walk).** `SettlementService.runWitnessMaintenance` (`Tithe/Services/SettlementService.swift:295-303`,
+    run on every `.active`, `TitheApp.swift:994`) applies `ObligationPolicy.lapse` to a `.lapsed`
+    record, which sets `lapsedAt` and clears `claimedAt` (`ObligationPolicy.swift:143-145`);
+    `ObligationPolicy.state(of:now:)` (`:67-77`) never reads `lapsedAt`, so the record resolves to
+    `.outstanding` from then on. The lapsed surfaces (Home's lapsed line, the ledger's lapsed
+    caption, the redesign's `obLapsed`) show only between the window closing and the next
+    foreground; walked: Home rendered `obLapsed`, "View details" opened the ledger, the same
+    record read OUTSTANDING. Whether "lapsed" is meant to persist (state reads `lapsedAt`) or to
+    be a one-time reset to a fresh claim is a policy question on the money path. **Proposal**,
+    never a lane edit. Owner: **Eng mainline, via `.planning/proposals/`**, founder converts.
