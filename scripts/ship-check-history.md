@@ -1829,3 +1829,13 @@ Lane `redesign-2026-09` after the plan 4 flag-site fix. Net-new tests, all in `T
 `tithe-redesign-p3`, result bundle `scratchpad/plan4/fullsuite2-*.xcresult` (session scratch),
 `xcresulttool get test-results summary`: 2151 total (2147 passed, 4 skipped, 0 failed). Floor
 2124 -> 2151.
+
+## 2026-09-13 — Part 2 plan 5 (Session loop), pins: 2151 -> 2181
+
+Lane `redesign-2026-09` after the plan 5 flag-site count fix (`af13204`). Net-new tests, all in
+`TitheTests/`: `RedesignSessionLoopMappingTests` +19, `RedesignSessionLoopFlowPinTests` +11.
+Arithmetic: 2151 + 19 + 11 = 2181, matching the measured total exactly. `xcodebuild test -scheme
+Tithe -destination id=21BBED78-8619-4DEC-863D-BC0822AC0764` (`tithe-p3-sim`, erased first after a
+hung runner), DerivedData `tithe-redesign-p3`, result bundle `scratchpad/plan5/fullsuite3-*.xcresult`
+(session scratch), `xcresulttool get test-results summary`: 2181 total (2177 passed, 4 skipped,
+0 failed). Floor 2151 -> 2181.
