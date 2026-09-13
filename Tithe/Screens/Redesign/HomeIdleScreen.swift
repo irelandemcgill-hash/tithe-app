@@ -163,23 +163,25 @@ struct HomeIdleScreen: View {
                 .frame(width: Metrics.dragHandleWidth, height: Metrics.dragHandleHeight)
                 .frame(maxWidth: .infinity, alignment: .center)
 
-            VStack(alignment: .leading, spacing: 0) {
-                TitheHeroFigure(
-                    reclaimedValueLabel,
-                    label: Copy.reclaimedLabel,
-                    variant: .record,
-                    labelPosition: .below,
-                    ink: TitheColors.statementInk,
-                    labelTone: .half,
-                    labelGap: Metrics.reclaimedFigureGap
-                )
-                Text(comparisonLabel)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
-                    .titheLineBox(.subtitleSmall)
-                    .padding(.top, Metrics.reclaimedFigureGap)
+            if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel) {
+                VStack(alignment: .leading, spacing: 0) {
+                    TitheHeroFigure(
+                        reclaimedValueLabel,
+                        label: Copy.reclaimedLabel,
+                        variant: .record,
+                        labelPosition: .below,
+                        ink: TitheColors.statementInk,
+                        labelTone: .half,
+                        labelGap: Metrics.reclaimedFigureGap
+                    )
+                    Text(comparisonLabel)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                        .titheLineBox(.subtitleSmall)
+                        .padding(.top, Metrics.reclaimedFigureGap)
+                }
+                .padding(.top, Metrics.reclaimedBlockTopPadding)
             }
-            .padding(.top, Metrics.reclaimedBlockTopPadding)
 
             Spacer(minLength: 0)
         }

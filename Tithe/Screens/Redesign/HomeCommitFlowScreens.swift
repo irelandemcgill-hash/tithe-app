@@ -208,23 +208,25 @@ struct HomeCommitFlowLayout: View {
                 .frame(width: Metrics.dragHandleWidth, height: Metrics.dragHandleHeight)
                 .frame(maxWidth: .infinity, alignment: .center)
 
-            VStack(alignment: .leading, spacing: 0) {
-                TitheHeroFigure(
-                    reclaimedValueLabel,
-                    label: "Reclaimed this month",
-                    variant: .record,
-                    labelPosition: .below,
-                    ink: TitheColors.statementInk,
-                    labelTone: .half,
-                    labelGap: 6
-                )
-                Text(comparisonLabel)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
-                    .titheLineBox(.subtitleSmall)
-                    .padding(.top, 6)
+            if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel) {
+                VStack(alignment: .leading, spacing: 0) {
+                    TitheHeroFigure(
+                        reclaimedValueLabel,
+                        label: "Reclaimed this month",
+                        variant: .record,
+                        labelPosition: .below,
+                        ink: TitheColors.statementInk,
+                        labelTone: .half,
+                        labelGap: 6
+                    )
+                    Text(comparisonLabel)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                        .titheLineBox(.subtitleSmall)
+                        .padding(.top, 6)
+                }
+                .padding(.top, 4)
             }
-            .padding(.top, 4)
 
             if let widget {
                 widgetCard(widget)

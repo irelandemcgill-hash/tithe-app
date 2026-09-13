@@ -229,6 +229,7 @@ struct RedesignHomeScreen: View {
     /// "`showRecord: hs !== 'shield failure' && hs !== 'empty' && hs !== 'unreadable'`".
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
+            && content.hasReclaimedRecord
     }
 
     // MARK: - Act I chrome (photo + scrim + grain + header)

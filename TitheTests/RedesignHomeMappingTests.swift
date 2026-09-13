@@ -175,4 +175,20 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertNil(RedesignHomeMapping.outstandingReclaimedSeconds(triggeredAt: t.addingTimeInterval(600), sessions: sessions), "no session within the join window: no figure")
         XCTAssertNil(RedesignHomeMapping.outstandingReclaimedSeconds(triggeredAt: t, sessions: []))
     }
+
+    func test_theReclaimedRecordIsAbsentWhenTheLabelIsEmpty() {
+        XCTAssertFalse(RedesignHomeMapping.content(.init()).hasReclaimedRecord, "no history → no record module")
+        XCTAssertTrue(RedesignHomeMapping.content(.init(reclaimedThisMonth: "2h 30m")).hasReclaimedRecord)
+        XCTAssertFalse(RedesignHomeContent.showsReclaimedBlock(value: ""))
+        XCTAssertTrue(RedesignHomeContent.showsReclaimedBlock(value: "42h 18m"))
+    }
+
+    func test_everyRecordSiteGatesOnTheRecordPredicate() throws {
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(home.contains("&& content.hasReclaimedRecord"), "the standard screen's showsRecord requires a record")
+        for path in ["Tithe/Screens/Redesign/HomeIdleScreen.swift", "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
+            let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
+            XCTAssertTrue(code.contains("if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel)"), "\(path) gates its figure block")
+        }
+    }
 }

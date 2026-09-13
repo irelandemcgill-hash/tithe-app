@@ -66,4 +66,9 @@ struct RedesignHomeContent: Equatable {
     let reclaimedThisMonthLabel: String
     /// "+8h 12m from July" — the month-over-month comparison line.
     let reclaimedComparisonLabel: String
+
+    /// Must-fix 19 (plan 4's H4 made real): an empty reclaimed label is an absent module. The
+    /// standard screen omits its record card; the Commit Flow sheets omit the figure block.
+    var hasReclaimedRecord: Bool { Self.showsReclaimedBlock(value: reclaimedThisMonthLabel) }
+    static func showsReclaimedBlock(value: String) -> Bool { !value.isEmpty }
 }
