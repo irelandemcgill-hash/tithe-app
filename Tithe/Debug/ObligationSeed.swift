@@ -15,7 +15,11 @@ import Foundation
 /// by the capture script. This node's only job is to tell `HomeView` to present the destination
 /// once the debt is in place — see `HomeView.refresh()`'s DEBUG block.
 enum ObligationSeed {
-    static let nodes: [String] = ["fulfillLinked", "fulfillNotLinked", "ledger", "obDebtSettle", "obLapsed"]
+    /// `clearAccounts` (fix round 2, F5b) is a clearing-only pseudo-node: it seeds no record, only
+    /// wipes both Keychain roles — see `apply(to:node:)`'s unconditional clear, which runs for
+    /// every node including this one. Drives the capture script's own end-of-run cleanup via
+    /// `-titheSeedObligation clearAccounts`.
+    static let nodes: [String] = ["fulfillLinked", "fulfillNotLinked", "ledger", "obDebtSettle", "obLapsed", "clearAccounts"]
 
     /// Pure parser: the node named after `-titheSeedObligation`, or nil when absent or
     /// unrecognized — `HomeSeed.node(arguments:)`'s own "no crash on a bad seed" discipline.
@@ -43,6 +47,16 @@ enum ObligationSeed {
     static func apply(to state: OnboardingState, node: String) {
         let store = ConsequenceStore()
         let now = Date()
+        // Fix round 2 (F5b): the Keychain survives `simctl uninstall`, so a stale linked account
+        // from an EARLIER seeding (most often `fulfillLinked`'s own pair) leaked into a later
+        // seed's render — measured on the live route: a `fulfillNotLinked`-shaped record rendered
+        // LINKED with a real "From" and an empty "Into" because only the source role survived.
+        // Clear both roles before any node-specific write, unconditionally, so a seeded launch
+        // never inherits a leftover account — including for `obDebtSettle`/`obLapsed`/`ledger`/
+        // `clearAccounts`, which save no account of their own and previously left whatever the
+        // Keychain already held untouched.
+        LinkedAccountStore().clear(role: .source)
+        LinkedAccountStore().clear(role: .destination)
         switch node {
         case "fulfillLinked":
             store.append(outstandingRecord(now: now))
@@ -66,6 +80,8 @@ enum ObligationSeed {
             break   // `-titheSeedHomeDebtDays` supplies the debt; see the type doc above.
         case "obLapsed":
             store.append(lapsedRecord(now: now))
+        case "clearAccounts":
+            break   // the unconditional clear above is this node's entire job.
         default:
             break
         }

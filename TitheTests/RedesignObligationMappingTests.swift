@@ -72,6 +72,23 @@ final class RedesignObligationMappingTests: XCTestCase {
         )
     }
 
+    // MARK: - Fix round 2, F5a
+
+    /// *** NAMED MUTANT — swapping the fallback order dies here. ***
+    func test_fulfillRowValuesFallBackWhenAnAccountIsMissing() {
+        let bothMissing = RedesignObligationMapping.fulfillRowValues(source: nil, destination: nil, destinationFallback: "Savings")
+        XCTAssertEqual(bothMissing.from, "Checking")
+        XCTAssertEqual(bothMissing.into, "Savings")
+
+        let bothPresent = RedesignObligationMapping.fulfillRowValues(source: "Chase Checking", destination: "Chase Savings", destinationFallback: "Savings")
+        XCTAssertEqual(bothPresent.from, "Chase Checking")
+        XCTAssertEqual(bothPresent.into, "Chase Savings")
+
+        let destinationMissing = RedesignObligationMapping.fulfillRowValues(source: "Chase Checking", destination: nil, destinationFallback: "Savings")
+        XCTAssertEqual(destinationMissing.from, "Chase Checking")
+        XCTAssertEqual(destinationMissing.into, "Savings")
+    }
+
     func test_attestIsVisibleOnlyWhereTheWitnessCannotOperate() {
         XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: nil))
         XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: .available))

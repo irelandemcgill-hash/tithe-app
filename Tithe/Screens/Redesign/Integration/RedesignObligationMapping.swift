@@ -102,6 +102,19 @@ enum RedesignObligationMapping {
         }
     }
 
+    /// Fix round 2 (F5a). `settlementService.hasLinkedDestination` (the fact that decides
+    /// `fulfillLinkState`) and `LinkedAccountStore().load()`/`.loadDestination()` (the two
+    /// account RECORDS) are read from different places and can disagree in a way an account name
+    /// alone cannot fill: a linked state with one role's Keychain entry present and the other
+    /// missing — measured on the live route (a real "From", an empty "Into"). Never renders an
+    /// empty row: `source` falls back to "Checking" (the shipped `CopyBank.Obligation
+    /// .putInstruction`'s own naming for the source account); `destination` falls back to
+    /// `destinationFallback` — the caller's own member-named destination or its type label, the
+    /// same fallback chain the shipped sheet already uses elsewhere for this exact fact.
+    static func fulfillRowValues(source: String?, destination: String?, destinationFallback: String) -> (from: String, into: String) {
+        (source ?? "Checking", destination ?? destinationFallback)
+    }
+
     /// The shipped rule, `HomeView.swift:924`: the quiet attest link renders
     /// only where the witness cannot structurally operate — a capability that
     /// IS available, or that was never checked, shows nothing.

@@ -115,4 +115,21 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         }
         XCTAssertFalse(ObligationSeed.forcesAttestVisible(arguments: []))
     }
+
+    /// Fix round 2, F5b. A source scan, not a behavioral test — `ObligationSeed.apply` has no
+    /// pure entry point to call without an `OnboardingState` and a live `ConsequenceStore`, so
+    /// this pins the TEXT ORDER instead: both roles are cleared before the first `save(`, so a
+    /// seeded launch can never save an account on top of a leftover one from an earlier seeding.
+    func test_theSeedClearsBothKeychainRolesBeforeSavingAnyAccount() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Debug/ObligationSeed.swift"))
+        guard let clearSource = code.range(of: "clear(role: .source)"),
+              let clearDestination = code.range(of: "clear(role: .destination)"),
+              let firstSave = code.range(of: "save(")
+        else {
+            XCTFail("expected clear(role: .source), clear(role: .destination) and a save( call in ObligationSeed.swift")
+            return
+        }
+        XCTAssertLessThan(clearSource.lowerBound, firstSave.lowerBound, "clears .source before the first save(")
+        XCTAssertLessThan(clearDestination.lowerBound, firstSave.lowerBound, "clears .destination before the first save(")
+    }
 }

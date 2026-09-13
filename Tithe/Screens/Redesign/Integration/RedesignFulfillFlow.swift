@@ -19,6 +19,9 @@ import SwiftUI
 struct RedesignFulfillFlow: View {
     @EnvironmentObject var settlementService: SettlementService
     @EnvironmentObject var authService: AuthService
+    /// Fix round 2 (F5a): the destination-name fallback source when `.linked` is true but
+    /// `LinkedAccountStore().loadDestination()` is nil (a stale/partial Keychain state).
+    @EnvironmentObject var onboardingState: OnboardingState
     @Environment(\.dismiss) private var dismiss
 
     let record: ConsequenceRecord
@@ -29,18 +32,27 @@ struct RedesignFulfillFlow: View {
     var body: some View {
         let linkState = RedesignObligationMapping.fulfillLinkState(hasDestination: settlementService.hasLinkedDestination)
         let amount = LedgerNarrative.formatDollars(record.amountOrGoal)
+        // Fix round 2 (F5a): resolve the two row VALUES once, with fallback, before handing them
+        // to `fulfillRows` — a linked state must never render an empty "From"/"Into" just because
+        // one Keychain role is missing while `hasLinkedDestination` (a different fact) says true.
+        let destinationFallback = OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label.capitalized
+        let values = RedesignObligationMapping.fulfillRowValues(
+            source: LinkedAccountStore().load().map {
+                RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
+            },
+            destination: LinkedAccountStore().loadDestination().map {
+                RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
+            },
+            destinationFallback: destinationFallback
+        )
         FulfillScreen(
             linkState: linkState,
             amount: amount,
             rows: RedesignObligationMapping.fulfillRows(
                 linkState: linkState,
                 amount: amount,
-                source: LinkedAccountStore().load().map {
-                    RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
-                },
-                destination: LinkedAccountStore().loadDestination().map {
-                    RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
-                }
+                source: values.from,
+                destination: values.into
             ),
             transferAction: claim,
             attestAction: attest,
