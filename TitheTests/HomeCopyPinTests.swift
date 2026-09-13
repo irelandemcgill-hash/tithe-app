@@ -107,7 +107,10 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "obOutstanding", text: "Complete transfer", source: "Tabs:140", file: home),
 
         // MARK: obDayTen
-        .init(node: "obDayTen", text: "carried 10 days", source: "Tabs:233", file: home),
+        // Plan 6 Task 1 (ded202c): the Day-7 card renders content.carriedWindowLabel;
+        // the prototype literal is the fixture's value (ScreenFixtures.swift), the live
+        // label is CopyBank.Home.carriedDaysLabel (P-5).
+        .init(node: "obDayTen", text: "carried 10 days", source: "Tabs:233", file: fixtures),
         .init(node: "obDayTen", text: "Keep it open, or settle it another way", source: "Tabs:236", file: home),
 
         // MARK: obPending
