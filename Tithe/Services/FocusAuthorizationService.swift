@@ -207,12 +207,14 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         if OnboardingSeed.isRevokedScreenTimeSeeded(arguments: ProcessInfo.processInfo.arguments) {
             isAuthorized = false
         } else if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
-            || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil {
+            || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
+            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
             // Session-screen verification: a fresh sim has no Family Controls grant,
             // which would present the unauthorized gate cover over the session covers.
             // Force-authorize when driving a debug session phase — or a seeded
-            // obligation state (Slice 5): the shield gate is rank 1 and would
-            // cover every obligation card being captured. Removed by ios-clean.
+            // obligation state (Slice 5), or (obligation plan Task 2) a seeded
+            // `-titheSeedObligation` node: the shield gate is rank 1 and would cover every
+            // obligation card being captured. Removed by ios-clean.
             isAuthorized = true
             isMembershipRevoked = false
         }
@@ -238,7 +240,8 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         // Keep the debug session-phase/obligation override from being reset
         // on scene-active.
         if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
-            || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil {
+            || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
+            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
             isAuthorized = true
             return
         }

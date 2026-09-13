@@ -46,6 +46,12 @@ struct ObLapsedScreen: View {
     /// call site keep the chrome's own default (a back control); the mapping
     /// layer sets this false where the flow gives `obLapsed` no back step.
     var showsBack: Bool = true
+    /// Obligation plan Task 2 (controller ruling R-c): the Task 0 in-shell inset flag, added here
+    /// for call-site parity with the other in-shell nodes. Unlike `ObPendingScreen`/
+    /// `RedesignHomeScreen`, this screen has no outer bare `.ignoresSafeArea()` of its own to
+    /// condition — `TitheGroundScreen` below owns safe-area handling unconditionally — so this
+    /// flag is stored and otherwise unused; see the Task 2 report for the reasoning.
+    var respectsBottomInset: Bool = false
 
     var body: some View {
         ZStack {

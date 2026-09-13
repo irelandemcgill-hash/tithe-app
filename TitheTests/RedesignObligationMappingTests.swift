@@ -97,4 +97,10 @@ final class RedesignObligationMappingTests: XCTestCase {
         XCTAssertEqual(ObDebtSettleScreen.Choice(cardIndex: 1), .giveInstead)
         XCTAssertEqual(ObDebtSettleScreen.Choice(cardIndex: 7), .carryForward)
     }
+
+    // MARK: - Task 2, controller ruling R-b
+
+    func test_accountLabelDropsTheMask() {
+        XCTAssertEqual(RedesignObligationMapping.accountLabel(institution: "Chase", type: "checking"), "Chase Checking")
+    }
 }

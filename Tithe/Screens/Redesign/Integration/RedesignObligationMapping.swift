@@ -133,4 +133,14 @@ enum RedesignObligationMapping {
             LedgerNarrative.formatDollars(titheAmount)
         )
     }
+
+    // MARK: - Account labels (Task 2, controller ruling R-b)
+
+    /// The shipped `LinkedAccount.displayName` carries a masked "•••4289" suffix meant for a
+    /// settings/receipt context; the fulfill node's `moveRows` draws only the plain
+    /// "Chase Checking" pair the prototype shows — no mask, no bullet glyph. Pure string
+    /// composition, no store read of its own; callers hand it the account's own facts.
+    static func accountLabel(institution: String, type: String) -> String {
+        institution + " " + type.capitalized
+    }
 }

@@ -19,8 +19,9 @@ final class RedesignObligationFlowPinTests: XCTestCase {
             XCTAssertTrue(code.contains("respectsBottomInset ? [.top, .horizontal] : .all"), "\(path) conditions its outer ignoresSafeArea")
         }
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
-        XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 5,
-                       "the flow passes the inset at its five construction sites (standard, idle, soon, reclaimed, pending)")
+        // Task 2 (controller ruling R-c) adds the sixth site: the lapsed variant's `ObLapsedScreen`.
+        XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 6,
+                       "the flow passes the inset at its six construction sites (standard, idle, soon, reclaimed, pending, lapsed)")
     }
 
     // Fix round 1 (must-fix 18, controller ruling 2026-09-13): `RedesignHomeScreen`'s content
@@ -44,5 +45,55 @@ final class RedesignObligationFlowPinTests: XCTestCase {
                                "the `if respectsBottomInset` branch immediately preceding the ScrollView is not closed before it opens")
             }
         }
+    }
+
+    // MARK: - Task 2: the seams, the seeds, the captures
+    //
+    // Controller ruling R-a: the diff-scope pin is a source SCAN, not a `git` subprocess (a
+    // simulator test bundle cannot spawn one) — the money-path files are checked by the
+    // controller with `git diff` at review instead of by a test here. This file keeps only the
+    // pass-through pin, extended with plan 5's full banned list over all three new flow files.
+
+    func test_theClaimAndTheAttestMakeExactlyTheShippedCalls() throws {
+        let fulfillCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertEqual(fulfillCode.components(separatedBy: "settlementService.settle(record:").count - 1, 1)
+        XCTAssertEqual(fulfillCode.components(separatedBy: "settlementService.attestWithLiveCapability(record:").count - 1, 1)
+
+        let banned = ["Dwolla", "Plaid", "StoreKit", "DonationService", "consequenceService.trigger",
+                      "triggerSavings", "triggerCharity", "ObligationPolicy.claim", "ObligationPolicy.attest", "consequenceStore"]
+        for path in ["Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignDebtSettleFlow.swift"] {
+            let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
+            for token in banned {
+                XCTAssertFalse(code.contains(token), "\(path): the flow reaches the rail only through the two shipped entry points (\(token))")
+            }
+        }
+    }
+
+    func test_theDebtSettleFlowWritesNothingOnEitherChoice() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignDebtSettleFlow.swift"))
+        for banned in ["FitnessDebtManager.closeDebt", "FitnessDebtManager.clearDebt", "chooseFitnessCharity", "DonationService"] {
+            XCTAssertFalse(code.contains(banned), "FD-6 is a staged proposal, not a lane change (\(banned))")
+        }
+    }
+
+    func test_theLapsedVariantSelectsTheLapsedNodeAndNothingElseChanges() {
+        XCTAssertTrue(RedesignHomeFlow.showsLapsedNode(state: .actionOutstanding, isLapsed: true))
+        XCTAssertFalse(RedesignHomeFlow.showsLapsedNode(state: .actionOutstanding, isLapsed: false))
+        XCTAssertFalse(RedesignHomeFlow.showsLapsedNode(state: .transferPending, isLapsed: true))
+    }
+
+    func test_theLedgerFlowKeepsTheShippedViewOnlyWhenUnreadable() {
+        XCTAssertTrue(RedesignLedgerFlow.showsShippedView(isUnreadable: true, rowCount: 0))
+        XCTAssertFalse(RedesignLedgerFlow.showsShippedView(isUnreadable: false, rowCount: 0))
+        XCTAssertFalse(RedesignLedgerFlow.showsShippedView(isUnreadable: false, rowCount: 5))
+    }
+
+    func test_everySeedNodeResolves() {
+        for n in ["fulfillLinked", "fulfillNotLinked", "ledger", "obDebtSettle", "obLapsed"] {
+            XCTAssertEqual(ObligationSeed.node(arguments: ["-titheSeedObligation", n]), n)
+        }
+        XCTAssertNil(ObligationSeed.node(arguments: ["-titheSeedObligation", "nope"]))
     }
 }

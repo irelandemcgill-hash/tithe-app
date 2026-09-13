@@ -458,8 +458,13 @@ struct TitheApp: App {
         // TITHE_OBLIGATION_STATE joins TITHE_SESSION_PHASE (Slice 5): both
         // seed real records/state for framebuffer capture; both bypass the
         // sign-in gate the same way. DEBUG-only via the surrounding #if.
+        // Obligation plan Task 2: `-titheSeedObligation` (a launch ARGUMENT, not an environment
+        // variable — `HomeSeed`'s own convention, not `TITHE_OBLIGATION_STATE`'s) joins the same
+        // bypass for the same reason: it seeds real records/accounts for a capture through the
+        // real Home push, and needs the same sign-in-gate bypass those two already get.
         return ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
             || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
+            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil
         #else
         return false
         #endif

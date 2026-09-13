@@ -1,0 +1,92 @@
+import SwiftUI
+
+// MARK: - RedesignFulfillFlow
+//
+// Obligation plan (2026-09-13), Task 2. The seam between the redesign `FulfillScreen`
+// (`ObligationScreens.swift`, router-only visual — no service, no money symbol) and the shipped
+// money path. `claim()` and `attest()` reach the rail through the SAME two entry points
+// `HomeView.obligationPrimaryAction`/`obligationAttest` already call — `settlementService.settle
+// (record:userId:)` and `settlementService.attestWithLiveCapability(record:userId:)` — this view
+// adds no new symbol to the rail (pinned, `RedesignObligationFlowPinTests
+// .test_theClaimAndTheAttestMakeExactlyTheShippedCalls`). `onResult` hands the outcome back to
+// `HomeView.applyObligationResult`, unchanged — the store re-resolve, the notice, `refresh()` all
+// stay exactly where they were.
+//
+// Controller ruling R-b: the shipped `LinkedAccount.displayName` carries a masked "•••4289"
+// suffix; the node draws the plain "Chase Checking" pair, so the row source/destination strings
+// go through `RedesignObligationMapping.accountLabel(institution:type:)` rather than
+// `displayName`.
+struct RedesignFulfillFlow: View {
+    @EnvironmentObject var settlementService: SettlementService
+    @EnvironmentObject var authService: AuthService
+    @Environment(\.dismiss) private var dismiss
+
+    let record: ConsequenceRecord
+    let onResult: (SettlementService.SettleResult) -> Void
+
+    @State private var working = false
+
+    var body: some View {
+        let linkState = RedesignObligationMapping.fulfillLinkState(hasDestination: settlementService.hasLinkedDestination)
+        let amount = LedgerNarrative.formatDollars(record.amountOrGoal)
+        FulfillScreen(
+            linkState: linkState,
+            amount: amount,
+            rows: RedesignObligationMapping.fulfillRows(
+                linkState: linkState,
+                amount: amount,
+                source: LinkedAccountStore().load().map {
+                    RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
+                },
+                destination: LinkedAccountStore().loadDestination().map {
+                    RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
+                }
+            ),
+            transferAction: claim,
+            attestAction: attest,
+            backAction: { dismiss() },
+            attestVisible: RedesignObligationMapping.attestVisible(capability: settlementService.lastWitnessCapability)
+        )
+        .disabled(working)
+        .opacity(working ? 0.5 : 1)
+        // iOS 26's floating tab bar does not auto-hide on a NavigationStack push the way the
+        // pre-26 bar did (measured this session: captured with the bar still drawn, covering the
+        // CTA) — this is a full push, same as the fixture route's standalone frame, so the bar is
+        // hidden explicitly rather than relied on. The system nav bar is hidden too: this screen
+        // draws its own back chevron (`TitheSessionChrome`, built for the fixture route's bare
+        // frame with no system chrome at all), and a real `NavigationStack` push would otherwise
+        // ALSO draw iOS 26's own circular glass back button behind it — a double back button,
+        // measured this session.
+        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// "I've made the transfer" — the member's claim, never a settlement (Ruling H). Latched
+    /// against a double-tap while the witness check is in flight, the same discipline
+    /// `HomeView.obligationPrimaryAction` already keeps.
+    private func claim() {
+        guard !working else { return }
+        working = true
+        TitheHaptics.action()
+        Task { @MainActor in
+            let result = await settlementService.settle(record: record, userId: authService.currentUser?.uid ?? "")
+            working = false
+            dismiss()
+            onResult(result)
+        }
+    }
+
+    /// "Confirm on my word" — Ruling C, only where the witness cannot structurally operate
+    /// (`attestVisible` already gates whether this control renders at all).
+    private func attest() {
+        guard !working else { return }
+        working = true
+        TitheHaptics.action()
+        Task { @MainActor in
+            let result = await settlementService.attestWithLiveCapability(record: record, userId: authService.currentUser?.uid ?? "")
+            working = false
+            dismiss()
+            onResult(result)
+        }
+    }
+}

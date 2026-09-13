@@ -49,11 +49,14 @@ final class RedesignHomeFlowPinTests: XCTestCase {
     func test_homeViewFlagSitesEachCarryAReleaseBranch() throws {
         let source = try Self.sourceFile("Tithe/Screens/Home/HomeView.swift")
         let sites = source.components(separatedBy: "#if REDESIGN_ENABLED").count - 1
-        // Plan 4: the surface, the refresh read, the habits seam. Plan 5 (rulings L1, L9): the setup
-        // cover, its DEBUG-seeded builder, the active cover, the terminal cover, the terminal binding,
-        // the phase handler's auto-return. Fix plan 17/19: the consequence-service environment object and
-        // its observer. Eleven, each with a bare #else (RedesignFlagPinTests).
-        XCTAssertEqual(sites, 11, "HomeView carries exactly eleven flag sites: plan 4's three, plan 5's six, and fix plan 17/19's two")
+        // Plan 4: the surface, the refresh read, the habits seam (3). Plan 5 (rulings L1, L9): the
+        // setup cover, its DEBUG-seeded builder, the active cover, the terminal cover, the terminal
+        // binding, the phase handler's auto-return (6). Fix plan 17/19: the consequence-service
+        // environment object and its observer (2). Plan 6 (obligation Task 2): the ledger
+        // destinations (one site for both), the fulfill destination, the debt-settle destination,
+        // completeTransfer's push, the lapsed-variant flag, and the carried-window-label site (6).
+        // Seventeen, each with a bare #else (RedesignFlagPinTests).
+        XCTAssertEqual(sites, 17, "HomeView carries exactly seventeen flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six")
         let elses = source.components(separatedBy: "#else").count - 1
         XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
         XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")

@@ -42,6 +42,12 @@ struct RedesignHomeVariants: Equatable {
     var pendingFigure: String = ""
     var pendingHeadline: String = ""
     var pendingAttestedValue: String = ""
+    /// Obligation plan Task 2: whether the `.actionOutstanding` state's card is the LAPSED
+    /// variant (`obLapsed`) rather than the standard outstanding card. Carried on `variants`
+    /// rather than folded into `RedesignHomeState` because the state's own resolver (`04-STATE-
+    /// MODEL.md §2`) already groups outstanding/lapsed under one rank — this is a display fact
+    /// about that rank, not a different rank.
+    var outstandingIsLapsed: Bool = false
 
     static func == (lhs: RedesignHomeVariants, rhs: RedesignHomeVariants) -> Bool {
         lhs.soonHeroLine == rhs.soonHeroLine && lhs.soonSubLine == rhs.soonSubLine
@@ -49,6 +55,7 @@ struct RedesignHomeVariants: Equatable {
             && lhs.reclaimedWidget?.value == rhs.reclaimedWidget?.value && lhs.reclaimedWidget?.label == rhs.reclaimedWidget?.label
             && lhs.pendingFigure == rhs.pendingFigure && lhs.pendingHeadline == rhs.pendingHeadline
             && lhs.pendingAttestedValue == rhs.pendingAttestedValue
+            && lhs.outstandingIsLapsed == rhs.outstandingIsLapsed
     }
 }
 
@@ -65,11 +72,29 @@ struct RedesignHomeFlow: View {
     /// fixture route and on a DEBUG `-titheSeedHome` capture, where the shell's bar is hidden.
     let showsTabBar: Bool
 
+    /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
+    /// outstanding card, and `obLapsed` when the gating record's own state is `.lapsed`. Pure so
+    /// the branch is assertable without a render pass (`RedesignObligationFlowPinTests`).
+    static func showsLapsedNode(state: RedesignHomeState, isLapsed: Bool) -> Bool {
+        state == .actionOutstanding && isLapsed
+    }
+
     var body: some View {
         Group {
             switch state {
-            case .shieldFailure, .actionOutstanding, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
+            case .shieldFailure, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
                 standard
+            case .actionOutstanding:
+                if Self.showsLapsedNode(state: state, isLapsed: variants.outstandingIsLapsed) {
+                    ObLapsedScreen(
+                        transferAction: actions.completeTransfer,
+                        detailsAction: actions.pendingDone,
+                        showsBack: false,
+                        respectsBottomInset: !showsTabBar
+                    )
+                } else {
+                    standard
+                }
             case .idle:
                 // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
                 // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is

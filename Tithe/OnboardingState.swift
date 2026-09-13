@@ -361,6 +361,14 @@ class OnboardingState: ObservableObject {
         if env["TITHE_SESSION_PHASE"] != nil {
             isOnboardingComplete = true
         }
+        // Obligation plan Task 2: `-titheSeedObligation <node>` seeds the real records (and, for
+        // the linked fulfill node, the real linked accounts) one obligation-flow node needs. A
+        // launch ARGUMENT, not an environment variable — `HomeSeed`'s own `-titheSeedHome`
+        // convention, not `TITHE_OBLIGATION_STATE`'s.
+        if let node = ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) {
+            isOnboardingComplete = true
+            ObligationSeed.apply(to: self, node: node)
+        }
         // Slice 5 verification: seed ONE obligation record in the named
         // lifecycle state so each Home card can be captured without walking
         // a real session. Same convention as TITHE_START_SCREEN; DEBUG-only.

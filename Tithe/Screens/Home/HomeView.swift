@@ -142,10 +142,14 @@ struct HomeView: View {
     @State private var showLedgerFromReceipt = false
     @State private var showLedgerFromLine = false
     /// Set by a tap on the Day-10 alert card (Task 1) — the ONE tappable
-    /// standing card (comp: only `showCarriedAlert` has an `onClick`). No
-    /// destination is attached yet: Task 4 (obDebtSettle — the Day-10
-    /// destination, NOT-BUILT → build) owns wiring this to `DebtSettleView`.
+    /// standing card (comp: only `showCarriedAlert` has an `onClick`).
+    /// Obligation plan Task 2 wires this to `RedesignDebtSettleFlow` under the flag; Release
+    /// attaches no destination, as before.
     @State private var isPresentingDebtSettle = false
+    /// Obligation plan Task 2: the record `RedesignFulfillFlow` pushes for. Declared
+    /// unconditionally (like `isPresentingDebtSettle` above) since `ConsequenceRecord` carries no
+    /// redesign dependency; only the destination attached to it is flagged.
+    @State private var fulfillRecord: ConsequenceRecord?
     @State private var showSchedule = false
     @State private var showClarityFromInsight = false
     @State private var showUpsellModal = false
@@ -209,6 +213,16 @@ struct HomeView: View {
             return remaining
         }
         let habitsBound = habitsService.isBound()
+        // Obligation plan Task 2, site (vi): the Day-7 alert card's sub-line. This function only
+        // ever compiles under REDESIGN_ENABLED (the enclosing `#if` at the top of the file), so
+        // the nested flag below documents this one behavioral addition on its own, matching the
+        // house one-flag-per-change convention (`RedesignHomeFlowPinTests
+        // .test_homeViewFlagSitesEachCarryAReleaseBranch`); its `#else` never compiles either way.
+        var carriedWindowLabel: String? = nil
+        #if REDESIGN_ENABLED
+        carriedWindowLabel = storedDebt.map { CopyBank.Home.carriedDaysLabel(Self.daysCarried($0, now: now)) }
+        #else
+        #endif
         let sources = RedesignHomeMapping.Sources(
             reclaimedThisMonth: metric?.value,
             reclaimedComparison: metric?.comparison,
@@ -222,6 +236,7 @@ struct HomeView: View {
             },
             settledAmount: settledAmount,
             carriedRemaining: carried,
+            carriedWindowLabel: carriedWindowLabel,
             boundHabitsLeft: habitsBound ? habitsService.unmarkedTodayCount() : nil
         )
         var variants = RedesignHomeVariants()
@@ -238,6 +253,13 @@ struct HomeView: View {
         variants.pendingFigure = pendingRecord.map { LedgerNarrative.formatDollars($0.amountOrGoal) } ?? ""
         variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: onboardingState.destinationType.label)
         variants.pendingAttestedValue = RedesignHomeMapping.attestedValue(claimedAt: pendingRecord?.claimedAt, now: now) ?? ""
+        // Obligation plan Task 2, site (v): the lapsed variant of `.actionOutstanding`. Same
+        // nested-flag reasoning as site (vi) above — this function only compiles under
+        // REDESIGN_ENABLED already.
+        #if REDESIGN_ENABLED
+        variants.outstandingIsLapsed = { if case .lapsed = surface { return true }; return false }()
+        #else
+        #endif
         let givenName = authService.currentUser?.displayName?.split(separator: " ").first.map(String.init)
         return RedesignHomeFlow(
             state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
@@ -254,9 +276,15 @@ struct HomeView: View {
         RedesignHomeActions(
             restoreAccess: { Task { await focusAuthService.requestAuthorization() } },
             completeTransfer: {
+                // Obligation plan Task 2, site (iv): the card now pushes to `RedesignFulfillFlow`
+                // (which claims via `settlementService.settle` itself) rather than settling
+                // directly from Home. Same nested-flag reasoning as sites (v)/(vi): this whole
+                // function only compiles under REDESIGN_ENABLED already.
+                #if REDESIGN_ENABLED
                 guard let (record, _, _) = obligationCard(surface) else { return }
-                let unlinked = record.method == .future && !settlementService.hasLinkedDestination
-                obligationPrimaryAction(record: record, unlinked: unlinked)
+                fulfillRecord = record
+                #else
+                #endif
             },
             viewTerms: { if sessionService.phase.isRunningFocusSession { sessionCoverHidden = false } else { showSchedule = true } },
             endEarly: { sessionService.requestEarlyExit() },
@@ -751,8 +779,30 @@ struct HomeView: View {
             .fullScreenCover(isPresented: terminalCoverBinding) { terminalCover }
             .fullScreenCover(isPresented: $showUpsellModal) { upsellCover }
             .sheet(isPresented: $showSavePresetSheet) { savePresetSheet }
+            // Obligation plan Task 2, site (i): both ledger destinations render the redesign push
+            // under the flag; Release keeps the shipped `LedgerView()` at both, unchanged.
+            #if REDESIGN_ENABLED
+            .navigationDestination(isPresented: $showLedgerFromReceipt) { RedesignLedgerFlow() }
+            .navigationDestination(isPresented: $showLedgerFromLine) { RedesignLedgerFlow() }
+            #else
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
+            #endif
+            // Obligation plan Task 2, site (ii): the fulfill push. Release has no destination for
+            // `fulfillRecord` — the shipped card still settles directly via
+            // `obligationPrimaryAction`, unchanged.
+            #if REDESIGN_ENABLED
+            .navigationDestination(item: $fulfillRecord) { RedesignFulfillFlow(record: $0, onResult: applyObligationResult) }
+            #else
+            #endif
+            // Obligation plan Task 2, site (iii): the Day-7/10 alert card's destination
+            // (`obDebtSettle`). Release: nothing, as today.
+            #if REDESIGN_ENABLED
+            .navigationDestination(isPresented: $isPresentingDebtSettle) {
+                if let storedDebt { RedesignDebtSettleFlow(debt: storedDebt) }
+            }
+            #else
+            #endif
             .navigationDestination(isPresented: $showSchedule) {
                 // Contextual entry per R11 — the Schedule tab stays the
                 // owner; this is the upcoming card's "View schedule" reach.
@@ -1190,8 +1240,10 @@ struct HomeView: View {
         }
     }
 
+    // Obligation plan Task 2: loses `private` so `RedesignFulfillFlow(onResult: applyObligationResult)`
+    // can pass it as a closure from the `.navigationDestination(item:)` site above. Body unchanged.
     @MainActor
-    private func applyObligationResult(_ result: SettlementService.SettleResult) {
+    func applyObligationResult(_ result: SettlementService.SettleResult) {
         obligationWorking = false
         switch result {
         case .settled, .attested, .notEligible:
@@ -1258,6 +1310,23 @@ struct HomeView: View {
             let start = Date().addingTimeInterval(-TimeInterval(days) * 86_400)
             storedDebt = FitnessDebt(goalType: .steps, originalGoal: 1_500, completedProgress: 0,
                                      startDate: start, weeklyBreakCount: 1, latestBreakDate: start)
+        }
+        // Obligation plan Task 2: the push trigger for the three seeded nodes that need one.
+        // `ObligationSeed.apply` (run once from `OnboardingState`'s DEBUG init) already wrote the
+        // real records/accounts/debt these read; this only opens the destination that shows them.
+        // `obLapsed` needs no trigger — it renders in-shell as Home's own live `.actionOutstanding`
+        // state once the lapsed record is present, no push involved.
+        if let node = ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) {
+            switch node {
+            case "fulfillLinked", "fulfillNotLinked":
+                if let (record, _, _) = obligationCard(obligationSurface(now: Date())) { fulfillRecord = record }
+            case "obDebtSettle":
+                isPresentingDebtSettle = true
+            case "ledger":
+                showLedgerFromLine = true
+            default:
+                break
+            }
         }
         #endif
         #if REDESIGN_ENABLED
