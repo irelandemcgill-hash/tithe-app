@@ -1839,3 +1839,14 @@ Tithe -destination id=21BBED78-8619-4DEC-863D-BC0822AC0764` (`tithe-p3-sim`, era
 hung runner), DerivedData `tithe-redesign-p3`, result bundle `scratchpad/plan5/fullsuite3-*.xcresult`
 (session scratch), `xcresulttool get test-results summary`: 2181 total (2177 passed, 4 skipped,
 0 failed). Floor 2151 -> 2181.
+
+## 2026-09-13 — Fix plan 17/19 (must-fix 17 and 19), pins: 2181 -> 2185
+
+Lane `redesign-2026-09` after the fix plan `2026-09-13-redesign-fixes-17-19` (Home refresh on
+consequence confirmation, `3824374`; the reclaimed record module disappears with no record,
+`d6118cb`). Net-new tests, all in `TitheTests/`: `RedesignSessionLoopFlowPinTests` +2,
+`RedesignHomeMappingTests` +2. Arithmetic: 2181 + 2 + 2 = 2185, matching the measured total
+exactly. `xcodebuild test -scheme Tithe -destination id=21BBED78-8619-4DEC-863D-BC0822AC0764`
+(`tithe-p3-sim`, erased first), DerivedData `tithe-redesign-p3`, result bundle
+`scratchpad/fix1719/fullsuite.xcresult` (session scratch), `xcresulttool get test-results
+summary`: 2185 total (2181 passed, 4 skipped, 0 failed). Floor 2181 -> 2185.

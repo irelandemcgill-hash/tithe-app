@@ -134,7 +134,7 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     not complete keeps the shipped view; the Future wording is proposed (P-4). Owner: **Founder**.
 
 
-17. **After the money gate, Home under the flag shows idle over an owed record (2026-09-13 live
+17. **DONE (commit `3824374`).** **After the money gate, Home under the flag shows idle over an owed record (2026-09-13 live
     walk, W1).** `confirmTitheAndExit` fires the trigger in an unawaited `Task`
     (`Tithe/Services/SessionService.swift:610-618`) and sets `.earlyExit` first (`:643`); the
     record is appended later (`ConsequenceService.swift:191-206`). Ruling L9's auto-return and
@@ -145,6 +145,9 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     pin with an end-to-end money exit under the flag. Owner: **Eng (plan 5 fix wave)**. Plan 5's
     plan text claimed the trigger was awaited; corrected today. See
     `.planning/redesign/part2-live-walks-2026-09-13.md`.
+    Closed by the fix plan `2026-09-13-redesign-fixes-17-19` Task 1: Home now refreshes on
+    `consequencePhase == .confirmed`, pinned by 2 new tests in `RedesignSessionLoopFlowPinTests`;
+    walked PASS on the simulator.
 
 18. **In-shell nodes lose their bottom control under the shipped tab bar on the live route
     (2026-09-13, W2).** `obPending`'s Done pill sits under the shipped bar (which also renders
@@ -154,11 +157,13 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     route keeps it, H2). **Wiring or screen change.** Owner: **Eng**, carried as the Obligation
     plan's Task 0 because `obLapsed` sits on the same seam.
 
-19. **The record sliver draws its label over an empty figure (2026-09-13, W3).**
+19. **DONE (commit `d6118cb`).** **The record sliver draws its label over an empty figure (2026-09-13, W3).**
     `RedesignHomeScreen.showsRecord` is state-based (`HomeScreen.swift:230-232`) and the card,
     `HomeIdleScreen` and `HomeSoonScreen` draw the reclaimed label with an empty value; plan 4's
     H4 (an empty string is an absent module) is not honoured on the live route. Do NOT #8.
     **Screen change** (guard on the value). Owner: **Eng (plan 4 fix wave)**.
+    Closed by the fix plan `2026-09-13-redesign-fixes-17-19` Task 2: the reclaimed record module
+    now disappears with no record, pinned by 2 new tests in `RedesignHomeMappingTests`.
 
 20. **The Day-7 card's window line is the node's literal "carried 10 days" (2026-09-13, W4).**
     `HomeScreen.swift:661` draws `Copy.carriedTenDays` for any debt age; the shipped card says
