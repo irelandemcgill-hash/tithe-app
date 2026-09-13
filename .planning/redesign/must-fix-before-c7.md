@@ -114,3 +114,22 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
 11. **Two Home states are masked by shipped covers (FD-33).** `homeFailure` renders only behind
     cover 1 and `homeReclaimed` only behind the terminal cover; neither is reachable on the live
     route. Owner: **Founder**, with the Session-loop plan (the covers are that plan's nodes).
+
+12. **The session terms builder is the shipped view under the flag (FD-34).** Part 2 plan 5 keeps
+    `SessionSetupView` for `sessionSetup`; the router-only node holds no state and draws no app
+    picker. The second screen in old-but-same-prototype chrome, beside item 8. Owner: **Founder
+    (FD-34)**, then Designer if the node is to be rebuilt.
+
+13. **The shield has no hide affordance (FD-35).** Under the flag a member cannot return to Home
+    while a session runs; the shipped chevron is the precedent. **Screen change.** Owner: Designer,
+    after the founder's word.
+
+14. **Fitness exit variants and the earn-back branch have no redesign draw (FD-36).** The node
+    shows for a first break; the shipped view otherwise. Owner: **Founder (FD-36)**, then Designer.
+
+15. **No in-app money terminal under the flag (FD-37).** The lane auto-returns to idle on a money
+    early exit; the founder may prefer the receipt or a drawn terminal. Owner: **Founder (FD-37)**.
+
+16. **`conseqConfirm` covers two of the outcome/path pairs (FD-38).** A cause whose donation did
+    not complete keeps the shipped view; the Future wording is proposed (P-4). Owner: **Founder**.
+
