@@ -54,7 +54,7 @@ enum RedesignHomeMapping {
 
     /// The first letter of the member's given name, uppercased; the mark's own initial when no
     /// name is known (Apple credentials carry the name on the first sign-in only,
-    /// `AuthService.swift:19`). The fallback is PROPOSED (plan 4, H3).
+    /// `AuthService.swift:19`). The fallback was PROPOSED (plan 4, H3) and ruled final by the founder on 2026-09-13 with the Home packet.
     static func monogram(givenName: String?) -> String {
         guard let first = givenName?.trimmingCharacters(in: .whitespacesAndNewlines).first else { return Copy.monogramFallback }
         return String(first).uppercased()

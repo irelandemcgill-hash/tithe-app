@@ -103,7 +103,7 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
    converted, the container flip is inside the patch, a one-commit apply. See
    `.planning/proposals/2026-09-12-paywall-live-bridge.md`.
 
-10. **Home's action labels and record sheet diverge from the shipped Home (FD-31, FD-32).**
+10. ~~**Home's action labels and record sheet diverge from the shipped Home (FD-31, FD-32).**~~ **Closed 2026-09-13:** the founder ruled the nodes stand as drawn; the shipped variants retire under the redesign (no designer draw).
     Part 2 plan 4 wires all eleven Home states behind the flag, but the node draws one obligation
     CTA where the shipped Home draws three, no attest affordance on pending, and a record sheet
     without the monthly standard, redirect tiles, upcoming cell and insight. Wiring passes the
@@ -111,7 +111,7 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     designer's. **Copy and screen change**, not wiring.
     Owner: **Founder (FD-31, FD-32)**, then Designer.
 
-11. **Two Home states are masked by shipped covers (FD-33).** `homeFailure` renders only behind
+11. ~~**Two Home states are masked by shipped covers (FD-33).**~~ **Closed 2026-09-13:** the covers are the surfaces; both nodes stay Debug-only; the in-shell gate is byte-identical or glyph-edge only. `homeFailure` renders only behind
     cover 1 and `homeReclaimed` only behind the terminal cover; neither is reachable on the live
     route. Owner: **Founder**, with the Session-loop plan (the covers are that plan's nodes).
 
