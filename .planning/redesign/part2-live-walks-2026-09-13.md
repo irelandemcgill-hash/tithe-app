@@ -101,3 +101,15 @@ for the FD-34 ruling.
 - The Obligation plan (`.planning/plans/2026-09-13-redesign-obligation.md`) carries W2 as Task 0
   and closes W4 and W5.
 - STATUS and `.continue-here.md` stamped.
+
+## 4. Outcome, later the same day
+
+Fix plan `plans/2026-09-13-redesign-fixes-17-19.md` landed (`3824374` must-fix 17, `d6118cb` must-fix
+19, `d4cf56f` gate, `65167b4` final-review fixes): suite 2185, floor 2185, ship check PASS. W1 was
+re-walked on the fixed build (`walks-2026-09-13/obOutstanding-after-done-fixed17.png`: Home shows
+`obOutstanding` the moment cover 5's Done is tapped). W3's fix was captured live
+(`walks-2026-09-13/obVerified-live-fixed.png`, no empty card) and raised one design question,
+**FD-43**: with no record the Commit Flow sheet is a full-height panel with only its handle
+(`walks-2026-09-13/homeSoon-live-norecord.png`). W2's evidence is filed as
+`walks-2026-09-13/obPending-live-w2.png`; the fix is plan 6 Task 0. The final review also recorded
+the wellbeing path's analogous refresh race as must-fix 21.
