@@ -24,6 +24,19 @@ enum ObligationSeed {
         return name
     }
 
+    /// Fix round 1 (F4). The fixture route's `FulfillScreen` default (`attestVisible: Bool =
+    /// true`) always draws "Confirm on my word"; the live rule
+    /// (`RedesignObligationMapping.attestVisible`) correctly hides it once no witness capability
+    /// has been checked yet — which an offline capture can never produce — so the two fulfill
+    /// seeds could never `cmp` byte-identical against their fixture on that one control. True for
+    /// exactly those two nodes; the live rule stands for every other seed, including no seed.
+    static func forcesAttestVisible(arguments: [String]) -> Bool {
+        switch node(arguments: arguments) {
+        case "fulfillLinked", "fulfillNotLinked": return true
+        default: return false
+        }
+    }
+
     /// Applied once from `OnboardingState`'s DEBUG init, mirroring `TITHE_OBLIGATION_STATE`'s own
     /// call site. `state` is threaded through only to set `selectedCharity` for the `ledger`
     /// node's cause row — never read for anything money-path shaped.

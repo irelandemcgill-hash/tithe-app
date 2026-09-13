@@ -45,7 +45,7 @@ struct RedesignFulfillFlow: View {
             transferAction: claim,
             attestAction: attest,
             backAction: { dismiss() },
-            attestVisible: RedesignObligationMapping.attestVisible(capability: settlementService.lastWitnessCapability)
+            attestVisible: attestVisible
         )
         .disabled(working)
         .opacity(working ? 0.5 : 1)
@@ -59,6 +59,18 @@ struct RedesignFulfillFlow: View {
         // measured this session.
         .toolbar(.hidden, for: .tabBar)
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// The live rule (Ruling C via `RedesignObligationMapping.attestVisible`), overridden true
+    /// only for the two seeded fulfill nodes (fix round 1, F4) — an offline capture can never
+    /// produce a real witness capability, so the live rule would always hide "Confirm on my word"
+    /// there and the seeded capture could never match its fixture (whose own default is `true`).
+    /// The live rule stands for every other case, seeded or not.
+    private var attestVisible: Bool {
+        #if DEBUG
+        if ObligationSeed.forcesAttestVisible(arguments: ProcessInfo.processInfo.arguments) { return true }
+        #endif
+        return RedesignObligationMapping.attestVisible(capability: settlementService.lastWitnessCapability)
     }
 
     /// "I've made the transfer" — the member's claim, never a settlement (Ruling H). Latched

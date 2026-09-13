@@ -146,9 +146,14 @@ struct HomeView: View {
     /// Obligation plan Task 2 wires this to `RedesignDebtSettleFlow` under the flag; Release
     /// attaches no destination, as before.
     @State private var isPresentingDebtSettle = false
-    /// Obligation plan Task 2: the record `RedesignFulfillFlow` pushes for. Declared
-    /// unconditionally (like `isPresentingDebtSettle` above) since `ConsequenceRecord` carries no
-    /// redesign dependency; only the destination attached to it is flagged.
+    /// Obligation plan Task 2 (fix round 1, F1): the fulfill push, presented the same
+    /// `isPresented` + separately-held-record way `isPresentingDebtSettle`/`storedDebt` already
+    /// are — not `.navigationDestination(item:)`, which would require `ConsequenceRecord` to
+    /// conform to `Hashable`, and money models are not touched even for a conformance (ruling).
+    @State private var isPresentingFulfill = false
+    /// The record `RedesignFulfillFlow` pushes for. Declared unconditionally (like
+    /// `isPresentingDebtSettle`/`storedDebt` above) since `ConsequenceRecord` carries no redesign
+    /// dependency; only the destination attached to it is flagged.
     @State private var fulfillRecord: ConsequenceRecord?
     @State private var showSchedule = false
     @State private var showClarityFromInsight = false
@@ -194,6 +199,16 @@ struct HomeView: View {
                              dateLabel: fixture.dateLabel, monogram: fixture.monogram, habitsBound: fixture.habitsBound,
                              actions: actions, showsTabBar: true)
                 .toolbar(.hidden, for: .tabBar)
+        } else if ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) == "obLapsed" {
+            // Fix round 1 (F3, controller-confirmed): `obLapsed` shares plan 4's seed-mode shape
+            // (its own drawn bar, `respectsBottomInset` false) rather than the live in-shell shape
+            // (the real bar, `respectsBottomInset` true) — the live route's tab bar covered the
+            // node's own "View details" link (measured this session, see the Task 2 report).
+            // Content/variants still come from the REAL seeded record via `redesignLiveSurface`
+            // (there is no `HomeSeed.fixture(for: "obLapsed")` entry to borrow, and none is
+            // needed: `ObLapsedScreen` draws fixed copy regardless of `content`/`variants`).
+            redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now, showsTabBar: true)
+                .toolbar(.hidden, for: .tabBar)
         } else {
             redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now)
         }
@@ -203,7 +218,7 @@ struct HomeView: View {
     }
 
     private func redesignLiveSurface(state: RedesignHomeState, standing: RedesignFitnessStanding, surface: ObligationSurface,
-                                     actions: RedesignHomeActions, now: Date) -> some View {
+                                     actions: RedesignHomeActions, now: Date, showsTabBar: Bool = false) -> some View {
         let metric = Self.metricModel(from: ledgerNarrative)
         let outstanding = obligationCard(surface)?.0
         let settledAmount: Double? = { if case .settledRecede(let r, _) = surface { return r.amountOrGoal } else { return nil } }()
@@ -264,7 +279,7 @@ struct HomeView: View {
         return RedesignHomeFlow(
             state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
             dateLabel: RedesignHomeMapping.dateLabel(now: now), monogram: RedesignHomeMapping.monogram(givenName: givenName),
-            habitsBound: habitsBound, actions: actions, showsTabBar: false
+            habitsBound: habitsBound, actions: actions, showsTabBar: showsTabBar
         )
     }
 
@@ -283,6 +298,7 @@ struct HomeView: View {
                 #if REDESIGN_ENABLED
                 guard let (record, _, _) = obligationCard(surface) else { return }
                 fulfillRecord = record
+                isPresentingFulfill = true
                 #else
                 #endif
             },
@@ -789,10 +805,12 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
             #endif
             // Obligation plan Task 2, site (ii): the fulfill push. Release has no destination for
-            // `fulfillRecord` — the shipped card still settles directly via
+            // `isPresentingFulfill` — the shipped card still settles directly via
             // `obligationPrimaryAction`, unchanged.
             #if REDESIGN_ENABLED
-            .navigationDestination(item: $fulfillRecord) { RedesignFulfillFlow(record: $0, onResult: applyObligationResult) }
+            .navigationDestination(isPresented: $isPresentingFulfill) {
+                if let fulfillRecord { RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult) }
+            }
             #else
             #endif
             // Obligation plan Task 2, site (iii): the Day-7/10 alert card's destination
@@ -1319,7 +1337,10 @@ struct HomeView: View {
         if let node = ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) {
             switch node {
             case "fulfillLinked", "fulfillNotLinked":
-                if let (record, _, _) = obligationCard(obligationSurface(now: Date())) { fulfillRecord = record }
+                if let (record, _, _) = obligationCard(obligationSurface(now: Date())) {
+                    fulfillRecord = record
+                    isPresentingFulfill = true
+                }
             case "obDebtSettle":
                 isPresentingDebtSettle = true
             case "ledger":

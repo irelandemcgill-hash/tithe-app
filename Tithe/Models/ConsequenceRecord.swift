@@ -150,13 +150,7 @@ struct CompoundFitnessGoal: Codable, Equatable {
 
 /// Records a single triggered consequence event.
 /// Append-only — consequences are never mutated after recording, only accumulated.
-///
-/// `Hashable` (obligation plan Task 2): `RedesignFulfillFlow`'s push uses SwiftUI's
-/// `navigationDestination(item:)`, which requires `Hashable`, not only `Identifiable`.
-/// Synthesized — every stored field below is itself `Hashable` (`UUID`, `Date`, the three
-/// raw-value enums, `Double`/`String`/`Bool` and their optionals) — so this adds no custom
-/// `hash(into:)` and changes no existing behavior (`==` was already synthesized the same way).
-struct ConsequenceRecord: Codable, Identifiable, Equatable, Hashable {
+struct ConsequenceRecord: Codable, Identifiable, Equatable {
     let id: UUID
     let triggeredAt: Date
     let method: TitheMethod

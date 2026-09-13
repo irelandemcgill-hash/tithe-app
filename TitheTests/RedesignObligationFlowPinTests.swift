@@ -13,11 +13,19 @@ import XCTest
 final class RedesignObligationFlowPinTests: XCTestCase {
     func test_everyInShellNodeConditionsItsSafeAreaOnTheShippedBar() throws {
         for path in ["Tithe/Screens/Redesign/ObPendingScreen.swift", "Tithe/Screens/Redesign/HomeScreen.swift",
-                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift"] {
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Components/Redesign/TitheGroundScreen.swift"] {
             let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
             XCTAssertTrue(code.contains("var respectsBottomInset: Bool = false"), "\(path) declares the inset flag")
             XCTAssertTrue(code.contains("respectsBottomInset ? [.top, .horizontal] : .all"), "\(path) conditions its outer ignoresSafeArea")
         }
+        // Fix round 1 (F2): `ObLapsedScreen` has no outer `.ignoresSafeArea()` of its own — it
+        // passes its flag straight through to `TitheGroundScreen`'s, which is what the loop above
+        // actually conditions.
+        let obligationScreens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        XCTAssertTrue(obligationScreens.contains("var respectsBottomInset: Bool = false"), "ObligationScreens.swift declares the inset flag on ObLapsedScreen")
+        XCTAssertTrue(obligationScreens.contains("respectsBottomInset: respectsBottomInset"), "ObLapsedScreen passes the flag through to TitheGroundScreen")
+
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
         // Task 2 (controller ruling R-c) adds the sixth site: the lapsed variant's `ObLapsedScreen`.
         XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 6,
@@ -95,5 +103,16 @@ final class RedesignObligationFlowPinTests: XCTestCase {
             XCTAssertEqual(ObligationSeed.node(arguments: ["-titheSeedObligation", n]), n)
         }
         XCTAssertNil(ObligationSeed.node(arguments: ["-titheSeedObligation", "nope"]))
+    }
+
+    /// Fix round 1 (F4). *** NAMED MUTANT — inverting the predicate dies here. ***
+    func test_forcesAttestVisibleIsTrueOnlyForTheTwoFulfillNodes() {
+        for n in ["fulfillLinked", "fulfillNotLinked"] {
+            XCTAssertTrue(ObligationSeed.forcesAttestVisible(arguments: ["-titheSeedObligation", n]))
+        }
+        for n in ["ledger", "obDebtSettle", "obLapsed"] {
+            XCTAssertFalse(ObligationSeed.forcesAttestVisible(arguments: ["-titheSeedObligation", n]))
+        }
+        XCTAssertFalse(ObligationSeed.forcesAttestVisible(arguments: []))
     }
 }

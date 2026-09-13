@@ -77,6 +77,13 @@ struct TitheGroundScreen<Content: View>: View {
     var contentTop: ContentTop = .standard
     var gutter: Gutter = .standard
     var justify: Justify = .top
+    /// Obligation plan Task 2 fix round 1 (F2, controller-confirmed): true in the shipped tab
+    /// shell, where the outer `.ignoresSafeArea()` below must leave the bottom inset alone so
+    /// bottom-anchored content clears the real tab bar — same flag, same default, same shape as
+    /// `RedesignHomeScreen`/`ObPendingScreen`'s own `respectsBottomInset` (Task 0, must-fix 18).
+    /// Defaulted `false` so every existing call site (none of which passes this parameter) is
+    /// byte-identical to before.
+    var respectsBottomInset: Bool = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -112,7 +119,14 @@ struct TitheGroundScreen<Content: View>: View {
             // fixed-spacer offset, per `GateScreenTimeScreen.swift`'s own header note, or has not
             // yet been built against a reference at all — `TitheDecisionScreen`, Phase 6). Fixed
             // once, at the primitive, covering every current and future `justify: .top` call site.
-            .ignoresSafeArea()
+            //
+            // F2 (fix round 1): conditioned on `respectsBottomInset` so an in-shell node
+            // (`ObLapsedScreen`, so far the only caller that passes `true`) can leave the bottom
+            // inset for the shipped tab bar while every other call site — which never passes this
+            // parameter — keeps the exact unconditional `.ignoresSafeArea()` this comment
+            // documents (`respectsBottomInset`'s default `false` resolves the ternary to `.all`,
+            // the same edge set `.ignoresSafeArea()` used alone already meant).
+            .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         }
         .preferredColorScheme(Metrics.isDark(ground) ? .dark : .light)
     }
