@@ -1850,3 +1850,22 @@ exactly. `xcodebuild test -scheme Tithe -destination id=21BBED78-8619-4DEC-863D-
 (`tithe-p3-sim`, erased first), DerivedData `tithe-redesign-p3`, result bundle
 `scratchpad/fix1719/fullsuite.xcresult` (session scratch), `xcresulttool get test-results
 summary`: 2185 total (2181 passed, 4 skipped, 0 failed). Floor 2181 -> 2185.
+
+## 2026-09-13 — Part 2 plan 6 (Obligation), pins: 2185 -> 2205
+
+Lane `redesign-2026-09` after plan 6 Tasks 0-2 (`902ccff`..`02f92dd`) and Task 3's copy-pin
+re-citation (`227ccbc`). Net-new tests, both new files in `TitheTests/`:
+`RedesignObligationFlowPinTests` +9, `RedesignObligationMappingTests` +11.
+`RedesignHomeFlowPinTests` and `HomeCopyPinTests` were modified (a count literal, a pin's
+`file:` citation) but neither gained or lost a test function (3 -> 3, 4 -> 4, confirmed by
+`git show <rev>:<path> | grep -c "func test"` at both `2885c95` and `227ccbc`). Arithmetic:
+2185 + 9 + 11 = 2205, matching the measured total exactly. First full-suite run (before
+`227ccbc` existed) measured 2205 total with 1 failure
+(`HomeCopyPinTests.testEveryHomeStateCarriesItsPrototypeCopyByteVerbatim`, the `obDayTen`
+"carried 10 days" row still citing `HomeScreen.swift` after plan 6 Task 1 moved that literal
+into `ScreenFixtures.swift`, `ded202c`) — `227ccbc` re-cited the row to `file: fixtures` and
+re-erased/reran; `xcodebuild test -project Tithe.xcodeproj -scheme Tithe -destination
+'id=21BBED78-8619-4DEC-863D-BC0822AC0764'` (`tithe-p3-sim`, erased first), DerivedData
+`tithe-redesign-p3`, result bundle `scratchpad/plan6/fullsuite.xcresult` (session scratch),
+`xcresulttool get test-results summary`: 2205 total (2201 passed, 4 skipped, 0 failed). Floor
+2185 -> 2205.

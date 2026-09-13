@@ -149,7 +149,7 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     `consequencePhase == .confirmed`, pinned by 2 new tests in `RedesignSessionLoopFlowPinTests`;
     walked PASS on the simulator.
 
-18. **In-shell nodes lose their bottom control under the shipped tab bar on the live route
+18. **DONE (commits `902ccff`, `9ce89c9`, `a07c8d6`).** **In-shell nodes lose their bottom control under the shipped tab bar on the live route
     (2026-09-13, W2).** `obPending`'s Done pill sits under the shipped bar (which also renders
     light over the dark node) and `obDayTen`'s alert card is cut at the bar; plan 4's own
     `obPending-live.png` shows it. The pending Done is the state's only route to the ledger
@@ -165,7 +165,7 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     Closed by the fix plan `2026-09-13-redesign-fixes-17-19` Task 2: the reclaimed record module
     now disappears with no record, pinned by 2 new tests in `RedesignHomeMappingTests`.
 
-20. **The Day-7 card's window line is the node's literal "carried 10 days" (2026-09-13, W4).**
+20. **DONE (commit `ded202c`).** **The Day-7 card's window line is the node's literal "carried 10 days" (2026-09-13, W4).**
     `HomeScreen.swift:661` draws `Copy.carriedTenDays` for any debt age; the shipped card says
     the real count (`CopyBank.Home.carriedDaysLabel`). Under FD-22 the alert starts at day 7.
     **Wiring change** (pass the label through content; fixture stays "carried 10 days"). Owner:
