@@ -1869,3 +1869,11 @@ re-erased/reran; `xcodebuild test -project Tithe.xcodeproj -scheme Tithe -destin
 `tithe-redesign-p3`, result bundle `scratchpad/plan6/fullsuite.xcresult` (session scratch),
 `xcresulttool get test-results summary`: 2205 total (2201 passed, 4 skipped, 0 failed). Floor
 2185 -> 2205.
+
+## 2026-09-13 — plan 6 Obligation, final fix wave (`13eace9`): 2205 -> 2207
+
+The whole-branch review's fix wave added two pins (`RedesignObligationFlowPinTests.
+test_theFulfillWorkingStateCarriesTheShippedVoiceOverLabel`,
+`test_theLedgerFlowReadsItsStoreOnceInInitNotOnAppear`): 2205 + 2 = 2207. Measured by the ship
+check on `13eace9` with the script's defaults (`iPhone 17`, erased first): `/tmp/tithe-61888-ios-tests.log`
+"Executed 2207 tests, with 4 tests skipped and 0 failures". Floor 2205 -> 2207.

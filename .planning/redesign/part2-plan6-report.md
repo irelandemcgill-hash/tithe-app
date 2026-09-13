@@ -309,3 +309,6 @@ and is owed to plan 7 Task 0: `SettlementService.swift`, `ConsequenceService.swi
 `ConsequenceStore.swift`, `ObligationPolicy.swift`, `ObligationSurface.swift`,
 `DonationService.swift`, `LinkedAccountStore.swift`, `FitnessExitDecisionView.swift`,
 `ConsequenceRecord.swift`.
+
+
+> **2026-09-13, after the final fix wave (`13eace9`).** The ship check re-ran green on the final tree: 2207 tests (the wave's two pins), 0 failures, backend 104, Release clean; floor 2205 -> 2207 in the close-out commit. The controller re-walked the Day-7 card on the live route: it scrolls into view with all three rows and reads "carried 8 days" (`walks-2026-09-13/obDayTen-live-scrolled-final.png`).
