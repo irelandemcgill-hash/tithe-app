@@ -92,46 +92,6 @@ struct RedesignHomeScreen: View {
             // makes anything past that height (the Day-7 `standingCard`'s third row) permanently
             // unreachable. Wrapped in a non-indicator `ScrollView` so that content is reachable by
             // scrolling once the shipped bar's own inset (not this clip) is what bounds the frame.
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    headerRow
-                        .padding(.top, Metrics.headerTop)
-                        .padding(.horizontal, Metrics.gutter)
-
-                    // "`min-height:472px;display:flex;flex-direction:column;
-                    // justify-content:flex-end`" — a FIXED 472pt region with the
-                    // state block bottom-aligned inside it, not a raw `Spacer`
-                    // sibling (iteration 1's bug: a bare `Spacer(minLength:472)`
-                    // sibling in an unbounded outer `VStack` does not bottom-
-                    // align anything — it just inserts 472pt of empty space
-                    // ABOVE the block, on top of the block's own natural
-                    // position, roughly doubling the vertical offset. Confirmed
-                    // by the iteration-1 diff: `homeEmpty`/`obOutstanding` both
-                    // showed the headline and CTA at two distinct heights —
-                    // this component's own geometry once, the reference's own
-                    // geometry once — the tell that this is a pure Y-offset
-                    // bug, not literal duplicate content).
-                    VStack(alignment: .leading, spacing: 0) {
-                        stateBlock
-                    }
-                    .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
-                    .padding(.horizontal, Metrics.gutter)
-
-                    emptyBelowBlockSub
-
-                    standingCard
-                        .padding(.horizontal, Metrics.gutter)
-
-                    if showsRecord {
-                        reclaimedRecordCard
-                            .padding(.horizontal, Metrics.gutter)
-                            .padding(.top, Metrics.recordCardGap)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
             // 2026-09-03 scoped fix round (`scoreboard-after-primitives.md`
             // item 7 / concern 2): the reclaimed record card was peeking
             // into frame from behind the tab bar on `obDayTen` specifically
@@ -178,8 +138,27 @@ struct RedesignHomeScreen: View {
             // against the source, not just self-consistent: `frameHeight -
             // TitheTabBar.Metrics.height(for: .standard)` (874 - 86 = 788)
             // is the same 788 the markup's own `bottom:86px` clip produces.
-            .frame(height: Metrics.contentRegionHeight, alignment: .top)
-            .clipped()
+            //
+            // Obligation plan 6 final-review fix (2026-09-13): the fixed 788pt figure above is
+            // right ONLY on the fixture route, where the drawn `TitheTabBar` a few lines below
+            // always consumes exactly that height on the one 402x874 canvas this was measured
+            // against. On the LIVE route the enclosing ZStack already respects the bottom safe
+            // area whenever `respectsBottomInset` is true (`.ignoresSafeArea(edges:
+            // respectsBottomInset ? [.top, .horizontal] : .all)` at the very end of this body) —
+            // the real shipped tab bar, not this clip, is what should bound the column, and 788pt
+            // is simply wrong on any device whose safe-area-adjusted content height differs from
+            // the one this figure was measured on. So: fixture keeps the fixed frame and the hard
+            // clip (the markup's own `overflow:hidden` region, unchanged, byte-identical); live
+            // gets an unbounded top-aligned frame with no clip, since the safe-area-respecting
+            // parent already bounds it.
+            if respectsBottomInset {
+                scrollColumn
+                    .frame(maxHeight: .infinity, alignment: .top)
+            } else {
+                scrollColumn
+                    .frame(height: Metrics.contentRegionHeight, alignment: .top)
+                    .clipped()
+            }
 
             // 2026-09-03 primitive-fix round (`phase5-report.md` §7.1):
             // this screen called no `TitheTabBar` at all before this fix —
@@ -243,6 +222,57 @@ struct RedesignHomeScreen: View {
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
             && content.hasReclaimedRecord
+    }
+
+    /// The scrolling content column, extracted so `body` can apply the fixture's fixed frame +
+    /// hard clip or the live route's unbounded frame (`respectsBottomInset`) without duplicating
+    /// this content twice. Obligation plan 6 final-review fix (2026-09-13).
+    ///
+    /// `.scrollBounceBehavior(.basedOnSize)` is the house idiom for a column that should not
+    /// bounce when its content already fits the viewport (`TitheAccessibilitySizeFallback.swift`'s
+    /// identical call) — most standard-variant states are shorter than one screen.
+    private var scrollColumn: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                headerRow
+                    .padding(.top, Metrics.headerTop)
+                    .padding(.horizontal, Metrics.gutter)
+
+                // "`min-height:472px;display:flex;flex-direction:column;
+                // justify-content:flex-end`" — a FIXED 472pt region with the
+                // state block bottom-aligned inside it, not a raw `Spacer`
+                // sibling (iteration 1's bug: a bare `Spacer(minLength:472)`
+                // sibling in an unbounded outer `VStack` does not bottom-
+                // align anything — it just inserts 472pt of empty space
+                // ABOVE the block, on top of the block's own natural
+                // position, roughly doubling the vertical offset. Confirmed
+                // by the iteration-1 diff: `homeEmpty`/`obOutstanding` both
+                // showed the headline and CTA at two distinct heights —
+                // this component's own geometry once, the reference's own
+                // geometry once — the tell that this is a pure Y-offset
+                // bug, not literal duplicate content).
+                VStack(alignment: .leading, spacing: 0) {
+                    stateBlock
+                }
+                .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
+                .padding(.horizontal, Metrics.gutter)
+
+                emptyBelowBlockSub
+
+                standingCard
+                    .padding(.horizontal, Metrics.gutter)
+
+                if showsRecord {
+                    reclaimedRecordCard
+                        .padding(.horizontal, Metrics.gutter)
+                        .padding(.top, Metrics.recordCardGap)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     // MARK: - Act I chrome (photo + scrim + grain + header)

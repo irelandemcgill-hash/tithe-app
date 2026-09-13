@@ -115,9 +115,17 @@ enum RedesignObligationMapping {
         (source ?? "Checking", destination ?? destinationFallback)
     }
 
-    /// The shipped rule, `HomeView.swift:924`: the quiet attest link renders
-    /// only where the witness cannot structurally operate — a capability that
-    /// IS available, or that was never checked, shows nothing.
+    /// The shipped rule, `HomeView.swift:992`
+    /// (`lastCheckCapability.flatMap { $0 == .available ? nil : $0 }`): the quiet attest link
+    /// renders only where the witness cannot structurally operate — a capability that IS
+    /// available, or that was never checked, shows nothing. `lastCheckCapability` is Home's own
+    /// `@State` (`HomeView.swift:164`), refreshed from `settlementService.lastWitnessCapability`
+    /// after each check (`:1272`) — a mirror of the service's in-process value, not a second
+    /// source of truth.
+    ///
+    /// Citation corrected 2026-09-13 (plan 6 final review): this previously cited
+    /// `HomeView.swift:924`, which lands inside the unrelated `.repair` hero case — not the
+    /// attest rule at all. Verified against the file at `5a675ea`.
     static func attestVisible(capability: WitnessCapability?) -> Bool {
         guard let capability else { return false }
         return capability != .available

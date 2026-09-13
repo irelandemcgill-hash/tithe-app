@@ -235,7 +235,14 @@ struct HomeView: View {
         // .test_homeViewFlagSitesEachCarryAReleaseBranch`); its `#else` never compiles either way.
         var carriedWindowLabel: String? = nil
         #if REDESIGN_ENABLED
-        carriedWindowLabel = storedDebt.map { CopyBank.Home.carriedDaysLabel(Self.daysCarried($0, now: now)) }
+        // Plan 6 final-review fix, item 4 (deferred minor, now fixed): this used the
+        // `TimelineView`-driven `now` parameter, which free-runs a per-second tick
+        // (`redesignSurface`'s own caller) and so drifts from the calendar-day boundary the
+        // shipped Day-7 card (`:624`) and the debt-settle eyebrow both key off of `Date()`. A
+        // member could see "carried 8 days" on the shipped card and "Carried 7 days" here for the
+        // same debt, depending on exactly when in the second the tick landed relative to midnight.
+        // `Date()` agrees with both shipped call sites.
+        carriedWindowLabel = storedDebt.map { CopyBank.Home.carriedDaysLabel(Self.daysCarried($0, now: Date())) }
         #else
         #endif
         let sources = RedesignHomeMapping.Sources(
@@ -797,9 +804,24 @@ struct HomeView: View {
             .sheet(isPresented: $showSavePresetSheet) { savePresetSheet }
             // Obligation plan Task 2, site (i): both ledger destinations render the redesign push
             // under the flag; Release keeps the shipped `LedgerView()` at both, unchanged.
+            //
+            // Plan 6 final-review fix (item 6): `RedesignLedgerFlow` now reads the store once in
+            // its own `init` rather than in `.onAppear`, so `destinationName`/`charityName` (its
+            // `onboardingState`-derived values) are resolved here, where `onboardingState` is
+            // already available, and passed in as plain parameters.
             #if REDESIGN_ENABLED
-            .navigationDestination(isPresented: $showLedgerFromReceipt) { RedesignLedgerFlow() }
-            .navigationDestination(isPresented: $showLedgerFromLine) { RedesignLedgerFlow() }
+            .navigationDestination(isPresented: $showLedgerFromReceipt) {
+                RedesignLedgerFlow(
+                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
+                    charityName: onboardingState.selectedCharity?.name
+                )
+            }
+            .navigationDestination(isPresented: $showLedgerFromLine) {
+                RedesignLedgerFlow(
+                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
+                    charityName: onboardingState.selectedCharity?.name
+                )
+            }
             #else
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
@@ -1259,7 +1281,13 @@ struct HomeView: View {
     }
 
     // Obligation plan Task 2: loses `private` so `RedesignFulfillFlow(onResult: applyObligationResult)`
-    // can pass it as a closure from the `.navigationDestination(item:)` site above. Body unchanged.
+    // can pass it as a closure from the `.navigationDestination(isPresented:)` site above (site
+    // (ii), `:818`). Body unchanged.
+    //
+    // Comment corrected 2026-09-13 (plan 6 final review, item 5): this said `.navigationDestination
+    // (item:)`; the actual site is `.navigationDestination(isPresented: $isPresentingFulfill)`, as
+    // this file's own `:151` already notes for the ledger destinations (never `item:`, since that
+    // would need `ConsequenceRecord` to conform to `Identifiable`).
     @MainActor
     func applyObligationResult(_ result: SettlementService.SettleResult) {
         obligationWorking = false

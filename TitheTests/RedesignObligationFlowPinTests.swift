@@ -38,21 +38,46 @@ final class RedesignObligationFlowPinTests: XCTestCase {
     // third row (`HomeScreen.swift`'s `standingCard`, the "Keep it open, or settle it another
     // way" chevron row) permanently unreachable once the bottom inset is respected. The column
     // must scroll on the live route so that row is reachable.
+    //
+    // Plan 6 final-review fix (2026-09-13): the check above only proved a `ScrollView` existed
+    // ANYWHERE in the file — it never failed even when the fixed `Metrics.contentRegionHeight`
+    // frame + `.clipped()` were applied UNCONDITIONALLY on both routes (the `if let conditionRange`
+    // was skipped entirely whenever no `if respectsBottomInset` preceded the ScrollView literal,
+    // which was exactly the bug this pin was meant to catch). Replaced with a real assertion that
+    // the frame is actually conditioned: the live arm gets an unbounded top-aligned frame with NO
+    // clip (the enclosing ZStack's own `.ignoresSafeArea(edges: respectsBottomInset ? [.top,
+    // .horizontal] : .all)` already bounds it), the fixture arm keeps the fixed frame and the hard
+    // clip unchanged.
     func test_theStandardHomeColumnScrollsOnTheLiveRoute() throws {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
         XCTAssertTrue(code.contains("ScrollView(.vertical, showsIndicators: false)"),
                       "HomeScreen.swift wraps its content column in a non-indicator vertical ScrollView")
-        if let scrollRange = code.range(of: "ScrollView(.vertical, showsIndicators: false)") {
-            let beforeScroll = code[code.startIndex..<scrollRange.lowerBound]
-            if let conditionRange = beforeScroll.range(of: "if respectsBottomInset", options: .backwards) {
-                // Went conditional: the ScrollView must be the branch actually gated on the flag,
-                // not merely preceded by an unrelated `if respectsBottomInset` elsewhere in the file
-                // — no unmatched closing brace between the condition and the ScrollView.
-                let between = beforeScroll[conditionRange.upperBound...]
-                XCTAssertEqual(between.filter { $0 == "}" }.count, 0,
-                               "the `if respectsBottomInset` branch immediately preceding the ScrollView is not closed before it opens")
-            }
+        XCTAssertTrue(code.contains("private var scrollColumn: some View"),
+                      "the column is a single shared property so the two branches below cannot diverge in content, only in frame")
+        XCTAssertTrue(code.contains(".scrollBounceBehavior(.basedOnSize)"),
+                      "the column carries the house no-bounce-when-it-fits idiom (TitheAccessibilitySizeFallback.swift's own call)")
+
+        guard let ifRange = code.range(of: "if respectsBottomInset {") else {
+            return XCTFail("body branches the content column's frame on respectsBottomInset")
         }
+        guard let elseRange = code.range(of: "} else {", range: ifRange.upperBound..<code.endIndex) else {
+            return XCTFail("the respectsBottomInset branch has an else arm")
+        }
+        guard let closeRange = code.range(of: "\n            }\n", range: elseRange.upperBound..<code.endIndex) else {
+            return XCTFail("the else arm is closed")
+        }
+        let liveArm = code[ifRange.upperBound..<elseRange.lowerBound]
+        let fixtureArm = code[elseRange.upperBound..<closeRange.lowerBound]
+
+        XCTAssertTrue(liveArm.contains(".frame(maxHeight: .infinity, alignment: .top)"),
+                      "the live route gets an unbounded top-aligned frame — the safe-area-respecting parent already bounds it, not a device-specific figure")
+        XCTAssertFalse(liveArm.contains(".clipped()"),
+                       "the live route must not hard-clip to the fixture's fixed 788pt figure (wrong on any other device height)")
+
+        XCTAssertTrue(fixtureArm.contains(".frame(height: Metrics.contentRegionHeight, alignment: .top)"),
+                      "the fixture route keeps its existing fixed frame")
+        XCTAssertTrue(fixtureArm.contains(".clipped()"),
+                      "the fixture route keeps its existing hard clip (the markup's own overflow:hidden region)")
     }
 
     // MARK: - Task 2: the seams, the seeds, the captures
@@ -79,6 +104,23 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         }
     }
 
+    // Plan 6 final-review fix, item 3 (G6/O5's working state). Before this fix VoiceOver read
+    // "I've made the transfer" verbatim while `RedesignFulfillFlow` awaited the shipped `settle`/
+    // `attestWithLiveCapability` call — a member using VoiceOver had no signal a transfer check
+    // was in flight, where the shipped `FulfillSheet` already speaks
+    // "Checking for your transfer" (`Tithe/Screens/LedgerView.swift:740`) for the identical wait.
+    func test_theFulfillWorkingStateCarriesTheShippedVoiceOverLabel() throws {
+        let screenCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        XCTAssertTrue(screenCode.contains("var workingLabel: String? = nil"),
+                      "FulfillScreen declares the working-state VoiceOver override, defaulted nil so the fixture route is unchanged")
+        XCTAssertTrue(screenCode.contains(".accessibilityLabel(workingLabel ?? Copy.cta)"),
+                      "the primary pill's accessibility label falls back to the sighted CTA copy when not working")
+
+        let flowCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flowCode.contains("workingLabel: working ? \"Checking for your transfer\" : nil"),
+                      "the flow passes the shipped FulfillSheet's own working string, not new copy")
+    }
+
     func test_theDebtSettleFlowWritesNothingOnEitherChoice() throws {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignDebtSettleFlow.swift"))
         for banned in ["FitnessDebtManager.closeDebt", "FitnessDebtManager.clearDebt", "chooseFitnessCharity", "DonationService"] {
@@ -96,6 +138,25 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         XCTAssertTrue(RedesignLedgerFlow.showsShippedView(isUnreadable: true, rowCount: 0))
         XCTAssertFalse(RedesignLedgerFlow.showsShippedView(isUnreadable: false, rowCount: 0))
         XCTAssertFalse(RedesignLedgerFlow.showsShippedView(isUnreadable: false, rowCount: 5))
+    }
+
+    // Plan 6 final-review fix, item 6 (ruling O6's case). Before this fix the store was read in
+    // `.onAppear`, so the first frame was always an empty `LedgerScreen` — indistinguishable from
+    // a genuinely empty ledger even when the blob was in fact unreadable (the Do-Not #9 merge).
+    // Reading once in `init` removes that empty first frame; `destinationName`/`charityName` move
+    // to explicit parameters since `onboardingState` is not reachable from `init`.
+    func test_theLedgerFlowReadsItsStoreOnceInInitNotOnAppear() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift"))
+        XCTAssertTrue(code.contains("init(destinationName: String, charityName: String?)"),
+                      "the store read moves into init, taking the onboardingState-derived values as parameters")
+        XCTAssertFalse(code.contains(".onAppear"),
+                       "the first frame must already know rows/unreadable — no more onAppear-driven empty flash")
+
+        let homeCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertEqual(homeCode.components(separatedBy: "RedesignLedgerFlow(").count - 1, 2,
+                       "both ledger destinations pass the resolved destinationName/charityName")
+        XCTAssertEqual(homeCode.components(separatedBy: "destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label").count - 1, 2)
+        XCTAssertEqual(homeCode.components(separatedBy: "charityName: onboardingState.selectedCharity?.name").count - 1, 2)
     }
 
     func test_everySeedNodeResolves() {

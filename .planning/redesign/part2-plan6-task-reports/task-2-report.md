@@ -2,6 +2,12 @@
 
 Branch `redesign-2026-09`, base commit `ded202c` (clean at start).
 
+> **Copy refreshed 2026-09-13 (plan 6 final-review fix wave).** This file is a byte-for-byte copy
+> of `.superpowers/sdd/2026-09-13-redesign-obligation/task-2-report.md` as of the final-review fix
+> commit, which appended a "Final fix wave" section at the end covering the seven final-review
+> items (live scroll viewport, bounce, fulfill working label, day count, stale comment, ledger
+> flash, citations). Everything above this note is unchanged from the original Task 2 report.
+
 ## What was implemented
 
 ### New files
@@ -607,3 +613,225 @@ Executed 61 tests total, 0 failures
   policy question (`ObligationPolicy.lapse`/`state(of:now:)` disagreeing on whether `lapsedAt`
   persists) — already correctly filed there as a proposal, not a lane edit, and out of scope for
   this task regardless.
+
+## Final fix wave (2026-09-13, whole-branch final review, single fix commit)
+
+Base `5a675ea` (clean). Seven items from the final review of the Obligation plan, landed as one
+commit. No subagents; no money-path file touched (verified below).
+
+### 1. Live scroll viewport (Important)
+
+`Tithe/Screens/Redesign/HomeScreen.swift`. The standard Home column's trailing modifiers
+(previously an unconditional `.frame(height: Metrics.contentRegionHeight, alignment: .top)` +
+`.clipped()`, ~`:181-182`) are now conditioned on `respectsBottomInset`: the ScrollView's content
+was extracted into a new `private var scrollColumn: some View` (so the branch below does not
+duplicate ~40 lines of content), and the body now reads:
+
+```swift
+if respectsBottomInset {
+    scrollColumn
+        .frame(maxHeight: .infinity, alignment: .top)
+} else {
+    scrollColumn
+        .frame(height: Metrics.contentRegionHeight, alignment: .top)
+        .clipped()
+}
+```
+
+Live (`respectsBottomInset: true`) gets an unbounded top-aligned frame with no hard clip, since
+the enclosing ZStack's own `.ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] :
+.all)` already bounds it — the fixed 788pt figure (`874 - TitheTabBar.Metrics.height(for:
+.standard)`) was only ever correct for the one canvas it was measured against. The fixture
+(`respectsBottomInset: false`, the default) is byte-for-byte unchanged.
+
+### 2. Bounce (Important)
+
+Same file. `scrollColumn` gained `.scrollBounceBehavior(.basedOnSize)` — the house idiom from
+`Tithe/Components/Redesign/TitheAccessibilitySizeFallback.swift:81` for a column that should not
+bounce when its content already fits the viewport.
+
+**Test** (`TitheTests/RedesignObligationFlowPinTests.swift`,
+`test_theStandardHomeColumnScrollsOnTheLiveRoute`): the prior version of this pin had a dead
+branch — `if let conditionRange = beforeScroll.range(of: "if respectsBottomInset", ...)` — that
+was skipped entirely whenever no such string preceded the `ScrollView` literal, which was exactly
+the case before this fix (the frame/clip modifiers were unconditional). Replaced with a real
+assertion: locates the `if respectsBottomInset {` / `} else {` / closing `}` block by range,
+splits it into the live arm and the fixture arm, and asserts the live arm contains
+`.frame(maxHeight: .infinity, alignment: .top)` and does NOT contain `.clipped()`, while the
+fixture arm contains `.frame(height: Metrics.contentRegionHeight, alignment: .top)` AND
+`.clipped()`. Also asserts `scrollColumn`'s extraction and the `.scrollBounceBehavior(.basedOnSize)`
+call are present.
+
+**Mutants** (each restored by inverse edit after confirming failure):
+- Reverted the branch to the old unconditional `scrollColumn.frame(height:
+  Metrics.contentRegionHeight, alignment: .top).clipped()` — `test_theStandardHomeColumnScrollsOnTheLiveRoute`
+  failed: `"body branches the content column's frame on respectsBottomInset"`. Restored.
+- Removed `.scrollBounceBehavior(.basedOnSize)` from `scrollColumn` — the same test failed on the
+  bounce-modifier assertion. Restored.
+
+### 3. Fulfill working label (Important)
+
+`Tithe/Screens/Redesign/ObligationScreens.swift`: `FulfillScreen` gains `var workingLabel: String?
+= nil`; the primary `TithePillButton` now carries `.accessibilityLabel(workingLabel ?? Copy.cta)`.
+`Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift`: the `FulfillScreen(...)`
+construction passes `workingLabel: working ? "Checking for your transfer" : nil` — the shipped
+`FulfillSheet`'s own string for the identical wait (`Tithe/Screens/LedgerView.swift:740`,
+`.accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)`), not new copy.
+`.disabled(working)`/`.opacity(working ? 0.5 : 1)` are unchanged — this only changes what
+VoiceOver announces, not the sighted layout. Fixture route byte-identical (`workingLabel` defaults
+`nil`, so `Copy.cta` renders as before).
+
+**Test**: new `test_theFulfillWorkingStateCarriesTheShippedVoiceOverLabel` — source-scans
+`ObligationScreens.swift` for the `workingLabel` declaration and the `.accessibilityLabel(...)`
+call, and `RedesignFulfillFlow.swift` for the exact `workingLabel: working ? "Checking for your
+transfer" : nil` pass-through.
+
+**Mutant**: removed `.accessibilityLabel(workingLabel ?? Copy.cta)` from the pill button —
+`test_theFulfillWorkingStateCarriesTheShippedVoiceOverLabel` failed. Restored.
+
+### 4. Day count (deferred minor, now fixed)
+
+`Tithe/Screens/Home/HomeView.swift:238` (inside `redesignSurface`'s `#if REDESIGN_ENABLED` block)
+changed `Self.daysCarried($0, now: now)` (the `TimelineView`-driven per-second tick) to `Self.
+daysCarried($0, now: Date())`, agreeing with the shipped Day-7 card (`:624`, already `Date()`) and
+the debt-settle eyebrow. No test regressed; this closes the "Deferred minors" item in
+`.planning/redesign/part2-plan6-report.md` §8 (struck and dated there). Verified live:
+`obDayTen-live-final.png` (below) shows "carried 8 days" for an 8-day seeded debt.
+
+### 5. Stale comment
+
+`Tithe/Screens/Home/HomeView.swift` (comment above `applyObligationResult`, ~`:1268-1269`):
+corrected "the `.navigationDestination(item:)` site above" to "the `.navigationDestination
+(isPresented:)` site above (site (ii), `:818`)", matching the file's own `:151` note that the
+fulfill push is never `item:` (it would need `ConsequenceRecord: Identifiable`).
+
+### 6. Ledger flash (minor, now fixed)
+
+`Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift`: `RedesignLedgerFlow` previously read
+`ConsequenceStore().loadAllWithStatus()` in `.onAppear`, so its first frame always rendered an
+empty `LedgerScreen` (`unreadable`'s `@State` default `false`, `rows` default `[]`) even when the
+underlying blob was in fact unreadable — indistinguishable from a genuinely empty ledger for one
+frame, which is the exact merge Do-Not #9 forbids. Fixed by reading once in `init`:
+`onboardingState` (the source of `destinationName`/`charityName`) is an environment object and is
+not reachable from `init`, so those two values became explicit `init` parameters, resolved at the
+call site instead — `HomeView.swift`'s two `.navigationDestination(isPresented: $showLedgerFromReceipt
+/ $showLedgerFromLine)` sites (`:808-809`, now `:814-825` after the added comment) now construct
+`RedesignLedgerFlow(destinationName: OnboardingStore().loadDestinationName() ??
+onboardingState.destinationType.label, charityName: onboardingState.selectedCharity?.name)`, since
+`HomeView` already holds `onboardingState` directly (`:101`). `rows`/`unreadable` are now `let`,
+computed in `init` from `ConsequenceStore().loadAllWithStatus()` — the very first render already
+knows which of the three states (rows, empty, unreadable) it is in. `showsShippedView` and its
+existing pin (`test_theLedgerFlowKeepsTheShippedViewOnlyWhenUnreadable`) are untouched.
+
+**Test**: new `test_theLedgerFlowReadsItsStoreOnceInInitNotOnAppear` — asserts
+`RedesignLedgerFlow.swift` declares `init(destinationName: String, charityName: String?)` and no
+longer contains `.onAppear`; asserts `HomeView.swift` constructs `RedesignLedgerFlow(` exactly
+twice, each passing the same `destinationName`/`charityName` expressions.
+
+**Mutant**: reverted `RedesignLedgerFlow` to its pre-fix `.onAppear`-reading shape (still valid
+Swift on its own) while leaving `HomeView.swift`'s two call sites on the new
+`destinationName:`/`charityName:` shape — this does not merely fail the new pin, it fails to
+BUILD (`HomeView.swift:773: error: cannot convert value of type 'ScenePhase' to expected argument
+type '(_, _)'` was the actual first diagnostic reported, downstream of the real mismatch: the
+reverted `init()` no longer accepts the two parameters `HomeView.swift` now always passes) —
+confirming the two files are now load-bearing on each other in the way the fix intends: reverting
+one without the other cannot compile, let alone pass. Restored by inverse edit (`cp` from a
+pre-mutant backup), confirmed `diff` empty against the pre-mutant file.
+
+### 7. Citations
+
+`Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift` (`attestVisible`'s doc
+comment, ~`:118`) and `Tithe/Screens/Redesign/ObligationScreens.swift` (`FulfillScreen
+.attestVisible`'s doc comment, ~`:321`) both cited `HomeView.swift:924` for the shipped attest
+visibility rule. Checked: `HomeView.swift:924` lands inside the unrelated `.repair` hero case
+(`headline: CopyBank.ScreenTimeFailure.headline(for: failure), ...`) — not the attest rule at all.
+The actual rule is `HomeView.swift:992`: `let capability = lastCheckCapability.flatMap { $0 ==
+.available ? nil : $0 }`, inside the `.pending` hero case, reading Home's own `@State
+lastCheckCapability` (declared `:164`), which mirrors `settlementService.lastWitnessCapability`
+in-process (refreshed at `:1272` after each check). Both comments corrected, each with a dated
+correction noting the old citation was wrong and naming what it actually was.
+
+### Tests run (this fix wave)
+
+Focused classes, `tithe-p3-sim` (`21BBED78-8619-4DEC-863D-BC0822AC0764`), DerivedData
+`tithe-redesign-p3`:
+
+```
+Test Suite 'HomeCopyPinTests' passed — Executed 4 tests, with 0 failures
+Test Suite 'HomeScreensPinTests' passed — Executed 14 tests, with 0 failures
+Test Suite 'NodePairIdentityPinTests' passed — Executed 3 tests, with 0 failures
+Test Suite 'ObligationScreensPinTests' passed — Executed 13 tests, with 0 failures
+Test Suite 'RedesignHomeFlowPinTests' passed — Executed 3 tests, with 0 failures
+Test Suite 'RedesignObligationFlowPinTests' passed — Executed 11 tests, with 0 failures
+Test Suite 'RedesignObligationMappingTests' passed — Executed 11 tests, with 0 failures
+Test Suite 'TitheTests.xctest' passed — Executed 59 tests, with 0 failures (0 unexpected) in 0.115s
+** TEST SUCCEEDED **
+```
+
+(`RedesignObligationFlowPinTests` grew 9 → 11 tests: the two new pins for items 3 and 6.
+`ObligationScreensPinTests`/`HomeScreensPinTests`/`HomeCopyPinTests`/`RedesignHomeFlowPinTests`/
+`NodePairIdentityPinTests` all still pass unchanged — no defaults moved.)
+
+Debug build: the same `xcodebuild test` invocation builds the `Tithe` scheme for
+`Debug-iphonesimulator` before running; **BUILD SUCCEEDED** (implicit in `** TEST SUCCEEDED **`
+above — a failed build would have reported `Testing cancelled because the build failed`, as
+actually happened and was caught during item 6's mutant, below).
+
+Re-ran the same seven suites after every mutant was restored: identical 59/0 result, confirming no
+mutant leaked into the final tree.
+
+### Fixture `cmp`, before (`5a675ea`) vs after (this commit)
+
+Built `5a675ea` in a disposable worktree (`git worktree add /private/tmp/tithe-5a675ea 5a675ea`,
+its own DerivedData `/private/tmp/tithe-5a675ea-dd`, removed after capture:
+`git worktree remove /private/tmp/tithe-5a675ea --force`), captured all six nodes via
+`-titheScreen <node>` (fresh install per launch, status bar pinned 9:41), then captured the same
+six from this fix wave's build (`tithe-redesign-p3`) the same way:
+
+| node | cmp | 
+|---|---|
+| `obDayTen` | byte-identical |
+| `homeEmpty` | byte-identical |
+| `obOutstanding` | byte-identical |
+| `obVerified` | byte-identical |
+| `fulfill` | byte-identical |
+| `ledger` | byte-identical |
+
+All six fixture-route captures are byte-identical before and after — confirms every behavior
+change in this fix wave is gated on the live route (`respectsBottomInset: true`, the seeded/live
+`FulfillScreen.workingLabel`/`RedesignLedgerFlow.init` paths) and touches nothing the fixture
+route renders.
+
+### Live captures (after the change)
+
+Both at `scratchpad/design-drop-2026-09-02b/design_handoff_tithe_app/build/shots/`:
+
+- **`obDayTen-live-final.png`** — `SIMCTL_CHILD_TITHE_SESSION_PHASE=idle`, `-titheSeedHomeDebtDays
+  8`. Shows the Day-7 card's window line reading **"carried 8 days"** (item 4's fix) for an 8-day
+  seeded debt, and the card's third row visible scrolled up toward the translucent tab bar (item
+  1/2's scroll fix — the column now scrolls on the live route, so this row is reachable instead of
+  clipped off).
+- **`obPending-live-final.png`** — `SIMCTL_CHILD_TITHE_OBLIGATION_STATE=pending`. Shows
+  `ObPendingScreen` ($10, "On its way to savings.", Attested/Verified rows, Done pill) clearing the
+  real shipped tab bar exactly as before this fix wave (a regression check for the T0 fix, not a
+  new claim) — unaffected by this session's changes, still correct.
+
+### Self-review
+
+- `git diff --stat` against the nine money-path files named in must-fix 23 (`SettlementService.
+  swift`, `ConsequenceService.swift`, `ConsequenceStore.swift`, `ObligationPolicy.swift`,
+  `ObligationSurface.swift`, `DonationService.swift`, `LinkedAccountStore.swift`,
+  `FitnessExitDecisionView.swift`, `ConsequenceRecord.swift`): **empty**.
+- No push, reset, checkout of paths, stash, or clean used. The one destructive-looking operation
+  (`git worktree remove --force`) removed only the disposable review worktree created this session
+  at `5a675ea`, never touched by any edit; its own DerivedData directory was `rm -rf`'d separately.
+- Every mutant in this wave was restored by inverse edit (a `cp` from a pre-mutant backup, or a
+  literal string swap back) and confirmed via `diff` against the pre-mutant file, not by `git
+  checkout --`.
+
+### Concerns
+
+- None new. Item 6's mutant surfaced that `RedesignLedgerFlow` and `HomeView.swift`'s two call
+  sites are now mutually load-bearing (a reverted `init` signature fails the BUILD, not just a
+  test) — noted above as a feature of the fix, not a risk, since a partial revert cannot silently
+  compile.

@@ -189,3 +189,11 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     record read OUTSTANDING. Whether "lapsed" is meant to persist (state reads `lapsedAt`) or to
     be a one-time reset to a fresh claim is a policy question on the money path. **Proposal**,
     never a lane edit. Owner: **Eng mainline, via `.planning/proposals/`**, founder converts.
+
+23. **The lane's money-path gate has no test tripwire (plan 6 final review).** The plan's
+    git-backed pin was reshaped to a source scan (R-a); a digest pin (SHA-256 of
+    `SettlementService.swift`, `ConsequenceService.swift`, `ConsequenceStore.swift`,
+    `ObligationPolicy.swift`, `ObligationSurface.swift`, `DonationService.swift`,
+    `LinkedAccountStore.swift`, `FitnessExitDecisionView.swift`, `ConsequenceRecord.swift` pinned
+    as constants, updated only in a commit that says why) is implementable through
+    `RedesignSourceScan`. Owner: **Eng, plan 7 Task 0**.

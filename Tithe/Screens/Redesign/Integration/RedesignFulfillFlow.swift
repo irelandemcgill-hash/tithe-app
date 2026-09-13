@@ -57,7 +57,13 @@ struct RedesignFulfillFlow: View {
             transferAction: claim,
             attestAction: attest,
             backAction: { dismiss() },
-            attestVisible: attestVisible
+            attestVisible: attestVisible,
+            // Obligation plan 6 final-review fix (item 3): the shipped `FulfillSheet`'s own
+            // VoiceOver string for this exact wait (`Tithe/Screens/LedgerView.swift:740`,
+            // `.accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)`) — not
+            // new copy. A sighted member still reads "I've made the transfer" at 0.5 opacity
+            // (`.disabled(working)` below draws it inert); this only changes what VoiceOver says.
+            workingLabel: working ? "Checking for your transfer" : nil
         )
         .disabled(working)
         .opacity(working ? 0.5 : 1)

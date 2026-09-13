@@ -83,6 +83,15 @@ Walked 2026-09-13 on `tithe-p3-sim`, captures in `.planning/redesign/walks-2026-
   the shipped ledger's own lapsed caption exactly as much as the redesign's.
 - The Day-7 card → `obDebtSettle` live with "CARRIED 8 DAYS" (`obDebtSettle-live-push.png`);
   Continue (carry) popped to Home, nothing written, matching ruling O7/G19.
+- **Added 2026-09-13 (plan 6 final review).** The `obLapsed` row's byte-identical `cmp` in §2
+  (266 px, 0.008%) compares two captures that both take Home's SEED-MODE branch
+  (`respectsBottomInset: false`, `-titheSeedObligation obLapsed`'s own route through
+  `HomeScreen.swift`'s fixture-shaped construction) — it therefore never exercises F2's
+  `TitheGroundScreen.respectsBottomInset` conditional at all, only the pre-existing fixture path.
+  The thing F2 actually fixed (the in-shell node clearing the real shipped tab bar) rests entirely
+  on the separate TRUE in-shell live capture, `obLapsed-live.png`
+  (`SIMCTL_CHILD_TITHE_OBLIGATION_STATE=lapsed`, no seed flag, `capture-obligation.sh`'s own
+  comment says as much) — that capture, not the byte-identical `cmp`, is F2's actual evidence.
 - `obPending` and `obDayTen` after Task 0's fix (`obPending-live-fixed18.png`,
   `obDayTen-live-scrolled-fd44.png`): the Done pill and the Day-7 card's full three-row content
   (including the previously-unreachable "Keep it open, or settle it another way" row) both clear
@@ -103,7 +112,7 @@ pop (FD-6, unwired by design).
 | G4 | **FD-39**, carried: the not-linked node still claims (matching the shipped `FulfillSheet`); no link control is drawn. |
 | G5 | Task 1: `attestVisible(capability:)` mirrors the shipped rule (`HomeView.swift:924`); ruling O4 hides the secondary link unless the witness cannot operate. Alternative (always-drawn, refusal shown) is **FD-40**. |
 | G6 | Ruling O5: every `SettleResult` pops through the shipped `applyObligationResult`; Home re-resolves. Failure/withdrawal notice draws are **FD-40**. |
-| G7 | Task 2, ruling O3: `obLapsed` renders in-shell when `RedesignHomeVariants.outstandingIsLapsed`; the seven-day fact and the gate's reason are restored under the flag. |
+| G7 | Task 2, ruling O3: `obLapsed` renders in-shell when `RedesignHomeVariants.outstandingIsLapsed`; ~~the seven-day fact and the gate's reason are restored under the flag~~. **Correction, 2026-09-13 (plan 6 final review):** closed in wiring; not reachable in practice until must-fix 22 lands (the shipped `SettlementService.runWitnessMaintenance` rewrites a lapsed record to outstanding on the next foreground, `Tithe/Services/SettlementService.swift:295-303`), dated. |
 | G8 | Task 1: `ObLapsedScreen.showsBack = false` in-shell (nothing is behind the node); Task 2 controller check confirmed the reference PNG itself draws the chevron, so the omission is a ruled divergence (O3), not a capture error. |
 | G9 | Recorded, unchanged: a refused session start is silent on the shipped Home too; owner Eng mainline. `obLapsed` states the reason before the tap, which is the design's own answer to the gap. |
 | G10 | Task 2: Home's two `LedgerView()` sites render `RedesignLedgerFlow` (ruling O1). Settings' and the paywall's `LedgerView()` sites are recorded, kept shipped — other sections' seams. |
@@ -118,7 +127,7 @@ pop (FD-6, unwired by design).
 | G19 | Task 2: Continue on carry pops, writes nothing — the debt stays open with its stored `startDate`, unchanged from today. |
 | G20 | Task 3: staged as a proposal (`.planning/proposals/2026-09-13-fitness-debt-give-instead.md`), **FD-6**. Continue on give pops and writes nothing on the lane. |
 | G21 | Task 0 (must-fix 18): `respectsBottomInset` on the four in-shell screens plus `TitheGroundScreen` (fix round 1's F2); the standard Home column now scrolls on the live route so the Day-7 card's third row is reachable (fix round 1); residual scroll-under-the-status-bar recorded as **FD-44**, not a plan 6 defect. |
-| G22 | Task 2: `ObligationSeed` (`#if DEBUG`), the five fixture ledger records (Aug 2/9/14/18 + now−2h), a seeded linked pair, `TITHE_WITNESS_LAUNCH_EPOCH` documented (and confirmed functionally inert for the ledger route specifically), auto-presentation on Home's appear for `fulfillLinked`/`fulfillNotLinked`/`obDebtSettle`; `obLapsed` reuses the existing `TITHE_OBLIGATION_STATE=lapsed` seam. |
+| G22 | Task 2: `ObligationSeed` (`#if DEBUG`), the five fixture ledger records (Aug 2/9/14/18 + now−2h), a seeded linked pair, `TITHE_WITNESS_LAUNCH_EPOCH` documented (and confirmed functionally inert for the ledger route specifically), auto-presentation on Home's appear for `fulfillLinked`/`fulfillNotLinked`/`obDebtSettle`; ~~`obLapsed` reuses the existing `TITHE_OBLIGATION_STATE=lapsed` seam~~. **Correction, 2026-09-13 (plan 6 final review):** `obLapsed` seeds through `ObligationSeed`'s own `case "obLapsed"` (`Tithe/Debug/ObligationSeed.swift:81`, listed in `ObligationSeed.nodes` at `:22`), not the `TITHE_OBLIGATION_STATE=lapsed` seam — the two are separate, DEBUG-only seeding paths that happen to reach the same state. |
 | G23 | None needed: every state is derived from the store on `refresh()`; a relaunch mid-flow lands on Home, which re-resolves, unchanged. |
 
 ## 5. Rulings, session rulings, mutants
@@ -238,13 +247,16 @@ kept separate so O1-O8 above stay this plan's own record:
 - **Recorded, not this plan's to close:** must-fix 21 (the wellbeing path's analogous refresh race — not yet exercised as a bug, owner Eng with plan 6 or the FD-36 work); must-fix 22 (a lapsed money obligation reads outstanding again after the first foreground — a mainline policy proposal, owner Eng mainline via `.planning/proposals/`, found on this plan's own walk but explicitly not a plan 6 defect).
 
 **Deferred minors** (from the task reports, none blocking):
-- The Day-7 card's live day count reads the TimelineView's minute-floored date
+- ~~The Day-7 card's live day count reads the TimelineView's minute-floored date
   (`HomeView.swift:238`) while the debt-settle eyebrow reads `Date()`
   (`RedesignDebtSettleFlow.swift:26`) — a one-minute lag once per day boundary. One-line fix
-  (pass the same `Date()` the shipped card uses at `:624`) for a future fix wave.
-- A stale comment on `applyObligationResult` naming `navigationDestination(item:)`
+  (pass the same `Date()` the shipped card uses at `:624`) for a future fix wave.~~ **Fixed
+  2026-09-13 (plan 6 final review):** `HomeView.swift:238` now reads `Date()`, agreeing with the
+  shipped card (`:624`) and the debt-settle eyebrow.
+- ~~A stale comment on `applyObligationResult` naming `navigationDestination(item:)`
   (`HomeView.swift` ~1261) — F1 moved the fulfill push to `navigationDestination(isPresented:)`;
-  the comment was not updated.
+  the comment was not updated.~~ **Fixed 2026-09-13 (plan 6 final review):** the comment now names
+  `navigationDestination(isPresented:)` and cites the real site (`:818`).
 - `pbxadd.py`'s anchor-clone regex assumes 24-hex Xcode-generated object ids and cannot clone
   from this repo's many mnemonic-short-id test files (`P9…`, `BBB…`, `AAA…`); worked around each
   time by finding a 24-hex anchor already in the right target. A latent tooling gap, not fixed.
@@ -255,4 +267,45 @@ kept separate so O1-O8 above stay this plan's own record:
   `.toolbar(.hidden, for: .navigationBar)` on `RedesignFulfillFlow`/`RedesignLedgerFlow`'s
   redesign branch/`RedesignDebtSettleFlow` — the floating tab bar does not auto-hide on a
   `NavigationStack` push, and a second back button draws behind the node's own chevron).
-  Accepted, scoped, disclosed in Task 2's report.
+  Accepted, scoped, disclosed in Task 2's report. **Carried to plan 7 Task 0** (2026-09-13, plan 6
+  final review): hoist the three flows' identical pair of `.toolbar(.hidden, for:)` calls into one
+  shared modifier rather than repeating the pair a fourth time on every future push flow.
+
+**Copy proposals for the founder (P-5 to P-8 and two fallbacks)** (added 2026-09-13, plan 6 final
+review — these were proposed in the Gap Audit's §1 table and implemented in Task 1's mapping, but
+never gathered in one place for a founder ruling; none has shipped as member-facing copy yet,
+since every string below only renders under `REDESIGN_ENABLED`):
+
+| id | string | where | source |
+|---|---|---|---|
+| P-5 | "Carried N days" (`obDebtSettle`'s eyebrow); "carried N days" (the Day-7 card's own sub-line) | `RedesignObligationMapping.carriedEyebrow(days:)`, `.carriedWindowLabel(days:)` | generalizes the fixture's literal "Carried 10 days" past ten; fixture value captured at N=10 |
+| P-6 | "Outstanding" | `ledgerStatus` for a money record inside its window, unclaimed | the shipped `ConsequenceOutcome.ledgerLabel` for `.owed` (`LedgerView.swift:924`), design law 2026-08-28 |
+| P-7 | "Settled" / "Completed" / "Carried" | `ledgerStatus` for a Fitness row (settled outcome / delivered / still open or lapsed at the ceiling); "Settled" also covers a completed cause donation | the shipped `outcomeLabel` (`LedgerView.swift:407-413`) |
+| P-8 | "Opened N hours ago" (under 24h) / "MMM d" (otherwise) | `ledgerNote` | `RelativeDateTimeFormatter(.named)` for the relative form; `Date.FormatStyle` for the date form |
+| fallback 1 | "Closed" | `ledgerStatus` for `.notAnObligation` — neither settled nor completed | no shipped precedent named; a plain word for a row that is not, and never was, an obligation |
+| fallback 2 | "Checking" | `fulfillRowValues`'s source-account fallback, when the seeded/live pair is missing a SOURCE-role Keychain entry | the shipped `CopyBank.Obligation.putInstruction`'s own naming for the source account; the alternative is omitting the "From" row entirely, which this report does **not** recommend (Do NOT #8 — never fill an empty module with a placeholder, and an omitted row asserts less than "Checking" does about an account type Tithe cannot actually read) |
+
+**Under the flag an unlinked member has no reach to linking** (added 2026-09-13, plan 6 final
+review). Ruling O2 replaced the shipped unlinked→ledger route (`obligationPrimaryAction`,
+`HomeView.swift`'s "S5-8") with the `fulfill` push for every claim, linked or not (G4). The
+shipped route's CTA, "Link account", reaches `needsRelink` and draws a notice the redesign Home
+does not draw at all (FD-40); ruling O1's `ledger` push has no per-row control either (FD-41,
+G13). The compound effect: an unlinked member who lands on `fulfill` under the flag has no path
+back to linking an account anywhere in the Obligation section — not from the node itself (G4,
+draws no link control), not from the ledger (FD-41), not from the notice line Home would have
+shown (FD-40, not drawn). **FD-39 is therefore the first draw the section needs** — without it,
+an unlinked member is stuck claiming into an account Tithe can never verify, with no way to fix
+that inside the flag. Debug-only until C7, so no member sees this today, but it is the gap the
+founder's FD-39 ruling should close first among FD-39/FD-40/FD-41.
+
+**The money-path gate has no test tripwire** (added 2026-09-13, plan 6 final review; registered as
+must-fix 23, `.planning/redesign/must-fix-before-c7.md`). Ruling R-a reshaped the plan's intended
+git-backed diff-scope pin into a source scan (a sim test bundle cannot spawn `git`), which is
+sound for what it checks — but nothing pins the CONTENT of the money-path files against a
+known-good state; only a controller-run `git diff --stat` at review catches a change, and that is
+a human step, not a test. A digest pin (SHA-256 of the nine files below, pinned as constants and
+updated only in a commit whose message says why) is implementable through `RedesignSourceScan`
+and is owed to plan 7 Task 0: `SettlementService.swift`, `ConsequenceService.swift`,
+`ConsequenceStore.swift`, `ObligationPolicy.swift`, `ObligationSurface.swift`,
+`DonationService.swift`, `LinkedAccountStore.swift`, `FitnessExitDecisionView.swift`,
+`ConsequenceRecord.swift`.

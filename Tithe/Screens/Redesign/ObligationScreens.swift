@@ -318,12 +318,23 @@ struct FulfillScreen: View {
     var transferAction: () -> Void = {}
     var attestAction: () -> Void = {}
     var backAction: () -> Void = {}
-    /// The shipped rule (`HomeView.swift:924`): the quiet "Confirm on my
-    /// word" link renders only where the witness cannot operate at all — a
-    /// capability that IS available never shows it. Defaults true so every
-    /// existing (fixture) call site is unchanged; the mapping layer supplies
-    /// the real answer via `RedesignObligationMapping.attestVisible`.
+    /// The shipped rule (`HomeView.swift:992`,
+    /// `lastCheckCapability.flatMap { $0 == .available ? nil : $0 }`, reading Home's own `@State
+    /// lastCheckCapability` — a mirror of `settlementService.lastWitnessCapability`, refreshed
+    /// in-process after each check): the quiet "Confirm on my word" link renders only where the
+    /// witness cannot operate at all — a capability that IS available never shows it. Defaults
+    /// true so every existing (fixture) call site is unchanged; the mapping layer supplies the
+    /// real answer via `RedesignObligationMapping.attestVisible`.
+    ///
+    /// Citation corrected 2026-09-13 (plan 6 final review): this previously cited
+    /// `HomeView.swift:924`, which lands inside the unrelated `.repair` hero case.
     var attestVisible: Bool = true
+    /// Obligation plan 6 final-review fix (2026-09-13, G6/O5's working state, item 3): non-nil
+    /// while `RedesignFulfillFlow` awaits the shipped `settle`/`attestWithLiveCapability` call —
+    /// the VoiceOver label the shipped `FulfillSheet` already uses for the same wait
+    /// (`Tithe/Screens/LedgerView.swift:740`, `"Checking for your transfer"`), not new copy. `nil`
+    /// (the fixture route's default) keeps `Copy.cta` as the label, byte-identical.
+    var workingLabel: String? = nil
 
     var body: some View {
         ZStack {
@@ -387,6 +398,7 @@ struct FulfillScreen: View {
 
                     VStack(spacing: Metrics.ctaBlockGap) {
                         TithePillButton(Copy.cta, action: transferAction)
+                            .accessibilityLabel(workingLabel ?? Copy.cta)
                         if attestVisible {
                             TitheQuietLink(Copy.secondary, action: attestAction)
                         }
