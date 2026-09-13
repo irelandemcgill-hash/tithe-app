@@ -31,7 +31,10 @@ plan's ruling O7 describes.
 defaults on an erased `iPhone 17`.
 
 **Captures.** Of the four nodes, three are byte-identical seeded-vs-fixture through the real
-push (`ledger`, `obDebtSettle`, and `fulfillNotLinked` after two fix rounds); `obLapsed`
+push (~~`ledger`, `obDebtSettle`, and `fulfillNotLinked` after two fix rounds~~ `ledger`,
+`obDebtSettle`, and `fulfillNotLinked` after Task 2's fix round 1. *(Corrected 2026-09-13,
+Task 3 fix round 1: the not-linked capture closed under F4 in fix round 1; F5 in fix round 2
+changed the linked INTO fallback and the seeds' keychain clearing.)*); `obLapsed`
 (in-shell) differs by 266 px (0.008%), isolated entirely to the back chevron FD-33's own
 ruling names as the expected divergence (`showsBack: false` in-shell vs the fixture's default
 `true`) — closer than FD-33's glyph-edge-or-byte-identical gate asks for. Against the drop
@@ -52,7 +55,7 @@ fixture route byte-identical). Commit `227ccbc` re-cited that one pin row to `fi
 
 | node | route / seam | seeded vs fixture | compare.mjs | recorded |
 |---|---|---|---|---|
-| `fulfill` | push off Home (`RedesignFulfillFlow`, `isPresentingFulfill`); reached from `completeTransfer` on both `obOutstanding`'s CTA and `obLapsed`'s "I've made the transfer" (ruling O2) | `fulfillNotLinked`: byte-identical (after fix round 2's fallback, F5a/F5b); `fulfillLinked`: no fixture counterpart — the Debug router's one `.fulfill` node is fixed to the not-linked link state | `fulfill` (not-linked, fixture-only): 1.70% ✓, FD-11 band attribution: sub-pixel font-hinting/anti-aliasing gap, not layout/color/content | walked live (`obOutstanding` → fulfill push renders; `f5a-repro` confirmed and fixed the empty-INTO bug found on the walk) |
+| `fulfill` | push off Home (`RedesignFulfillFlow`, `isPresentingFulfill`); reached from `completeTransfer` on both `obOutstanding`'s CTA and `obLapsed`'s "I've made the transfer" (ruling O2) | ~~`fulfillNotLinked`: byte-identical (after fix round 2's fallback, F5a/F5b)~~ `fulfillNotLinked`: byte-identical (closed in fix round 1, F4: `ObligationSeed.forcesAttestVisible`). *(Corrected 2026-09-13, Task 3 fix round 1: the not-linked capture closed under F4 in fix round 1; F5 in fix round 2 changed the linked INTO fallback and the seeds' keychain clearing.)* `fulfillLinked`: no fixture counterpart — the Debug router's one `.fulfill` node is fixed to the not-linked link state | `fulfill` (not-linked, fixture-only): 1.70% ✓, FD-11 band attribution: sub-pixel font-hinting/anti-aliasing gap, not layout/color/content | walked live (`obOutstanding` → fulfill push renders; `f5a-repro` confirmed and fixed the empty-INTO bug found on the walk) |
 | `ledger` | push off Home (`RedesignLedgerFlow`); Home's two `LedgerView()` destinations under the flag render it (ruling O1); `loadAllWithStatus().isUnreadable` falls back to the shipped `LedgerView` (ruling O6) | byte-identical | 1.02% ✓, FD-11 attributed | walked live ("View details" from `obLapsed` → ledger push; the seeded record read OUTSTANDING there — must-fix 22, a shipped policy gap, not a plan 6 defect) |
 | `obDebtSettle` | push off Home (`RedesignDebtSettleFlow`); the Day-7 card tap sets `isPresentingDebtSettle` (ruling O7); Release: nothing presented, as today | byte-identical | 0.91% ✓ (under FD-11's 1.0% attribution floor, no attribution needed) | walked live (Day-7 card → push, "CARRIED 8 DAYS"; Continue (carry) → pop to Home, nothing written) |
 | `obLapsed` | in-shell Home surface (ruling O3), the same seam `ObPendingScreen` uses for `.pending`; rendered when `RedesignHomeVariants.outstandingIsLapsed` | pre-fix: **not** byte-identical / not glyph-edge-only (7.955%); after fix round 1's F2 (`TitheGroundScreen.respectsBottomInset`) and F3 (the seed-mode capture route): **266 px differ (0.008%)**, isolated entirely to the back-chevron box (`showsBack: false` in-shell vs the fixture's `true` default) — the ONE divergence ruling O3 itself names as expected. Meets FD-33's gate | 2.49% ✓ (barely under the 2.5% ceiling; fixture-only comparison 1.30%, the remaining ~1.2% is the in-shell tab-bar/no-chevron divergence) | walked live ("View details" → ledger push, confirming must-fix 22 on the real device path) |
@@ -172,6 +175,20 @@ cited in §4 above.
 
 (T2 mutant (b), the diff-scope pin, was dropped per ruling R-a — a sim test bundle cannot spawn
 `git`; verified instead by a controller-run `git diff --stat` at every review, empty every time.)
+
+### Carried from the same day's other work and the walks
+
+Four items that touch this section's screens but were not decided by this plan's own rulings —
+kept separate so O1-O8 above stay this plan's own record:
+
+- **FD-43** — the record sheet with no record (registered by fix plan 17/19's final review,
+  `redesign/walks-2026-09-13/homeSoon-live-norecord.png`); carried, not a plan 6 ruling.
+- **FD-44** — the Home column and the status bar when scrolled (Task 0's re-review, this plan);
+  ruling: the one-column scroll stands.
+- **Must-fix 21** — the wellbeing path's analogous refresh race (recorded by fix plan 17/19's
+  final review); carried, not yet exercised as a bug.
+- **Must-fix 22** — a lapsed money obligation reads outstanding again after the first foreground
+  (found in Task 2's controller walk, this plan); a mainline proposal, not a plan 6 defect.
 
 ## 6. Suite, floor, ship check
 
