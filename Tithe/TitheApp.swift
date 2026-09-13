@@ -386,6 +386,22 @@ struct TitheApp: App {
         return false
     }
 
+    /// The confirmed outcome cover 5 renders; `.completed` under the DEBUG capture seed
+    /// (`-titheSeedSession conseqConfirm`, plan 5 ruling L12), which forces the cover without
+    /// touching `ConsequenceService`.
+    private var confirmedOutcome: ConsequenceOutcome {
+        if case .confirmed(let outcome) = consequenceService.consequencePhase { return outcome }
+        return .completed
+    }
+
+    private var seededConsequenceConfirm: Bool {
+        #if DEBUG
+        return SessionSeed.forcesConsequenceConfirm(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return false
+        #endif
+    }
+
     /// Content for the ONE unified exit-chain `fullScreenCover` (core-loop-
     /// rebuild Task 9, spec §5) — switches on phase so commitUnlock /
     /// earlyExitPending / earlyExitConfirm swap IN PLACE while the same
@@ -399,6 +415,21 @@ struct TitheApp: App {
     /// each screen's own former standalone cover injected.
     @ViewBuilder
     private var exitChainCover: some View {
+        #if REDESIGN_ENABLED
+        // Part 2 plan 5 (rulings L1, L2, L7): the three redesign gates over the same phases, each
+        // closure the call the shipped gate at this cover makes. The money gate is a pass-through.
+        switch sessionService.phase {
+        case .earlyExitUnlock:
+            RedesignExitChain.unlock(sessionService: sessionService)
+        case .earlyExitPending:
+            RedesignExitChain.pending(sessionService: sessionService)
+        case .earlyExitConfirm:
+            RedesignExitChain.confirm(sessionService: sessionService, onboardingState: onboardingState)
+        case .idle, .setup, .active, .earlyExit, .fitnessExitDecision, .completed,
+             .fitnessConsequenceActive, .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            EmptyView()
+        }
+        #else
         switch sessionService.phase {
         case .earlyExitUnlock:
             CommitUnlockView()
@@ -416,6 +447,7 @@ struct TitheApp: App {
              .fitnessConsequenceActive, .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
             EmptyView()
         }
+        #endif
     }
 
     /// DEBUG only: when driving a session phase via env (core-loop screen
@@ -697,11 +729,25 @@ struct TitheApp: App {
                 get: { sessionService.phase == .fitnessExitDecision },
                 set: { _ in }
             )) {
+                #if REDESIGN_ENABLED
+                // Plan 5, ruling L8: the two-card node for a first break; the shipped view keeps
+                // the repeat-break, discharged, charity and earn-back variants (FD-36).
+                if let node = RedesignExitChain.fitnessExit(sessionService: sessionService) {
+                    node.interactiveDismissDisabled()
+                } else {
+                    FitnessExitDecisionView()
+                        .environmentObject(sessionService)
+                        .environmentObject(consequenceService)
+                        .environmentObject(onboardingState)
+                        .interactiveDismissDisabled()
+                }
+                #else
                 FitnessExitDecisionView()
                     .environmentObject(sessionService)
                     .environmentObject(consequenceService)
                     .environmentObject(onboardingState)
                     .interactiveDismissDisabled()
+                #endif
             }
             // Charity donation hand-off — presents Every.org in-app.
             // Fresh consequences AND ledger settlements both funnel
@@ -748,13 +794,27 @@ struct TitheApp: App {
             )
             // Consequence confirmation — shown after consequence resolves
             .fullScreenCover(isPresented: Binding(
-                get: { isConsequenceConfirmed },
+                get: { isConsequenceConfirmed || seededConsequenceConfirm },
                 set: { _ in }
             )) {
+                #if REDESIGN_ENABLED
+                // Plan 5, ruling L11: the node for a Future `.owed` (witness: the member's transfer is
+                // outstanding) and a cause `.completed`; the shipped view otherwise (FD-38).
+                if let node = RedesignExitChain.consequenceConfirm(outcome: confirmedOutcome, consequenceService: consequenceService,
+                                                                    sessionService: sessionService, onboardingState: onboardingState) {
+                    node.interactiveDismissDisabled()
+                } else {
+                    ConsequenceConfirmationView()
+                        .environmentObject(consequenceService)
+                        .environmentObject(sessionService)
+                        .interactiveDismissDisabled()
+                }
+                #else
                 ConsequenceConfirmationView()
                     .environmentObject(consequenceService)
                     .environmentObject(sessionService)
                     .interactiveDismissDisabled()
+                #endif
             }
             // Periodic audit check-in — behaviour or 30-day trigger
             .sheet(isPresented: $showAuditCheckIn) {

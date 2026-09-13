@@ -176,6 +176,8 @@ struct TitheSwipeDeck: View {
 
     let cards: [Card]
     @State var index: Int = 0
+    /// Plan 5 (G14): reports the index a drag settles on; the fixture route leaves it unused.
+    var onSettle: (Int) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drag: CGFloat = 0
@@ -204,6 +206,7 @@ struct TitheSwipeDeck: View {
                             drag = 0
                             index = settled
                         }
+                        onSettle(settled)
                     }
             )
 

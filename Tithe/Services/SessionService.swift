@@ -202,24 +202,33 @@ final class SessionService: ObservableObject {
     /// the Dashboard hosts the cover. Removed by the ios-clean pass before release.
     private func applyDebugSessionPhaseIfNeeded() {
         let env = ProcessInfo.processInfo.environment
-        guard let phaseStr = env["TITHE_SESSION_PHASE"] else { return }
-        durationMinutes = 45
-        remainingSeconds = 7 * 60          // "7 MINUTES LEFT" / "38 MINUTES IN"
+        guard let envPhase = env["TITHE_SESSION_PHASE"] else { return }
+        // Part 2 plan 5 (ruling L12): `-titheSeedSession <node>` supplies per-node values so the
+        // redesign covers reproduce their fixture strings; without it the 2026-07 values stand.
+        let seed = SessionSeed.node(arguments: ProcessInfo.processInfo.arguments).map(SessionSeed.values(for:))
+        let phaseStr = seed?.phase ?? envPhase
+        durationMinutes = seed?.durationMinutes ?? 45
+        remainingSeconds = seed?.remainingSeconds ?? 7 * 60          // "7 MINUTES LEFT" / "38 MINUTES IN"
         selectedAppNames = ["3 apps"]
-        activeStartedAt = Date().addingTimeInterval(-38 * 60)
-        lastSessionDurationSeconds = 38 * 60
+        activeStartedAt = Date().addingTimeInterval(-TimeInterval(seed?.elapsedSeconds ?? 38 * 60))
+        lastSessionDurationSeconds = seed?.lastSessionDurationSeconds ?? 38 * 60
+        let remaining = TimeInterval(remainingSeconds)
         // Defer the phase set so the cover transitions false->true while the view
         // is alive — a fullScreenCover won't present a binding that is already true
         // at first render.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             switch phaseStr {
-            case "active":           self?.phase = .active(scheduledEnd: Date().addingTimeInterval(7 * 60))
+            case "active":           self?.phase = .active(scheduledEnd: Date().addingTimeInterval(remaining))
             case "earlyExitUnlock":  self?.phase = .earlyExitUnlock
             case "earlyExitPending": self?.phase = .earlyExitPending
             case "earlyExitConfirm": self?.phase = .earlyExitConfirm
             case "earlyExit":        self?.phase = .earlyExit
             case "sessionComplete":  self?.phase = .completed  // completion cover AX coverage (2026-07-08, F8)
-            default:                 break  // "setup" is driven by HomeView (tab-0 root since Slice B)
+            case "fitnessExitDecision":         self?.phase = .fitnessExitDecision
+            case "fitnessConsequenceActive":    self?.phase = .fitnessConsequenceActive(scheduledEnd: Date().addingTimeInterval(remaining))
+            case "fitnessConsequenceCompleted": self?.phase = .fitnessConsequenceCompleted
+            case "fitnessConsequenceExpired":   self?.phase = .fitnessConsequenceExpired
+            default:                 break  // "setup" is driven by HomeView (tab-0 root since Slice B); "idle" stays idle
             }
         }
     }

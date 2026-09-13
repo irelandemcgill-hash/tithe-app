@@ -266,9 +266,19 @@ struct SessionCompleteScreen: View {
 /// absent — the card list is a fixed two-element array in `Copy.cards`, so
 /// adding a third is a visible, pin-catchable change rather than a quiet one.
 struct FitnessExitScreen: View {
+    /// Plan 5 (G14): the deck's two cards, in the deck's own order (`Copy.cards`), so the
+    /// parent learns which one "Continue" applies to. The screen still names no engine type.
+    enum Choice: Int, CaseIterable {
+        case carryForward = 0
+        case keepReclaiming = 1
+
+        init(cardIndex: Int) { self = Choice(rawValue: cardIndex) ?? .carryForward }
+    }
+
     let carryValue: String
     let remainingLabel: String
-    var continueAction: () -> Void = {}
+    var continueAction: (Choice) -> Void = { _ in }
+    @State private var settledIndex = 0
 
     var body: some View {
         ZStack {
@@ -285,12 +295,13 @@ struct FitnessExitScreen: View {
 
                     Spacer().frame(height: Metrics.gap)
 
-                    TitheSwipeDeck(cards: Copy.cards(carryValue: carryValue, remaining: remainingLabel))
+                    TitheSwipeDeck(cards: Copy.cards(carryValue: carryValue, remaining: remainingLabel),
+                                   onSettle: { settledIndex = $0 })
                         .frame(maxHeight: .infinity)
 
                     Spacer().frame(height: Metrics.gap)
 
-                    TithePillButton(Copy.cta, action: continueAction)
+                    TithePillButton(Copy.cta, action: { continueAction(Choice(cardIndex: settledIndex)) })
                         .padding(.top, Metrics.ctaBlockTopPadding)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

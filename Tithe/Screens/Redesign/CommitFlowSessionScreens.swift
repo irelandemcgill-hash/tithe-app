@@ -173,6 +173,9 @@ struct CommitPathsScreen: View {
 /// The slide is the point: `TitheSlideToCommit` has no tap path at all.
 struct CommitReviewScreen: View {
     let cells: [TermsCell]
+    /// Plan 5 (G5): the fixture route keeps the node's literal; the live route passes the
+    /// duration spelled out (`RedesignSessionLoopMapping.reviewHeadline`).
+    var headline: String = Copy.headline
     var backAction: () -> Void = {}
     var commitAction: () -> Void = {}
 
@@ -187,7 +190,7 @@ struct CommitReviewScreen: View {
             VStack(spacing: 0) {
                 Spacer().frame(height: Metrics.contentTop)
 
-                Text(Copy.headline)
+                Text(headline)
                     .font(TitheTypography.homeTitleHeadline)   // Bold 30 — exact
                     .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                     .textCase(.uppercase)
@@ -328,6 +331,9 @@ struct ShieldScreen: View {
     let sessionName: String
     let pathLine: String
     let clock: String
+    /// Plan 5 (G7): the dial's elapsed fraction; the fixture route keeps the markup's 0.42
+    /// (`TitheShieldDial.Metrics.defaultProgress`).
+    var progress: Double = TitheShieldDial<EmptyView>.Metrics.defaultProgress
     var stayAction: () -> Void = {}
     var unlockAction: () -> Void = {}
 
@@ -365,7 +371,7 @@ struct ShieldScreen: View {
 
                 Spacer(minLength: 0)
 
-                TitheShieldDial {
+                TitheShieldDial(progress: progress) {
                     VStack(spacing: 0) {
                         Text(clock)
                             .font(TitheTypography.recordFigure)   // Bold 54 for a 58pt role — REPORTED

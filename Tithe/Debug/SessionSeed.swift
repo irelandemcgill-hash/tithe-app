@@ -1,0 +1,137 @@
+#if DEBUG
+import Foundation
+
+/// Part 2 plan 5, Task 2 (G21, ruling L12): `-titheSeedSession <node>` makes the REAL session
+/// covers show a session-loop node from seeded engine and store values, so a capture through
+/// the shipped cover can be compared byte for byte with the fixture route (`-titheScreen <node>`).
+/// The seed sets inputs (durations, remaining time, amount, method, charity, goal figures, a
+/// stored debt); every string on screen still comes from `RedesignSessionLoopMapping` over the
+/// same reads the live route makes. Launch with `TITHE_SESSION_PHASE=<phase>` in the environment
+/// as well: that is the existing DEBUG gate bypass (`TitheApp.debugSessionPhaseActive`,
+/// `OnboardingState`, `FocusAuthorizationService`) and `SessionService`'s phase seam, which reads
+/// this file's values when the argument is present. DEBUG-only; never compiled into Release.
+enum SessionSeed {
+    static let nodes: [String] = ["sessionSetup", "commitPaths", "commitReview", "sessionActive", "commitUnlock",
+                                  "exitPending", "exitConfirm", "sessionComplete", "fitnessExit",
+                                  "conseqActive", "conseqCompleted", "conseqExpired", "conseqConfirm"]
+
+    static func node(arguments: [String]) -> String? {
+        guard let name = arguments.value(after: "-titheSeedSession"), nodes.contains(name) else { return nil }
+        return name
+    }
+
+    /// The picker's tokens are opaque, so the SHIELDED count is the one input a seed supplies
+    /// directly (as `-titheSeedHomeUpcoming` supplies minutes): the mapping still formats it.
+    static func shieldedCount(arguments: [String]) -> Int? {
+        guard let raw = arguments.value(after: "-titheSeedSessionShieldedCount"), let n = Int(raw), (0...999).contains(n) else { return nil }
+        return n
+    }
+
+    static func forcesConsequenceConfirm(arguments: [String]) -> Bool {
+        node(arguments: arguments) == "conseqConfirm"
+    }
+
+    struct Values: Equatable {
+        /// The `TITHE_SESSION_PHASE` vocabulary (`SessionService.applyDebugSessionPhaseIfNeeded`).
+        let phase: String
+        let durationMinutes: Int
+        let remainingSeconds: Int
+        let elapsedSeconds: Int
+        let lastSessionDurationSeconds: Int
+    }
+
+    /// Per node, the engine values that make the live mapping reproduce the fixture strings
+    /// (`ScreenFixtures.swift:279-341`): "1:12" on the dial at the markup's 0.42 progress, "38m" /
+    /// "8h" / "104h" on unlock, "3h" on the gates and completion, "20:00 to 22:00" on review.
+    static func values(for node: String) -> Values {
+        switch node {
+        case "sessionSetup", "commitPaths", "commitReview":
+            return Values(phase: "setup", durationMinutes: 120, remainingSeconds: 120 * 60, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
+        case "sessionActive":
+            // 125 min total; 0.42 elapsed = 3,150 s; 4,350 s left = "1:12".
+            return Values(phase: "active", durationMinutes: 125, remainingSeconds: 4_350, elapsedSeconds: 3_150, lastSessionDurationSeconds: 0)
+        case "commitUnlock":
+            return Values(phase: "earlyExitUnlock", durationMinutes: 120, remainingSeconds: 82 * 60, elapsedSeconds: 38 * 60, lastSessionDurationSeconds: 0)
+        case "exitPending":
+            return Values(phase: "earlyExitPending", durationMinutes: 180, remainingSeconds: 3 * 3_600, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
+        case "exitConfirm":
+            return Values(phase: "earlyExitConfirm", durationMinutes: 180, remainingSeconds: 3 * 3_600, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
+        case "sessionComplete":
+            return Values(phase: "sessionComplete", durationMinutes: 180, remainingSeconds: 0, elapsedSeconds: 3 * 3_600, lastSessionDurationSeconds: 3 * 3_600)
+        case "fitnessExit":
+            return Values(phase: "fitnessExitDecision", durationMinutes: 180, remainingSeconds: 3 * 3_600, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
+        case "conseqActive":
+            return Values(phase: "earlyExit", durationMinutes: 180, remainingSeconds: 0, elapsedSeconds: 38 * 60, lastSessionDurationSeconds: 38 * 60)
+        case "conseqCompleted":
+            return Values(phase: "fitnessConsequenceCompleted", durationMinutes: 180, remainingSeconds: 0, elapsedSeconds: 0, lastSessionDurationSeconds: 38 * 60)
+        case "conseqExpired":
+            return Values(phase: "fitnessConsequenceExpired", durationMinutes: 180, remainingSeconds: 0, elapsedSeconds: 0, lastSessionDurationSeconds: 38 * 60)
+        default:   // conseqConfirm: cover 5 over an idle Home
+            return Values(phase: "idle", durationMinutes: 180, remainingSeconds: 0, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
+        }
+    }
+
+    /// The three-step setup flow's starting step for the three setup nodes.
+    static func setupStep(for node: String) -> Int {
+        switch node {
+        case "commitPaths": return 1
+        case "commitReview": return 2
+        default: return 0
+        }
+    }
+
+    static func method(for node: String) -> TitheMethod {
+        switch node {
+        case "fitnessExit", "conseqActive", "conseqCompleted", "conseqExpired": return .wellbeing
+        case "conseqConfirm": return .cause
+        default: return .future
+        }
+    }
+
+    /// The shield's clock for the session name (P-2): the fixture's "Evening" is 19:00 local.
+    /// A seeded clock, not a seeded string: the mapping still names the hour.
+    static func shieldClock(now: Date = Date(), calendar: Calendar = .current) -> Date {
+        calendar.date(bySettingHour: 19, minute: 0, second: 0, of: now) ?? now
+    }
+
+    /// Today at 20:00 local — the review cells' "20:00 to 22:00".
+    static func reviewStart(now: Date = Date(), calendar: Calendar = .current) -> Date {
+        calendar.date(bySettingHour: 20, minute: 0, second: 0, of: now) ?? now
+    }
+
+    static let charityName = "American Red Cross"
+    static let stepTarget: Double = 1_500
+
+    /// The store values behind the node, written through the same stores the app reads.
+    @discardableResult
+    static func applyOnboarding(to state: OnboardingState, arguments: [String]) -> Bool {
+        guard let node = node(arguments: arguments) else { return false }
+        state.isOnboardingComplete = true
+        state.selectedMethod = method(for: node)
+        state.titheAmount = 25
+        if node == "conseqConfirm" {
+            state.selectedCharity = Charity(name: charityName, category: "Humanitarian", everyOrgSlug: "american-red-cross")
+        }
+        let defaults = AppGroup.defaults
+        defaults.set("steps", forKey: AppGroup.Keys.fitnessGoalType)
+        defaults.set(stepTarget, forKey: AppGroup.Keys.fitnessGoalTarget)
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+        let values = values(for: node)
+        SessionPreferencesStore().saveDuration(values.durationMinutes)
+        switch node {
+        case "fitnessExit":
+            defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        case "conseqActive", "conseqExpired":
+            defaults.set(1_100.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+            let start = node == "conseqActive" ? Date() : Date().addingTimeInterval(-3 * 86_400)
+            FitnessDebtManager.saveDebt(FitnessDebt(goalType: .steps, originalGoal: stepTarget, completedProgress: 1_100,
+                                                    startDate: start, weeklyBreakCount: 1, latestBreakDate: start))
+        case "conseqCompleted":
+            defaults.set(stepTarget, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        default:
+            break
+        }
+        return true
+    }
+}
+#endif

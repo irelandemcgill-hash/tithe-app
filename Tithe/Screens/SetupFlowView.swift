@@ -107,6 +107,13 @@ struct SetupFlowView: View {
     /// used to make (`sessionService.startSession(durationMinutes:
     /// activitySelection:)` + dismiss).
     private func commitAndStartSession() {
+        Self.commitAndStartSession(sessionService: sessionService)
+        dismiss()
+    }
+
+    /// Part 2 plan 5 (G6): the same two reads and the same call, reachable by the redesign
+    /// setup flow under `REDESIGN_ENABLED` without a second copy of the body.
+    static func commitAndStartSession(sessionService: SessionService) {
         let duration = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
         var activitySelection = FamilyActivitySelection()
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
@@ -114,7 +121,6 @@ struct SetupFlowView: View {
             activitySelection = saved
         }
         sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)
-        dismiss()
     }
 }
 

@@ -1376,7 +1376,15 @@ private extension HomeView {
     }
 
     var terminalCoverBinding: Binding<Bool> {
+        #if REDESIGN_ENABLED
+        // Plan 5, ruling L9: a money early exit has no in-app terminal under the flag (the design
+        // routes the money gate straight to Home's obligation state; cover 5 carries the
+        // confirmation). Every other terminal presents exactly as shipped.
+        Binding(get: { RedesignTerminalFlow.presentsCover(phase: sessionService.phase, method: onboardingState.selectedMethod) },
+                set: { _ in })
+        #else
         Binding(get: { sessionService.phase.isTerminal }, set: { _ in })
+        #endif
     }
 
     var setupCover: some View {
@@ -1385,18 +1393,54 @@ private extension HomeView {
         // commitReview) instead of `SessionSetupView` directly. The four
         // environment objects are unchanged — `SetupFlowView`'s child steps
         // read them exactly as `SessionSetupView` always has.
+        #if REDESIGN_ENABLED
+        // Plan 5 (rulings L1, L3): the same cover, the same four environment objects; the content
+        // is the redesign setup flow (the shipped terms builder, then the redesign paths and
+        // review screens). The DEBUG seeds feed the two inputs a capture cannot reach.
+        redesignSetupFlow
+            .environmentObject(sessionService)
+            .environmentObject(onboardingState)
+            .environmentObject(focusAuthService)
+            .environmentObject(calendarService)
+        #else
         SetupFlowView()
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)
             .environmentObject(calendarService)
+        #endif
     }
 
+    #if REDESIGN_ENABLED
+    private var redesignSetupFlow: RedesignSetupFlow {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let node = SessionSeed.node(arguments: arguments) {
+            return RedesignSetupFlow(initialStep: SessionSeed.setupStep(for: node),
+                                     shieldedCountOverride: SessionSeed.shieldedCount(arguments: arguments),
+                                     reviewStart: SessionSeed.reviewStart())
+        }
+        return RedesignSetupFlow()
+        #else
+        return RedesignSetupFlow()
+        #endif
+    }
+    #else
+    #endif
+
     var activeCover: some View {
+        #if REDESIGN_ENABLED
+        // Plan 5 (rulings L1, L6): the shield screen over the same phase, same dismiss rule.
+        RedesignShieldFlow()
+            .environmentObject(sessionService)
+            .environmentObject(onboardingState)
+            .interactiveDismissDisabled(true)
+        #else
         ActiveSessionView()
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .interactiveDismissDisabled(true)
+        #endif
     }
 
     /// The early-exit terminal is the money receipt (16); all other terminals
@@ -1406,6 +1450,12 @@ private extension HomeView {
     /// receipt with step goals summed as dollars.
     @ViewBuilder
     var terminalCover: some View {
+        #if REDESIGN_ENABLED
+        // Plan 5 (rulings L8, L9, L10): one redesign screen per terminal phase.
+        RedesignTerminalFlow()
+            .environmentObject(sessionService)
+            .environmentObject(onboardingState)
+        #else
         if sessionService.phase == .earlyExit && onboardingState.selectedMethod != .wellbeing {
             ReceiptView()
                 .environmentObject(sessionService)
@@ -1415,6 +1465,7 @@ private extension HomeView {
                 .environmentObject(sessionService)
                 .environmentObject(onboardingState)
         }
+        #endif
     }
 
     var upsellCover: some View {
@@ -1443,6 +1494,15 @@ private extension HomeView {
     func handlePhaseChange(from oldPhase: SessionPhase, to newPhase: SessionPhase) {
         // Cover suppression resets whenever the session stops being active.
         if !newPhase.isActive { sessionCoverHidden = false }
+        #if REDESIGN_ENABLED
+        // Plan 5, ruling L9: the money receipt's Done, made on entry. The consequence was
+        // triggered and awaited before the engine set `.earlyExit` (`confirmTitheAndExit`), so
+        // Home's obligation state and cover 5 already carry what the member needs to see.
+        if RedesignTerminalFlow.autoReturnsToIdle(phase: newPhase, method: onboardingState.selectedMethod) {
+            sessionService.returnToIdle()
+        }
+        #else
+        #endif
 
         if case .completed = oldPhase, case .idle = newPhase {
             presetNameInput = "\(sessionService.durationMinutes) min session"

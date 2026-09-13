@@ -1,0 +1,186 @@
+import XCTest
+@testable import Tithe
+
+/// Part 2 plan 5, Task 1. Every fixture string the router draws for the session-loop nodes
+/// (`ScreenFixtures.swift:279-341`) is a row here against the live mapping, so a seeded route
+/// through the real cover reproduces the fixture route (ruling L12), plus the edge rows and the
+/// PROPOSED forms (P-1 to P-4) the founder reviews in the packet.
+final class RedesignSessionLoopMappingTests: XCTestCase {
+
+    private let utc = TimeZone(identifier: "UTC")!
+    private var utcCalendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = utc; return c }
+
+    private func date(hour: Int, minute: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = utc
+        return calendar.date(from: DateComponents(year: 2025, month: 8, day: 28, hour: hour, minute: minute))!
+    }
+
+    // MARK: - commitReview
+
+    func test_reviewHeadlineSpellsWholeHoursAndFallsBackToTheFigure() {
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120), CommitReviewScreen.Copy.headline)
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120), "Two hours. Reclaim them.")
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 60), "One hour. Reclaim them.")     // P-1
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 180), "Three hours. Reclaim them.") // P-1
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 150), "2h 30m. Reclaim them.")     // P-1
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 25), "25m. Reclaim them.")
+    }
+
+    func test_reviewCellsReproduceTheFixtureRow() {
+        let cells = RedesignSessionLoopMapping.reviewCells(
+            start: date(hour: 20), durationMinutes: 120, shieldedCount: ScreenFixtures.shieldedAppCount,
+            method: .future, amount: 25, fitnessTarget: 1_500, goalType: .steps, timeZone: utc)
+        XCTAssertEqual(cells, ScreenFixtures.commitReviewCells)
+        XCTAssertEqual(cells.map(\.value), ["20:00 to 22:00", "14 apps", "$25", "Future"])
+    }
+
+    func test_reviewCellsOnFitnessShowTheGoalInNativeUnits() {
+        let cells = RedesignSessionLoopMapping.reviewCells(
+            start: date(hour: 9, minute: 30), durationMinutes: 90, shieldedCount: 1,
+            method: .wellbeing, amount: 25, fitnessTarget: 1_500, goalType: .steps, timeZone: utc)
+        XCTAssertEqual(cells.map(\.value), ["09:30 to 11:00", "1 app", "1,500 steps", "Fitness"])
+    }
+
+    func test_timeRangeCrossesMidnightInTwentyFourHourForm() {
+        XCTAssertEqual(RedesignSessionLoopMapping.timeRange(start: date(hour: 23), durationMinutes: 120, timeZone: utc), "23:00 to 01:00")
+    }
+
+    // MARK: - shield
+
+    func test_shieldStringsReproduceTheFixture() {
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 19), calendar: utcCalendar), ScreenFixtures.shieldSessionName)
+        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .future), ScreenFixtures.shieldPathLine)
+        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 72 * 60), ScreenFixtures.shieldClockLabel)
+    }
+
+    func test_sessionNameFollowsTheClockUnlessAScheduleLabelExists() {   // P-2
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 5), calendar: utcCalendar), "Morning")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 11, minute: 59), calendar: utcCalendar), "Morning")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 12), calendar: utcCalendar), "Afternoon")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 17), calendar: utcCalendar), "Evening")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 22), calendar: utcCalendar), "Night")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 3), calendar: utcCalendar), "Night")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: " Deep work ", now: date(hour: 3), calendar: utcCalendar), "Deep work")
+        XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: "  ", now: date(hour: 3), calendar: utcCalendar), "Night")
+    }
+
+    func test_clockLabelPadsMinutesAndDropsSeconds() {
+        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 62 * 60 + 59), "1:02")
+        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 45 * 60), "0:45")
+        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: -5), "0:00")
+        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 10 * 3_600), "10:00")
+    }
+
+    func test_progressIsTheClampedElapsedFraction() {
+        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 48 * 60, totalSeconds: 120 * 60), 0.4, accuracy: 0.0001)
+        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: -1, totalSeconds: 60), 0)
+        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 61, totalSeconds: 60), 1)
+        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 10, totalSeconds: 0), 0)
+    }
+
+    func test_pathLineNamesThePathNotTheAccount() {
+        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .cause), "Redirecting to Philanthropy")
+        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .wellbeing), "Redirecting to Fitness")
+        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: nil), "Redirecting to Future")
+    }
+
+    // MARK: - commitUnlock (ruling L7)
+
+    func test_unlockTilesFollowTheSpecDurationTimesFourAndFiftyTwo() {
+        let labels = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 38 * 60, durationMinutes: 120)
+        XCTAssertEqual(labels.reclaimed, ScreenFixtures.commitUnlockReclaimedLabel)
+        XCTAssertEqual(labels.month, ScreenFixtures.commitUnlockMonthLabel)
+        XCTAssertEqual(labels.year, ScreenFixtures.commitUnlockYearLabel)
+        // The shipped view multiplies ELAPSED; the spec multiplies DURATION. 38m × 4 would be 2h 32m.
+        XCTAssertNotEqual(labels.month, TitheType.fmtDur(38 * 60 * 4))
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 25).reclaimed, "0m")
+    }
+
+    // MARK: - exit chain and completion
+
+    func test_exitChainFiguresReproduceTheFixture() {
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 3 * 3_600), ScreenFixtures.sessionRemainingLabel)
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 3 * 3_600), ScreenFixtures.sessionDurationLabel)
+        XCTAssertEqual(RedesignSessionLoopMapping.amountLabel(amount: 25), ScreenFixtures.futureAmountLabel)
+        XCTAssertEqual(RedesignSessionLoopMapping.amountLabel(amount: 12.5), "$12.50")
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: -30), "0m")
+    }
+
+    func test_exitConfirmHeadlineByPathMatchesTheFixtureTable() {
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .future, charityName: nil),
+                       ScreenFixtures.exitConfirmHeadline(for: .future))
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .cause, charityName: "American Red Cross"),
+                       ScreenFixtures.exitConfirmHeadline(for: .philanthropy))
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .wellbeing, charityName: nil),
+                       ScreenFixtures.exitConfirmHeadline(for: .fitness))
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .cause, charityName: "  "), "To Philanthropy, given by you.")
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: nil, charityName: nil), "Into your savings, moved by you.")
+    }
+
+    // MARK: - carried block
+
+    func test_carriedBlockReproducesTheFixture() {
+        let block = RedesignSessionLoopMapping.carriedBlock(target: 1_500, current: 1_100, goalType: .steps, daysLeft: 2)
+        XCTAssertEqual(block.delivered, ScreenFixtures.carriedDeliveredLabel)
+        XCTAssertEqual(block.target, ScreenFixtures.fitnessStepTargetLabel)
+        XCTAssertEqual(block.fraction, ScreenFixtures.carriedFraction, accuracy: 0.0001, "whole percent, so the seeded track is the node's 73%")
+        XCTAssertEqual(block.shortfall, ScreenFixtures.carriedShortfallLabel)
+        XCTAssertEqual(block.window, ConsequenceCarriedScreen.Copy.windowLine(for: .open))
+        XCTAssertEqual(RedesignSessionLoopMapping.carriedBlock(target: 1_500, current: 1_100, goalType: .steps, daysLeft: 0).window,
+                       ConsequenceCarriedScreen.Copy.windowLine(for: .expired))
+    }
+
+    func test_carriedBlockClampsOverDeliveryAndAZeroTarget() {
+        let over = RedesignSessionLoopMapping.carriedBlock(target: 1_500, current: 2_000, goalType: .steps, daysLeft: 1)
+        XCTAssertEqual(over.delivered, "1,500"); XCTAssertEqual(over.fraction, 1); XCTAssertEqual(over.shortfall, "0 steps")
+        let zero = RedesignSessionLoopMapping.carriedBlock(target: 0, current: 0, goalType: .steps, daysLeft: 1)
+        XCTAssertEqual(zero.fraction, 0)
+    }
+
+    func test_windowLineSingularAndClosed() {   // P-3
+        XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 2), "2 days remaining")
+        XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 1), "1 day remaining")
+        XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 0), "Closed")
+        XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: -3), "Closed")
+    }
+
+    func test_daysLeftCountsDownFromTheCarryForwardWindow() {
+        let start = date(hour: 9)
+        XCTAssertEqual(RedesignSessionLoopMapping.daysLeft(debtStart: start, now: start), 2)
+        XCTAssertEqual(RedesignSessionLoopMapping.daysLeft(debtStart: start, now: start.addingTimeInterval(86_400 + 60)), 1)
+        XCTAssertEqual(RedesignSessionLoopMapping.daysLeft(debtStart: start, now: start.addingTimeInterval(5 * 86_400)), 0)
+    }
+
+    func test_carryValueAndTargetInNativeUnits() {
+        XCTAssertEqual(RedesignSessionLoopMapping.carryValue(target: 1_500, current: 0, goalType: .steps), "1,500 steps")
+        XCTAssertEqual(RedesignSessionLoopMapping.carryValue(target: 1_500, current: 400, goalType: .steps), "1,100 steps")
+        XCTAssertEqual(RedesignSessionLoopMapping.targetLabel(target: 30, goalType: .exerciseMinutes), "30 min")
+    }
+
+    // MARK: - conseqConfirm (ruling L11)
+
+    func test_confirmHeadlineReproducesTheFixtureAndProposesTheFutureForm() {
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "American Red Cross"),
+                       ScreenFixtures.conseqConfirmHeadline)
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .cause, charityName: "American Red Cross", linkedAccountName: nil),
+                       "American Red Cross")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .cause, charityName: nil, linkedAccountName: nil), "Philanthropy")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, charityName: nil, linkedAccountName: "Ally Bank Savings"),
+                       "Ally Bank Savings")   // P-4
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, charityName: nil, linkedAccountName: ""), "Future")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .wellbeing, charityName: nil, linkedAccountName: nil), "Fitness")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "Future"), "$25 to Future.")
+    }
+
+    // MARK: - fitnessExit choice (G14)
+
+    func test_fitnessExitChoiceMirrorsTheDeckOrder() {
+        XCTAssertEqual(FitnessExitScreen.Choice(cardIndex: 0), .carryForward)
+        XCTAssertEqual(FitnessExitScreen.Choice(cardIndex: 1), .keepReclaiming)
+        XCTAssertEqual(FitnessExitScreen.Choice(cardIndex: 7), .carryForward, "an out-of-range index is the first card, as the deck shows it")
+        let cards = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
+        XCTAssertEqual(cards.count, FitnessExitScreen.Choice.allCases.count)
+        XCTAssertEqual(cards[0].name, "Carry it forward")
+        XCTAssertEqual(cards[1].name, "Keep reclaiming")
+    }
+}

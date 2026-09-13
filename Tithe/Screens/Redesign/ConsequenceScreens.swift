@@ -39,6 +39,8 @@ struct ConsequenceCarriedScreen: View {
     let target: String
     let fraction: Double
     let shortfall: String
+    /// Plan 5 (G15): the live window line ("1 day remaining"); nil keeps the node's literal by state.
+    var windowLabel: String? = nil
     var doneAction: () -> Void = {}
     var backAction: () -> Void = {}
 
@@ -69,7 +71,7 @@ struct ConsequenceCarriedScreen: View {
                         value: delivered,
                         ofLine: Copy.ofLine(target: target),
                         fraction: fraction,
-                        windowLine: Copy.windowLine(for: state)
+                        windowLine: windowLabel ?? Copy.windowLine(for: state)
                     )
 
                     // BOTH the footnote and the CTA block carry

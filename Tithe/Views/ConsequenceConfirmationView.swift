@@ -168,6 +168,12 @@ struct ConsequenceConfirmationView: View {
     // MARK: - Actions
 
     private func dismiss() {
+        Self.acknowledge(consequenceService: consequenceService, sessionService: sessionService)
+    }
+
+    /// Part 2 plan 5 (G13, ruling L11): the acknowledgment the redesign `conseqConfirm` Done
+    /// makes under `REDESIGN_ENABLED` — the same guard, the same two calls, one body.
+    static func acknowledge(consequenceService: ConsequenceService, sessionService: SessionService) {
         // Idempotency guard: the auto-dismiss timer and the manual Continue
         // button can race at the boundary. Only the first call — while the
         // consequence is still .confirmed — may reset state; a second call

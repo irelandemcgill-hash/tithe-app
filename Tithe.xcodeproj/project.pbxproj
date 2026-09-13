@@ -298,7 +298,9 @@
 		8DE409F2DECF4F0A8E3A50C5 /* RedesignCharityFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABF7BF319D040AC828C8CD1 /* RedesignCharityFlowTests.swift */; };
 		DB5C5B40E886B3B4844A2075 /* HomeSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC14A055988D22EA5F88EE35 /* HomeSeedTests.swift */; };
 		31503A383A62852A425F39E9 /* RedesignHomeFlowPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE642F869841DC5FA0FF35C4 /* RedesignHomeFlowPinTests.swift */; };
+		F694E1F4BC194B131F8974CF /* RedesignSessionLoopFlowPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */; };
 		E0AC6EF15C5BC73C3A3929B6 /* RedesignHomeMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */; };
+		EE19FA127DD143506F164E5B /* RedesignSessionLoopMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */; };
 		88B5EDF49462ED25D8FAF87A /* RedesignCelebrationMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */; };
 		99AFD46D6AA80FE2008FE697 /* RedesignStartingScheduleFlowModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */; };
 		E95FF4CAB071605AD6BF2FD6 /* RedesignScheduleRowMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */; };
@@ -465,8 +467,14 @@
 		68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */; };
 		2252AE25A21C4AA188D8B58D /* RedesignCharityFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */; };
 		5BDB973993C5D685316648E4 /* HomeSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1368BFCE070EF1206E1C63 /* HomeSeed.swift */; };
+		70072442D88C585FC2018082 /* SessionSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72FAB01681B6D0653491E5FE /* SessionSeed.swift */; };
 		BEDB885EFF4B4C2D41D399E8 /* RedesignHomeFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC9AFF4113D2B436B1467828 /* RedesignHomeFlow.swift */; };
+		FA27CC0B36C2F2C98A4E03CE /* RedesignExitChain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138B0E9E7571E0F3BE34B947 /* RedesignExitChain.swift */; };
+		1D5E8F247CE406290379DBC8 /* RedesignTerminalFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30ACA550EFAF19E708944A9 /* RedesignTerminalFlow.swift */; };
+		FBA35052097BD06B202B1FCB /* RedesignShieldFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91C832B6EE54FBAC3CC571E2 /* RedesignShieldFlow.swift */; };
+		DDFDF2C66BA73774C0BE209F /* RedesignSetupFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7543854C28617AC1B81357A7 /* RedesignSetupFlow.swift */; };
 		4BADEE3A1E3FF71C95EF6FE7 /* RedesignHomeMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D0C66BEB2B4F6D5C2CCFF8 /* RedesignHomeMapping.swift */; };
+		66D445DB593B776F87687B46 /* RedesignSessionLoopMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C1027824BFA9A417B69513 /* RedesignSessionLoopMapping.swift */; };
 		904A25195AEF856C3A0B2184 /* RedesignCelebrationMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */; };
 		045653BC1EE189362CF3DBD0 /* RedesignStartingScheduleFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */; };
 		84C0D41A8636E5847559C9BA /* RedesignStartingScheduleFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */; };
@@ -917,7 +925,9 @@
 		5ABF7BF319D040AC828C8CD1 /* RedesignCharityFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignCharityFlowTests.swift; sourceTree = "<group>"; };
 		EC14A055988D22EA5F88EE35 /* HomeSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSeedTests.swift; sourceTree = "<group>"; };
 		AE642F869841DC5FA0FF35C4 /* RedesignHomeFlowPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignHomeFlowPinTests.swift; sourceTree = "<group>"; };
+		3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSessionLoopFlowPinTests.swift; sourceTree = "<group>"; };
 		66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignHomeMappingTests.swift; sourceTree = "<group>"; };
+		9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSessionLoopMappingTests.swift; sourceTree = "<group>"; };
 		D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignCelebrationMappingTests.swift; sourceTree = "<group>"; };
 		571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignStartingScheduleFlowModelTests.swift; sourceTree = "<group>"; };
 		F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignScheduleRowMappingTests.swift; sourceTree = "<group>"; };
@@ -1052,8 +1062,14 @@
 		E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessFlow.swift; sourceTree = SOURCE_ROOT; };
 		AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignCharityFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignCharityFlow.swift; sourceTree = SOURCE_ROOT; };
 		9B1368BFCE070EF1206E1C63 /* HomeSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeSeed.swift; path = Tithe/Debug/HomeSeed.swift; sourceTree = SOURCE_ROOT; };
+		72FAB01681B6D0653491E5FE /* SessionSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSeed.swift; path = Tithe/Debug/SessionSeed.swift; sourceTree = SOURCE_ROOT; };
 		FC9AFF4113D2B436B1467828 /* RedesignHomeFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift; sourceTree = SOURCE_ROOT; };
+		138B0E9E7571E0F3BE34B947 /* RedesignExitChain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignExitChain.swift; path = Tithe/Screens/Redesign/Integration/RedesignExitChain.swift; sourceTree = SOURCE_ROOT; };
+		D30ACA550EFAF19E708944A9 /* RedesignTerminalFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignTerminalFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift; sourceTree = SOURCE_ROOT; };
+		91C832B6EE54FBAC3CC571E2 /* RedesignShieldFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignShieldFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift; sourceTree = SOURCE_ROOT; };
+		7543854C28617AC1B81357A7 /* RedesignSetupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignSetupFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift; sourceTree = SOURCE_ROOT; };
 		D0D0C66BEB2B4F6D5C2CCFF8 /* RedesignHomeMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift; sourceTree = SOURCE_ROOT; };
+		C5C1027824BFA9A417B69513 /* RedesignSessionLoopMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignSessionLoopMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift; sourceTree = SOURCE_ROOT; };
 		1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignCelebrationMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignCelebrationMapping.swift; sourceTree = SOURCE_ROOT; };
 		1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignStartingScheduleFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignStartingScheduleFlow.swift; sourceTree = SOURCE_ROOT; };
 		89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignStartingScheduleFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignStartingScheduleFlowModel.swift; sourceTree = SOURCE_ROOT; };
@@ -1469,8 +1485,14 @@
 				E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */,
 				AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */,
 				9B1368BFCE070EF1206E1C63 /* HomeSeed.swift */,
+				72FAB01681B6D0653491E5FE /* SessionSeed.swift */,
 				FC9AFF4113D2B436B1467828 /* RedesignHomeFlow.swift */,
+				138B0E9E7571E0F3BE34B947 /* RedesignExitChain.swift */,
+				D30ACA550EFAF19E708944A9 /* RedesignTerminalFlow.swift */,
+				91C832B6EE54FBAC3CC571E2 /* RedesignShieldFlow.swift */,
+				7543854C28617AC1B81357A7 /* RedesignSetupFlow.swift */,
 				D0D0C66BEB2B4F6D5C2CCFF8 /* RedesignHomeMapping.swift */,
+				C5C1027824BFA9A417B69513 /* RedesignSessionLoopMapping.swift */,
 				1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */,
 				1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */,
 				89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */,
@@ -1849,7 +1871,9 @@
 				5ABF7BF319D040AC828C8CD1 /* RedesignCharityFlowTests.swift */,
 				EC14A055988D22EA5F88EE35 /* HomeSeedTests.swift */,
 				AE642F869841DC5FA0FF35C4 /* RedesignHomeFlowPinTests.swift */,
+				3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */,
 				66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */,
+				9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */,
 				D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */,
 				571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */,
 				F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */,
@@ -2551,8 +2575,14 @@
 				68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */,
 				2252AE25A21C4AA188D8B58D /* RedesignCharityFlow.swift in Sources */,
 				5BDB973993C5D685316648E4 /* HomeSeed.swift in Sources */,
+				70072442D88C585FC2018082 /* SessionSeed.swift in Sources */,
 				BEDB885EFF4B4C2D41D399E8 /* RedesignHomeFlow.swift in Sources */,
+				FA27CC0B36C2F2C98A4E03CE /* RedesignExitChain.swift in Sources */,
+				1D5E8F247CE406290379DBC8 /* RedesignTerminalFlow.swift in Sources */,
+				FBA35052097BD06B202B1FCB /* RedesignShieldFlow.swift in Sources */,
+				DDFDF2C66BA73774C0BE209F /* RedesignSetupFlow.swift in Sources */,
 				4BADEE3A1E3FF71C95EF6FE7 /* RedesignHomeMapping.swift in Sources */,
+				66D445DB593B776F87687B46 /* RedesignSessionLoopMapping.swift in Sources */,
 				904A25195AEF856C3A0B2184 /* RedesignCelebrationMapping.swift in Sources */,
 				045653BC1EE189362CF3DBD0 /* RedesignStartingScheduleFlow.swift in Sources */,
 				84C0D41A8636E5847559C9BA /* RedesignStartingScheduleFlowModel.swift in Sources */,
@@ -2739,7 +2769,9 @@
 				8DE409F2DECF4F0A8E3A50C5 /* RedesignCharityFlowTests.swift in Sources */,
 				DB5C5B40E886B3B4844A2075 /* HomeSeedTests.swift in Sources */,
 				31503A383A62852A425F39E9 /* RedesignHomeFlowPinTests.swift in Sources */,
+				F694E1F4BC194B131F8974CF /* RedesignSessionLoopFlowPinTests.swift in Sources */,
 				E0AC6EF15C5BC73C3A3929B6 /* RedesignHomeMappingTests.swift in Sources */,
+				EE19FA127DD143506F164E5B /* RedesignSessionLoopMappingTests.swift in Sources */,
 				88B5EDF49462ED25D8FAF87A /* RedesignCelebrationMappingTests.swift in Sources */,
 				99AFD46D6AA80FE2008FE697 /* RedesignStartingScheduleFlowModelTests.swift in Sources */,
 				E95FF4CAB071605AD6BF2FD6 /* RedesignScheduleRowMappingTests.swift in Sources */,

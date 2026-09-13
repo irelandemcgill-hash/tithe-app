@@ -1,0 +1,201 @@
+import XCTest
+import SwiftUI
+@testable import Tithe
+
+/// Part 2 plan 5, Task 2. Pins on the seams: the money gate is a pass-through of the shipped
+/// call (ruling L2), the redesign flow files name no money symbol, the terminal switches are
+/// exhaustive, ruling L9's two predicates, the fitness and confirmation variant rules (L8, L11),
+/// the extracted shipped bodies, and every seed node resolving to a phase the seam knows.
+final class RedesignSessionLoopFlowPinTests: XCTestCase {
+
+    private static func repositoryFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = directory.deletingLastPathComponent()
+            guard parent.path != directory.path else { throw NSError(domain: "pin", code: 1) }
+            directory = parent
+        }
+        return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    private static func codeOnly(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+            let s = String(line)
+            if let r = s.range(of: "//") { return String(s[s.startIndex..<r.lowerBound]) }
+            return s
+        }.joined(separator: "\n")
+    }
+
+    private static let flowFiles = [
+        "Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift",
+        "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+        "Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift",
+        "Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift",
+        "Tithe/Screens/Redesign/Integration/RedesignExitChain.swift",
+        "Tithe/Debug/SessionSeed.swift",
+    ]
+
+    // MARK: - Ruling L2: the money gate is a pass-through
+
+    func test_theMoneyGateMoveActionMakesExactlyTheShippedCallAndNothingElse() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertEqual(code.components(separatedBy: "confirmTitheAndExit()").count - 1, 1,
+                       "one call, inside `moveAction`, the same call `ExitConfirmView.swift:125` makes")
+        guard let move = code.range(of: "moveAction: {"), let goBack = code.range(of: "goBackAction:", range: move.upperBound..<code.endIndex) else {
+            return XCTFail("moveAction / goBackAction not found")
+        }
+        let body = String(code[move.upperBound..<goBack.lowerBound])
+        let serviceCalls = body.components(separatedBy: "sessionService.").dropFirst().map { $0.prefix { $0.isLetter || $0 == "_" } }
+        XCTAssertEqual(serviceCalls.map(String.init), ["confirmTitheAndExit"], "no second engine call rides on the money gate")
+        XCTAssertFalse(body.contains("consequenceService"), "the redesign gate never reaches the consequence service directly")
+        XCTAssertTrue(code.contains("goBackAction: { sessionService.reapplyShields() }"), "Go back is the shipped resume (`ExitConfirmView.swift:138`)")
+    }
+
+    func test_theFlowFilesNameNoMoneyPathSymbolBeyondTheShippedEntryPoints() throws {
+        let banned = ["Dwolla", "Plaid", "StoreKit", "SettlementService", "DonationService", "consequenceService.trigger",
+                      "triggerSavings", "triggerCharity", "settle(", "donateURL"]
+        for file in Self.flowFiles {
+            let code = Self.codeOnly(try Self.repositoryFile(file))
+            for symbol in banned {
+                XCTAssertFalse(code.contains(symbol), "\(file) names \(symbol)")
+            }
+        }
+        // The only consequence-service lines on the lane are the shipped acknowledgment and the
+        // outcome the cover already publishes.
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        let consequenceUses = chain.components(separatedBy: "consequenceService").count - 1
+        XCTAssertLessThanOrEqual(consequenceUses, 3, "parameter, pass-through to `acknowledge`, nothing more")
+        XCTAssertTrue(chain.contains("ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService)"))
+    }
+
+    func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
+        let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
+        var depth: [Bool] = []   // true = a `#if DEBUG` frame
+        var offenders: [Int] = []
+        for (i, raw) in lines.enumerated() {
+            let l = raw.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("#if ") { depth.append(l.contains("DEBUG")) }
+            else if l.hasPrefix("#endif") { _ = depth.popLast() }
+            else if l.contains("SessionSeed"), !depth.contains(true) { offenders.append(i + 1) }
+        }
+        XCTAssertEqual(offenders, [], "SessionSeed reached outside #if DEBUG at lines \(offenders)")
+        XCTAssertGreaterThan(lines.filter { $0.contains("SessionSeed") }.count, 0, "sweep guard: the seam reads the seed")
+    }
+
+    // MARK: - Exhaustive switches (a `default:` would hide a new phase)
+
+    func test_theTerminalFlowAndTheFlaggedExitChainSwitchExhaustively() throws {
+        let terminal = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift"))
+        let shield = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertFalse(terminal.contains("default:"))
+        XCTAssertFalse(shield.contains("default:"))
+        let phases = ["idle", "setup", "active", "earlyExitUnlock", "earlyExitPending", "earlyExitConfirm", "earlyExit",
+                      "fitnessExitDecision", "completed", "fitnessConsequenceActive", "fitnessConsequenceCompleted", "fitnessConsequenceExpired"]
+        for phase in phases {
+            XCTAssertTrue(terminal.contains(".\(phase)"), "RedesignTerminalFlow names .\(phase)")
+            XCTAssertTrue(shield.contains(".\(phase)"), "RedesignShieldFlow names .\(phase)")
+        }
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        guard let flagged = app.range(of: "RedesignExitChain.unlock(sessionService: sessionService)") else { return XCTFail("flagged exit chain missing") }
+        let window = String(app[flagged.lowerBound..<app.index(flagged.upperBound, offsetBy: 900)])
+        XCTAssertFalse(window.contains("default:"))
+    }
+
+    // MARK: - Ruling L9
+
+    func test_aMoneyEarlyExitPresentsNoCoverAndReturnsToIdleWhileEveryOtherTerminalPresents() {
+        for method in [TitheMethod.future, .cause] {
+            XCTAssertTrue(RedesignTerminalFlow.autoReturnsToIdle(phase: .earlyExit, method: method), "\(method)")
+            XCTAssertFalse(RedesignTerminalFlow.presentsCover(phase: .earlyExit, method: method), "\(method)")
+        }
+        XCTAssertTrue(RedesignTerminalFlow.autoReturnsToIdle(phase: .earlyExit, method: nil), "a nil method is a money member, as the shipped receipt guard treats it")
+        XCTAssertFalse(RedesignTerminalFlow.autoReturnsToIdle(phase: .earlyExit, method: .wellbeing))
+        XCTAssertTrue(RedesignTerminalFlow.presentsCover(phase: .earlyExit, method: .wellbeing))
+        for phase in [SessionPhase.completed, .fitnessConsequenceCompleted, .fitnessConsequenceExpired] {
+            XCTAssertTrue(RedesignTerminalFlow.presentsCover(phase: phase, method: .future), "\(phase)")
+            XCTAssertFalse(RedesignTerminalFlow.autoReturnsToIdle(phase: phase, method: .future), "\(phase)")
+        }
+        for phase in [SessionPhase.idle, .setup, .active(scheduledEnd: Date()), .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
+                      .fitnessExitDecision, .fitnessConsequenceActive(scheduledEnd: Date())] {
+            XCTAssertFalse(RedesignTerminalFlow.presentsCover(phase: phase, method: .future), "\(phase)")
+            XCTAssertFalse(RedesignTerminalFlow.autoReturnsToIdle(phase: phase, method: .future), "\(phase)")
+        }
+    }
+
+    // MARK: - Rulings L6, L8, L11: which variants keep the shipped view
+
+    func test_theShieldFlowKeepsTheShippedViewOnlyForTheEarnBackLock() {
+        XCTAssertTrue(RedesignShieldFlow.keepsShippedView(phase: .fitnessConsequenceActive(scheduledEnd: Date())))
+        XCTAssertFalse(RedesignShieldFlow.keepsShippedView(phase: .active(scheduledEnd: Date())))
+        XCTAssertFalse(RedesignShieldFlow.keepsShippedView(phase: .earlyExitUnlock))
+    }
+
+    func test_theFitnessNodeShowsForAFirstBreakOnly() {
+        XCTAssertTrue(RedesignExitChain.showsFitnessNode(isRepeatBreak: false, isDischarged: false))
+        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: false))
+        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: false, isDischarged: true))
+        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: true))
+    }
+
+    func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {
+        XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .owed))
+        XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .completed))
+        XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .owed))
+        XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .completed))
+        XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .wellbeing, outcome: .completed))
+        XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: nil, outcome: .owed))
+        for outcome in [ConsequenceOutcome.expired, .pending] {
+            XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: outcome))
+            XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: outcome))
+        }
+    }
+
+    // MARK: - The two extractions keep their shipped bodies
+
+    func test_theExtractedShippedBodiesAreUnchanged() throws {
+        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SetupFlowView.swift"))
+        XCTAssertTrue(setup.contains("static func commitAndStartSession(sessionService: SessionService)"))
+        XCTAssertTrue(setup.contains("let duration = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes"))
+        XCTAssertTrue(setup.contains("AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData)"))
+        XCTAssertEqual(setup.components(separatedBy: "sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)").count - 1, 1)
+        let confirm = Self.codeOnly(try Self.repositoryFile("Tithe/Views/ConsequenceConfirmationView.swift"))
+        XCTAssertTrue(confirm.contains("static func acknowledge(consequenceService: ConsequenceService, sessionService: SessionService)"))
+        XCTAssertTrue(confirm.contains("guard case .confirmed = consequenceService.consequencePhase else { return }"))
+        XCTAssertEqual(confirm.components(separatedBy: "consequenceService.resetForNewSession()").count - 1, 1)
+        XCTAssertEqual(confirm.components(separatedBy: "sessionService.returnToIdle()").count - 1, 1)
+    }
+
+    // MARK: - Seeds (ruling L12)
+
+    func test_everySeedNodeResolvesToAPhaseTheSeamKnowsAndTheThreeSetupSteps() throws {
+        let known = ["setup", "active", "earlyExitUnlock", "earlyExitPending", "earlyExitConfirm", "earlyExit", "sessionComplete",
+                     "fitnessExitDecision", "fitnessConsequenceActive", "fitnessConsequenceCompleted", "fitnessConsequenceExpired", "idle"]
+        XCTAssertEqual(SessionSeed.nodes.count, 13, "the fourteen in-app nodes less sessionSetupDark, which has no route")
+        let seam = Self.codeOnly(try Self.repositoryFile("Tithe/Services/SessionService.swift"))
+        for node in SessionSeed.nodes {
+            let values = SessionSeed.values(for: node)
+            XCTAssertTrue(known.contains(values.phase), "\(node) -> \(values.phase)")
+            XCTAssertTrue(values.phase == "setup" || values.phase == "idle" || seam.contains("case \"\(values.phase)\":"), "\(node): the seam handles \(values.phase)")
+            XCTAssertNotNil(SessionSeed.node(arguments: ["-titheSeedSession", node]))
+        }
+        XCTAssertNil(SessionSeed.node(arguments: ["-titheSeedSession", "sessionSetupDark"]))
+        XCTAssertEqual(SessionSeed.setupStep(for: "sessionSetup"), 0)
+        XCTAssertEqual(SessionSeed.setupStep(for: "commitPaths"), 1)
+        XCTAssertEqual(SessionSeed.setupStep(for: "commitReview"), 2)
+        XCTAssertEqual(SessionSeed.shieldedCount(arguments: ["-titheSeedSessionShieldedCount", "14"]), 14)
+        XCTAssertNil(SessionSeed.shieldedCount(arguments: ["-titheSeedSessionShieldedCount", "x"]))
+        XCTAssertTrue(SessionSeed.forcesConsequenceConfirm(arguments: ["-titheSeedSession", "conseqConfirm"]))
+        XCTAssertFalse(SessionSeed.forcesConsequenceConfirm(arguments: ["-titheSeedSession", "exitConfirm"]))
+    }
+
+    func test_theSeededShieldValuesReproduceTheFixtureClockAndTheMarkupProgress() {
+        let v = SessionSeed.values(for: "sessionActive")
+        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: v.remainingSeconds), ScreenFixtures.shieldClockLabel)
+        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: v.elapsedSeconds, totalSeconds: v.durationMinutes * 60),
+                       TitheShieldDial<EmptyView>.Metrics.defaultProgress, accuracy: 0.0001)
+        let u = SessionSeed.values(for: "commitUnlock")
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds, durationMinutes: u.durationMinutes),
+                       .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel))
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), CommitReviewScreen.Copy.headline)
+    }
+}
