@@ -71,4 +71,11 @@ struct RedesignHomeContent: Equatable {
     /// standard screen omits its record card; the Commit Flow sheets omit the figure block.
     var hasReclaimedRecord: Bool { Self.showsReclaimedBlock(value: reclaimedThisMonthLabel) }
     static func showsReclaimedBlock(value: String) -> Bool { !value.isEmpty }
+
+    /// Final review finding (2026-09-13): a member in their first month has a reclaimed figure
+    /// but no prior month to compare against — `reclaimedComparisonLabel` is empty independent
+    /// of `reclaimedThisMonthLabel`. The comparison line gates on its own value so it never
+    /// draws a reserved blank line inside an otherwise-populated record module.
+    var hasReclaimedComparison: Bool { Self.showsComparison(value: reclaimedComparisonLabel) }
+    static func showsComparison(value: String) -> Bool { !value.isEmpty }
 }

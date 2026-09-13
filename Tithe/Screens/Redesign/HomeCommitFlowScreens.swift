@@ -219,11 +219,13 @@ struct HomeCommitFlowLayout: View {
                         labelTone: .half,
                         labelGap: 6
                     )
-                    Text(comparisonLabel)
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
-                        .titheLineBox(.subtitleSmall)
-                        .padding(.top, 6)
+                    if RedesignHomeContent.showsComparison(value: comparisonLabel) {
+                        Text(comparisonLabel)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                            .titheLineBox(.subtitleSmall)
+                            .padding(.top, 6)
+                    }
                 }
                 .padding(.top, 4)
             }

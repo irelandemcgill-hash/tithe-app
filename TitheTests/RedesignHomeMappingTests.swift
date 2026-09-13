@@ -181,6 +181,10 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertTrue(RedesignHomeMapping.content(.init(reclaimedThisMonth: "2h 30m")).hasReclaimedRecord)
         XCTAssertFalse(RedesignHomeContent.showsReclaimedBlock(value: ""))
         XCTAssertTrue(RedesignHomeContent.showsReclaimedBlock(value: "42h 18m"))
+        // Final review: the comparison line has its own guard, independent of the figure block —
+        // a first-month member has a non-empty reclaimed figure but no comparison to draw.
+        XCTAssertFalse(RedesignHomeContent.showsComparison(value: ""))
+        XCTAssertTrue(RedesignHomeContent.showsComparison(value: "+1h from August"))
     }
 
     func test_everyRecordSiteGatesOnTheRecordPredicate() throws {
@@ -189,6 +193,9 @@ final class RedesignHomeMappingTests: XCTestCase {
         for path in ["Tithe/Screens/Redesign/HomeIdleScreen.swift", "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
             let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
             XCTAssertTrue(code.contains("if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel)"), "\(path) gates its figure block")
+            // Final review: the comparison line inside that figure block gates on its own value,
+            // not on the figure's — a first-month member has a figure with no comparison to show.
+            XCTAssertTrue(code.contains("if RedesignHomeContent.showsComparison(value: comparisonLabel)"), "\(path) gates its comparison line")
         }
     }
 }

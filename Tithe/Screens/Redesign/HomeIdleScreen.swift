@@ -174,11 +174,13 @@ struct HomeIdleScreen: View {
                         labelTone: .half,
                         labelGap: Metrics.reclaimedFigureGap
                     )
-                    Text(comparisonLabel)
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
-                        .titheLineBox(.subtitleSmall)
-                        .padding(.top, Metrics.reclaimedFigureGap)
+                    if RedesignHomeContent.showsComparison(value: comparisonLabel) {
+                        Text(comparisonLabel)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                            .titheLineBox(.subtitleSmall)
+                            .padding(.top, Metrics.reclaimedFigureGap)
+                    }
                 }
                 .padding(.top, Metrics.reclaimedBlockTopPadding)
             }

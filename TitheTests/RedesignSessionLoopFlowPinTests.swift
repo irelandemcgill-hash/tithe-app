@@ -141,9 +141,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         // Both sites live inside a flag block: the declaration and the observer each sit between an
         // `#if REDESIGN_ENABLED` and its `#else`.
         for needle in ["@EnvironmentObject var consequenceService: ConsequenceService", ".onChange(of: consequenceService.consequencePhase)"] {
-            let idx = code.range(of: needle)!.lowerBound
+            guard let idx = code.range(of: needle)?.lowerBound else {
+                XCTFail("missing: \(needle)")
+                return
+            }
             let before = code[..<idx]
-            let lastIf = before.range(of: "#if REDESIGN_ENABLED", options: .backwards)!.lowerBound
+            guard let lastIf = before.range(of: "#if REDESIGN_ENABLED", options: .backwards)?.lowerBound else {
+                XCTFail("missing: #if REDESIGN_ENABLED before \(needle)")
+                return
+            }
             let lastEnd = before.range(of: "#endif", options: .backwards)?.lowerBound ?? before.startIndex
             XCTAssertTrue(lastIf > lastEnd, "\(needle) sits inside a REDESIGN_ENABLED block")
         }

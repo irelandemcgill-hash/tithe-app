@@ -170,3 +170,10 @@ change. Full context for each is in `.planning/redesign/part2-plan1-founder-ques
     the real count (`CopyBank.Home.carriedDaysLabel`). Under FD-22 the alert starts at day 7.
     **Wiring change** (pass the label through content; fixture stays "carried 10 days"). Owner:
     **Eng**, closed by the Obligation plan's Task 2.
+
+21. **The wellbeing path has the analogous refresh race, not closed by must-fix 17 (2026-09-13
+    final review).** `trigger` on `.wellbeing` appends a `.pending` record and never reaches
+    `.confirmed` (`ConsequenceService.swift:181-205`); `fitnessDebtRevision` bumps only on
+    close/lapse/settle. Today the fitness terminal cover's Done refreshes after the append, so
+    nothing is broken; recorded so the gap is not lost. Owner: **Eng**, with plan 6 or the
+    FD-36 work.
