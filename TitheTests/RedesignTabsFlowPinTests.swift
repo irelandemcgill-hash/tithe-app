@@ -43,13 +43,14 @@ final class RedesignTabsFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT — deleting one of the three tab sites, or adding a fourth, dies here. ***
     func test_titheAppFlagSiteCountNamesTheThreeTabRoots() throws {
         let source = try Self.sourceFile("Tithe/TitheApp.swift")
-        let sites = source.components(separatedBy: "#if REDESIGN_ENABLED").count - 1
-        // Six before plan 7 (plan 1's onboarding container + the four-cover work + the debug
-        // router's own branch, one of which is a prose mention inside a doc comment that this
-        // count deliberately includes so the number matches a plain grep); plan 7 adds the
-        // Schedule, Clarity and Community tab roots. Plan 5 added none here.
-        XCTAssertEqual(sites, 9, "TitheApp carries exactly nine flag mentions: six from plans 1 and 5, plus plan 7's three tab roots")
         let code = Self.codeOnly(source)
+        // Fix round 1 (minor 7): counted over COMMENT-STRIPPED source, so a prose mention of the
+        // flag inside a doc comment can neither inflate the number nor be silently traded for a
+        // real site. Five real sites before plan 7 — plan 1's onboarding container and the debug
+        // router's branch, plus plan 5's cover work; plan 7 adds the Schedule, Clarity and
+        // Community tab roots. Eight, each with a bare #else (RedesignFlagPinTests).
+        let sites = code.components(separatedBy: "#if REDESIGN_ENABLED").count - 1
+        XCTAssertEqual(sites, 8, "TitheApp carries exactly eight flag sites: five from plans 1 and 5, plus plan 7's three tab roots")
         XCTAssertTrue(code.contains("RedesignScheduleTab("), "the Schedule tab root renders RedesignScheduleTab")
         XCTAssertTrue(code.contains("RedesignClarityTab("), "the Clarity tab root renders RedesignClarityTab")
         XCTAssertTrue(code.contains("RedesignCommunityTab("), "the Community tab root renders RedesignCommunityTab")
@@ -138,16 +139,108 @@ final class RedesignTabsFlowPinTests: XCTestCase {
 
     // MARK: - 3 · The in-shell surface shape
 
+    /// The text of one function's body, from its `{` to the first line that closes it at the
+    /// type's own indent. Fix round 1 (Important 4): a pin that only checks whether a FILE
+    /// contains both `showsTabBar: false` and `showsTabBar: true` cannot tell the two arms apart,
+    /// so it survives swapping them. This reads each arm on its own.
+    private static func functionBody(_ code: String, _ signature: String) throws -> String {
+        guard let start = code.range(of: signature) else {
+            throw NSError(domain: "RedesignTabsFlowPinTests", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "no \(signature)"])
+        }
+        let rest = code[start.upperBound...]
+        guard let end = rest.range(of: "\n    }") else { return String(rest) }
+        return String(rest[..<end.lowerBound])
+    }
+
     /// G1: in-shell, the node must NOT draw its own bar and MUST respect the bottom inset —
     /// plan 6 Task 0's defect class, which showed up as a node's own control under the shell bar.
+    /// The seed arm is the opposite pair (plan 4's H6 shape), and each arm is read by name.
     ///
-    /// *** NAMED MUTANT — flipping either value on any container dies here. ***
+    /// *** NAMED MUTANT — swapping the two call sites, or flipping either value on any
+    /// container, dies here. ***
     func test_everyContainerRendersItsNodeInShellWithTheShippedBar() throws {
         for path in [Self.scheduleTab, Self.clarityTab, Self.communityTab] {
             let code = Self.codeOnly(try Self.sourceFile(path))
-            XCTAssertTrue(code.contains("showsTabBar: false"), "\(path) must let the shipped bar draw")
-            XCTAssertTrue(code.contains("respectsBottomInset: true"), "\(path) must respect the shell's bottom inset")
+
+            let inShell = try Self.functionBody(code, "private func inShellScreen() -> some View {")
+            XCTAssertTrue(inShell.contains("showsTabBar: false"), "\(path): inShellScreen must let the shipped bar draw")
+            XCTAssertTrue(inShell.contains("respectsBottomInset: true"), "\(path): inShellScreen must respect the shell's bottom inset")
+            XCTAssertFalse(inShell.contains("showsTabBar: true"), "\(path): inShellScreen must not draw the node's own bar")
+            XCTAssertFalse(inShell.contains("toolbar(.hidden, for: .tabBar)"), "\(path): inShellScreen must not hide the shipped bar")
+
+            let seeded = try Self.functionBody(code, "private func seededScreen() -> some View {")
+            XCTAssertTrue(seeded.contains("showsTabBar: true"), "\(path): seededScreen draws the node's own bar")
+            XCTAssertTrue(seeded.contains("respectsBottomInset: false"), "\(path): seededScreen keeps the fixture's full frame")
+            XCTAssertTrue(seeded.contains("toolbar(.hidden, for: .tabBar)"), "\(path): seededScreen hides the shell's bar")
+
+            // The branch itself: seeded is the seed arm, in-shell is the LIVE arm.
+            XCTAssertTrue(code.contains("if isSeedMode { seededScreen() } else { inShellScreen() }"),
+                          "\(path): the live branch must render inShellScreen, the seed branch seededScreen")
         }
+    }
+
+    /// Fix round 1 (Important 1), Do-NOT #9: the empty state and the unreadable state are
+    /// different screens with different copy, and a THROWN fetch is the unreadable one. `try?`
+    /// collapsed them — a store that cannot be read resolved as "you have never run a session".
+    ///
+    /// *** NAMED MUTANT — replacing the catch arm with `[]` (or restoring `try?`) dies here. ***
+    func test_clarityTabResolvesAThrownFetchAsUnreadableNeverEmpty() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.clarityTab))
+        XCTAssertFalse(code.contains("try? modelContext.fetch"), "a swallowed fetch cannot tell unreadable from empty")
+        XCTAssertTrue(code.contains("} catch {"), "the fetch is caught")
+        XCTAssertTrue(code.contains("sessionsAreReadable = false"), "the catch arm records that the store could not be read")
+        XCTAssertTrue(code.contains("isLedgerUnreadable: !sessionsAreReadable || ConsequenceStore().isUnreadable"),
+                      "a thrown fetch must reach the resolver as unreadable, never as empty")
+        // And the resolver's own precedence backs it: unreadable outranks empty even with no
+        // sessions at all, which is exactly the thrown-fetch shape.
+        XCTAssertEqual(RedesignClarityResolver.resolve(isLedgerUnreadable: true, hasAnySession: false), .unreadable)
+    }
+
+    /// Fix round 1 (Important 2). The bar row's letters are "SMTWTFS", so the week must be
+    /// Sunday-first on EVERY locale. The calendar handed in below is Monday-first — the inherited
+    /// `Calendar.current` on a European device — and the session ended on the Sunday before a
+    /// Wednesday `now`. Sunday-first, that Sunday is day 0 of this week; Monday-first, it belongs
+    /// to LAST week and vanishes from both the figure and the bars.
+    ///
+    /// *** NAMED MUTANT — dropping `sundayFirst.firstWeekday = 1` dies here. ***
+    func test_weekTotalsAreSundayFirstOnAMondayFirstCalendar() {
+        var mondayFirst = Calendar(identifier: .gregorian)
+        mondayFirst.firstWeekday = 2
+        mondayFirst.timeZone = TimeZone(identifier: "UTC")!
+
+        func date(_ day: Int, hour: Int = 12) -> Date {
+            var c = DateComponents(); c.year = 2026; c.month = 9; c.day = day; c.hour = hour
+            return mondayFirst.date(from: c)!
+        }
+        let sunday = date(6)      // 2026-09-06 is a Sunday
+        let wednesday = date(9)   // 2026-09-09 is a Wednesday
+
+        let totals = RedesignClarityTab.weekTotals(
+            sessions: [(endedAt: sunday, durationSeconds: 1_800)],
+            now: wednesday,
+            calendar: mondayFirst
+        )
+        XCTAssertEqual(totals.weekSeconds, 1_800, "Sunday belongs to the week the bars draw")
+        XCTAssertEqual(totals.byWeekday, [1_800, 0, 0, 0, 0, 0, 0], "Sunday is bucket 0, matching the S of SMTWTFS")
+    }
+
+    /// The same helper's other half: a session outside this week contributes nothing, so the
+    /// figure is this week's and not all time's.
+    func test_weekTotalsExcludeASessionOutsideTheWeek() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        func date(_ day: Int) -> Date {
+            var c = DateComponents(); c.year = 2026; c.month = 9; c.day = day; c.hour = 12
+            return calendar.date(from: c)!
+        }
+        let totals = RedesignClarityTab.weekTotals(
+            sessions: [(endedAt: date(1), durationSeconds: 900), (endedAt: date(9), durationSeconds: 600)],
+            now: date(9),
+            calendar: calendar
+        )
+        XCTAssertEqual(totals.weekSeconds, 600)
+        XCTAssertEqual(totals.byWeekday[3], 600, "Wednesday is bucket 3")
     }
 
     // MARK: - 4 · The seeds

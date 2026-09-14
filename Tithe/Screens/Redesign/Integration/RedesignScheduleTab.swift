@@ -38,18 +38,23 @@ struct RedesignScheduleTab: View {
 
     var body: some View {
         Group {
-            if isSeedMode {
-                // Plan 4's H6 shape (`HomeView.swift`'s own seed branch): the tab seed mode draws
-                // the node's OWN bar and hides the shell's, so an in-shell capture can be
-                // compared byte-for-byte against the fixture route's standalone frame.
-                screen(showsTabBar: true, respectsBottomInset: false)
-                    .toolbar(.hidden, for: .tabBar)
-            } else {
-                // G1: in-shell the shipped bar is the bar, and the surface respects its inset.
-                screen(showsTabBar: false, respectsBottomInset: true)
-            }
+            if isSeedMode { seededScreen() } else { inShellScreen() }
         }
         .onAppear { seedIfNeeded() }
+    }
+
+    /// Plan 4's H6 shape (`HomeView.swift`'s own seed branch): the tab seed mode draws the node's
+    /// OWN bar and hides the shell's, so an in-shell capture can be compared byte for byte
+    /// against the fixture route's standalone frame. Fix round 1 (Important 4): a named helper,
+    /// so a pin can hold each arm's two values by name rather than seeing both in one file.
+    private func seededScreen() -> some View {
+        screen(showsTabBar: true, respectsBottomInset: false)
+            .toolbar(.hidden, for: .tabBar)
+    }
+
+    /// G1: in-shell the shipped bar is the bar, and the surface respects its inset.
+    private func inShellScreen() -> some View {
+        screen(showsTabBar: false, respectsBottomInset: true)
     }
 
     private func screen(showsTabBar: Bool, respectsBottomInset: Bool) -> some View {

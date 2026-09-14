@@ -33,7 +33,13 @@ struct RedesignClarityTab: View {
     /// environment, and it is handed over explicitly so the dependency is visible at the seam.
     @EnvironmentObject private var auditService: AuditService
 
-    @State private var state: RedesignClarityScreen.State = .empty
+    /// Fix round 1, minor 5. `nil` until the first `reload()` — NOT `.empty`. The empty state is
+    /// a takeover that tells the member they have never run a session; showing it for the frame
+    /// before the record is read would say that to a member whose record is full. Chosen over
+    /// resolving in `body` (the Community container's shape) because resolving here means a
+    /// SwiftData fetch, and a fetch on every body evaluation is a different defect. While nil the
+    /// surface draws its ground and the bar and nothing else.
+    @State private var state: RedesignClarityScreen.State?
     @State private var content: RedesignClarityContent = .fixture
     @State private var habitsState: RedesignClarityScreen.HabitsState = .unset
     @State private var isPresentingRetake = false
@@ -43,14 +49,7 @@ struct RedesignClarityTab: View {
 
     var body: some View {
         Group {
-            if isSeedMode {
-                // Plan 4's H6 shape: the node's own bar, the shell's hidden, so the in-shell
-                // capture is comparable to the fixture route's standalone frame.
-                screen(showsTabBar: true, respectsBottomInset: false)
-                    .toolbar(.hidden, for: .tabBar)
-            } else {
-                screen(showsTabBar: false, respectsBottomInset: true)
-            }
+            if isSeedMode { seededScreen() } else { inShellScreen() }
         }
         .onAppear {
             seedIfNeeded()
@@ -65,17 +64,39 @@ struct RedesignClarityTab: View {
         }
     }
 
+    /// Plan 4's H6 shape: the node draws its OWN bar and hides the shell's, so a seeded capture
+    /// is comparable byte for byte with the fixture route's standalone frame. Fix round 1
+    /// (Important 4): a named helper, so a pin can hold each arm's two values by name.
+    private func seededScreen() -> some View {
+        screen(showsTabBar: true, respectsBottomInset: false)
+            .toolbar(.hidden, for: .tabBar)
+    }
+
+    /// G1: in-shell the shipped bar is the bar, and the surface respects its inset.
+    private func inShellScreen() -> some View {
+        screen(showsTabBar: false, respectsBottomInset: true)
+    }
+
+    @ViewBuilder
     private func screen(showsTabBar: Bool, respectsBottomInset: Bool) -> some View {
-        RedesignClarityScreen(
-            state: state,
-            content: content,
-            emptyAction: startReclaiming,
-            retryAction: reload,
-            retakeAuditAction: { isPresentingRetake = true },
-            showsTabBar: showsTabBar,
-            respectsBottomInset: respectsBottomInset,
-            habitsState: habitsState
-        )
+        if let state {
+            RedesignClarityScreen(
+                state: state,
+                content: content,
+                emptyAction: startReclaiming,
+                retryAction: reload,
+                retakeAuditAction: { isPresentingRetake = true },
+                showsTabBar: showsTabBar,
+                respectsBottomInset: respectsBottomInset,
+                habitsState: habitsState
+            )
+        } else {
+            // Minor 5: the ground and the bar, no claim about the member's record, for the one
+            // frame before `reload()` answers.
+            TitheTabSurface(activeTab: RedesignClarityScreen.activeTab,
+                            showsTabBar: showsTabBar,
+                            respectsBottomInset: respectsBottomInset) { EmptyView() }
+        }
     }
 
     // MARK: - The read
@@ -83,32 +104,35 @@ struct RedesignClarityTab: View {
     /// One pass over the record. Called on appear, from the unreadable state's "Try again", and
     /// after the retake cover closes — never on a timer: nothing here ticks.
     private func reload() {
-        let sessions = (try? modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())) ?? []
+        // Fix round 1 (Important 1). A THROWN fetch is a store that cannot be read, which is the
+        // unreadable takeover's own fact — never `.empty`, which would tell a member with a full
+        // record that they have never run a session (Do-NOT #9: the empty state and the
+        // unreadable state are different screens with different copy). `try?` collapsed exactly
+        // those two into one.
+        let sessions: [SchemaV4.FocusSession]
+        let sessionsAreReadable: Bool
+        do {
+            sessions = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())
+            sessionsAreReadable = true
+        } catch {
+            TitheLog.session.error("RedesignClarityTab: session fetch failed — the record is unreadable, not empty: \(error.localizedDescription)")
+            sessions = []
+            sessionsAreReadable = false
+        }
 
         state = RedesignClarityResolver.resolve(
-            isLedgerUnreadable: ConsequenceStore().isUnreadable,
+            isLedgerUnreadable: !sessionsAreReadable || ConsequenceStore().isUnreadable,
             hasAnySession: !sessions.isEmpty
         )
 
-        let calendar = Calendar.current
         let now = Date()
         let allTimeSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
-
-        // This week, calendar-aligned (the week CONTAINING now, not a rolling seven days) — the
-        // same window rule `LedgerNarrative.window(for: .week, containing:)` states for itself.
-        // Bucketed by `endedAt`: a session is history when it ends.
-        let week = calendar.dateInterval(of: .weekOfYear, for: now)
-        let weekSessions = sessions.filter { week?.contains($0.endedAt) ?? false }
-        let weekSeconds = weekSessions.reduce(0) { $0 + $1.durationSeconds }
-
-        // Seven buckets, Sunday-first, matching `RedesignClarityMapping.bars`' own "SMTWTFS"
-        // letters. `Calendar.weekday` is 1-based with 1 = Sunday, so the index is `weekday - 1`.
-        var byWeekday = Array(repeating: 0, count: 7)
-        for session in weekSessions {
-            let index = calendar.component(.weekday, from: session.endedAt) - 1
-            guard byWeekday.indices.contains(index) else { continue }
-            byWeekday[index] += session.durationSeconds
-        }
+        let week = Self.weekTotals(
+            sessions: sessions.map { (endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) },
+            now: now
+        )
+        let weekSeconds = week.weekSeconds
+        let byWeekday = week.byWeekday
 
         let audit = AuditResultStore().load()
         let patternLine = PatternsEngine(sessions: sessions.map(Self.value(from:))).weekdayPatternCopy()
@@ -150,6 +174,36 @@ struct RedesignClarityTab: View {
         )
     }
 
+    // MARK: - This week, Sunday-first (pure)
+
+    /// Fix round 1 (Important 2). This week's total and its seven buckets, over plain
+    /// `(endedAt, durationSeconds)` pairs — static and value-only so the rule is testable without
+    /// SwiftData, a model context, or a view.
+    ///
+    /// The week is calendar-aligned (the week CONTAINING `now`, not a rolling seven days — the
+    /// same window rule `LedgerNarrative.window(for: .week, containing:)` states for itself) and
+    /// it is **Sunday-first regardless of the device's locale**: the bar row's own letters are
+    /// "SMTWTFS" (`RedesignClarityMapping.bars`), so on a Monday-first locale an inherited
+    /// `Calendar.current` would both put Sunday's session in the WRONG bucket and drop it out of
+    /// "this week" entirely. Bucketed by `endedAt` — a session is history when it ends.
+    static func weekTotals(sessions: [(endedAt: Date, durationSeconds: Int)],
+                           now: Date,
+                           calendar: Calendar = .current) -> (weekSeconds: Int, byWeekday: [Int]) {
+        var sundayFirst = calendar
+        sundayFirst.firstWeekday = 1
+        var byWeekday = Array(repeating: 0, count: 7)
+        guard let week = sundayFirst.dateInterval(of: .weekOfYear, for: now) else { return (0, byWeekday) }
+        var total = 0
+        for session in sessions where week.contains(session.endedAt) {
+            total += session.durationSeconds
+            // `Calendar.weekday` is 1-based with 1 = Sunday, so the index is `weekday - 1`.
+            let index = sundayFirst.component(.weekday, from: session.endedAt) - 1
+            guard byWeekday.indices.contains(index) else { continue }
+            byWeekday[index] += session.durationSeconds
+        }
+        return (total, byWeekday)
+    }
+
     // MARK: - The cross-tab start
 
     private func startReclaiming() {
@@ -172,8 +226,17 @@ struct RedesignClarityTab: View {
 
     private func seedIfNeeded() {
         #if DEBUG
-        guard !hasSeeded, let node = TabSeed.node(arguments: ProcessInfo.processInfo.arguments),
-              TabSeed.tabIndex(for: node) == TabSeed.clarityTabIndex else { return }
+        guard !hasSeeded else { return }
+        guard let node = TabSeed.node(arguments: ProcessInfo.processInfo.arguments),
+              TabSeed.tabIndex(for: node) == TabSeed.clarityTabIndex else {
+            // Fix round 1 (minor 9): a launch that is NOT seeding this tab undoes `clarUnread`'s
+            // corrupt blob, so the simulator does not stay stuck on the unreadable takeover until
+            // someone erases it. Byte-matched to the sentinel the seed wrote — a real member's
+            // ledger is never touched, on any build.
+            hasSeeded = true
+            TabSeed.restoreSeededLedgerIfPresent()
+            return
+        }
         hasSeeded = true
         TabSeed.apply(to: modelContext, node: node)
         #endif

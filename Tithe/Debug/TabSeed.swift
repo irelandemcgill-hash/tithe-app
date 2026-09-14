@@ -112,6 +112,20 @@ enum TabSeed {
     /// plan 4's capture script already repeats it when it corrupts the container from outside.
     private static let consequenceRecordsKey = "tithe.consequence.records"
 
+    /// The exact bytes `clarUnread` writes. Named so the restore below can match on them and
+    /// refuse to remove anything else.
+    private static let corruptLedgerSentinel = Data("oops".utf8)
+
+    /// Fix round 1 (minor 9). `clarUnread` leaves the app group's ledger blob undecodable, and it
+    /// survives an app reinstall the way every app-group preference does — so without this, the
+    /// simulator stays on the unreadable takeover until someone erases the device. Any launch
+    /// that is NOT seeding the Clarity tab calls this, and it removes the key ONLY when its bytes
+    /// are the sentinel above: a real ledger, or any other corruption, is left exactly as found.
+    static func restoreSeededLedgerIfPresent() {
+        guard AppGroup.defaults.data(forKey: consequenceRecordsKey) == corruptLedgerSentinel else { return }
+        AppGroup.defaults.removeObject(forKey: consequenceRecordsKey)
+    }
+
     /// Writes the real SwiftData rows / audit result / stored blob a node needs. A no-op for
     /// every node that seeds nothing (`schedEmpty`, `schedPerm`, `schedUnread`, `clarEmpty`,
     /// `commNormal`, `commQuiet`) — `schedPerm` seeds no schedule (an empty board with the
@@ -132,7 +146,11 @@ enum TabSeed {
             // the container before launch on a fresh install — the plist did not exist yet — and
             // the node rendered EMPTY instead. Written from inside the app it is unambiguous: the
             // same suite of bytes, through the same defaults the store itself reads.
-            AppGroup.defaults.set(Data("oops".utf8), forKey: consequenceRecordsKey)
+            //
+            // TEARDOWN: this blob outlives the app's own container (an app-group preference
+            // survives `simctl uninstall`). `restoreSeededLedgerIfPresent()` above removes it on
+            // the next launch that is not seeding this tab, so no erase is needed.
+            AppGroup.defaults.set(corruptLedgerSentinel, forKey: consequenceRecordsKey)
         default:
             break
         }
@@ -168,7 +186,11 @@ enum TabSeed {
     /// yet (measured this session: a 06:17 capture run seeded only Sunday, and the node drew one
     /// bar), rather than skipped.
     private static func sessionFixtures() -> [SchemaV4.FocusSession] {
-        let calendar = Calendar.current
+        // Fix round 1 (Important 2): Sunday-first, the same override
+        // `RedesignClarityTab.weekTotals` makes, so the seeded week and the week the container
+        // sums are the same week on a Monday-first locale as on a Sunday-first one.
+        var calendar = Calendar.current
+        calendar.firstWeekday = 1
         let now = Date()
         let weekday = calendar.component(.weekday, from: now)
         guard let sunday = calendar.date(byAdding: .day, value: -(weekday - 1), to: calendar.startOfDay(for: now)) else { return [] }

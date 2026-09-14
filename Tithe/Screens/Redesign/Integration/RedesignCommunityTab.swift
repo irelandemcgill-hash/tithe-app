@@ -19,13 +19,7 @@ struct RedesignCommunityTab: View {
 
     var body: some View {
         Group {
-            if isSeedMode {
-                // Plan 4's H6 shape: the node's own bar, the shell's hidden.
-                screen(showsTabBar: true, respectsBottomInset: false)
-                    .toolbar(.hidden, for: .tabBar)
-            } else {
-                screen(showsTabBar: false, respectsBottomInset: true)
-            }
+            if isSeedMode { seededScreen() } else { inShellScreen() }
         }
         .navigationDestination(item: $openedPiece) { piece in
             // G21: the SHIPPED reader, unchanged, carrying Task 0's shared push chrome (iOS 26
@@ -37,6 +31,19 @@ struct RedesignCommunityTab: View {
         // Re-runs on every appearance (cancelled on disappear) — the shipped view's own contract,
         // kept verbatim so the "one fetch per appearance" rule lives in one place.
         .task { await feedService.load() }
+    }
+
+    /// Plan 4's H6 shape: the node's own bar, the shell's hidden, so a seeded capture is
+    /// comparable byte for byte with the fixture route. Fix round 1 (Important 4): a named
+    /// helper, so a pin can hold each arm's two values by name.
+    private func seededScreen() -> some View {
+        screen(showsTabBar: true, respectsBottomInset: false)
+            .toolbar(.hidden, for: .tabBar)
+    }
+
+    /// G1: in-shell the shipped bar is the bar, and the surface respects its inset.
+    private func inShellScreen() -> some View {
+        screen(showsTabBar: false, respectsBottomInset: true)
     }
 
     private func screen(showsTabBar: Bool, respectsBottomInset: Bool) -> some View {

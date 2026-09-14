@@ -71,17 +71,28 @@ struct TitheTabSurface<Content: View>: View {
                     // height to anchor against, and `clarEmpty-live` came back top-anchored under
                     // the status bar.
                     //
-                    // A `GeometryReader` gives the one thing both need: the height the shell
-                    // actually has (the fixture route's 786pt constant is the DESIGN frame, which
-                    // is not this device). Low-anchored blocks anchor against it; an overflowing
-                    // column is anchored to its own top and clipped, exactly as the fixture route
-                    // clips. That a long feed's tail is then unreachable is the NODE's own
-                    // posture (an unscrolled surface, see each screen's header) — recorded as a
-                    // finding in the Task 2 report, not silently changed here.
+                    // Fix round 1, controller ruling (Important 3). The in-shell arm SCROLLS, and
+                    // the two requirements are met by one shape:
+                    //
+                    //   · `GeometryReader` supplies the height the shell actually has (the
+                    //     fixture route's 786pt constant is the DESIGN frame, not this device).
+                    //   · `minHeight: proxy.size.height` means a SHORT column fills the viewport,
+                    //     so `TitheDegradedBlock` keeps its low anchor, and a LONG column grows
+                    //     past it and scrolls — the tail of a real feed is reachable.
+                    //
+                    // This is `RedesignHomeScreen.scrollColumn`'s own shape (plan 6's final
+                    // review), and the source's own container is a scroll container
+                    // (`Tithe Tabs.dc.html:433`, `padding:30px 30px 180px`). The bottom clearance
+                    // for the shipped bar is the ScrollView's own safe-area inset, which it has
+                    // because this arm does not ignore the bottom edge — no magic number.
+                    // `.scrollBounceBehavior(.basedOnSize)` is the house idiom for a column that
+                    // often fits its viewport. The fixture arm below is untouched.
                     GeometryReader { proxy in
-                        column
-                            .frame(height: proxy.size.height, alignment: .topLeading)
-                            .clipped()
+                        ScrollView(.vertical) {
+                            column.frame(minHeight: proxy.size.height, alignment: .topLeading)
+                        }
+                        .scrollIndicators(.hidden)
+                        .scrollBounceBehavior(.basedOnSize)
                     }
                 } else {
                     column.clipped()
