@@ -122,6 +122,26 @@ final class RedesignTabsMappingTests: XCTestCase {
         XCTAssertEqual(content.source, "", "sync disabled reads no source label")
     }
 
+    /// Task 2 (ruling R-e): the month label is the month containing `now`, rendered by the
+    /// mapping's own `LLLL` formatter — the one content field the Wednesday case above does not
+    /// assert, and the one a locale change would silently move. A fixed August date proves it
+    /// names the month rather than echoing `RedesignScheduleScreen.Copy.month`'s literal.
+    ///
+    /// *** NAMED MUTANT — returning `Copy.month` (or a "MMM" format) dies here. ***
+    func testScheduleMappingMonthIsTheMonthContainingNow() {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 8
+        components.day = 12
+        components.hour = 12
+        let august = Calendar.current.date(from: components)!
+        let content = RedesignScheduleMapping.content(
+            schedules: [], now: august, selectedDay: nil,
+            calendarSyncEnabled: false, calendar: Calendar.current, locale: Locale(identifier: "en_US")
+        )
+        XCTAssertEqual(content.month, "August")
+    }
+
     func testScheduleMappingSourceIsCalendarOnlyWhenSyncIsEnabled() {
         let content = RedesignScheduleMapping.content(
             schedules: [], now: makeWednesday(), selectedDay: nil,

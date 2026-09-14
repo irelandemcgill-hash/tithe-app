@@ -59,7 +59,30 @@ struct TitheTabSurface<Content: View>: View {
 
             Group {
                 if respectsBottomInset {
-                    column
+                    // Plan 7 Task 2, measured. In-shell the column has no height of its own, so
+                    // it sizes to its CONTENT — and a feed taller than the shell overflowed the
+                    // ZStack in BOTH directions (`commNormal-live`: the surface started
+                    // mid-piece, its header and presence cell off the top of the screen).
+                    //
+                    // Two fixes were tried and measured before this one. `maxHeight: .infinity`
+                    // does nothing: inside a ZStack whose own height is set by its tallest child,
+                    // that bound is circular. A `ScrollView` fixed the feed and BROKE the
+                    // degraded states — `TitheDegradedBlock` anchors LOW, which needs a definite
+                    // height to anchor against, and `clarEmpty-live` came back top-anchored under
+                    // the status bar.
+                    //
+                    // A `GeometryReader` gives the one thing both need: the height the shell
+                    // actually has (the fixture route's 786pt constant is the DESIGN frame, which
+                    // is not this device). Low-anchored blocks anchor against it; an overflowing
+                    // column is anchored to its own top and clipped, exactly as the fixture route
+                    // clips. That a long feed's tail is then unreachable is the NODE's own
+                    // posture (an unscrolled surface, see each screen's header) — recorded as a
+                    // finding in the Task 2 report, not silently changed here.
+                    GeometryReader { proxy in
+                        column
+                            .frame(height: proxy.size.height, alignment: .topLeading)
+                            .clipped()
+                    }
                 } else {
                     column.clipped()
                 }

@@ -328,6 +328,13 @@ struct HomeView: View {
     /// and renaming it would strand a flag written by an older build.
     static let pendingLedgerRouteKey = "dashboard.pendingLedgerRoute"
 
+    /// Other tabs plan (2026-09-13), Task 2 (rulings T5 / R-a). Set by `RedesignClarityTab` when
+    /// the member taps `clarEmpty`'s "Start reclaiming" — a CROSS-TAB start, because the setup
+    /// flow lives here and nowhere else. Consumed on this view's next appear (below), once.
+    /// Declared unconditionally, alongside its sibling above and for the same reason: it is a
+    /// persisted UserDefaults key, and the `dashboard.` prefix is the family's, kept verbatim.
+    static let pendingSetupIntentKey = "dashboard.pendingSetupIntent"
+
     // MARK: Wiring constants (judgment calls, named so they are findable)
 
     /// §8.4: surface an upcoming session "when it is sufficiently relevant".
@@ -758,6 +765,19 @@ struct HomeView: View {
         homeSurface
             .onAppear {
                 refresh()
+                #if REDESIGN_ENABLED
+                // Other tabs plan, Task 2 (rulings T5 / R-a): the Clarity tab's "Start
+                // reclaiming" left an intent and moved the shell here. Spend it once — the key is
+                // removed BEFORE the flow opens, so a cover the member dismisses does not reopen
+                // on the next appear — and only from idle: a member who started or finished a
+                // session between the tap and this appear is not dropped into setup over the top
+                // of what they already have running.
+                if UserDefaults.standard.bool(forKey: Self.pendingSetupIntentKey) {
+                    UserDefaults.standard.removeObject(forKey: Self.pendingSetupIntentKey)
+                    if case .idle = sessionService.phase { beginSetupFlow() }
+                }
+                #else
+                #endif
                 #if DEBUG
                 // Session-screen verification hand-off (was the dashboard's).
                 if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] == "setup" {

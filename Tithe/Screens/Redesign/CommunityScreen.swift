@@ -43,6 +43,9 @@ struct RedesignCommunityScreen: View {
     /// Pushes the shipped `CommunityPieceReaderView` for the tapped piece (Task 2). No-op by
     /// default.
     var openItem: (String) -> Void = { _ in }
+    /// Plan 7 Task 2, same shape as plans 4/6's screens.
+    var showsTabBar: Bool = true
+    var respectsBottomInset: Bool = false
 
     /// `Tithe Tabs.dc.html:1552` — `feed: quiet ? [] : [...]`. Nothing stands
     /// in for the absent feed. Pure, so the acceptance line is pinned on the
@@ -65,7 +68,7 @@ struct RedesignCommunityScreen: View {
     static let activeTab: TitheTabBar.Tab = .community
 
     var body: some View {
-        TitheTabSurface(activeTab: Self.activeTab) {
+        TitheTabSurface(activeTab: Self.activeTab, showsTabBar: showsTabBar, respectsBottomInset: respectsBottomInset) {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 // G19: `nil` hides the whole presence block — never a leftover gap-shaped hole.

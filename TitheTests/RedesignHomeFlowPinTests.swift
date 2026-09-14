@@ -55,8 +55,11 @@ final class RedesignHomeFlowPinTests: XCTestCase {
         // environment object and its observer (2). Plan 6 (obligation Task 2): the ledger
         // destinations (one site for both), the fulfill destination, the debt-settle destination,
         // completeTransfer's push, the lapsed-variant flag, and the carried-window-label site (6).
-        // Seventeen, each with a bare #else (RedesignFlagPinTests).
-        XCTAssertEqual(sites, 17, "HomeView carries exactly seventeen flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six")
+        // Plan 7 (Other tabs, Task 2; rulings T5 / R-a): the cross-tab start intent consumer on
+        // appear — the Clarity tab's "Start reclaiming" writes the key and moves to Home, and
+        // this is where Home spends it (1).
+        // Eighteen, each with a bare #else (RedesignFlagPinTests).
+        XCTAssertEqual(sites, 18, "HomeView carries exactly eighteen flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one")
         let elses = source.components(separatedBy: "#else").count - 1
         XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
         XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")

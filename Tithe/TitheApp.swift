@@ -567,13 +567,28 @@ struct TitheApp: App {
                 // ever relaxed, rather than silently reading "empty"
                 // off a store that never opened.
                 NavigationStack {
+                    // Other tabs plan (2026-09-13), Task 2 (ruling T1 / R-f). Under the flag the
+                    // tab root's CONTENT swaps for the Phase 8 node's container, INSIDE this same
+                    // NavigationStack and inside the shipped shell — the bar, the stack and the
+                    // gates are untouched, exactly as cover 1 and Home did it.
+                    #if REDESIGN_ENABLED
+                    RedesignScheduleTab(isStoreUnreadable: storeOutcome == .ephemeral)
+                    #else
                     ScheduleMonthView(isStoreUnreadable: storeOutcome == .ephemeral)
+                    #endif
                 }
             } clarity: {
                 // Clarity tab (boards: Clarity home) — audit entry,
                 // goals, patterns.
                 NavigationStack {
+                    // Ruling T5 / R-f: the redesign container takes the shell's own selection
+                    // binding, because `clarEmpty`'s "Start reclaiming" is a CROSS-TAB start —
+                    // the setup flow lives on Home.
+                    #if REDESIGN_ENABLED
+                    RedesignClarityTab(selectedTab: $selectedTab)
+                    #else
                     ClarityHomeView()
+                    #endif
                 }
             } community: {
                 // Community light V1 (Decision #17, founder GO 2026-07-15):
@@ -583,7 +598,11 @@ struct TitheApp: App {
                 // (friends, invites) never mounts in V1; swapping it in
                 // remains the V2 cutover. Invite deep links stay parked below.
                 NavigationStack {
+                    #if REDESIGN_ENABLED
+                    RedesignCommunityTab()
+                    #else
                     CommunityFeedView()
+                    #endif
                 }
             } profile: {
                 // Profile tab (boards: Profile main) — the single-scroll
@@ -598,6 +617,20 @@ struct TitheApp: App {
                 // UserDefaults ("tithe.pendingInviteToken") unconsumed, so the
                 // V2 cutover can resolve it. Resolving it now would exercise
                 // the friends/invite backend behind a coming-soon wall.
+            }
+            .onAppear {
+                #if DEBUG
+                // Other tabs plan, Task 2 (G22, ruling T9). A `-titheSeedTab <node>` launch opens
+                // on the node's OWN tab, so a capture run needs no tap to reach it. Nothing else
+                // moves the selection: without the argument this is inert, and in Release the
+                // whole block is absent.
+                // `-titheTab <node>` is the same jump with NO seeding at all — the `-live`
+                // capture route, which has to show the shipped bar over real device state.
+                if let node = TabSeed.node(arguments: ProcessInfo.processInfo.arguments)
+                    ?? TabSeed.liveTabNode(arguments: ProcessInfo.processInfo.arguments) {
+                    selectedTab = TabSeed.tabIndex(for: node)
+                }
+                #endif
             }
             // The selected item's color. `UITabBarAppearance` already sets
             // it, but SwiftUI's tint overrides the appearance's icon color

@@ -44,6 +44,11 @@ struct RedesignScheduleScreen: View {
     /// Re-reads the calendar/schedule store. `schedUnread` never reaches the live tab (G3), so
     /// this is a no-op in the shell too — kept for the same shape as every other retry action.
     var retryAction: () -> Void = {}
+    /// Plan 7 Task 2, same shape as plans 4/6's screens: `true`/`false` fixture defaults (byte-
+    /// identical captures), `false`/`true` in-shell (the shipped shell already draws its own bar
+    /// and owns the bottom inset).
+    var showsTabBar: Bool = true
+    var respectsBottomInset: Bool = false
 
     /// `Tithe Tabs.dc.html:1427` — `showRules: ss !== 'empty'`. Pure, so the
     /// suite can pin the DERIVATION without instantiating a view (the same
@@ -64,7 +69,7 @@ struct RedesignScheduleScreen: View {
     static let activeTab: TitheTabBar.Tab = .schedule
 
     var body: some View {
-        TitheTabSurface(activeTab: Self.activeTab) {
+        TitheTabSurface(activeTab: Self.activeTab, showsTabBar: showsTabBar, respectsBottomInset: respectsBottomInset) {
             switch state {
             case .normal, .empty:
                 calendar

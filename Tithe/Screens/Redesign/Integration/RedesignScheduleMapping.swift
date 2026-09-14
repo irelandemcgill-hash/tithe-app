@@ -143,6 +143,14 @@ enum RedesignScheduleMapping {
             )
         }
 
+        // ZIP INVARIANT (Task 2, ruling R-e). The two sequences below are the SAME schedules in
+        // the SAME order, filtered by the same predicate on the same `selected` index: `events`
+        // is `enabled.map` (order-preserving, one event per enabled schedule) and `daySchedules`
+        // is `enabled.filter`. So `zip` pairs each schedule with its own event, never with a
+        // neighbour's, and neither side can be longer than the other. Recorded rather than
+        // restructured because the pairing is what makes each agenda row's `id` (the event's) and
+        // its `time` (the schedule's) belong to one rule — if `events` ever stops being a
+        // one-for-one map of `enabled`, this zip must become a lookup by id, not a longer zip.
         let daySchedules = enabled.filter { ScheduleBoardCalendar.mondayFirstIndex(ofWeekday: $0.dayOfWeek) == selected }
         let agendaRows: [RedesignScheduleContent.AgendaRow] = zip(daySchedules, events.filter { $0.day == selected }).map { schedule, event in
             RedesignScheduleContent.AgendaRow(

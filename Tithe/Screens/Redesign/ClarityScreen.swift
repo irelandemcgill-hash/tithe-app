@@ -49,6 +49,9 @@ struct RedesignClarityScreen: View {
     var retryAction: () -> Void = {}
     /// The Audit card's "Retake" — pushes the shipped `AuditRetakeView` (Task 2).
     var retakeAuditAction: () -> Void = {}
+    /// Plan 7 Task 2, same shape as plans 4/6's screens.
+    var showsTabBar: Bool = true
+    var respectsBottomInset: Bool = false
 
     // MARK: - Phase 9a — the Worthy Habits card and the record's own tail
     //
@@ -133,7 +136,7 @@ struct RedesignClarityScreen: View {
     static let activeTab: TitheTabBar.Tab = .clarity
 
     var body: some View {
-        TitheTabSurface(activeTab: Self.activeTab) {
+        TitheTabSurface(activeTab: Self.activeTab, showsTabBar: showsTabBar, respectsBottomInset: respectsBottomInset) {
             switch state {
             case .normal:
                 record
@@ -182,8 +185,15 @@ struct RedesignClarityScreen: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 habitsCard
-                Spacer().frame(height: Metrics.tailGap)
-                insights
+                // G14, plan 7 Task 2 fix (ruling R-e): the engine can yield NO insight
+                // (`RedesignClarityMapping.insights(patternLine:)` returns `[]`), and both
+                // 48pt spacers around the block must disappear with it — exactly the
+                // `whereItWent`/`content.splits` pattern above — rather than leaving a
+                // 96pt gap shaped like a module that isn't there.
+                if !content.insights.isEmpty {
+                    Spacer().frame(height: Metrics.tailGap)
+                    insights
+                }
                 Spacer().frame(height: Metrics.tailGap)
                 auditCard
             }
