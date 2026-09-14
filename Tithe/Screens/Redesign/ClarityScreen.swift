@@ -125,11 +125,13 @@ struct RedesignClarityScreen: View {
     /// 'month'`. `:1103-1104`'s initial state is `lens: 'time'`, `scope: 'all'`,
     /// so this is FALSE on `clarNormal`'s capture. Pure, so the acceptance line
     /// is pinned on the derivation rather than on a rendered tree.
+    ///
+    /// Final review (Important 4): the no-argument `showsStandardTrack` overload that answered
+    /// off `Copy` is DELETED. It was what `OtherTabsPinTests` asserted while the body called the
+    /// two-argument form over `content` — a pin on a rule nothing rendered. The pin now calls
+    /// this one with `Copy.activeLens` / `Copy.activeScope` itself, so there is one rule.
     static func showsStandardTrack(lens: String, scope: String) -> Bool {
         lens == "Time" && scope == "August"
-    }
-    static var showsStandardTrack: Bool {
-        showsStandardTrack(lens: Copy.activeLens, scope: Copy.activeScope)
     }
 
     /// `Tithe Prototype.dc.html:820` — every `clar*` node is the clarity tab.
@@ -344,12 +346,21 @@ struct RedesignClarityScreen: View {
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.labelMedium)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(Copy.auditRetake)
-                    .font(Metrics.mediumRow)
-                    .foregroundStyle(TitheDark.ink80)
-                    .titheLineBox(.bodyMedium15)
-                    .padding(.vertical, Metrics.auditRetakePadV)
-                    .onTapGesture(perform: retakeAuditAction)
+                // Final review (Important 3): a Button, not a bare `.onTapGesture` — the tap
+                // opens the shipped `AuditRetakeView`, and VoiceOver read it as static text with
+                // no trait, no activation and no Full Keyboard Access focus. `.plain` keeps the
+                // drawn styling; the 44pt minimum is the hit target, and the HStack's
+                // `.firstTextBaseline` alignment keeps the drawn text on the title's baseline.
+                Button(action: retakeAuditAction) {
+                    Text(Copy.auditRetake)
+                        .font(Metrics.mediumRow)
+                        .foregroundStyle(TitheDark.ink80)
+                        .titheLineBox(.bodyMedium15)
+                        .padding(.vertical, Metrics.auditRetakePadV)
+                        .frame(minHeight: Metrics.auditRetakeHitHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
             Spacer().frame(height: Metrics.auditHeadGap)
             VStack(alignment: .leading, spacing: Metrics.auditRowGap) {
@@ -798,6 +809,11 @@ struct RedesignClarityScreen: View {
         static let insightMeasure: CGFloat = 310
         /// `:605`, `:607`, `:609`, `:613`, `:614`.
         static let auditRetakePadV: CGFloat = 6
+        /// Final review (Important 3). The drawn label is a 21.75pt `.bodyMedium15` box plus
+        /// 2 x 6pt — 33.75pt, under the 44pt minimum. The frame raises the HIT TARGET only; the
+        /// text keeps its baseline (the row aligns `.firstTextBaseline`) and the card sits below
+        /// the at-rest fold on every capture route, so no reference moves.
+        static let auditRetakeHitHeight: CGFloat = 44
         static let auditHeadGap: CGFloat = 14
         static let auditRowGap: CGFloat = 11
         static let auditKeyGap: CGFloat = 14

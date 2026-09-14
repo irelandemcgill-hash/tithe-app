@@ -27,6 +27,15 @@ struct RedesignScheduleTab: View {
     @Query private var schedules: [SchemaV4.FocusSchedule]
     @EnvironmentObject private var calendarService: CalendarService
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Final review (Important 1). The permission fact is STATE, refreshed on appear and on every
+    /// return to foreground — the shipped board's own shape (`ScheduleMonthView.swift:58-60`,
+    /// `:106-108`). It was a computed property read during body evaluation, and neither
+    /// `EKEventStore.authorizationStatus` nor `AppGroup.defaults` publishes: the member's path
+    /// back from a revoked grant runs through Settings.app, so nothing would have invalidated the
+    /// body and the takeover would have stayed up with access already restored.
+    @State private var permissionMissing = false
     /// The day the agenda describes. The node draws the day strip as static columns (no tap
     /// target exists on `RedesignScheduleScreen` today — day selection is FD-47's carried class),
     /// so this stays nil and the mapping falls back to today. Held here rather than in the
@@ -41,6 +50,10 @@ struct RedesignScheduleTab: View {
             if isSeedMode { seededScreen() } else { inShellScreen() }
         }
         .onAppear { seedIfNeeded() }
+        .onAppear(perform: refreshPermission)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshPermission() }
+        }
     }
 
     /// Plan 4's H6 shape (`HomeView.swift`'s own seed branch): the tab seed mode draws the node's
@@ -79,25 +92,31 @@ struct RedesignScheduleTab: View {
         AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
     }
 
-    private var isCalendarPermissionMissing: Bool {
-        let live = ScheduleMonthView.isCalendarPermissionMissing(
+    /// The shipped board's own `refreshCalendarPermission()` (`ScheduleMonthView.swift:178-183`),
+    /// with ruling R-c's seed OR'd in under DEBUG. Writes the `@State` the body reads.
+    private func refreshPermission() {
+        applyPermission(missing: ScheduleMonthView.isCalendarPermissionMissing(
             syncEnabled: calendarSyncEnabled,
             authorizationStatus: EKEventStore.authorizationStatus(for: .event)
-        )
+        ))
+    }
+
+    /// The one writer of `permissionMissing`, so the DEBUG seed is OR'd in exactly once.
+    private func applyPermission(missing: Bool) {
         #if DEBUG
         // Ruling R-c: `CalendarService` exposes no DEBUG seam over `EKEventStore`'s own
         // authorization status, and a simulator cannot revoke a grant it never made, so
         // `-titheSeedTab schedPerm` forces the RESOLVER'S INPUT rather than faking EventKit.
-        return live || TabSeed.forcesPermissionMissing(arguments: ProcessInfo.processInfo.arguments)
+        permissionMissing = missing || TabSeed.forcesPermissionMissing(arguments: ProcessInfo.processInfo.arguments)
         #else
-        return live
+        permissionMissing = missing
         #endif
     }
 
     private var state: RedesignScheduleScreen.State {
         RedesignScheduleResolver.resolve(
             isStoreUnreadable: isStoreUnreadable,
-            isCalendarPermissionMissing: isCalendarPermissionMissing,
+            isCalendarPermissionMissing: permissionMissing,
             hasEnabledSchedules: schedules.contains(where: \.isEnabled)
         )
     }
@@ -118,7 +137,13 @@ struct RedesignScheduleTab: View {
         // open Settings otherwise, since a denied or restricted status cannot be re-requested
         // in process and a second in-app prompt would never appear.
         if EKEventStore.authorizationStatus(for: .event) == .notDetermined {
-            Task { _ = await calendarService.requestCalendarAccess() }
+            // Final review (Important 1): the RESULT is the answer. `CalendarService` publishes
+            // nothing, so a discarded return value left the takeover standing over a grant the
+            // member had just given — nothing else would have invalidated the body.
+            Task { @MainActor in
+                let granted = await calendarService.requestCalendarAccess()
+                applyPermission(missing: calendarSyncEnabled && !granted)
+            }
         } else if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
         }

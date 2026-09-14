@@ -79,16 +79,37 @@ final class OtherTabsPinTests: XCTestCase {
     /// `:1427`'s `showRules: ss !== 'empty'` and `:1211`'s
     /// `weekEvents = ss === 'empty' ? [] : EVENTS`. Nothing is zero-filled:
     /// there is no "0 sessions" string anywhere in this screen's copy.
+    ///
+    /// *(Re-pointed 2026-09-14, final review Important 4: these called `showsRules(_:)` /
+    /// `weekEvents(_:)` / `agendaRows(_:)`, which answered off `Fixture` while the body
+    /// reimplemented the same conditions inline over `content` — a pin on a rule nothing
+    /// rendered. They now call the `(state:content:)` functions the body itself routes through.)*
+    ///
+    /// *** NAMED MUTANTS — `state == .empty ? [] : content.events` → `content.events` (and the
+    /// same for the agenda), or `rulesLine` dropping either of its two conditions, die here. ***
     func testScheduleEmptyOmitsTheRulesRowRatherThanEmptyingIt() {
-        XCTAssertFalse(RedesignScheduleScreen.showsRules(.empty),
-                       "the rules row is absent when the schedule is empty, not emptied")
-        XCTAssertTrue(RedesignScheduleScreen.showsRules(.normal), "and present when it is not")
-        XCTAssertTrue(RedesignScheduleScreen.weekEvents(.empty).isEmpty,
+        let fixture = RedesignScheduleContent.fixture
+        XCTAssertNil(RedesignScheduleScreen.rulesLine(state: .empty, content: fixture),
+                     "the rules row is absent when the schedule is empty, not emptied")
+        XCTAssertEqual(RedesignScheduleScreen.rulesLine(state: .normal, content: fixture),
+                       RedesignScheduleScreen.Copy.ruleLine, "and present when it is not")
+        // The rule's SECOND condition (`:421-426`): no rule sentence, no row — a live board with
+        // no enabled schedule has nothing to say and says nothing.
+        let noSchedules = RedesignScheduleMapping.content(
+            schedules: [], now: Date(), selectedDay: nil, calendarSyncEnabled: false
+        )
+        XCTAssertNil(noSchedules.ruleLine, "no enabled schedule yields no rule sentence")
+        XCTAssertNil(RedesignScheduleScreen.rulesLine(state: .normal, content: noSchedules),
+                     "and the row is absent even in the normal state")
+        XCTAssertTrue(RedesignScheduleScreen.weekEvents(state: .empty, content: fixture).isEmpty,
                       "an empty schedule draws no event blocks")
-        XCTAssertTrue(RedesignScheduleScreen.agendaRows(.empty).isEmpty,
+        XCTAssertTrue(RedesignScheduleScreen.agendaRows(state: .empty, content: fixture).isEmpty,
                       "and no agenda rows — one 16pt line says so instead")
-        XCTAssertEqual(RedesignScheduleScreen.weekEvents(.normal).count, 16)
-        XCTAssertEqual(RedesignScheduleScreen.agendaRows(.normal).count, 4)
+        XCTAssertEqual(RedesignScheduleScreen.weekEvents(state: .normal, content: fixture).count, 16)
+        XCTAssertEqual(RedesignScheduleScreen.agendaRows(state: .normal, content: fixture).count, 4)
+        // The rules read `content`, not `Fixture`: a live content yields the live event set.
+        XCTAssertTrue(RedesignScheduleScreen.weekEvents(state: .normal, content: noSchedules).isEmpty,
+                      "the rule answers off the content the body renders, never off Fixture")
         // No zero-filling anywhere in the copy surface.
         for text in [RedesignScheduleScreen.Copy.nothingScheduled,
                      RedesignScheduleScreen.Copy.ruleLine] {
@@ -140,8 +161,16 @@ final class OtherTabsPinTests: XCTestCase {
     func testClarityStandardTrackIsAbsentAtTheAllTimeScope() {
         XCTAssertEqual(RedesignClarityScreen.Copy.activeLens, "Time")
         XCTAssertEqual(RedesignClarityScreen.Copy.activeScope, "All time")
-        XCTAssertFalse(RedesignClarityScreen.showsStandardTrack,
+        // *(Re-pointed 2026-09-14, final review Important 4: this read a no-argument
+        // `showsStandardTrack` that answered off `Copy` while the body called the two-argument
+        // form over `content`. The overload is deleted; the pin supplies the literals itself.)*
+        XCTAssertFalse(RedesignClarityScreen.showsStandardTrack(lens: RedesignClarityScreen.Copy.activeLens,
+                                                               scope: RedesignClarityScreen.Copy.activeScope),
                        "the standard track belongs to the Month scope only")
+        // And through the content the body actually hands it — the same answer.
+        XCTAssertFalse(RedesignClarityScreen.showsStandardTrack(lens: RedesignClarityContent.fixture.lens,
+                                                               scope: RedesignClarityContent.fixture.scope),
+                       "the body's own inputs give the same answer as the node's literals")
         // The derivation itself, both branches, so the pin proves the rule and
         // not merely this capture's state.
         XCTAssertTrue(RedesignClarityScreen.showsStandardTrack(lens: "Time", scope: "August"))
@@ -192,9 +221,18 @@ final class OtherTabsPinTests: XCTestCase {
     /// `:1552`'s `feed: quiet ? [] : [...]` — the quiet state's feed is EMPTY
     /// and nothing stands in for it.
     func testCommunityQuietShowsNoFeedAndNoStandIn() {
-        XCTAssertTrue(RedesignCommunityScreen.feedItems(.quiet).isEmpty,
+        // *(Re-pointed 2026-09-14, final review Important 4: `feedItems(_:)` answered off
+        // `Fixture` while the body reimplemented the rule inline over `content`. One function
+        // now, `(state:content:)`, called by both.)*
+        //
+        // *** NAMED MUTANT — `state == .quiet ? [] : content.items` → `content.items` dies here. ***
+        let fixture = RedesignCommunityContent.fixture
+        XCTAssertTrue(RedesignCommunityScreen.feedItems(state: .quiet, content: fixture).isEmpty,
                       "the quiet state shows no feed item")
-        XCTAssertEqual(RedesignCommunityScreen.feedItems(.normal).count, 3)
+        XCTAssertEqual(RedesignCommunityScreen.feedItems(state: .normal, content: fixture).count, 3)
+        // The rule answers off `content`, not `Fixture`: an empty live feed draws nothing.
+        let emptyContent = RedesignCommunityContent(presenceCount: nil, items: [])
+        XCTAssertTrue(RedesignCommunityScreen.feedItems(state: .normal, content: emptyContent).isEmpty)
         XCTAssertEqual(RedesignCommunityScreen.headline(.quiet), "Quiet, so far.")
         XCTAssertEqual(RedesignCommunityScreen.headline(.normal), "Members, this week.")
         XCTAssertEqual(RedesignCommunityScreen.sub(.quiet), "What members share lands here.")

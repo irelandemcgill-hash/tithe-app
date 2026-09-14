@@ -1892,3 +1892,24 @@ against `46204a7` and the final tree. Measured on the lane: `xcodebuild test` ag
 workspace, gitignored), `xcresulttool get test-results summary`: 2251 total (2247 passed, 4 skipped,
 0 failed). Re-measured by the ship check itself with the script's defaults (`iPhone 17`, erased
 first): "Executed 2251 tests, with 4 tests skipped and 0 failures". Floor 2207 -> 2251.
+
+
+## 2026-09-14 — Part 2 plan 7 final-review fix wave: 2251 -> 2254
+
+`id=21BBED78-8619-4DEC-863D-BC0822AC0764` (`tithe-p3-sim`, erased first), DerivedData
+`tithe-redesign-p3`, `COMPILATION_CACHE_ENABLE_CACHING=NO`, result bundle
+`.superpowers/sdd/2026-09-13-redesign-other-tabs/fix-wave-logs/full-suite.xcresult` (session
+workspace, gitignored), `xcresulttool get test-results summary`: **2254 total (2250 passed, 4
+skipped, 0 failed)**, `"result": "Passed"`, iPhone 16 Pro / iOS 26.5.
+
+Arithmetic: 2251 (plan 7's floor) + 2 (`RedesignTabsFlowPinTests` 13 -> 15:
+`test_schedulePermissionIsStateRefreshedOnAppearAndOnForeground`, `test_theSeedHookIsCompiledOnlyInDebug`)
++ 1 (`RedesignCorpusAccessibilityTests` 12 -> 13:
+`testTheTabScreensNavigationTriggersAnnounceAsButtons`) = **2254**, matching the measured total
+exactly. No test was deleted or renamed; `OtherTabsPinTests`, `RedesignTabsMappingTests` and
+`RedesignCorpusAccessibilityTests` gained assertions inside existing functions without changing
+their counts (17 / 28 / 13).
+
+Carried in the same commit as the code (the fix wave is one commit by the controller's
+instruction), not in a separate `chore(gate):` commit as the header above prefers — recorded here
+so the exception is visible.

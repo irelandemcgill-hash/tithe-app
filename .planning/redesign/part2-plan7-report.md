@@ -19,7 +19,7 @@ respectsBottomInset: true` (`RedesignClarityTab.swift:76-78` and its two sibling
 arm by `RedesignTabsFlowPinTests.test_everyContainerRendersItsNodeInShellWithTheShippedBar`).
 
 The money path is untouched, and from this plan on that is a **test**, not a human step:
-must-fix 23 is closed by `TitheTests/MoneyPathDigestPinTests.swift:1-38`
+must-fix 23 is closed by `TitheTests/MoneyPathDigestPinTests.swift:1-40`
 (`test_everyMoneyPathFileMatchesItsPinnedDigest`, SHA-256 over the nine money-path files, green in
 the full suite). The three plan 6 push flows now share one chrome modifier
 (`Tithe/Components/Redesign/RedesignPushChrome.swift`, `.titheRedesignPush()`), closing the item
@@ -117,7 +117,7 @@ status bar overridden to 9:41:
 | G9 | Task 2, ruling T5: "Start reclaiming" sets `selectedTab = 0` and persists `"dashboard.pendingSetupIntent"`; `HomeView.swift:766-779` consumes it on appear under the flag, removing the key FIRST and firing `beginSetupFlow()` only from `.idle` (ruling R-a). |
 | G10 | Task 1, ruling T6: `scope` "All time" and `lens` "Time" are the node's own literals as parameters; the figure is all-time focus seconds; `standardFraction`/`standardLabel` are nil, so the standard track is absent. Now that those literals render on a LIVE surface they are registered as **FD-53** (§8). |
 | G11 | Task 1: `bars` from this week's `FocusSession.durationSeconds` per weekday, a zero day being a blank track (height 0), pinned. Fix round 1 moved the summing into a pure `RedesignClarityTab.weekTotals(sessions:now:calendar:)` (`:189-205`) that forces `firstWeekday = 1`, so the week is Sunday-first on every locale. |
-| G12 | Ruling T7: splits absent — `FocusSession` carries no path and the member has one path at a time, so hours-per-path cannot be derived. `splits: []` (`RedesignClarityTab.swift:135`); the module disappears (Do NOT #8). **FD-48**. |
+| G12 | Ruling T7: splits absent — `FocusSession` carries no path and the member has one path at a time, so hours-per-path cannot be derived. `splits: []` (`RedesignClarityTab.swift:156`); the module disappears (Do NOT #8). **FD-48**. |
 | G13 | Task 1: `stats(weekFocusSeconds:allTimeFocusSeconds:)` through `LedgerNarrative.formatDuration`. |
 | G14 | Task 1: `insights(patternLine:)` yields one line or none, `sub` always nil (P-9 unruled); ruling R-e removed the fixed 48pt spacers around an empty insights block, so no hole is left where the module would be. Walked live: with a week of seeded history the engine's real line renders (§3). |
 | G15 | Task 1: `auditRows(platforms:wants:)` (omitting either empty list) and `auditTaken(completedAt:locale:)` ("Taken d MMMM", P-12); "Most vulnerable" has no source and is omitted. The no-audit wording is **FD-49**. |
@@ -166,6 +166,17 @@ feed inputs) — text in `.planning/plans/2026-09-13-redesign-other-tabs.md`, ap
 - **The model-availability ruling** (Task 2): the sonnet implementer stalled twice on a harness
   watchdog and the backend classifier timed out; a fresh implementer was dispatched on opus carrying
   the partial tree. A model change for AVAILABILITY, not capability — cost if wrong: a pricier task.
+- **A PLAN DEFECT, caught at whole-plan review (added 2026-09-14).** Ruling **T3** contradicted
+  the plan's own **global constraint 3** ("Copy is FINAL. P-9 to P-12 are PROPOSED; no other
+  member-facing string is added"). T3 introduced a member-facing source label — `"Calendar"`
+  (`RedesignScheduleMapping.swift:175`) — that is neither the node's own literal ("Google
+  Calendar", `ScheduleScreen.swift:394`) nor one of P-9 to P-12, so it reached a live surface
+  without ever being routed to the founder. Nothing in the plan's own review caught it because
+  the constraint and the ruling live in different sections and neither cites the other. The code
+  is NOT changed here (the label is flag-gated and the founder decides copy); it is registered as
+  **P-13** in §8 and dated on FD-46's row. Lesson for the next plan: a ruling that adds a string
+  must name the constraint it is amending, in the ruling's own text.
+
 - **Top-edge posture** (Task 2 re-review): the in-shell surface scrolls under the status bar and the
   Dynamic Island with no scrim while the fixture arm still clips at `Metrics.contentRegionTop`.
   Ruling: keep — it is Home's own ruled posture. Registered as FD-44 extended to the tabs (§8).
@@ -219,13 +230,85 @@ Every mutant was reverted by inverse edit and the focused suite re-run green on 
 - `MoneyPathDigestPinTests` is green in both runs, which is the money-path gate's first automated
   proof that none of the nine files changed on this lane.
 
+## 6b. Final review fix wave (2026-09-14)
+
+The whole-plan review of plan 7 raised four Important items, seven Minors and one walk. All of the
+code items were fixed in **one commit** on the reverted tree; two Minors were parked with the
+controller's ruling *harmless, carried*.
+
+**What changed (file:line at this commit):**
+
+| # | finding | change |
+|---|---|---|
+| Important 1 | `RedesignScheduleTab` read the calendar-permission fact as a computed property during body evaluation, and neither `EKEventStore.authorizationStatus` nor `AppGroup.defaults` publishes — so a member who restored access in Settings.app came back to the takeover still standing. The `.notDetermined` arm also DISCARDED `requestCalendarAccess()`'s result. | The shipped board's own shape (`ScheduleMonthView.swift:58-60`, `:106-108`): `@State private var permissionMissing` (`RedesignScheduleTab.swift:38`), `@Environment(\.scenePhase)` (`:30`), `refreshPermission()` (`:97`) with the DEBUG seed OR'd in by the single writer `applyPermission(missing:)` (`:105`), `.onAppear(perform:)` (`:53`) + `.onChange(of: scenePhase)` (`:54`). The request's result is now bound and written back on the main actor (`:144`). |
+| Important 2 | The mapping's `"Calendar"` source label is a member-facing string that ruling T3 introduced and no one routed to the founder. | **Code unchanged** (it is flag-gated and copy is a founder decision). Registered as **P-13** in §8, dated on FD-46's row in `FOUNDER-OPEN-DECISIONS.md`, and the plan defect behind it recorded in §5. |
+| Important 3 | `ClarityScreen`'s "Retake" and `CommunityScreen`'s feed cell both NAVIGATE and were bare `.onTapGesture`s — static text and a named image with no button trait, no VoiceOver activation, no Full Keyboard Access focus; "Retake"'s hit target measured 33.75pt. | "Retake" is a `Button` with `.buttonStyle(.plain)` and a 44pt minimum hit frame (`ClarityScreen.swift:354-362`, `Metrics.auditRetakeHitHeight` `:816`); the drawn text keeps its baseline (the row aligns `.firstTextBaseline`). The feed cell is `feedCell(_:)` + `.accessibilityAddTraits(.isButton)` + `.accessibilityAction` (`CommunityScreen.swift:161-166`, `:172`) — **measured, and deliberately NOT a `Button`**: a `Button` there collapses the cell into one element with a combined label and DELETES the photograph's own element, which turned `testTheCommunityFeedPhotographsAnnounceAsNamedImages` RED (`Tithe Tabs.dc.html:692`'s `role="img"`). Recorded rather than traded away. |
+| Important 4 | The bodies reimplemented the render rules inline over `content` while `OtherTabsPinTests` pinned statics that answered off `Fixture` and that nothing rendered. | Single-sourced `(state:content:)` functions the bodies call: `RedesignScheduleScreen.rulesLine` (`ScheduleScreen.swift:64`, called `:329`), `.weekEvents` (`:69`), `.agendaRows` (`:74`); `RedesignCommunityScreen.feedItems` (`CommunityScreen.swift:58`). The dead `showsRules(_:)` and the no-argument `RedesignClarityScreen.showsStandardTrack` are deleted; `showsStandardTrack(lens:scope:)` (`ClarityScreen.swift:133`) is the one rule left and the pin supplies the literals. Every pin re-pointed, with its behavioural assertions kept and the "answers off `content`, never off `Fixture`" half added. |
+| Minor 5 + 6 | `TitheApp`'s seed hook put `#if DEBUG` INSIDE the `.onAppear` closure, so Release compiled an empty `.onAppear { }` — the one non-byte-identical Release site in this plan. And `clarUnread`'s corrupt-blob teardown fired only when the Clarity tab appeared. | The directive wraps the MODIFIER (`TitheApp.swift:625-647`), so Release carries no modifier at all. `TabSeed.restoreSeededLedgerIfPresent()` is called from that launch-scoped hook (`:644`), skipped on the one launch seeding `clarUnread`. `RedesignClarityTab.seedIfNeeded()` **keeps** its own call — idempotent by then (the key is already gone), so the tab route is unchanged. |
+| Minor 7 | Two citation drifts in this report. | `RedesignClarityTab.swift:135` -> `:156` for `splits: []`; `MoneyPathDigestPinTests.swift:1-38` -> `:1-40`. |
+| Minor 8 | `RedesignTabsMappingTests`' fixture-identity test did not assert `agendaRows.title`. | Asserted (`RedesignTabsMappingTests.swift:35`). |
+| Minor 11 | On the tabs the top edge is WORSE than on Home. | Dated line on FD-44's row; §8. |
+| **Minor 9** — the redundant insights guard | **PARKED.** Controller's ruling: *harmless, carried*. |
+| **Minor 12** — `RedesignPushChrome` sits in the Integration navigator group | **PARKED.** Controller's ruling: *harmless, carried*; the `pbxadd.py` anchor gap is already recorded in §8's deferred minors and by plan 6. |
+
+**New pins and their named mutants** (RED/GREEN logs:
+`.superpowers/sdd/2026-09-13-redesign-other-tabs/fix-wave-logs/`, `mutant-A/B/C.log`):
+
+| pin | mutant | result |
+|---|---|---|
+| `RedesignTabsFlowPinTests.test_schedulePermissionIsStateRefreshedOnAppearAndOnForeground` | the `.onChange(of: scenePhase)` line deleted | killed |
+| `RedesignTabsFlowPinTests.test_theSeedHookIsCompiledOnlyInDebug` | the `#if DEBUG` moved back inside the `.onAppear` closure | killed |
+| `RedesignCorpusAccessibilityTests.testTheTabScreensNavigationTriggersAnnounceAsButtons` | "Retake" reverted to `.onTapGesture` | killed |
+| the same pin, other half | the feed cell's `.accessibilityAddTraits(.isButton)` + `.accessibilityAction` removed | killed |
+| `OtherTabsPinTests.testScheduleEmptyOmitsTheRulesRowRatherThanEmptyingIt` (re-pointed) | `weekEvents`: `state == .empty ? [] : content.events` -> `content.events` | killed |
+| the same pin, the rules half | `rulesLine`: `state == .empty ? nil : content.ruleLine` -> `content.ruleLine` | killed |
+| `OtherTabsPinTests.testCommunityQuietShowsNoFeedAndNoStandIn` (re-pointed) | `feedItems`: `state == .quiet ? [] : content.items` -> `content.items` | killed |
+| `RedesignTabsMappingTests.testScheduleContentFixtureMatchesTheScreensFixtureFieldForField` (minor 8) | `RedesignScheduleContent.fixture`'s `AgendaRow.title` built from `$0.state` | killed |
+
+Every mutant was reverted by inverse edit and the focused set re-run green on the reverted tree
+(`focused-final.log`: **96 tests, 0 failures**).
+
+**Captures.** The two screens whose files changed were re-captured on the fixture route and
+diffed again: `clarNormal` **2.03% ✓**, `commNormal` **2.15% ✓** — identical to this report's own
+table, and the two PNGs are **byte-identical** to the pre-fix-wave captures
+(`cmp`), which is the stronger statement: no pixel moved. (The 44pt hit frame is invisible because
+the audit card sits below the at-rest fold on every capture route, and the Community cell's change
+is a trait, not a view.)
+
+**The walk (minor 10) — the cross-tab start intent has now run on a device.** Fresh install on
+`tithe-p3-sim`, `-titheSeedTab clarEmpty` with `SIMCTL_CHILD_TITHE_SESSION_PHASE=idle`, status bar
+overridden to 9:41. `build/shots/clarEmpty-intent-before.png` is the empty Clarity state ("Your
+first session starts the record." + "Start reclaiming"). Tapping it produced exactly ruling T5's
+intended result, first time, with no change to the consumer's trigger:
+`build/shots/clarEmpty-intent-home.png` shows the app on Home with the **shipped setup flow
+presented over it** — the FUTURE path chip, the "$10 / What's your attention worth?" amount
+slider, TIME TO RECLAIM (Date Today, Starts Now, Ends 8:32 AM, Length 45m), SHIELDED (Select apps,
+Shield during calendar events) and the shipped "Start reclaiming" CTA. `selectedTab = 0` +
+`HomeView.pendingSetupIntentKey` -> `beginSetupFlow()` (ruling R-a's idle guard) works end to end.
+`onAppear` DID fire on the tab change, so the `pendingLedgerRouteKey`-on-phase-change fallback was
+not needed and nothing was changed. **Nothing was submitted; the CTA was never tapped; no money
+surface was touched; Sign in with Apple was never driven.** The builder is shipped chrome inside a
+redesigned surface — the same class already recorded in §8 for `AuditRetakeView`, not a new FD.
+
+**Suite and floor.** Full suite on an erased `tithe-p3-sim`: **2254 total, 2250 passed, 4 skipped,
+0 failed**, `"result": "Passed"` (result bundle `fix-wave-logs/full-suite.xcresult`). Arithmetic:
+2251 + 2 (`RedesignTabsFlowPinTests` 13 -> 15) + 1 (`RedesignCorpusAccessibilityTests` 12 -> 13) =
+2254, matching exactly. `MIN_IOS_TESTS` 2251 -> 2254 (`scripts/ship-check.sh:74`), history line
+appended. The floor bump rides in the fix wave's single commit rather than its own `chore(gate):`
+commit, by the controller's one-commit instruction — recorded in `ship-check-history.md` so the
+exception is visible. Ship check on an erased `iPhone 17` with the script's defaults: **PASS**.
+`MoneyPathDigestPinTests` green throughout; none of the nine money-path files was touched.
+
 ## 7. Commits on the lane
 
 - `2259fc2` chore(redesign): plan 7 Task 0: money-path digest tripwire (must-fix 23), shared push chrome, the tab surface in-shell
 - `d8920bb` feat(redesign): Other tabs content, resolvers and mapping; the three screens' parameters (plan 7 Task 1)
 - `0937099` feat(redesign): Other tabs behind the flag: the three tab containers, the cross-tab start intent, seeds, captures (plan 7 Task 2)
 - `ea9a1fa` fix(redesign): Other tabs fix round 1: the in-shell surface scrolls, a thrown fetch reads unreadable, the week is Sunday-first, the arms are pinned apart (plan 7 Task 2)
-- (this commit) docs(redesign): Part 2 plan 7 report (Other tabs), FD-45 to FD-53, floor, status
+- `9f61031` docs(redesign): Part 2 plan 7 report (Other tabs), FD-45 to FD-53, floor, status
+- (this commit) fix(redesign): plan 7 final-review fixes: schedule permission refresh, button
+  semantics on Retake and the feed cell, render-rule pins re-pointed, DEBUG-only seed hook;
+  P-13 registered
 
 ## 8. Carried items, with owners
 
@@ -247,6 +330,23 @@ Every mutant was reverted by inverse edit and the focused suite re-run green on 
   (`commNormal-live-scrolled.png`, `clarNormal-live-scrolled.png`), while the fixture arm still
   clips at `Metrics.contentRegionTop` — so the two routes differ at the top edge. Controller ruling:
   keep, it is Home's ruled posture; the founder decides the whole class in FD-44.
+- **P-13 (new, proposed copy — final review, 2026-09-14)** — the Schedule board's SOURCE LABEL.
+  The live board renders **"Calendar"** (`Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:175`,
+  shown only when the member has calendar sync on, else omitted entirely) where the node's own
+  literal reads **"Google Calendar"** (`Tithe/Screens/Redesign/ScheduleScreen.swift:394`, still
+  what the fixture route draws). Why the string differs: the shipped data carries **no provider**
+  — `CalendarService` reads whatever calendars EventKit exposes, Google or iCloud or local — so
+  "Google Calendar" would name a provider the app has never checked. Ruling T3 made that
+  substitution, and P-9 to P-12 do not cover it, so this is a member-facing string that was never
+  routed to the founder (see §5's plan-defect note). It is **flag-gated**: nothing ships until
+  `REDESIGN_ENABLED` does. Options: keep "Calendar"; restore the node's "Google Calendar"; drop
+  the label entirely; or replace it with the calendar's own title. The lane keeps "Calendar"
+  until ruled.
+- **Minor 11 (final review, 2026-09-14) — the top edge is WORSE on the tabs than on Home**, added
+  as a dated line on FD-44's row: on `build/shots/commNormal-live-scrolled.png` the first feed
+  excerpt's opening line runs **behind the Dynamic Island**, not merely under the status bar.
+  Home's ruled posture puts a date and a monogram there; a tab puts a member-facing sentence
+  there. Same decision class, strictly worse evidence.
 - Still open from earlier plans: the **Session-loop review packet** and **FD-39 to FD-44**.
 
 **Designer:** each FD above names a draw once the founder rules the question behind it; this report

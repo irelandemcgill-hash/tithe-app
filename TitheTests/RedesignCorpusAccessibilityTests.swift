@@ -267,7 +267,9 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         host(RedesignScheduleScreen(state: .normal))
 
         let all = Set(labels())
-        let titles = Set(RedesignScheduleScreen.weekEvents(.normal).map(\.title))
+        // Re-pointed 2026-09-14 (final review, Important 4) at the rule the BODY routes through:
+        // `weekEvents(state:content:)` over the screen's own default content.
+        let titles = Set(RedesignScheduleScreen.weekEvents(state: .normal, content: .fixture).map(\.title))
         XCTAssertFalse(titles.isEmpty, "the fixture produced no events; the assertion below would be vacuous")
         for title in titles {
             XCTAssertTrue(all.contains(title),
@@ -288,6 +290,34 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
             XCTAssertTrue(photo.accessibilityTraits.contains(.image),
                           "the feed photograph named \"\(alt)\" does not announce as an image — "
                           + "`Tithe Tabs.dc.html:692` is `role=\"img\" aria-label=\"{{ f.alt }}\"`")
+        }
+    }
+
+    // MARK: - 5 · The tab screens' navigation triggers
+
+    /// Final review (2026-09-14, Important 3). The two elements on the Other-tabs screens that
+    /// NAVIGATE — Clarity's "Retake" (presents the shipped `AuditRetakeView`) and a Community
+    /// feed cell (pushes the shipped `CommunityPieceReaderView`) — were bare `.onTapGesture`s.
+    /// They announced as static text and a named image: no button trait, no VoiceOver
+    /// activation, no Full Keyboard Access focus, and, for "Retake", a 33.75pt hit target.
+    ///
+    /// Read off the LIVE UIKit surface, so a modifier that does not reach UIKit fails.
+    ///
+    /// *** NAMED MUTANT — reverting either to `.onTapGesture` dies here. ***
+    func testTheTabScreensNavigationTriggersAnnounceAsButtons() throws {
+        host(RedesignClarityScreen(state: .normal))
+        let retake = try element(labelled: RedesignClarityScreen.Copy.auditRetake)
+        XCTAssertTrue(retake.accessibilityTraits.contains(.button),
+                      "\"\(RedesignClarityScreen.Copy.auditRetake)\" presents the shipped audit retake "
+                      + "but does not announce as a button")
+
+        host(RedesignCommunityScreen(state: .normal))
+        let buttons = elements().filter { $0.accessibilityTraits.contains(.button) }
+        let buttonLabels = buttons.compactMap(\.accessibilityLabel)
+        for item in RedesignCommunityScreen.Fixture.items {
+            XCTAssertTrue(buttonLabels.contains { $0.contains(item.line) || $0.contains(item.alt) },
+                          "the feed cell for \"\(item.line)\" pushes the shipped reader but no element "
+                          + "carrying its text announces as a button (buttons present: \(buttonLabels))")
         }
     }
 }

@@ -618,20 +618,33 @@ struct TitheApp: App {
                 // V2 cutover can resolve it. Resolving it now would exercise
                 // the friends/invite backend behind a coming-soon wall.
             }
+            // Final review (Minor 5): the `#if DEBUG` wraps the MODIFIER, not its body. With the
+            // condition inside the closure, Release still compiled an empty `.onAppear { }` —
+            // the one non-byte-identical Release site this plan introduced. Pinned by
+            // `RedesignTabsFlowPinTests.test_theSeedHookIsCompiledOnlyInDebug`.
+            #if DEBUG
             .onAppear {
-                #if DEBUG
                 // Other tabs plan, Task 2 (G22, ruling T9). A `-titheSeedTab <node>` launch opens
                 // on the node's OWN tab, so a capture run needs no tap to reach it. Nothing else
                 // moves the selection: without the argument this is inert, and in Release the
-                // whole block is absent.
+                // whole modifier is absent.
                 // `-titheTab <node>` is the same jump with NO seeding at all — the `-live`
                 // capture route, which has to show the shipped bar over real device state.
                 if let node = TabSeed.node(arguments: ProcessInfo.processInfo.arguments)
                     ?? TabSeed.liveTabNode(arguments: ProcessInfo.processInfo.arguments) {
                     selectedTab = TabSeed.tabIndex(for: node)
                 }
-                #endif
+                // Final review (Minor 6): `clarUnread`'s corrupt-blob teardown is LAUNCH-scoped,
+                // not Clarity-tab-scoped — a run that never visits Clarity used to leave the
+                // sentinel in place. Byte-matched to the sentinel the seed wrote, so a real
+                // ledger is never touched; skipped on the one launch that is seeding that node.
+                // `RedesignClarityTab.seedIfNeeded()` keeps its own call (idempotent: the key is
+                // already gone by then), so the tab route is unchanged.
+                if TabSeed.node(arguments: ProcessInfo.processInfo.arguments) != "clarUnread" {
+                    TabSeed.restoreSeededLedgerIfPresent()
+                }
             }
+            #endif
             // The selected item's color. `UITabBarAppearance` already sets
             // it, but SwiftUI's tint overrides the appearance's icon color
             // — so the two must NAME THE SAME ROLE or the glyph and its

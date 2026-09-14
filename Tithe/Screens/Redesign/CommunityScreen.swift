@@ -50,8 +50,13 @@ struct RedesignCommunityScreen: View {
     /// `Tithe Tabs.dc.html:1552` — `feed: quiet ? [] : [...]`. Nothing stands
     /// in for the absent feed. Pure, so the acceptance line is pinned on the
     /// derivation rather than on a rendered tree.
-    static func feedItems(_ state: State) -> [Fixture.Item] {
-        state == .quiet ? [] : Fixture.items
+    ///
+    /// Final review (Important 4): SINGLE-SOURCED. This took `(_ state:)` and answered off
+    /// `Fixture`, which the body stopped rendering when Task 1 introduced `content` — so
+    /// `OtherTabsPinTests` pinned a rule nothing drew. It now takes the body's own two inputs and
+    /// the body calls it, so the pin and the pixels cannot diverge again.
+    static func feedItems(state: State, content: RedesignCommunityContent) -> [RedesignCommunityContent.Item] {
+        state == .quiet ? [] : content.items
     }
 
     /// `:1549` — `communityHeadline: quiet ? 'Quiet, so far.' : ...`.
@@ -83,14 +88,6 @@ struct RedesignCommunityScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.top, Metrics.columnTop)
         }
-    }
-
-    /// The rendered feed: `content.items` for a live or fixture feed, empty when the resolved
-    /// state is `.quiet` regardless of what `content` carries — the same rule `feedItems(_:)`
-    /// states, kept here rather than routed through it so `content` (not `Fixture`) is the body's
-    /// own source.
-    private var effectiveItems: [RedesignCommunityContent.Item] {
-        state == .quiet ? [] : content.items
     }
 
     /// `:672-680` — eyebrow, headline, and (quiet only) one sub line.
@@ -147,37 +144,57 @@ struct RedesignCommunityScreen: View {
     /// empty and nothing replaces it.
     private var feed: some View {
         VStack(alignment: .leading, spacing: Metrics.feedGap) {
-            ForEach(effectiveItems) { item in
-                VStack(alignment: .leading, spacing: Metrics.feedItemGap) {
-                    photo(item)
-                    VStack(alignment: .leading, spacing: Metrics.feedTextGap) {
-                        // PLACEMENT (iteration 3 -> 4): `.fixedSize` sits AFTER
-                        // the box, not before it. `lineheight-round-report.md`
-                        // §"Placement is load-bearing" fixed the box's position
-                        // relative to frames once already; the same rule applies
-                        // to `.fixedSize`, which is a sizing modifier. With it
-                        // inside, this two-line feed line measured 4.2pt short
-                        // of its own 2 x 22.44 box and pulled the member label
-                        // and the second photograph up with it.
-                        Text(item.line)
-                            .font(TitheTypography.bodyMedium)
-                            .foregroundStyle(TitheColors.statementInk)
-                            .titheLineBox(.bodyMedium)
-                            .fixedSize(horizontal: false, vertical: true)
-                        // Ruling T8: `nil` omits the micro label entirely — the live editorial
-                        // feed carries no author, and "A member" would mislabel it (FD-51).
-                        if let byline = item.byline {
-                            TitheMicroLabel(byline, variant: .surfaceValue,
-                                            tone: .strongDark, ink: TitheColors.statementInk)
-                        }
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { openItem(item.id) }
+            ForEach(Self.feedItems(state: state, content: content)) { item in
+                // Final review (Important 3). The cell pushes the shipped
+                // `CommunityPieceReaderView` and was a bare `.onTapGesture`: its contents
+                // announced as unactivatable static text and a named image.
+                //
+                // MEASURED, and NOT a `Button`. A `Button` here collapses the cell into ONE
+                // accessibility element with a combined label, which deletes the photograph's own
+                // element — and `Tithe Tabs.dc.html:692` declares it `role="img"
+                // aria-label="{{ f.alt }}"`, pinned by
+                // `RedesignCorpusAccessibilityTests.testTheCommunityFeedPhotographsAnnounceAsNamedImages`
+                // (it went RED on the Button build; the label the Button produced was
+                // "A player walking off a clay court, Six mornings off the feed, …, Nadia").
+                // The trait plus an explicit action gives the same activation and the same Full
+                // Keyboard Access focus WITHOUT combining, so the corpus row survives. The drawn
+                // cell is untouched, so no capture moves.
+                feedCell(item)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { openItem(item.id) }
+                    .onTapGesture { openItem(item.id) }
             }
             shareRow
         }
         .padding(.horizontal, Metrics.gutter)
+    }
+
+    private func feedCell(_ item: RedesignCommunityContent.Item) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.feedItemGap) {
+            photo(item)
+            VStack(alignment: .leading, spacing: Metrics.feedTextGap) {
+                // PLACEMENT (iteration 3 -> 4): `.fixedSize` sits AFTER
+                // the box, not before it. `lineheight-round-report.md`
+                // §"Placement is load-bearing" fixed the box's position
+                // relative to frames once already; the same rule applies
+                // to `.fixedSize`, which is a sizing modifier. With it
+                // inside, this two-line feed line measured 4.2pt short
+                // of its own 2 x 22.44 box and pulled the member label
+                // and the second photograph up with it.
+                Text(item.line)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.bodyMedium)
+                    .fixedSize(horizontal: false, vertical: true)
+                // Ruling T8: `nil` omits the micro label entirely — the live editorial
+                // feed carries no author, and "A member" would mislabel it (FD-51).
+                if let byline = item.byline {
+                    TitheMicroLabel(byline, variant: .surfaceValue,
+                                    tone: .strongDark, ink: TitheColors.statementInk)
+                }
+            }
+        }
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder

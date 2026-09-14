@@ -34,9 +34,9 @@ struct RedesignScheduleScreen: View {
     /// Other tabs plan (2026-09-13), Task 1. `.fixture` renders byte-identical to the screen's
     /// own `Fixture`/`Copy` literals below (`RedesignScheduleContent.fixture` is built FROM
     /// them); `RedesignScheduleMapping.content(schedules:now:...)` supplies the live value. The
-    /// two static routers below (`showsRules`, `weekEvents`, `agendaRows`) stay exactly as they
-    /// were — `OtherTabsPinTests` calls them directly — even though the body now reads `content`
-    /// gated on `state` rather than routing through them.
+    /// three static routers below (`rulesLine`, `weekEvents`, `agendaRows`) take `state` AND
+    /// `content`, and the body routes through them — so `OtherTabsPinTests` pins the rule the
+    /// screen actually renders (final review, Important 4).
     var content: RedesignScheduleContent = .fixture
     /// Requests calendar access, or opens Settings when access was already denied — the shipped
     /// banner's own fork (G4). No-op by default (the fixture route and every existing call site).
@@ -50,19 +50,29 @@ struct RedesignScheduleScreen: View {
     var showsTabBar: Bool = true
     var respectsBottomInset: Bool = false
 
-    /// `Tithe Tabs.dc.html:1427` — `showRules: ss !== 'empty'`. Pure, so the
-    /// suite can pin the DERIVATION without instantiating a view (the same
-    /// convention `DebugScreenRouter.Resolution` states for itself).
-    static func showsRules(_ state: State) -> Bool { state != .empty }
+    // MARK: - The render rules (single-sourced)
+    //
+    // Final review (Important 4): these three took `(_ state:)` and answered off `Fixture`, while
+    // the body reimplemented the same conditions inline over `content` — so `OtherTabsPinTests`
+    // pinned rules that nothing rendered, and either side could drift without a red test. They now
+    // take the body's own two inputs, and the body calls them.
+
+    /// `Tithe Tabs.dc.html:1427` — `showRules: ss !== 'empty'` — AND `:421-426`'s second
+    /// condition: there is no rules row when there is no rule sentence (no enabled schedules).
+    /// Returns the line to draw, or nil. Pure, so the suite can pin the DERIVATION without
+    /// instantiating a view (the same convention `DebugScreenRouter.Resolution` states for itself).
+    static func rulesLine(state: State, content: RedesignScheduleContent) -> String? {
+        state == .empty ? nil : content.ruleLine
+    }
 
     /// `:1211` — `weekEvents = ss === 'empty' ? [] : EVENTS`.
-    static func weekEvents(_ state: State) -> [Fixture.Event] {
-        state == .empty ? [] : Fixture.events
+    static func weekEvents(state: State, content: RedesignScheduleContent) -> [RedesignScheduleContent.Event] {
+        state == .empty ? [] : content.events
     }
 
     /// `:1423` — `agendaEmpty: dayEvents.length === 0`.
-    static func agendaRows(_ state: State) -> [Fixture.AgendaRow] {
-        state == .empty ? [] : Fixture.agendaRows
+    static func agendaRows(state: State, content: RedesignScheduleContent) -> [RedesignScheduleContent.AgendaRow] {
+        state == .empty ? [] : content.agendaRows
     }
 
     /// `Tithe Prototype.dc.html:820` — every `sched*` node is the calendar tab.
@@ -92,16 +102,14 @@ struct RedesignScheduleScreen: View {
         }
     }
 
-    /// The rendered event set: `content.events` for a live or fixture week, empty when the
-    /// resolved state is `.empty` regardless of what `content` carries — the same "no zero-fill"
-    /// rule `weekEvents(_:)` states, kept here rather than routed through it so `content` (not
-    /// `Fixture`) is the body's own source.
+    /// The rendered event set and agenda: the single-sourced rules above, over the body's own
+    /// `state` and `content`.
     private var effectiveEvents: [RedesignScheduleContent.Event] {
-        state == .empty ? [] : content.events
+        Self.weekEvents(state: state, content: content)
     }
 
     private var effectiveAgendaRows: [RedesignScheduleContent.AgendaRow] {
-        state == .empty ? [] : content.agendaRows
+        Self.agendaRows(state: state, content: content)
     }
 
     // MARK: - The calendar column (`:356-428`, the `calNormal` branch)
@@ -318,7 +326,7 @@ struct RedesignScheduleScreen: View {
             // `:421-426` — the rules row is ABSENT when the schedule is empty
             // (`showRules: ss !== 'empty'`) or when there is no rule sentence
             // to show (`content.ruleLine == nil` — no enabled schedules).
-            if state != .empty, let ruleLine = content.ruleLine {
+            if let ruleLine = Self.rulesLine(state: state, content: content) {
                 Spacer().frame(height: Metrics.rulesGap)
                 rulesRow(ruleLine)
             }

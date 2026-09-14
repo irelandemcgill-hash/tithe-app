@@ -95,6 +95,73 @@ final class RedesignTabsFlowPinTests: XCTestCase {
         XCTAssertTrue(code.contains("UIApplication.openSettingsURLString"), "the denied arm opens Settings, the shipped banner's own action")
     }
 
+    /// Final review (Important 1). The permission fact must be `@State` refreshed on appear AND
+    /// on every return to foreground — the shipped board's own shape
+    /// (`ScheduleMonthView.swift:58-60`, `:106-108`) — because neither `EKEventStore
+    /// .authorizationStatus` nor `AppGroup.defaults` publishes. As a computed property read
+    /// during body evaluation, nothing invalidated it: the member's path back runs through
+    /// Settings.app, so the takeover stayed up over a grant already restored. And the awaited
+    /// `requestCalendarAccess()` result must be ASSIGNED, not discarded, for the same reason.
+    ///
+    /// *** NAMED MUTANT — dropping the `onChange(of: scenePhase)` line dies here. So does
+    /// restoring `_ = await calendarService.requestCalendarAccess()`. ***
+    func test_schedulePermissionIsStateRefreshedOnAppearAndOnForeground() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.scheduleTab))
+        XCTAssertTrue(code.contains("@State private var permissionMissing"),
+                      "the permission fact is state, not a computed property re-read by the body")
+        XCTAssertTrue(code.contains("@Environment(\\.scenePhase) private var scenePhase"),
+                      "the container observes scenePhase, the shipped board's own environment read")
+        XCTAssertTrue(code.contains(".onAppear(perform: refreshPermission)"),
+                      "the fact is refreshed on appear")
+        XCTAssertTrue(code.contains(".onChange(of: scenePhase)"),
+                      "and on every scene-phase change — the Settings.app round trip")
+        XCTAssertTrue(code.contains("if phase == .active { refreshPermission() }"),
+                      "the scene-change site names refreshPermission for the .active phase")
+        XCTAssertTrue(code.contains("isCalendarPermissionMissing: permissionMissing"),
+                      "the resolver reads the refreshed state, not a fresh EventKit read in the body")
+        // The request's RESULT is the answer.
+        XCTAssertFalse(code.contains("_ = await calendarService.requestCalendarAccess()"),
+                       "a discarded grant leaves the takeover standing — CalendarService publishes nothing")
+        XCTAssertTrue(code.contains("let granted = await calendarService.requestCalendarAccess()"),
+                      "the awaited result is bound")
+        XCTAssertTrue(code.contains("applyPermission(missing: calendarSyncEnabled && !granted)"),
+                      "and written back to the state, on the main actor")
+        XCTAssertTrue(code.contains("Task { @MainActor in"), "the write happens on the main actor")
+    }
+
+    /// Final review (Minor 5). The seed hook's `#if DEBUG` was INSIDE the `.onAppear` closure, so
+    /// a Release build still compiled an empty `.onAppear { }` on the shell — the one
+    /// non-byte-identical Release site this plan introduced (global constraint 2). The directive
+    /// must wrap the MODIFIER.
+    ///
+    /// *** NAMED MUTANT — moving the `#if DEBUG` back inside the closure dies here. ***
+    func test_theSeedHookIsCompiledOnlyInDebug() throws {
+        let source = try Self.sourceFile("Tithe/TitheApp.swift")
+        let code = Self.codeOnly(source)
+        guard let body = code.range(of: "selectedTab = TabSeed.tabIndex(for: node)") else {
+            return XCTFail("the seed hook's body was not found in TitheApp")
+        }
+        let before = code[..<body.lowerBound]
+        guard let hook = before.range(of: ".onAppear {", options: .backwards) else {
+            return XCTFail("the seed hook is not an onAppear modifier")
+        }
+        // The nearest directive ABOVE the modifier must be an unclosed `#if DEBUG` — i.e. the
+        // directive wraps the modifier itself, and the modifier is absent from a Release build.
+        guard let openRange = before[..<hook.lowerBound].range(of: "#if DEBUG", options: .backwards) else {
+            return XCTFail("the seed hook's onAppear is not under a #if DEBUG")
+        }
+        XCTAssertFalse(before[openRange.upperBound..<hook.lowerBound].contains("#endif"),
+                       "the #if DEBUG above the seed hook is already closed — the modifier compiles in Release")
+        // And the closure itself carries no directive of its own any more.
+        XCTAssertFalse(code[hook.upperBound..<body.lowerBound].contains("#if DEBUG"),
+                       "the directive wraps the modifier, not its body")
+        // Minor 6: the clarUnread teardown is launch-scoped, skipped on the launch that seeds it.
+        XCTAssertTrue(code.contains("TabSeed.restoreSeededLedgerIfPresent()"),
+                      "the seed hook restores clarUnread's ledger at launch, not only on the Clarity tab")
+        XCTAssertTrue(code.contains("!= \"clarUnread\""),
+                      "and never on the one launch that is seeding that node")
+    }
+
     /// Ruling R-b and global constraint 1: the Clarity container reads the record, never the
     /// money rail. The allowed reads are listed; every money-path service is refused.
     ///

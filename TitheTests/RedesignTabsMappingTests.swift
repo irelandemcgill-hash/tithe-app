@@ -32,6 +32,9 @@ final class RedesignTabsMappingTests: XCTestCase {
         }
         XCTAssertEqual(content.agendaLabel, RedesignScheduleScreen.Fixture.agendaLabel)
         XCTAssertEqual(content.agendaRows.map(\.id), RedesignScheduleScreen.Fixture.agendaRows.map(\.id))
+        // Final review (Minor 8): `title` was the one `AgendaRow` field the identity test did not
+        // assert, and it is the row's only member-facing sentence.
+        XCTAssertEqual(content.agendaRows.map(\.title), RedesignScheduleScreen.Fixture.agendaRows.map(\.title))
         XCTAssertEqual(content.agendaRows.map(\.time), RedesignScheduleScreen.Fixture.agendaRows.map(\.time))
         XCTAssertEqual(content.agendaRows.map(\.state), RedesignScheduleScreen.Fixture.agendaRows.map(\.state))
         XCTAssertEqual(content.agendaCount, RedesignScheduleScreen.Fixture.agendaCount)
