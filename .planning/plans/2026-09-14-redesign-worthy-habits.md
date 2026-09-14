@@ -608,6 +608,12 @@ var selectCustomCategory: (Int) -> Void = { _ in }
   it now with a source pin in `RedesignHabitsFlowPinTests` (Task 1 creates the file; for Task 0 add the
   pin to `RedesignHabitsMappingTests` as a source scan: `HabitsScreens.swift`'s code-only source no
   longer contains `HabitsFixture.habits` outside `RedesignHabitsContent`'s file).
+- [ ] **Step 6b: The carried plan 7 residual.** Plan 7's fix-wave re-review parked one item for this
+  task: `RedesignCommunityTab.swift`'s feed cell carries `.accessibilityAddTraits(.isButton)` and an
+  `.accessibilityAction`, but only the trait is pinned, so deleting the action would leave a trait
+  that lies. Add to `RedesignCorpusAccessibilityTests` one assertion that the feed cell's code carries
+  `.accessibilityAction {` on the same element as the trait (a `functionBody` scan of `feedCell`'s
+  caller), with the named mutant "delete the `.accessibilityAction` line" killed and reverted.
 - [ ] **Step 7: Commit** `feat(redesign): Worthy Habits content, mapping, resolver; the screens take content and carry argument closures (plan 8 Task 0)`.
 
 ### Task 1: The writes, the flow, the Clarity push, the pins
