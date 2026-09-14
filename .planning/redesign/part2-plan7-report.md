@@ -476,3 +476,5 @@ plan; must-fix 21 and 22 (plan 6's carries, both Eng-mainline).
 - `ClarityScreen.swift` and `ScheduleScreen.swift` keep `Fixture`/`Copy` and the pinned statics that
   the body no longer routes through (`OtherTabsPinTests` reads them directly). A deliberate
   duplication, flagged by Task 1; a later cleanup could move those pins onto `.fixture`.
+
+> Correction 2026-09-14 (close-out): the SDD workspace `.superpowers/sdd/2026-09-13-redesign-other-tabs/` was deleted after the archive (the skill's close-out); its three log directories (`task-2-logs`, `task-3-logs`, `fix-wave-logs`, the xcresult bundles and mutant logs cited above) were copied to `scratchpad/plan7-logs/` (gitignored, on this Mac) first. Log paths in this report resolve there.
