@@ -113,13 +113,13 @@ Owner: **T0–T3** (this plan's tasks), **P** (staged proposal), **F** (founder 
 | G14 | `habUnreadable` | no shipped source: `@Query` cannot report a read failure; `storeOutcome == .ephemeral` takes over at Gate 0 (`TitheApp.swift:479-488`) | the state has no fact | degrades | T1 (the container fetches with `do/catch`, plan 7's `RedesignClarityTab.reload()` shape `:112-121`: a thrown fetch is unreadable, never empty) |
 | G15 | `habBind` (the opt-in) | the screen draws the switch OFF and the CTA "Leave it off" as literals (`:1074-1076`), no toggle closure; `setBound(_:)` is a no-op (`HabitsService.swift:110`) | a live switch would never stick | degrades | reachable and drawn as the node (T1); the switch and its persistence are **FD-17**'s (the V5 migration) and go in the proposal (P) |
 | G16 | `habViewBound`, `clarHabitsBound`, `homeActiveBound` | `isBound()` is hard-false (`:93`, `:100`); the card, Home and the habits view already take `bound`/`habitsState` | unreachable until FD-17 | degrades | wired to `isBound()` (T1: `bound: habitsService.isBound()`), dead by design until the migration; **F** (FD-17) |
-| G17 | The bound session's end: `habHold` / `habHoldClear` | no hold state, timer or session hook exists (`HabitsService.swift:50-53` describes it in a comment); `tick` → `completeNaturally()` clears shields at zero (`SessionService.swift:1509-1515`, `:1534`); the extension clears the store at the interval end regardless (`DeviceActivityMonitorExtension.swift` `intervalDidEnd`); FD-5 rules the ceiling at 10 minutes; `reference/habHold.png` is stale (`phase9b-report.md:37`, `:81-82`) | a session-engine change plus an extension-schedule change; not this plan's to make | blocks the bound flow | **P** (`.planning/proposals/2026-09-14-habits-shield-hold.md`, §2.3 below), **FD-56** (convert), reference regen carried |
+| G17 | The bound session's end: `habHold` / `habHoldClear` | no hold state, timer or session hook exists (`HabitsService.swift:50-53` describes it in a comment); `tick` → `completeNaturally()` clears shields at zero (`SessionService.swift:1509-1515`, `:1534`); the extension clears the store at the interval end regardless (`DeviceActivityMonitorExtension.swift` `intervalDidEnd`); FD-5 rules the ceiling at 10 minutes; `reference/habHold.png` carries the FD-5 line (*corrected 2026-09-14 by the copy audit, CONF-20: the reference was regenerated after the Sep 7 markup edit; `phase9b-report.md:37` is history and this row's first draft repeated it*) | a session-engine change plus an extension-schedule change; not this plan's to make | blocks the bound flow | **P** (`.planning/proposals/2026-09-14-habits-shield-hold.md`, §2.3 below), **FD-56** (convert); Task 0 re-runs the `habHold` diff and amends the stale code comment at `HabitsScreens.swift:1115-1120` (CONF-21) |
 | G18 | `habLifted` | the completion cover is `SessionCompleteScreen` (`RedesignTerminalFlow.swift:22-25`); the node's figure is the session's reclaimed time (`Copy.liftedFigure` `:1129`) | the phase that would mount it does not exist (G17) | blocks the bound flow | **P** |
 | G19 | "End now instead" from the hold | `endNowAction` exists on the screen (`:100`, `:670`); the ordinary early-exit chain is `requestEarlyExit` → `exitConfirm` (plan 5, L2) | nothing mounts the hold (G17) | — | **P** |
 | G20 | Refresh after a write | `HabitsService` publishes nothing (`HabitsService.swift:30-150`); the Clarity tab reloads on appear/retry/cover-dismiss only (`RedesignClarityTab.swift:104-106`) | a mark made in the flow must show on the card when the push pops | degrades | T1 (the flow re-reads after every write; the tab reloads on the push's `onDisappear`, the retake-cover precedent `:58-64`) |
 | G21 | The Settings "Worthy habits" row | a fixture literal (`ProfileScreen.swift:406`); the shipped entry is `SettingsView.swift:960-991` | plan 9's (Settings) | — | carried to plan 9 |
 | G22 | Post-session handoff (one unmarked habit as a quiet suggestion) | "designed intent, not yet drawn" (`WORTHY_HABITS.md:310`) | no node | — | recorded, not built |
-| G23 | Reference debt | `clarHabits` 3.84%, `clarHabitsUnset` 4.43%, `clarHabitsBound` 4.01%, `habBind` 3.20%, `habHold` 3.68% (stale reference), `homeActiveBound` 6.98% (placeholder photography) over FD-11's gate (`phase9a-report.md:43-55`, `phase9b-report.md:27-39`) | wiring rows into `clarHabits` will move its number | polish | T2 records before/after; the residuals stay attributed |
+| G23 | Reference debt | `clarHabits` 3.84%, `clarHabitsUnset` 4.43%, `clarHabitsBound` 4.01%, `habBind` 3.20%, `habHold` (*the 3.68% was measured against a since-regenerated reference; Task 0 re-runs it; corrected 2026-09-14 per CONF-20*), `homeActiveBound` 6.98% (placeholder photography) over FD-11's gate (`phase9a-report.md:43-55`, `phase9b-report.md:27-39`) | wiring rows into `clarHabits` will move its number | polish | T2 records before/after; the residuals stay attributed |
 
 ## 2 · Interaction models
 
@@ -353,8 +353,8 @@ Clarity tab pushes it and reloads when it pops. DEBUG seeds write real rows. No 
   **FD-56**): a `.bindingHold(until:)` phase, the `tick` branch, the bound session's schedule
   registered at duration + 10 minutes so the extension's own end is FD-5's ceiling,
   `RedesignTerminalFlow` arms for `habHold`/`habHoldClear`/`habLifted`, "End now instead" →
-  `requestEarlyExit()`. Fixture-only until converted. `reference/habHold.png` stays stale and
-  attributed.
+  `requestEarlyExit()`. Fixture-only until converted. the `habHold` reference carries the FD-5 line (corrected 2026-09-14, CONF-20) and its
+  residual is re-measured in Task 0.
 - **H12 — `habViewLight` is fixture-only** (FD-55: what selects the paper ground).
 - **H13 — Seeds feed inputs, never strings.** `-titheSeedHabits <node>` writes real `WorthyHabit`,
   `HabitCompletion` and `HabitQuizResponse` rows through the model context, selects the Clarity
@@ -608,6 +608,10 @@ var selectCustomCategory: (Int) -> Void = { _ in }
   it now with a source pin in `RedesignHabitsFlowPinTests` (Task 1 creates the file; for Task 0 add the
   pin to `RedesignHabitsMappingTests` as a source scan: `HabitsScreens.swift`'s code-only source no
   longer contains `HabitsFixture.habits` outside `RedesignHabitsContent`'s file).
+- [ ] **Step 6a: The habHold reference (CONF-20, CONF-21).** Re-run `compare.mjs` for `habHold` against
+  the current `reference/habHold.png` (it carries the FD-5 line) and record the number; amend the
+  comment at `HabitsScreens.swift:1115-1120` so it no longer claims the string is absent from the
+  markup (`Tithe Habits.dc.html:212` carries it since the Sep 7 edit). No string changes.
 - [ ] **Step 6b: The carried plan 7 residual.** Plan 7's fix-wave re-review parked one item for this
   task: `RedesignCommunityTab.swift`'s feed cell carries `.accessibilityAddTraits(.isButton)` and an
   `.accessibilityAction`, but only the trait is pinned, so deleting the action would leave a trait
@@ -922,7 +926,7 @@ Clarity tab for a habits node; inside the existing `#if DEBUG`, no new flag site
   `requestEarlyExit()`; `RedesignTerminalFlow` arms: `.bindingHold` → `RedesignHabitsScreen(screen: .hold(marked:))`
   with live rows and `endNowAction`; `.completed` after a hold → `.lifted` with
   `liftedFigure = durationLabel(lastSessionDurationSeconds)`; the pins; the FD-17 dependency
-  (`isBindingSchemaLive`); the stale `reference/habHold.png`. Register **FD-56** (convert the
+  (`isBindingSchemaLive`); the `habHold` re-measurement (CONF-20). Register **FD-56** (convert the
   proposal) beside it.
 - [ ] Full suite on `tithe-p3-sim` after an erase; floor 2254 → the total (`scripts/ship-check.sh:74`);
   ship check with defaults after `shutdown all` and an erase of the default iPhone 17
@@ -965,8 +969,8 @@ Clarity tab for a habits node; inside the existing `#if DEBUG`, no new flag site
 
 FD-17 (the V4→V5 migration that makes `isBound()` live; six nodes wait on it), FD-54 (the quiz
 gate), FD-55 (the paper ground), FD-56 (the shield-hold proposal; FD-5's number brought), P-14
-(the proposal headline's four/six variants), P-15 (the singular tenure), the stale
-`reference/habHold.png`, the FD-11 residuals on `clarHabits`/`clarHabitsUnset`/`clarHabitsBound`/
+(the proposal headline's four/six variants), P-15 (the singular tenure), the `habHold`
+re-measurement (the reference is current, corrected 2026-09-14), the FD-11 residuals on `clarHabits`/`clarHabitsUnset`/`clarHabitsBound`/
 `habBind`/`homeActiveBound`, the Settings "Worthy habits" row (plan 9), the post-session handoff
 (`WORTHY_HABITS.md:310`), `HabitsService`'s silence (a publisher would let the card refresh without
 a reload), the shipped card's one-way marking (H5 diverges under the flag only), the persona signal's
