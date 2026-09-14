@@ -36,9 +36,15 @@ final class RedesignTabsFlowPinTests: XCTestCase {
 
     // MARK: - 1 · The three TitheApp tab sites
 
-    /// Ruling R-f. `TitheApp` carried six flag sites before this plan (the onboarding container,
-    /// the debug router branch, and plan 1's covers); this plan's three tab roots take it to nine,
-    /// each with a bare `#else` (proved for the whole target by `RedesignFlagPinTests`).
+    /// Ruling R-f. `TitheApp` carried FIVE flag sites before this plan over comment-stripped
+    /// source (the onboarding container, the debug router branch, and plan 5's cover work); this
+    /// plan's three tab roots take it to eight, each with a bare `#else` (proved for the whole
+    /// target by `RedesignFlagPinTests`).
+    ///
+    /// *(Corrected 2026-09-14, plan 7 Task 3, from Task 2's re-review: this comment said "six …
+    /// nine", the raw-match numbers, while fix round 1's minor 7 moved the assertion to
+    /// comment-stripped source, where the ninth raw match — a prose mention inside a doc comment —
+    /// does not count. The pin below has asserted 8 since that round; only the prose was stale.)*
     ///
     /// *** NAMED MUTANT — deleting one of the three tab sites, or adding a fourth, dies here. ***
     func test_titheAppFlagSiteCountNamesTheThreeTabRoots() throws {

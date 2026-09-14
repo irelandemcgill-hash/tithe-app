@@ -1877,3 +1877,18 @@ test_theFulfillWorkingStateCarriesTheShippedVoiceOverLabel`,
 `test_theLedgerFlowReadsItsStoreOnceInInitNotOnAppear`): 2205 + 2 = 2207. Measured by the ship
 check on `13eace9` with the script's defaults (`iPhone 17`, erased first): `/tmp/tithe-61888-ios-tests.log`
 "Executed 2207 tests, with 4 tests skipped and 0 failures". Floor 2205 -> 2207.
+
+## 2026-09-14 — Part 2 plan 7 Other tabs: 2207 -> 2251
+
+Plan 7 added 44 tests across three new files and one appended class: `MoneyPathDigestPinTests` 1
+(new, must-fix 23's tripwire); `RedesignObligationFlowPinTests` 11 -> 13 (Task 0's shared push
+chrome and the tab surface's in-shell shape); `RedesignTabsMappingTests` 28 (new — Task 1's 27 plus
+ruling R-e's month test); `RedesignTabsFlowPinTests` 13 (new). 2207 + 1 + 2 + 28 + 13 = 2251.
+`RedesignHomeFlowPinTests` was modified (a count literal) but stayed at 3 test functions, confirmed
+against `46204a7` and the final tree. Measured on the lane: `xcodebuild test` against
+`id=21BBED78-8619-4DEC-863D-BC0822AC0764` (`tithe-p3-sim`, erased first), DerivedData
+`tithe-redesign-p3`, result bundle
+`.superpowers/sdd/2026-09-13-redesign-other-tabs/task-3-logs/full-suite.xcresult` (session
+workspace, gitignored), `xcresulttool get test-results summary`: 2251 total (2247 passed, 4 skipped,
+0 failed). Re-measured by the ship check itself with the script's defaults (`iPhone 17`, erased
+first): "Executed 2251 tests, with 4 tests skipped and 0 failures". Floor 2207 -> 2251.
