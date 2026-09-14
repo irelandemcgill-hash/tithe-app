@@ -254,6 +254,20 @@ controller's ruling *harmless, carried*.
 **New pins and their named mutants** (RED/GREEN logs:
 `.superpowers/sdd/2026-09-13-redesign-other-tabs/fix-wave-logs/`, `mutant-A/B/C.log`):
 
+> **Dated correction, 2026-09-14 (plan 7 close-out).** The eight rows below are eight mutations but
+> **three runs, not eight** — this section's earlier wording invited the reading that each mutant was
+> run alone. Measured in the logs: `mutant-A.log` carries **five** mutations in one run
+> (`Executed 60 tests, with 7 failures`; five distinct failing tests), `mutant-B.log` **two**
+> (`30 tests, 2 failures`), `mutant-C.log` **one** (`13 tests, 3 failures` — one test, three
+> assertion messages). Attribution still holds, and here is why it holds rather than being asserted:
+> within each run every kill lands on a **distinct test**, and the two pins that appear twice in the
+> table are **split across different runs** with **distinct assertion lines and messages** —
+> `OtherTabsPinTests.testScheduleEmptyOmitsTheRulesRowRatherThanEmptyingIt` fails at `:104`
+> ("an empty schedule draws no event blocks") in A and at `:92` (the rules line, `XCTAssertNil`) in B;
+> `RedesignCorpusAccessibilityTests.testTheTabScreensNavigationTriggersAnnounceAsButtons` fails at
+> `:310` ("Retake" …) in B and at `:318` (the feed cell …) in C. No kill is attributed by inference
+> from a bundled run.
+
 | pin | mutant | result |
 |---|---|---|
 | `RedesignTabsFlowPinTests.test_schedulePermissionIsStateRefreshedOnAppearAndOnForeground` | the `.onChange(of: scenePhase)` line deleted | killed |
@@ -274,6 +288,60 @@ table, and the two PNGs are **byte-identical** to the pre-fix-wave captures
 (`cmp`), which is the stronger statement: no pixel moved. (The 44pt hit frame is invisible because
 the audit card sits below the at-rest fold on every capture route, and the Community cell's change
 is a trait, not a view.)
+
+**The audit card re-captured on the fixed build (2026-09-14, plan 7 close-out).** The sentence above
+is true of every *at-rest* route, but the one capture that actually SHOWS the audit card —
+`build/shots/clarNormal-live-scrolled.png`, reached only by a driven scroll (§7 concern 2) —
+predated the 44pt hit frame. Re-captured on the 2fc121e build (fresh install on `tithe-p3-sim`,
+`-titheSeedTab clarNormal` then a second launch on the same install with `-titheTab clarNormal`,
+`SIMCTL_CHILD_TITHE_SESSION_PHASE=idle`, status bar 9:41, two drags). The previous capture is kept
+beside it as `build/shots/clarNormal-live-scrolled-pre-wave.png`.
+
+What the new PNG shows: the card complete — **"The Audit"** with **"Retake"** on the same row,
+"Where it goes — Instagram, TikTok", "What matters — More sleep, Less scrolling", "Taken 15 August".
+Two things measured rather than eyeballed:
+
+- **"Retake" still sits on the header's baseline.** Both glyph runs end on the **same pixel row** in
+  the new capture (`y1880`) exactly as they did in the pre-wave one (`y1896`) — the
+  `.firstTextBaseline` alignment absorbed the frame, as `Metrics.auditRetakeHitHeight`'s comment
+  claims. The header row rose **5.3pt** (16px) because the card grew upward while the scroll sits at
+  the content end; the rows below it did not move at all.
+- **The card's bottom still clears the shipped bar,** by the same margin as before: the card's bottom
+  hairline at **pt 790–792** and the floating bar's top edge at **pt 795**, byte-for-byte identical
+  rows in both captures.
+
+**The number.** `compare.mjs` takes a node id and diffs against `reference/<node>.png`; it does not
+accept two arbitrary PNGs, so per the house fallback this used `cmp` (DIFFER) plus the lane's own
+two-PNG differ `scratchpad/lane-tools/plan4-pairdiff.mjs` — the one `capture-tabs.sh`'s `pairdiff`
+already calls. Total vs the pre-wave capture: **669,731 px, 21.180%**.
+
+**Two metrics, kept apart deliberately.** That headline is `pixelmatch` (what `plan4-pairdiff.mjs`
+and `compare.mjs` both use, `threshold: 0`), which discounts antialiasing. The band table below was
+measured with **exact RGB inequality**, which does not, and whose own total is **729,183 px,
+23.060%** — the bands sum to that figure exactly, not to 21.180%. The two are not interchangeable
+and are not averaged here; the band shares are shares of the exact-RGB total.
+
+Band-attributed (FD-11's habit), the difference is almost entirely NOT the fix wave:
+
+| band | diff (exact RGB, % of frame) | cause |
+|---|---|---|
+| pt 0–433 (content above the insight) | 16.86% | the whole column shifted up: the scroll is pinned at the content end and the content grew |
+| pt 433–593 (the insight line) | 5.77% | the line wrapped from one line to two (see below) |
+| **pt 593–633 (the audit card's header row)** | **0.36%** | **the fix wave's own change** — the 44pt hit frame raising the header 5.3pt |
+| pt 633–787 (the card's rows and bottom) | **0.00%** | byte-identical |
+| pt 787–874 (below the card) | 0.07% | the translucent bar re-sampling the moved content (4.12% of pt 840–853; ≤0.16% elsewhere) |
+| **total** | **23.06%** | = 729,183 px, the exact-RGB figure |
+
+**Why the insight line changed, and it is not this fix wave.** The line reads **"Mondays are your
+most focused day."** where the pre-wave capture read "Sundays…", and the longer `M` run wraps it to
+two lines at the 310pt `Metrics.insightMeasure`. Verified in code, not inferred:
+`PatternsEngine.mostReliableWeekday` (`Tithe/Services/PatternsEngine.swift:104-111`) resolves the
+winner with `counts.max { $0.value < $1.value }` over a `Dictionary`, whose iteration order is
+hash-seeded per process — so a **tie is broken at random on every launch**. `TabSeed.sessionFixtures()`
+(`Tithe/Debug/TabSeed.swift:188-198`) writes exactly one completed session per elapsed day of the
+current week, so on a Monday Sunday and Monday tie 1–1 and the seeded capture is a coin flip. The
+fix wave touched neither file (`git show 2fc121e --stat`). Carried in §8 as a real product
+nondeterminism, not only a capture artifact.
 
 **The walk (minor 10) — the cross-tab start intent has now run on a device.** Fresh install on
 `tithe-p3-sim`, `-titheSeedTab clarEmpty` with `SIMCTL_CHILD_TITHE_SESSION_PHASE=idle`, status bar
@@ -372,6 +440,21 @@ Settings (6). Also Eng-owned:
   cell has never been seen against a real rollup.
 - **`clarNormal`'s audit card is below the fold at rest.** Reachable by scroll on the live route —
   §3's walk is the evidence — but not visible in any at-rest capture, the reference PNG included.
+- **The Community cell's `.accessibilityAction` is not pinned independently of its `.isButton`
+  trait** (final review, Important 3). `testTheTabScreensNavigationTriggersAnnounceAsButtons`
+  (`RedesignCorpusAccessibilityTests.swift:318`) asserts the trait; deleting the
+  `.accessibilityAction` (`CommunityScreen.swift:172`) alone would leave the cell announcing as a
+  button that cannot be activated, and no pin would go RED. One assertion closes it.
+  Owner: **Eng, Worthy Habits plan Task 0**. The controller ruling on whether the cell should instead
+  become a `Button` (and the photograph's own `role="img"` element be given up) stays **parked**.
+- **The Clarity insight's weekday is nondeterministic on a tie** (found by the close-out re-capture,
+  §6b). `PatternsEngine.mostReliableWeekday` (`Tithe/Services/PatternsEngine.swift:104-111`) resolves
+  `counts.max { $0.value < $1.value }` over a `Dictionary` whose iteration order is hash-seeded per
+  process, so with two weekdays tied a member sees a different "…are your most focused day." on
+  successive launches with no new data. Verified-in-code, not a regression of this plan (the file is
+  shipped and untouched here) and not flag-gated — the shipped Clarity surface reads the same engine.
+  It also makes `clarNormal`'s scrolled capture unreproducible byte-for-byte on any day with a tie.
+  A deterministic tie-break (lowest weekday, or most recent) would fix both. Owner: **Eng**.
 - **The shipped `AuditRetakeView` cover is shipped chrome inside a redesigned surface** (walked, §3):
   light-blue shipped styling, and no pre-selection of the platforms the stored audit already names.
   Same class as must-fix 4's revoked-member gate. Recorded here; not registered as a new FD because
