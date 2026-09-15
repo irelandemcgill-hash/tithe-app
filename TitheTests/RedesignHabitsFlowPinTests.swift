@@ -304,7 +304,63 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
                        PacePreference.allCases.map { $0.rawValue.capitalized })
     }
 
-    // MARK: - 13 · C-2 — the cap is the container's, not the keyboard's
+    // MARK: - 13 · Fix round 1, Important 1 — the cue goes to a row that is genuinely new
+
+    /// The defect this replaces: `addCustomHabit` wrote the cue to `records.last` whatever
+    /// happened, so a THROWN `addCustom` handed the member's cue to whichever existing habit
+    /// happened to be newest. The row is now identified by difference against a snapshot taken
+    /// before the write, and a write that added nothing writes no cue at all.
+    ///
+    /// *** NAMED MUTANT (n) — restoring `records.last` dies here. ***
+    func test_aCustomHabitsCueIsAttachedOnlyToTheRowThatWriteActuallyAdded() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        let body = try Self.functionBody(flow, "private func addCustomHabit(")
+        XCTAssertFalse(body.contains("records.last"),
+                       "the newest EXISTING row is not the row the write added")
+        XCTAssertTrue(body.contains("let before = Set(records.map(\\.id))"),
+                      "the snapshot is taken before the write")
+        XCTAssertTrue(body.contains("RedesignHabitsMapping.newlyAdded(before: before"),
+                      "the row is identified by difference, and nil when nothing was added")
+        XCTAssertTrue(body.contains("HabitCategory.allCases.indices.contains(customCategory)"),
+                      "minor: the category index is bounds-checked, as `toggleChip` already does")
+    }
+
+    // MARK: - 14 · Fix round 1, Important 2 (FD-79) — a retake never deactivates
+
+    /// The shipped `saveResults` deactivates every curated habit not re-proposed, so a member's
+    /// library-added habits vanished on a retake without a word. Under the flag the container
+    /// snapshots what was active BEFORE the save and puts it back after. `QuizViewModel.swift`
+    /// is not edited.
+    ///
+    /// *** NAMED MUTANT (p) — deleting the reactivation call from the `.proposal` arm dies
+    /// here. ***
+    func test_aRetakePutsBackEveryHabitTheShippedSaveWouldHaveDeactivated() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("let preservedCuratedIDs = Set(records.compactMap(\\.curatedID))"),
+                      "the snapshot is taken before `saveResults`")
+        XCTAssertTrue(flow.contains("reactivateAfterRetake(curatedIDs: preservedCuratedIDs)"),
+                      "and it is spent after it")
+        XCTAssertTrue(flow.contains("RedesignHabitsWrites.reactivate(curatedIDs:"),
+                      "through the writes, which is the only place this plan changes a habit")
+        // The order is the whole rule: a snapshot taken AFTER the save records the damage.
+        guard let snapshot = flow.range(of: "let preservedCuratedIDs = Set(records"),
+              let save = flow.range(of: "viewModel.saveResults(context: modelContext)"),
+              let restore = flow.range(of: "reactivateAfterRetake(curatedIDs:") else {
+            return XCTFail("the retake's three steps are not all present")
+        }
+        XCTAssertTrue(snapshot.lowerBound < save.lowerBound, "snapshot before save")
+        XCTAssertTrue(save.lowerBound < restore.lowerBound, "restore after save")
+    }
+
+    /// Minor: a second `onAppear` (a push re-entering, a scene change) must not throw away a
+    /// quiz the member is halfway through.
+    func test_theQuizEntryStartsTheQuizOnceAndNotOnEveryAppearance() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("let isFirstAppearance = step == .loading"))
+        XCTAssertTrue(flow.contains("if entry == .quiz && isFirstAppearance { startQuiz() }"))
+    }
+
+    // MARK: - 15 · C-2 — the cap is the container's, not the keyboard's
 
     func test_theContainerCapsTheCustomTextRatherThanTheField() throws {
         let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))

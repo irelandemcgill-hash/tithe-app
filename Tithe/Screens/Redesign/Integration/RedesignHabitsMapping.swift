@@ -249,6 +249,18 @@ enum RedesignHabitsMapping {
         "\(marked) of \(total)"
     }
 
+    /// Fix round 1, Important 1. Which row, if any, a write actually ADDED — the id present
+    /// after and absent before.
+    ///
+    /// `nil` is the load-bearing answer: a write that threw added nothing, and "nothing" must
+    /// not degrade into "the newest row I can see". The first version of `addCustomHabit`
+    /// attached the member's cue to `records.last` unconditionally, so a failed write handed
+    /// that cue to whichever habit they already had. Pure and separate so the rule is tested on
+    /// values rather than inferred from a container.
+    static func newlyAdded(before: Set<UUID>, after: [UUID]) -> UUID? {
+        after.first { !before.contains($0) }
+    }
+
     /// R-8 (FD-62 as amended) — the practice's tenure is the number of DISTINCT calendar days
     /// on which any active habit was marked, a read-only tally over every active habit's
     /// completions. It is not a streak: a gap does not reset it, and it cannot be broken.

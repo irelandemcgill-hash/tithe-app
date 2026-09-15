@@ -192,4 +192,100 @@ final class RedesignHabitsWritesTests: XCTestCase {
                      forKey: RedesignHabitsWrites.restDayKey)
         XCTAssertFalse(RedesignHabitsWrites.isRestDay(defaults: defaults))
     }
+
+    // =====================================================================
+    // MARK: - Fix round 1
+    // =====================================================================
+
+    // MARK: Important 1 — a cue is attached to a row that is genuinely NEW
+
+    /// The rule the container needs after `addCustom`: which row, if any, did that write
+    /// actually add. A WRITE THAT THREW added nothing, and "nothing" must read as nil rather
+    /// than as the newest existing row — otherwise a failed write hands the member's cue to a
+    /// habit they already had.
+    ///
+    /// *** NAMED MUTANT (m) — `after.last` dies on the second and third cases. ***
+    func testNewlyAddedIsTheIdThatWasNotThereBeforeAndNilWhenNothingWasAdded() {
+        let a = UUID(), b = UUID(), c = UUID()
+        XCTAssertEqual(RedesignHabitsMapping.newlyAdded(before: [a, b], after: [a, b, c]), c)
+        XCTAssertNil(RedesignHabitsMapping.newlyAdded(before: [a, b], after: [a, b]),
+                     "a write that threw added nothing, and nothing is not the newest existing row")
+        XCTAssertNil(RedesignHabitsMapping.newlyAdded(before: [a, b], after: [b]),
+                     "a row disappearing is not a row appearing")
+        XCTAssertEqual(RedesignHabitsMapping.newlyAdded(before: [], after: [a]), a)
+    }
+
+    /// The whole point, stated as the thing that must not happen: an existing habit's cue is
+    /// never touched by a custom-habit write that added nothing.
+    func testAFailedCustomWriteLeavesTheExistingRowsCueAlone() throws {
+        let ctx = try Self.context()
+        let existing = SchemaV3.WorthyHabit(name: "Read ten pages", categoryRawValue: "learning_growth")
+        ctx.insert(existing)
+        try ctx.save()
+        try RedesignHabitsWrites.setCue(habitID: existing.id, cue: "After coffee", in: ctx)
+
+        let before = Set(try RedesignHabitsWrites.activeHabits(in: ctx).map(\.id))
+        // The write that adds nothing: `addCustom` refuses an empty name (H8).
+        try RedesignHabitsWrites.addCustom(name: "   ", category: .lifeAdmin, in: ctx)
+        let after = try RedesignHabitsWrites.activeHabits(in: ctx).map(\.id)
+
+        XCTAssertNil(RedesignHabitsMapping.newlyAdded(before: before, after: after))
+        XCTAssertEqual(existing.habitDescription, "After coffee")
+    }
+
+    // MARK: Important 2 / FD-79 — a retake never deactivates the member's own habits
+
+    /// The shipped `QuizViewModel.saveResults` deactivates every curated habit that is not in
+    /// the new proposal (`QuizViewModel.swift:57-60`), so a member who added three habits from
+    /// the library and then retook the quiz lost all three, silently. FD-79: under the flag a
+    /// retake never deactivates. `QuizViewModel.swift` is NOT edited — the correction is made
+    /// after it, through the writes.
+    ///
+    /// *** NAMED MUTANT (o) — dropping `habit.isActive = true` from `reactivate` dies here. ***
+    func testARetakeNeverDeactivatesTheMembersOwnLibraryHabits() throws {
+        let ctx = try Self.context()
+        let added = [CuratedHabit.library[0], CuratedHabit.library[4], CuratedHabit.library[7]]
+        for curated in added { try RedesignHabitsWrites.addCurated(curated, in: ctx) }
+        let preserved = Set(try RedesignHabitsWrites.activeHabits(in: ctx).compactMap(\.curatedID))
+        XCTAssertEqual(preserved.count, 3)
+
+        // The retake: a proposal that omits every one of them.
+        let viewModel = QuizViewModel()
+        viewModel.recommendedHabits = [CuratedHabit.library[10]]
+        viewModel.saveResults(context: ctx)
+        XCTAssertEqual(try RedesignHabitsWrites.activeHabits(in: ctx).count, 1,
+                       "the shipped save is what this rule exists to correct — if this ever reads 4, the shipped behaviour changed and FD-79 needs re-reading")
+
+        try RedesignHabitsWrites.reactivate(curatedIDs: preserved, in: ctx)
+
+        let active = Set(try RedesignHabitsWrites.activeHabits(in: ctx).compactMap(\.curatedID))
+        for curated in added {
+            XCTAssertTrue(active.contains(curated.id), "\(curated.id) was the member's and must survive a retake")
+        }
+        XCTAssertTrue(active.contains(CuratedHabit.library[10].id), "the newly proposed habit stays too")
+    }
+
+    /// Reactivation is not a blanket undo: a habit the member REMOVED with the library's Added
+    /// control before the retake stays removed, because it was not active when the snapshot was
+    /// taken. Removal stays the library's control (FD-79).
+    func testReactivationOnlyRestoresWhatWasActiveWhenTheSnapshotWasTaken() throws {
+        let ctx = try Self.context()
+        let kept = CuratedHabit.library[0]
+        let removed = CuratedHabit.library[4]
+        try RedesignHabitsWrites.addCurated(kept, in: ctx)
+        try RedesignHabitsWrites.addCurated(removed, in: ctx)
+        try RedesignHabitsWrites.deactivate(curatedID: removed.id, in: ctx)
+
+        let preserved = Set(try RedesignHabitsWrites.activeHabits(in: ctx).compactMap(\.curatedID))
+        XCTAssertEqual(preserved, [kept.id])
+
+        let viewModel = QuizViewModel()
+        viewModel.recommendedHabits = [CuratedHabit.library[10]]
+        viewModel.saveResults(context: ctx)
+        try RedesignHabitsWrites.reactivate(curatedIDs: preserved, in: ctx)
+
+        let active = Set(try RedesignHabitsWrites.activeHabits(in: ctx).compactMap(\.curatedID))
+        XCTAssertTrue(active.contains(kept.id))
+        XCTAssertFalse(active.contains(removed.id), "the library's Added control is still how a habit is removed")
+    }
 }

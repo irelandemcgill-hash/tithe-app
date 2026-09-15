@@ -88,6 +88,33 @@ enum RedesignHabitsWrites {
         try save(context)
     }
 
+    /// **FD-79 (fix round 1, Important 2)** — put back every curated habit that was active
+    /// before a retake and is not active now.
+    ///
+    /// The shipped `QuizViewModel.saveResults` deactivates every curated habit that is not in
+    /// the new proposal (`QuizViewModel.swift:57-60`). That is the shipped quiz's own rule and
+    /// a redesign task does not edit it — but under the flag it means a member who added three
+    /// habits from the library and then retook the values quiz lost all three, silently, with
+    /// no screen saying so. FD-79 settles it: **a retake never deactivates.** Removal stays the
+    /// library's own Added control, which is the one place a member asks for it.
+    ///
+    /// Only ids that were active when the caller took its snapshot are restored, so a habit the
+    /// member had already removed stays removed. The whole-table fetch is deliberate: the set
+    /// is at most the library's 22 and `#Predicate` over an optional-String membership test is
+    /// the kind of clever that fails at runtime rather than at compile time.
+    static func reactivate(curatedIDs: Set<String>, in context: ModelContext) throws {
+        guard !curatedIDs.isEmpty else { return }
+        let all = try context.fetch(FetchDescriptor<SchemaV3.WorthyHabit>())
+        var changed = false
+        for habit in all {
+            guard let id = habit.curatedID, curatedIDs.contains(id), !habit.isActive else { continue }
+            habit.isActive = true
+            changed = true
+        }
+        guard changed else { return }
+        try save(context)
+    }
+
     /// Removing a habit deactivates it — the completions behind it are history and a member's
     /// record of what they did is never deleted to tidy a list.
     static func deactivate(curatedID: String, in context: ModelContext) throws {

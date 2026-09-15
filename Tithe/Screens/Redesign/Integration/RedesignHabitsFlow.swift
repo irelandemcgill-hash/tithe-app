@@ -109,9 +109,14 @@ struct RedesignHabitsFlow: View {
         }
         .animation(.easeOut(duration: 0.24), value: step)
         .onAppear {
+            // Minor (fix round 1): `onAppear` fires again when the push is re-entered or the
+            // scene comes back, and `startQuiz()` CLEARS every answer. Read before `reload()`,
+            // which is what moves `.loading` on, so a second appearance cannot throw away a
+            // quiz the member is halfway through.
+            let isFirstAppearance = step == .loading
             isRestDay = RedesignHabitsWrites.isRestDay()
             reload()
-            if entry == .quiz { startQuiz() }
+            if entry == .quiz && isFirstAppearance { startQuiz() }
         }
     }
 
@@ -215,7 +220,16 @@ struct RedesignHabitsFlow: View {
             generateProposal()
             step = .proposal
         case .proposal:
+            // FD-79 (fix round 1, Important 2): a retake NEVER deactivates. The shipped
+            // `saveResults` turns off every curated habit that is not in the new proposal
+            // (`QuizViewModel.swift:57-60`), which would take a member's library-added habits
+            // away without a word. `QuizViewModel.swift` is not edited: what was active before
+            // the save is snapshotted here and put back after it. `records` IS that snapshot —
+            // it is the container's own view of the active practice, loaded before the quiz
+            // began and untouched by it.
+            let preservedCuratedIDs = Set(records.compactMap(\.curatedID))
             viewModel.saveResults(context: modelContext)
+            reactivateAfterRetake(curatedIDs: preservedCuratedIDs)
             applyProposalCues()
             reload()
             step = .habits
@@ -372,8 +386,21 @@ struct RedesignHabitsFlow: View {
         }
     }
 
+    /// Fix round 1, Important 1. The cue is attached to the row this write ACTUALLY ADDED, and
+    /// to nothing else.
+    ///
+    /// The first version wrote it to `records.last` unconditionally. When `addCustom` threw,
+    /// nothing was added and `records.last` was an EXISTING habit — so a failed write silently
+    /// overwrote the cue on a habit the member already had. The row is now identified by
+    /// difference against a snapshot taken before the write; a write that added nothing yields
+    /// nil and no cue is written at all.
     private func addCustomHabit() {
+        // Minor: the same bounds check `toggleChip` already makes. The chips are drawn from
+        // this enum, so an out-of-range index is a bug elsewhere — and the right answer to it
+        // is to write nothing, not to trap.
+        guard HabitCategory.allCases.indices.contains(customCategory) else { return }
         let cue = customCue
+        let before = Set(records.map(\.id))
         do {
             try RedesignHabitsWrites.addCustom(name: customText,
                                                category: HabitCategory.allCases[customCategory],
@@ -384,12 +411,11 @@ struct RedesignHabitsFlow: View {
         customText = ""
         customCue = ""
         reload()
-        // The habit exists now: its cue can be attached. Newest by `createdAt`, which is the
-        // row just written (`activeHabits` is ascending).
-        if !cue.isEmpty, let newest = records.last {
-            writeCue(cue, to: newest.id)
-            reload()
-        }
+        guard !cue.isEmpty,
+              let added = RedesignHabitsMapping.newlyAdded(before: before, after: records.map(\.id))
+        else { return }
+        writeCue(cue, to: added)
+        reload()
     }
 
     // MARK: - R-10 · the cue
@@ -448,6 +474,18 @@ struct RedesignHabitsFlow: View {
             proposalCues[index] = cue
         case .custom:
             customCue = cue
+        }
+    }
+
+    /// FD-79's second half: the correction, made after the shipped save rather than inside it.
+    /// A failure here is logged and nothing else — the member still has their proposal, and the
+    /// next retake takes the same snapshot again.
+    private func reactivateAfterRetake(curatedIDs: Set<String>) {
+        guard !curatedIDs.isEmpty else { return }
+        do {
+            try RedesignHabitsWrites.reactivate(curatedIDs: curatedIDs, in: modelContext)
+        } catch {
+            TitheLog.general.error("RedesignHabitsFlow: a retake could not put back what was already chosen")
         }
     }
 
