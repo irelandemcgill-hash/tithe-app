@@ -634,6 +634,13 @@ struct TitheApp: App {
                     ?? TabSeed.liveTabNode(arguments: ProcessInfo.processInfo.arguments) {
                     selectedTab = TabSeed.tabIndex(for: node)
                 }
+                // Worthy Habits plan (2026-09-14), Task 2. `-titheSeedHabits <node>` is the same
+                // jump for the fourteen habits nodes: every one of them is reached THROUGH the
+                // Clarity tab (the card is the card; the flow is a push off it), so the tab is
+                // named once here rather than three times in the capture script.
+                if HabitsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
+                    selectedTab = TabSeed.clarityTabIndex
+                }
                 // Final review (Minor 6): `clarUnread`'s corrupt-blob teardown is LAUNCH-scoped,
                 // not Clarity-tab-scoped — a run that never visits Clarity used to leave the
                 // sentinel in place. Byte-matched to the sentinel the seed wrote, so a real

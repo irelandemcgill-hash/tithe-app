@@ -70,6 +70,11 @@ struct RedesignHabitsFlow: View {
     @State private var proposalCues: [Int: String] = [:]
     /// The cue chosen for a custom habit before that habit exists.
     @State private var customCue = ""
+    #if DEBUG
+    /// Task 2. The seeded view-model / step / forced-input arm runs ONCE per push, so a second
+    /// `onAppear` cannot throw the member back to the node's own step mid-walk.
+    @State private var hasSeeded = false
+    #endif
 
     var body: some View {
         Group {
@@ -116,9 +121,39 @@ struct RedesignHabitsFlow: View {
             let isFirstAppearance = step == .loading
             isRestDay = RedesignHabitsWrites.isRestDay()
             reload()
+            #if DEBUG
+            applySeedIfNeeded()
+            #endif
             if entry == .quiz && isFirstAppearance { startQuiz() }
         }
     }
+
+    // MARK: - Seeds (DEBUG) — Task 2
+
+    #if DEBUG
+    /// `-titheSeedHabits <node>`: the rows are already on file (the Clarity tab writes them on
+    /// its own appear, and `HabitsSeed.apply` is once-per-process), so what is left here is the
+    /// state that lives on this view — the quiz answers, the forced unreadable input and the
+    /// step the node's capture is.
+    ///
+    /// The forced arm runs AFTER `reload()` deliberately: a successful fetch sets
+    /// `isUnreadable = false` and re-resolves, so forcing before the read would be erased by it
+    /// and `habUnreadable` would capture `.empty` — the very collapse Do-NOT #9 forbids.
+    private func applySeedIfNeeded() {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard !hasSeeded, let node = HabitsSeed.node(arguments: arguments) else { return }
+        hasSeeded = true
+        HabitsSeed.apply(to: modelContext, node: node)
+        HabitsSeed.seedQuiz(viewModel: viewModel, node: node)
+        reload()
+        if HabitsSeed.forcesUnreadable(arguments: arguments) {
+            records = []
+            isUnreadable = true
+            screen = RedesignHabitsResolver.resolve(isUnreadable: true, activeCount: 0)
+        }
+        step = HabitsSeed.stepFor(node: node)
+    }
+    #endif
 
     // MARK: - Which screen
 

@@ -478,6 +478,7 @@
 		70072442D88C585FC2018082 /* SessionSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72FAB01681B6D0653491E5FE /* SessionSeed.swift */; };
 		EB4D369A97BAE4ADF6201F23 /* ObligationSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC299ACD9BC6F3BCA1AC7644 /* ObligationSeed.swift */; };
 		70B9B41A36FF16587766F8D3 /* TabSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA546CD0D32E9069C8517B1E /* TabSeed.swift */; };
+		6AE524709B5DE5EA244FE486 /* HabitsSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4577A1638347827524902601 /* HabitsSeed.swift */; };
 		BEDB885EFF4B4C2D41D399E8 /* RedesignHomeFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC9AFF4113D2B436B1467828 /* RedesignHomeFlow.swift */; };
 		FA27CC0B36C2F2C98A4E03CE /* RedesignExitChain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138B0E9E7571E0F3BE34B947 /* RedesignExitChain.swift */; };
 		1D5E8F247CE406290379DBC8 /* RedesignTerminalFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30ACA550EFAF19E708944A9 /* RedesignTerminalFlow.swift */; };
@@ -1097,6 +1098,7 @@
 		72FAB01681B6D0653491E5FE /* SessionSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSeed.swift; path = Tithe/Debug/SessionSeed.swift; sourceTree = SOURCE_ROOT; };
 		DC299ACD9BC6F3BCA1AC7644 /* ObligationSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationSeed.swift; path = Tithe/Debug/ObligationSeed.swift; sourceTree = SOURCE_ROOT; };
 		AA546CD0D32E9069C8517B1E /* TabSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TabSeed.swift; path = Tithe/Debug/TabSeed.swift; sourceTree = SOURCE_ROOT; };
+		4577A1638347827524902601 /* HabitsSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsSeed.swift; path = Tithe/Debug/HabitsSeed.swift; sourceTree = SOURCE_ROOT; };
 		FC9AFF4113D2B436B1467828 /* RedesignHomeFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift; sourceTree = SOURCE_ROOT; };
 		138B0E9E7571E0F3BE34B947 /* RedesignExitChain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignExitChain.swift; path = Tithe/Screens/Redesign/Integration/RedesignExitChain.swift; sourceTree = SOURCE_ROOT; };
 		D30ACA550EFAF19E708944A9 /* RedesignTerminalFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignTerminalFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift; sourceTree = SOURCE_ROOT; };
@@ -1536,6 +1538,7 @@
 				72FAB01681B6D0653491E5FE /* SessionSeed.swift */,
 				DC299ACD9BC6F3BCA1AC7644 /* ObligationSeed.swift */,
 				AA546CD0D32E9069C8517B1E /* TabSeed.swift */,
+				4577A1638347827524902601 /* HabitsSeed.swift */,
 				FC9AFF4113D2B436B1467828 /* RedesignHomeFlow.swift */,
 				138B0E9E7571E0F3BE34B947 /* RedesignExitChain.swift */,
 				D30ACA550EFAF19E708944A9 /* RedesignTerminalFlow.swift */,
@@ -2650,6 +2653,7 @@
 				70072442D88C585FC2018082 /* SessionSeed.swift in Sources */,
 				EB4D369A97BAE4ADF6201F23 /* ObligationSeed.swift in Sources */,
 				70B9B41A36FF16587766F8D3 /* TabSeed.swift in Sources */,
+				6AE524709B5DE5EA244FE486 /* HabitsSeed.swift in Sources */,
 				BEDB885EFF4B4C2D41D399E8 /* RedesignHomeFlow.swift in Sources */,
 				FA27CC0B36C2F2C98A4E03CE /* RedesignExitChain.swift in Sources */,
 				1D5E8F247CE406290379DBC8 /* RedesignTerminalFlow.swift in Sources */,

@@ -107,6 +107,7 @@ struct RedesignClarityTab: View {
                 takeQuizAction: { habitsEntry = .quiz },
                 showsTabBar: showsTabBar,
                 respectsBottomInset: respectsBottomInset,
+                focus: seedFocus,
                 habitsState: habitsState
             )
         } else {
@@ -286,6 +287,10 @@ struct RedesignClarityTab: View {
 
     private var isSeedMode: Bool {
         #if DEBUG
+        // Worthy Habits plan Task 2: a `-titheSeedHabits` launch is a seeded capture of this
+        // surface too — `clarHabits` / `clarHabitsUnset` are the card, and for the pushed nodes
+        // this is the surface the push sits on. Same H6 shape: the node draws its own bar.
+        if HabitsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil { return true }
         guard let node = TabSeed.node(arguments: ProcessInfo.processInfo.arguments) else { return false }
         return TabSeed.tabIndex(for: node) == TabSeed.clarityTabIndex
         #else
@@ -293,9 +298,30 @@ struct RedesignClarityTab: View {
         #endif
     }
 
+    /// Worthy Habits plan Task 2. `.none` on every launch but a seeded `clarHabits` /
+    /// `clarHabitsUnset`, and absent entirely in Release.
+    private var seedFocus: RedesignClarityScreen.Focus {
+        #if DEBUG
+        return HabitsSeed.clarityFocus(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return .none
+        #endif
+    }
+
     private func seedIfNeeded() {
         #if DEBUG
         guard !hasSeeded else { return }
+        // Worthy Habits plan Task 2 (R-13, R-17). The habits nodes seed FIRST: this surface is
+        // where a `-titheSeedHabits` launch lands (the app's own seed hook selects this tab),
+        // so the rows are on file before the push reads them, and `HabitsSeed.apply` is
+        // once-per-process so the flow's own call is a no-op rather than a second write.
+        if let habitsNode = HabitsSeed.node(arguments: ProcessInfo.processInfo.arguments) {
+            hasSeeded = true
+            HabitsSeed.apply(to: modelContext, node: habitsNode)
+            TabSeed.restoreSeededLedgerIfPresent()
+            if HabitsSeed.opensFlow(node: habitsNode) { habitsEntry = .habits }
+            return
+        }
         guard let node = TabSeed.node(arguments: ProcessInfo.processInfo.arguments),
               TabSeed.tabIndex(for: node) == TabSeed.clarityTabIndex else {
             // Fix round 1 (minor 9): a launch that is NOT seeding this tab undoes `clarUnread`'s

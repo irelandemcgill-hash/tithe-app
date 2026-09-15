@@ -368,4 +368,119 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HabitsScreens.swift"))
         XCTAssertFalse(screen.contains("customCapped("), "the screen's field writes raw text; the container caps it")
     }
+
+    // =====================================================================
+    // MARK: - 16 · Task 2 — the seeds (R-13, R-14, R-17)
+    // =====================================================================
+
+    private static let seedPath = "Tithe/Debug/HabitsSeed.swift"
+
+    /// The fourteen wireable nodes, in the brief's own order. Named here so the behavioural pin
+    /// below and the capture script cannot drift apart silently.
+    private static let wireableNodes = [
+        "clarHabits", "clarHabitsUnset",
+        "habQuizValues", "habQuizUnanswered", "habQuizWeighs", "habQuizPace",
+        "habProposal", "habView", "habNone", "habAll", "habAdd", "habCustom",
+        "habEmpty", "habUnreadable",
+    ]
+
+    /// R-13 — a seed writes the member's REAL rows through the same entry points the flow
+    /// writes through, and forces exactly one input: `habUnreadable`'s.
+    ///
+    /// *** NAMED MUTANT (q) — `forcesUnreadable` true for `habEmpty` dies here: the empty
+    /// practice and the unreadable store are different screens with different copy (Do-NOT #9),
+    /// and a seed that collapses them would make the `habEmpty` capture a lie. ***
+    /// *** NAMED MUTANT (r) — `apply` inserting `SchemaV3.WorthyHabit(from:)` itself instead of
+    /// calling `RedesignHabitsWrites.addCurated` dies here (R-13). ***
+    func test_habitsSeedsWriteRealRowsAndForceOnlyTheUnreadableInput() throws {
+        let source = try Self.sourceFile(Self.seedPath)
+        let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertTrue(trimmed.hasPrefix("#if DEBUG"), "the seed file is wholly DEBUG")
+        XCTAssertTrue(trimmed.hasSuffix("#endif"), "the seed file is wholly DEBUG")
+
+        XCTAssertEqual(HabitsSeed.nodes, Self.wireableNodes, "the fourteen wireable names")
+
+        for node in Self.wireableNodes {
+            let forced = HabitsSeed.forcesUnreadable(arguments: ["-titheSeedHabits", node])
+            XCTAssertEqual(forced, node == "habUnreadable", "\(node) forces the resolver input")
+        }
+        XCTAssertFalse(HabitsSeed.forcesUnreadable(arguments: []), "no seed forces nothing")
+        XCTAssertNil(HabitsSeed.node(arguments: ["-titheSeedHabits", "habNonsense"]),
+                     "an unrecognized name is refused, never crashed on")
+
+        let code = Self.codeOnly(source)
+        let apply = try Self.functionBody(code, "static func apply(")
+        // R-13: the rows go through the writes, which is where every rule that decides what
+        // lands on file lives. A raw insert here would be a second, untested writer.
+        XCTAssertTrue(apply.contains("RedesignHabitsWrites.addCurated("),
+                      "R-13: a seeded habit is written through the flow's own entry point")
+        XCTAssertFalse(code.contains("SchemaV3.WorthyHabit(from:"),
+                       "R-13: the seed never mints a habit of its own")
+        // The one thing `RedesignHabitsWrites` has no entry point for: a PAST day. The mark
+        // entry point writes today and only today (H5), so the history behind a seeded tenure
+        // is the one raw write in this file, and it is the shipped completion type.
+        XCTAssertTrue(apply.contains("backdate(days:"),
+                      "the tenure's history is written from apply")
+        XCTAssertTrue(code.contains("SchemaV3.HabitCompletion()"),
+                      "the back-dated history is the shipped completion row")
+        XCTAssertFalse(code.contains("Copy."),
+                       "a seed writes facts, never copy")
+        // R-17: a prior walk's rest day cannot leak into a capture.
+        XCTAssertTrue(apply.contains("RedesignHabitsWrites.restDayKey"),
+                      "R-17: every seeded launch clears the rest day")
+    }
+
+    /// The step map: every wireable node lands on the screen its capture is named for.
+    ///
+    /// *** NAMED MUTANT (s) — `habAdd` mapping to `.habits` instead of `.library` dies here. ***
+    func test_everySeededNodeOpensOnItsOwnStep() {
+        let expected: [String: RedesignHabitsFlow.Step] = [
+            "clarHabits": .habits, "clarHabitsUnset": .habits,
+            "habQuizValues": .quizValues, "habQuizUnanswered": .quizValues,
+            "habQuizWeighs": .quizWeighs, "habQuizPace": .quizPace,
+            "habProposal": .proposal,
+            "habView": .habits, "habNone": .habits, "habAll": .habits,
+            "habAdd": .library, "habCustom": .custom,
+            "habEmpty": .habits, "habUnreadable": .habits,
+        ]
+        for node in Self.wireableNodes {
+            XCTAssertEqual(HabitsSeed.stepFor(node: node), expected[node], node)
+        }
+        // The two Clarity nodes are the CARD, so they never open the push; every other node does.
+        for node in Self.wireableNodes {
+            XCTAssertEqual(HabitsSeed.opensFlow(node: node),
+                           node != "clarHabits" && node != "clarHabitsUnset", node)
+        }
+    }
+
+    /// The flow's seed arm, and the tab's. Both sit inside a `#if DEBUG`, and neither adds a
+    /// `#if REDESIGN_ENABLED` site.
+    ///
+    /// *** NAMED MUTANT (t) — dropping `isUnreadable = true` from the flow's seed arm dies
+    /// here: `habUnreadable` would seed an EMPTY practice and capture the wrong screen. ***
+    func test_theSeedArmsAreDebugOnlyAndForceTheUnreadableInputAfterTheRead() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("ProcessInfo.processInfo.arguments"),
+                      "the seed is read off the launch arguments, nowhere else")
+        XCTAssertTrue(flow.contains("HabitsSeed.node(arguments:"))
+        XCTAssertTrue(flow.contains("HabitsSeed.stepFor(node:"))
+        XCTAssertTrue(flow.contains("HabitsSeed.seedQuiz(viewModel:"))
+        XCTAssertFalse(flow.contains("#if REDESIGN_ENABLED"), "no new flag site")
+        let seed = try Self.functionBody(flow, "private func applySeedIfNeeded(")
+        XCTAssertTrue(seed.contains("isUnreadable = true"),
+                      "habUnreadable forces the resolver input, after the read that would clear it")
+        // The forced arm has to run AFTER the reload it overrides, or the successful fetch
+        // clears it again and the node captures `.empty`.
+        guard let reload = seed.range(of: "reload()"),
+              let forced = seed.range(of: "HabitsSeed.forcesUnreadable(") else {
+            return XCTFail("the seed arm does not both read and force")
+        }
+        XCTAssertTrue(reload.lowerBound < forced.lowerBound, "the force is applied after the read")
+
+        let tab = Self.codeOnly(try Self.sourceFile(Self.clarityTabPath))
+        XCTAssertTrue(tab.contains("HabitsSeed.opensFlow(node:"),
+                      "the tab opens the push for every habits node but the two card nodes")
+        XCTAssertTrue(tab.contains("habitsEntry = .habits"))
+        XCTAssertFalse(tab.contains("#if REDESIGN_ENABLED"), "no new flag site")
+    }
 }
