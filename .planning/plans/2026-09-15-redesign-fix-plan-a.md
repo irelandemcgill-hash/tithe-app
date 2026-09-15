@@ -339,6 +339,15 @@ func test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession() {
   `onChange` truncation (mutant: drop it); simulator check: 70 typed characters read back as 60 via
   `inspect` (`fix-wave-logs/habcustom-fixed.png` is the failing state to beat). Fixture unchanged
   (`habCustom` `cmp`).
+- [ ] **Step 0b: Breathing room above and below the tenure hero (FD-81, founder feedback
+  2026-09-15).** On the live route only (the hero is empty on every fixture), the habits view's
+  hero row gains a gap above (between the sub-line and the hero) and below (between the hero and
+  the count line) taken from the screen's existing rhythm (`Metrics.habitsCountGap` above,
+  `HabitsMetrics.headGap` below, or the nearest existing rungs; state which and why); the count
+  line stays in the caption rung. Pin: a source pin that the hero branch carries both spacers and
+  that the fixture branch (`tenureLabel.isEmpty`) is untouched (mutant: drop one spacer).
+  Byte-identity: `habView`, `habNone`, `habAll` fixture `cmp` unchanged. Capture the live
+  `habView` seeded at rest for the founder (`hab-walk-a1-hero-spacing.png`) and describe it.
 - [ ] **Step 1: Failing pins.** (a) the flow re-reads `isRestDay` when `scenePhase` becomes
   `.active` (an app left open across midnight stops suppressing the count line); (b) the `.cue`
   arm scrolls on live content like `.proposal`/`.custom` (`scrolls(for:isLive:)` returns true for

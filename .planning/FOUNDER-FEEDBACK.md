@@ -122,3 +122,5 @@
 - **`BRAND_STRATEGY.md`** at repo root is untracked and not mine — his call to commit/trash.
 - **The app uses `ObservableObject`/SwiftData, not `@Observable`**, and is an `.xcodeproj` (no
   `Package.swift`) — so the automated `/ios-qa` debug-bridge harness doesn't fit as-is.
+
+- 2026-09-15 (plan 8 captures): "the spacing between the top 3 lines of text on these screens is quite cramped - ensure you incorporate a bit of breathing room for optimal user experience." Applied as FD-81 (fix plan A Task 4b). Also the founder's own use case for Tithe, registered FD-82: shield work apps in the morning until 5,000 verified steps.
