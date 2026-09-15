@@ -566,3 +566,5 @@ final-review fix wave. Every number in this report came out of a tool; every cap
 looked at. Task reports and the SDD ledger archived under
 `.planning/redesign/part2-plan8-task-reports/`; logs stay in the SDD workspace at
 `.superpowers/sdd/2026-09-14-redesign-worthy-habits/task-{0,1,2,3}-logs/`.*
+
+> Correction 2026-09-15 (close-out): the SDD workspace `.superpowers/sdd/2026-09-14-redesign-worthy-habits/` was deleted after the archive; its log directories (`task-0-logs` to `task-3-logs`, `fix-wave-logs`, the xcresult bundles and mutant logs cited above) were copied to `scratchpad/plan8-logs/` (gitignored, on this Mac) first. Log paths in this report resolve there.

@@ -332,7 +332,10 @@ func test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession() {
   value is constant past the cap wherever the cap sits and SwiftUI pushes nothing back into the
   editing buffer. Fix in `HabitsScreens.swift`'s custom `TextField` (live route only): keep a local
   `@State` mirror of the text and `.onChange(of: localText) { _, t in if t.count > Copy.customCharacterLimit { localText = String(t.prefix(Copy.customCharacterLimit)) }; customTextChanged(localText) }`,
-  so the buffer itself is truncated; the same for the cue's own-words field. Pin: a source pin on the
+  so the buffer itself is truncated; the same for the cue's own-words field. Also cap
+  `c.cueChosen` (`RedesignHabitsFlow.swift:242`) and the proposal row's drawn cue with
+  `customCapped` so no drawn cue exceeds 60 while `setCue` stores 60 (plan 8 fix-wave re-review,
+  2026-09-15). Pin: a source pin on the
   `onChange` truncation (mutant: drop it); simulator check: 70 typed characters read back as 60 via
   `inspect` (`fix-wave-logs/habcustom-fixed.png` is the failing state to beat). Fixture unchanged
   (`habCustom` `cmp`).
