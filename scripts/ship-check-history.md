@@ -1953,3 +1953,31 @@ should say why it went green. Committed alone, before this bump.
 
 Carried in the plan 8 documentation commit rather than a standalone `chore(gate):` commit —
 recorded here so the exception is visible, same as 2026-09-14's entry.
+
+---
+
+## 2026-09-15 — iOS floor 2323 → 2331 (plan 8 Worthy Habits, final-review fix wave)
+
+Branch `redesign-2026-09`. The single fix wave after the whole-plan review of plan 8: the custom
+field shows the capped value (Important 1), proposal cues are keyed by the habit rather than the
+row (Minor 1), and two writes rules gain the pins they never had (Minor 5). Eight tests added,
+none deleted, none renamed.
+
+| where | tests | what they hold |
+|---|---|---|
+| `RedesignHabitsFlowPinTests` | **+4** | the setter stores raw and `content` caps (z1); 70 typed → 60 presented, "0 left"; the cue map is keyed by the habit (z2); `save(_:)` rolls back then rethrows, and exactly one `context.save()` exists (z3) |
+| `RedesignHabitsMappingTests` | **+1** | `cueWrites` pairs each cue with its own habit and drops the unmatched (z4) |
+| `RedesignHabitsWritesTests` | **+3** | a cue survives a swap of another row; a cue follows its habit when a row leaves the proposal; an unmark clears every one of today's completions and nothing older (z5) |
+
+**2323 + 4 + 1 + 3 = 2331**, matching the measured total exactly
+(`xcrun xcresulttool get test-results summary`: totalTestCount 2331, passedTests 2327,
+failedTests 0, skippedTests 4, result Passed; bundle
+`.superpowers/sdd/2026-09-14-redesign-worthy-habits/fix-wave-logs/full-suite.xcresult`, run on an
+erased `21BBED78-8619-4DEC-863D-BC0822AC0764`).
+
+Five named mutants (z1–z5) were applied, killed against the single pin each was written for, and
+reverted by inverse edit with the revert proved byte-identical by `sha256`. Ledger:
+`.superpowers/sdd/2026-09-14-redesign-worthy-habits/fix-wave-logs/mutants.log`.
+
+Carried in the fix-wave commit rather than a standalone `chore(gate):` commit — the wave is one
+commit by instruction; recorded here so the exception is visible, same as the two entries above.

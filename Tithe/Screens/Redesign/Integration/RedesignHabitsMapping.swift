@@ -261,6 +261,30 @@ enum RedesignHabitsMapping {
         after.first { !before.contains($0) }
     }
 
+    /// **Final review 2026-09-15, Minor 1.** Which habit on file each proposal cue belongs to.
+    ///
+    /// A cue chosen on the proposal screen is addressed to the HABIT — its `curatedID` — and
+    /// never to the row it was chosen on. `QuizViewModel.confirmedHabits` is
+    /// `recommendedHabits` FILTERED (`QuizViewModel.swift:32-34`), so a habit leaving the
+    /// proposal between the choice and the save shifts every row behind it, and a row index
+    /// resolved after the save hands the member's cue to the habit that moved up into the slot.
+    ///
+    /// A cue whose habit is not on file is DROPPED rather than guessed at — the same rule
+    /// `newlyAdded` above keeps: nothing is not the nearest thing to hand.
+    ///
+    /// - Parameters:
+    ///   - cues: the member's cues, keyed by the habit's `curatedID`.
+    ///   - onFile: every habit on file, as habit id → `curatedID`.
+    /// - Returns: one write per matched cue, ordered by `curatedID` so a dictionary's own
+    ///   order can never change what the container does.
+    static func cueWrites(_ cues: [String: String],
+                          onFile: [UUID: String]) -> [(habitID: UUID, cue: String)] {
+        cues.sorted { $0.key < $1.key }.compactMap { curatedID, cue in
+            guard let habitID = onFile.first(where: { $0.value == curatedID })?.key else { return nil }
+            return (habitID: habitID, cue: cue)
+        }
+    }
+
     /// R-8 (FD-62 as amended) — the practice's tenure is the number of DISTINCT calendar days
     /// on which any active habit was marked, a read-only tally over every active habit's
     /// completions. It is not a streak: a gap does not reset it, and it cannot be broken.

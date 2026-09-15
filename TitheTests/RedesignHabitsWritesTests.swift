@@ -288,4 +288,111 @@ final class RedesignHabitsWritesTests: XCTestCase {
         XCTAssertTrue(active.contains(kept.id))
         XCTAssertFalse(active.contains(removed.id), "the library's Added control is still how a habit is removed")
     }
+
+    // =====================================================================
+    // MARK: - Final review fix wave (2026-09-15)
+    // =====================================================================
+
+    // MARK: Minor 1 — a proposal cue belongs to a habit, not to a row
+
+    /// The literal case the review names: a cue chosen on the SECOND proposal row survives a
+    /// swap of the FIRST, and lands on the habit it was chosen for once the save has put the
+    /// rows on file. `RedesignHabitsFlow` holds the cue in exactly this shape — a map keyed by
+    /// `curatedID`, spent after `saveResults` — and this is that shape's behaviour, on a real
+    /// container rather than inferred from the view.
+    /// Driven through the two real symbols the container spends — `RedesignHabitsMapping
+    /// .swapped` for the swap and `.cueWrites` for the pairing — on a real container, so this
+    /// is the rule end to end rather than a model of it.
+    func testAProposalCueSurvivesASwapOfAnotherRowAndLandsOnItsOwnHabit() throws {
+        let ctx = try Self.context()
+        var proposals = Array(CuratedHabit.library.prefix(3))
+        let chosenFor = proposals[1]                      // "Stretch for five minutes"
+        var cues: [String: String] = [chosenFor.id: "After coffee"]
+
+        // The member swaps row 0. The row it replaced takes its own cue with it (there is none
+        // here); the cue on row 1 is not addressed by a row at all and cannot be disturbed.
+        let replaced = proposals[0].id
+        proposals = RedesignHabitsMapping.swapped(proposals: proposals, at: 0)
+        XCTAssertNotEqual(proposals[0].id, replaced, "the swap actually replaced row 0")
+        cues[replaced] = nil
+
+        for curated in proposals { try RedesignHabitsWrites.addCurated(curated, in: ctx) }
+        let all = try RedesignHabitsWrites.activeHabits(in: ctx)
+        let onFile = Dictionary(uniqueKeysWithValues: all.compactMap { h in h.curatedID.map { (h.id, $0) } })
+        for write in RedesignHabitsMapping.cueWrites(cues, onFile: onFile) {
+            try RedesignHabitsWrites.setCue(habitID: write.habitID, cue: write.cue, in: ctx)
+        }
+
+        let cued = all.filter { $0.habitDescription != nil }
+        XCTAssertEqual(cued.count, 1, "one cue was chosen, so one habit carries one")
+        XCTAssertEqual(cued.first?.curatedID, chosenFor.id,
+                       "the cue is on the habit the member chose it for")
+        XCTAssertEqual(cued.first?.habitDescription, "After coffee")
+    }
+
+    /// And the case a row index cannot survive at all. `QuizViewModel.confirmedHabits` is
+    /// `recommendedHabits` FILTERED (`QuizViewModel.swift:32-34`), so a habit leaving the
+    /// proposal shifts every index behind it: key 1 resolved through the confirmed list would
+    /// hand the member's cue to the habit that moved up into that slot. Keyed by the habit,
+    /// the shift cannot reach it.
+    func testAProposalCueFollowsItsHabitWhenARowLeavesTheProposal() throws {
+        let ctx = try Self.context()
+        let viewModel = QuizViewModel()
+        viewModel.recommendedHabits = Array(CuratedHabit.library.prefix(3))
+        let chosenFor = viewModel.recommendedHabits[1]    // "Stretch for five minutes", row 1
+        let cues: [String: String] = [chosenFor.id: "After coffee"]
+
+        // A habit leaves the proposal between the choice and the save.
+        viewModel.deselectedHabitIDs = [viewModel.recommendedHabits[0].id]
+        let confirmed = viewModel.confirmedHabits
+        XCTAssertEqual(confirmed.count, 2)
+        XCTAssertNotEqual(confirmed[1].id, chosenFor.id,
+                          "row 1 no longer names the habit the cue was chosen for — that is the bug")
+
+        viewModel.saveResults(context: ctx)
+        let all = try RedesignHabitsWrites.activeHabits(in: ctx)
+        let onFile = Dictionary(uniqueKeysWithValues: all.compactMap { h in h.curatedID.map { (h.id, $0) } })
+        for write in RedesignHabitsMapping.cueWrites(cues, onFile: onFile) {
+            try RedesignHabitsWrites.setCue(habitID: write.habitID, cue: write.cue, in: ctx)
+        }
+
+        let cued = all.filter { $0.habitDescription != nil }
+        XCTAssertEqual(cued.count, 1)
+        XCTAssertEqual(cued.first?.curatedID, chosenFor.id)
+        XCTAssertEqual(cued.first?.name, chosenFor.name)
+    }
+
+    // MARK: Minor 5 (ii) — an unmark clears the whole day
+
+    /// A day can hold more than one completion: `DashboardHabitCard` only ever inserts
+    /// (`DashboardHabitCard.swift:87-89`), so a member who marks a habit on the shipped card
+    /// and again on the redesign row has two rows for today. The unmark must clear the DAY, or
+    /// the row would need two taps to come off and the second tap would look like a bug.
+    ///
+    /// *** NAMED MUTANT (z5) — `today.first.map(context.delete)` instead of
+    /// `today.forEach(context.delete)` dies here: the row stays marked. ***
+    func testUnmarkingClearsEveryOneOfTodaysCompletionsAndNothingOlder() throws {
+        let ctx = try Self.context()
+        let habit = SchemaV3.WorthyHabit(name: "Read ten pages", categoryRawValue: "learning_growth")
+        ctx.insert(habit)
+        for _ in 0..<2 {
+            let today = SchemaV3.HabitCompletion()
+            today.habit = habit
+            ctx.insert(today)
+        }
+        let yesterday = SchemaV3.HabitCompletion(
+            completedAt: Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        )
+        yesterday.habit = habit
+        ctx.insert(yesterday)
+        try ctx.save()
+        XCTAssertEqual(habit.completions.count, 3)
+        XCTAssertTrue(habit.isCompletedToday)
+
+        try RedesignHabitsWrites.toggleTodayMark(habitID: habit.id, in: ctx)
+
+        XCTAssertFalse(habit.isCompletedToday, "one tap clears the day, not one row of it")
+        XCTAssertEqual(habit.completions.count, 1, "and yesterday is history, never deleted")
+        XCTAssertEqual(habit.daysActive, 1)
+    }
 }

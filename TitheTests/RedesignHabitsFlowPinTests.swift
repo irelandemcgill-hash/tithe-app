@@ -605,4 +605,95 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
                      "the own-words row is an affordance, not an answer")
         XCTAssertNil(RedesignHabitsMapping.cueOption(99))
     }
+
+    // =====================================================================
+    // MARK: - 20 · Final review fix wave (2026-09-15)
+    // =====================================================================
+
+    /// **Important 1** — C-2's cap belongs at PRESENTATION, and there is exactly one of it.
+    ///
+    /// The setter stores the field's raw text; `content` caps once, and everything the screen
+    /// is told — the drawn value, the counter, the CTA gate — derives from that one capped
+    /// string, so the counter cannot read negative and the three cannot disagree.
+    ///
+    /// ⚠️ **This does not make the field truncate itself, and no assertion here says it does.**
+    /// Measured after the change (`fix-wave-logs/habcustom-fixed.png`): 71 characters rendered
+    /// in the field, 60 saved. The field is
+    /// `TextField(text: Binding(get: { resolved.customText }, set: …))`
+    /// (`HabitsScreens.swift:1208-1209`) and SwiftUI pushes into an editing buffer only when
+    /// the BOUND value changes — past the cap it is constant wherever the cap is applied.
+    /// Closing the display finding needs the screen; it is §8 item 9 of the plan 8 report.
+    ///
+    /// *** NAMED MUTANT (z1) — capping in the setter again (`customText =
+    /// RedesignHabitsMapping.customCapped($0)`) dies here. ***
+    func test_theCustomFieldStoresRawTextAndTheContentIsWhatCapsIt() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("customTextChanged: { customText = $0 }"),
+                      "the setter stores what was typed; a cap here freezes the binding")
+        XCTAssertTrue(flow.contains("cueOwnWordsChanged: { cueOwnWords = $0 }"),
+                      "and the same for the cue chooser's own-words twin")
+        XCTAssertFalse(flow.contains("customText = RedesignHabitsMapping.customCapped($0)"))
+        XCTAssertFalse(flow.contains("cueOwnWords = RedesignHabitsMapping.customCapped($0)"))
+
+        let content = try Self.functionBody(flow, "private var content: RedesignHabitsContent {")
+        XCTAssertTrue(content.contains("c.customText = RedesignHabitsMapping.customCapped(customText)"),
+                      "the cap is applied on the way out, where the field reads its value")
+        XCTAssertTrue(content.contains("c.customRemaining = RedesignHabitsMapping.customRemaining(c.customText)"),
+                      "and the counter counts the CAPPED value, so it can never read negative")
+        XCTAssertTrue(content.contains("c.cueOwnWords = RedesignHabitsMapping.customCapped(cueOwnWords)"))
+    }
+
+    /// The value half of the same rule, pure: seventy characters typed leave sixty stored and
+    /// sixty presented, and the counter reads none left rather than "-10 left".
+    func test_seventyCharactersTypedPresentSixtyAndNoneLeft() {
+        let typed = String(repeating: "x", count: 70)
+        let presented = RedesignHabitsMapping.customCapped(typed)
+        XCTAssertEqual(presented.count, 60)
+        XCTAssertEqual(RedesignHabitsMapping.customRemaining(presented), "0 left")
+        XCTAssertEqual(RedesignHabitsMapping.customCapped(presented), presented,
+                       "the cap is idempotent, so re-presenting a capped value never moves it")
+        XCTAssertFalse(RedesignHabitsMapping.customGated(presented))
+    }
+
+    /// **Minor 1** — a proposal cue is keyed by the habit it was chosen for, never by its row.
+    /// The behavioural half lives in `RedesignHabitsWritesTests`; this is the seam pin.
+    ///
+    /// *** NAMED MUTANT (z2) — keying `proposalCues` by `Int` and resolving through
+    /// `confirmedHabits.indices` again dies here. ***
+    func test_proposalCuesAreKeyedByTheHabitNotByTheRow() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("@State private var proposalCues: [String: String] = [:]"),
+                      "the key is the habit's own curatedID")
+        XCTAssertFalse(flow.contains("proposalCues: [Int: String]"))
+        let apply = try Self.functionBody(flow, "private func applyProposalCues(")
+        XCTAssertTrue(apply.contains("RedesignHabitsMapping.cueWrites(proposalCues, onFile:"),
+                      "the pairing is a pure rule, tested on values in RedesignHabitsMappingTests")
+        XCTAssertFalse(apply.contains("confirmedHabits"),
+                       "a FILTERED list is the very thing an index cannot be resolved through")
+        XCTAssertFalse(apply.contains("indices.contains(index)"))
+        XCTAssertTrue(flow.contains("private func proposalCuratedID(at index: Int) -> String?"),
+                      "the row-to-habit lookup is one named place")
+    }
+
+    /// **Minor 5 (i)** — every habit write lands through one `save`, and a `save` that throws
+    /// rolls the context back before it rethrows. Without the rollback a failed multi-object
+    /// write leaves the context holding changes the store never took, and the next successful
+    /// save commits them.
+    ///
+    /// *** NAMED MUTANT (z3) — deleting `context.rollback()` from `save(_:)` dies here. ***
+    func test_aThrownHabitSaveRollsTheContextBackAndRethrows() throws {
+        let writes = Self.codeOnly(try Self.sourceFile(Self.writesPath))
+        let save = try Self.functionBody(writes, "private static func save(")
+        XCTAssertTrue(save.contains("context.rollback()"),
+                      "a partial write must not survive the failure that stopped it")
+        XCTAssertTrue(save.contains("throw error"),
+                      "and the failure is rethrown, for the container to resolve as unreadable")
+        guard let rollback = save.range(of: "context.rollback()"),
+              let rethrow = save.range(of: "throw error") else {
+            return XCTFail("the rollback and the rethrow are not both present")
+        }
+        XCTAssertTrue(rollback.lowerBound < rethrow.lowerBound, "roll back, then rethrow")
+        XCTAssertEqual(writes.components(separatedBy: "context.save()").count - 1, 1,
+                       "exactly one `context.save()` in the file: no write can bypass the rollback")
+    }
 }

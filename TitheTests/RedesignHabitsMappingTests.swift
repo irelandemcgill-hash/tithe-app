@@ -287,6 +287,37 @@ final class RedesignHabitsMappingTests: XCTestCase {
         }
     }
 
+    // MARK: - 4b · Final review fix wave (2026-09-15), Minor 1 — a cue belongs to a habit
+
+    /// The pairing `applyProposalCues` spends. A cue is addressed by `curatedID`, so a row
+    /// leaving the proposal between the choice and the save cannot move it onto its neighbour;
+    /// a cue whose habit never landed is dropped rather than given to whatever is nearest.
+    ///
+    /// *** NAMED MUTANT (z4) — pairing POSITIONALLY (zipping the sorted cues against the
+    /// sorted habits, i.e. the row-index rule this replaced) dies here: the unmatched cue is
+    /// handed to a habit it was never chosen for. ***
+    func testCueWritesPairEachCueWithItsOwnHabitAndDropTheUnmatched() {
+        let stretch = UUID(), breathe = UUID()
+        let onFile: [UUID: String] = [stretch: "health-stretch", breathe: "health-breathe"]
+
+        let one = RedesignHabitsMapping.cueWrites(["health-stretch": "After coffee"], onFile: onFile)
+        XCTAssertEqual(one.count, 1)
+        XCTAssertEqual(one.first?.habitID, stretch, "the cue is on the habit it was chosen for")
+        XCTAssertEqual(one.first?.cue, "After coffee")
+
+        XCTAssertTrue(RedesignHabitsMapping.cueWrites(["spirit-silence": "Before bed"], onFile: onFile).isEmpty,
+                      "a cue whose habit is not on file is dropped, never handed to the nearest one")
+
+        // Ordered by curatedID, so the dictionary's own order can never change what is written.
+        let two = RedesignHabitsMapping.cueWrites(["health-stretch": "a", "health-breathe": "b"],
+                                                  onFile: onFile)
+        XCTAssertEqual(two.map(\.cue), ["b", "a"])
+        XCTAssertEqual(two.map(\.habitID), [breathe, stretch])
+
+        XCTAssertTrue(RedesignHabitsMapping.cueWrites([:], onFile: onFile).isEmpty)
+        XCTAssertTrue(RedesignHabitsMapping.cueWrites(["health-stretch": "x"], onFile: [:]).isEmpty)
+    }
+
     // MARK: - 5 · The Clarity card's rows
 
     func testTheClarityCardRowsComeFromTheRecords() {

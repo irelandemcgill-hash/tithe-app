@@ -65,9 +65,16 @@ struct RedesignHabitsFlow: View {
     @State private var cueSelected: Int?
     @State private var cueOwnWords = ""
     @State private var cueReturn: Step = .habits
-    /// Cues chosen on the proposal screen, by row index — written after `saveResults` puts the
-    /// rows on file. A swap replaces a row, so its cue is dropped with it.
-    @State private var proposalCues: [Int: String] = [:]
+    /// Cues chosen on the proposal screen, keyed by the habit's own `curatedID` — written
+    /// after `saveResults` puts the rows on file. A swap replaces a row, so its cue is dropped
+    /// with it.
+    ///
+    /// ⚠️ CORRECTED 2026-09-15 (final review, Minor 1): this was keyed by ROW INDEX and
+    /// resolved through `viewModel.confirmedHabits`, which is `recommendedHabits` FILTERED
+    /// (`QuizViewModel.swift:32-34`). Any row leaving the list between the choice and the save
+    /// shifts every index after it, so the member's cue landed on the next habit down. The key
+    /// is now the habit itself and no shift can misattribute it.
+    @State private var proposalCues: [String: String] = [:]
     /// The cue chosen for a custom habit before that habit exists.
     @State private var customCue = ""
     #if DEBUG
@@ -94,13 +101,28 @@ struct RedesignHabitsFlow: View {
                     swap: swapProposal,
                     markHabit: markHabit,
                     toggleLibrary: toggleLibrary,
-                    customTextChanged: { customText = RedesignHabitsMapping.customCapped($0) },
+                    // C-2 (2026-09-15, final review Important 1): the setter stores the field's
+                    // RAW text and the ONE cap lives in `content`, below.
+                    //
+                    // ⚠️ This did NOT close the display finding, and the fix-wave report says so
+                    // (§8 item 9). The field is
+                    // `TextField(text: Binding(get: { resolved.customText }, set: …))`
+                    // (`HabitsScreens.swift:1208-1209`), and SwiftUI pushes a value into an
+                    // editing buffer only when the BOUND value changes. Past the cap the bound
+                    // value is constant wherever the cap is applied, so nothing is pushed and
+                    // the field keeps drawing characters the save discards (measured again
+                    // after this change: `fix-wave-logs/habcustom-fixed.png`, 71 characters
+                    // rendered, 60 saved). Closing it needs the screen — an `.onChange` on the
+                    // resolved text, or a `@State` buffer inside the field — which this wave
+                    // was told not to edit. Carried to fix plan A's wave.
+                    customTextChanged: { customText = $0 },
                     selectCustomCategory: { customCategory = $0 },
                     cueHabit: { openCue(.habit(id: $0), returningTo: .habits) },
                     cueProposal: { openCue(.proposal(index: $0), returningTo: .proposal) },
                     cueCustom: { openCue(.custom, returningTo: .custom) },
                     selectCue: { cueSelected = $0 },
-                    cueOwnWordsChanged: { cueOwnWords = RedesignHabitsMapping.customCapped($0) },
+                    // The same, for the cue chooser's own-words twin.
+                    cueOwnWordsChanged: { cueOwnWords = $0 },
                     toggleRestDay: toggleRestDay
                 )
                 .id(step)
@@ -201,14 +223,22 @@ struct RedesignHabitsFlow: View {
         c.addedLibraryLabels = RedesignHabitsMapping.addedLabels(
             activeCuratedIDs: Set(records.compactMap(\.curatedID))
         )
-        c.customText = customText
-        c.customRemaining = RedesignHabitsMapping.customRemaining(customText)
+        // C-2 — the ONE cap, applied here at presentation rather than in the setter. Everything
+        // the screen is told about the custom field now derives from a single capped value:
+        // what is drawn, what the counter counts (so it can never read negative), and what the
+        // CTA is gated on. The write caps again on its own way in
+        // (`RedesignHabitsWrites.addCustom`), which is the backstop.
+        //
+        // It does NOT make the field truncate itself — see the note at the setter above and
+        // §8 item 9 of the plan 8 report. That needs the screen.
+        c.customText = RedesignHabitsMapping.customCapped(customText)
+        c.customRemaining = RedesignHabitsMapping.customRemaining(c.customText)
         c.customCategory = customCategory
-        c.customGated = RedesignHabitsMapping.customGated(customText)
+        c.customGated = RedesignHabitsMapping.customGated(c.customText)
         // R-10 / R-9 — live content is the only thing that turns these on.
         c.offersCue = true
         c.cueSelected = cueSelected
-        c.cueOwnWords = cueOwnWords
+        c.cueOwnWords = RedesignHabitsMapping.customCapped(cueOwnWords)
         c.cueChosen = customCue
         c.isRestDay = isRestDay
         c.showsRestDayControl = true
@@ -375,11 +405,19 @@ struct RedesignHabitsFlow: View {
     /// Ruling H4 — Swap cycles the row's own category. The row's cue goes with the habit it
     /// was chosen for rather than transferring to whatever replaces it.
     private func swapProposal(_ index: Int) {
+        let replaced = proposalCuratedID(at: index)
         viewModel.recommendedHabits = RedesignHabitsMapping.swapped(
             proposals: viewModel.recommendedHabits, at: index
         )
-        proposalCues[index] = nil
+        if let replaced, replaced != proposalCuratedID(at: index) { proposalCues[replaced] = nil }
         TitheHaptics.play(.selection)
+    }
+
+    /// Which habit a proposal ROW currently is. The row is how the member points at a habit;
+    /// the habit is what a cue belongs to, and the two stop agreeing the moment the list moves.
+    private func proposalCuratedID(at index: Int) -> String? {
+        guard viewModel.recommendedHabits.indices.contains(index) else { return nil }
+        return viewModel.recommendedHabits[index].id
     }
 
     // MARK: - The writes
@@ -437,6 +475,8 @@ struct RedesignHabitsFlow: View {
         let cue = customCue
         let before = Set(records.map(\.id))
         do {
+            // `customText` is the RAW field now (C-2, corrected 2026-09-15); `addCustom` trims
+            // and caps it itself, so what lands on file is what the field was showing.
             try RedesignHabitsWrites.addCustom(name: customText,
                                                category: HabitCategory.allCases[customCategory],
                                                in: modelContext)
@@ -469,7 +509,7 @@ struct RedesignHabitsFlow: View {
                 preselect(existing)
             }
         case .proposal(let index):
-            preselect(proposalCues[index] ?? "")
+            preselect(proposalCuratedID(at: index).flatMap { proposalCues[$0] } ?? "")
         case .custom:
             preselect(customCue)
         }
@@ -506,7 +546,8 @@ struct RedesignHabitsFlow: View {
             writeCue(cue, to: uuid)
             reload()
         case .proposal(let index):
-            proposalCues[index] = cue
+            guard let curatedID = proposalCuratedID(at: index) else { return }
+            proposalCues[curatedID] = cue
         case .custom:
             customCue = cue
         }
@@ -526,16 +567,21 @@ struct RedesignHabitsFlow: View {
 
     /// The proposal's cues land the moment `saveResults` has put the rows on file — matched by
     /// `curatedID`, which is what the proposal row and the saved row have in common.
+    ///
+    /// ⚠️ CORRECTED 2026-09-15 (final review, Minor 1): the map was keyed by row index and the
+    /// index was resolved through `viewModel.confirmedHabits` — a FILTERED list
+    /// (`QuizViewModel.swift:32-34`). A habit dropping out of the proposal shifts every index
+    /// behind it, so the cue the member wrote for one habit was written onto the next one down.
+    /// The key is the habit's own id now, so there is no index left to shift.
     private func applyProposalCues() {
         guard !proposalCues.isEmpty else { return }
-        let confirmed = viewModel.confirmedHabits
         do {
             let all = try RedesignHabitsWrites.activeHabits(in: modelContext)
-            for (index, cue) in proposalCues {
-                guard confirmed.indices.contains(index) else { continue }
-                let curatedID = confirmed[index].id
-                guard let habit = all.first(where: { $0.curatedID == curatedID }) else { continue }
-                writeCue(cue, to: habit.id)
+            let onFile = Dictionary(uniqueKeysWithValues: all.compactMap { habit in
+                habit.curatedID.map { (habit.id, $0) }
+            })
+            for write in RedesignHabitsMapping.cueWrites(proposalCues, onFile: onFile) {
+                writeCue(write.cue, to: write.habitID)
             }
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: the cues could not be attached")
