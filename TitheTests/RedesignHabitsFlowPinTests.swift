@@ -1,0 +1,315 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - RedesignHabitsFlowPinTests
+//
+// Worthy Habits plan (2026-09-14), Task 1. Source-scan pins, house convention (no
+// ViewInspector) — `RedesignTabsFlowPinTests`' own shape, with its `codeOnly` and
+// `functionBody` helpers copied rather than shared (the two files pin different plans and a
+// shared helper would couple their lifetimes).
+//
+// What is worth pinning here is the SEAM: the pushed flow is the only place this plan reads or
+// writes a habit, so what it is ALLOWED to reach — and what it must never collapse — is the
+// thing a future edit can silently break. Every scan strips `//` comments first: a pin a doc
+// comment can satisfy proves nothing.
+final class RedesignHabitsFlowPinTests: XCTestCase {
+
+    // MARK: - Helpers (copied from RedesignTabsFlowPinTests:24-31, :219-227)
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw NSError(domain: "RedesignHabitsFlowPinTests", code: 1,
+                      userInfo: [NSLocalizedDescriptionKey: "repo root not found"])
+    }
+
+    private static func codeOnly(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+    }
+
+    private static func functionBody(_ code: String, _ signature: String) throws -> String {
+        guard let start = code.range(of: signature) else {
+            throw NSError(domain: "RedesignHabitsFlowPinTests", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "no \(signature)"])
+        }
+        let rest = code[start.upperBound...]
+        guard let end = rest.range(of: "\n    }") else { return String(rest) }
+        return String(rest[..<end.lowerBound])
+    }
+
+    private static let flowPath = "Tithe/Screens/Redesign/Integration/RedesignHabitsFlow.swift"
+    private static let writesPath = "Tithe/Screens/Redesign/Integration/RedesignHabitsWrites.swift"
+    private static let clarityTabPath = "Tithe/Screens/Redesign/Integration/RedesignClarityTab.swift"
+    private static let claritySccreenPath = "Tithe/Screens/Redesign/ClarityScreen.swift"
+
+    // MARK: - 1 · The push
+
+    func test_theFlowIsPushedFromTheClarityTabWithTheSharedChrome() throws {
+        let tab = Self.codeOnly(try Self.sourceFile(Self.clarityTabPath))
+        XCTAssertTrue(tab.contains("navigationDestination(item: $habitsEntry)"))
+        XCTAssertTrue(tab.contains("RedesignHabitsFlow(entry:"))
+        let destination = try Self.functionBody(tab, "private func habitsDestination(")
+        XCTAssertTrue(destination.contains(".titheRedesignPush()"))
+        XCTAssertTrue(destination.contains(".onDisappear { reload() }"), "H14")
+    }
+
+    // MARK: - 2 · Unreadable is never empty (H9)
+
+    /// *** NAMED MUTANT (c) — `try? RedesignHabitsWrites.activeHabits(in:) ?? []` dies here:
+    /// a store that cannot be read would tell a member with a full practice that they have
+    /// chosen no habits (Do-NOT #9). ***
+    func test_theFlowResolvesAThrownFetchAsUnreadableNeverEmpty() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertFalse(flow.contains("try? RedesignHabitsWrites.activeHabits"))
+        XCTAssertTrue(try Self.functionBody(flow, "private func reload(").contains("isUnreadable = true"))
+        XCTAssertTrue(flow.contains("RedesignHabitsResolver.resolve(isUnreadable:"))
+    }
+
+    // MARK: - 3 · The quiz gate (FD-54)
+
+    /// *** NAMED MUTANT (d) — using the shipped `canProceedFromWhatMatters` (2-to-4) dies
+    /// here: the node's own gate is emptiness, and one chip is enough. ***
+    func test_theQuizGateIsTheNodesAndNotTheShippedTwoToFour() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertFalse(flow.contains("canProceedFromWhatMatters"))
+        XCTAssertTrue(flow.contains("RedesignHabitsMapping.valuesGated(selected:"))
+        XCTAssertTrue(flow.contains("viewModel.generateRecommendations()"))
+        XCTAssertTrue(flow.contains("viewModel.saveResults(context: modelContext)"))
+    }
+
+    /// C-3 / FD-54 (c): the answers are ORDERED before the engine and the proposal is TOPPED
+    /// UP after it, both in the pure mapping. The engine itself is the shipped quiz's and is
+    /// never edited by a redesign task.
+    ///
+    /// *** NAMED MUTANT (g) — calling `HabitRecommendationEngine.recommend` directly from the
+    /// container, or dropping either pure step, dies here. ***
+    func test_theProposalIsOrderedBeforeTheEngineAndToppedUpAfterIt() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("RedesignHabitsMapping.orderedCategories("),
+                      "the chosen categories are sorted deterministically before the engine")
+        XCTAssertTrue(flow.contains("RedesignHabitsMapping.toppedUp("),
+                      "the under-filled proposal is topped up from the UNCHOSEN values, after the engine")
+        XCTAssertFalse(flow.contains("HabitRecommendationEngine."),
+                       "the container never reaches the engine directly; the view model owns it")
+    }
+
+    // MARK: - 4 · Constraint 6 — a habit's own words never leave the device
+
+    func test_nothingInTheFlowLogsOrExportsAHabitName() throws {
+        for path in [Self.flowPath, Self.writesPath] {
+            let code = Self.codeOnly(try Self.sourceFile(path))
+            for line in code.split(separator: "\n") where line.contains("TitheLog.") {
+                XCTAssertFalse(line.contains("name") || line.contains("label") || line.contains("customText"),
+                               "\(path): \(line)")
+            }
+            XCTAssertFalse(code.contains("Firestore"), path)
+            XCTAssertFalse(code.contains("Analytics"), path)
+        }
+    }
+
+    // MARK: - 5 · The engine / service boundary
+
+    func test_theFlowTouchesNoEngineAndNoServiceAccessorBeyondTheAllowlist() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        for banned in ["SessionService", "ShieldEnforcementService", "setBound(", "ManagedSettingsStore"] {
+            XCTAssertFalse(flow.contains(banned), banned)
+        }
+        XCTAssertTrue(flow.contains("habitsService.isBound()"),
+                      "H10: the bound family reads the gate, dead by design")
+    }
+
+    /// Constraint 5, this plan's own copy of the Phase 9 scan: the three screen files stay
+    /// router-only visual. A container is the only thing allowed to know a service exists.
+    func test_theScreenFilesStayRouterOnly() throws {
+        for path in ["Tithe/Screens/Redesign/HabitsScreens.swift",
+                     "Tithe/Components/Redesign/HabitsContentBlocks.swift",
+                     "Tithe/Screens/Redesign/ClarityScreen.swift"] {
+            let code = Self.codeOnly(try Self.sourceFile(path))
+            for banned in ["HabitsService", "@EnvironmentObject", "@StateObject", "modelContext"] {
+                XCTAssertFalse(code.contains(banned), "\(path) \(banned)")
+            }
+        }
+    }
+
+    // MARK: - 6 · The Clarity card
+
+    func test_theClarityCardRowsAreLiveAndTheLinksAreButtons() throws {
+        let tab = Self.codeOnly(try Self.sourceFile(Self.clarityTabPath))
+        XCTAssertTrue(tab.contains("habitRows: RedesignClarityMapping.habitRows("))
+        XCTAssertTrue(tab.contains("markHabitAction: toggleMark"))
+        let screen = Self.codeOnly(try Self.sourceFile(Self.claritySccreenPath))
+        XCTAssertTrue(try Self.functionBody(screen, "private func habitsLink(").contains("Button(action:"))
+        XCTAssertFalse(screen.contains("HabitsFixture.markedHabits"))
+    }
+
+    // MARK: - 7 · R-11 — an unreadable register is not an empty one, in the service too
+
+    /// Amendment vi (S10 F3). `HabitsService`'s two fetches were `try?`, which reads a store
+    /// that cannot be opened as a member with nothing on file. The Clarity tab's habits card
+    /// is the surface that would lie, so the tab's own unreadable takes the service's fact in.
+    ///
+    /// *** NAMED MUTANT (h) — restoring either `try?` dies here. ***
+    func test_theHabitsServiceSurfacesUnreadableRatherThanCollapsingItToEmpty() throws {
+        let service = Self.codeOnly(try Self.sourceFile("Tithe/Services/HabitsService.swift"))
+        // Scoped to the TWO REGISTER fetches. `isBound`/`setBound` keep their `try?`: those
+        // read `SchemaV5.UserProfile` behind `isBindingSchemaLive` and are physically
+        // unreachable today (`HabitsService.swift:72-93`), and widening this pin to the whole
+        // file would make it a pin about the binding guard instead.
+        for signature in ["func activeHabits() -> [HabitRecord] {",
+                          "func isCompletedToday(_ habitId: UUID) -> Bool {"] {
+            let body = try Self.functionBody(service, signature)
+            XCTAssertFalse(body.contains("try?"),
+                           "\(signature): the register's fetch is do/catch; `try?` collapses unreadable into empty")
+            XCTAssertTrue(body.contains("isReadable"), "\(signature): the read failure is surfaced, not swallowed")
+        }
+        XCTAssertTrue(service.contains("private(set) var isReadable"))
+        let tab = Self.codeOnly(try Self.sourceFile(Self.clarityTabPath))
+        XCTAssertTrue(tab.contains("!habitsService.isReadable"),
+                      "the habits card's unreadable is the tab's unreadable — no new screen")
+    }
+
+    // MARK: - 8 · R-8 — the tenure hero is a tally, computed in the container
+
+    func test_theTenureHeroIsATallyOverEveryActiveHabitsCompletionDays() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("RedesignHabitsMapping.daysPractised("),
+                      "the tally is the pure mapping's, over completion dates")
+        XCTAssertTrue(flow.contains("daysPractised: RedesignHabitsMapping.daysPractised("),
+                      "P-18's own string, never the per-row one")
+        // *** NAMED MUTANT (k) — feeding the hero one habit's own `daysActive` dies here:
+        // the hero is the PRACTICE's tally, and the per-row tenure is a different string. ***
+        XCTAssertTrue(flow.contains("completionDates: records.flatMap(\\.completions)"),
+                      "the tally runs over every active habit's completions, not one row's")
+    }
+
+    /// The tally itself, as a pure function: distinct calendar days across the practice, and an
+    /// unmark of today can never decrement a past day because a past day is a different date.
+    func testDaysPractisedCountsDistinctCalendarDaysAcrossThePractice() {
+        let calendar = Calendar.current
+        let today = Date()
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        let dates = [today, today.addingTimeInterval(60), yesterday, yesterday.addingTimeInterval(3_600)]
+        XCTAssertEqual(RedesignHabitsMapping.daysPractised(completionDates: dates), 2)
+        XCTAssertEqual(RedesignHabitsMapping.daysPractised(completionDates: []), 0)
+        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 0), "")
+        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 1), "1 day practised")
+    }
+
+    // MARK: - 9 · R-9 — the rest day omits the count, never zeroes it
+
+    /// *** NAMED MUTANT (i) — returning "0 of N" on a rest day, instead of nil, dies here:
+    /// Do-NOT #8 says an absent module disappears rather than zero-filling. ***
+    func testARestDayOmitsTheCountLineRatherThanZeroingIt() {
+        XCTAssertNil(RedesignHabitsResolver.countLine(isRestDay: true, marked: 0, total: 5))
+        XCTAssertEqual(RedesignHabitsResolver.countLine(isRestDay: false, marked: 2, total: 5), "2 of 5")
+    }
+
+    func test_theRestDayIsAContainerDecisionAndTheScreenOnlyDrawsIt() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("RedesignHabitsWrites.setRestDay("))
+        XCTAssertTrue(flow.contains("RedesignHabitsWrites.isRestDay("))
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HabitsScreens.swift"))
+        XCTAssertFalse(screen.contains("UserDefaults"), "the screen never reaches the store")
+    }
+
+    // MARK: - 10 · R-10 — the cue
+
+    func test_theCueIsWrittenOnlyThroughTheWritesAndReachedFromEverySiteTheRulingNames() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("RedesignHabitsWrites.setCue("))
+        // The four sites: the proposal row, the library add, habCustom, and the habits row.
+        for target in ["case proposal(", "case habit(", "case custom"] {
+            XCTAssertTrue(flow.contains(target), "the cue's target enum names \(target)")
+        }
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HabitsScreens.swift"))
+        XCTAssertTrue(screen.contains("cueProposal("), "the proposal row offers the cue")
+        XCTAssertTrue(screen.contains("Button(action: cueCustom)"), "habCustom offers the cue above its CTA")
+        let blocks = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/HabitsContentBlocks.swift"))
+        XCTAssertTrue(blocks.contains("onLongPressGesture"),
+                      "the habits row offers the cue through the gesture the row already affords")
+    }
+
+    /// P-16 verbatim, and the affordance with it. A copy change is a founder decision, so the
+    /// five options are pinned as literal strings rather than described.
+    func testTheCueCopyIsPSixteenVerbatim() {
+        XCTAssertEqual(RedesignHabitsScreen.Copy.cuePrompt, "When?")
+        XCTAssertEqual(RedesignHabitsScreen.Copy.cueOptions,
+                       ["After coffee", "After lunch", "After the session ends", "Before bed",
+                        "In my own words"])
+        XCTAssertEqual(RedesignHabitsScreen.Copy.restDayTitle, "Rest day")
+        XCTAssertEqual(RedesignHabitsScreen.Copy.restDayLine, "Today is not counted.")
+    }
+
+    /// Every string this task adds, through the same sweep `WorthyHabitsPinTests` runs on the
+    /// twenty-two nodes' copy.
+    func testEveryStringThisTaskAddsObeysTheCopyLaw() {
+        let strings = [RedesignHabitsScreen.Copy.cuePrompt,
+                       RedesignHabitsScreen.Copy.restDayTitle,
+                       RedesignHabitsScreen.Copy.restDayLine] + RedesignHabitsScreen.Copy.cueOptions
+        let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "window"]
+        for text in strings {
+            for word in banned {
+                XCTAssertFalse(text.lowercased().contains(word), "\"\(text)\" carries a banned word: \(word)")
+            }
+            XCTAssertFalse(text.contains("—"), "no em dash: \(text)")
+            XCTAssertFalse(text.contains("!"), "no exclamation point: \(text)")
+            XCTAssertFalse(text.contains("·"), "no middle-dot separator: \(text)")
+        }
+    }
+
+    // MARK: - 11 · C-1 — the cue is announced, not only drawn
+
+    /// Task 0's concern 1: `.accessibilityLabel(label)` overrides the children, so a cue drawn
+    /// as a sub-line was invisible to VoiceOver the moment Task 1 supplied one. Both habit
+    /// surfaces now announce the cue with the habit; the VALUE stays the shipped card's.
+    ///
+    /// *** NAMED MUTANT (j) — restoring `.accessibilityLabel(label)` on either site dies here. ***
+    func test_bothHabitSurfacesAnnounceTheCueWithTheHabit() throws {
+        let blocks = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/HabitsContentBlocks.swift"))
+        XCTAssertTrue(blocks.contains("Self.announcement(label: label, cue: cue)"))
+        let screen = Self.codeOnly(try Self.sourceFile(Self.claritySccreenPath))
+        XCTAssertTrue(screen.contains("HabitsHabitRow.announcement(label: row.label, cue: row.cue)"))
+        XCTAssertTrue(screen.contains("\"Completed\" : \"Not completed\""),
+                      "the value strings stay the shipped card's")
+        XCTAssertEqual(HabitsHabitRow.announcement(label: "Read ten pages", cue: ""), "Read ten pages")
+        XCTAssertEqual(HabitsHabitRow.announcement(label: "Read ten pages", cue: "After coffee"),
+                       "Read ten pages, After coffee")
+    }
+
+    // MARK: - 12 · The chip indexes ARE the enums' own order
+
+    /// The container turns a chip index straight into `HabitCategory.allCases[index]` /
+    /// `StressSource.allCases[index]` / `PacePreference.allCases[index]`, because the drawn
+    /// lists are transcriptions of those enums in the enums' own order. Nothing in the type
+    /// system holds that: reordering either list silently files a member's answers under the
+    /// wrong value, and the proposal would still look plausible.
+    ///
+    /// *** NAMED MUTANT (l) — swapping two entries of `HabitsFixture.categories` dies here. ***
+    func testTheChipIndexesAreTheEnumsOwnOrderOnEveryQuizStep() {
+        XCTAssertEqual(RedesignHabitsContent.fixture.categories,
+                       HabitCategory.allCases.map(\.displayName))
+        XCTAssertEqual(RedesignHabitsContent.fixture.weighs,
+                       StressSource.allCases.map { String($0.displayLabel.dropLast()) })
+        XCTAssertEqual(RedesignHabitsContent.fixture.paces.map(\.name),
+                       PacePreference.allCases.map { $0.rawValue.capitalized })
+    }
+
+    // MARK: - 13 · C-2 — the cap is the container's, not the keyboard's
+
+    func test_theContainerCapsTheCustomTextRatherThanTheField() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("RedesignHabitsMapping.customCapped("))
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HabitsScreens.swift"))
+        XCTAssertFalse(screen.contains("customCapped("), "the screen's field writes raw text; the container caps it")
+    }
+}

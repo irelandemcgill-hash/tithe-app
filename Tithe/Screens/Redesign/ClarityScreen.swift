@@ -260,7 +260,10 @@ struct RedesignClarityScreen: View {
                         // R-5: the same treatment `HabitsHabitRow` carries, and the shipped
                         // card's own value strings (`DashboardHabitCard.swift:106-108`), so
                         // the three habit surfaces read the same to a screen reader.
-                        .accessibilityLabel(row.label)
+                        // C-1: the cue is announced WITH the habit — this modifier overrides
+                        // the children, so the drawn sub-line is otherwise silent. The value
+                        // strings stay the shipped card's.
+                        .accessibilityLabel(HabitsHabitRow.announcement(label: row.label, cue: row.cue))
                         .accessibilityValue(row.marked ? "Completed" : "Not completed")
                         .accessibilityAddTraits(row.marked ? .isSelected : [])
                     }

@@ -65,10 +65,15 @@ struct RedesignHabitsContent: Equatable {
     var selectedPace: Int
     var proposalHeadline: String
     var proposals: [RedesignProposalContent]
-    /// R-2 (FD-62, P-18): days practised across the whole practice, as a label — "" below
-    /// one, "1 day", "n days". ABSENT, never "0": while it is empty the habits view draws
-    /// its count row exactly as it always has, and only a non-empty label promotes tenure
-    /// to the hero with the count subordinate beneath it.
+    /// R-2 / R-8 (FD-62, **P-18 founder-FINAL**): days practised across the whole practice,
+    /// as a label — "" below one, "1 day practised", "N days practised". A DIFFERENT string
+    /// from the per-row tenure, which stays "1 day" / "n days". ABSENT, never "0": while it
+    /// is empty the habits view draws its count row exactly as it always has, and only a
+    /// non-empty label promotes tenure to the hero with the count subordinate beneath it.
+    ///
+    /// ⚠️ CORRECTED 2026-09-15 (Task 1, ruling C-5): this comment described R-2's superseded
+    /// shorthand ("1 day" / "n days") after `tenure(daysPractised:)` itself had already been
+    /// corrected to P-18's strings in Task 0's fix round 1.
     var tenureLabel: String
     var habits: [RedesignHabitRowContent]
     var library: [RedesignLibraryGroupContent]
@@ -77,6 +82,31 @@ struct RedesignHabitsContent: Equatable {
     var customRemaining: String
     var customCategory: Int
     var customGated: Bool
+
+    // ---------------------------------------------------------------------
+    // Task 1 additions. Every one is ABSENT on the fixture (false / "" / nil), so none of
+    // the twenty-two captures can move: a container that supplies live content is the only
+    // thing that can turn any of them on.
+    // ---------------------------------------------------------------------
+
+    /// R-10 (FD-57, copy P-16) — whether the drawn "When?" affordances appear. The habits
+    /// row's own cue gesture is a long press and costs no pixels, so it is always available;
+    /// the proposal row's and `habCustom`'s are DRAWN controls and appear only here.
+    var offersCue: Bool = false
+    /// The cue screen's chosen option, an index into `RedesignHabitsScreen.Copy.cueOptions`.
+    var cueSelected: Int? = nil
+    /// The cue screen's "In my own words" field, capped by the container (C-2).
+    var cueOwnWords: String = ""
+    /// The cue already chosen for whatever the chooser was opened on, drawn as the value on
+    /// `habCustom`'s cue row. Empty draws nothing (Do-NOT #8).
+    var cueChosen: String = ""
+    /// R-9 (FD-63, copy P-18) — today is a rest day: the count line is OMITTED (never "0 of
+    /// N") and the rest-day line takes its place. The rows still toggle and the tenure tally
+    /// is unaffected.
+    var isRestDay: Bool = false
+    /// Whether the habits view offers the rest-day control at all. False on the fixture, so
+    /// `habView` / `habNone` / `habAll` / `habViewLight` / `habViewBound` are unchanged.
+    var showsRestDayControl: Bool = false
 
     /// Exactly `HabitsFixture`'s (and `RedesignHabitsScreen.Copy`'s) own values, transcribed
     /// field for field. `HabitsFixture`/`Copy` stay untouched (pins read them); this is built
@@ -137,6 +167,20 @@ enum RedesignHabitsResolver {
         if isUnreadable { return .unreadable }
         if activeCount == 0 { return .empty }
         return .habits(marked: .some)
+    }
+
+    /// R-9 (FD-63) — the day's count line, or NOTHING on a rest day.
+    ///
+    /// DIVERGENCE FROM R-9, recorded: the ruling asks `resolve` itself to gain `isRestDay`.
+    /// A rest day cannot change which of the three screens resolves — an unreadable store is
+    /// still unreadable and an empty practice is still empty on a rest day, and a member who
+    /// rests still sees the habits view — so that parameter would be dead on arrival. The
+    /// rest day's ACTUAL decision is this one, and it lives on the same type: the count line
+    /// is omitted rather than zero-filled (Do-NOT #8), which is the whole of what a rest day
+    /// changes about what is drawn.
+    static func countLine(isRestDay: Bool, marked: Int, total: Int) -> String? {
+        guard !isRestDay else { return nil }
+        return RedesignHabitsMapping.countLabel(marked: marked, total: total)
     }
 }
 
@@ -205,6 +249,17 @@ enum RedesignHabitsMapping {
         "\(marked) of \(total)"
     }
 
+    /// R-8 (FD-62 as amended) — the practice's tenure is the number of DISTINCT calendar days
+    /// on which any active habit was marked, a read-only tally over every active habit's
+    /// completions. It is not a streak: a gap does not reset it, and it cannot be broken.
+    ///
+    /// An unmark of today deletes only today's completions (`RedesignHabitsWrites
+    /// .toggleTodayMark`), so a past day is never removed from this set and the tally never
+    /// decrements for anything but today.
+    static func daysPractised(completionDates: [Date], calendar: Calendar = .current) -> Int {
+        Set(completionDates.map { calendar.startOfDay(for: $0) }).count
+    }
+
     static func libraryGroups(_ library: [CuratedHabit] = CuratedHabit.library) -> [RedesignLibraryGroupContent] {
         HabitCategory.allCases.map { category in
             RedesignLibraryGroupContent(
@@ -244,6 +299,24 @@ enum RedesignHabitsMapping {
     /// seed.
     static func orderedCategories(_ set: Set<HabitCategory>) -> [HabitCategory] {
         HabitCategory.allCases.filter { set.contains($0) }
+    }
+
+    /// Ecosystem S8 (i) — the engine, called with an ORDERED category list. The one place in
+    /// the redesign that names `HabitRecommendationEngine`, so the container never does and
+    /// the engine itself — the shipped quiz's, never edited by a redesign task — is called
+    /// exactly as it ships.
+    ///
+    /// Why the container cannot simply keep `QuizViewModel.generateRecommendations()`'s
+    /// answer: that method hands the engine `Array(selectedCategories)`, and `recommend`
+    /// WALKS its input in order (its diversity guarantee appends `habits.first` per category
+    /// in the given order, and its step-3 `sorted(by:)` is not a stable sort), so the same
+    /// answers produce a DIFFERENT proposal from one launch to the next as the Set's hash
+    /// seed changes. Ordering before the engine is the only place that can be fixed without
+    /// editing the engine or the shipped view model.
+    static func recommended(categories: [HabitCategory],
+                            stress: [StressSource],
+                            pace: PacePreference) -> [CuratedHabit] {
+        HabitRecommendationEngine.recommend(categories: categories, stressSources: stress, pace: pace)
     }
 
     /// FD-54 (c) — a pace the chosen categories cannot fill is topped up from the categories

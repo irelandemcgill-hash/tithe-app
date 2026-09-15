@@ -651,6 +651,19 @@ struct HabitsHabitRow: View {
     var marked: Bool
     var showsTenure: Bool = true
     var action: () -> Void = {}
+    /// R-10 (FD-57) — the cue chooser for THIS row. Offered through the gesture the row
+    /// already affords (a long press) rather than a new drawn control: the habits view is
+    /// deliberately calm, and every one of the twenty-two captures stays byte-identical
+    /// because a gesture costs no pixels.
+    var cueAction: (() -> Void)? = nil
+
+    /// C-1 — what a screen reader says for this row. `.accessibilityLabel` on the Button
+    /// OVERRIDES its children, so a cue drawn as a sub-line is silent unless it is folded in
+    /// here (Task 0 concern 1). Static so the Clarity card's row can announce the same two
+    /// facts the same way rather than composing its own sentence.
+    static func announcement(label: String, cue: String) -> String {
+        cue.isEmpty ? label : "\(label), \(cue)"
+    }
 
     var body: some View {
         Button(action: action) {
@@ -694,15 +707,39 @@ struct HabitsHabitRow: View {
             )
         }
         .buttonStyle(.plain)
+        // R-10: the cue chooser, on the gesture the row already affords. A long press adds
+        // no control and no pixel; `nil` leaves the row exactly as it was.
+        .modifier(HabitsCueGesture(action: cueAction))
         // R-5 (ecosystem pass 1, S8 (v)). The row announces as its habit, with its marked
         // state as the VALUE and the selected trait — the shipped card's own treatment
         // (`DashboardHabitCard.swift:106-108`), whose value strings are reused VERBATIM so
         // the two habit surfaces read the same to a screen reader. These are
         // system-register strings, not member copy: "Marked"/"Not marked" would be the
         // member's vocabulary and would make the two surfaces disagree.
-        .accessibilityLabel(label)
+        //
+        // C-1: the LABEL carries the cue with the habit, because this modifier overrides the
+        // children and the drawn sub-line would otherwise be silent.
+        .accessibilityLabel(Self.announcement(label: label, cue: cue))
         .accessibilityValue(marked ? "Completed" : "Not completed")
         .accessibilityAddTraits(marked ? .isSelected : [])
+    }
+}
+
+/// A long press that is genuinely ABSENT when there is nothing to open — attaching
+/// `.onLongPressGesture { }` unconditionally would still claim the gesture and delay the
+/// row's own tap.
+private struct HabitsCueGesture: ViewModifier {
+    let action: (() -> Void)?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let action {
+            content
+                .onLongPressGesture(perform: action)
+                .accessibilityAction(named: RedesignHabitsScreen.Copy.cuePrompt, action)
+        } else {
+            content
+        }
     }
 }
 

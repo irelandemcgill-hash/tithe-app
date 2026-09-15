@@ -61,6 +61,12 @@ struct RedesignHabitsScreen: View {
         /// content" state: `WORTHY_HABITS.md §7` is explicit that the two
         /// "must never collapse into one another".
         case unreadable
+        /// R-10 (FD-57, copy P-16) — the cue chooser. NOT one of the
+        /// twenty-two: FD-57 was approved on 2026-09-15, after the drop, so
+        /// there is no node and no reference PNG for it. It is drawn from
+        /// this file's own primitives and carries P-16's strings and nothing
+        /// else; no fixture route reaches it, so no capture can move.
+        case cue
     }
 
     /// `:429` — `THEME[p.mode === 'paper' ? 'paper' : 'espresso']`. A PROP on
@@ -121,6 +127,20 @@ struct RedesignHabitsScreen: View {
     var customTextChanged: (String) -> Void = { _ in }
     var selectCustomCategory: (Int) -> Void = { _ in }
 
+    // R-10 (FD-57) — the four routes to a cue, and the cue screen's own two. Every one is a
+    // no-op by default, and the two DRAWN affordances are gated on `content.offersCue`, so
+    // the fixture route is inert and unchanged.
+    /// A habit's cue, by row id — the habits view's long press.
+    var cueHabit: (String) -> Void = { _ in }
+    /// A proposal's cue, by index — the "When?" beside Swap.
+    var cueProposal: (Int) -> Void = { _ in }
+    /// The custom habit's cue, before it exists — the "When?" above `habCustom`'s CTA.
+    var cueCustom: () -> Void = {}
+    var selectCue: (Int) -> Void = { _ in }
+    var cueOwnWordsChanged: (String) -> Void = { _ in }
+    /// R-9 (FD-63) — the rest day, drawn only when `content.showsRestDayControl`.
+    var toggleRestDay: () -> Void = {}
+
     private var theme: HabitsTheme { mode.theme }
 
     /// Ruling H1 — the one place the fixture default is spent.
@@ -174,6 +194,8 @@ struct RedesignHabitsScreen: View {
                     habitsColumn
                 case .custom:
                     custom
+                case .cue:
+                    cueColumn
                 }
             }
 
@@ -362,6 +384,19 @@ struct RedesignHabitsScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // R-10 (P-16): the cue's own affordance, in the same quiet treatment as Swap and
+            // beside it. Drawn ONLY on live content (`offersCue`), so `habProposal` is
+            // byte-identical.
+            if resolved.offersCue {
+                Button(action: { cueProposal(index) }) {
+                    Text(Copy.cuePrompt)
+                        .font(HabitsMetrics.mediumCaption14)
+                        .foregroundStyle(theme.inkFaintest)
+                        .titheLineBox(.subtitleSmall)
+                        .padding(.vertical, HabitsMetrics.swapPadV)
+                }
+                .buttonStyle(.plain)
+            }
             Button(action: { swap(index) }) {
                 Text(Copy.swap)
                     .font(HabitsMetrics.mediumCaption14)
@@ -413,7 +448,10 @@ struct RedesignHabitsScreen: View {
                                    // tenure column (P-15, Do-NOT #8) — never a
                                    // "0 days" placeholder.
                                    showsTenure: !row.tenure.isEmpty,
-                                   action: { markHabit(row.id) })
+                                   action: { markHabit(row.id) },
+                                   // R-10: nil on the fixture route, so the row is
+                                   // exactly the row it was.
+                                   cueAction: resolved.offersCue ? { cueHabit(row.id) } : nil)
                 }
             }
             if Self.showsInviteRow(bound: bound) {
@@ -444,6 +482,25 @@ struct RedesignHabitsScreen: View {
                         .frame(maxWidth: .infinity, minHeight: Metrics.quietButtonHeight)
                 }
                 .buttonStyle(.plain)
+                // R-9 (FD-63, P-18). RECORDED DIVERGENCE: `Tithe Habits.dc.html` has no drawn
+                // slot for a rest day — FD-63 was approved 2026-09-15, after the drop — so the
+                // ruling's fallback applies and it sits as a quiet control in the same rung as
+                // "Retake the values quiz". Drawn only on live content, so every capture of
+                // this screen is unchanged. It states the day, never repairs a miss: the
+                // member chooses it, and midnight ends it on its own.
+                if resolved.showsRestDayControl {
+                    Button(action: toggleRestDay) {
+                        Text(Copy.restDayTitle)
+                            .font(HabitsMetrics.mediumBody15)
+                            .foregroundStyle(theme.inkFaintest)
+                            .titheLineBox(.bodyMedium15)
+                            .frame(maxWidth: .infinity, minHeight: Metrics.quietButtonHeight)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Copy.restDayTitle)
+                    .accessibilityValue(resolved.isRestDay ? Copy.restDayLine : "")
+                    .accessibilityAddTraits(resolved.isRestDay ? .isSelected : [])
+                }
             }
             .padding(.top, HabitsMetrics.ctaBlockTop)
         }
@@ -471,8 +528,30 @@ struct RedesignHabitsScreen: View {
     @ViewBuilder
     private func countRow(rows: [RedesignHabitRowContent]) -> some View {
         let marked = rows.filter(\.marked).count
-        let count = RedesignHabitsMapping.countLabel(marked: marked, total: rows.count)
-        if resolved.tenureLabel.isEmpty {
+        let line = RedesignHabitsResolver.countLine(isRestDay: resolved.isRestDay,
+                                                    marked: marked, total: rows.count)
+        let count = line ?? ""
+        if line == nil {
+            // R-9 (FD-63, P-18): on a rest day the day's count is not computed and not shown.
+            // The line states that and stops; it does not apologise for it and it does not
+            // stand in as a zero (Do-NOT #8). The tenure hero, when there is one, stays — the
+            // tally is unaffected by a rest day.
+            VStack(alignment: .leading, spacing: Metrics.tenureHeroGap) {
+                if !resolved.tenureLabel.isEmpty {
+                    Text(resolved.tenureLabel)
+                        .font(TitheTypography.homeIdleHeadline)
+                        .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                        .monospacedDigit()
+                        .foregroundStyle(theme.ink)
+                        .titheLineBox(.homeIdleHeadline)
+                }
+                Text(Copy.restDayLine)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(theme.inkFaintest)
+                    .titheLineBox(.subtitleSmall)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if resolved.tenureLabel.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.countGap) {
                 Text(count)
                     .font(TitheTypography.homeIdleHeadline)
@@ -1093,6 +1172,35 @@ struct RedesignHabitsScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // R-10 (P-16): the cue chooser sits above the CTA, so a habit a member writes can
+            // carry its cue from the moment it is added. Drawn only on live content, so
+            // `habCustom` is byte-identical.
+            if resolved.offersCue {
+                HabitsFlexSpacer(Metrics.noteToCategoriesGap)
+                Button(action: cueCustom) {
+                    HStack(spacing: HabitsMetrics.cellRowGap) {
+                        Text(Copy.cuePrompt)
+                            .font(HabitsMetrics.mediumBody15)
+                            .foregroundStyle(theme.ink)
+                            .titheLineBox(.bodyMedium15)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(resolved.cueChosen)
+                            .font(HabitsMetrics.mediumCaption14)
+                            .foregroundStyle(theme.inkFaintest)
+                            .titheLineBox(.subtitleSmall)
+                    }
+                    .padding(.vertical, HabitsMetrics.habitRowPadV)
+                    .padding(.horizontal, HabitsMetrics.habitRowPadH)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: HabitsMetrics.cellRadius)
+                            .fill(theme.cellBg)
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Copy.cuePrompt)
+                .accessibilityValue(resolved.cueChosen)
+            }
             Color.clear.habitsFlexRole(.auto)
             // `:494-497` — inert until the field has non-whitespace content,
             // which on this node it never does. `Self.isGated(.custom)` states
@@ -1101,6 +1209,87 @@ struct RedesignHabitsScreen: View {
             // agree by construction.
             HabitsCTABlock(label: Copy.customCta, gated: resolved.customGated, action: primaryAction)
         }
+    }
+
+    // =====================================================================
+    // MARK: - R-10 · the cue chooser (FD-57, copy P-16)
+    // =====================================================================
+
+    /// NOT one of the twenty-two nodes: FD-57 landed on 2026-09-15, after the
+    /// design drop, so there is no markup and no reference PNG to transcribe.
+    /// It is therefore built from THIS file's own primitives — the pace row's
+    /// chooser shape (`paceRow`) and the custom field's own underline — and it
+    /// carries P-16's strings and NOTHING ELSE. No eyebrow, no sub, no
+    /// explanatory sentence was minted: a member-facing string is a founder
+    /// decision, and P-16 gives the affordance ("When?") and the five options,
+    /// which is exactly what is drawn. REPORTED as a copy gap.
+    private var cueColumn: some View {
+        HabitsFlexColumn {
+            HabitsHeadline(text: Copy.cuePrompt)
+            HabitsFlexSpacer(HabitsMetrics.quizBlockGap)
+            VStack(spacing: HabitsMetrics.paceGap) {
+                ForEach(Array(Copy.cueOptions.enumerated()), id: \.offset) { index, label in
+                    let selected = index == resolved.cueSelected
+                    Button(action: { selectCue(index) }) {
+                        cueRow(label, selected: selected)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            if resolved.cueSelected == Copy.cueOwnWordsIndex {
+                HabitsFlexSpacer(Metrics.customFieldGap)
+                // The custom field's own treatment, with NO placeholder: there is
+                // no founder string for one, and an invented prompt would be new
+                // member-facing copy. Capped at the same sixty characters, by the
+                // container (C-2).
+                VStack(alignment: .leading, spacing: 0) {
+                    TextField("", text: Binding(get: { resolved.cueOwnWords },
+                                                set: cueOwnWordsChanged))
+                        .font(HabitsMetrics.mediumField22)
+                        .tracking(TitheTypography.RedesignTracking.blockTitle)
+                        .foregroundStyle(theme.ink)
+                        .tint(theme.accent)
+                        .titheLineBox(.blockTitle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, Metrics.fieldPadV)
+                        .accessibilityLabel(Copy.cueOptions[Copy.cueOwnWordsIndex])
+                    Rectangle()
+                        .fill(theme.rail)
+                        .frame(height: 1)
+                }
+            }
+            Color.clear.habitsFlexRole(.auto)
+            HabitsCTABlock(label: Copy.continueCta, gated: Self.cueGated(resolved),
+                           action: primaryAction)
+        }
+    }
+
+    /// `paceRow`'s own chooser treatment, without the sub and the count — one
+    /// label, selected or not. Hand-rolled nowhere: the fill, the radius and the
+    /// two ink rungs are the pace row's.
+    private func cueRow(_ label: String, selected: Bool) -> some View {
+        Text(label)
+            .font(HabitsMetrics.mediumBody16)
+            .foregroundStyle(selected ? theme.inkOnAccent : theme.ink)
+            .titheLineBox(.bodySmall)
+            .padding(.vertical, HabitsMetrics.pacePadV)
+            .padding(.horizontal, HabitsMetrics.pacePadH)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: HabitsMetrics.paceRadius)
+                    .fill(selected ? theme.accent : theme.cellBg)
+            )
+    }
+
+    /// Nothing chosen is inert, and "In my own words" with an empty field is
+    /// inert — `RedesignHabitsMapping.customGated`'s own rule, reused rather
+    /// than restated, so the two free-text fields in this file gate the same way.
+    /// Pure and static so the rule is pinnable without rendering.
+    static func cueGated(_ content: RedesignHabitsContent) -> Bool {
+        guard let selected = content.cueSelected else { return true }
+        guard selected == Copy.cueOwnWordsIndex else { return false }
+        return RedesignHabitsMapping.customGated(content.cueOwnWords)
     }
 
     // MARK: - Copy (verbatim — `Tithe Habits.dc.html`)
@@ -1148,6 +1337,21 @@ struct RedesignHabitsScreen: View {
         static let habitsFootnote = "Marked on your word. Never verified."
         static let addHabit = "Add a habit"
         static let retake = "Retake the values quiz"
+        /// **P-16, founder-FINAL 2026-09-15** (`.planning/FOUNDER-OPEN-DECISIONS.md`, the
+        /// P-16 row) — the cue affordance and its five options, verbatim. Not in
+        /// `Tithe Habits.dc.html`: FD-57 was approved after the drop.
+        static let cuePrompt = "When?"
+        static let cueOptions = ["After coffee", "After lunch", "After the session ends",
+                                 "Before bed", "In my own words"]
+        /// The one option that opens a field instead of being the answer. Derived from the
+        /// list rather than hardcoded as `4`, so reordering P-16 cannot silently point it at
+        /// the wrong row.
+        static let cueOwnWordsIndex = cueOptions.count - 1
+
+        /// **P-18, founder-FINAL 2026-09-15** (FD-63) — the rest day's own two strings.
+        static let restDayTitle = "Rest day"
+        static let restDayLine = "Today is not counted."
+
         /// `:157-158`.
         static let inviteTitle = "Put them in the terms"
         static let inviteLine = "Optional. The shield holds until they're marked."

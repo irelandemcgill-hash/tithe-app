@@ -31,6 +31,22 @@ struct HabitCompletionRecord: Identifiable, Equatable, Codable, Sendable {
 final class HabitsService: ObservableObject {
     private var modelContext: ModelContext?
 
+    /// R-11 (ecosystem pass 1, S10 F3). Whether the register could be READ on the last pass.
+    /// Both fetches below were `try?`, which turns a store that cannot be opened into a member
+    /// who has chosen no habits — the empty state and the unreadable state are different
+    /// screens with different copy (Do-NOT #9), and a `try?` collapsed them. `true` until a
+    /// fetch says otherwise, so an unconfigured service (which reads as empty by design, and
+    /// has its own pin) is not reported as broken.
+    ///
+    /// Deliberately NOT `@Published`, and the reason is a real hazard rather than a preference:
+    /// `HomeView.redesignLiveSurface` calls `unmarkedTodayCount()` — and so `activeHabits()` —
+    /// from inside `body` (`HomeView.swift:262`), so a publish here would be SwiftUI's
+    /// "Publishing changes from within view updates" defect. It is unreachable today only
+    /// because that call is gated on `isBound()`, which is hard-false behind
+    /// `isBindingSchemaLive` in this very file: a flag, not a guarantee. Every consumer reads
+    /// this flag in the same pass as the fetch that sets it.
+    private(set) var isReadable = true
+
     /// Called from `TitheApp.init()` after the ModelContainer is ready — same
     /// convention as `AuditService.configure(modelContext:)`.
     func configure(modelContext: ModelContext) {
@@ -44,7 +60,17 @@ final class HabitsService: ObservableObject {
             predicate: #Predicate { $0.isActive == true },
             sortBy: [SortDescriptor(\.categoryRawValue)]
         )
-        return ((try? modelContext.fetch(descriptor)) ?? []).map(Self.record(from:))
+        do {
+            let habits = try modelContext.fetch(descriptor)
+            isReadable = true
+            return habits.map(Self.record(from:))
+        } catch {
+            // NO habit text in this line (§3 isolation): the failure is reported, the row that
+            // caused it is not.
+            TitheLog.general.error("HabitsService: the habits fetch failed — the register is unreadable, not empty")
+            isReadable = false
+            return []
+        }
     }
 
     /// Habits still unmarked today — the exact predicate the (gated) binding
@@ -61,7 +87,13 @@ final class HabitsService: ObservableObject {
         let descriptor = FetchDescriptor<SchemaV3.HabitCompletion>(
             predicate: #Predicate { $0.habit?.id == habitId && $0.completedAt >= startOfDay }
         )
-        return ((try? modelContext.fetch(descriptor))?.isEmpty == false)
+        do {
+            return try !modelContext.fetch(descriptor).isEmpty
+        } catch {
+            TitheLog.general.error("HabitsService: the completion fetch failed — the register is unreadable, not empty")
+            isReadable = false
+            return false
+        }
     }
 
     /// Physical guard against the live container hazard (review HIGH, Task 2

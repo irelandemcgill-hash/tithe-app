@@ -263,8 +263,18 @@ final class RedesignTabsFlowPinTests: XCTestCase {
         XCTAssertFalse(code.contains("try? modelContext.fetch"), "a swallowed fetch cannot tell unreadable from empty")
         XCTAssertTrue(code.contains("} catch {"), "the fetch is caught")
         XCTAssertTrue(code.contains("sessionsAreReadable = false"), "the catch arm records that the store could not be read")
-        XCTAssertTrue(code.contains("isLedgerUnreadable: !sessionsAreReadable || ConsequenceStore().isUnreadable"),
-                      "a thrown fetch must reach the resolver as unreadable, never as empty")
+        // ⚠️ CORRECTED 2026-09-15 (Worthy Habits plan, Task 1, ruling R-11). This was one
+        // whole-line literal, `isLedgerUnreadable: !sessionsAreReadable ||
+        // ConsequenceStore().isUnreadable`. R-11 adds two more unreadable facts to the SAME
+        // argument — the habits register's own fetch and `HabitsService.isReadable` — because
+        // the habits card's unreadable is this tab's unreadable and gets no new screen. The
+        // literal could not survive that, so the two facts it existed to hold are asserted
+        // individually instead; the mutant it was written for (dropping the sessions arm, or
+        // restoring `try?`) still dies on the first of them.
+        XCTAssertTrue(code.contains("isLedgerUnreadable: !sessionsAreReadable"),
+                      "a thrown session fetch must reach the resolver as unreadable, never as empty")
+        XCTAssertTrue(code.contains("ConsequenceStore().isUnreadable"),
+                      "Home's own ledger-unreadable fact is still one of the tab's")
         // And the resolver's own precedence backs it: unreadable outranks empty even with no
         // sessions at all, which is exactly the thrown-fetch shape.
         XCTAssertEqual(RedesignClarityResolver.resolve(isLedgerUnreadable: true, hasAnySession: false), .unreadable)

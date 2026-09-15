@@ -15,8 +15,11 @@ import SwiftData
 //     fact and nothing more. No record is loaded, no amount is read, no money decision is made.
 //   · `AuditResultStore().load()` for the audit card's rows and its "Taken" stamp.
 //   · `PatternsEngine(sessions:).weekdayPatternCopy()` for the single insight (G14).
-//   · `HabitsService` for the habits card's state and count (G16; the rows stay fixture until
-//     plan 8).
+//   · `HabitsService` for the habits card's state, its count and (Worthy Habits plan Task 1,
+//     R-11) whether the register could be read at all.
+//   · `RedesignHabitsWrites` for the card's own ROWS and their cues, and for the one write this
+//     surface makes: a row's mark toggling (Worthy Habits plan Task 1 — the rows were fixture
+//     until it). `HabitRecord` carries no cue and is deliberately not widened to carry one.
 //
 // BOUNDARY: no money-path type is named here. The record is history; the rail is not a Clarity
 // read (global constraint 1).
@@ -43,6 +46,9 @@ struct RedesignClarityTab: View {
     @State private var content: RedesignClarityContent = .fixture
     @State private var habitsState: RedesignClarityScreen.HabitsState = .unset
     @State private var isPresentingRetake = false
+    /// Worthy Habits plan (2026-09-14), Task 1. The pushed habits flow, nil until the card's
+    /// own link or its unset link is pressed — the Community tab's `openedPiece` shape.
+    @State private var habitsEntry: RedesignHabitsFlow.Entry?
     #if DEBUG
     @State private var hasSeeded = false
     #endif
@@ -51,6 +57,7 @@ struct RedesignClarityTab: View {
         Group {
             if isSeedMode { seededScreen() } else { inShellScreen() }
         }
+        .navigationDestination(item: $habitsEntry) { habitsDestination($0) }
         .onAppear {
             seedIfNeeded()
             reload()
@@ -77,6 +84,15 @@ struct RedesignClarityTab: View {
         screen(showsTabBar: false, respectsBottomInset: true)
     }
 
+    /// H14: a push, carrying plan 7 Task 0's shared chrome (iOS 26 draws neither an
+    /// auto-hidden tab bar nor a single back control without it), and the card re-reads on the
+    /// way back so a habit marked inside the flow is marked on the card too.
+    private func habitsDestination(_ entry: RedesignHabitsFlow.Entry) -> some View {
+        RedesignHabitsFlow(entry: entry)
+            .titheRedesignPush()
+            .onDisappear { reload() }
+    }
+
     @ViewBuilder
     private func screen(showsTabBar: Bool, respectsBottomInset: Bool) -> some View {
         if let state {
@@ -86,6 +102,9 @@ struct RedesignClarityTab: View {
                 emptyAction: startReclaiming,
                 retryAction: reload,
                 retakeAuditAction: { isPresentingRetake = true },
+                markHabitAction: toggleMark,
+                allHabitsAction: { habitsEntry = .habits },
+                takeQuizAction: { habitsEntry = .quiz },
                 showsTabBar: showsTabBar,
                 respectsBottomInset: respectsBottomInset,
                 habitsState: habitsState
@@ -120,8 +139,33 @@ struct RedesignClarityTab: View {
             sessionsAreReadable = false
         }
 
+        // Worthy Habits plan (2026-09-14), Task 1. The card's own rows, with the cue that
+        // belongs to each habit. Read through `RedesignHabitsWrites` rather than through
+        // `HabitsService`: `HabitRecord` carries no cue and is deliberately NOT widened to
+        // carry one — it is `Codable`/`Sendable` and crosses the binding-hook boundary, and
+        // the cue is member-authored text that constraint 6 keeps on the device.
+        var habitRecords: [SchemaV3.WorthyHabit] = []
+        var habitsAreReadable = true
+        do {
+            habitRecords = try RedesignHabitsWrites.activeHabits(in: modelContext)
+        } catch {
+            TitheLog.general.error("RedesignClarityTab: habits fetch failed — the register is unreadable, not empty")
+            habitsAreReadable = false
+        }
+
+        // ORDER MATTERS, and it is the reason these two reads are hoisted out of the content
+        // assembly below: `HabitsService.isReadable` is set BY its fetches, so reading it
+        // before they run reports the PREVIOUS pass (and, on the first pass, the `true`
+        // default). Both accessors run here, ahead of the resolve that consumes the flag.
+        let activeHabits = habitsService.activeHabits()
+        let unmarkedToday = habitsService.unmarkedTodayCount()
+
+        // R-11 (amendment vi): the habits card's unreadable IS the tab's unreadable. A
+        // register that cannot be read must not draw as a member who has chosen nothing
+        // (Do-NOT #9), and this surface already has the screen that says so — no new one.
         state = RedesignClarityResolver.resolve(
-            isLedgerUnreadable: !sessionsAreReadable || ConsequenceStore().isUnreadable,
+            isLedgerUnreadable: !sessionsAreReadable || !habitsAreReadable
+                || !habitsService.isReadable || ConsequenceStore().isUnreadable,
             hasAnySession: !sessions.isEmpty
         )
 
@@ -136,7 +180,6 @@ struct RedesignClarityTab: View {
 
         let audit = AuditResultStore().load()
         let patternLine = PatternsEngine(sessions: sessions.map(Self.value(from:))).weekdayPatternCopy()
-        let activeHabits = habitsService.activeHabits()
 
         habitsState = RedesignClarityMapping.habitsState(
             activeCount: activeHabits.count,
@@ -169,9 +212,35 @@ struct RedesignClarityTab: View {
             auditTaken: RedesignClarityMapping.auditTaken(completedAt: audit?.completedAt, locale: .current),
             habitsCount: RedesignClarityMapping.habitsCount(
                 total: activeHabits.count,
-                unmarkedToday: habitsService.unmarkedTodayCount()
+                unmarkedToday: unmarkedToday
+            ),
+            habitRows: RedesignClarityMapping.habitRows(
+                records: habitRecords.map {
+                    (id: $0.id.uuidString, name: $0.name, isCompletedToday: $0.isCompletedToday)
+                },
+                cues: Dictionary(
+                    uniqueKeysWithValues: habitRecords.compactMap { habit in
+                        habit.habitDescription.map { (habit.id.uuidString, $0) }
+                    }
+                )
             )
         )
+    }
+
+    // MARK: - The one habit write on this surface
+
+    /// H5: the card's row is a toggle, the same toggle the habits view draws — a mis-tap on a
+    /// card has a way back. PC-9's haptic is played by the write's own site in
+    /// `RedesignHabitsFlow`; here the acknowledgement is the row redrawing.
+    private func toggleMark(_ id: String) {
+        guard let uuid = UUID(uuidString: id) else { return }
+        do {
+            try RedesignHabitsWrites.toggleTodayMark(habitID: uuid, in: modelContext)
+            TitheHaptics.play(.tap)
+        } catch {
+            TitheLog.general.error("RedesignClarityTab: a mark could not be written")
+        }
+        reload()
     }
 
     // MARK: - This week, Sunday-first (pure)
