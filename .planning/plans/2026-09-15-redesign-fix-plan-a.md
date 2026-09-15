@@ -391,6 +391,8 @@ func test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession() {
 
 ## Carried, not settled
 
+From Task 2's review (2026-09-15, rulings R-V and R-Z): the shipped Home never clears `obligationNotice` on `refresh()` although its comment at `HomeView.swift:976-978` says it does (the redesign route clears it inside its flag arm; the Release fix is a founder call, not this plan); a repeat identical start refusal is silent on both routes because `SessionService.swift:263` re-assigns the same value and `.onChange` does not fire (a `SessionService` change, off limits here).
+
 From plan 8's final review (2026-09-15): clearing a cue once set (needs a control or a string; **FD-80**, proposed); the habits row's cue affordance as a long press with no sighted indicator (a draw, folded into FD-80); `HabitsFlexColumn.sizeThatFits`'s floor applying to all twelve call sites (no observed regression, noted); the disclosed `RedesignTabsFlowPinTests` weakening.
 
 FD-68 (the lapsed state inside the shell), FD-69/FD-59 (the shield line and the schedule-window
