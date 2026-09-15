@@ -143,11 +143,18 @@ final class RedesignFixPlanAPinTests: XCTestCase {
     /// Joins a `TithePillButton(` call that may span several lines, then stops at its closing
     /// paren or trailing closure — enough to read `action:` and `haptic:` off one call.
     private static func pillCalls(in structBody: String) -> [String] {
+        primitiveCalls(of: "TithePillButton", in: structBody)
+    }
+
+    /// Fix plan A, Task 2 (ruling R-A): the same join, parameterised, so the quiet links get the
+    /// identical call-graph invariant the pill got in Task 1's fix round rather than a second,
+    /// weaker scan written by hand.
+    private static func primitiveCalls(of type: String, in structBody: String) -> [String] {
         let lines = structBody.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         var calls: [String] = []
-        for (i, line) in lines.enumerated() where line.contains("TithePillButton(") {
+        for (i, line) in lines.enumerated() where line.contains(type + "(") {
             let window = lines[i..<min(i + 8, lines.count)].joined(separator: " ")
-            guard let start = window.range(of: "TithePillButton(") else { continue }
+            guard let start = window.range(of: type + "(") else { continue }
             calls.append(String(window[start.lowerBound...]))
         }
         return calls
@@ -407,5 +414,275 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         XCTAssertNil(PermissionsScreenState(step: .done).secondaryLabel)
         XCTAssertNil(PermissionsScreenState(step: .done, screenTimeDenied: true).secondaryLabel,
                      "a recorded denial never puts a skip on Done")
+    }
+}
+
+// MARK: - Fix plan A, Task 2 — Home tells the truth and acknowledges (rows A3 to A9)
+//
+// Same house shape as the class above: source scans over comment-stripped code, every pin
+// carrying the named mutant that kills it. Kept in this file (not a new one) because Task 2's
+// acknowledgement work is the same law Task 1 landed in the primitives, extended to the quiet
+// links by ruling R-A.
+extension RedesignFixPlanAPinTests {
+
+    private static let homeView = "Tithe/Screens/Home/HomeView.swift"
+    private static let homeScreen = "Tithe/Screens/Redesign/HomeScreen.swift"
+    private static let ledgerScreen = "Tithe/Screens/Redesign/ObligationScreens.swift"
+    private static let quietLink = "Tithe/Screens/Redesign/SessionExitScreens.swift"
+    private static let quietTextButton = "Tithe/Components/Redesign/AuditContentBlocks.swift"
+
+    /// A3 (ruling R-B). `applyObligationResult` writes `obligationNotice` for withdrawn /
+    /// needsRelink / failed, and its only renderer sat in the `#else` arm — under the flag the
+    /// member was never told their money did not move. The redesign surface passes it now.
+    ///
+    /// *** NAMED MUTANT (d) — drop `notice:` from the `RedesignHomeFlow` construction: dies. ***
+    func test_theNoticeRendersOnTheRedesignSurface() throws {
+        let src = try code(Self.homeView)
+        guard let start = src.range(of: "private func redesignLiveSurface(") else {
+            return XCTFail("redesignLiveSurface not found — the scan broke, not the code")
+        }
+        let body = String(src[start.lowerBound...].prefix(6_000))
+        XCTAssertTrue(body.contains("notice: obligationNotice"),
+                      "the live redesign surface must hand RedesignHomeFlow the obligation notice")
+        XCTAssertTrue(src.contains("RedesignHomeFlow(") && src.contains("obligationNotice"),
+                      "the flag route reads the same one-render notice the shipped route renders")
+        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
+        XCTAssertTrue(flow.contains("var notice: String?"), "the flow carries the notice through")
+        XCTAssertTrue(flow.contains("notice: notice"), "the flow hands it to the screens that draw it")
+        for path in [Self.homeScreen, "Tithe/Screens/Redesign/HomeIdleScreen.swift"] {
+            let screen = try code(path)
+            XCTAssertTrue(screen.contains("noticeLine"), "\(path) draws the notice caption")
+            XCTAssertFalse(screen.contains(".alert("), "\(path) must draw the notice as a caption, never a modal (ruling A-2)")
+        }
+    }
+
+    /// A4 (ruling R-D). `standingCard`'s `.carried` arm was `EmptyView()` for days 0 to 6 while
+    /// the shipped route drew the progress card — Home was silent for the whole earn-back.
+    ///
+    /// *** NAMED MUTANT (e) — put `EmptyView()` back on the `.carried` arm: dies. ***
+    func test_theCarriedStandingIsNoLongerEmpty() throws {
+        let src = try code(Self.homeScreen)
+        guard let start = src.range(of: "private var standingCard") else {
+            return XCTFail("standingCard not found — the scan broke, not the code")
+        }
+        let body = String(src[start.lowerBound...].prefix(9_000))
+        guard let carriedArm = body.range(of: "case .carried:") else {
+            return XCTFail(".carried must be its own arm, not folded back into the EmptyView() group")
+        }
+        let arm = String(body[carriedArm.upperBound...].prefix(3_500))
+        XCTAssertTrue(arm.contains("carriedProgressLabel"), "the carried arm draws the progress figure")
+        XCTAssertTrue(arm.contains("carriedProgressFraction"), "the carried arm draws the 5pt track")
+        XCTAssertTrue(arm.contains("carriedDaysRemainingLabel"), "the carried arm draws the days-remaining line")
+        XCTAssertFalse(body.contains("case .none, .carried, .settled:"),
+                       "`.carried` must no longer fall into the EmptyView() group")
+        // Do-NOT #8: absent, not zeroed.
+        XCTAssertTrue(src.contains("content.hasCarriedProgress"), "an absent carried standing draws no card at all")
+        // The Commit-Flow variant does NOT gain a card: a standing routes Home to the STANDARD
+        // variant, the one that owns the standing section and scrolls (see `RedesignHomeFlow`'s
+        // own note and the task report's measured reason). Both halves are pinned so the rule
+        // cannot be half-reverted into a member with a carried standing seeing nothing.
+        let idle = try code("Tithe/Screens/Redesign/HomeIdleScreen.swift")
+        XCTAssertFalse(idle.contains("carriedProgressLabel"),
+                       "the Commit-Flow variant draws no standing card; the standard variant does")
+        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
+        XCTAssertTrue(flow.contains("if standing == .alert || standing == .carried {"),
+                      "a carried standing routes Home to the standard variant, as an alert standing already does")
+    }
+
+    /// A5 (ruling R-C). A scheduled session more than an hour out fell through to `idleBlock`
+    /// and was invisible.
+    ///
+    /// *** NAMED MUTANT (f) — put `.upcomingRelevant` back in the fallthrough list: dies. ***
+    func test_upcomingRelevantHasItsOwnBlock() throws {
+        let src = try code(Self.homeScreen)
+        guard let start = src.range(of: "private var stateBlock") else {
+            return XCTFail("stateBlock not found — the scan broke, not the code")
+        }
+        let body = String(src[start.lowerBound...].prefix(2_000))
+        // The fallthrough arm is ONE line — read exactly that line, so a blank line left behind
+        // by comment stripping cannot let the next case bleed into the window.
+        guard let fallthroughLine = body.split(separator: "\n", omittingEmptySubsequences: false)
+            .first(where: { $0.contains("case .startingSoon") }) else {
+            return XCTFail("the bespoke-variant fallthrough arm not found")
+        }
+        XCTAssertFalse(fallthroughLine.contains(".upcomingRelevant"),
+                       "`.upcomingRelevant` must no longer fall through to idleBlock")
+        guard let ownArm = body.range(of: "case .upcomingRelevant:") else {
+            return XCTFail("`.upcomingRelevant` must have its own arm")
+        }
+        XCTAssertTrue(String(body[ownArm.upperBound...].prefix(60)).contains("upcomingBlock"),
+                      "`.upcomingRelevant` draws its own block")
+        XCTAssertTrue(src.contains("content.upcomingTitle") && src.contains("content.upcomingNote"),
+                      "the cell draws the prototype's two lines")
+        XCTAssertTrue(src.contains("content.hasUpcoming"), "no scheduled session, no cell")
+    }
+
+    /// A6. The Day-7 alert card was a live `Button` whose only destination is flag-gated — a
+    /// dead tap on today's Release build.
+    ///
+    /// *** NAMED MUTANT (g) — drop the `#else` arm: dies (Release loses the card entirely). ***
+    func test_theDayTenCardIsInertOnRelease() throws {
+        let src = try code(Self.homeView)
+        guard let anchor = src.range(of: "if let alertCard {") else {
+            return XCTFail("the alert-card site not found — the scan broke, not the code")
+        }
+        let block = String(src[anchor.upperBound...].prefix(900))
+        guard let flag = block.range(of: "#if REDESIGN_ENABLED"),
+              let elseArm = block.range(of: "#else"),
+              let endif = block.range(of: "#endif") else {
+            return XCTFail("the alert card must sit inside #if REDESIGN_ENABLED / #else / #endif")
+        }
+        let debugArm = String(block[flag.upperBound..<elseArm.lowerBound])
+        let releaseArm = String(block[elseArm.upperBound..<endif.lowerBound])
+        XCTAssertTrue(debugArm.contains("Button"), "the flag arm keeps the tappable card")
+        XCTAssertTrue(debugArm.contains("isPresentingDebtSettle"), "the flag arm keeps its destination")
+        XCTAssertFalse(releaseArm.contains("Button"), "Release must not carry a button with no destination")
+        XCTAssertTrue(releaseArm.contains("HomeStandingCard(standing: alertCard)"),
+                      "Release still SHOWS the card — it is simply not tappable")
+    }
+
+    /// A7 (ruling R-F). `lastStartRefusal` was set and read nowhere; `refusalNotice` had no call
+    /// site. Both routes now say so.
+    ///
+    /// *** NAMED MUTANT (h) — delete the observer: dies. ***
+    func test_aRefusedStartIsSurfaced() throws {
+        let src = try code(Self.homeView)
+        guard let observer = src.range(of: ".onChange(of: sessionService.lastStartRefusal)") else {
+            return XCTFail("the refusal observer is missing — a refused start is silent again")
+        }
+        let body = String(src[observer.upperBound...].prefix(600))
+        XCTAssertTrue(body.contains("CopyBank.Obligation.refusalNotice"),
+                      "the observer states the shipped refusal string")
+        // Both routes: the observer sits outside every #if in the modifier chain, so Release
+        // reaches it too (Slice 5's own contract, and global constraint 3's named exception).
+        let before = String(src[src.startIndex..<observer.lowerBound])
+        let opens = before.components(separatedBy: "#if ").count - 1
+        let closes = before.components(separatedBy: "#endif").count - 1
+        XCTAssertEqual(opens, closes, "the refusal observer must not sit inside a flag arm — it fires on BOTH routes")
+    }
+
+    /// A8. Two `try?` fetches swallowed their error, so an unreadable store read as an empty one.
+    ///
+    /// *** NAMED MUTANT (i) — restore `try? modelContext.fetch`: dies. ***
+    func test_homeViewSwallowsNoFetch() throws {
+        let src = try code(Self.homeView)
+        XCTAssertFalse(src.contains("try? modelContext.fetch"),
+                       "a swallowed fetch makes unreadable read as empty — route it to the unreadable path")
+        XCTAssertTrue(src.contains("} catch {"), "the fetches route their failure somewhere")
+        XCTAssertTrue(src.contains("ledgerUnreadable = true"), "and that somewhere is the existing unreadable path")
+    }
+
+    /// A8, second half. The ledger's rows had no scroll (they clipped), and an empty ledger drew
+    /// a bare headline with `CopyBank.Ledger.empty` unused on the redesign.
+    ///
+    /// *** NAMED MUTANT (j) — remove the ScrollView, or the empty branch: dies. ***
+    func test_theLedgerScrolls() throws {
+        let src = try code(Self.ledgerScreen)
+        guard let start = src.range(of: "struct LedgerScreen") else {
+            return XCTFail("LedgerScreen not found — the scan broke, not the code")
+        }
+        let body = String(src[start.lowerBound...].prefix(4_000))
+        XCTAssertTrue(body.contains("ScrollView(.vertical"), "a long ledger must scroll rather than clip")
+        XCTAssertTrue(body.contains(".scrollIndicators(.hidden)"), "no indicator on a redesign column")
+        XCTAssertTrue(body.contains("rows.isEmpty"), "the empty ledger is its own branch")
+        // The screen file is router-only visual (`ObligationScreensPinTests` bans `CopyBank`
+        // there), so the shipped string is supplied by the Integration flow and the screen draws
+        // it as data. Both halves are pinned, or the branch could draw an empty string.
+        XCTAssertTrue(body.contains("Text(emptyLine)"), "the branch draws the line it is handed")
+        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift")
+        XCTAssertTrue(flow.contains("emptyLine: CopyBank.Ledger.empty"),
+                      "and the flow hands it the shipped empty string")
+    }
+
+    /// A9 (ruling R-A). Home's acts were silent: zero `TitheHaptics` sites across the five Home
+    /// files. The quiet link is the one quiet-affordance shape in the redesign, so it gets the
+    /// tap the way the pill got the action — in the primitive, with the same opt-out.
+    ///
+    /// *** NAMED MUTANT (k) — delete `TitheHaptics.tap()` from either primitive: dies. ***
+    func test_theQuietLinksFireTheTapHaptic() throws {
+        for path in [Self.quietLink, Self.quietTextButton] {
+            let src = try code(path)
+            XCTAssertTrue(src.contains("TitheHaptics.tap()"), "\(path)'s quiet affordance must acknowledge its tap")
+            XCTAssertTrue(src.contains("enum Haptic { case tap, none }"), "\(path) carries the pill's opt-out shape")
+            XCTAssertTrue(src.contains("if haptic == .tap { TitheHaptics.tap() }"),
+                          "\(path) fires only when it was not opted out")
+        }
+    }
+
+    /// Home's own acts, at the three controls the standard screen owns.
+    func test_homeAcknowledgesItsOwnActs() throws {
+        let src = try code(Self.homeScreen)
+        XCTAssertGreaterThanOrEqual(src.components(separatedBy: "TitheHaptics.tap()").count - 1, 3,
+                                    "the alert card, the two active-session quiet links and the upcoming cell each acknowledge")
+        XCTAssertTrue(src.contains("TitheAnimation.motion("), "the state block's 380ms rise respects Reduce Motion")
+        XCTAssertTrue(src.contains("stateBlockRiseDuration"), "the rise is a named 380ms token, not a literal at the call site")
+        // `RedesignHomeScreen.Metrics` is private, so the two numbers are read off the source the
+        // way every other Metrics row in this corpus is.
+        XCTAssertTrue(src.contains("static let stateBlockRiseDuration: Double = 0.38"),
+                      "`05-home.md:30` names 380ms")
+        XCTAssertTrue(src.contains("static let stateBlockRise: CGFloat = 10"),
+                      "a screen entrance rises at most 10pt (CLAUDE.md, Animation Rules)")
+        // The rise defaults OFF so the fixture route stays byte-identical (see the measured note
+        // at its call site). That default is only honest if the LIVE route turns it on — without
+        // this row, "off by default" would quietly mean "off everywhere".
+        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
+        XCTAssertTrue(flow.contains("entranceRise: true"), "the live route turns the rise on")
+        XCTAssertFalse(src.contains("var entranceRise: Bool = true"), "and the fixture default stays off")
+        // Do-NOT #7: acknowledgement is not celebration.
+        XCTAssertFalse(src.contains("TitheHaptics.success()"), "Home never celebrates")
+    }
+
+    /// Ruling R-A's own invariant, the pill pin's twin: an Integration closure that already
+    /// plays a haptic and lands on a quiet link must opt that link out, or this fails naming the
+    /// site. Same one-hop reach, stated rather than hidden.
+    ///
+    /// *** NAMED MUTANT (l) — drop the `haptic: .none` at `CommitFlowSessionScreens.swift`'s
+    /// `endNowAction` quiet link: dies with `CommitUnlockScreen.endNowAction` named. ***
+    func testNoIntegrationHapticReachesAQuietLinkWithoutOptingOut() throws {
+        let root = try Self.repoRoot()
+        let screenFiles = try Self.swiftFiles(under: root.appendingPathComponent("Tithe/Screens/Redesign"), recursive: false)
+            + Self.swiftFiles(under: root.appendingPathComponent("Tithe/Components/Redesign"), recursive: false)
+        let integrationFiles = try Self.swiftFiles(under: root.appendingPathComponent("Tithe/Screens/Redesign/Integration"), recursive: false)
+
+        var consumers: Set<PillConsumer> = []
+        var optedOutCount = 0
+        for url in screenFiles {
+            let source = Self.codeOnly(try String(contentsOf: url, encoding: .utf8))
+            for (name, body) in Self.structBlocks(in: source) {
+                for primitive in ["TitheQuietLink", "TitheQuietTextButton"] {
+                    for call in Self.primitiveCalls(of: primitive, in: body) {
+                        let optedOut = call.contains("haptic: .none")
+                        if optedOut { optedOutCount += 1 }
+                        guard let actionRange = call.range(of: "action:") else { continue }
+                        let ident = call[actionRange.upperBound...]
+                            .drop(while: { $0 == " " })
+                            .prefix(while: { $0.isLetter || $0.isNumber || $0 == "_" })
+                        guard !ident.isEmpty else { continue }
+                        consumers.insert(PillConsumer(type: name, param: String(ident), optedOut: optedOut))
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(consumers.count, 10, "the consumer scan found nothing — the parser broke, not the code")
+
+        var detected: [String] = []
+        for url in integrationFiles {
+            let source = Self.codeOnly(try String(contentsOf: url, encoding: .utf8))
+            for consumer in consumers {
+                for args in Self.constructionArguments(of: consumer.type, in: source) {
+                    guard let expression = Self.argument(consumer.param, in: args) else { continue }
+                    guard Self.fires(expression, in: source) else { continue }
+                    let site = "\(consumer.type).\(consumer.param)"
+                    if !detected.contains(site) { detected.append(site) }
+                    XCTAssertTrue(consumer.optedOut,
+                                  "\(url.lastPathComponent) plays a haptic into \(site), which a "
+                                  + "quiet link consumes — that link must pass haptic: .none")
+                }
+            }
+        }
+        XCTAssertEqual(Set(detected), ["CommitUnlockScreen.endNowAction", "FulfillScreen.attestAction"],
+                       "the one-hop call graph's own answer for the quiet links")
+        XCTAssertEqual(optedOutCount, detected.count,
+                       "every opted-out quiet link is one the graph detected — no quiet opt-outs")
     }
 }

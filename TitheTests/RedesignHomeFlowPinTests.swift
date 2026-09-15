@@ -58,8 +58,11 @@ final class RedesignHomeFlowPinTests: XCTestCase {
         // Plan 7 (Other tabs, Task 2; rulings T5 / R-a): the cross-tab start intent consumer on
         // appear — the Clarity tab's "Start reclaiming" writes the key and moves to Home, and
         // this is where Home spends it (1).
-        // Eighteen, each with a bare #else (RedesignFlagPinTests).
-        XCTAssertEqual(sites, 18, "HomeView carries exactly eighteen flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one")
+        // Fix plan A, Task 2 (gap-audit row A6; ruling R-E): the Day-7 alert card's `Button`,
+        // whose only destination is itself flag-gated, so on Release the card draws through the
+        // `#else` as a plain `HomeStandingCard` instead of a tap that goes nowhere (1).
+        // ARITHMETIC: 3 + 6 + 2 + 6 + 1 + 1 = 19, each with a bare #else (RedesignFlagPinTests).
+        XCTAssertEqual(sites, 19, "HomeView carries exactly nineteen flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one, fix plan A Task 2's one")
         let elses = source.components(separatedBy: "#else").count - 1
         XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
         XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")

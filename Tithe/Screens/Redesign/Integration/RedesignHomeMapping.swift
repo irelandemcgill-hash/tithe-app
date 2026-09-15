@@ -93,11 +93,22 @@ enum RedesignHomeMapping {
         var carriedWindowLabel: String?
         /// `HabitsService.unmarkedTodayCount()`; nil when habits are not bound.
         var boundHabitsLeft: Int?
+        /// Fix plan A Task 2 (row A4): today's delivered count against the daily obligation, for
+        /// the carried standing card the earn-back days 0 to 6 draw. Nil when there is no carried
+        /// debt, or it has escalated past the Day-7 threshold (the alert card takes over) — the
+        /// SHIPPED `HomeView.standingCards` owns that predicate and the flow passes its answer.
+        var carriedProgress: CarriedProgress?
+        /// The same card's window, in whole days (`HomeView.carriedDaysRemaining(endDate:now:)`).
+        var carriedDaysRemaining: Int?
+        /// Fix plan A Task 2 (row A5): the next scheduled session, when one is far enough out
+        /// that `.upcomingRelevant` is the state. Nil otherwise, and the cell is absent.
+        var upcoming: Upcoming?
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
              outstandingReclaimedSeconds: Int? = nil, settledAmount: Double? = nil, carriedRemaining: String? = nil,
-             carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil) {
+             carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil,
+             carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -110,7 +121,29 @@ enum RedesignHomeMapping {
             self.carriedRemaining = carriedRemaining
             self.carriedWindowLabel = carriedWindowLabel
             self.boundHabitsLeft = boundHabitsLeft
+            self.carriedProgress = carriedProgress
+            self.carriedDaysRemaining = carriedDaysRemaining
+            self.upcoming = upcoming
         }
+    }
+
+    /// The three facts the shipped `HomeView.carriedStanding` reads, as data. The unit noun is
+    /// NOT carried here: it is derived from the goal type through `LedgerNarrative.movementUnit`,
+    /// the one metric-to-noun mapping in the app, exactly as the shipped card derives it.
+    struct CarriedProgress: Equatable {
+        var delivered: Double
+        var target: Double
+        var goalType: FitnessGoalType?
+    }
+
+    /// The scheduled session the upcoming cell states. `amount`/`pathName` are the NOTE's two
+    /// halves and are optional together: a slot with no dollar stake (Fitness is native units,
+    /// never dollars) draws the title alone rather than a fabricated figure.
+    struct Upcoming: Equatable {
+        var start: Date
+        var end: Date
+        var amount: String?
+        var pathName: String?
     }
 
     /// The eleven display strings. An empty string means "absent": the screens omit the tile,
@@ -134,8 +167,43 @@ enum RedesignHomeMapping {
             carriedRemainingLabel: s.carriedRemaining ?? "",
             carriedWindowLabel: s.carriedWindowLabel ?? "",
             reclaimedThisMonthLabel: s.reclaimedThisMonth ?? "",
-            reclaimedComparisonLabel: s.reclaimedComparison ?? ""
+            reclaimedComparisonLabel: s.reclaimedComparison ?? "",
+            // Fix plan A Task 2 (row A4, ruling R-D). The shipped card's own composition, line
+            // for line (`HomeView.swift:613-627`): the delivered count through `Int.formatted()`,
+            // the obligation through `LedgerNarrative.movementPhrase` so the unit noun has one
+            // source, both inside `CopyBank.Home.carriedProgressFormat`.
+            carriedProgressLabel: s.carriedProgress.map {
+                String(format: CopyBank.Home.carriedProgressFormat,
+                       Int(max(0, $0.delivered)).formatted(),
+                       LedgerNarrative.movementPhrase(goalType: $0.goalType, amount: $0.target))
+            } ?? "",
+            // A target of zero cannot divide. 0 is the ABSENT fraction, not a rendered one: the
+            // card itself is gated on the label, so the track never draws alone.
+            carriedProgressFraction: s.carriedProgress.map { $0.target > 0 ? max(0, $0.delivered) / $0.target : 0 } ?? 0,
+            carriedDaysRemainingLabel: s.carriedDaysRemaining.map {
+                String(format: CopyBank.Home.carriedWindowFormat, "\($0)",
+                       $0 == 1 ? CopyBank.Home.windowDayNoun : CopyBank.Home.windowDaysNoun)
+            } ?? "",
+            // Fix plan A Task 2 (row A5, ruling R-C). The title is the SHIPPED upcoming card's
+            // own line — `HomeView.upcomingTimeLine(start:end:)`, the locale's interval
+            // rendering — so the redesign cell and the shipped card cannot state the same
+            // session two different ways. (Recorded divergence: the prototype's literal is the
+            // 24-hour "Thursday 20:00 to 22:00"; the shipped formatter is locale-driven and
+            // renders "8:00 – 10:00 PM" in en_US. The shipped line wins, per the sourcing rule —
+            // the member already sees it on the Release build's own upcoming card.)
+            upcomingTitle: s.upcoming.map { upcomingTimeLine($0.start, $0.end) } ?? "",
+            upcomingNote: s.upcoming.flatMap { u -> String? in
+                guard let amount = u.amount, let path = u.pathName else { return nil }
+                return String(format: Copy.upcomingNoteFormat, amount, path)
+            } ?? ""
         )
+    }
+
+    /// Indirection kept deliberately thin so the one reference to the shipped orchestrator's
+    /// formatter sits in this file, where `RedesignHomeMapping`'s own header already sanctions it
+    /// (`HomeScreensPinTests` keeps the four redesign Home SCREEN files clear of shipped types).
+    static func upcomingTimeLine(_ start: Date, _ end: Date) -> String {
+        HomeView.upcomingTimeLine(start: start, end: end)
     }
 
     // MARK: - the Commit Flow variants (ruling H5)
@@ -235,6 +303,9 @@ enum RedesignHomeMapping {
         static let reclaimedWidgetLabel = "moved to Future \u{2014} pending"
         static let pendingHeadlineFormat = "On its way to %@."
         static let attestedTodayFormat = "Today %@"
+        /// `Tithe Commit Flow.dc.html:534` — `money + ' to ' + path + ' if it ends early'`. The
+        /// prototype's own string (ruling R-C), composed here exactly as the markup composes it.
+        static let upcomingNoteFormat = "%@ to %@ if it ends early"
         static let minuteNoun = "minute"
         static let minutesNoun = "minutes"
         static let hourNoun = "hour"

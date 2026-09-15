@@ -21,10 +21,17 @@ enum HomeSeed {
         return name
     }
 
-    /// `-titheSeedHomeUpcoming <minutes>`: a starting-soon session that many minutes out, with the
+    /// `-titheSeedHomeUpcoming <minutes>`: a scheduled session that many minutes out, with the
     /// fixture's app count and stake, so `homeSoon` resolves on a simulator with no schedules.
+    ///
+    /// Fix plan A Task 2 (gap-audit row A5): the ceiling was 60, i.e. exactly
+    /// `HomeView.imminentThresholdMinutes`, so this seed could only ever reach `.startingSoon`
+    /// and the state on the far side of that boundary — `.upcomingRelevant`, the one this task
+    /// makes visible — had no way to be captured at all. Widened to a week so a seed PAST the
+    /// threshold reaches it. Values at or under 60 behave exactly as before.
     static func upcomingMinutes(arguments: [String]) -> Int? {
-        guard let raw = arguments.value(after: "-titheSeedHomeUpcoming"), let m = Int(raw), (0...60).contains(m) else { return nil }
+        guard let raw = arguments.value(after: "-titheSeedHomeUpcoming"), let m = Int(raw),
+              (0...10_080).contains(m) else { return nil }
         return m
     }
 

@@ -61,7 +61,10 @@ struct RedesignLedgerFlow: View {
                 // branch only — see the shipped branch's own comment above for why: it sits on the
                 // inner `LedgerScreen`, not the enclosing `Group`, since the shipped `LedgerView`
                 // branch needs the system nav bar left alone.
-                LedgerScreen(rows: rows, doneAction: { dismiss() }, backAction: { dismiss() })
+                // Fix plan A Task 2 (row A8): the shipped empty string, supplied here because the
+                // screen file is router-only visual and may not name `CopyBank` itself.
+                LedgerScreen(rows: rows, doneAction: { dismiss() }, backAction: { dismiss() },
+                             emptyLine: CopyBank.Ledger.empty)
                     .titheRedesignPush()
             }
         }

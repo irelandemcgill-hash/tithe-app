@@ -28,10 +28,19 @@ import SwiftUI
 // needed it. `auditIntro`'s "Skip the audit" is that second call site.
 struct TitheQuietTextButton: View {
     let title: String
+    /// Fix plan A Task 2 (row A9; ruling R-A) — `TitheQuietLink`'s twin shape gets the twin
+    /// treatment: `tap()` in the primitive, `.none` the opt-out. See that type's own note.
+    enum Haptic { case tap, none }
+    var haptic: Haptic = .tap
     let action: () -> Void
 
+    private func handleTap() {
+        if haptic == .tap { TitheHaptics.tap() }
+        action()
+    }
+
     var body: some View {
-        Button(action: action) {
+        Button(action: handleTap) {
             Text(title)
                 .font(TitheTypography.bodySmall) // Roman 16
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft)) // inkSoft

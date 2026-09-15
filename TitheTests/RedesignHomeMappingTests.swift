@@ -198,4 +198,117 @@ final class RedesignHomeMappingTests: XCTestCase {
             XCTAssertTrue(code.contains("if RedesignHomeContent.showsComparison(value: comparisonLabel)"), "\(path) gates its comparison line")
         }
     }
+
+    // MARK: - Fix plan A, Task 2 (gap-audit rows A4, A5; rulings R-C, R-D)
+
+    /// A4. Home was silent for the whole earn-back: `HomeScreen.standingCard` drew `EmptyView()`
+    /// for `.carried` (days 0 to 6) while the SHIPPED route drew the progress card from
+    /// `CopyBank.Home.carriedProgressFormat` / `carriedWindowFormat` (`HomeView.swift:610-626`).
+    /// The mapping now formats the same three values from the same inputs, through the same
+    /// shipped formatters (`LedgerNarrative.movementPhrase` for the unit).
+    ///
+    /// *** NAMED MUTANT (a) — dropping the CopyBank format, or reconstructing the unit noun
+    /// here instead of through `movementPhrase`, dies on this row. ***
+    func test_carriedStandingMapsProgressAndDaysRemaining() {
+        var s = fullSources()
+        s.carriedProgress = .init(delivered: 1_100, target: 1_500, goalType: .steps)
+        s.carriedDaysRemaining = 2
+        let c = RedesignHomeMapping.content(s)
+        XCTAssertEqual(c.carriedProgressLabel, "1,100 of 1,500 steps")
+        XCTAssertEqual(c.carriedProgressLabel,
+                       String(format: CopyBank.Home.carriedProgressFormat, "1,100",
+                              LedgerNarrative.movementPhrase(goalType: .steps, amount: 1_500)),
+                       "the shipped Home's own composition, not a second one")
+        XCTAssertEqual(c.carriedProgressFraction, 1_100.0 / 1_500.0, accuracy: 0.001)
+        XCTAssertEqual(c.carriedDaysRemainingLabel,
+                       String(format: CopyBank.Home.carriedWindowFormat, "2", CopyBank.Home.windowDaysNoun))
+        XCTAssertEqual(c.carriedDaysRemainingLabel, "2 days remaining")
+    }
+
+    /// The singular noun is the shipped bank's, not an "s" stripped here.
+    func test_carriedWindowUsesTheSingularNounOnTheClosingDay() {
+        var s = fullSources()
+        s.carriedProgress = .init(delivered: 400, target: 1_500, goalType: .steps)
+        s.carriedDaysRemaining = 1
+        XCTAssertEqual(RedesignHomeMapping.content(s).carriedDaysRemainingLabel,
+                       String(format: CopyBank.Home.carriedWindowFormat, "1", CopyBank.Home.windowDayNoun))
+    }
+
+    /// An absent carried standing is an ABSENT card — never a zeroed one (`05-home.md`: "Empty
+    /// modules disappear"). Do-NOT #8.
+    ///
+    /// *** NAMED MUTANT (b) — defaulting the fraction to anything but 0, or the labels to a
+    /// placeholder, dies here. ***
+    func test_noCarriedStandingLeavesTheCardAbsentNotZeroed() {
+        let c = RedesignHomeMapping.content(fullSources())
+        XCTAssertEqual(c.carriedProgressLabel, "")
+        XCTAssertEqual(c.carriedProgressFraction, 0, accuracy: 0.0001)
+        XCTAssertEqual(c.carriedDaysRemainingLabel, "")
+        XCTAssertFalse(c.hasCarriedProgress)
+        // The STRUCT's own defaults, not only the mapping's `?? ""` / `?? 0`: the fixture route
+        // constructs `RedesignHomeContent` directly and sets none of these five fields, so a
+        // default that was not the absent value would put a card on every reference capture.
+        let fixture = ScreenFixtures.homeContent(for: .idle)
+        XCTAssertEqual(fixture.carriedProgressLabel, "")
+        XCTAssertEqual(fixture.carriedProgressFraction, 0, accuracy: 0.0001)
+        XCTAssertEqual(fixture.carriedDaysRemainingLabel, "")
+        XCTAssertEqual(fixture.upcomingTitle, "")
+        XCTAssertEqual(fixture.upcomingNote, "")
+        XCTAssertFalse(fixture.hasCarriedProgress)
+        XCTAssertFalse(fixture.hasUpcoming)
+    }
+
+    /// Fitness is native units, never dollars (Do-NOT #12) — the unit comes from the goal type
+    /// through the one unit source.
+    func test_carriedProgressCarriesTheGoalTypesOwnUnitNeverDollars() {
+        var s = fullSources()
+        s.carriedProgress = .init(delivered: 12, target: 30, goalType: .exerciseMinutes)
+        XCTAssertEqual(RedesignHomeMapping.content(s).carriedProgressLabel, "12 of 30 min")
+        XCTAssertFalse(RedesignHomeMapping.content(s).carriedProgressLabel.contains("$"))
+    }
+
+    /// A target of zero cannot divide; the fraction is 0 and the card still states the figures.
+    func test_aZeroTargetNeverDividesByZero() {
+        var s = fullSources()
+        s.carriedProgress = .init(delivered: 0, target: 0, goalType: .steps)
+        XCTAssertEqual(RedesignHomeMapping.content(s).carriedProgressFraction, 0, accuracy: 0.0001)
+    }
+
+    /// A5 + ruling R-C. The upcoming cell's title is the SHIPPED card's own line
+    /// (`HomeView.upcomingTimeLine(start:end:)`, `:738`), so the two routes cannot drift; the
+    /// note is the prototype's own composition (`Tithe Commit Flow.dc.html:533-534`:
+    /// `money + ' to ' + path + ' if it ends early'`).
+    ///
+    /// *** NAMED MUTANT (c) — minting a second time format here dies on the first row. ***
+    func test_upcomingCellMapsTheShippedLines() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let start = calendar.date(from: DateComponents(year: 2026, month: 9, day: 17, hour: 20))!
+        let end = calendar.date(from: DateComponents(year: 2026, month: 9, day: 17, hour: 22))!
+        var s = fullSources()
+        s.upcoming = .init(start: start, end: end, amount: "$25", pathName: "Future")
+        let c = RedesignHomeMapping.content(s)
+        XCTAssertEqual(c.upcomingTitle, HomeView.upcomingTimeLine(start: start, end: end))
+        XCTAssertEqual(c.upcomingNote, "$25 to Future if it ends early")
+        XCTAssertTrue(c.hasUpcoming)
+    }
+
+    /// A Fitness slot carries no dollar figure, so the cell draws its TITLE alone rather than a
+    /// fabricated amount (Do-NOT #12 and #8 at once).
+    func test_theUpcomingNoteIsAbsentWithoutADollarStake() {
+        let start = Date()
+        var s = fullSources()
+        s.upcoming = .init(start: start, end: start.addingTimeInterval(7_200), amount: nil, pathName: "Fitness")
+        let c = RedesignHomeMapping.content(s)
+        XCTAssertFalse(c.upcomingTitle.isEmpty)
+        XCTAssertEqual(c.upcomingNote, "")
+    }
+
+    /// No scheduled session, no cell.
+    func test_noUpcomingSessionLeavesTheCellAbsent() {
+        let c = RedesignHomeMapping.content(fullSources())
+        XCTAssertEqual(c.upcomingTitle, "")
+        XCTAssertEqual(c.upcomingNote, "")
+        XCTAssertFalse(c.hasUpcoming)
+    }
 }

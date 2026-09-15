@@ -512,7 +512,12 @@ struct CommitUnlockScreen: View {
 
                 Spacer().frame(height: Metrics.ctaGap)
 
-                TitheQuietLink(Copy.secondaryCTA, font: TitheTypography.homeDateLabel, action: endNowAction)
+                // Fix plan A Task 2 (ruling R-A). `RedesignExitChain` plays its own `gateCross()`
+                // into this closure (`:32`), so the link defers rather than buzzing twice — the
+                // pill's own `.none` shape, and the call-graph pin names this site if either half
+                // ever moves.
+                TitheQuietLink(Copy.secondaryCTA, font: TitheTypography.homeDateLabel,
+                               haptic: .none, action: endNowAction)
 
                 Spacer().frame(height: Metrics.contentBottom)
             }

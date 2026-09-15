@@ -52,6 +52,9 @@ struct HomeIdleScreen: View {
     /// `.ignoresSafeArea()` below must leave the bottom inset alone so bottom-anchored content
     /// clears the real tab bar; false (default) on the fixture route.
     var respectsBottomInset: Bool = false
+    /// Fix plan A Task 2 (row A3, rulings A-2 / R-B): the one-render obligation notice, drawn as
+    /// one caption line under the record sheet's figure. Empty draws nothing.
+    var notice: String = ""
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -189,6 +192,12 @@ struct HomeIdleScreen: View {
                 .padding(.top, Metrics.reclaimedBlockTopPadding)
             }
 
+            // Row A4. The same card the standard screen draws, in the sheet where `05-home.md`
+            // puts it — "Carried standing (Fitness): outlined card, radius 18, padding 18, 1pt
+            // rgba(245,241,234,0.18)" (`:44-46`; markup `Tithe Tabs.dc.html:242-254`). Absent
+            // when there is nothing carried (Do-NOT #8), never a zeroed track.
+            noticeLine
+
             Spacer(minLength: 0)
         }
         .padding(.top, Metrics.sheetPaddingTop)
@@ -205,6 +214,22 @@ struct HomeIdleScreen: View {
                 topTrailingRadius: Metrics.sheetRadius
             )
         )
+    }
+
+    /// Row A3 (rulings A-2, R-B). ONE caption line, `TitheDark.ink62` / `subtitleSmall`, inside
+    /// the record sheet — never a modal, never a control. Same view, same tokens as
+    /// `RedesignHomeScreen.noticeLine`.
+    @ViewBuilder
+    private var noticeLine: some View {
+        if !notice.isEmpty {
+            Text(notice)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(notice)
+        }
     }
 
     // MARK: - Locked copy (verbatim — `Tithe Commit Flow.dc.html:68,69,71,83`)
@@ -282,6 +307,11 @@ struct HomeIdleScreen: View {
         static let dragHandleHeight: CGFloat = 4
         static let dragHandleOpacity: Double = 0.22       // :79 rgba(...,0.22)
         static let reclaimedBlockTopPadding: CGFloat = 4  // :81 padding-top:4px
+        // Fix plan A Task 2 (row A4): this variant carries no standing card. A member with a
+        // carried Fitness standing is routed to the STANDARD variant instead
+        // (`RedesignHomeFlow`), which is the one with a standing section and a scrolling column
+        // — the same rule the alert standing (`obDayTen`) has always followed. See that file and
+        // the task report for the measured reason.
         /// The source wraps value/label/comparison in ONE flex column with a
         /// uniform `gap:6px` (:81) — reused for both the figure-to-label gap
         /// (via `TitheHeroFigure.labelGap`) and the label-to-comparison gap.

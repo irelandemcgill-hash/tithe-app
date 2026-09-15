@@ -71,6 +71,16 @@ struct RedesignHomeFlow: View {
     /// Ruling H2: false in the shipped tab shell (its real bar is the functional one); true on the
     /// fixture route and on a DEBUG `-titheSeedHome` capture, where the shell's bar is hidden.
     let showsTabBar: Bool
+    /// Fix plan A Task 2 (gap-audit row A3; rulings A-2, R-B). The one-render notice
+    /// `HomeView.applyObligationResult` already writes — a withdrawn transfer, a bank that needs
+    /// relinking, a failed check, a refused start. Its only renderer sat in `HomeView`'s `#else`
+    /// arm, so under the flag the member was never told their money had not moved. Passed
+    /// through here and drawn by the two screens that own the states it can land in; nil (the
+    /// default) draws nothing, which is every fixture capture.
+    ///
+    /// It is a CAPTION and never a modal: `RedesignFulfillFlow` keeps dismissing, and the notice
+    /// is Home's, drawn on Home's next render and cleared by the next `refresh()`.
+    var notice: String? = nil
 
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
     /// outstanding card, and `obLapsed` when the gating record's own state is `.lapsed`. Pure so
@@ -99,7 +109,21 @@ struct RedesignHomeFlow: View {
                 // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
                 // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
                 // the Commit Flow variant the router draws for `homeIdle`.
-                if standing == .alert {
+                //
+                // Fix plan A Task 2 (gap-audit row A4). `.carried` joins `.alert` here: A STANDING
+                // ROUTES HOME TO THE STANDARD VARIANT. `05-home.md:44-46` places the carried card
+                // in the record sheet, and the Commit-Flow variant's sheet is a FIXED-HEIGHT,
+                // non-scrolling column — measured on the live route (seeded capture
+                // `t2carried-idle`, first run), the card landed under the shipped tab bar and the
+                // bar cut it in half. Two alternatives were tried and rejected: resting the sheet
+                // at the prototype's raised position (`:517`, 396) fits the card but covers the
+                // member's own "Start reclaiming" CTA, and making the sheet scroll moves a
+                // referenced node's geometry. The standard variant already owns the standing
+                // section and already scrolls, and the alert standing has taken exactly this
+                // route since plan 4 — so this is the existing rule applied to the other half of
+                // the same fact, not a new one. Recorded as a deviation from `05-home.md`'s
+                // placement in the task report.
+                if standing == .alert || standing == .carried {
                     standard
                 } else {
                     HomeIdleScreen(
@@ -108,7 +132,8 @@ struct RedesignHomeFlow: View {
                         comparisonLabel: content.reclaimedComparisonLabel,
                         startReclaiming: actions.startReclaiming,
                         showsTabBar: showsTabBar,
-                        respectsBottomInset: !showsTabBar
+                        respectsBottomInset: !showsTabBar,
+                        notice: notice ?? ""
                     )
                 }
             case .startingSoon:
@@ -166,7 +191,11 @@ struct RedesignHomeFlow: View {
             tryAgain: actions.tryAgain,
             carriedAlertTap: actions.carriedAlertTap,
             showsTabBar: showsTabBar,
-            respectsBottomInset: !showsTabBar
+            respectsBottomInset: !showsTabBar,
+            notice: notice ?? "",
+            // Fix plan A Task 2 (row A9): the live route is where `05-home.md:30`'s 380ms rise
+            // belongs — the fixture route holds a reference PNG and keeps the settled render.
+            entranceRise: true
         )
     }
 }

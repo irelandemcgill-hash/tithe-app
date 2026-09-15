@@ -259,7 +259,33 @@ struct HomeView: View {
             settledAmount: settledAmount,
             carriedRemaining: carried,
             carriedWindowLabel: carriedWindowLabel,
-            boundHabitsLeft: habitsBound ? habitsService.unmarkedTodayCount() : nil
+            boundHabitsLeft: habitsBound ? habitsService.unmarkedTodayCount() : nil,
+            // Fix plan A Task 2 (gap-audit row A4). The SHIPPED predicate decides whether there
+            // is a carried standing to state at all — `standingCards` returns [] once the debt
+            // has escalated past the Day-7 threshold (the alert card takes over) or the gap is
+            // zero — so the redesign card appears on exactly the days the Release card appears,
+            // with the same delivered read (`healthKit.dayValue(for:)`, today's HealthKit value).
+            // Primary metric only, as the Day-7 card already is: a compound debt's secondary
+            // metric is a REPORTED gap, not something invented here.
+            carriedProgress: Self.standingCards(
+                debt: storedDebt,
+                deliveredPrimary: storedDebt.map { healthKit.dayValue(for: $0.goalType) } ?? 0,
+                deliveredSecondary: storedDebt?.secondaryGoalType.map { healthKit.dayValue(for: $0) } ?? 0,
+                now: now
+            ).isEmpty ? nil : storedDebt.map {
+                RedesignHomeMapping.CarriedProgress(delivered: max(0, healthKit.dayValue(for: $0.goalType)),
+                                                    target: $0.carriedDailyGap,
+                                                    goalType: $0.goalType)
+            },
+            carriedDaysRemaining: storedDebt.map { Self.carriedDaysRemaining(endDate: $0.endDate, now: now) },
+            // Row A5. The same `upcoming` the shipped route's own card reads; the note's two
+            // halves are the slot's dollar stake and its path. `nextUpcoming` sets `stake` ONLY
+            // for a Future slot with a positive redirect amount, so a Fitness slot arrives with
+            // no amount and the cell draws its title alone — native units, never dollars.
+            upcoming: upcoming.map {
+                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end, amount: $0.stake,
+                                             pathName: $0.stake == nil ? nil : RedesignPathMapping.path(for: .future).name)
+            }
         )
         var variants = RedesignHomeVariants()
         let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0
@@ -286,7 +312,11 @@ struct HomeView: View {
         return RedesignHomeFlow(
             state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
             dateLabel: RedesignHomeMapping.dateLabel(now: now), monogram: RedesignHomeMapping.monogram(givenName: givenName),
-            habitsBound: habitsBound, actions: actions, showsTabBar: showsTabBar
+            habitsBound: habitsBound, actions: actions, showsTabBar: showsTabBar,
+            // Fix plan A Task 2 (row A3, ruling R-B). The notice `applyObligationResult` already
+            // writes; before this it had exactly one renderer, inside the `#else` arm below, so
+            // under the flag a withdrawn transfer or a failed check said nothing at all.
+            notice: obligationNotice
         )
     }
 
@@ -603,13 +633,7 @@ struct HomeView: View {
         endDate: Date,
         now: Date
     ) -> HomeStanding {
-        // The dashboard line's own day arithmetic, moved with it: ceil keeps
-        // "1 day remaining" true through the closing day; the policy constant
-        // caps a window that started mid-day from reading a day long.
-        let daysLeft = min(
-            FitnessDebt.carryForwardDays,
-            max(1, Int(ceil(endDate.timeIntervalSince(now) / 86_400)))
-        )
+        let daysLeft = carriedDaysRemaining(endDate: endDate, now: now)
         let progressText = String(
             format: CopyBank.Home.carriedProgressFormat,
             Int(max(0, delivered)).formatted(),
@@ -625,6 +649,18 @@ struct HomeView: View {
             fraction: max(0, delivered) / dailyGap,
             window: window
         )
+    }
+
+    /// The dashboard line's own day arithmetic, moved with it: ceil keeps "1 day remaining" true
+    /// through the closing day; the policy constant caps a window that started mid-day from
+    /// reading a day long.
+    ///
+    /// Fix plan A Task 2 (row A4): EXTRACTED verbatim from `carriedStanding` above, which now
+    /// calls it, so the redesign surface reads the same arithmetic rather than a second copy of
+    /// it. Pure, behaviour-identical, and Release-identical — `carriedStanding` computed exactly
+    /// this expression inline before the extraction.
+    static func carriedDaysRemaining(endDate: Date, now: Date) -> Int {
+        min(FitnessDebt.carryForwardDays, max(1, Int(ceil(endDate.timeIntervalSince(now) / 86_400))))
     }
 
     /// The Day-10 alert card (Task 1, spec §3 L-tier obDayTen). One card, the
@@ -804,6 +840,20 @@ struct HomeView: View {
             }
             .onChange(of: sessionService.phase) { oldPhase, newPhase in
                 handlePhaseChange(from: oldPhase, to: newPhase)
+            }
+            // Fix plan A Task 2 (gap-audit row A7; ruling R-F). `SessionService` has recorded
+            // WHY a start was refused since Slice 5 (`:257-266`) and nothing read it, so a
+            // refused start was refused in silence on both routes and
+            // `CopyBank.Obligation.refusalNotice` (`:1873`) had no call site at all. Outside
+            // every `#if` deliberately: Slice 5's contract is for both routes, and global
+            // constraint 3 names this as one of its two Release-behaviour exceptions.
+            //
+            // Only `.obligationOutstanding` is stated. `.lifecycleInProgress` means a session
+            // lifecycle is already running — the member is looking at that session, not at
+            // Home — and the bank carries no string for it; writing "Your Tithe is due" there
+            // would be Home stating something untrue. Reported as a P-item, not papered over.
+            .onChange(of: sessionService.lastStartRefusal) { _, refusal in
+                if refusal == .obligationOutstanding { obligationNotice = CopyBank.Obligation.refusalNotice }
             }
             #if REDESIGN_ENABLED
             .onChange(of: consequenceService.consequencePhase) { _, newPhase in
@@ -1096,12 +1146,26 @@ struct HomeView: View {
                     if let alertCard {
                         // Comp: only `showCarriedAlert`'s div carries an
                         // `onClick` — `.carried`/`.settled` stay non-interactive.
+                        //
+                        // Fix plan A Task 2 (gap-audit row A6; ruling R-E). The tap's ONLY
+                        // destination is `.navigationDestination(isPresented: $isPresentingDebtSettle)`,
+                        // which is itself behind the redesign flag (site (iii), `:852`) — so on
+                        // today's Release build this was a live button that set a state nothing
+                        // read: a control that answers a tap by doing nothing. Release draws the
+                        // card and nothing else; the card still SAYS what it said.
+                        // (The flag token is deliberately not spelled out in this comment: the
+                        // count pin scans raw source, so a prose mention would be counted as a
+                        // twentieth site.)
+                        #if REDESIGN_ENABLED
                         Button {
                             isPresentingDebtSettle = true
                         } label: {
                             HomeStandingCard(standing: alertCard)
                         }
                         .buttonStyle(.plain)
+                        #else
+                        HomeStandingCard(standing: alertCard)
+                        #endif
                     }
                     ForEach(Array(cards.enumerated()), id: \.offset) { _, standing in
                         HomeStandingCard(standing: standing)
@@ -1362,8 +1426,19 @@ struct HomeView: View {
             Task { await healthKit.refreshAll() }
         }
 
-        let schedules = (try? modelContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())) ?? []
-        upcoming = Self.nextUpcoming(slots: schedules.map(Self.slot(from:)), now: Date())
+        // Fix plan A Task 2 (gap-audit row A8). Both fetches below were `try?`: a store that
+        // cannot be read answered "no schedules" / "no sessions", which is indistinguishable on
+        // screen from a member who has none — §8.19's exact failure, on the read rather than the
+        // ledger. They route to the SAME unreadable path the ledger's own `isUnreadable` uses,
+        // so Home says it cannot read rather than saying there is nothing there.
+        do {
+            let schedules = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())
+            upcoming = Self.nextUpcoming(slots: schedules.map(Self.slot(from:)), now: Date())
+        } catch {
+            TitheLog.schedule.error("Home could not read the schedule store: \(error.localizedDescription, privacy: .public)")
+            upcoming = nil
+            ledgerUnreadable = true
+        }
         #if DEBUG
         // Plan 4 (ruling H6): capture seeds for the two Home states a simulator cannot reach on
         // its own, an imminent scheduled session and an aged fitness debt. Launch arguments,
@@ -1400,8 +1475,14 @@ struct HomeView: View {
         #endif
         #if REDESIGN_ENABLED
         // Plan 4 (ruling H8): the record's sessions, for the outstanding state's reclaimed figure.
-        redesignSessionStamps = ((try? modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())) ?? [])
-            .map { RedesignHomeMapping.SessionStamp(endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) }
+        do {
+            redesignSessionStamps = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())
+                .map { RedesignHomeMapping.SessionStamp(endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) }
+        } catch {
+            TitheLog.storage.error("Home could not read the recorded sessions: \(error.localizedDescription, privacy: .public)")
+            redesignSessionStamps = []
+            ledgerUnreadable = true
+        }
         #else
         // Release: nothing to read; the shipped Home never joins this figure.
         #endif

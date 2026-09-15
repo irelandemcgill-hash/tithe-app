@@ -74,8 +74,13 @@ final class HomeScreensPinTests: XCTestCase {
     func testObDayTenAlertCardNeverUsesARedToken() throws {
         let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
         let source = Self.codeOnly(raw)
+        // DATED CORRECTION 2026-09-15 (fix plan A Task 2, gap-audit row A4): the end anchor was
+        // `case .none, .carried, .settled:`. `.carried` left that group when it stopped being
+        // `EmptyView()` and became the progress card `05-home.md:44-46` specifies, so the
+        // `.alert` branch now ends at `case .carried:` and the group is `case .none, .settled:`.
+        // The assertion below is unchanged and still reads the same branch.
         guard let alertStart = source.range(of: "case .alert:"),
-              let alertEnd = source.range(of: "case .none, .carried, .settled:") else {
+              let alertEnd = source.range(of: "case .carried:") else {
             XCTFail("could not locate the standingCard .alert branch")
             return
         }

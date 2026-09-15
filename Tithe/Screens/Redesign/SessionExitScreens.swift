@@ -383,16 +383,34 @@ struct FitnessExitScreen: View {
 struct TitheQuietLink: View {
     let title: String
     var font: Font = TitheTypography.bodySmall
+    /// Fix plan A Task 2 (gap-audit row A9; ruling R-A). The acknowledgement law (FD-67) applied
+    /// to the redesign's ONE quiet-affordance shape, the same way Task 1 applied it to the one
+    /// CTA shape: `TitheHaptics.tap()` — "a light touch, a quiet acknowledgement" — fires here
+    /// so every quiet link is covered once, and `.none` is the opt-out for the call sites whose
+    /// own closure already plays a haptic on the same tap (`RedesignExitChain.gateCross`,
+    /// `RedesignFulfillFlow.attest`). A default of `.tap` means a NEW quiet link is acknowledged
+    /// by construction; a caller has to say otherwise, and
+    /// `RedesignFixPlanAPinTests.testNoIntegrationHapticReachesAQuietLinkWithoutOptingOut` holds
+    /// that as an invariant over the call graph rather than as a list of literals.
+    enum Haptic { case tap, none }
+    var haptic: Haptic = .tap
     var action: () -> Void
 
-    init(_ title: String, font: Font = TitheTypography.bodySmall, action: @escaping () -> Void = {}) {
+    init(_ title: String, font: Font = TitheTypography.bodySmall, haptic: Haptic = .tap,
+         action: @escaping () -> Void = {}) {
         self.title = title
         self.font = font
+        self.haptic = haptic
         self.action = action
     }
 
+    private func handleTap() {
+        if haptic == .tap { TitheHaptics.tap() }
+        action()
+    }
+
     var body: some View {
-        Button(action: action) {
+        Button(action: handleTap) {
             Text(title)
                 .font(font)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))

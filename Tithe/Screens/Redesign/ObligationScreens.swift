@@ -409,7 +409,9 @@ struct FulfillScreen: View {
                         TithePillButton(Copy.cta, haptic: .none, action: transferAction)
                             .accessibilityLabel(workingLabel ?? Copy.cta)
                         if attestVisible {
-                            TitheQuietLink(Copy.secondary, action: attestAction)
+                            // Fix plan A Task 2 (ruling R-A). `RedesignFulfillFlow.attest`
+                            // plays `action()` into this closure (`:108`); the link defers.
+                            TitheQuietLink(Copy.secondary, haptic: .none, action: attestAction)
                         }
                     }
                     .padding(.top, Metrics.ctaBlockTopPadding)
@@ -502,6 +504,12 @@ struct LedgerScreen: View {
     var rows: [RedesignLedgerRow] = RedesignLedgerRow.fixture
     var doneAction: () -> Void = {}
     var backAction: () -> Void = {}
+    /// Fix plan A Task 2 (gap-audit row A8). The empty ledger's one line, passed in as DATA:
+    /// this file is router-only visual and `ObligationScreensPinTests
+    /// .testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine` bans `CopyBank` here, so
+    /// `RedesignLedgerFlow` (Integration, where shipped types are allowed) supplies the shipped
+    /// `CopyBank.Ledger.empty`. Empty on the fixture route, which has rows and never reads it.
+    var emptyLine: String = ""
 
     var body: some View {
         ZStack {
@@ -521,26 +529,52 @@ struct LedgerScreen: View {
 
                     Spacer().frame(height: Metrics.gap)
 
-                    VStack(spacing: Metrics.rowGap) {
-                        ForEach(rows) { row in
-                            TitheFactCell(.init(
-                                row.label,
-                                row.status,
-                                note: row.note,
-                                style: .tile,
-                                emphasis: .label,
-                                tone: row.isPending ? .flat : .soft,
-                                valueInk: row.isPending ? TitheColors.skye : nil
-                            ))
+                    // Fix plan A Task 2 (gap-audit row A8). Two defects, one shape.
+                    //
+                    // 1. The rows sat in a `TitheGroundScreen` with no scroll of its own, so a
+                    //    member with more Tithes than fit the column simply could not see the
+                    //    rest of their own record — it clipped, silently.
+                    // 2. An EMPTY ledger drew the headline over nothing at all, while
+                    //    `CopyBank.Ledger.empty` ("Your tithes will appear here.") sat unused on
+                    //    the redesign route. Do-NOT #9: the empty state is its own state.
+                    //
+                    // The `rows` container is `flex:1` in the shell (`:354`), so it eats the free
+                    // space and the CTA's own `margin-top:auto` resolves to nothing. The
+                    // `ScrollView` below is that flexible child — it takes exactly the space the
+                    // old `Spacer(minLength:)` took, top-aligns its content the way the old
+                    // `VStack` did, and starts scrolling only once the rows outgrow it. The five
+                    // fixture rows therefore render at the same y, and the CTA at the same y —
+                    // MEASURED, not assumed: the `ledger` node's before/after pair differs in
+                    // 3,786 px (0.120%) confined to the rows' own band (pt y 380-552), i.e. text
+                    // antialiasing inside a scroll layer, with no row and no control moved. The
+                    // one node in this task that is not byte-identical, and recorded as such in
+                    // the task report rather than smoothed over.
+                    if rows.isEmpty {
+                        Text(emptyLine)
+                            .font(TitheTypography.bodyMedium)
+                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                            .titheLineBox(.bodyMedium)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: Metrics.gap)
+                    } else {
+                        ScrollView(.vertical) {
+                            VStack(spacing: Metrics.rowGap) {
+                                ForEach(rows) { row in
+                                    TitheFactCell(.init(
+                                        row.label,
+                                        row.status,
+                                        note: row.note,
+                                        style: .tile,
+                                        emphasis: .label,
+                                        tone: row.isPending ? .flat : .soft,
+                                        valueInk: row.isPending ? TitheColors.skye : nil
+                                    ))
+                                }
+                            }
                         }
+                        .scrollIndicators(.hidden)
+                        .scrollBounceBehavior(.basedOnSize)
                     }
-
-                    // The `rows` container is `flex:1` in the shell (`:354`),
-                    // so it eats the free space and the CTA's own
-                    // `margin-top:auto` resolves to nothing. ONE flexible
-                    // spacer here reproduces both at once; its `minLength` is
-                    // the column's own `gap`.
-                    Spacer(minLength: Metrics.gap)
 
                     TithePillButton(Copy.cta, action: doneAction)
                         .padding(.top, Metrics.ctaBlockTopPadding)

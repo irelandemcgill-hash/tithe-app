@@ -71,6 +71,42 @@ struct RedesignHomeContent: Equatable {
     /// "+8h 12m from July" — the month-over-month comparison line.
     let reclaimedComparisonLabel: String
 
+    // MARK: carried Fitness standing, days 0 to 6 (fix plan A Task 2, gap-audit row A4; ruling R-D)
+    //
+    // The SHIPPED Home has drawn this card since Task 1 of the standing work
+    // (`HomeView.standingCards` -> `HomeStandingCard(.carried)`); the redesign screen drew
+    // `EmptyView()` for the whole earn-back and only spoke at day seven. These three values are
+    // the same three the shipped `.carried` card renders, formatted by `RedesignHomeMapping`
+    // through the same `CopyBank.Home` formats. Defaults are the ABSENT values ("" / 0), so a
+    // fixture that does not set them draws no card and no track.
+
+    /// "1,100 of 1,500 steps" — `CopyBank.Home.carriedProgressFormat` over today's delivered
+    /// count and the daily obligation with its unit (`LedgerNarrative.movementPhrase`).
+    var carriedProgressLabel: String = ""
+    /// delivered / target, for the 5pt track (`Tithe Tabs.dc.html:247-249`). Never a fabricated
+    /// fraction: it is 0 exactly when there is nothing carried.
+    var carriedProgressFraction: Double = 0
+    /// "2 days remaining" — `CopyBank.Home.carriedWindowFormat`.
+    var carriedDaysRemainingLabel: String = ""
+
+    // MARK: the upcoming cell (row A5; ruling R-C)
+    //
+    // `Tithe Commit Flow.dc.html:113-117` draws it, `:532-534` values it; `05-home.md:56-58`
+    // specifies it for the Home standard variant. A scheduled session more than an hour out was
+    // invisible on Home before this.
+
+    /// The scheduled session's own line, from the SHIPPED `HomeView.upcomingTimeLine(start:end:)`
+    /// so the two routes cannot state the same session two different ways.
+    var upcomingTitle: String = ""
+    /// "$25 to Future if it ends early" — the prototype's own composition. Empty when the slot
+    /// carries no dollar stake (a Fitness slot is native units, never dollars), and the cell
+    /// then draws its title alone.
+    var upcomingNote: String = ""
+
+    /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.
+    var hasCarriedProgress: Bool { !carriedProgressLabel.isEmpty }
+    var hasUpcoming: Bool { !upcomingTitle.isEmpty }
+
     /// Must-fix 19 (plan 4's H4 made real): an empty reclaimed label is an absent module. The
     /// standard screen omits its record card; the Commit Flow sheets omit the figure block.
     var hasReclaimedRecord: Bool { Self.showsReclaimedBlock(value: reclaimedThisMonthLabel) }

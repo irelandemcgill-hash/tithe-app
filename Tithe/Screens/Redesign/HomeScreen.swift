@@ -75,6 +75,23 @@ struct RedesignHomeScreen: View {
     /// `.ignoresSafeArea()` below must leave the bottom inset alone so bottom-anchored content
     /// (the Day-7 alert card) clears the real tab bar; false (default) on the fixture route.
     var respectsBottomInset: Bool = false
+    /// Fix plan A Task 2 (gap-audit row A3; rulings A-2, R-B). The one-render obligation notice
+    /// `HomeView.applyObligationResult` writes for a withdrawn transfer, a bank that needs
+    /// relinking, a failed check or a refused start. Under the flag this was written and never
+    /// drawn — the member was not told their money had not moved. Empty (the default) draws
+    /// nothing, so no fixture node moves; it is a CAPTION, never a modal, and `HomeView`'s next
+    /// `refresh()` clears it.
+    var notice: String = ""
+
+    /// `05-home.md:30` — "The state block ... entering with a 380ms rise." Fix plan A Task 2
+    /// (row A9): Home's one entrance, and the only motion this screen has. True on the live
+    /// route only — see the measured note at the call site in `scrollColumn`. Reduce Motion is
+    /// honoured through `TitheAnimation.motion(_:reduceMotion:)`, which returns nil there, so
+    /// the block is simply already in place.
+    var entranceRise: Bool = false
+
+    @State private var hasRisen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -252,10 +269,44 @@ struct RedesignHomeScreen: View {
                 // geometry once — the tell that this is a pure Y-offset
                 // bug, not literal duplicate content).
                 VStack(alignment: .leading, spacing: 0) {
-                    stateBlock
+                    // `05-home.md:30`'s 380ms rise, carried as a TRANSITION on the block's own
+                    // insertion so nothing is left holding the settled view.
+                    //
+                    // OFF BY DEFAULT, and that default is load-bearing rather than timid — the
+                    // plan's own architecture sentence ("screen-level changes carry a no-op
+                    // default so every fixture capture stays byte-identical"). MEASURED this
+                    // session on `obOutstanding`: ANY entrance on this block — a held
+                    // `.opacity`/`.offset` pair, a `.transition`, or a bare animated `.offset`
+                    // with no fade at all — rasterises it into its own layer, and the gradient
+                    // dithering where the block's translucent cards meet the PHOTOGRAPH behind
+                    // them then lands one least-significant bit differently on 73 of 3.16M
+                    // pixels (max channel delta 1; `homeFailure`, the one standard state with no
+                    // photograph, stays byte-identical under every variant). Nothing moves and
+                    // nothing is visible, but `cmp` is the lane's gate and `cmp` is exact. So the
+                    // fixture route (`DebugScreenRouter`, `-titheScreen`) renders the settled
+                    // block with no entrance wrapper at all and stays byte-identical to its
+                    // reference; the LIVE route turns the rise on (`RedesignHomeFlow`), where
+                    // there is no reference PNG to hold and a member actually sees the entrance.
+                    if entranceRise {
+                        if hasRisen {
+                            stateBlock
+                                .transition(.opacity.combined(with: .offset(y: Metrics.stateBlockRise)))
+                        }
+                    } else {
+                        stateBlock
+                    }
                 }
                 .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
                 .padding(.horizontal, Metrics.gutter)
+                .onAppear {
+                    guard entranceRise else { return }
+                    withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.stateBlockRiseDuration),
+                                                        reduceMotion: reduceMotion)) {
+                        hasRisen = true
+                    }
+                }
+
+                noticeLine
 
                 emptyBelowBlockSub
 
@@ -382,8 +433,15 @@ struct RedesignHomeScreen: View {
         // screen (`HomeCommitFlowScreens.swift` / `ObPendingScreen.swift`),
         // per this file's own header note. Falls back to `idleBlock` rather
         // than an empty ZStack so a misrouted call never renders blank.
-        case .startingSoon, .justReclaimed, .transferPending, .upcomingRelevant:
+        case .startingSoon, .justReclaimed, .transferPending:
             idleBlock
+        // Fix plan A Task 2 (gap-audit row A5, ruling R-C): `.upcomingRelevant` used to sit in
+        // the fallthrough list above, so a scheduled session more than an hour out rendered as
+        // plain idle and was invisible. It has a bespoke screen for the IMMINENT case
+        // (`HomeSoonScreen`) and none for this one, which is why it fell through; it gets its
+        // own block here instead.
+        case .upcomingRelevant:
+            upcomingBlock
         }
     }
 
@@ -511,14 +569,26 @@ struct RedesignHomeScreen: View {
             // was 81.50pt in the reference and 61.00pt in the build — a
             // 20.50pt shortfall, this exact padding.
             HStack(spacing: 30) {
-                Button(action: viewTerms) {
+                // Row A9. Both are quiet links in every sense but the primitive (they are drawn
+                // inline here, over the photo, at this screen's own measured geometry), so they
+                // carry the quiet link's own `tap()`. Neither closure plays one of its own:
+                // `viewTerms` opens the schedule or lifts the cover, `endEarly` calls
+                // `sessionService.requestEarlyExit()` — the exit chain's `moneyConfirm()` is two
+                // screens further on and cannot double with this.
+                Button {
+                    TitheHaptics.tap()
+                    viewTerms()
+                } label: {
                     Text(Copy.viewTerms)
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.statementInk.opacity(0.78))
                         .titheLineBox(.bodySmall)
                 }
                 .buttonStyle(.plain)
-                Button(action: endEarly) {
+                Button {
+                    TitheHaptics.tap()
+                    endEarly()
+                } label: {
                     Text(Copy.endEarly)
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.statementInk.opacity(0.60))
@@ -691,13 +761,94 @@ struct RedesignHomeScreen: View {
         }
     }
 
+    // MARK: - The obligation notice (row A3, ruling R-B)
+
+    /// ONE caption line under the state block, `TitheDark.ink62` / `subtitleSmall` — the plan's
+    /// §3 row. Slice 5's own rule: drawn once, cleared on the next refresh, never a modal and
+    /// never a control. It states a fact about money that did not move; it does not judge.
+    @ViewBuilder
+    private var noticeLine: some View {
+        if !notice.isEmpty {
+            Text(notice)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.top, Metrics.noticeTopGap)
+                .accessibilityLabel(notice)
+        }
+    }
+
+    // MARK: - The upcoming cell (row A5, ruling R-C)
+
+    /// `.upcomingRelevant` is idle with a scheduled session ahead: the idle statement stands,
+    /// and the prototype's own cell states the session under it
+    /// (`Tithe Commit Flow.dc.html:113-117`, `05-home.md:56-58`). No second CTA — the cell is
+    /// the reach, and Home stays calm.
+    private var upcomingBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            idleBlock
+            if content.hasUpcoming {
+                Spacer().frame(height: Metrics.upcomingCellGap)
+                upcomingCell
+            }
+        }
+    }
+
+    /// `border-radius:18px;background:#241A18;padding:15px 17px;gap:14px` with a 3pt column gap,
+    /// title Medium 17 at `#F5F1EA`, note 14pt at 0.58, an 18pt chevron at 0.4
+    /// (`Tithe Commit Flow.dc.html:114-119`).
+    private var upcomingCell: some View {
+        Button {
+            TitheHaptics.tap()
+            viewTerms()
+        } label: {
+            HStack(spacing: Metrics.upcomingRowGap) {
+                VStack(alignment: .leading, spacing: Metrics.upcomingLineGap) {
+                    Text(content.upcomingTitle)
+                        .font(TitheTypography.bodyMedium)
+                        .tracking(Metrics.upcomingTitleTracking)
+                        .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.bodyMedium)
+                        .fixedSize(horizontal: false, vertical: true)
+                    // Do-NOT #8: a slot with no dollar stake draws no note at all rather than a
+                    // fabricated one. Fitness is native units, never dollars (Do-NOT #12), and
+                    // the shipped accessor carries no figure for it — so the title stands alone.
+                    if !content.upcomingNote.isEmpty {
+                        Text(content.upcomingNote)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.upcomingNoteOpacity))
+                            .titheLineBox(.subtitleSmall)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Metrics.upcomingChevronSize, weight: .medium))
+                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.upcomingChevronOpacity))
+            }
+            .padding(.vertical, Metrics.upcomingPadV)
+            .padding(.horizontal, Metrics.upcomingPadH)
+            .background(RoundedRectangle(cornerRadius: Metrics.upcomingRadius).fill(TitheDark.tile))
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Carried Fitness standing (a SECTION, not a resolver branch)
 
     @ViewBuilder
     private var standingCard: some View {
         switch fitnessStanding {
         case .alert:
-            Button(action: carriedAlertTap) {
+            Button {
+                // Row A9. The one tappable standing card; `carriedAlertTap` itself only opens a
+                // destination (`RedesignHomeActions.carriedAlertTap`) and plays nothing, so the
+                // acknowledgement lands here and cannot double.
+                TitheHaptics.tap()
+                carriedAlertTap()
+            } label: {
             VStack(alignment: .leading, spacing: 5) {
                 Text(content.carriedRemainingLabel)
                     .font(TitheTypography.blockTitle)
@@ -733,7 +884,57 @@ struct RedesignHomeScreen: View {
             .padding(.top, 26)
             }
             .buttonStyle(.plain)
-        case .none, .carried, .settled:
+        // Fix plan A Task 2 (gap-audit row A4, ruling R-D). This arm was `EmptyView()`: Home was
+        // silent for the whole earn-back and only spoke on day seven, while the SHIPPED route
+        // drew the progress card the entire time (`HomeView.standingCards`, `:575-627`). The
+        // card is `Tithe Tabs.dc.html:241-255` / `05-home.md:44-46`, with the shipped strings.
+        case .carried:
+            if content.hasCarriedProgress {
+                VStack(alignment: .leading, spacing: Metrics.carriedLineGap) {
+                    Text(content.carriedProgressLabel)
+                        .font(TitheTypography.blockTitle)
+                        .tracking(TitheTypography.RedesignTracking.blockTitle)
+                        .monospacedDigit()
+                        .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.blockTitle)
+                    Text(Copy.carriedDelivered)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundStyle(TitheColors.statementInk.opacity(Metrics.carriedDeliveredOpacity))
+                        .titheLineBox(.bodySmall)
+                    Spacer().frame(height: Metrics.carriedTrackGap)
+                    // `:247-249` — a 5pt track at 0.16 with a 0.66 fill. It states delivered
+                    // against owed and nothing else: no colour, no warning, nothing that reads
+                    // as owed or as failure (law 2, and Do-NOT #7).
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(TitheColors.statementInk.opacity(Metrics.carriedTrackOpacity))
+                            Capsule()
+                                .fill(TitheColors.statementInk.opacity(Metrics.carriedFillOpacity))
+                                .frame(width: geo.size.width * min(1, max(0, content.carriedProgressFraction)))
+                        }
+                    }
+                    .frame(height: Metrics.carriedTrackHeight)
+                    Spacer().frame(height: Metrics.carriedTrackGap)
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(content.carriedDaysRemainingLabel)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.carriedWindowOpacity))
+                            .titheLineBox(.subtitleSmall)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        // `:253` is `rgba(245,241,234,0.56)` — the same rung
+                        // `TitheMicroLabel.Tone.surfaceInsightKicker` already names.
+                        TitheMicroLabel(Copy.carriedEyebrow, variant: .value, tone: .surfaceInsightKicker)
+                    }
+                }
+                .padding(Metrics.carriedCardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: Metrics.carriedCardRadius)
+                        .strokeBorder(TitheColors.statementInk.opacity(Metrics.carriedCardBorderOpacity), lineWidth: 1)
+                )
+                .padding(.top, Metrics.carriedCardTopGap)
+            }
+        case .none, .settled:
             EmptyView()
         }
     }
@@ -829,11 +1030,57 @@ struct RedesignHomeScreen: View {
         static let settleAnotherWay = "Keep it open, or settle it another way"
 
         static let reclaimedThisMonthLabel = "reclaimed this month"
+
+        /// `Tithe Tabs.dc.html:245` and `:253` — the carried progress card's two fixed words.
+        /// The prototype is the register's first source; neither is composed or rewritten here.
+        static let carriedDelivered = "delivered"
+        static let carriedEyebrow = "Carried"
     }
 
     // MARK: - Metrics
 
     private enum Metrics {
+        // MARK: fix plan A Task 2
+
+        /// `05-home.md:30` — "entering with a 380ms rise". The rise distance is the redesign's
+        /// own ≤10pt ceiling for a screen entrance (CLAUDE.md, Animation Rules).
+        static let stateBlockRiseDuration: Double = 0.38
+        static let stateBlockRise: CGFloat = 10
+        /// The notice caption's own gap under the state block — the same 18pt the shipped route
+        /// gives it (`HomeView.swift`'s `#else` arm, `.padding(.top, 18)`).
+        static let noticeTopGap: CGFloat = 18
+        /// `Tithe Commit Flow.dc.html:114-118` — the upcoming cell.
+        static let upcomingCellGap: CGFloat = 26
+        static let upcomingRadius: CGFloat = 18
+        static let upcomingPadV: CGFloat = 15
+        static let upcomingPadH: CGFloat = 17
+        static let upcomingRowGap: CGFloat = 14
+        static let upcomingLineGap: CGFloat = 3
+        static let upcomingNoteOpacity: Double = 0.58
+        /// `:116`'s `letter-spacing:-0.015em` at 17pt. REPORTED gap, same class as the ones
+        /// `TitheMicroLabel.Tone` documents: 02-TOKENS §3's ladder has a 17pt Roman row
+        /// (`bodyMedium`, tracking unnamed) and a 19pt/18pt Medium row (`subLarge`/`labelMedium`,
+        /// both −0.015em) but NO 17pt −0.015em rung, so the number is computed here (17 × −0.015)
+        /// rather than a new design-system token minted from one call site.
+        static let upcomingTitleTracking: CGFloat = -0.255
+        static let upcomingChevronSize: CGFloat = 18
+        static let upcomingChevronOpacity: Double = 0.4
+        /// `Tithe Tabs.dc.html:242-254` — the carried standing card: a 26pt spacer above it,
+        /// `padding:18px`, `border:1px solid rgba(245,241,234,0.18)`, `border-radius:18px`,
+        /// column `gap:5px`, two `height:10px` spacers around a 5pt track (0.16 ground, 0.66
+        /// fill), "delivered" at 0.72 and the window line at 0.62.
+        static let carriedCardTopGap: CGFloat = 26
+        static let carriedCardPadding: CGFloat = 18
+        static let carriedCardRadius: CGFloat = 18
+        static let carriedCardBorderOpacity: Double = 0.18
+        static let carriedLineGap: CGFloat = 5
+        static let carriedTrackGap: CGFloat = 10
+        static let carriedTrackHeight: CGFloat = 5
+        static let carriedTrackOpacity: Double = 0.16
+        static let carriedFillOpacity: Double = 0.66
+        static let carriedDeliveredOpacity: Double = 0.72
+        static let carriedWindowOpacity: Double = 0.62
+
         /// `Tithe Tabs.dc.html:99-101` — the bound cell's own `height:10px`
         /// spacer above it, and its `padding:14px 16px` / `gap:12px`.
         static let boundCellGap: CGFloat = 10
