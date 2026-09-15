@@ -269,6 +269,22 @@ at the root step pops the push.
 > proposal tops up from the unchosen values in a pure step after the engine (Task 0 mapping,
 > `RedesignHabitsMapping.toppedUp(proposals:categories:stress:pace:library:)`, engine untouched).
 > Task briefs are regenerated from this note before dispatch; the Gap Audit above is unchanged.
+>
+> **Amendment 2026-09-15, second (ecosystem pass 1, S8 and S10, all verified;
+> `research/2026-09-15-loved-products/ecosystem-pass-1/REPORT.md` §4).** (i) FD-54 (c): the chosen
+> categories are sorted deterministically in the mapping before the engine, so the same answers
+> return the same proposal every launch; pinned. (ii) FD-57: the cue is a property of the habit
+> (proposal, library add, `habCustom`, the habits row); stored in `habitDescription` under a pin
+> that every `CuratedHabit.library` entry carries `description: nil` and that reactivation never
+> rewrites the field (the field is written by `WorthyHabit(from:)`, `SchemaV3.swift:69`; the
+> first amendment called it unused, which was wrong). (iii) FD-62: the tenure hero is days
+> practised across the practice (distinct completion days over active habits, a read-only tally;
+> an unmark of today never decrements a past day) and is ABSENT, never "0", until at least 1;
+> FD-61's day one therefore lands on the count line. (iv) FD-63: the rest day lands in this plan.
+> (v) `HabitsHabitRow` and the Clarity card row carry an accessibility label, value and the
+> selected trait, and the mark circle animates its 200ms colour transition. (vi) Task 1 replaces
+> `HabitsService`'s two `try?` fetches with do/catch and surfaces `isReadable` so unreadable is
+> never empty (S10 F3), before PC-6 depends on it.
 
 # Worthy Habits Implementation Plan
 

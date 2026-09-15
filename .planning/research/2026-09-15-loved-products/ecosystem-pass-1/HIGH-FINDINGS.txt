@@ -1,0 +1,44 @@
+=== S1-onboarding.md
+58:- **F1 · high · `RedesignPermissionsFlowModel.swift:68` + `PermissionsScreen.swift:749-752` ·
+73:- **F2 · high · all 23 redesign onboarding screens (0 `TitheHaptics` call sites) · Q7 · new.**
+=== S10-degraded-states.md
+48:- **F1 · high · `Tithe/Screens/Home/HomeView.swift:925`** (with `:1312-1333`) · Q7, Q3 · The
+58:- **F2 · high · `Tithe/Screens/Redesign/Integration/RedesignLinkFlowModel.swift:101, 117`** · Q7 ·
+69:- **F3 · high · `Tithe/Services/HabitsService.swift:47, 64`** (and `:42`, `:59` `guard let
+84:- **F4 · medium-high · `Tithe/Screens/Redesign/Integration/RedesignCommunityTab.swift:63-64`** ·
+=== S2-home.md
+48:- **F1 · high · `HomeScreen.swift:736-737` + `RedesignHomeFlow.swift:98-113` · Q3, Q6.** The
+63:- **F2 · high · `RedesignHomeFlow.swift:87-97`, `ObligationScreens.swift:56-124` · Q3, Q10.** A
+76:- **F3 · high · `HomeScreen.swift:385-386` · Q1, Q6.** `.upcomingRelevant` has no block of its own
+87:- **F4 · medium-high · `HomeIdleScreen.swift:163-208`, `HomeScreen.swift:746-778`,
+=== S3-session.md
+43:- **F1 · high · `RedesignExitChain.swift:99-104`, `ConsequenceConfirmationView.swift:17-19, 81-92` ·
+59:- **F2 · high · `SessionLoopControls.swift:243`, `:365`; `TithePillButton.swift:10`;
+=== S4-shield.md
+52:- **F1 · high · `ShieldConfigurationProvider.swift:36-38, 79-94` · Q5, Q3 · NEW.** The file header
+66:- **F2 · high · `ShieldConfigurationProvider.swift:99-113`, `:69-72` · Q5 · NEW.** The title
+=== S5-consequence.md
+48:- **F1 · high · `HomeView.swift:897-934` + `:1312-1333` + `RedesignFulfillFlow.swift:91-101` ·
+62:- **F2 · high · `HomeView.swift:1098-1103` + `:859-865` · Q5 · the Day-7/10 carried alert card is
+74:- **F3 · high · `RedesignDebtSettleFlow.swift:27` + `ObligationScreens.swift:225-253` · Q5, Q2 ·
+85:- **F4 · high · `SessionService.swift:261-265` + `SetupFlowView.swift:116-123` +
+=== S6-tabs.md
+43:- **F1 · high · `CommunityScreen.swift:261`, `CommunityFeedService.swift:137-144`,
+54:- **F2 · high · `CommunityFeedService.swift:205-235`, `CommunityScreen.swift:256-259`,
+69:- **F3 · medium-high · `RedesignCommunityMapping.swift:58-64`, `CommunityScreen.swift:172-198`,
+80:- **F4 · medium-high · `RedesignScheduleMapping.swift:83-90`, `ScheduleScreen.swift:86-92` vs
+=== S7-settings.md
+43:- **F1 · high · `ProfileScreen.swift:407` vs `NotificationService.swift:94-99` · Q6, Q9, Q5** — the
+53:- **F2 · high · `SettingsView.swift:1083` · Q5, Q9 — NEW** — the "Absence Notifications" toggle writes
+60:- **F3 · high · `ProfileScreen.swift:400-408` + `SettingsScreens.swift:39` · Q5, Q6 — NEW** — the five
+68:- **F4 · high · the C7 loss list · Q2, Q9 — NEW** — three shipped controls have no counterpart in the
+=== S8-habits.md
+46:- **F1 · high · `HabitRecommendationEngine.swift:23-27`, `:56`; `QuizViewModel.swift:38-45`; H3/FD-54 ·
+58:- **F2 · high · `SchemaV3.swift:81-86` + plan `:754-767` (H5) + FD-61/FD-62 · Q3, Q8.** FD-62 makes the
+69:- **F3 · high · `SchemaV3.swift:69`; `SchemaV3Tests.swift:151`; `HabitCategory.swift:66-101` · Q1.** The gap
+78:- **F4 · high · `HabitsScreens.swift:872-911` (`habAdd`), `:917-972` (`habCustom`), `:336-396` (habits view);
+=== S9-outside-the-screens.md
+56:- **F1 · high · `PermissionsScreen.swift:777-780` + `NotificationService.swift:110-112, 93-100` ·
+74:- **F2 · high · `NotificationService.swift:217-303`, `CopyBank.swift:1229-1253` · Q6, Q4. NEW —
+=== SCANNER-BRIEF.md
+29:- F<n> · <severity high/medium/low> · <file:line> · what is wrong against which Q · what the

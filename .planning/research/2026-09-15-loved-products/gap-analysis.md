@@ -61,12 +61,12 @@ membership.
 | Q1 | **The cue is asked for, not just the value.** "After X, I will Y." | Gollwitzer & Sheeran 2006, 94 tests, d = 0.65 (`psychology.md` §8.1); Headspace's third question "When do you want to meditate?" (`tier2` §1.2) | Absent. Three questions: what matters, what weighs, pace (`HabitsScreens.swift:989-996`) |
 | Q2 | **Nothing is contingent.** No reward withheld, no status lost. | Deci, Koestner & Ryan 1999, 128 experiments, d = −0.28 to −0.40 (`psychology.md` §1.3); Silverman & Barasch 2023 on broken streaks (§2.2) | Ahead. No streaks, no badges; the Tithe is a price the member set, never a penalty levied |
 | Q3 | **The lapse is not a wound.** Suspend the measure, or carry it forward; never a zero, never a repair to buy. | Oura Rest Mode, Whoop sleep debt (`tier2` §3); repair availability drains motivation (Silverman) | Ahead in law ("Carried"), behind on the habits count (a score; §4 G-A2) |
-| Q4 | **Value before the ask.** Lesson before account, tree before paywall. | Brick 4.9★/54K with no paywall; Opal and one sec paywall at 1:48 and 0:45 and own the billing complaints (`tier1` cross-app §1); Duolingo's lesson at screen 10, account at 13 (`tier2` §1.1) | Behind. Sign in after app selection, trial paywall after notifications, both before the first session (`TitheApp.swift:490`, `PaywallScreen.swift:115`) |
+| Q4 | **Value before the ask.** Lesson before account, tree before paywall. | Brick 4.9★/54K with no paywall; Opal and one sec paywall at 1:48 and 0:45 and own the billing complaints (`tier1` cross-app §1); Duolingo's lesson at screen 10, account at 13 (`tier2` §1.1) | Behind. Sign-in follows the audit and precedes permissions and app selection; the trial sheet follows; all before the first session (`OnboardingState.swift:722-732`, `PaywallScreen.swift:115`). *Corrected 2026-09-15 by ecosystem pass 1 (S1, verified): the first draft cited a stale comment at `TitheApp.swift:490` and placed sign-in after app selection.* |
 | Q5 | **Friction that tells the truth.** The durable intervention informs; the ritual habituates. | one sec's counter outlives its breath (`tier1` §4.2); Fitz et al. 2019: bounded and legible beats "off" (`psychology.md` §6.2) | Behind. The OS shield is static copy (`ShieldCopy.swift:36-40`); the countdown lives only in-app |
 | Q6 | **Timing handed to the member.** A stated cadence is permission; an unscheduled push is a nag. | Reformation's weekly drop, Aman's postcard, Crown Affair's wash (`tier3` cross-brand §1); Headspace's push is the content, Duolingo's is an invoice (`tier2` §4) | Mixed. The promise is shield-only; the code sends reminders by default and a weekly pointer ("Your session history has the details", `CopyBank.swift:1036`) |
 | Q7 | **Quiet, immediate acknowledgement.** The member feels successful; the product never cheers. | Fogg: celebration "does not have to be something you say out loud" (`psychology.md` §4.2) | At the bar on law; unverified on the mark (200ms colour only per `WORTHY_HABITS.md:157`; the shipped card fires `TitheHaptics.tap()`) |
 | Q8 | **An artefact the member would mind losing.** | Brick's verb, Forest's forest (`tier1` §5); brand love = anticipated separation distress (Batra et al. 2012, `psychology.md` §7.1) | Behind on draw, ahead on substance: real savings moved, reclaimed-time tally, the ledger |
-| Q9 | **A published refusal.** The no-list is the marketing. | Westman's no-list, Aman's no advertising, Crown Affair's "loaded language" (`tier3` cross-brand §2) | Behind. The refusal exists only on the permissions step (`PermissionsScreen.swift:781`) |
+| Q9 | **A published refusal.** The no-list is the marketing. | Westman's no-list, Aman's no advertising, Crown Affair's "loaded language" (`tier3` cross-brand §2) | Behind on Home, the tabs, the shield and Settings. *Corrected 2026-09-15 by ecosystem pass 1: understated in the first draft; onboarding carries six published refusals and Worthy Habits four (`TheDealScreen.swift:75`, `LinkConsentScreen.swift:342-347`, `HabitsScreens.swift:1016, 1037, 1102, 1123`).* |
 | Q10 | **The end is the memory.** Duration barely registers; the last screen is the session. | Peak-end rule, Kahneman et al. 1993 (`psychology.md` §7.3) | Ahead. "Finished on its own. Nothing is due." / "$10 to Future." are calm terminals; one eyebrow to check ("Your Tithe is due", `SessionExitScreens.swift:178`, "due" sits beside the banned "owed") |
 
 ---
@@ -81,7 +81,7 @@ this and Tithe does not), **Missing** (no surface exists). Each row cites what w
 | Dimension | Score | Evidence on Tithe's side |
 |---|---|---|
 | The questions (value, threat, pace) | At | Three questions, seven options each; not a choice-overload risk (Scheibehenne 2010); threat named beside value is the affirmation configuration that works (`psychology.md` §8.1, §8.3) |
-| The cue | Missing | No "when" or "after what" anywhere in the flow; `SchemaV3.WorthyHabit.habitDescription` (`SchemaV3.swift:23`) is nullable and unused, so a cue can be stored without a schema change |
+| The cue | Missing | No "when" or "after what" anywhere in the flow; `SchemaV3.WorthyHabit.habitDescription` (`SchemaV3.swift:23`) is nullable and empty today. *Corrected 2026-09-15 (pass 1, S8 F3, verified): the field is not unused; `WorthyHabit(from:)` writes it from the library entry's description (`SchemaV3.swift:69`, pinned `SchemaV3Tests.swift:151`), and all 22 entries pass nil. A cue stored there needs the pin plan 8 §4 names.* |
 | The answer returns | Ahead | The proposal is the member's own values as tomorrow's habits, the structural advantage Oura's quiz lacks (`tier2` §1.4, §1.6) |
 | Proposal ownership | Behind | The library proposes; the member can swap but not reword. IKEA effect requires labour on the object (`psychology.md` §4.3) |
 | Day-one completion | Behind | "Keep these" lands on the habits view at "0 of 5"; the IKEA boundary says unfinished labour earns nothing (§4.3) |
@@ -97,7 +97,7 @@ this and Tithe does not), **Missing** (no surface exists). Each row cites what w
 | Dimension | Score | Evidence on Tithe's side |
 |---|---|---|
 | The promise | Ahead | "Your attention has a price." / "You set the price. It holds." is the category's only non-restriction thesis (`ThesisScreen.swift:41`, listing draft §2) |
-| First open, value before the ask | Behind | Manifesto → thesis → deal → problem → how it works → fork → … → sign-in → paywall → first session. Brick and Forest reach value in two minutes with no sheet |
+| First open, value before the ask | Behind | Manifesto → thesis → deal → problem → how it works → fork → paths → the audit → sign-in → permissions → app selection → money → the trial sheet → first session (*order corrected 2026-09-15, pass 1 S1*). Brick and Forest reach value in two minutes with no sheet |
 | The arrival beat | At | Home idle: photograph, "Decide where your attention goes.", one CTA (`HomeIdleScreen.swift:224-227`); Aman's arrival is a beat of nothing before any transaction (`tier3` §7.6) |
 | The friction moment | Behind | Shield: "In session" / "Shielded until it is back on." (`ShieldCopy.swift:36-40`); no minutes-left, no session name; the attempt count is recorded but honest-by-design never shown (`ShieldConfigurationProvider.swift` #96) |
 | The escape hatch | Ahead | "Take my Tithe" / "End now" / "Move it and step away": priced, self-chosen, the product never profits (`psychology.md` §3.4); Brick's "Back to living." is the only peer |
@@ -185,7 +185,7 @@ honest number). One line, founder copy (P-17), in the shape "41 minutes left to 
 not money-path.
 
 **PC-4 · The first session before the sheet (G-B2).** The member runs one session inside
-onboarding, before Sign in with Apple and before the trial sheet, with the Tithe held locally and
+onboarding, before Sign in with Apple (which today follows the audit; *order corrected 2026-09-15*) and before the trial sheet, with the Tithe held locally and
 the money gate deferred until the account exists (a first session with no destination linked
 cannot move money anyway). Evidence: `tier1` cross-app §1; `tier2` §1.1. Cost: onboarding order
 (FD-19 territory), the paywall gate (StoreKit, money path) staged as a proposal
