@@ -145,6 +145,10 @@ per task.
 
 ---
 
+## Ratified 2026-09-15
+
+The founder ratified all four wordings as proposed ("approved.", in reply to the three asks). Laws 2, 3 and 4 were applied the same day to `CLAUDE.md` and to the local `design-law.md` (the design drop is outside git on this Mac, so the amended lines are the ones quoted above). Law 1's member-facing wording is P-22 and lands with plan 9 beside FD-58, with its pins.
+
 ## What ratification looks like
 
 One line per law in the register under FD-67, dated, with the wording as ratified or as edited;

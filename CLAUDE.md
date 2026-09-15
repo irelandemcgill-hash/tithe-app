@@ -72,8 +72,14 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 ## Brand Voice Rules (redesign, Sept 2026)
 
 - Binding law: `design_handoff_tithe_app/design-law.md`. Read it before touching any string.
-- Copy in the prototypes is FINAL and founder-reviewed. Reproduce it verbatim. Do not rewrite,
-  shorten, or regenerate a member-facing string; a copy change is a founder decision.
+- Member-facing copy is FINAL once it is in the copy register
+  (`.planning/audits/2026-09-14-copy-and-docs-audit/copy-register.csv`) with status `final`. The
+  prototype is the register's first source, not its only one. A string the prototype does not
+  carry is proposed with a P-number, in the register, before it reaches a live surface, and is
+  final when the founder marks it so. Engineers and agents never write a member-facing string
+  outside that path. Rewriting, shortening or regenerating a final string remains a founder
+  decision. *(Amended 2026-09-15 under FD-67; the prior rule read "Copy in the prototypes is FINAL
+  and founder-reviewed. Reproduce it verbatim.")*
 - Vocabulary: Member (not user), Tithe (the value attached to attention, never the time
   period), Shielded, Reclaimed, Carried, Settled. "Window" is retired from member-facing
   copy — rewrite around time / start reclaiming / N left to reclaim / end early / reclaimed.
@@ -124,6 +130,9 @@ judges pictures. So:
 5. Do not add a drop shadow to gain separation. Change the surface tone.
 6. Do not put a prominent CTA on an active-session screen. It is deliberately calm.
 7. Do not celebrate. No confetti, no "Great job", no green success color, no red failure color.
+   Acknowledgement is not celebration: every act is acknowledged at once and quietly (a mark
+   lands, the type settles, a haptic confirms); silence after an act is a defect. *(Amended
+   2026-09-15 under FD-67.)*
 8. Do not fill an empty module with zeros or a placeholder. Empty modules disappear; Home gets
    shorter with less to show.
 9. Do not merge the empty state and the unreadable state. They are different screens with
