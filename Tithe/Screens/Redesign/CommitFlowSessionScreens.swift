@@ -390,7 +390,14 @@ struct ShieldScreen: View {
                 Spacer(minLength: 0)
 
                 VStack(spacing: Metrics.ctaGap) {
-                    TithePillButton(Copy.primaryCTA, action: stayAction)
+                    // Ruling A-3's de-duplication (fix round 1, 2026-09-15). `stayAction` is
+                    // supplied by `RedesignShieldFlow.swift:31` as `{ TitheHaptics.tap() }` —
+                    // the shield's whole answer to "Stay focused" IS the haptic, since the
+                    // screen deliberately does not move (Do-NOT #6: the active session is
+                    // calm). The pill's `.action` on top would be two sensations for a tap
+                    // that changes nothing on screen. `unlockAction` rides a `TitheQuietLink`,
+                    // which plays nothing of its own.
+                    TithePillButton(Copy.primaryCTA, haptic: .none, action: stayAction)
                     TitheQuietLink(Copy.secondaryCTA, font: TitheTypography.homeDateLabel, action: unlockAction)
                 }
 
