@@ -188,10 +188,17 @@ enum RedesignHabitsMapping {
         return daysActive == 1 ? "1 day" : "\(daysActive) days"
     }
 
-    /// R-2 (FD-62, P-18) — the same rule applied to the practice rather than to one habit:
-    /// distinct completion days across the active habits, ABSENT until at least one.
+    /// FD-62 / **P-18, founder-FINAL 2026-09-15** — the practice's own tenure, which is a
+    /// DIFFERENT string from the per-row one above: P-18 sets the hero as
+    /// "<N> days practised". Absent (empty) below one, so a member on day zero sees no hero
+    /// at all rather than "0 days practised" (Do-NOT #8).
+    ///
+    /// ⚠️ CORRECTED in fix round 1: the first build returned the per-row string
+    /// ("12 days"), following ruling R-2's shorthand. P-18 is founder-final copy and
+    /// outranks the ruling (`.planning/FOUNDER-OPEN-DECISIONS.md`, the P-18 row).
     static func tenure(daysPractised: Int) -> String {
-        tenure(daysActive: daysPractised)
+        guard daysPractised >= 1 else { return "" }
+        return daysPractised == 1 ? "1 day practised" : "\(daysPractised) days practised"
     }
 
     static func countLabel(marked: Int, total: Int) -> String {

@@ -128,10 +128,46 @@ final class RedesignHabitsMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHabitsMapping.tenure(daysActive: 0), "")
         XCTAssertEqual(RedesignHabitsMapping.tenure(daysActive: 1), "1 day")
         XCTAssertEqual(RedesignHabitsMapping.tenure(daysActive: 12), "12 days")
-        // R-2: the practice-wide label is the same rule, and is ABSENT rather than "0".
-        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 0), "")
-        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 1), "1 day")
-        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 40), "40 days")
+    }
+
+    /// **P-18, founder-FINAL 2026-09-15** (`.planning/FOUNDER-OPEN-DECISIONS.md`, the P-18
+    /// row): habits hero "<N> days practised" with "<marked> of <total> today" beneath.
+    /// Founder-final copy outranks a controller ruling, and R-2's shorthand had the hero
+    /// returning the PER-ROW string — corrected in fix round 1.
+    ///
+    /// *** NAMED MUTANT (i) — return `tenure(daysActive:)` from `tenure(daysPractised:)`
+    /// (the shipped first-round behaviour) and this dies. ***
+    func testTheTenureHeroIsPEighteensOwnStringAndNotThePerRowOne() {
+        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 0), "",
+                       "absent below one — never \"0 days practised\"")
+        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 1), "1 day practised")
+        XCTAssertEqual(RedesignHabitsMapping.tenure(daysPractised: 40), "40 days practised")
+        // The two strings are DIFFERENT roles and must not collapse into one.
+        XCTAssertNotEqual(RedesignHabitsMapping.tenure(daysPractised: 12),
+                          RedesignHabitsMapping.tenure(daysActive: 12))
+        XCTAssertEqual(RedesignHabitsMapping.tenure(daysActive: 12), "12 days",
+                       "the per-row tenure is unchanged by P-18")
+    }
+
+    /// P-18's caption is "<marked> of <total> today" — the SAME string the Clarity card's
+    /// header already produces, so the habits view and the card cannot word one fact two
+    /// ways. Pinned on the producer, not on a literal, because a literal in two files is
+    /// exactly the drift this guards.
+    ///
+    /// *** NAMED MUTANT (j) — compose the caption as
+    /// `"\(countLabel(...)) \(Copy.markedToday)"` (the shipped first-round behaviour) and
+    /// this dies. ***
+    func testThePEighteenCaptionIsTheClarityCardsOwnCountString() throws {
+        XCTAssertEqual(RedesignClarityMapping.habitsCount(total: 5, unmarkedToday: 3), "2 of 5 today")
+        XCTAssertEqual(RedesignClarityMapping.habitsCount(total: 5, unmarkedToday: 3),
+                       RedesignClarityScreen.Copy.habitsCount,
+                       "the card's own fixture string is what this producer yields")
+        let source = Self.strippingComments(try Self.habitsScreenSource())
+        let body = try XCTUnwrap(Self.memberBody(named: "countRow", in: source))
+        XCTAssertTrue(body.contains("RedesignClarityMapping.habitsCount(total:"),
+                      "the tenure hero's caption must come from the Clarity card's own producer")
+        XCTAssertFalse(body.contains("\\(count) \\(Copy.markedToday)"),
+                       "the caption must not be composed a second way")
     }
 
     func testTheCountLabelIsTheFixturesOwnGrammar() {

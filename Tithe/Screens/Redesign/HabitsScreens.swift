@@ -456,15 +456,22 @@ struct RedesignHabitsScreen: View {
     /// treatment, and `habAll` reads "5 of 5" in exactly this treatment. The
     /// count states the fact and stops.
     ///
-    /// R-2 (FD-62, P-18) — when the content carries a tenure label the FIGURE
-    /// treatment goes to the practice's own tenure and the count becomes the
-    /// caption beneath it. The label is absent (empty) until the practice has at
-    /// least one day behind it, so a member on day one sees exactly the count
-    /// row below and never a "0 days" hero.
+    /// FD-62 / **P-18, founder-FINAL** — when the content carries a tenure label
+    /// the FIGURE treatment goes to the practice's own tenure ("<N> days
+    /// practised") and the day's count becomes the caption beneath it
+    /// ("<marked> of <total> today"). The label is absent (empty) until the
+    /// practice has at least one day behind it, so a member on day one sees
+    /// exactly the count row below and never a "0 days practised" hero.
+    ///
+    /// The caption is `RedesignClarityMapping.habitsCount(total:unmarkedToday:)`
+    /// — the SAME producer the Clarity card's header already uses, so the two
+    /// surfaces cannot word the same fact two ways. Reached for because it is a
+    /// pure mapping function over plain values; this screen still names no
+    /// service.
     @ViewBuilder
     private func countRow(rows: [RedesignHabitRowContent]) -> some View {
-        let count = RedesignHabitsMapping.countLabel(marked: rows.filter(\.marked).count,
-                                                     total: rows.count)
+        let marked = rows.filter(\.marked).count
+        let count = RedesignHabitsMapping.countLabel(marked: marked, total: rows.count)
         if resolved.tenureLabel.isEmpty {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.countGap) {
                 Text(count)
@@ -486,7 +493,8 @@ struct RedesignHabitsScreen: View {
                     .monospacedDigit()
                     .foregroundStyle(theme.ink)
                     .titheLineBox(.homeIdleHeadline)
-                Text("\(count) \(Copy.markedToday)")
+                Text(RedesignClarityMapping.habitsCount(total: rows.count,
+                                                        unmarkedToday: rows.count - marked))
                     .font(TitheTypography.subtitleSmall)
                     .monospacedDigit()
                     .foregroundStyle(theme.inkFaintest)
@@ -703,17 +711,17 @@ struct RedesignHabitsScreen: View {
                 // FD-5, `07-DECISIONS.md §5`.
                 //
                 // ⚠️ CORRECTED 2026-09-15 (plan 8 Task 0, CONF-20 / CONF-21).
-                // This comment said the line was "NOT in `Tithe Habits.dc.html`".
-                // It IS: the Sep 7 markup edit added it at
-                // `Tithe Habits.dc.html:212`, inside the `holdHasCeiling`
-                // conditional, with the same 10pt spacer above it that
-                // `Metrics.holdCeilingGap` carries. The build follows the
-                // markup here; it is only `reference/habHold.png` that predates
-                // the ruling and therefore shows no such line — which is why
-                // `habHold`'s diff against that reference is over the gate and
-                // is the REFERENCE that is stale, not the screen. The measured
-                // number is in this task's report; `phase9b-report.md`
-                // §Divergences carries the original cost.
+                // This comment said the line was "NOT in `Tithe Habits.dc.html`
+                // and NOT in `reference/habHold.png`". It is in BOTH.
+                // `Tithe Habits.dc.html:212` carries it verbatim inside the
+                // `holdHasCeiling` conditional, with the same 10pt spacer above
+                // it that `Metrics.holdCeilingGap` carries; and
+                // `reference/habHold.png` draws it directly beneath "habits
+                // left to mark", where this build draws it — MEASURED, by
+                // opening the PNG and by ink extents (the run occupies the same
+                // rows in both images to within 1 device px). The markup, the
+                // reference and the build all agree, and the divergence
+                // `phase9b-report.md` §Divergences recorded is not one.
                 HabitsFlexSpacer(Metrics.holdCeilingGap)
                 Text(Copy.holdCeilingLine)
                     .font(TitheTypography.subtitleSmall)
@@ -1240,13 +1248,15 @@ struct RedesignHabitsScreen: View {
         /// "stated once beneath" the figure and its caption.
         ///
         /// ⚠️ CORRECTED 2026-09-15 (plan 8 Task 0, CONF-20 / CONF-21). This
-        /// comment claimed the string was "NOT in `Tithe Habits.dc.html`". It
-        /// is: `Tithe Habits.dc.html:212` carries it verbatim, inside the
-        /// `holdHasCeiling` conditional, added by the Sep 7 markup edit that
-        /// followed the ruling. The build and the markup AGREE. What still
-        /// predates the ruling is `reference/habHold.png`, which shows no such
-        /// line — a stale REFERENCE, reported with its measured diff cost
-        /// rather than the string being silently dropped.
+        /// comment claimed the string was "the one Phase 9b string that is NOT
+        /// in `Tithe Habits.dc.html`" and that the markup and
+        /// `reference/habHold.png` "both predate the ruling". Neither half is
+        /// true today. `Tithe Habits.dc.html:212` carries the sentence verbatim
+        /// inside the `holdHasCeiling` conditional, and `reference/habHold.png`
+        /// DRAWS it, beneath "habits left to mark", exactly where this build
+        /// draws it. There is no divergence to report here: the markup, the
+        /// reference and the build agree, and `habHold`'s residual diff is
+        /// glyph-level and is attributed in the plan 8 Task 0 report §5.
         static let holdCeilingLine = "The shield lifts in 10 minutes either way."
         /// `:224`.
         static let holdFootnote = "Marked on your word. Tithe never checks."
