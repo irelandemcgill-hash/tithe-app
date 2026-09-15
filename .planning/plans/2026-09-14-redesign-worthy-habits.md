@@ -259,6 +259,17 @@ at the root step pops the push.
 
 ---
 
+> **Amendment 2026-09-15 (founder-approved, quoted in the register at FD-57 to FD-66).** The
+> loved-products research (`.planning/research/2026-09-15-loved-products/gap-analysis.md`) adds to
+> this plan before execution: FD-57 the cue on a habit (Task 0 sub-line, Task 1 store in
+> `habitDescription`, copy P-16); FD-61 day one ends with a mark (Task 0, the first row's circle in
+> the accent outline); FD-62 tenure as the habits hero with the count subordinate (Task 0, P-18);
+> FD-63 a rest day (Task 0/1 if drawn in time, else the next plan); FD-64 reword a proposed habit
+> (Task 0/1 or the next plan); PC-9 a haptic on every mark (Task 1). FD-54 is ruled (c): the
+> proposal tops up from the unchosen values in a pure step after the engine (Task 0 mapping,
+> `RedesignHabitsMapping.toppedUp(proposals:categories:stress:pace:library:)`, engine untouched).
+> Task briefs are regenerated from this note before dispatch; the Gap Audit above is unchanged.
+
 # Worthy Habits Implementation Plan
 
 **Goal:** Wire the redesign's Worthy Habits screens to the shipped habits stack behind
