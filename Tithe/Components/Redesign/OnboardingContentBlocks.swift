@@ -200,7 +200,12 @@ struct TithePathCell: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        // Fix plan A, Task 1 (A2, ruling A-3). `selection` is `TitheHaptics.Feel.selection` —
+        // "moving between options in a set", a `UISelectionFeedbackGenerator` tick. Picking a
+        // path is the first real choice in onboarding and it was silent (ecosystem pass 1,
+        // `S1-onboarding.md` F2). It lands in the primitive, not in `ForkScreen`, so every
+        // future list of path cells is acknowledged without remembering to wire it.
+        Button(action: { TitheHaptics.selection(); action() }) {
             // `Tithe Prototype.dc.html:300/305`: the cell is `gap:6px`. Was 4 — a
             // measured nudge from the same family as `padding`, reverted with it
             // 2026-09-03 now that `.titheLineBox(_:)` supplies the line boxes.

@@ -397,7 +397,16 @@ struct FulfillScreen: View {
                     Spacer(minLength: Metrics.gap)
 
                     VStack(spacing: Metrics.ctaBlockGap) {
-                        TithePillButton(Copy.cta, action: transferAction)
+                        // Ruling A-3's de-duplication: `RedesignFulfillFlow.claim` already
+                        // plays `TitheHaptics.action()` on this tap
+                        // (`RedesignFulfillFlow.swift:94`), where it sits inside the
+                        // double-tap latch — so the member feels the claim exactly once even
+                        // while the witness check is in flight. `attestAction` rides a
+                        // `TitheQuietLink`, which plays nothing of its own, so
+                        // `RedesignFulfillFlow.attest`'s haptic (`:108`) stands alone and is
+                        // left where it is. `ObLapsedScreen`'s own pill above keeps the
+                        // default: `RedesignHomeFlow`'s `completeTransfer` plays nothing.
+                        TithePillButton(Copy.cta, haptic: .none, action: transferAction)
                             .accessibilityLabel(workingLabel ?? Copy.cta)
                         if attestVisible {
                             TitheQuietLink(Copy.secondary, action: attestAction)

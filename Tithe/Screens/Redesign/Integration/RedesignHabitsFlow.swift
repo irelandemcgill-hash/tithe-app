@@ -371,7 +371,11 @@ struct RedesignHabitsFlow: View {
         default:
             break
         }
-        TitheHaptics.play(.selection)
+        // Fix plan A, Task 1 (ruling A-3's de-duplication). The chip's own tick moved into
+        // `HabitsChip` (`HabitsContentBlocks.swift`), which is the only control that calls this
+        // and which also covers `habCustom`'s categories — silent until now, because
+        // `selectCustomCategory` never came through here. Firing again here would be two ticks
+        // for one chip.
     }
 
     private func selectPace(_ index: Int) {

@@ -160,7 +160,13 @@ struct ExitConfirmScreen: View {
                     Spacer(minLength: Metrics.gap)
 
                     VStack(spacing: Metrics.ctaBlockGap) {
-                        TithePillButton(Copy.primaryCTA, action: moveAction)
+                        // Ruling A-3's de-duplication: `RedesignExitChain.confirm`'s own
+                        // `moveAction` already plays `TitheHaptics.moneyConfirm()` on this tap
+                        // (`RedesignExitChain.swift:58`) — the money moment's weighty `.rigid`
+                        // + `.warning`. The pill's `.action` on top of it would be two
+                        // sensations for one act, and the quieter of the two would blur the
+                        // heavier one. The money gate keeps its own.
+                        TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)
                         TitheQuietLink(Copy.secondaryCTA, action: goBackAction)
                     }
                     .padding(.top, Metrics.ctaBlockTopPadding)

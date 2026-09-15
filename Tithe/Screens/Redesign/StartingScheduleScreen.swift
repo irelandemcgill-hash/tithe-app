@@ -72,7 +72,12 @@ struct StartingScheduleScreen: View {
 
     private var bottomCTAs: some View {
         VStack(spacing: Metrics.ctaGap) {
-            TithePillButton(Copy.cta, action: primaryAction)
+            // Ruling A-3's de-duplication: "Looks right" runs
+            // `RedesignStartingScheduleFlowModel.accept()`, whose `ScheduleWriter` already plays
+            // `TitheHaptics.commit()` (`RedesignOnboardingContainerView.swift:201`) — the
+            // weighty `.heavy` of a real commitment, fired only once the schedule is actually
+            // written. The pill's lighter `.action` on top would arrive first and blunt it.
+            TithePillButton(Copy.cta, haptic: .none, action: primaryAction)
             Button(action: secondaryAction) {
                 Text(Copy.secondary)
                     .font(TitheTypography.bodySmall) // Roman 16 — "16 = brand body minimum" rung

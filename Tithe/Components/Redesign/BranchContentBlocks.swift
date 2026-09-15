@@ -91,14 +91,24 @@ struct TitheAmountBlock: View {
             }
 
             HStack(spacing: Metrics.stepperGap) {
-                TitheAmountStepper(glyph: "minus", accessibilityLabel: "Less") {
-                    currentValue = RedesignAmountPolicy.clamped(currentValue - step, min: min, max: max)
-                }
-                TitheAmountStepper(glyph: "plus", accessibilityLabel: "More") {
-                    currentValue = RedesignAmountPolicy.clamped(currentValue + step, min: min, max: max)
-                }
+                TitheAmountStepper(glyph: "minus", accessibilityLabel: "Less") { adjust(by: -step) }
+                TitheAmountStepper(glyph: "plus", accessibilityLabel: "More") { adjust(by: step) }
             }
         }
+    }
+
+    /// Fix plan A, Task 1 (A2, ruling A-3 — the dials). The shipped `StakeDial` ticks on a VALUE
+    /// CHANGE, not on a touch (`Screen9_Amount.swift:90-95`: `if newValue % 5 == 0 && newValue !=
+    /// lastTickValue { TitheHaptics.tap() }`), and this block is the redesign's amount and
+    /// fitness dial (`amountFuture`, `amountCause`, `fitTarget`). So the guard is load-bearing,
+    /// not defensive: at the clamp's floor and ceiling the figure does not move and nothing is
+    /// felt. A press that changes nothing must not answer as though it did. `.tap` is the soft
+    /// acknowledgement rung — a stepper press is a nudge, not a commitment.
+    private func adjust(by delta: Double) {
+        let next = RedesignAmountPolicy.clamped(currentValue + delta, min: min, max: max)
+        guard next != currentValue else { return }
+        currentValue = next
+        TitheHaptics.tap()
     }
 
     /// "Track fill = (value − 10) / 190" (amountFuture/amountCause) or "value / 5000"

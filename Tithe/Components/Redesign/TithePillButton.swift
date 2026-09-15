@@ -79,6 +79,26 @@ struct TithePillButton: View {
     /// REPORTED, NOT RESOLVED: the §5 gap itself. The table names one alpha
     /// where the prototypes draw five.
     var borderAlpha: Double? = nil
+
+    /// Fix plan A, Task 1 (gap-audit row A2, ruling A-3). The acknowledgement law, ratified as
+    /// FD-67 (`research/2026-09-15-loved-products/law-amendments.md` §2): every act is
+    /// acknowledged at once and quietly. Ecosystem pass 1 (`S1-onboarding.md` F2, independently
+    /// verified) found ZERO `TitheHaptics` sites across the 23 redesign onboarding screens
+    /// against the shipped route's own (`Screen6_Redirect.swift:87,196,330,351,481,514`,
+    /// `Screen9_Amount.swift:92`), so the fix lands HERE rather than at ~66 call sites: this is
+    /// the one CTA shape in the redesign, so covering it covers every CTA once.
+    ///
+    /// `.action` is `TitheHaptics.Feel.action` — "a primary action / advancing the flow", a
+    /// `.medium` impact. It marks the act; it never celebrates it (no `.success` rung here).
+    ///
+    /// `.none` is the OPT-OUT, for the three call sites whose own closure already plays a
+    /// richer haptic on the same tap: `RedesignExitChain.confirm`'s `moneyConfirm()`,
+    /// `RedesignFulfillFlow.claim`'s `action()`, and the onboarding container's `ScheduleWriter`
+    /// `commit()`. A default of `.action` means a NEW screen is acknowledged by construction; a
+    /// caller has to say otherwise.
+    enum Haptic { case action, none }
+    var haptic: Haptic = .action
+
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -90,6 +110,7 @@ struct TithePillButton: View {
         enabled: Bool = true,
         width: CGFloat? = nil,
         borderAlpha: Double? = nil,
+        haptic: Haptic = .action,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -97,6 +118,7 @@ struct TithePillButton: View {
         self.enabled = enabled
         self.width = width
         self.borderAlpha = borderAlpha
+        self.haptic = haptic
         self.action = action
     }
 
@@ -151,7 +173,11 @@ struct TithePillButton: View {
     }
 
     private func handleTap() {
+        // The enabled guard stays FIRST: a disabled or `.gated` pill stays visible and dead
+        // (03-PRIMITIVES §1), and a dead CTA must not buzz — that would be the app answering a
+        // tap it is refusing.
         guard enabled else { return }
+        if haptic == .action { TitheHaptics.action() }
         action()
     }
 

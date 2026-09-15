@@ -30,7 +30,36 @@ struct PermissionsScreenState: Equatable {
     var includesHealth: Bool = true
     var isRequesting: Bool = false
     var deniedLine: String? = nil
+    /// Fix plan A, Task 1 (gap-audit row A1, ruling A-1). The RECORDED FAILURE — the same fact
+    /// the shipped route keeps in `PermissionsSequenceView.screenTimeFailure` (`:402`) and reads
+    /// through `PermissionsSequence.escapeLabel(for:recordedFailure:)` (`:132-140`). Independent
+    /// of `deniedLine` for the same reason `deniedLine` is independent of `step`: a seeded line
+    /// is a DRAWN state, a recorded failure is something the member's own request produced, and
+    /// only the second one earns an escape. (That is also why the DEBUG seed
+    /// `-titheSeedPermissionsDenied` does not set this: `RedesignPermissionsFlow.seededBridge`'s
+    /// own invariant is that the seeded denied shot equals the fixture shot byte for byte.)
+    var screenTimeDenied: Bool = false
     var checklist: [PermissionsChecklistRow] = []
+
+    /// What the secondary control says on this step, or `nil` where there is none — the ONE
+    /// source both this screen's `stepCopy` and the flow model's tests read.
+    ///
+    /// Mirrors the shipped predicate exactly (`PermissionsSequence.escapeLabel(for:
+    /// recordedFailure:)`, `PermissionsSequenceView.swift:132-140`): steps 2 and 3 always carry
+    /// their Not now; Done carries none; step 1 carries one ONLY once a denial has been
+    /// recorded. Before that Screen Time is the one requirement and shows no skip anywhere (comp
+    /// + B10) — after it, a member whose grant can never succeed (`.restricted` supervised/MDM,
+    /// `.accountOrNetwork`) must still have a way forward, which is the moment the shipped 07b
+    /// recovery used to appear. The string is the shipped one
+    /// (`CopyBank.Permissions.ScreenTime.deniedNotNow`): no new member-facing string.
+    var secondaryLabel: String? {
+        switch step {
+        case .screenTime: return screenTimeDenied ? CopyBank.Permissions.ScreenTime.deniedNotNow : nil
+        case .notifications: return PermissionsScreen.Copy.step2Secondary
+        case .health: return PermissionsScreen.Copy.step3Secondary
+        case .done: return nil
+        }
+    }
 }
 
 // MARK: - PermissionsScreen
@@ -746,21 +775,24 @@ struct PermissionsScreen: View {
 
     private var stepCopy: StepCopy {
         switch step {
+        // Fix plan A, Task 1 (A1). `secondary` is `state.secondaryLabel` on every step now —
+        // one predicate, shared with the flow model, rather than four literals here that step 1
+        // could never join. Steps 2, 3 and Done resolve to exactly what they resolved to before.
         case .screenTime: return .init(
             headline: Copy.step1Headline, sub: Copy.step1Sub, cta: Copy.step1CTA,
-            secondary: nil, footnote: Copy.step1Footnote
+            secondary: state.secondaryLabel, footnote: Copy.step1Footnote
         )
         case .notifications: return .init(
             headline: Copy.step2Headline, sub: Copy.step2Sub, cta: Copy.step2CTA,
-            secondary: Copy.step2Secondary, footnote: Copy.step2Footnote
+            secondary: state.secondaryLabel, footnote: Copy.step2Footnote
         )
         case .health: return .init(
             headline: Copy.step3Headline, sub: Copy.step3Sub, cta: Copy.step3CTA,
-            secondary: Copy.step3Secondary, footnote: Copy.step3Footnote
+            secondary: state.secondaryLabel, footnote: Copy.step3Footnote
         )
         case .done: return .init(
             headline: Copy.doneHeadline, sub: Copy.doneSub, cta: Copy.doneCTA,
-            secondary: nil, footnote: Copy.doneFootnote
+            secondary: state.secondaryLabel, footnote: Copy.doneFootnote
         )
         }
     }

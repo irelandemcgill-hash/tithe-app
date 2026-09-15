@@ -71,6 +71,13 @@ final class RedesignPermissionsFlowModelTests: XCTestCase {
     /// Mutant (d): `skip()` allowed on `.screenTime` (or on `.done`) would advance a step that
     /// has nothing to skip past. Screen Time is the one requirement (no skip exists on it,
     /// comp + B10, `PermissionsSequenceView.swift`'s own C1 note); Done has no next step.
+    ///
+    /// CORRECTION 2026-09-15 (fix plan A, Task 1, ruling A-1). The step-1 half of this is now
+    /// narrower than "always a no-op": it is a no-op UNTIL A DENIAL IS RECORDED, which is the
+    /// shipped predicate (`PermissionsSequence.escapeLabel(for:recordedFailure:)`,
+    /// `PermissionsSequenceView.swift:132-140`). This test's own model has never been asked, so
+    /// it still holds unchanged; the denied case is
+    /// `test_screenTimeDenialUnlocksNotNowAndSkipAdvances` below.
     func test_skipIsANoOpOnScreenTimeAndOnDone() async {
         let m = model()
         m.skip()
@@ -80,6 +87,70 @@ final class RedesignPermissionsFlowModelTests: XCTestCase {
         XCTAssertEqual(m.screen.step, .done)
         m.skip()
         XCTAssertEqual(m.screen.step, .done, "skip() must not move past Done")
+    }
+
+    // MARK: - Fix plan A, Task 1 (gap-audit row A1, ruling A-1): the step-1 hatch
+    //
+    // Ecosystem pass 1 (`S1-onboarding.md` F1, independently verified) found a member who
+    // declines Screen Time TRAPPED on the redesign route: `skip()` guarded step 1
+    // unconditionally, `stepCopy` drew `secondary: nil`, and step 1 has no back. The shipped
+    // route has the hatch (C1, `PermissionsSequenceView.swift:132-140`) and the final string
+    // (`CopyBank.Permissions.ScreenTime.deniedNotNow`). These two pin the shipped predicate:
+    // the escape appears only once a denial is recorded, and then it advances.
+
+    /// Mutant: restore the unconditional `guard screen.step != .screenTime` in `skip()` — the
+    /// step assertion at the end fails. Mutant: draw the secondary unconditionally on step 1 —
+    /// `test_screenTimeWithNoDenialHasNoSecondaryAndSkipIsANoOp` fails.
+    func test_screenTimeDenialUnlocksNotNowAndSkipAdvances() async {
+        let m = model(st: .denied(line: "denied line"))
+        XCTAssertNil(m.screen.secondaryLabel, "no escape before the ask")
+        _ = await m.tapPrimary()                       // the step-1 CTA; the seam records the denial
+        XCTAssertTrue(m.screen.screenTimeDenied)
+        XCTAssertEqual(m.screen.secondaryLabel, CopyBank.Permissions.ScreenTime.deniedNotNow)
+        m.skip()
+        XCTAssertEqual(m.screen.step, .notifications, "Not now advances to step 2")
+        XCTAssertNil(m.screen.deniedLine)
+        XCTAssertFalse(m.screen.screenTimeDenied,
+                       "the recorded failure clears with the line, as the shipped clearDenials does")
+    }
+
+    func test_screenTimeWithNoDenialHasNoSecondaryAndSkipIsANoOp() {
+        let m = model()                                 // seam: not yet asked
+        XCTAssertNil(m.screen.secondaryLabel)
+        m.skip()
+        XCTAssertEqual(m.screen.step, .screenTime)
+    }
+
+    /// The Done sequence reflects the denial exactly as the shipped route does: the member who
+    /// took the hatch reaches Done, and the Screen Time row reads Off from the SERVICE's own
+    /// fact (I1), never from the tap. `PermissionsSequence.escapeLabel`'s whole reason for
+    /// existing is that this member can get here at all.
+    func test_theHatchReachesDoneAndTheChecklistReportsTheDenial() async {
+        let m = model(st: .denied(line: "denied line"), includesHealth: false, facts: (false, true, false))
+        _ = await m.tapPrimary()
+        m.skip()                                        // Not now
+        _ = await m.tapPrimary()                        // notifications granted -> done
+        XCTAssertEqual(m.screen.step, .done)
+        XCTAssertEqual(m.screen.checklist.map(\.state), ["Off", "Shield only"])
+        XCTAssertEqual(m.screen.checklist.map(\.granted), [false, true])
+    }
+
+    /// A grant clears the recorded failure, so a member who is denied, opens Settings, comes
+    /// back and grants does not leave a stale skip behind. Same lifecycle as `deniedLine`, and
+    /// the same one the shipped `advanceStep -> clearDenials` keeps.
+    func test_aGrantClearsTheRecordedDenial() async {
+        var st: PermissionOutcome = .denied(line: "denied line")
+        let bridge = RedesignPermissionsBridge(requestScreenTime: { st }, requestNotifications: { .granted }, requestHealth: { .granted })
+        let m = RedesignPermissionsFlowModel(bridge: bridge, includesHealth: true, facts: { (true, true, true) })
+        _ = await m.tapPrimary()
+        XCTAssertTrue(m.screen.screenTimeDenied)
+        st = .granted
+        _ = await m.tapPrimary()
+        XCTAssertEqual(m.screen.step, .notifications)
+        XCTAssertFalse(m.screen.screenTimeDenied)
+        m.back()
+        XCTAssertEqual(m.screen.step, .screenTime)
+        XCTAssertNil(m.screen.secondaryLabel, "back to step 1 with nothing recorded draws no escape")
     }
 
     /// Review round 1, Important 1. The original body's only defense against a regressed

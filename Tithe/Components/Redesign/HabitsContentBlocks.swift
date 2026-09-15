@@ -614,7 +614,11 @@ struct HabitsChip: View {
     var action: () -> Void = {}
 
     var body: some View {
-        Button(action: action) {
+        // Fix plan A, Task 1 (A2, ruling A-3). The quiz chips and `habCustom`'s category chips
+        // are picks in a set, so they tick. The duplicate this replaces lived in
+        // `RedesignHabitsFlow.toggleChip` and covered only the quiz half — `selectCustomCategory`
+        // was silent. Plan 8's mark rows keep PC-9's own `.tap`; nothing here doubles them.
+        Button(action: { TitheHaptics.selection(); action() }) {
             Text(label)
                 .font(HabitsMetrics.mediumBody15)
                 .foregroundStyle(selected ? theme.inkOnAccent : theme.ink)

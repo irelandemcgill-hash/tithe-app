@@ -50,28 +50,53 @@ final class RedesignPermissionsFlowModel: ObservableObject {
             switch outcome {
             case .granted:
                 next.deniedLine = nil
+                // Fix plan A, Task 1 (A1). A grant clears the recorded failure the way the
+                // shipped `advanceStep -> clearDenials` does (`PermissionsSequenceView.swift:
+                // 826-851`), so a member who is denied, opens Settings, returns and grants does
+                // not leave a stale escape behind on a later visit to step 1.
+                next.screenTimeDenied = false
                 if let advanced = PermissionsScreen.next(after: step, includesHealth: next.includesHealth) {
                     next.step = advanced
                     if advanced == .done { next.checklist = Self.rows(includesHealth: next.includesHealth, facts: facts()) }
                 }
             case .denied(let line):
                 next.deniedLine = line
+                // The recorded failure: the same fact `PermissionsSequenceView` writes at
+                // `:801` (`screenTimeFailure = focusAuthService.lastFailure ?? .cancelled`) and
+                // `PermissionsSequence.escapeLabel(for:recordedFailure:)` reads. The bridge maps
+                // every not-authorized outcome — `.restricted` and `.accountOrNetwork` included
+                // — to `.denied` (`RedesignPermissionsBridge.screenTimeOutcome`), so this covers
+                // the grant that can never succeed, which is the case the escape exists for.
+                if step == .screenTime { next.screenTimeDenied = true }
             }
         }
         screen = next
         return false
     }
 
-    /// Not now (steps 2, 3) / Later. A no-op on step 1 (nothing to skip past — Screen Time is
-    /// the one requirement) and on Done (nothing left to advance to).
+    /// Not now (steps 2, 3) / Later. A no-op on Done (nothing left to advance to).
+    ///
+    /// FIX PLAN A, TASK 1 (gap-audit row A1, ruling A-1; correction to this method's own prior
+    /// rule, dated 2026-09-15). Step 1 was guarded UNCONDITIONALLY, which read as "Screen Time is
+    /// the one requirement" but shipped as a trap: ecosystem pass 1 (`S1-onboarding.md` F1,
+    /// independently verified) found that a member who declines has no Not now, no Settings and
+    /// no back on this node, and the shipped route does not do that — C1
+    /// (`PermissionsSequenceView.swift:36-42, 132-140`) put ONE conditional escape back for
+    /// exactly this member. The predicate here is the shipped one: the guard holds until a
+    /// denial is RECORDED, and then Not now advances to step 2, where the Done checklist reports
+    /// the ungranted row Off from the service's own fact (I1). No skip exists on step 1 before a
+    /// failure, so B10 (whether a standing "continue without blocking" returns) is untouched.
     func skip() {
-        guard screen.step != .screenTime, screen.step != .done else { return }
+        guard screen.step != .done else { return }
+        if screen.step == .screenTime { guard screen.screenTimeDenied else { return } }
         screen.deniedLine = nil
+        screen.screenTimeDenied = false
         move(to: PermissionsScreen.next(after: screen.step, includesHealth: screen.includesHealth))
     }
 
     func back() {
         screen.deniedLine = nil
+        screen.screenTimeDenied = false
         if let previous = PermissionsScreen.previous(before: screen.step, includesHealth: screen.includesHealth) {
             screen.step = previous
         }

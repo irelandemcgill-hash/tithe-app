@@ -70,12 +70,15 @@ struct TitheChoiceList: View {
         }
     }
 
+    /// Fix plan A, Task 1 (A2, ruling A-3). Both directions feel the same: taking an option off
+    /// the list is as much an act as putting one on, and neither is judged.
     private func toggle(_ option: String) {
         if selection.contains(option) {
             selection.remove(option)
         } else {
             selection.insert(option)
         }
+        TitheHaptics.selection()
     }
 
     enum Metrics {
@@ -104,7 +107,14 @@ struct TitheSingleChoiceList: View {
         VStack(spacing: TitheChoiceList.Metrics.rowGap) {
             ForEach(options, id: \.self) { option in
                 TitheChoiceRow(name: option, isSelected: selection == option) {
+                    // Ruling A-3 names `TitheChoiceList`; this is its single-select sibling over
+                    // the SAME `TitheChoiceRow` (see the type note above), and it is what
+                    // `fitGoal` and `charityPicker` draw. Leaving it out would have left the
+                    // Fitness unit and the charity — two of the 23 onboarding screens F2
+                    // counted — silent, which is the finding the ruling exists to close.
+                    // REPORTED as an extension of the ruling's four, not a silent one.
                     selection = option
+                    TitheHaptics.selection()
                 }
             }
         }
@@ -339,6 +349,9 @@ struct TitheRateRows: View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
             ForEach(rows, id: \.platform) { row in
                 TitheRateRow(name: row.platform, selection: row.selection) { value in
+                    // Fix plan A, Task 1 (A2, ruling A-3). Rating a platform is a pick in a set
+                    // of five; it ticks like every other pick and says nothing about the answer.
+                    TitheHaptics.selection()
                     onSelect(row.platform, value)
                 }
             }
