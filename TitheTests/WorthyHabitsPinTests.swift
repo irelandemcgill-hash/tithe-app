@@ -1439,7 +1439,17 @@ final class WorthyHabitsSessionEndPinTests: XCTestCase {
         XCTAssertTrue(text.contains("showsTenure: false"),
                       "the hold list must opt out of the tenure column")
         // And the habits view still HAS it, so the parameter is doing work.
-        XCTAssertTrue(text.contains("marked: done.contains(habit.id))"))
+        //
+        // Re-cited 2026-09-15 (plan 8 Task 3). This second assertion is a GUARD on the first —
+        // `showsTenure: false` on the hold list only means something while some other arm still
+        // passes it `true`. Its anchor used to be the habits view's old row construction,
+        // `marked: done.contains(habit.id))`, which moved at `078dab0` when Task 0 put the rows
+        // behind `RedesignHabitsContent`; the literal stopped matching and this test went red
+        // while its SUBJECT — the hold list opting out, `HabitsScreens.swift:876` — never
+        // changed. Re-anchored to the habits row's live form (`:500`), which is the stronger
+        // citation anyway: it pins the column as CONDITIONAL on real tenure, so neither a
+        // hard-coded `true` nor a "0 days" placeholder can creep back (P-15, Do-NOT #8).
+        XCTAssertTrue(text.contains("showsTenure: !row.tenure.isEmpty"))
     }
 
     /// `Tithe Tabs.dc.html:98-104` — `homeActiveBound` ADDS a third cell and
