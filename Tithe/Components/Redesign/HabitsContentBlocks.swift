@@ -365,6 +365,17 @@ enum HabitsMetrics {
     /// §3's 22pt row is Bold `blockTitle` at the same 1.24, whose box this
     /// borrows.
     static let mediumField22 = Font.custom(TitheTypography.Face.medium, size: 22, relativeTo: .title2)
+    /// R-1 (FD-57, copy P-16) — a habit's own cue, drawn as a sub-line under
+    /// the label at 13.5pt. Roman, because every other quiet supporting line in
+    /// this file is Roman (`HabitsBorderedRow`'s line, the footnotes) and the
+    /// label above it is the Medium. 02-TOKENS §3 has no 13.5 rung — REPORTED
+    /// table gap; the box it borrows is `.caption13` (13 × 1.40 = 18.2), the
+    /// nearest rung and the same Roman face, which floors the line rather than
+    /// fixing it.
+    static let romanCue135 = Font.custom(TitheTypography.Face.roman, size: 13.5, relativeTo: .caption)
+    /// The gap between a habit row's label and its cue. The same 4pt rung the
+    /// file's other two-line cells use (`paceTextGap`, `bindToggleTextGap`).
+    static let cueGap: CGFloat = 4
 }
 
 // MARK: - Glyphs
@@ -593,6 +604,7 @@ struct HabitsChip: View {
 // second law ("no negative state").
 struct HabitsMarkCircle: View {
     @Environment(\.habitsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var marked: Bool
     var size: CGFloat = HabitsMetrics.circleSize
     var glyph: CGFloat = HabitsMetrics.checkGlyph
@@ -614,6 +626,13 @@ struct HabitsMarkCircle: View {
             }
         }
         .frame(width: size, height: size)
+        // R-5 (ecosystem pass 1, S8 (v)) — the mark's colour transition, 200ms ease. The
+        // ruling asks for 200ms and `TitheAnimation` has no 200ms EASE-OUT rung, so this is
+        // `TitheAnimation.default` (`easeInOut`, `durationDefault` = 0.20) — the exact
+        // duration, the nearest curve, REPORTED rather than a new constant minted here. Wrapped
+        // in `TitheAnimation.motion(_:reduceMotion:)`, so Reduce Motion makes it instant.
+        .animation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion),
+                   value: marked)
     }
 }
 
@@ -624,6 +643,10 @@ struct HabitsMarkCircle: View {
 struct HabitsHabitRow: View {
     @Environment(\.habitsTheme) private var theme
     let label: String
+    /// R-1 (FD-57, copy P-16) — the habit's own cue, drawn as a sub-line under the
+    /// label. EMPTY draws nothing at all, which is why every fixture row is
+    /// unchanged.
+    var cue: String = ""
     let days: String
     var marked: Bool
     var showsTenure: Bool = true
@@ -633,15 +656,26 @@ struct HabitsHabitRow: View {
         Button(action: action) {
             HStack(spacing: HabitsMetrics.cellRowGap) {
                 HabitsMarkCircle(marked: marked)
-                Text(label)
-                    .font(HabitsMetrics.mediumBody16)
-                    .multilineTextAlignment(.leading)
-                    // `:148` — a marked label RECEDES to `inkFaintest`. It
-                    // does not gain a colour, a strike, or a badge.
-                    .foregroundStyle(marked ? theme.inkFaintest : theme.ink)
-                    .titheLineBox(.bodySmall)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: HabitsMetrics.cueGap) {
+                    Text(label)
+                        .font(HabitsMetrics.mediumBody16)
+                        .multilineTextAlignment(.leading)
+                        // `:148` — a marked label RECEDES to `inkFaintest`. It
+                        // does not gain a colour, a strike, or a badge.
+                        .foregroundStyle(marked ? theme.inkFaintest : theme.ink)
+                        .titheLineBox(.bodySmall)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !cue.isEmpty {
+                        Text(cue)
+                            .font(HabitsMetrics.romanCue135)
+                            .multilineTextAlignment(.leading)
+                            .foregroundStyle(theme.inkQuiet)
+                            .titheLineBox(.caption13)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if showsTenure {
                     Text(days)
                         .font(TitheTypography.subtitleSmall13)
@@ -660,6 +694,15 @@ struct HabitsHabitRow: View {
             )
         }
         .buttonStyle(.plain)
+        // R-5 (ecosystem pass 1, S8 (v)). The row announces as its habit, with its marked
+        // state as the VALUE and the selected trait — the shipped card's own treatment
+        // (`DashboardHabitCard.swift:106-108`), whose value strings are reused VERBATIM so
+        // the two habit surfaces read the same to a screen reader. These are
+        // system-register strings, not member copy: "Marked"/"Not marked" would be the
+        // member's vocabulary and would make the two surfaces disagree.
+        .accessibilityLabel(label)
+        .accessibilityValue(marked ? "Completed" : "Not completed")
+        .accessibilityAddTraits(marked ? .isSelected : [])
     }
 }
 

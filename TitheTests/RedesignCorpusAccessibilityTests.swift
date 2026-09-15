@@ -320,4 +320,47 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
                           + "carrying its text announces as a button (buttons present: \(buttonLabels))")
         }
     }
+
+    /// Plan 7's fix-wave re-review parked this for plan 8 Task 0 (ruling R-6).
+    ///
+    /// The feed cell's activation is TWO modifiers that only work together: the
+    /// `.isButton` trait is what VoiceOver announces, and the `.accessibilityAction` is what
+    /// actually fires. The live pin above reads the TRAIT off the UIKit tree, so deleting
+    /// the action would leave a cell that announces as a button, takes Full Keyboard Access
+    /// focus, and does nothing when activated — a trait that lies, and every live assertion
+    /// still green.
+    ///
+    /// Held as a source scan, because "the action is on the SAME element as the trait" is a
+    /// fact about where two modifiers sit, which a rendered tree cannot report. Scoped to
+    /// `feedCell`'s CALLER (`CommunityScreen.swift`'s `feed`), so an action added somewhere
+    /// else in the file does not satisfy it.
+    ///
+    /// *** NAMED MUTANT — delete the `.accessibilityAction { openItem(item.id) }` line and
+    /// this dies; the live button pin above stays green, which is the whole point. ***
+    func testTheCommunityFeedCellsActivationSitsOnTheSameElementAsItsButtonTrait() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // TitheTests
+            .deletingLastPathComponent()      // repo root
+        let source = WorthyHabitsPinTests.strippingComments(
+            try String(contentsOf: root.appendingPathComponent("Tithe/Screens/Redesign/CommunityScreen.swift"),
+                       encoding: .utf8))
+        let body = try XCTUnwrap(
+            RedesignHabitsMappingTests.memberBody(named: "feed", in: source),
+            "`var feed` not found in CommunityScreen.swift — the pin has nothing to scan")
+        XCTAssertTrue(body.contains("feedCell(item)"),
+                      "the scan no longer covers the feed cell's call site")
+        XCTAssertTrue(body.contains(".accessibilityAddTraits(.isButton)"),
+                      "the feed cell lost its button trait")
+        XCTAssertTrue(body.contains(".accessibilityAction {"),
+                      "the feed cell carries `.accessibilityAddTraits(.isButton)` with no "
+                      + "`.accessibilityAction` beside it — the trait would announce an activation "
+                      + "that does nothing")
+        // Same element, not merely the same function: the two modifiers are consecutive on
+        // the cell, with nothing between them that could close the element.
+        let traitIndex = try XCTUnwrap(body.range(of: ".accessibilityAddTraits(.isButton)")).upperBound
+        let between = body[traitIndex...].prefix(while: { $0 != "{" })
+        XCTAssertTrue(between.trimmingCharacters(in: .whitespacesAndNewlines) == ".accessibilityAction",
+                      "the `.accessibilityAction` no longer follows the trait on the same element "
+                      + "(found: \(between))")
+    }
 }

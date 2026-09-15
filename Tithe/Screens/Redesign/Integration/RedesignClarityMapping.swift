@@ -57,6 +57,11 @@ struct RedesignClarityContent: Equatable {
     let auditRows: [AuditRow]
     let auditTaken: String?
     let habitsCount: String
+    /// Worthy Habits plan (2026-09-14), Task 0. The card's own rows — the same four facts
+    /// `RedesignHabitsScreen` draws, so the card and the tab cannot disagree about what is
+    /// marked. Defaulted to the fixture rows so the Task 2 container's call site is
+    /// unchanged and `clarHabits` / `clarHabitsBound` are byte-identical.
+    var habitRows: [RedesignHabitRowContent] = RedesignHabitsContent.fixture.habits
 
     /// Exactly `RedesignClarityScreen.Fixture`'s (and `.Copy`'s) own values, transcribed field for
     /// field. `Fixture`/`Copy` stay untouched (pins read them); this is built FROM them.
@@ -150,6 +155,26 @@ enum RedesignClarityMapping {
     /// unmarkedToday` marked so far today.
     static func habitsCount(total: Int, unmarkedToday: Int) -> String {
         "\(total - unmarkedToday) of \(total) today"
+    }
+
+    /// Worthy Habits plan (2026-09-14), Task 0. The card's rows, from the member's own active
+    /// habits — `(id, name, isCompletedToday)` triples rather than a model type, so this file
+    /// still names no service and still imports nothing.
+    ///
+    /// R-1 (FD-57): a cue reaches the row BY ID, so a habit with no cue is a row with no
+    /// sub-line rather than a row with an empty one (Do-NOT #8). No tenure: the card's row is
+    /// the label and the mark, and `Tithe Tabs.dc.html:576` gives it no tenure column.
+    static func habitRows(records: [(id: String, name: String, isCompletedToday: Bool)],
+                          cues: [String: String] = [:]) -> [RedesignHabitRowContent] {
+        records.map { record in
+            RedesignHabitRowContent(
+                id: record.id,
+                label: record.name,
+                cue: cues[record.id] ?? "",
+                tenure: "",
+                marked: record.isCompletedToday
+            )
+        }
     }
 
     /// `:1500-1508` — `unset` when the member has chosen no habits, `bound` when the shield holds

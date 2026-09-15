@@ -89,6 +89,12 @@ struct RedesignHabitsScreen: View {
     /// `screen: 'habits'` with `bound: true` and not its own case.
     var bound: Bool = false
 
+    /// Plan 8 Task 0 (ruling H1). nil → the screen's own fixture for this node,
+    /// byte-identical. The screen never reaches for `HabitsFixture` to draw a
+    /// list again: every arm reads `resolved`, and the fixture is what
+    /// `RedesignHabitsContent.fixture(for:)` hands back when nothing else does.
+    var content: RedesignHabitsContent? = nil
+
     var backAction: () -> Void = {}
     var primaryAction: () -> Void = {}
     var addAction: () -> Void = {}
@@ -99,32 +105,59 @@ struct RedesignHabitsScreen: View {
     /// `exitConfirm`: the ORDINARY early-exit chain, never a new penalty.
     var endNowAction: () -> Void = {}
 
+    // The argument-carrying closures Task 1's pushed flow supplies. Every one
+    // is a no-op by default, so the router's fixture route is inert exactly as
+    // it was.
+    /// A quiz chip, by index. Which quiz is the screen's own business (`screen`
+    /// says), so one closure serves both steps.
+    var toggleChip: (Int) -> Void = { _ in }
+    var selectPace: (Int) -> Void = { _ in }
+    var swap: (Int) -> Void = { _ in }
+    /// A habit row, by row id.
+    var markHabit: (String) -> Void = { _ in }
+    /// A library row, by row label — the library's rows are labels, not ids
+    /// (`HabitsFixture.library`), and `addedLibraryLabels` is keyed the same way.
+    var toggleLibrary: (String) -> Void = { _ in }
+    var customTextChanged: (String) -> Void = { _ in }
+    var selectCustomCategory: (Int) -> Void = { _ in }
+
     private var theme: HabitsTheme { mode.theme }
+
+    /// Ruling H1 — the one place the fixture default is spent.
+    private var resolved: RedesignHabitsContent {
+        content ?? RedesignHabitsContent.fixture(for: screen)
+    }
 
     var body: some View {
         ZStack {
             TitheHabitsShell(theme: theme, quizProgress: quizProgress, backAction: backAction) {
                 switch screen {
-                case .quizValues(let selection):
+                case .quizValues:
+                    // The selection is baked into the content by
+                    // `RedesignHabitsContent.fixture(for:)`, so the arm reads
+                    // the content rather than the enum — which is what makes a
+                    // LIVE selection reach the same chips and the same gate.
                     quiz(
                         step: Copy.stepOne, headline: Copy.valuesHeadline, sub: Copy.valuesSub,
-                        chips: HabitsFixture.categories,
-                        selected: selection == .none ? [] : HabitsFixture.selectedCategories,
-                        gated: Self.isGated(screen)
+                        chips: resolved.categories,
+                        selected: resolved.selectedCategories,
+                        gated: valuesGated,
+                        footnote: valuesGated ? Copy.gatedFootnote : nil
                     )
                 case .quizWeighs:
                     quiz(
                         step: Copy.stepTwo, headline: Copy.weighsHeadline, sub: Copy.weighsSub,
-                        chips: HabitsFixture.weighs,
-                        selected: HabitsFixture.selectedWeighs,
-                        gated: Self.isGated(screen)
+                        chips: resolved.weighs,
+                        selected: resolved.selectedWeighs,
+                        gated: false,
+                        footnote: nil
                     )
                 case .quizPace:
                     pace
                 case .proposal:
                     proposal
-                case .habits(let marked):
-                    habitsColumn(marked: marked)
+                case .habits:
+                    habitsColumn
                 case .bind:
                     bindColumn
                 case .hold(let marked):
@@ -138,7 +171,7 @@ struct RedesignHabitsScreen: View {
                 case .addLibrary:
                     // `:449` — `showHabits = screen === 'habits' || isAdd`, so
                     // the habits column stays mounted UNDER the sheet.
-                    habitsColumn(marked: .some)
+                    habitsColumn
                 case .custom:
                     custom
                 }
@@ -193,10 +226,20 @@ struct RedesignHabitsScreen: View {
 
     private var quizProgress: CGFloat? { Self.quizProgress(for: screen) }
 
+    /// `Self.isGated(_:)` states the rule off the NODE, which is what the pins
+    /// assert; this states the same rule off the CONTENT, which is what the
+    /// screen draws. On every fixture the two agree by construction — the
+    /// fixture for `quizValues(.none)` carries no selection — and on live
+    /// content only this one can be right.
+    private var valuesGated: Bool {
+        RedesignHabitsMapping.valuesGated(selected: resolved.selectedCategories)
+    }
+
     // MARK: - The quiz (`:52-100`)
 
     private func quiz(step: String, headline: String, sub: String,
-                      chips: [String], selected: Set<Int>, gated: Bool) -> some View {
+                      chips: [String], selected: Set<Int>, gated: Bool,
+                      footnote: String?) -> some View {
         HabitsFlexColumn {
             HabitsEyebrowRow(eyebrow: Copy.quizEyebrow, trailing: step)
             HabitsFlexSpacer(HabitsMetrics.quizEyebrowGap)
@@ -206,7 +249,8 @@ struct RedesignHabitsScreen: View {
             HabitsFlexSpacer(HabitsMetrics.quizBlockGap)
             HabitsFlowLayout(spacing: HabitsMetrics.chipGap) {
                 ForEach(Array(chips.enumerated()), id: \.offset) { index, label in
-                    HabitsChip(label: label, selected: selected.contains(index))
+                    HabitsChip(label: label, selected: selected.contains(index),
+                               action: { toggleChip(index) })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -217,7 +261,7 @@ struct RedesignHabitsScreen: View {
                 // `:511-512` — the footnote is present when the CTA is
                 // blocked, and it is the ONLY thing that appears; no colour
                 // change, no error styling, nothing scolds.
-                footnote: Self.footnote(for: screen),
+                footnote: footnote,
                 action: primaryAction
             )
         }
@@ -234,8 +278,13 @@ struct RedesignHabitsScreen: View {
             HabitsSub(text: Copy.paceSub, measure: HabitsMetrics.subMeasure30)
             HabitsFlexSpacer(HabitsMetrics.quizBlockGap)
             VStack(spacing: HabitsMetrics.paceGap) {
-                ForEach(Array(HabitsFixture.paces.enumerated()), id: \.offset) { index, row in
-                    paceRow(row, selected: index == HabitsFixture.selectedPace)
+                ForEach(Array(resolved.paces.enumerated()), id: \.offset) { index, row in
+                    let selected = index == resolved.selectedPace
+                    Button(action: { selectPace(index) }) {
+                        paceRow(row, selected: selected)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             Color.clear.habitsFlexRole(.auto)
@@ -245,7 +294,7 @@ struct RedesignHabitsScreen: View {
 
     /// `:91-97`. Selected: accent fill, `#1E1515` name, `rgba(30,21,21,0.72)`
     /// sub AND count (`:522` gives both the same `subFg`).
-    private func paceRow(_ row: HabitsFixture.Pace, selected: Bool) -> some View {
+    private func paceRow(_ row: RedesignPaceContent, selected: Bool) -> some View {
         HStack(spacing: HabitsMetrics.paceRowGap) {
             VStack(alignment: .leading, spacing: HabitsMetrics.paceTextGap) {
                 Text(row.name)
@@ -280,13 +329,13 @@ struct RedesignHabitsScreen: View {
         HabitsFlexColumn {
             HabitsEyebrowRow(eyebrow: Copy.proposalEyebrow)
             HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
-            HabitsHeadline(text: Copy.proposalHeadline)
+            HabitsHeadline(text: resolved.proposalHeadline)
             HabitsFlexSpacer(HabitsMetrics.headGap)
             HabitsSub(text: Copy.proposalSub, measure: HabitsMetrics.subMeasure32)
             HabitsFlexSpacer(HabitsMetrics.proposalBlockGap)
             VStack(spacing: HabitsMetrics.cellGap) {
-                ForEach(Array(HabitsFixture.proposals.enumerated()), id: \.offset) { _, row in
-                    proposalRow(row)
+                ForEach(Array(resolved.proposals.enumerated()), id: \.offset) { index, row in
+                    proposalRow(row, index: index)
                 }
             }
             Color.clear.habitsFlexRole(.auto)
@@ -302,7 +351,7 @@ struct RedesignHabitsScreen: View {
     /// scale calls this a "Sub-eyebrow (category…)" at Futura **10.5 / 0.16em**
     /// and §5.05 repeats "category sub-eyebrow". `:113` draws the same 11 /
     /// 0.22em rung as every other eyebrow in the file.
-    private func proposalRow(_ row: HabitsFixture.Proposal) -> some View {
+    private func proposalRow(_ row: RedesignProposalContent, index: Int) -> some View {
         HStack(spacing: HabitsMetrics.cellRowGap) {
             VStack(alignment: .leading, spacing: HabitsMetrics.proposalTextGap) {
                 TitheMicroLabel(row.category, tone: .surfaceQuiet, ink: theme.ink)
@@ -313,7 +362,7 @@ struct RedesignHabitsScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: {}) {
+            Button(action: { swap(index) }) {
                 Text(Copy.swap)
                     .font(HabitsMetrics.mediumCaption14)
                     .foregroundStyle(theme.inkFaintest)
@@ -333,8 +382,8 @@ struct RedesignHabitsScreen: View {
 
     // MARK: - The habits view (`:122-169`)
 
-    private func habitsColumn(marked: Marked) -> some View {
-        let done = Self.doneSet(marked)
+    private var habitsColumn: some View {
+        let rows = resolved.habits
         return HabitsFlexColumn {
             HabitsHeadline(text: Copy.habitsTitle,
                            box: .homeTitleHeadline,
@@ -345,7 +394,7 @@ struct RedesignHabitsScreen: View {
             // file without one.
             HabitsSub(text: Copy.habitsSub, measure: .infinity)
             HabitsFlexSpacer(Metrics.habitsCountGap)
-            countRow(done: done)
+            countRow(rows: rows)
             // `:131-140` — the bound status cell sits BETWEEN the count and
             // the list, where the invitation sits below it. The two are
             // mutually exclusive (`:464-465`: `isBound` and `notBound` are
@@ -357,9 +406,14 @@ struct RedesignHabitsScreen: View {
             }
             HabitsFlexSpacer(Metrics.countToListGap)
             VStack(spacing: HabitsMetrics.cellGap) {
-                ForEach(HabitsFixture.habits, id: \.id) { habit in
-                    HabitsHabitRow(label: habit.label, days: habit.days,
-                                   marked: done.contains(habit.id))
+                ForEach(rows) { row in
+                    HabitsHabitRow(label: row.label, cue: row.cue, days: row.tenure,
+                                   marked: row.marked,
+                                   // A row with no tenure behind it draws no
+                                   // tenure column (P-15, Do-NOT #8) — never a
+                                   // "0 days" placeholder.
+                                   showsTenure: !row.tenure.isEmpty,
+                                   action: { markHabit(row.id) })
                 }
             }
             if Self.showsInviteRow(bound: bound) {
@@ -401,18 +455,44 @@ struct RedesignHabitsScreen: View {
     /// The second law lives here: `habNone` reads "0 of 5" in exactly this
     /// treatment, and `habAll` reads "5 of 5" in exactly this treatment. The
     /// count states the fact and stops.
-    private func countRow(done: Set<String>) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.countGap) {
-            Text("\(done.count) of \(HabitsFixture.habits.count)")
-                .font(TitheTypography.homeIdleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
-                .monospacedDigit()
-                .foregroundStyle(theme.ink)
-                .titheLineBox(.homeIdleHeadline)
-            Text(Copy.markedToday)
-                .font(TitheTypography.subtitleSmall)
-                .foregroundStyle(theme.inkFaintest)
-                .titheLineBox(.subtitleSmall)
+    ///
+    /// R-2 (FD-62, P-18) — when the content carries a tenure label the FIGURE
+    /// treatment goes to the practice's own tenure and the count becomes the
+    /// caption beneath it. The label is absent (empty) until the practice has at
+    /// least one day behind it, so a member on day one sees exactly the count
+    /// row below and never a "0 days" hero.
+    @ViewBuilder
+    private func countRow(rows: [RedesignHabitRowContent]) -> some View {
+        let count = RedesignHabitsMapping.countLabel(marked: rows.filter(\.marked).count,
+                                                     total: rows.count)
+        if resolved.tenureLabel.isEmpty {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.countGap) {
+                Text(count)
+                    .font(TitheTypography.homeIdleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink)
+                    .titheLineBox(.homeIdleHeadline)
+                Text(Copy.markedToday)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(theme.inkFaintest)
+                    .titheLineBox(.subtitleSmall)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Metrics.tenureHeroGap) {
+                Text(resolved.tenureLabel)
+                    .font(TitheTypography.homeIdleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink)
+                    .titheLineBox(.homeIdleHeadline)
+                Text("\(count) \(Copy.markedToday)")
+                    .font(TitheTypography.subtitleSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(theme.inkFaintest)
+                    .titheLineBox(.subtitleSmall)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -611,7 +691,7 @@ struct RedesignHabitsScreen: View {
     static func showsHoldCeilingLine(_ marked: Marked) -> Bool { holdOutstanding(marked) > 0 }
 
     private func holdColumn(marked: Marked) -> some View {
-        let done = Self.doneSet(marked)
+        let rows = resolved.habits
         return HabitsFlexColumn {
             HabitsEyebrowRow(eyebrow: Copy.holdEyebrow)
             HabitsFlexSpacer(Metrics.holdEyebrowGap)
@@ -620,10 +700,20 @@ struct RedesignHabitsScreen: View {
             HabitsFlexSpacer(Metrics.holdFigureGap)
             HabitsSub(text: Self.holdCaption(marked), measure: .infinity)
             if Self.showsHoldCeilingLine(marked) {
-                // FD-5, `07-DECISIONS.md §5`. NOT in `Tithe Habits.dc.html` and
-                // NOT in `reference/habHold.png`, both of which predate the
-                // ruling — see `phase9b-report.md` §Divergences, which carries
-                // the measured cost of adding it.
+                // FD-5, `07-DECISIONS.md §5`.
+                //
+                // ⚠️ CORRECTED 2026-09-15 (plan 8 Task 0, CONF-20 / CONF-21).
+                // This comment said the line was "NOT in `Tithe Habits.dc.html`".
+                // It IS: the Sep 7 markup edit added it at
+                // `Tithe Habits.dc.html:212`, inside the `holdHasCeiling`
+                // conditional, with the same 10pt spacer above it that
+                // `Metrics.holdCeilingGap` carries. The build follows the
+                // markup here; it is only `reference/habHold.png` that predates
+                // the ruling and therefore shows no such line — which is why
+                // `habHold`'s diff against that reference is over the gate and
+                // is the REFERENCE that is stale, not the screen. The measured
+                // number is in this task's report; `phase9b-report.md`
+                // §Divergences carries the original cost.
                 HabitsFlexSpacer(Metrics.holdCeilingGap)
                 Text(Copy.holdCeilingLine)
                     .font(TitheTypography.subtitleSmall)
@@ -643,10 +733,11 @@ struct RedesignHabitsScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             HabitsFlexSpacer(Metrics.holdLineGap)
             VStack(spacing: HabitsMetrics.cellGap) {
-                ForEach(HabitsFixture.habits, id: \.id) { habit in
+                ForEach(rows) { row in
                     // `:214-220` — the hold list carries NO tenure column.
-                    HabitsHabitRow(label: habit.label, days: habit.days,
-                                   marked: done.contains(habit.id), showsTenure: false)
+                    HabitsHabitRow(label: row.label, cue: row.cue, days: row.tenure,
+                                   marked: row.marked, showsTenure: false,
+                                   action: { markHabit(row.id) })
                 }
             }
             HabitsFlexSpacer(Metrics.holdFootnoteGap)
@@ -831,7 +922,7 @@ struct RedesignHabitsScreen: View {
                                               padV: Metrics.libraryEntryPadV,
                                               padH: Metrics.libraryEntryPadH,
                                               action: customAction)
-                            ForEach(Array(HabitsFixture.library.enumerated()), id: \.offset) { _, group in
+                            ForEach(Array(resolved.library.enumerated()), id: \.offset) { _, group in
                                 libraryGroup(group)
                             }
                         }
@@ -865,49 +956,56 @@ struct RedesignHabitsScreen: View {
 
     /// `:320-330` — a group heading with an 8pt bottom pad over rows of
     /// `padding:10px 0`.
-    private func libraryGroup(_ group: HabitsFixture.LibraryGroup) -> some View {
+    private func libraryGroup(_ group: RedesignLibraryGroupContent) -> some View {
         VStack(alignment: .leading, spacing: Metrics.libraryRowGap) {
             TitheMicroLabel(group.name, tone: .surfaceQuiet, ink: theme.ink)
                 .padding(.bottom, Metrics.libraryHeadingPad)
             ForEach(group.rows, id: \.self) { label in
-                let added = HabitsFixture.addedLibraryLabels.contains(label)
-                HStack(spacing: HabitsMetrics.cellRowGap) {
-                    Text(label)
-                        .font(HabitsMetrics.mediumBody15)
-                        .foregroundStyle(added ? theme.inkFaintest : theme.ink)
-                        .titheLineBox(.bodyMedium15)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(added ? Copy.added : Copy.add)
-                        .font(HabitsMetrics.mediumCaption13)
-                        .foregroundStyle(added ? theme.inkFaintest : theme.ink)
-                        .titheLineBox(.caption13)
-                        .padding(.vertical, Metrics.libraryPillPadV)
-                        .padding(.horizontal, Metrics.libraryPillPadH)
-                        // `:326` is the one element in this file with a border
-                        // and NO `box-sizing:border-box` (`:550` gives it
-                        // `1px solid transparent` when added and `1px solid
-                        // rail` when not, so BOTH states carry it). Under the
-                        // CSS default content-box that border ADDS 2pt to the
-                        // pill, and a SwiftUI `.strokeBorder` overlay does not
-                        // — so this `.padding(1)` is the border's own box.
-                        //
-                        // MEASURED, because 1pt per row accumulates: the
-                        // reference's library pill pitch is 60 / 60 / 61pt and
-                        // the build's was 58.3 / 58.3 / 58.0, drifting ~7pt by
-                        // the fourth row and visibly doubling every row in the
-                        // diff. 34.2 (pill) + 2 (border) + 20 (row padding)
-                        // + 4 (group gap) = 60.2.
-                        .padding(1)
-                        .background(
-                            Capsule().fill(added ? theme.cellBgAlt : Color.clear)
-                        )
-                        .overlay(
-                            Capsule().strokeBorder(added ? Color.clear : theme.rail,
-                                                   lineWidth: 1)
-                        )
+                let added = resolved.addedLibraryLabels.contains(label)
+                Button(action: { toggleLibrary(label) }) {
+                    HStack(spacing: HabitsMetrics.cellRowGap) {
+                        Text(label)
+                            .font(HabitsMetrics.mediumBody15)
+                            .foregroundStyle(added ? theme.inkFaintest : theme.ink)
+                            .titheLineBox(.bodyMedium15)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(added ? Copy.added : Copy.add)
+                            .font(HabitsMetrics.mediumCaption13)
+                            .foregroundStyle(added ? theme.inkFaintest : theme.ink)
+                            .titheLineBox(.caption13)
+                            .padding(.vertical, Metrics.libraryPillPadV)
+                            .padding(.horizontal, Metrics.libraryPillPadH)
+                            // `:326` is the one element in this file with a border
+                            // and NO `box-sizing:border-box` (`:550` gives it
+                            // `1px solid transparent` when added and `1px solid
+                            // rail` when not, so BOTH states carry it). Under the
+                            // CSS default content-box that border ADDS 2pt to the
+                            // pill, and a SwiftUI `.strokeBorder` overlay does not
+                            // — so this `.padding(1)` is the border's own box.
+                            //
+                            // MEASURED, because 1pt per row accumulates: the
+                            // reference's library pill pitch is 60 / 60 / 61pt and
+                            // the build's was 58.3 / 58.3 / 58.0, drifting ~7pt by
+                            // the fourth row and visibly doubling every row in the
+                            // diff. 34.2 (pill) + 2 (border) + 20 (row padding)
+                            // + 4 (group gap) = 60.2.
+                            .padding(1)
+                            .background(
+                                Capsule().fill(added ? theme.cellBgAlt : Color.clear)
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(added ? Color.clear : theme.rail,
+                                                       lineWidth: 1)
+                            )
+                    }
+                    .padding(.vertical, Metrics.libraryRowPadV)
                 }
-                .padding(.vertical, Metrics.libraryRowPadV)
+                .buttonStyle(.plain)
+                // The row is the habit; whether it is already in the member's
+                // practice is its VALUE, which is what the drawn pill says.
+                .accessibilityLabel(label)
+                .accessibilityValue(added ? Copy.added : Copy.add)
             }
         }
     }
@@ -925,6 +1023,14 @@ struct RedesignHabitsScreen: View {
             // `:252` — no box, a 1pt `rail` bottom border, `padding:14px 0`.
             // The field is EMPTY on this node (`:486`, `customText: ''`), so
             // what renders is the placeholder.
+            //
+            // THE PLACEHOLDER IS STILL THE SAME `Text`, with the same font, the
+            // same tracking, the same box and the same frame — so `habCustom`'s
+            // capture is unchanged by construction rather than by matching a
+            // `TextField`'s prompt styling to it. The live field is an OVERLAY
+            // on it: an overlay is sized by its host, so it cannot move the
+            // column, and an empty unfocused `TextField` draws nothing. The
+            // placeholder fades out the moment there is text to show instead.
             VStack(alignment: .leading, spacing: 0) {
                 Text(Copy.customPlaceholder)
                     .font(HabitsMetrics.mediumField22)
@@ -933,6 +1039,19 @@ struct RedesignHabitsScreen: View {
                     .titheLineBox(.blockTitle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, Metrics.fieldPadV)
+                    .opacity(resolved.customText.isEmpty ? 1 : 0)
+                    .accessibilityHidden(true)
+                    .overlay {
+                        TextField("", text: Binding(get: { resolved.customText },
+                                                    set: customTextChanged))
+                            .font(HabitsMetrics.mediumField22)
+                            .tracking(TitheTypography.RedesignTracking.blockTitle)
+                            .foregroundStyle(theme.ink)
+                            .tint(theme.accent)
+                            .titheLineBox(.blockTitle)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityLabel(Copy.customHeadline)
+                    }
                 Rectangle()
                     .fill(theme.rail)
                     .frame(height: 1)
@@ -945,7 +1064,7 @@ struct RedesignHabitsScreen: View {
                     .titheLineBox(.subtitleSmall)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Text(Copy.customRemaining)
+                Text(resolved.customRemaining)
                     .font(TitheTypography.subtitleSmall)
                     .monospacedDigit()
                     .foregroundStyle(theme.inkQuiet)
@@ -957,17 +1076,22 @@ struct RedesignHabitsScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
             HabitsFlowLayout(spacing: HabitsMetrics.customChipGap) {
-                ForEach(Array(HabitsFixture.categories.enumerated()), id: \.offset) { index, label in
+                ForEach(Array(resolved.categories.enumerated()), id: \.offset) { index, label in
                     // `:489` — `customCatChosen` defaults to `'health'`, the
-                    // first category.
-                    HabitsChip(label: label, selected: index == 0, compact: true)
+                    // first category, which the fixture's own `customCategory`
+                    // carries.
+                    HabitsChip(label: label, selected: index == resolved.customCategory,
+                               compact: true, action: { selectCustomCategory(index) })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.habitsFlexRole(.auto)
             // `:494-497` — inert until the field has non-whitespace content,
-            // which on this node it never does.
-            HabitsCTABlock(label: Copy.customCta, gated: Self.isGated(.custom), action: primaryAction)
+            // which on this node it never does. `Self.isGated(.custom)` states
+            // the same rule off the NODE and is what the pins assert; the
+            // content is what the screen draws, and on the fixture the two
+            // agree by construction.
+            HabitsCTABlock(label: Copy.customCta, gated: resolved.customGated, action: primaryAction)
         }
     }
 
@@ -1111,13 +1235,18 @@ struct RedesignHabitsScreen: View {
         /// `:488`.
         static let holdLineOutstanding = "The time is done. Your habits are still in the terms."
         static let holdLineClear = "All five marked. The shield can lift."
-        /// **FD-5** (`_claude_code/07-DECISIONS.md §5`, "Copy, final"). This is
-        /// the one Phase 9b string that is NOT in `Tithe Habits.dc.html`: the
-        /// markup and `reference/habHold.png` both predate the ruling that
-        /// bounded the hold at ten minutes, and the ruling says the bound is
-        /// "stated once beneath" the figure and its caption. Reported as a
-        /// REFERENCE divergence with its measured diff cost rather than
-        /// silently dropped — a founder decision outranks an older capture.
+        /// **FD-5** (`_claude_code/07-DECISIONS.md §5`, "Copy, final") — the
+        /// ruling that bounded the hold at ten minutes and said the bound is
+        /// "stated once beneath" the figure and its caption.
+        ///
+        /// ⚠️ CORRECTED 2026-09-15 (plan 8 Task 0, CONF-20 / CONF-21). This
+        /// comment claimed the string was "NOT in `Tithe Habits.dc.html`". It
+        /// is: `Tithe Habits.dc.html:212` carries it verbatim, inside the
+        /// `holdHasCeiling` conditional, added by the Sep 7 markup edit that
+        /// followed the ruling. The build and the markup AGREE. What still
+        /// predates the ruling is `reference/habHold.png`, which shows no such
+        /// line — a stale REFERENCE, reported with its measured diff cost
+        /// rather than the string being silently dropped.
         static let holdCeilingLine = "The shield lifts in 10 minutes either way."
         /// `:224`.
         static let holdFootnote = "Marked on your word. Tithe never checks."
@@ -1157,6 +1286,10 @@ struct RedesignHabitsScreen: View {
         static let inviteToFootnoteGap: CGFloat = 14
         /// `:127` — the count row's own gap.
         static let countGap: CGFloat = 10
+        /// R-2 (FD-62) — the gap between the tenure hero and the count line
+        /// beneath it. The file's own figure-to-caption rung (`:208`,
+        /// `holdFigureGap`), not a new number.
+        static let tenureHeroGap: CGFloat = 10
         /// `:165` — the bottom stack's `gap:6`.
         static let bottomStackGap: CGFloat = 6
         /// `:167` — the quiet "Retake" button's `height:48px`.

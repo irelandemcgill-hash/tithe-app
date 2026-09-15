@@ -49,6 +49,12 @@ struct RedesignClarityScreen: View {
     var retryAction: () -> Void = {}
     /// The Audit card's "Retake" — pushes the shipped `AuditRetakeView` (Task 2).
     var retakeAuditAction: () -> Void = {}
+    /// Worthy Habits plan (2026-09-14), Task 0. The card's own three triggers, argument
+    /// closures with no-op defaults so every capture route is unchanged: a row's mark (by
+    /// row id), the "All habits" link, and the unset card's "Take the values quiz".
+    var markHabitAction: (String) -> Void = { _ in }
+    var allHabitsAction: () -> Void = {}
+    var takeQuizAction: () -> Void = {}
     /// Plan 7 Task 2, same shape as plans 4/6's screens.
     var showsTabBar: Bool = true
     var respectsBottomInset: Bool = false
@@ -241,27 +247,22 @@ struct RedesignClarityScreen: View {
                     .titheLineBox(.bodyMedium15)
                     .frame(maxWidth: Metrics.habitsUnsetMeasure, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                habitsLink(Copy.habitsUnsetLink, topPadding: Metrics.habitsUnsetLinkTop)
+                habitsLink(Copy.habitsUnsetLink, topPadding: Metrics.habitsUnsetLinkTop,
+                           action: takeQuizAction)
             case .chosen, .bound:
                 Spacer().frame(height: Metrics.habitsRowsGap)
                 VStack(spacing: 0) {
-                    ForEach(HabitsFixture.habits, id: \.id) { habit in
-                        HStack(spacing: Metrics.habitsRowGap) {
-                            HabitsMarkCircle(
-                                marked: HabitsFixture.markedHabits.contains(habit.id),
-                                size: Metrics.habitsCircle,
-                                glyph: Metrics.habitsCheckGlyph
-                            )
-                            Text(habit.label)
-                                .font(Metrics.mediumRow)
-                                .foregroundStyle(
-                                    HabitsFixture.markedHabits.contains(habit.id)
-                                        ? TitheDark.ink62 : TitheColors.statementInk
-                                )
-                                .titheLineBox(.bodyMedium15)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(content.habitRows) { row in
+                        Button(action: { markHabitAction(row.id) }) {
+                            habitsCardRow(row)
                         }
-                        .padding(.vertical, Metrics.habitsRowPadV)
+                        .buttonStyle(.plain)
+                        // R-5: the same treatment `HabitsHabitRow` carries, and the shipped
+                        // card's own value strings (`DashboardHabitCard.swift:106-108`), so
+                        // the three habit surfaces read the same to a screen reader.
+                        .accessibilityLabel(row.label)
+                        .accessibilityValue(row.marked ? "Completed" : "Not completed")
+                        .accessibilityAddTraits(row.marked ? .isSelected : [])
                     }
                 }
                 if Self.showsHabitsFootnote(habitsState) {
@@ -272,7 +273,8 @@ struct RedesignClarityScreen: View {
                         .titheLineBox(.subtitleSmall)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                habitsLink(Copy.habitsLink, topPadding: Metrics.habitsLinkTop)
+                habitsLink(Copy.habitsLink, topPadding: Metrics.habitsLinkTop,
+                           action: allHabitsAction)
             }
         }
         .padding(Metrics.cardPad)
@@ -292,19 +294,60 @@ struct RedesignClarityScreen: View {
         )
     }
 
-    /// `:586` / `:570` — a quiet link plus a 14pt forward arrow at gap 7.
-    private func habitsLink(_ label: String, topPadding: CGFloat) -> some View {
-        HStack(spacing: Metrics.habitsLinkGap) {
-            Text(label)
-                .font(Metrics.mediumRow)
-                .foregroundStyle(TitheDark.ink80)
-                .titheLineBox(.bodyMedium15)
-            HabitsForwardArrow()
-                .stroke(TitheDark.ink80,
-                        style: StrokeStyle(lineWidth: Metrics.arrowStroke, lineCap: .round, lineJoin: .round))
-                .frame(width: Metrics.habitsArrow, height: Metrics.habitsArrow)
+    /// `Tithe Tabs.dc.html:576` — the card's own row: a 26pt mark and the label, and NO
+    /// tenure column (the habits view's row has one, this one does not).
+    ///
+    /// R-1 (FD-57): a non-empty cue draws as a sub-line under the label at `TitheDark.ink62`.
+    /// Empty draws nothing, which is every fixture row.
+    private func habitsCardRow(_ row: RedesignHabitRowContent) -> some View {
+        HStack(spacing: Metrics.habitsRowGap) {
+            HabitsMarkCircle(
+                marked: row.marked,
+                size: Metrics.habitsCircle,
+                glyph: Metrics.habitsCheckGlyph
+            )
+            VStack(alignment: .leading, spacing: HabitsMetrics.cueGap) {
+                Text(row.label)
+                    .font(Metrics.mediumRow)
+                    .foregroundStyle(row.marked ? TitheDark.ink62 : TitheColors.statementInk)
+                    .titheLineBox(.bodyMedium15)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !row.cue.isEmpty {
+                    Text(row.cue)
+                        .font(HabitsMetrics.romanCue135)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.caption13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
-        .padding(.top, topPadding)
+        .padding(.vertical, Metrics.habitsRowPadV)
+    }
+
+    /// `:586` / `:570` — a quiet link plus a 14pt forward arrow at gap 7.
+    ///
+    /// Plan 7's final-review lesson, applied here: an element that NAVIGATES is a `Button`,
+    /// never a drawn row with a tap gesture — a bare row announced as static text with no
+    /// activation and no Full Keyboard Access focus. `.plain` keeps the drawn styling and
+    /// `.contentShape` makes the whole row, gap included, the hit target.
+    private func habitsLink(_ label: String, topPadding: CGFloat,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: Metrics.habitsLinkGap) {
+                Text(label)
+                    .font(Metrics.mediumRow)
+                    .foregroundStyle(TitheDark.ink80)
+                    .titheLineBox(.bodyMedium15)
+                HabitsForwardArrow()
+                    .stroke(TitheDark.ink80,
+                            style: StrokeStyle(lineWidth: Metrics.arrowStroke, lineCap: .round, lineJoin: .round))
+                    .frame(width: Metrics.habitsArrow, height: Metrics.habitsArrow)
+            }
+            .padding(.top, topPadding)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Insights (`:592-598`) and The Audit card (`:601-627`)
