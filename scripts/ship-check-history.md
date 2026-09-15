@@ -1913,3 +1913,43 @@ their counts (17 / 28 / 13).
 Carried in the same commit as the code (the fix wave is one commit by the controller's
 instruction), not in a separate `chore(gate):` commit as the header above prefers — recorded here
 so the exception is visible.
+
+---
+
+## 2026-09-15 — `MIN_IOS_TESTS` 2254 → 2323 (Part 2 plan 8, Worthy Habits)
+
+Measured with `xcrun xcresulttool get test-results summary` on the erased lane sim
+`tithe-p3-sim` (21BBED78-8619-4DEC-863D-BC0822AC0764, iPhone 16 Pro, iOS 26.5 / 23F77),
+derived data `tithe-redesign-p3`, `COMPILATION_CACHE_ENABLE_CACHING=NO`:
+
+```
+"result" : "Passed",  "totalTestCount" : 2323,
+"passedTests" : 2319, "failedTests" : 0, "skippedTests" : 4, "expectedFailures" : 0
+```
+
+Bundle: `.superpowers/sdd/2026-09-14-redesign-worthy-habits/task-3-logs/full-suite-2.xcresult`.
+
+**The arithmetic.** Test-function counts on the lane
+(`git grep -h "func test" <commit> -- TitheTests | grep -c "func test"`):
+
+| point | commit(s) | count | added |
+|---|---|---|---|
+| plan 8 review base | `a8bac59` | 2260 | — |
+| after Task 0 (content structs, mapping, the P-18 tenure hero, FD-54(c), FD-57/61/62) | `078dab0` + `65a4df1` | 2284 | **+24** |
+| after Task 1 (the flow: quiz, engine, writes, library, custom, cue, rest day, FD-63/64/79) | `7274185` + `1fadf44` | 2322 | **+38** |
+| after Task 2 (the seeds and the scroll fix round) | `57b41c0` + `fd2b3d8` | 2329 | **+7** |
+
+**2254 + 24 + 38 + 7 = 2323**, matching the measured total exactly. No test was deleted or
+renamed. The static function count (2329) runs six ahead of the executed total (2323) for the
+usual reason — helper `func test…` occurrences the runner does not schedule — so the MEASURED
+number is what the floor takes, per the header's rule.
+
+**One test was re-cited, not added, in this bump's lane** (`5f7ba9c`, plan 8 Task 3):
+`WorthyHabitsSessionEndPinTests.testTheHoldListCarriesNoTenureColumn`'s second assertion had
+anchored on a source literal that Task 0 refactored away at `078dab0`, so the pin was red for
+three tasks while its subject was unchanged. It is re-anchored to the habits row's live form.
+Count unaffected; recorded here because a floor bump that rides alongside a red-to-green test
+should say why it went green. Committed alone, before this bump.
+
+Carried in the plan 8 documentation commit rather than a standalone `chore(gate):` commit —
+recorded here so the exception is visible, same as 2026-09-14's entry.
