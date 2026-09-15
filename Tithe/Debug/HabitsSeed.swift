@@ -104,14 +104,16 @@ enum HabitsSeed {
     static func apply(to context: ModelContext, node: String) {
         guard !hasApplied else { return }
         hasApplied = true
-        // R-17. Habits are SwiftData only; the rest day is the feature's one preference, and a
-        // previous walk's rest day would silently suppress the count line in this capture.
         // `clarHabits` / `clarHabitsUnset` are the CLARITY surface, and that surface resolves
         // `.empty` for a member with no sessions on file — the takeover, not the column the
         // card lives in. So the two card nodes seed the record first, through `TabSeed`'s own
         // `clarNormal` fixtures (the same sessions and audit result plan 7 captured that node
         // with), and the habits card below is then the only thing this plan changed.
         if !opensFlow(node: node) { TabSeed.apply(to: context, node: "clarNormal") }
+        // R-17. Habits are SwiftData only; the rest day is the feature's one preference, and a
+        // previous walk's rest day would silently suppress the count line in this capture.
+        // (Comment moved here 2026-09-15, plan 8 Task 3, R-27 — Task 2's fix round moved the
+        // clear below the `clarNormal` seed and left the comment orphaned above it.)
         UserDefaults.standard.removeObject(forKey: RedesignHabitsWrites.restDayKey)
         guard let marked = markedToday(for: node) else { return }
         do {

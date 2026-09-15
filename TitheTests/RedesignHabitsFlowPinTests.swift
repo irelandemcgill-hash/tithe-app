@@ -520,8 +520,11 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
     /// C1, half two. The overflowing arms sit in a scroll view whose column is floored at the
     /// REGION height, which is what keeps a column that fits resolving exactly as before.
     ///
-    /// *** NAMED MUTANT (w) — dropping `minHeight: proxy.size.height` dies here: the spacers
-    /// would resolve against the content's own height and every capture would move. ***
+    /// *** NAMED MUTANT (w) — dropping `HabitsScrollFloor(regionHeight: proxy.size.height)`
+    /// (or replacing it with the rejected `.frame(minHeight:)` shape, which floors without
+    /// PROPOSING) dies here: the spacers would resolve against the content's own height and
+    /// every capture would move. *** (Comment corrected 2026-09-15, plan 8 Task 3, R-27 — it
+    /// named the rejected `minHeight` shape; the assertions below always pinned the landed one.)
     func test_theOverflowingHabitsArmsScrollAgainstTheRegionHeight() throws {
         let blocks = Self.codeOnly(try Self.sourceFile(Self.blocksPath))
         let shell = try Self.functionBody(blocks, "struct TitheHabitsShell<Content: View>: View {")

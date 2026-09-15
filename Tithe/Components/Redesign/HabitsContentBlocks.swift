@@ -508,13 +508,21 @@ struct TitheHabitsShell<Content: View>: View {
     ///
     /// A bare `ScrollView` is NOT the fix and was not used: `HabitsFlexColumn.sizeThatFits`
     /// needs a DEFINITE height to resolve its spacers against, and an unbounded proposal breaks
-    /// the reference match (plan 7 hit the same wall — `TabSurfaceBlocks.swift:69-72`). This is
-    /// plan 7's shape instead: a `GeometryReader` supplies the height the content region
-    /// actually has, and `minHeight: proxy.size.height` means a column that FITS resolves
-    /// against exactly the height it resolved against before (every capture unchanged, proved
-    /// by `cmp` on all 22 nodes) while a column that OVERFLOWS grows past the viewport and
-    /// scrolls. Its other half is `HabitsFlexColumn.sizeThatFits` returning `max(...)`, without
-    /// which an overflowing column would claim the viewport and overflow INSIDE the scroll view.
+    /// the reference match (plan 7 hit the same wall — `TabSurfaceBlocks.swift:69-72`).
+    ///
+    /// **Corrected 2026-09-15 (plan 8 Task 3, R-27).** The shape described here before was a
+    /// `.frame(minHeight: proxy.size.height)` on the column inside the scroll view. That shape
+    /// was MEASURED and REJECTED in Task 2's fix round: a `minHeight` frame does not PROPOSE
+    /// the region height, so the spacers resolved against the column's own natural height and
+    /// seven arms came back with their spacers sprung open. The landed shape is
+    /// `HabitsScrollFloor(regionHeight: proxy.size.height)` — a `Layout` that proposes the
+    /// region height to the column, exactly as the fixed column was proposed it before, and
+    /// reports `max(natural, regionHeight)`. A column that FITS therefore resolves against
+    /// exactly the height it resolved against before (every capture unchanged, proved by `cmp`
+    /// on all 22 nodes) while a column that OVERFLOWS is taller than the viewport and scrolls.
+    /// Its other half is `HabitsFlexColumn.sizeThatFits` returning `max(..., contentFloor)`,
+    /// without which an overflowing column would claim the viewport and overflow INSIDE the
+    /// scroll view. See `HabitsScrollFloor` (`:1003`) for the four measured attempts.
     ///
     /// Off by default, so the `.loading` shell and every non-overflowing arm are untouched.
     var scrolls: Bool = false
