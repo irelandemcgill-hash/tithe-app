@@ -292,6 +292,17 @@ enum RedesignHabitsMapping {
         String(text.prefix(RedesignHabitsScreen.Copy.customCharacterLimit))
     }
 
+    /// **Task 2 fix round 1 (R-13's cue clause).** P-16's option at `index`, by symbol — the one
+    /// way a non-screen file can name a cue without restating founder-final copy. Nil for an
+    /// index P-16 does not have, and never the "In my own words" row, which is an affordance
+    /// rather than an answer. Same boundary `customCapped` above already crosses.
+    static func cueOption(_ index: Int) -> String? {
+        let options = RedesignHabitsScreen.Copy.cueOptions
+        guard options.indices.contains(index),
+              index != RedesignHabitsScreen.Copy.cueOwnWordsIndex else { return nil }
+        return options[index]
+    }
+
     static func customRemaining(_ text: String) -> String {
         "\(RedesignHabitsScreen.Copy.customCharacterLimit - text.count) left"
     }

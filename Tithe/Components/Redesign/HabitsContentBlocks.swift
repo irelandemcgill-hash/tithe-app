@@ -501,6 +501,23 @@ struct TitheHabitsShell<Content: View>: View {
     var theme: HabitsTheme = .espresso
     var quizProgress: CGFloat? = nil
     var showBack: Bool = true
+    /// **Task 2 fix round 1 (C1).** The habits column is a FIXED flex column: at five rows plus
+    /// P-18's tenure hero the rest-day control was clipped by the screen edge, at six rows
+    /// "Retake the values quiz" went with it, and at seven the "Add a habit" pill did too —
+    /// leaving a member with no forward action at all, on a screen that did not scroll.
+    ///
+    /// A bare `ScrollView` is NOT the fix and was not used: `HabitsFlexColumn.sizeThatFits`
+    /// needs a DEFINITE height to resolve its spacers against, and an unbounded proposal breaks
+    /// the reference match (plan 7 hit the same wall — `TabSurfaceBlocks.swift:69-72`). This is
+    /// plan 7's shape instead: a `GeometryReader` supplies the height the content region
+    /// actually has, and `minHeight: proxy.size.height` means a column that FITS resolves
+    /// against exactly the height it resolved against before (every capture unchanged, proved
+    /// by `cmp` on all 22 nodes) while a column that OVERFLOWS grows past the viewport and
+    /// scrolls. Its other half is `HabitsFlexColumn.sizeThatFits` returning `max(...)`, without
+    /// which an overflowing column would claim the viewport and overflow INSIDE the scroll view.
+    ///
+    /// Off by default, so the `.loading` shell and every non-overflowing arm are untouched.
+    var scrolls: Bool = false
     var backAction: () -> Void = {}
     @ViewBuilder var content: () -> Content
 
@@ -512,7 +529,17 @@ struct TitheHabitsShell<Content: View>: View {
                 gutter: .custom(HabitsMetrics.gutter),       // 32  (`:50`)
                 justify: .fill
             ) {
-                content()
+                if scrolls {
+                    GeometryReader { proxy in
+                        ScrollView(.vertical) {
+                            HabitsScrollFloor(regionHeight: proxy.size.height) { content() }
+                        }
+                        .scrollIndicators(.hidden)
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+                } else {
+                    content()
+                }
             }
             TitheHabitsChrome(quizProgress: quizProgress, showBack: showBack, backAction: backAction)
         }
@@ -958,6 +985,39 @@ struct HabitsFlexSpacer: View {
     }
 }
 
+/// **Task 2 fix round 1 (C1).** The one-subview host that stands between the scroll view and
+/// `HabitsFlexColumn`, and the piece the first two attempts were missing.
+///
+/// A `ScrollView` proposes an UNBOUNDED height to its content, so a column inside one is asked
+/// "how tall do you want to be?" rather than "here is the region, fit in it" — and
+/// `HabitsFlexColumn` answered with its unshrunk natural total. `.frame(minHeight:)` cannot fix
+/// that: a minimum floors the child, it does not propose to it. Measured, not guessed: with the
+/// bare `minHeight` shape, every arm that scrolls (`habView`, `habNone`, `habAll`, `habAdd`,
+/// `habProposal`, `habViewLight`, `habViewBound`) came back with its spacers sprung open.
+///
+/// So this host PROPOSES the region height to the column, exactly as the fixed column was
+/// proposed it before, and then reports whichever is taller — the region, or the height the
+/// column insisted on because even fully-collapsed spacers could not make its content fit. A
+/// column that fits therefore resolves identically to before (all 22 captures byte-identical)
+/// and a column that cannot fit is the height the scroll view scrolls through.
+struct HabitsScrollFloor: Layout {
+    let regionHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 0
+        let natural = subviews.first?
+            .sizeThatFits(ProposedViewSize(width: width, height: regionHeight)).height ?? 0
+        return CGSize(width: width, height: max(natural, regionHeight))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let view = subviews.first else { return }
+        view.place(at: CGPoint(x: bounds.minX, y: bounds.minY),
+                   anchor: .topLeading,
+                   proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
 struct HabitsFlexColumn: Layout {
     private func natural(_ view: LayoutSubview, width: CGFloat) -> CGFloat {
         switch view[HabitsFlexRoleKey.self] {
@@ -967,10 +1027,39 @@ struct HabitsFlexColumn: Layout {
         }
     }
 
+    /// The height below which this column CANNOT be squeezed: the content items' own natural
+    /// heights, with every spacer at its floor of 0 and every `auto` at 0. It is the same
+    /// asymmetry `resolvedHeights` is built on — spacers shrink, content never does — read as a
+    /// number instead of applied as a rule.
+    private func contentFloor(_ subviews: Subviews, width: CGFloat) -> CGFloat {
+        subviews.reduce(0) { sum, view in
+            if case .content = view[HabitsFlexRoleKey.self] { return sum + natural(view, width: width) }
+            return sum
+        }
+    }
+
+    /// **Task 2 fix round 1 (C1).** `max(proposal.height ?? total, contentFloor)`.
+    ///
+    /// The old form was `proposal.height ?? total`: the column claimed the PROPOSED height
+    /// whatever its content measured, which is what a `flex` column does inside a fixed
+    /// viewport — and inside `TitheHabitsShell`'s new scroll view it would claim the viewport
+    /// and overflow INSIDE it, so the column still would not scroll.
+    ///
+    /// The floor is `contentFloor`, **not** the natural total. Measured, not guessed: a first
+    /// attempt used `max(proposal.height ?? 0, total)` and moved TEN of the twenty-two captures,
+    /// because the fixture column is ALREADY taller than its region and the reference match
+    /// depends on its spacers shrinking to fit (this file's own header: "five spacers 86pt ->
+    /// ≈21.5"). Returning `total` handed `placeSubviews` a container as tall as the unshrunk
+    /// column, free space went to zero, and every spacer sprang back to full size.
+    ///
+    /// So: while the column can still absorb the overflow by shrinking its spacers it keeps
+    /// claiming exactly the region height, and every capture resolves as it always did. Only
+    /// when even fully-collapsed spacers cannot make the CONTENT fit does it grow — and that
+    /// height is what the scroll view scrolls through.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 0
         let total = subviews.reduce(0) { $0 + natural($1, width: width) }
-        return CGSize(width: width, height: proposal.height ?? total)
+        return CGSize(width: width, height: max(proposal.height ?? total, contentFloor(subviews, width: width)))
     }
 
     /// The whole resolution rule, as a pure function of the roles, each item's

@@ -150,7 +150,8 @@ struct RedesignHabitsScreen: View {
 
     var body: some View {
         ZStack {
-            TitheHabitsShell(theme: theme, quizProgress: quizProgress, backAction: backAction) {
+            TitheHabitsShell(theme: theme, quizProgress: quizProgress,
+                             scrolls: Self.scrolls(for: screen, isLive: isLive), backAction: backAction) {
                 switch screen {
                 case .quizValues:
                     // The selection is baked into the content by
@@ -226,6 +227,40 @@ struct RedesignHabitsScreen: View {
     /// `:499-501` — the CTA is INERT when the values quiz has nothing chosen
     /// (`:457`) and when the custom field is empty (`:494-497`, and `:486`
     /// starts it empty). Nowhere else.
+    /// **Task 2 fix round 1 (C1).** The four arms whose LIVE content can exceed the frame, and
+    /// only those. Static and pure, like `isGated` and `footnote` beside it, so the rule is
+    /// pinnable without rendering.
+    ///
+    ///   · `.habits` — five rows plus P-18's tenure hero already clipped the rest-day control;
+    ///     six put "Retake the values quiz" off the screen, seven took the CTA with it.
+    ///   · `.addLibrary` — the same column, mounted UNDER the sheet (`:449`), so it must resolve
+    ///     the same way in both arms or the backdrop shifts.
+    ///   · `.proposal` — the Ambitious pace proposes SIX rows, and FD-57's "When?" wraps two of
+    ///     them to a second line.
+    ///   · `.custom` — FD-57's cue row is one more block on a column that was already full.
+    ///
+    /// The quiz steps, `.bind`, `.hold`, `.lifted`, `.empty`, `.unreadable` and `.cue` all carry
+    /// a fixed number of blocks that cannot grow with a member's practice, so they keep the
+    /// fixed column exactly as it was.
+    /// Measured, twice, and the reason the two groups are not treated alike:
+    ///
+    ///   · `.habits` / `.addLibrary` — the FIXTURE column already overflows its region and
+    ///     relies on the spacer shrink to fit (this is the column the reference was captured
+    ///     from). Taking it out of the scroll host changes how it is proposed and moves all six
+    ///     of those captures by ~5%, so the host is unconditional here — and with it they are
+    ///     byte-identical (`cmp-fix1c.log`).
+    ///   · `.proposal` / `.custom` — the fixture column FITS (five proposals, no cue row), so
+    ///     only live content can overflow it. Unconditional scrolling left `habProposal` 343 px
+    ///     (0.011%) off its reference in pure glyph antialiasing, so these two take the host
+    ///     only when a container supplies the content.
+    static func scrolls(for screen: Screen, isLive: Bool) -> Bool {
+        switch screen {
+        case .habits, .addLibrary: return true
+        case .proposal, .custom: return isLive
+        default: return false
+        }
+    }
+
     static func isGated(_ screen: Screen) -> Bool {
         switch screen {
         case .quizValues(let selection): return selection == .none
@@ -256,6 +291,21 @@ struct RedesignHabitsScreen: View {
     private var valuesGated: Bool {
         RedesignHabitsMapping.valuesGated(selected: resolved.selectedCategories)
     }
+
+    /// **Task 2 fix round 1.** Whether a CONTAINER supplied this screen's content — i.e. whether
+    /// a real practice is being drawn rather than the node's own fixture. The plan's own lever,
+    /// the one Task 1 used for every drawn addition: a fixture route that reaches no scroll
+    /// container is a fixture route whose twenty-two captures cannot move.
+    ///
+    /// Measured, and the reason this gate exists rather than scrolling unconditionally: with
+    /// the scroll containers always on, twenty of the twenty-two nodes came back byte-identical
+    /// and two did not — `habProposal` by 343 px (0.011%) and `habAdd` by 620 px (0.020%),
+    /// spread as single-pixel glyph-edge differences across the rows with NO layout shift.
+    /// Text rasterises marginally differently inside a scroll container. That is a real
+    /// difference against a founder-approved reference, and the fixture route has nothing to
+    /// scroll anyway: the overflow this fixes only exists once a member's own practice is on
+    /// screen.
+    private var isLive: Bool { content != nil }
 
     // MARK: - The quiz (`:52-100`)
 
@@ -1000,27 +1050,34 @@ struct RedesignHabitsScreen: View {
                 // `Color.clear` has a minimum of 0 and a maximum of infinity, so
                 // the VStack hands it precisely the space the header and the
                 // pinned footer leave — which is what `flex:1` means — and
-                // `.clipped()` is `overflow`.
+                // and the SCROLL half is the `overflow:auto` the source actually
+                // writes.
+                //
+                // **Task 2 fix round 1 (I1).** `.clipped()` stood in for
+                // `overflow:auto` and delivered only the `hidden` half of it:
+                // the sheet drew Health & Movement's four rows and the first
+                // group header and then stopped, so 18 of the library's 22
+                // habits could not be reached — and since removal is this
+                // sheet's own Added control, a habit outside that one group
+                // could not be removed either. The region is the same
+                // zero-minimum `Color.clear` and "Done" is still pinned below
+                // it; the list inside it now scrolls, which is what `:312`
+                // says. The content at offset 0 is the same pixels, so
+                // `habAdd` is byte-identical — proved by `cmp`, not asserted.
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .top) {
-                        VStack(alignment: .leading, spacing: Metrics.libraryGroupGap) {
-                            HabitsBorderedRow(title: Copy.writeYourOwn, line: Copy.writeYourOwnLine,
-                                              padV: Metrics.libraryEntryPadV,
-                                              padH: Metrics.libraryEntryPadH,
-                                              action: customAction)
-                            ForEach(Array(resolved.library.enumerated()), id: \.offset) { _, group in
-                                libraryGroup(group)
-                            }
+                        if isLive {
+                            ScrollView(.vertical) { libraryList }
+                                .scrollIndicators(.hidden)
+                        } else {
+                            libraryList
                         }
-                        .frame(maxWidth: .infinity, alignment: .top)
-                        .padding(.top, Metrics.libraryScrollTop)
-                        .padding(.horizontal, Metrics.libraryGutter)
-                        .padding(.bottom, Metrics.libraryScrollBottom)
                     }
                     .clipped()
 
-                // `:332-334` — `padding:14px 26px 30px`.
+                // `:332-334` — `padding:14px 26px 30px`. Still pinned BELOW the scrolling
+                // region, which is what `flex:1` on the list means.
                 TithePillButton(Copy.done, action: primaryAction)
                     .padding(.top, Metrics.libraryFooterTop)
                     .padding(.horizontal, Metrics.libraryGutter)
@@ -1043,6 +1100,25 @@ struct RedesignHabitsScreen: View {
 
     /// `:320-330` — a group heading with an 8pt bottom pad over rows of
     /// `padding:10px 0`.
+    /// The sheet's list, lifted out so the live arm can put it in a scroll view and the fixture
+    /// arm can draw exactly the view it drew before. Its own padding is unchanged, so the
+    /// content at scroll offset 0 is the same pixels either way.
+    private var libraryList: some View {
+        VStack(alignment: .leading, spacing: Metrics.libraryGroupGap) {
+            HabitsBorderedRow(title: Copy.writeYourOwn, line: Copy.writeYourOwnLine,
+                              padV: Metrics.libraryEntryPadV,
+                              padH: Metrics.libraryEntryPadH,
+                              action: customAction)
+            ForEach(Array(resolved.library.enumerated()), id: \.offset) { _, group in
+                libraryGroup(group)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+        .padding(.top, Metrics.libraryScrollTop)
+        .padding(.horizontal, Metrics.libraryGutter)
+        .padding(.bottom, Metrics.libraryScrollBottom)
+    }
+
     private func libraryGroup(_ group: RedesignLibraryGroupContent) -> some View {
         VStack(alignment: .leading, spacing: Metrics.libraryRowGap) {
             TitheMicroLabel(group.name, tone: .surfaceQuiet, ink: theme.ink)

@@ -483,4 +483,123 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(tab.contains("habitsEntry = .habits"))
         XCTAssertFalse(tab.contains("#if REDESIGN_ENABLED"), "no new flag site")
     }
+
+    // =====================================================================
+    // MARK: - 17 · Fix round 1 — the two columns that could not be reached
+    // =====================================================================
+
+    private static let blocksPath = "Tithe/Components/Redesign/HabitsContentBlocks.swift"
+    private static let screensPath = "Tithe/Screens/Redesign/HabitsScreens.swift"
+
+    /// C1, half one. `HabitsFlexColumn` must grow past the proposal when its content overflows,
+    /// or inside the new scroll view it claims the viewport and overflows again — the same
+    /// unreachable controls, now with a scroll view that has nothing to scroll.
+    ///
+    /// *** NAMED MUTANT (v) — restoring `proposal.height ?? total` dies here. ***
+    func test_theFlexColumnGrowsPastTheProposalWhenItsContentOverflows() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.blocksPath))
+        // Scoped to `HabitsFlexColumn`: `HabitsFlowLayout` earlier in the same file has a
+        // `sizeThatFits` of its own, and an unscoped search reads that one instead.
+        guard let column = code.range(of: "struct HabitsFlexColumn: Layout {") else {
+            return XCTFail("HabitsFlexColumn not found")
+        }
+        let body = try Self.functionBody(String(code[column.upperBound...]),
+                                         "func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {")
+        XCTAssertTrue(body.contains("max(proposal.height ?? total, contentFloor(subviews, width: width))"),
+                      "a column that cannot shrink any further must report its own floor")
+        XCTAssertFalse(body.contains("height: proposal.height ?? total)"),
+                       "the old form claims the viewport and overflows inside the scroll view")
+        // The floor is the CONTENT, not the natural total: `max(..., total)` springs every
+        // spacer back to full size and moved ten of the twenty-two captures when it was tried.
+        let floor = try Self.functionBody(String(code[column.upperBound...]),
+                                          "private func contentFloor(_ subviews: Subviews, width: CGFloat) -> CGFloat {")
+        XCTAssertTrue(floor.contains("if case .content = view[HabitsFlexRoleKey.self]"),
+                      "spacers and auto floor at 0; content never shrinks")
+    }
+
+    /// C1, half two. The overflowing arms sit in a scroll view whose column is floored at the
+    /// REGION height, which is what keeps a column that fits resolving exactly as before.
+    ///
+    /// *** NAMED MUTANT (w) — dropping `minHeight: proxy.size.height` dies here: the spacers
+    /// would resolve against the content's own height and every capture would move. ***
+    func test_theOverflowingHabitsArmsScrollAgainstTheRegionHeight() throws {
+        let blocks = Self.codeOnly(try Self.sourceFile(Self.blocksPath))
+        let shell = try Self.functionBody(blocks, "struct TitheHabitsShell<Content: View>: View {")
+        XCTAssertTrue(shell.contains("GeometryReader { proxy in"), "the region's real height")
+        XCTAssertTrue(shell.contains("ScrollView(.vertical)"))
+        XCTAssertTrue(shell.contains("HabitsScrollFloor(regionHeight: proxy.size.height) { content() }"),
+                      "a column that FITS must still be PROPOSED the region height, not merely floored at it")
+        let floorHost = try Self.functionBody(blocks, "struct HabitsScrollFloor: Layout {")
+        XCTAssertTrue(floorHost.contains("ProposedViewSize(width: width, height: regionHeight)"),
+                      "the region height is proposed to the column, which is what a ScrollView does not do")
+        XCTAssertTrue(floorHost.contains("max(natural, regionHeight)"),
+                      "and the taller of the two is what the scroll view scrolls through")
+        XCTAssertTrue(shell.contains("if scrolls {"), "off by default, so the loading shell is untouched")
+
+        let screen = Self.codeOnly(try Self.sourceFile(Self.screensPath))
+        XCTAssertTrue(screen.contains("scrolls: Self.scrolls(for: screen, isLive: isLive)"),
+                      "the screen decides per arm")
+        XCTAssertTrue(screen.contains("private var isLive: Bool { content != nil }"),
+                      "and, for the two arms a fixture cannot overflow, per route")
+        // The column the reference was captured from already overflows and relies on the
+        // shrink, so those two arms scroll on BOTH routes and are byte-identical either way.
+        for arm in [RedesignHabitsScreen.Screen.habits(marked: .some), .addLibrary] {
+            XCTAssertTrue(RedesignHabitsScreen.scrolls(for: arm, isLive: false), "\(arm) always")
+            XCTAssertTrue(RedesignHabitsScreen.scrolls(for: arm, isLive: true), "\(arm) always")
+        }
+        // These two can only overflow once a member's own practice is on screen.
+        for arm in [RedesignHabitsScreen.Screen.proposal, .custom] {
+            XCTAssertFalse(RedesignHabitsScreen.scrolls(for: arm, isLive: false), "\(arm) fixture fits")
+            XCTAssertTrue(RedesignHabitsScreen.scrolls(for: arm, isLive: true), "\(arm) live can overflow")
+        }
+        for arm in [RedesignHabitsScreen.Screen.quizValues(selection: .some), .quizWeighs, .quizPace,
+                    .bind, .lifted, .empty, .unreadable, .cue] {
+            XCTAssertFalse(RedesignHabitsScreen.scrolls(for: arm, isLive: true),
+                           "\(arm) cannot grow with a practice")
+        }
+    }
+
+    /// I1. The library sheet's list is `overflow:auto`, not `overflow:hidden`: 18 of the 22
+    /// habits were unreachable, and so was the only control that removes one.
+    ///
+    /// *** NAMED MUTANT (x) — restoring `.clipped()` on the list dies here. ***
+    func test_theLibrarySheetsListScrollsRatherThanClipping() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.screensPath))
+        let library = try Self.functionBody(code, "private var library: some View {")
+        XCTAssertTrue(library.contains("ScrollView(.vertical) { libraryList }"),
+                      "`:312` is overflow:auto — every group must be reachable")
+        XCTAssertTrue(library.contains("if isLive {"),
+                      "the fixture arm draws the view it always drew, so habAdd cannot move")
+        XCTAssertTrue(library.contains("TithePillButton(Copy.done"),
+                      "and Done stays pinned below the scrolling region")
+        // The list itself is unchanged: same padding, so the content at offset 0 is the same
+        // pixels in both arms.
+        let list = try Self.functionBody(code, "private var libraryList: some View {")
+        XCTAssertTrue(list.contains("Metrics.libraryScrollTop"))
+        XCTAssertTrue(list.contains("Metrics.libraryScrollBottom"))
+    }
+
+    /// R-13's cue clause: a seeded cue is a real `setCue` write, on one row of one node.
+    ///
+    /// *** NAMED MUTANT (y) — writing `habit.habitDescription` directly in the seed dies here. ***
+    func test_aSeededCueIsWrittenThroughTheSameEntryPointTheChooserUses() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.seedPath))
+        XCTAssertTrue(code.contains("RedesignHabitsWrites.setCue(habitID:"),
+                      "R-13: through the writes, never onto the field")
+        XCTAssertFalse(code.contains("habitDescription"),
+                       "the seed never touches the field itself")
+        XCTAssertTrue(code.contains("RedesignHabitsMapping.cueOption(0)"),
+                      "P-16 by symbol — a seed restates no founder copy")
+        XCTAssertFalse(code.contains("Copy."), "and still names no copy at all")
+        XCTAssertEqual(HabitsSeed.cuedFixtureID(for: "habView"), HabitsFixture.habits.first?.id,
+                       "the first row of habView carries it")
+        for node in Self.wireableNodes where node != "habView" {
+            XCTAssertNil(HabitsSeed.cuedFixtureID(for: node),
+                         "\(node) is unchanged — the Clarity card stays on its reference")
+        }
+        XCTAssertEqual(RedesignHabitsMapping.cueOption(0), RedesignHabitsScreen.Copy.cueOptions[0])
+        XCTAssertNil(RedesignHabitsMapping.cueOption(RedesignHabitsScreen.Copy.cueOwnWordsIndex),
+                     "the own-words row is an affordance, not an answer")
+        XCTAssertNil(RedesignHabitsMapping.cueOption(99))
+    }
 }

@@ -106,13 +106,13 @@ enum HabitsSeed {
         hasApplied = true
         // R-17. Habits are SwiftData only; the rest day is the feature's one preference, and a
         // previous walk's rest day would silently suppress the count line in this capture.
-        UserDefaults.standard.removeObject(forKey: RedesignHabitsWrites.restDayKey)
         // `clarHabits` / `clarHabitsUnset` are the CLARITY surface, and that surface resolves
         // `.empty` for a member with no sessions on file — the takeover, not the column the
         // card lives in. So the two card nodes seed the record first, through `TabSeed`'s own
         // `clarNormal` fixtures (the same sessions and audit result plan 7 captured that node
         // with), and the habits card below is then the only thing this plan changed.
         if !opensFlow(node: node) { TabSeed.apply(to: context, node: "clarNormal") }
+        UserDefaults.standard.removeObject(forKey: RedesignHabitsWrites.restDayKey)
         guard let marked = markedToday(for: node) else { return }
         do {
             for fixture in HabitsFixture.habits {
@@ -129,6 +129,14 @@ enum HabitsSeed {
                 // marked, so the history behind it is one day shorter.
                 let days = fixtureDays(fixture)
                 backdate(days: days - (isMarkedToday ? 1 : 0), on: habit, in: context)
+                // R-13's cue clause (fix round 1): a seeded cue is written through `setCue`,
+                // the same entry point the chooser writes through, so a capture of a habit
+                // WITH a cue is a capture of the real field and not of a drawn placeholder.
+                // One row on one node (§ `cuedFixtureID`), so `clarHabits`' card and the other
+                // row-seeding nodes are unchanged.
+                if fixture.id == cuedFixtureID(for: node), let cue = RedesignHabitsMapping.cueOption(0) {
+                    try RedesignHabitsWrites.setCue(habitID: habit.id, cue: cue, in: context)
+                }
             }
             try context.save()
         } catch {
@@ -150,6 +158,15 @@ enum HabitsSeed {
         case "habAll": return Set(HabitsFixture.habits.map(\.id))
         default: return nil
         }
+    }
+
+    /// R-13's cue clause. The fixture row that carries a seeded cue, on `habView` and nowhere
+    /// else: the cue is a DRAWN sub-line, so putting one on `clarHabits` would move the Clarity
+    /// card away from the reference it is measured against, and putting one on `habNone` /
+    /// `habAll` would change what those two nodes are about (the day's count) for no gain. One
+    /// node, one row, one real `setCue` write.
+    static func cuedFixtureID(for node: String) -> String? {
+        node == "habView" ? HabitsFixture.habits.first?.id : nil
     }
 
     /// "12 days" → 12. Read off the fixture rather than transcribed, so a fixture edit moves
