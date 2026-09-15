@@ -327,6 +327,15 @@ func test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession() {
 **Files:** Modify `Tithe/Screens/Redesign/Integration/RedesignHabitsFlow.swift`,
 `Tithe/Screens/Redesign/HabitsScreens.swift` (live-only arms), `TitheTests/RedesignHabitsFlowPinTests.swift`.
 
+- [ ] **Step 0: The over-cap display (plan 8 fix wave, Important 1, unclosed).** The custom field
+  renders characters past `Copy.customCharacterLimit` that the save discards, because the bound
+  value is constant past the cap wherever the cap sits and SwiftUI pushes nothing back into the
+  editing buffer. Fix in `HabitsScreens.swift`'s custom `TextField` (live route only): keep a local
+  `@State` mirror of the text and `.onChange(of: localText) { _, t in if t.count > Copy.customCharacterLimit { localText = String(t.prefix(Copy.customCharacterLimit)) }; customTextChanged(localText) }`,
+  so the buffer itself is truncated; the same for the cue's own-words field. Pin: a source pin on the
+  `onChange` truncation (mutant: drop it); simulator check: 70 typed characters read back as 60 via
+  `inspect` (`fix-wave-logs/habcustom-fixed.png` is the failing state to beat). Fixture unchanged
+  (`habCustom` `cmp`).
 - [ ] **Step 1: Failing pins.** (a) the flow re-reads `isRestDay` when `scenePhase` becomes
   `.active` (an app left open across midnight stops suppressing the count line); (b) the `.cue`
   arm scrolls on live content like `.proposal`/`.custom` (`scrolls(for:isLive:)` returns true for
