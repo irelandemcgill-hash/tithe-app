@@ -274,12 +274,14 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.content(s).carriedProgressFraction, 0, accuracy: 0.0001)
     }
 
-    /// A5 + ruling R-C. The upcoming cell's title is the SHIPPED card's own line
-    /// (`HomeView.upcomingTimeLine(start:end:)`, `:738`), so the two routes cannot drift; the
-    /// note is the prototype's own composition (`Tithe Commit Flow.dc.html:533-534`:
-    /// `money + ' to ' + path + ' if it ends early'`).
+    /// A5 + rulings R-C and R-X. CORRECTED 2026-09-15 (fix round 1): this asserted the title
+    /// EQUALS the shipped `HomeView.upcomingTimeLine`, which renders "8:00 – 10:00 PM" — a clock
+    /// interval with no day, on a relevance window that runs a full 24 hours. R-C's fallback
+    /// exists for exactly that and round 0 applied it inverted. The title is now the prototype's
+    /// own shape (`Tithe Commit Flow.dc.html:113-117`, weekday + start + "to" + end); the note is
+    /// unchanged and still the prototype's composition (`:533-534`).
     ///
-    /// *** NAMED MUTANT (c) — minting a second time format here dies on the first row. ***
+    /// *** NAMED MUTANT (c) — drop the weekday from the composed title: dies on the first row. ***
     func test_upcomingCellMapsTheShippedLines() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
@@ -288,9 +290,40 @@ final class RedesignHomeMappingTests: XCTestCase {
         var s = fullSources()
         s.upcoming = .init(start: start, end: end, amount: "$25", pathName: "Future")
         let c = RedesignHomeMapping.content(s)
-        XCTAssertEqual(c.upcomingTitle, HomeView.upcomingTimeLine(start: start, end: end))
+        // 17 September 2026 is a THURSDAY — the prototype's own example day, seeded deliberately.
+        XCTAssertTrue(c.upcomingTitle.hasPrefix("Thursday"),
+                      "the cell must say WHICH day: the window is 24h and a bare clock cannot (ruling R-X). Got: \(c.upcomingTitle)")
+        XCTAssertTrue(c.upcomingTitle.contains(" to "), "the prototype's own separator")
+        XCTAssertEqual(c.upcomingTitle,
+                       RedesignHomeMapping.upcomingTitle(start: start, end: end),
+                       "one composer, called the same way from the mapping")
+        // The clock is the LOCALE's short time (the recorded divergence: the prototype's 24-hour
+        // clock is a design-tool artefact). Asserted against the same formatter the app would
+        // use, not against a hard-coded string, so the pin travels.
+        let clock = DateFormatter()
+        clock.dateStyle = .none
+        clock.timeStyle = .short
+        XCTAssertTrue(c.upcomingTitle.contains(clock.string(from: start)), "the start time, in the member's own clock")
+        XCTAssertTrue(c.upcomingTitle.contains(clock.string(from: end)), "and the end time")
         XCTAssertEqual(c.upcomingNote, "$25 to Future if it ends early")
         XCTAssertTrue(c.hasUpcoming)
+    }
+
+    /// Ruling R-AB. "delivered" and "Carried" are `CopyBank.Home`'s, carried as data so no screen
+    /// file mints a member-facing string.
+    ///
+    /// *** NAMED MUTANT (u) — re-mint either literal in the mapping: dies. ***
+    func test_theCarriedCardsTwoFixedWordsComeFromTheBank() {
+        var s = fullSources()
+        s.carriedProgress = .init(delivered: 1_100, target: 1_500, goalType: .steps)
+        let c = RedesignHomeMapping.content(s)
+        XCTAssertEqual(c.carriedDeliveredLabel, CopyBank.Home.deliveredCaption)
+        XCTAssertEqual(c.carriedEyebrowLabel, CopyBank.Home.carriedLabel)
+        // Absent module, absent words.
+        s.carriedProgress = nil
+        let none = RedesignHomeMapping.content(s)
+        XCTAssertEqual(none.carriedDeliveredLabel, "")
+        XCTAssertEqual(none.carriedEyebrowLabel, "")
     }
 
     /// A Fitness slot carries no dollar figure, so the cell draws its TITLE alone rather than a

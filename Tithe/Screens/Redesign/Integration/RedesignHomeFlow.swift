@@ -79,7 +79,15 @@ struct RedesignHomeFlow: View {
     /// default) draws nothing, which is every fixture capture.
     ///
     /// It is a CAPTION and never a modal: `RedesignFulfillFlow` keeps dismissing, and the notice
-    /// is Home's, drawn on Home's next render and cleared by the next `refresh()`.
+    /// is Home's, drawn on Home's next render.
+    ///
+    /// CORRECTED 2026-09-15 (fix round 1, ruling R-V). This claimed the notice was "cleared by
+    /// the next `refresh()`" when no code cleared it — ruling A-2's contract was asserted in a
+    /// comment and never written. It is written now, in `HomeView.refresh()` behind
+    /// `REDESIGN_ENABLED` with a bare `#else`: a notice survives exactly the refresh that
+    /// `applyObligationResult` itself triggers (which is what puts it on screen) and is retired
+    /// by the one after. The SHIPPED route still never clears it — a shipped defect whose own
+    /// comment says otherwise, carried to the founder rather than fixed here.
     var notice: String? = nil
 
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
@@ -100,7 +108,11 @@ struct RedesignHomeFlow: View {
                         transferAction: actions.completeTransfer,
                         detailsAction: actions.pendingDone,
                         showsBack: false,
-                        respectsBottomInset: !showsTabBar
+                        respectsBottomInset: !showsTabBar,
+                        // Fix round 1 (ruling R-W). `obLapsed` is a state `.actionOutstanding`
+                        // resolves to, so the notice can land here; round 0 passed it to the two
+                        // other screens and left this one silent.
+                        notice: notice ?? ""
                     )
                 } else {
                     standard
@@ -110,20 +122,18 @@ struct RedesignHomeFlow: View {
                 // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
                 // the Commit Flow variant the router draws for `homeIdle`.
                 //
-                // Fix plan A Task 2 (gap-audit row A4). `.carried` joins `.alert` here: A STANDING
-                // ROUTES HOME TO THE STANDARD VARIANT. `05-home.md:44-46` places the carried card
-                // in the record sheet, and the Commit-Flow variant's sheet is a FIXED-HEIGHT,
-                // non-scrolling column — measured on the live route (seeded capture
-                // `t2carried-idle`, first run), the card landed under the shipped tab bar and the
-                // bar cut it in half. Two alternatives were tried and rejected: resting the sheet
-                // at the prototype's raised position (`:517`, 396) fits the card but covers the
-                // member's own "Start reclaiming" CTA, and making the sheet scroll moves a
-                // referenced node's geometry. The standard variant already owns the standing
-                // section and already scrolls, and the alert standing has taken exactly this
-                // route since plan 4 — so this is the existing rule applied to the other half of
-                // the same fact, not a new one. Recorded as a deviation from `05-home.md`'s
-                // placement in the task report.
-                if standing == .alert || standing == .carried {
+                // Fix plan A Task 2, fix round 1 (gap-audit row A4, ruling R-AA). Round 0 had
+                // `.carried` join `.alert` here — a carried standing routed Home to the standard
+                // variant, because the card `05-home.md:44-46` places in the Commit-Flow record
+                // SHEET landed under the shipped tab bar and the bar cut it in half. The review
+                // found the cure was no cure: the standard variant's own `.empty` capture
+                // (`t2carried-standard.png`) clipped the card the same way, one state over. So
+                // the routing is back to what it was, the card is back in the sheet where the
+                // spec puts it, and the sheet's LIVE arm scrolls
+                // (`HomeIdleScreen.recordSheet`'s `respectsBottomInset` fork) — which is the
+                // thing that was actually missing. `obDayTen` (`.alert`) keeps its own route
+                // here, unchanged since plan 4.
+                if standing == .alert {
                     standard
                 } else {
                     HomeIdleScreen(
@@ -133,7 +143,12 @@ struct RedesignHomeFlow: View {
                         startReclaiming: actions.startReclaiming,
                         showsTabBar: showsTabBar,
                         respectsBottomInset: !showsTabBar,
-                        notice: notice ?? ""
+                        notice: notice ?? "",
+                        carriedProgressLabel: content.carriedProgressLabel,
+                        carriedDeliveredLabel: content.carriedDeliveredLabel,
+                        carriedProgressFraction: content.carriedProgressFraction,
+                        carriedDaysRemainingLabel: content.carriedDaysRemainingLabel,
+                        carriedEyebrowLabel: content.carriedEyebrowLabel
                     )
                 }
             case .startingSoon:

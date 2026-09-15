@@ -937,6 +937,17 @@ struct TitheTypography {
         /// `font-weight:500;font-size:18px;line-height:1.32;
         /// letter-spacing:-0.015em`). Transcribed from §3, not minted.
         static let labelMedium: CGFloat = -0.27       // 18 × -0.015
+        /// Fix plan A Task 2, fix round 1 (ruling R-AB). `Tithe Commit Flow.dc.html:116`'s
+        /// upcoming-cell title is `font-size:17px;letter-spacing:-0.015em`. 02-TOKENS §3's
+        /// ladder has a 17pt Roman row (`bodyMedium`) with its tracking unnamed and 19/18pt
+        /// Medium rows at −0.015em, but no 17pt −0.015em rung — round 0 computed the number at
+        /// its one call site rather than mint one. It is a rung, not a call-site constant, and
+        /// it belongs here with the rest of the ladder. Transcribed (17 × −0.015), not invented.
+        ///
+        /// REPORTED, unresolved: the markup says `font-weight:500` (Medium) and
+        /// `TitheTypography.bodyMedium` is Roman 17. The FACE divergence stands; only the
+        /// tracking moved.
+        static let bodyMedium: CGFloat = -0.255      // 17 × -0.015
         static let ctaLabel: CGFloat = 0.34           // 17 × 0.02
         static let microLabel: CGFloat = 2.42         // 11 × 0.22 (doc's own worked example)
         static let microValue: CGFloat = 1.92         // 12 × 0.16

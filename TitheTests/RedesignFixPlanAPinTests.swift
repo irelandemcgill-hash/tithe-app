@@ -243,7 +243,17 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         let root = try Self.repoRoot()
         let screenFiles = try Self.swiftFiles(under: root.appendingPathComponent("Tithe/Screens/Redesign"), recursive: false)
             + Self.swiftFiles(under: root.appendingPathComponent("Tithe/Components/Redesign"), recursive: false)
+        // EXTENDED 2026-09-15 (fix round 1, ruling R-Y). `HomeView.swift` joins the supplier set.
+        // It is not in `Integration/`, but it IS the supplier boundary for the whole Home surface:
+        // it builds `RedesignHomeActions` (`:344`) and hands it to `RedesignHomeFlow`, which
+        // spreads the members across the screens' parameters. Round 0's scan stopped at
+        // `Integration/` and at one hop, so it could not see that `startReclaiming` is
+        // `beginSetupFlow` — a function that plays `TitheHaptics.action()` — reaching three
+        // pills. The review found that double by hand. A scan that has to be supplemented by
+        // hand is not an invariant, so the scan now reaches the boundary instead.
         let integrationFiles = try Self.swiftFiles(under: root.appendingPathComponent("Tithe/Screens/Redesign/Integration"), recursive: false)
+            + [root.appendingPathComponent("Tithe/Screens/Home/HomeView.swift")]
+        let supplierSources = try integrationFiles.map { Self.codeOnly(try String(contentsOf: $0, encoding: .utf8)) }
 
         var consumers: Set<PillConsumer> = []
         var optedOutCount = 0
@@ -270,7 +280,15 @@ final class RedesignFixPlanAPinTests: XCTestCase {
             for consumer in consumers {
                 for args in Self.constructionArguments(of: consumer.type, in: source) {
                     guard let expression = Self.argument(consumer.param, in: args) else { continue }
-                    guard Self.fires(expression, in: source) else { continue }
+                    // HOP 1: the argument is the firing expression itself, or a local func that
+                    // fires. HOP 2 (fix round 1): the argument is `actions.foo` — a member of a
+                    // SUPPLIER STRUCT constructed elsewhere in the scanned set. Resolve the
+                    // member to what that construction passes, then ask again.
+                    var fires = Self.fires(expression, in: source)
+                    if !fires, let hop = Self.supplierMember(expression, sources: supplierSources) {
+                        fires = Self.fires(hop.expression, in: hop.source)
+                    }
+                    guard fires else { continue }
                     let site = "\(consumer.type).\(consumer.param)"
                     if !detected.contains(site) { detected.append(site) }
                     XCTAssertTrue(consumer.optedOut,
@@ -281,13 +299,54 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         }
 
         XCTAssertEqual(Set(detected),
-                       ["ShieldScreen.stayAction", "ExitConfirmScreen.moveAction", "FulfillScreen.transferAction"],
-                       "the one-hop call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
-        // The stated gap: `StartingScheduleScreen.primaryAction` is two hops from its haptic, so
-        // the scan cannot see it and it is counted here by name. Any FIFTH opt-out breaks this.
-        XCTAssertEqual(optedOutCount, detected.count + 1,
-                       "opted-out pill sites == one-hop detections + the named two-hop "
-                       + "StartingScheduleScreen.primaryAction (ScheduleWriter -> commit())")
+                       ["ShieldScreen.stayAction", "ExitConfirmScreen.moveAction", "FulfillScreen.transferAction",
+                        "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming"],
+                       "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
+        // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)
+        // CONSUMERS, and one consumer can have two call sites. So:
+        //   5 detected consumers
+        // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
+        //   rather than a struct member, so the resolver above cannot see it — named here
+        // + 1 `RedesignHomeScreen.startReclaiming`'s SECOND pill (`idleBlock` and `emptyBlock`
+        //   both draw one from the same parameter)
+        // = 7.
+        XCTAssertEqual(optedOutCount, detected.count + 2,
+                       "opted-out pill sites == resolved consumers + the named two-hop "
+                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's second startReclaiming pill")
+    }
+
+    /// Ruling R-Y's second hop. `RedesignHomeFlow` passes `actions.startReclaiming` into a
+    /// screen's pill parameter; the closure itself is `HomeView`'s, written into
+    /// `RedesignHomeActions(...)` one file away. Resolves `binding.member` to whatever that
+    /// struct's construction passes for `member`, and returns the source it was found in so the
+    /// caller can look the identifier up where it is actually defined.
+    private static func supplierMember(_ expression: String, sources: [String]) -> (expression: String, source: String)? {
+        let parts = expression.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ".")
+        guard parts.count == 2, parts.allSatisfy({ $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" } }) else {
+            return nil
+        }
+        let member = String(parts[1])
+        for source in sources {
+            for suffix in ["Actions("] {
+                var searchFrom = source.startIndex
+                while let hit = source.range(of: suffix, range: searchFrom..<source.endIndex) {
+                    // Re-read the balanced argument list from this construction.
+                    var depth = 1
+                    var args = ""
+                    var i = hit.upperBound
+                    while i < source.endIndex, depth > 0 {
+                        let ch = source[i]
+                        if ch == "(" { depth += 1 }
+                        if ch == ")" { depth -= 1 }
+                        if depth > 0 { args.append(ch) }
+                        i = source.index(after: i)
+                    }
+                    if let inner = argument(member, in: args) { return (inner, source) }
+                    searchFrom = hit.upperBound
+                }
+            }
+        }
+        return nil
     }
 
     private static func repoRoot(from filePath: String = #filePath) throws -> URL {
@@ -454,12 +513,74 @@ extension RedesignFixPlanAPinTests {
             XCTAssertTrue(screen.contains("noticeLine"), "\(path) draws the notice caption")
             XCTAssertFalse(screen.contains(".alert("), "\(path) must draw the notice as a caption, never a modal (ruling A-2)")
         }
+        // Fix round 1 (ruling R-W). `obLapsed` is one of the nodes `.actionOutstanding` resolves
+        // to, so the notice can land there; round 0 left that screen with no renderer at all.
+        //
+        // *** NAMED MUTANT (n) — drop `notice: notice ?? ""` from the ObLapsedScreen call: dies.
+        let lapsed = try code(Self.ledgerScreen)
+        guard let lapsedStart = lapsed.range(of: "struct ObLapsedScreen") else {
+            return XCTFail("ObLapsedScreen not found — the scan broke, not the code")
+        }
+        let lapsedBody = String(lapsed[lapsedStart.lowerBound...].prefix(4_000))
+        XCTAssertTrue(lapsedBody.contains("var notice: String = \"\""),
+                      "ObLapsedScreen takes the notice, absent by default so obLapsed does not move")
+        XCTAssertTrue(lapsedBody.contains("TitheDark.ink62"),
+                      "and draws it as the same caption the other two Home screens draw")
+        guard let lapsedCall = flow.range(of: "ObLapsedScreen(") else {
+            return XCTFail("the flow no longer constructs ObLapsedScreen")
+        }
+        XCTAssertTrue(String(flow[lapsedCall.upperBound...].prefix(600)).contains("notice: notice ?? \"\""),
+                      "the flow passes the notice to the lapsed node too")
     }
 
-    /// A4 (ruling R-D). `standingCard`'s `.carried` arm was `EmptyView()` for days 0 to 6 while
-    /// the shipped route drew the progress card — Home was silent for the whole earn-back.
+    /// A3, second half (ruling R-V; ruling A-2's `notice -> noNotice`). Round 0 wrote the
+    /// contract into two doc comments and no code: `obligationNotice` was set on four paths and
+    /// cleared on exactly one, the way IN to a settlement. A notice that is never retired is not
+    /// a one-render notice.
+    ///
+    /// *** NAMED MUTANT (o) — clear the notice unconditionally (drop the latch) so the refresh
+    /// that `applyObligationResult` itself triggers wipes it before it is ever drawn: dies. ***
+    func test_theNoticeIsRetiredByTheNextRefresh() throws {
+        let src = try code(Self.homeView)
+        guard let start = src.range(of: "func refresh() {") else {
+            return XCTFail("refresh() not found — the scan broke, not the code")
+        }
+        let body = String(src[start.upperBound...].prefix(1_200))
+        guard let flag = body.range(of: "#if REDESIGN_ENABLED"),
+              let elseArm = body.range(of: "#else"),
+              let endif = body.range(of: "#endif") else {
+            return XCTFail("the clear must sit inside #if REDESIGN_ENABLED / #else / #endif — Release behaviour is not this plan's to change")
+        }
+        let arm = String(body[flag.upperBound..<elseArm.lowerBound])
+        XCTAssertTrue(arm.contains("obligationNotice = nil"), "the flag arm retires the notice")
+        // The LATCH is the point. `applyObligationResult` writes the notice and then calls
+        // refresh(), so a bare clear would wipe the notice on the very refresh that puts it on
+        // screen. It must survive exactly one.
+        XCTAssertTrue(arm.contains("obligationNoticeHasRendered"),
+                      "a bare clear would retire the notice on the refresh its own act triggers")
+        let releaseArm = String(body[elseArm.upperBound..<endif.lowerBound])
+        XCTAssertFalse(releaseArm.contains("obligationNotice"), "Release keeps the behaviour it shipped with")
+        // And the write path is unchanged: `applyObligationResult` still ends in refresh().
+        guard let apply = src.range(of: "func applyObligationResult(") else {
+            return XCTFail("applyObligationResult not found")
+        }
+        XCTAssertTrue(String(src[apply.upperBound...].prefix(1_500)).contains("refresh()"),
+                      "the act still refreshes; that refresh is the one the notice survives")
+    }
+
+    /// A4 (rulings R-D, R-AA, R-AB). `standingCard`'s `.carried` arm was `EmptyView()` for days
+    /// 0 to 6 while the shipped route drew the progress card — Home was silent for the whole
+    /// earn-back.
+    ///
+    /// CORRECTED 2026-09-15 (fix round 1). Round 0 pinned the opposite of what this now pins: it
+    /// asserted the Commit-Flow variant draws NO card and that a carried standing routes Home to
+    /// the standard variant. The review found the routing solved nothing — the standard variant's
+    /// own `.empty` capture clipped the card under the tab bar one state over — so ruling R-AA
+    /// put the card back in the record sheet `05-home.md:44-46` specifies and made the sheet's
+    /// live arm scroll. Both halves are pinned here, in their new direction.
     ///
     /// *** NAMED MUTANT (e) — put `EmptyView()` back on the `.carried` arm: dies. ***
+    /// *** NAMED MUTANT (p) — drop the card from `HomeIdleScreen`'s sheet: dies. ***
     func test_theCarriedStandingIsNoLongerEmpty() throws {
         let src = try code(Self.homeScreen)
         guard let start = src.range(of: "private var standingCard") else {
@@ -470,23 +591,50 @@ extension RedesignFixPlanAPinTests {
             return XCTFail(".carried must be its own arm, not folded back into the EmptyView() group")
         }
         let arm = String(body[carriedArm.upperBound...].prefix(3_500))
-        XCTAssertTrue(arm.contains("carriedProgressLabel"), "the carried arm draws the progress figure")
-        XCTAssertTrue(arm.contains("carriedProgressFraction"), "the carried arm draws the 5pt track")
-        XCTAssertTrue(arm.contains("carriedDaysRemainingLabel"), "the carried arm draws the days-remaining line")
+        XCTAssertTrue(arm.contains("HomeCarriedStandingCard("), "the carried arm draws the card")
+        XCTAssertTrue(arm.contains("content.carriedProgressLabel"), "the carried arm draws the progress figure")
+        XCTAssertTrue(arm.contains("content.carriedProgressFraction"), "the carried arm draws the 5pt track")
+        XCTAssertTrue(arm.contains("content.carriedDaysRemainingLabel"), "the carried arm draws the days-remaining line")
         XCTAssertFalse(body.contains("case .none, .carried, .settled:"),
                        "`.carried` must no longer fall into the EmptyView() group")
         // Do-NOT #8: absent, not zeroed.
         XCTAssertTrue(src.contains("content.hasCarriedProgress"), "an absent carried standing draws no card at all")
-        // The Commit-Flow variant does NOT gain a card: a standing routes Home to the STANDARD
-        // variant, the one that owns the standing section and scrolls (see `RedesignHomeFlow`'s
-        // own note and the task report's measured reason). Both halves are pinned so the rule
-        // cannot be half-reverted into a member with a carried standing seeing nothing.
+
+        // Ruling R-AB: no member-facing literal is minted in a screen file. "delivered" and
+        // "Carried" travel as data from `CopyBank.Home`.
+        //
+        // *** NAMED MUTANT (q) — re-mint "delivered" in HomeScreen.swift: dies. ***
+        XCTAssertFalse(src.contains("\"delivered\""), "the caption is CopyBank.Home.deliveredCaption, passed in")
+        XCTAssertFalse(src.contains("\"Carried\""), "the eyebrow is CopyBank.Home.carriedLabel, passed in")
+        let mapping = try code("Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift")
+        XCTAssertTrue(mapping.contains("CopyBank.Home.deliveredCaption"), "the mapping supplies the caption")
+        XCTAssertTrue(mapping.contains("CopyBank.Home.carriedLabel"), "the mapping supplies the eyebrow")
+
+        // Ruling R-AA. ONE drawing, in `HomeCarriedStandingCard`; the card sits in the record
+        // section of BOTH variants, and the Commit-Flow variant's sheet scrolls on the live route
+        // so the tab bar cannot cut it in half. Both halves are pinned so the rule cannot be
+        // half-reverted into a member with a carried standing seeing nothing.
+        XCTAssertTrue(src.contains("struct HomeCarriedStandingCard"), "the card is one type, not two transcriptions")
         let idle = try code("Tithe/Screens/Redesign/HomeIdleScreen.swift")
-        XCTAssertFalse(idle.contains("carriedProgressLabel"),
-                       "the Commit-Flow variant draws no standing card; the standard variant does")
+        XCTAssertTrue(idle.contains("HomeCarriedStandingCard("),
+                      "05-home.md:44-46 puts the card in the record sheet — the Commit-Flow variant draws it")
+        XCTAssertTrue(idle.contains("if hasCarriedStanding {"), "absent by default, so homeIdle does not move")
+        XCTAssertTrue(idle.contains("sheetSurface(height: max(0, proxy.size.height - Metrics.sheetTop), scrolls: true)"),
+                      "the live arm ends the sheet at the screen bottom and scrolls its column")
+        XCTAssertTrue(idle.contains("sheetSurface(height: Metrics.sheetHeight, scrolls: false)"),
+                      "the fixture arm keeps the literal 754pt panel and no scroll view")
         let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
-        XCTAssertTrue(flow.contains("if standing == .alert || standing == .carried {"),
-                      "a carried standing routes Home to the standard variant, as an alert standing already does")
+        XCTAssertTrue(flow.contains("if standing == .alert {"),
+                      "a carried standing no longer diverts Home to the standard variant")
+        XCTAssertTrue(flow.contains("carriedProgressLabel: content.carriedProgressLabel"),
+                      "the flow hands the Commit-Flow variant its standing")
+        // The standard variant's own half of R-AA: the shipped tab bar FLOATS over its column, so
+        // without a bottom inset the last module can never be scrolled clear of it. Live route
+        // only, so the fixture column's fixed frame and hard clip are untouched.
+        //
+        // *** NAMED MUTANT (y) — drop the live bottom inset: dies. ***
+        XCTAssertTrue(src.contains("Spacer().frame(height: TitheTabBar.Metrics.height(for: .standard))"),
+                      "the live column reserves the floating bar's height so its last module is reachable")
     }
 
     /// A5 (ruling R-C). A scheduled session more than an hour out fell through to `idleBlock`
@@ -515,6 +663,37 @@ extension RedesignFixPlanAPinTests {
         XCTAssertTrue(src.contains("content.upcomingTitle") && src.contains("content.upcomingNote"),
                       "the cell draws the prototype's two lines")
         XCTAssertTrue(src.contains("content.hasUpcoming"), "no scheduled session, no cell")
+        // Ruling R-AB: the chevron is decoration the Button's own label already names.
+        //
+        // *** NAMED MUTANT (r) — drop `.accessibilityHidden(true)`: dies. ***
+        guard let chevron = src.range(of: "Image(systemName: \"chevron.right\")") else {
+            return XCTFail("the upcoming cell's chevron not found — the scan broke, not the code")
+        }
+        XCTAssertTrue(String(src[chevron.upperBound...].prefix(400)).contains(".accessibilityHidden(true)"),
+                      "the chevron is decoration; VoiceOver must not read a nameless image after the two lines")
+        // Ruling R-AB: the 17pt −0.015em tracking is a ladder rung, not a call-site constant.
+        XCTAssertTrue(src.contains("TitheTypography.RedesignTracking.bodyMedium"),
+                      "the title's tracking comes from the ladder")
+        XCTAssertFalse(src.contains("upcomingTitleTracking"), "and the call-site constant is gone, not shadowed")
+    }
+
+    /// A5, second half (ruling R-X). Round 0 took the cell's title from the SHIPPED
+    /// `HomeView.upcomingTimeLine`, which renders a clock interval with NO DAY — on a relevance
+    /// window that is a full 24 hours (`HomeView.upcomingRelevanceWindow`), so "8:00 PM" could
+    /// mean tonight or tomorrow night and the member cannot tell which. R-C's fallback was
+    /// written for exactly this and round 0 applied it inverted.
+    ///
+    /// *** NAMED MUTANT (s) — drop the weekday from the composed title: dies. ***
+    func test_theUpcomingTitleCarriesItsDay() throws {
+        let mapping = try code("Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift")
+        XCTAssertTrue(mapping.contains("static func upcomingTitle(start: Date, end: Date"),
+                      "the title is composed here, from the prototype's own shape")
+        XCTAssertTrue(mapping.contains("setLocalizedDateFormatFromTemplate(\"EEEE\")"),
+                      "the weekday is the prototype's first field and the fact the shipped line omits")
+        XCTAssertTrue(mapping.contains("clock.timeStyle = .short"),
+                      "the clock is the member's own locale short time — the prototype's 24h is a design-tool artefact")
+        XCTAssertFalse(mapping.contains("upcomingTitle: s.upcoming.map { upcomingTimeLine("),
+                      "the day-less shipped interval must no longer be the cell's title")
     }
 
     /// A6. The Day-7 alert card was a live `Button` whose only destination is flag-gated — a
@@ -581,10 +760,35 @@ extension RedesignFixPlanAPinTests {
         guard let start = src.range(of: "struct LedgerScreen") else {
             return XCTFail("LedgerScreen not found — the scan broke, not the code")
         }
-        let body = String(src[start.lowerBound...].prefix(4_000))
+        let body = String(src[start.lowerBound...].prefix(6_000))
         XCTAssertTrue(body.contains("ScrollView(.vertical"), "a long ledger must scroll rather than clip")
         XCTAssertTrue(body.contains(".scrollIndicators(.hidden)"), "no indicator on a redesign column")
         XCTAssertTrue(body.contains("rows.isEmpty"), "the empty ledger is its own branch")
+        // Ruling R-U. The scroll is GATED ON OVERFLOW. A `ScrollView` hosts its content in its
+        // own rasterised layer and text at a fractional y renders one sub-pixel differently
+        // there — measured: with the scroll always present, `ledger` differed from its
+        // pre-Task-2 capture in 3,786 px at max channel delta 207, with and without plan 8's
+        // floor `Layout` inside it. `ViewThatFits` keeps a record that FITS on exactly the
+        // shipped shape (byte-identical by `cmp`) and falls through to the scroll only when the
+        // rows outgrow the column.
+        //
+        // *** NAMED MUTANT (t) — drop the ViewThatFits and scroll unconditionally: dies. ***
+        XCTAssertTrue(body.contains("ViewThatFits(in: .vertical)"),
+                      "a ledger that fits must not enter a scroll layer at all — byte-identity is the gate")
+        XCTAssertTrue(body.contains("Spacer(minLength: Metrics.gap)"),
+                      "the fitting arm keeps the shell's own flex:1 spacer, verbatim")
+        XCTAssertTrue(body.contains("LedgerScrollFloor(regionHeight: proxy.size.height)"),
+                      "the overflowing arm is plan 8's shape: GeometryReader -> ScrollView -> floor Layout")
+        XCTAssertTrue(src.contains("struct LedgerScrollFloor: Layout"),
+                      "a sibling of HabitsScrollFloor, not an import of it")
+        // The floor measures against an UNBOUNDED height. Measured, in the 15-row diagnostic:
+        // proposing `regionHeight` (the Habits floor's own form) compressed the column, and a
+        // wrapping row label truncated to "$10 to American Red Cro…" inside the scroll where it
+        // wrapped outside it.
+        //
+        // *** NAMED MUTANT (z) — measure against `regionHeight`: dies. ***
+        XCTAssertTrue(src.contains(".sizeThatFits(ProposedViewSize(width: width, height: nil)).height"),
+                      "the natural height is measured unbounded, or a wrapping row truncates in the scroll")
         // The screen file is router-only visual (`ObligationScreensPinTests` bans `CopyBank`
         // there), so the shipped string is supplied by the Integration flow and the screen draws
         // it as data. Both halves are pinned, or the branch could draw an empty string.

@@ -61,8 +61,13 @@ final class RedesignHomeFlowPinTests: XCTestCase {
         // Fix plan A, Task 2 (gap-audit row A6; ruling R-E): the Day-7 alert card's `Button`,
         // whose only destination is itself flag-gated, so on Release the card draws through the
         // `#else` as a plain `HomeStandingCard` instead of a tap that goes nowhere (1).
-        // ARITHMETIC: 3 + 6 + 2 + 6 + 1 + 1 = 19, each with a bare #else (RedesignFlagPinTests).
-        XCTAssertEqual(sites, 19, "HomeView carries exactly nineteen flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one, fix plan A Task 2's one")
+        // Fix plan A, Task 2, FIX ROUND 1 (ruling R-V): `refresh()`'s retirement of the
+        // one-render obligation notice. Ruling A-2's `notice -> noNotice` contract was asserted
+        // in two doc comments and written nowhere; it is written now, and flag-gated because
+        // Release behaviour is not this plan's to change — the shipped route's identical claim
+        // at `:975-985` is a shipped defect carried to the founder, not fixed here (1).
+        // ARITHMETIC: 3 + 6 + 2 + 6 + 1 + 1 + 1 = 20, each with a bare #else (RedesignFlagPinTests).
+        XCTAssertEqual(sites, 20, "HomeView carries exactly twenty flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one, fix plan A Task 2's one, its fix round 1's one")
         let elses = source.components(separatedBy: "#else").count - 1
         XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
         XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")

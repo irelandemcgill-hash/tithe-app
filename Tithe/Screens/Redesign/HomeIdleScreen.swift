@@ -55,6 +55,18 @@ struct HomeIdleScreen: View {
     /// Fix plan A Task 2 (row A3, rulings A-2 / R-B): the one-render obligation notice, drawn as
     /// one caption line under the record sheet's figure. Empty draws nothing.
     var notice: String = ""
+    /// Fix plan A Task 2, fix round 1 (row A4, ruling R-AA). The carried Fitness standing, in the
+    /// record sheet where `05-home.md:44-46` puts it. ABSENT BY DEFAULT — an empty
+    /// `carriedProgressLabel` draws no card, no track and no section, exactly the shape
+    /// `notice: String = ""` already uses, so `homeIdle`'s fixture capture does not move by a
+    /// byte. The five values are `RedesignHomeContent`'s own, handed through `RedesignHomeFlow`.
+    var carriedProgressLabel: String = ""
+    var carriedDeliveredLabel: String = ""
+    var carriedProgressFraction: Double = 0
+    var carriedDaysRemainingLabel: String = ""
+    var carriedEyebrowLabel: String = ""
+
+    private var hasCarriedStanding: Bool { !carriedProgressLabel.isEmpty }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -63,7 +75,6 @@ struct HomeIdleScreen: View {
             actI
 
             recordSheet
-                .offset(y: Metrics.sheetTop)
 
             if showsTabBar {
                 VStack(spacing: 0) {
@@ -152,7 +163,9 @@ struct HomeIdleScreen: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.subLineOpacity))
                 .titheLineBox(.bodySmall)
-            TithePillButton(Copy.startCTA, action: startReclaiming)
+            // Fix round 1 (ruling R-Y). The container passes `HomeView.beginSetupFlow`, which
+            // plays `TitheHaptics.action()` itself; the pill defers rather than double-firing.
+            TithePillButton(Copy.startCTA, haptic: .none, action: startReclaiming)
                 .padding(.top, Metrics.ctaTopMargin)
         }
         .padding(.horizontal, Metrics.heroGutter)
@@ -163,7 +176,59 @@ struct HomeIdleScreen: View {
 
     // MARK: - Act II — the record sheet
 
+    /// Fix plan A Task 2, fix round 1 (ruling R-AA). The sheet, in two regimes.
+    ///
+    /// The prototype's sheet is a FIXED 754pt panel resting at `top: 583` (`:517`, `:78`), which
+    /// on a 874pt frame means its column has 279pt of screen and the rest runs off the bottom.
+    /// That is fine for `homeIdle`'s reference capture, where the column is a drag handle and a
+    /// reclaimed figure. It is NOT fine for a member carrying a Fitness standing: the card
+    /// `05-home.md:44-46` puts in this sheet lands under the shipped tab bar and is cut in half —
+    /// measured, on the live route, in round 0's own `t2carried` captures.
+    ///
+    /// So the LIVE route (`respectsBottomInset`, the in-shell fork this screen already carries at
+    /// `:51-54`) ends the sheet at the screen's own bottom and scrolls its column inside it, with
+    /// the source's `padding-bottom: 80` moved INSIDE the scroll content so the bar's clearance
+    /// is scrollable rather than stolen from the visible region. The FIXTURE route keeps the
+    /// literal 754pt panel and no scroll view at all, so `homeIdle` is byte-identical by `cmp`
+    /// — the same "the reference route keeps the settled geometry" rule the entrance rise follows.
+    @ViewBuilder
     private var recordSheet: some View {
+        if respectsBottomInset {
+            GeometryReader { proxy in
+                sheetSurface(height: max(0, proxy.size.height - Metrics.sheetTop), scrolls: true)
+            }
+            .offset(y: Metrics.sheetTop)
+        } else {
+            sheetSurface(height: Metrics.sheetHeight, scrolls: false)
+                .offset(y: Metrics.sheetTop)
+        }
+    }
+
+    @ViewBuilder
+    private func sheetSurface(height: CGFloat, scrolls: Bool) -> some View {
+        Group {
+            if scrolls {
+                ScrollView(.vertical) { sheetColumn }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+            } else {
+                sheetColumn
+            }
+        }
+        .frame(height: height, alignment: .top)
+        .containerRelativeFrame(.horizontal, alignment: .top)
+        .background(TitheDark.ground)
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Metrics.sheetRadius,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: Metrics.sheetRadius
+            )
+        )
+    }
+
+    private var sheetColumn: some View {
         VStack(alignment: .leading, spacing: Metrics.sheetGap) {
             Capsule()
                 .fill(TitheColors.statementInk.opacity(Metrics.dragHandleOpacity))
@@ -192,28 +257,28 @@ struct HomeIdleScreen: View {
                 .padding(.top, Metrics.reclaimedBlockTopPadding)
             }
 
-            // Row A4. The same card the standard screen draws, in the sheet where `05-home.md`
-            // puts it — "Carried standing (Fitness): outlined card, radius 18, padding 18, 1pt
-            // rgba(245,241,234,0.18)" (`:44-46`; markup `Tithe Tabs.dc.html:242-254`). Absent
-            // when there is nothing carried (Do-NOT #8), never a zeroed track.
             noticeLine
+
+            // Row A4 (ruling R-AA). The same card the standard variant draws, in the sheet where
+            // `05-home.md` puts it — "Carried standing (Fitness): outlined card, radius 18,
+            // padding 18, 1pt rgba(245,241,234,0.18)" (`:44-46`; markup
+            // `Tithe Tabs.dc.html:242-254`). ONE drawing, shared (`HomeCarriedStandingCard`), and
+            // absent when there is nothing carried (Do-NOT #8) — never a zeroed track.
+            if hasCarriedStanding {
+                HomeCarriedStandingCard(
+                    progressLabel: carriedProgressLabel,
+                    deliveredLabel: carriedDeliveredLabel,
+                    fraction: carriedProgressFraction,
+                    daysRemainingLabel: carriedDaysRemainingLabel,
+                    eyebrowLabel: carriedEyebrowLabel
+                )
+            }
 
             Spacer(minLength: 0)
         }
         .padding(.top, Metrics.sheetPaddingTop)
         .padding(.horizontal, Metrics.sheetGutter)
         .padding(.bottom, Metrics.sheetPaddingBottom)
-        .frame(height: Metrics.sheetHeight, alignment: .top)
-        .containerRelativeFrame(.horizontal, alignment: .top)
-        .background(TitheDark.ground)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: Metrics.sheetRadius,
-                bottomLeadingRadius: 0,
-                bottomTrailingRadius: 0,
-                topTrailingRadius: Metrics.sheetRadius
-            )
-        )
     }
 
     /// Row A3 (rulings A-2, R-B). ONE caption line, `TitheDark.ink62` / `subtitleSmall`, inside
@@ -307,11 +372,6 @@ struct HomeIdleScreen: View {
         static let dragHandleHeight: CGFloat = 4
         static let dragHandleOpacity: Double = 0.22       // :79 rgba(...,0.22)
         static let reclaimedBlockTopPadding: CGFloat = 4  // :81 padding-top:4px
-        // Fix plan A Task 2 (row A4): this variant carries no standing card. A member with a
-        // carried Fitness standing is routed to the STANDARD variant instead
-        // (`RedesignHomeFlow`), which is the one with a standing section and a scrolling column
-        // — the same rule the alert standing (`obDayTen`) has always followed. See that file and
-        // the task report for the measured reason.
         /// The source wraps value/label/comparison in ONE flex column with a
         /// uniform `gap:6px` (:81) — reused for both the figure-to-label gap
         /// (via `TitheHeroFigure.labelGap`) and the label-to-comparison gap.

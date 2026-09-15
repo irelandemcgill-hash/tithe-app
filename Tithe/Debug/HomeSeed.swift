@@ -43,6 +43,25 @@ enum HomeSeed {
         return d
     }
 
+    /// Fix plan A Task 2, fix round 1 (ruling R-AB). Two capture seams for states the fixture
+    /// route otherwise has no node for, both DEBUG-only and both purely presentational.
+    ///
+    /// `-titheSeedHomeNotice`: the one-render obligation notice, on the fixture route. It writes
+    /// the STRING and nothing else — no record, no settlement, no money movement of any kind.
+    /// The lane never executes or simulates the money path, which is why round 0 had no notice
+    /// capture at all; this gives the caption a photograph without going near a `SettleResult`.
+    /// The string is the shipped `CopyBank.Obligation.withdrawnNotice`, so the capture shows a
+    /// real one rather than a lorem line.
+    static func notice(arguments: [String]) -> String? {
+        arguments.contains("-titheSeedHomeNotice") ? CopyBank.Obligation.withdrawnNotice : nil
+    }
+
+    /// `-titheSeedLedgerEmpty`: the ledger with no rows, so `LedgerScreen`'s empty branch — a
+    /// member's first week — can be looked at. Reads nothing and writes nothing.
+    static func emptyLedger(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedLedgerEmpty")
+    }
+
     /// `-titheSeedHomeCoverHidden`: the member has dismissed the active-session cover (build 24
     /// made it dismissible; the session keeps running), so `homeActive` itself is on screen
     /// rather than the shipped `ActiveSessionView` cover over it.

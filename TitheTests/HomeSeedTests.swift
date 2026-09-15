@@ -45,12 +45,36 @@ final class HomeSeedTests: XCTestCase {
         XCTAssertTrue(HomeSeed.fixture(for: "homeActiveBound").habitsBound)
     }
 
+    /// CORRECTED 2026-09-15 (fix plan A Task 2, fix round 1). This asserted
+    /// `upcomingMinutes(… "90") == nil` — "beyond the imminence window is not a starting-soon
+    /// seed". Task 2 (row A5) deliberately widened the ceiling from 60 to a week, because 60 was
+    /// exactly `HomeView.imminentThresholdMinutes` and the seed therefore could not reach
+    /// `.upcomingRelevant` at all — the state that task exists to make visible. The code change
+    /// was ruled and is right; the assertion was stale and is the thing corrected.
+    ///
+    /// FOUND BY THE FULL SUITE, not by the focused set: round 0 ran its own classes and this one
+    /// was not among them, so the widening shipped with a red test nobody saw. Recorded rather
+    /// than quietly edited.
     func test_captureSeedsParseAndRangeCheck() {
         XCTAssertEqual(HomeSeed.upcomingMinutes(arguments: ["x", "-titheSeedHomeUpcoming", "20"]), 20)
-        XCTAssertNil(HomeSeed.upcomingMinutes(arguments: ["x", "-titheSeedHomeUpcoming", "90"]), "beyond the imminence window is not a starting-soon seed")
+        XCTAssertEqual(HomeSeed.upcomingMinutes(arguments: ["x", "-titheSeedHomeUpcoming", "90"]), 90,
+                       "past the imminence threshold IS the point: 60 was the old ceiling and it made `.upcomingRelevant` uncapturable")
+        XCTAssertEqual(HomeSeed.upcomingMinutes(arguments: ["x", "-titheSeedHomeUpcoming", "10080"]), 10_080, "a week is the ceiling")
+        XCTAssertNil(HomeSeed.upcomingMinutes(arguments: ["x", "-titheSeedHomeUpcoming", "10081"]), "and past it is still refused")
         XCTAssertNil(HomeSeed.upcomingMinutes(arguments: ["x"]))
         XCTAssertEqual(HomeSeed.debtDays(arguments: ["x", "-titheSeedHomeDebtDays", "8"]), 8)
         XCTAssertNil(HomeSeed.debtDays(arguments: ["x", "-titheSeedHomeDebtDays", "eight"]))
+    }
+
+    /// Fix round 1 (ruling R-AB). The two capture seams, both presentational and DEBUG-only. The
+    /// notice seed writes the STRING and nothing else — it drives no settlement, so the lane's
+    /// "never execute or simulate money movement" rule is kept while the caption still gets a
+    /// photograph.
+    func test_theFixRoundOneCaptureSeamsParse() {
+        XCTAssertEqual(HomeSeed.notice(arguments: ["x", "-titheSeedHomeNotice"]), CopyBank.Obligation.withdrawnNotice)
+        XCTAssertNil(HomeSeed.notice(arguments: ["x"]))
+        XCTAssertTrue(HomeSeed.emptyLedger(arguments: ["x", "-titheSeedLedgerEmpty"]))
+        XCTAssertFalse(HomeSeed.emptyLedger(arguments: ["x"]))
     }
 
     func test_coverHiddenSeedIsAPlainSwitch() {

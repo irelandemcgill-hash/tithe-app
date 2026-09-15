@@ -161,6 +161,11 @@ struct HomeView: View {
     // Slice 5 — the obligation surface's working state and one-render notices.
     @State private var obligationRecords: [ConsequenceRecord] = []
     @State private var obligationNotice: String?
+    /// Fix plan A Task 2, fix round 1 (ruling R-V). Whether `obligationNotice` has already
+    /// survived a `refresh()`. Declared unconditionally (a `@State` the Release build simply
+    /// never reads, like this view's other cross-route state) so the flag site count stays at the
+    /// one arm inside `refresh()` that actually branches behaviour.
+    @State private var obligationNoticeHasRendered = false
     @State private var lastCheckCapability: WitnessCapability?
     @State private var obligationWorking = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
@@ -1411,6 +1416,30 @@ struct HomeView: View {
     // MARK: - Data loading (dashboard cadence: appear + foreground)
 
     func refresh() {
+        #if REDESIGN_ENABLED
+        // Fix plan A Task 2, fix round 1 (ruling R-V; ruling A-2's `notice -> noNotice`). The
+        // one-render notice is exactly that: ONE render. `applyObligationResult` writes it and
+        // then calls this function, so the refresh that puts the notice on screen must not be the
+        // one that retires it — hence the latch rather than a bare `obligationNotice = nil`. A
+        // notice therefore survives the refresh its own act triggers and is gone by the next one
+        // (an appear, a foreground, another action), which is the contract the two screens'
+        // doc comments have claimed since round 0 while no code kept it.
+        //
+        // Flag-gated with a bare `#else` because RELEASE BEHAVIOUR IS NOT THIS PLAN'S TO CHANGE.
+        // The shipped `#else` renderer at `:975-985` says "Cleared on the next refresh" and is
+        // wrong about its own route: nothing clears `obligationNotice` there either. Carried to
+        // the founder as a shipped defect (fix plan A's Carried list), not fixed here.
+        if obligationNotice == nil {
+            obligationNoticeHasRendered = false
+        } else if obligationNoticeHasRendered {
+            obligationNotice = nil
+            obligationNoticeHasRendered = false
+        } else {
+            obligationNoticeHasRendered = true
+        }
+        #else
+        // Release: the shipped notice renderer keeps the behaviour it shipped with.
+        #endif
         let store = ConsequenceStore()
         // A ledger that exists but cannot be decoded must never read as a
         // clean slate — the isUnreadable read is what keeps §8.19 true.

@@ -184,14 +184,20 @@ enum RedesignHomeMapping {
                 String(format: CopyBank.Home.carriedWindowFormat, "\($0)",
                        $0 == 1 ? CopyBank.Home.windowDayNoun : CopyBank.Home.windowDaysNoun)
             } ?? "",
-            // Fix plan A Task 2 (row A5, ruling R-C). The title is the SHIPPED upcoming card's
-            // own line — `HomeView.upcomingTimeLine(start:end:)`, the locale's interval
-            // rendering — so the redesign cell and the shipped card cannot state the same
-            // session two different ways. (Recorded divergence: the prototype's literal is the
-            // 24-hour "Thursday 20:00 to 22:00"; the shipped formatter is locale-driven and
-            // renders "8:00 – 10:00 PM" in en_US. The shipped line wins, per the sourcing rule —
-            // the member already sees it on the Release build's own upcoming card.)
-            upcomingTitle: s.upcoming.map { upcomingTimeLine($0.start, $0.end) } ?? "",
+            // Fix round 1 (ruling R-AB). The card's two fixed words come from the shipped bank
+            // and travel as data; the screen file mints neither. They are supplied only when
+            // there IS a carried standing, so an absent module stays empty end to end.
+            carriedDeliveredLabel: s.carriedProgress.map { _ in CopyBank.Home.deliveredCaption } ?? "",
+            carriedEyebrowLabel: s.carriedProgress.map { _ in CopyBank.Home.carriedLabel } ?? "",
+            // Fix plan A Task 2 (row A5, rulings R-C and R-X). CORRECTED 2026-09-15 (fix round
+            // 1): round 0 took the title from the SHIPPED `HomeView.upcomingTimeLine`, which
+            // renders "7:38 – 9:38 PM" — an interval with NO DAY. R-C's fallback was written the
+            // other way round and the review found it inverted: the relevance window is 24 hours
+            // (`HomeView.upcomingRelevanceWindow`), so a bare clock time cannot say WHICH day the
+            // session is, and "8:00 PM" for a session tomorrow night is a line that misleads. The
+            // prototype's own shape carries the day — `Tithe Commit Flow.dc.html:113-117`,
+            // `'Thursday 20:00 to ' + end + ':00'` — and that is what this renders.
+            upcomingTitle: s.upcoming.map { upcomingTitle(start: $0.start, end: $0.end) } ?? "",
             upcomingNote: s.upcoming.flatMap { u -> String? in
                 guard let amount = u.amount, let path = u.pathName else { return nil }
                 return String(format: Copy.upcomingNoteFormat, amount, path)
@@ -199,11 +205,35 @@ enum RedesignHomeMapping {
         )
     }
 
-    /// Indirection kept deliberately thin so the one reference to the shipped orchestrator's
-    /// formatter sits in this file, where `RedesignHomeMapping`'s own header already sanctions it
-    /// (`HomeScreensPinTests` keeps the four redesign Home SCREEN files clear of shipped types).
-    static func upcomingTimeLine(_ start: Date, _ end: Date) -> String {
-        HomeView.upcomingTimeLine(start: start, end: end)
+    /// Ruling R-X. The prototype's own shape for the upcoming cell's title
+    /// (`Tithe Commit Flow.dc.html:113-117`): weekday, start, "to", end. Not a new member-facing
+    /// string — R-C settles it as the prototype's, composed here exactly as the markup composes
+    /// it.
+    ///
+    /// **The one recorded divergence.** The markup's clock is 24-hour ("Thursday 20:00 to
+    /// 22:00"); this renders the member's own locale short time style, so en_US reads "Thursday
+    /// 7:38 PM to 9:38 PM". The prototype's 24-hour clock is a design-tool locale artefact, not
+    /// copy (ruling R-X), and a hard-coded 24-hour clock would be the app's only one.
+    ///
+    /// **Why the day is required, and why the shipped formatter could not supply the title.**
+    /// `HomeView.upcomingTimeLine` renders an interval with no day at all. Home surfaces an
+    /// upcoming session for a full 24 hours (`HomeView.upcomingRelevanceWindow`), so a clock time
+    /// alone genuinely cannot say which day it is — that is the defect the review found, not a
+    /// style preference. The shipped card's own line is unchanged; this states the same session
+    /// with the fact the shipped line omits.
+    static func upcomingTitle(start: Date, end: Date,
+                              locale: Locale = .current, calendar: Calendar = .current) -> String {
+        let weekday = DateFormatter()
+        weekday.locale = locale
+        weekday.calendar = calendar
+        weekday.setLocalizedDateFormatFromTemplate("EEEE")
+        let clock = DateFormatter()
+        clock.locale = locale
+        clock.calendar = calendar
+        clock.dateStyle = .none
+        clock.timeStyle = .short
+        return String(format: Copy.upcomingTitleFormat,
+                      weekday.string(from: start), clock.string(from: start), clock.string(from: end))
     }
 
     // MARK: - the Commit Flow variants (ruling H5)
@@ -306,6 +336,9 @@ enum RedesignHomeMapping {
         /// `Tithe Commit Flow.dc.html:534` — `money + ' to ' + path + ' if it ends early'`. The
         /// prototype's own string (ruling R-C), composed here exactly as the markup composes it.
         static let upcomingNoteFormat = "%@ to %@ if it ends early"
+        /// `Tithe Commit Flow.dc.html:113-117` — `'Thursday 20:00 to ' + end + ':00'`, i.e.
+        /// weekday, start, "to", end. The prototype's own shape (rulings R-C, R-X).
+        static let upcomingTitleFormat = "%@ %@ to %@"
         static let minuteNoun = "minute"
         static let minutesNoun = "minutes"
         static let hourNoun = "hour"

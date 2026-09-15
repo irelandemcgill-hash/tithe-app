@@ -88,6 +88,13 @@ struct RedesignHomeContent: Equatable {
     var carriedProgressFraction: Double = 0
     /// "2 days remaining" — `CopyBank.Home.carriedWindowFormat`.
     var carriedDaysRemainingLabel: String = ""
+    /// Fix round 1 (ruling R-AB). "delivered" and "Carried" were literals inside the screen file;
+    /// they are `CopyBank.Home.deliveredCaption` / `.carriedLabel` and arrive here as DATA, like
+    /// every other string on this type. Defaults empty, which draws nothing — the card itself is
+    /// gated on `hasCarriedProgress`, so the two are never read apart.
+    var carriedDeliveredLabel: String = ""
+    /// `CopyBank.Home.carriedLabel` — the card's tracked-caps micro value.
+    var carriedEyebrowLabel: String = ""
 
     // MARK: the upcoming cell (row A5; ruling R-C)
     //

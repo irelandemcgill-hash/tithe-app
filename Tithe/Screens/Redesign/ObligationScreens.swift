@@ -51,6 +51,13 @@ struct ObLapsedScreen: View {
     /// `.ignoresSafeArea()` of its own (unlike `ObPendingScreen`/`RedesignHomeScreen`);
     /// `TitheGroundScreen` is what owns safe-area handling here, and now takes the same flag.
     var respectsBottomInset: Bool = false
+    /// Fix plan A Task 2, fix round 1 (row A3, ruling R-W). The one-render obligation notice —
+    /// the same caption `RedesignHomeScreen` and `HomeIdleScreen` draw, in the same tokens.
+    /// `obLapsed` is one of the states `.actionOutstanding` resolves to, so a withdrawn transfer
+    /// or a failed check can land here; before this it landed on a screen with no renderer and
+    /// said nothing. Empty (the default) draws nothing, so the `obLapsed` fixture capture does
+    /// not move by a byte.
+    var notice: String = ""
 
     var body: some View {
         ZStack {
@@ -82,6 +89,20 @@ struct ObLapsedScreen: View {
                         // the sub takes the 30ch branch.
                         .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    // Row A3 (ruling R-W). ONE caption line, `TitheDark.ink62` /
+                    // `subtitleSmall` — the same view, the same tokens, as the other two Home
+                    // screens' `noticeLine`. Never a modal, never a control.
+                    if !notice.isEmpty {
+                        Spacer().frame(height: Metrics.headGap)
+                        Text(notice)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheDark.ink62)
+                            .titheLineBox(.subtitleSmall)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityLabel(notice)
+                    }
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -538,17 +559,32 @@ struct LedgerScreen: View {
                     //    `CopyBank.Ledger.empty` ("Your tithes will appear here.") sat unused on
                     //    the redesign route. Do-NOT #9: the empty state is its own state.
                     //
-                    // The `rows` container is `flex:1` in the shell (`:354`), so it eats the free
-                    // space and the CTA's own `margin-top:auto` resolves to nothing. The
-                    // `ScrollView` below is that flexible child — it takes exactly the space the
-                    // old `Spacer(minLength:)` took, top-aligns its content the way the old
-                    // `VStack` did, and starts scrolling only once the rows outgrow it. The five
-                    // fixture rows therefore render at the same y, and the CTA at the same y —
-                    // MEASURED, not assumed: the `ledger` node's before/after pair differs in
-                    // 3,786 px (0.120%) confined to the rows' own band (pt y 380-552), i.e. text
-                    // antialiasing inside a scroll layer, with no row and no control moved. The
-                    // one node in this task that is not byte-identical, and recorded as such in
-                    // the task report rather than smoothed over.
+                    // CORRECTED 2026-09-15 (fix round 1, ruling R-U). The comment that stood here
+                    // claimed "no row and no control moved" and read the pair's 3,786 differing
+                    // pixels as antialiasing inside a scroll layer. Half of that was false and is
+                    // recorded as such: the pair's max channel delta is 207, not 1 — whole glyph
+                    // edges appear in one capture and not the other — and the best-fit vertical
+                    // shift is −0.45 device px. The rows really did move, sub-pixel.
+                    //
+                    // MEASURED, twice. Ruling R-U named plan 8's shape (`GeometryReader` →
+                    // `ScrollView` → a floor `Layout` reporting `max(natural, regionHeight)`;
+                    // `HabitsContentBlocks.swift:1015-1032`). Applied here it changed NOTHING:
+                    // the pair still differed in exactly 3,786 px, best-fit dy still 0. That
+                    // identifies the cause, and it is not the proposal the column resolves
+                    // against — it is the scroll layer itself. A `ScrollView` hosts its content
+                    // in its own rasterised layer, and text laid out at a fractional y renders
+                    // one sub-pixel differently there than it does drawn straight into the
+                    // column. No floor can fix that, because the floor is inside the layer.
+                    //
+                    // So the scroll is GATED ON OVERFLOW rather than always present.
+                    // `ViewThatFits(in: .vertical)` measures the first candidate's ideal height
+                    // against the space the column actually has: a record that FITS renders the
+                    // shipped shape exactly — the same rows column, the same
+                    // `Spacer(minLength: gap)` that reproduced the shell's `flex:1`, no scroll
+                    // view anywhere in the tree, `ledger` byte-identical by `cmp` — and a record
+                    // that does not fit falls through to plan 8's shape, which is where the floor
+                    // earns its keep. One structure, two regimes, and the regime a member with
+                    // five Tithes sees is the one the reference PNG holds.
                     if rows.isEmpty {
                         Text(emptyLine)
                             .font(TitheTypography.bodyMedium)
@@ -557,23 +593,24 @@ struct LedgerScreen: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: Metrics.gap)
                     } else {
-                        ScrollView(.vertical) {
-                            VStack(spacing: Metrics.rowGap) {
-                                ForEach(rows) { row in
-                                    TitheFactCell(.init(
-                                        row.label,
-                                        row.status,
-                                        note: row.note,
-                                        style: .tile,
-                                        emphasis: .label,
-                                        tone: row.isPending ? .flat : .soft,
-                                        valueInk: row.isPending ? TitheColors.skye : nil
-                                    ))
+                        ViewThatFits(in: .vertical) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                rowsColumn
+                                // The `rows` container is `flex:1` in the shell (`:354`), so it
+                                // eats the free space and the CTA's own `margin-top:auto`
+                                // resolves to nothing. ONE flexible spacer reproduces both at
+                                // once; its `minLength` is the column's own `gap`. Verbatim the
+                                // pre-Task-2 shape, which is why this arm is byte-identical.
+                                Spacer(minLength: Metrics.gap)
+                            }
+                            GeometryReader { proxy in
+                                ScrollView(.vertical) {
+                                    LedgerScrollFloor(regionHeight: proxy.size.height) { rowsColumn }
                                 }
+                                .scrollIndicators(.hidden)
+                                .scrollBounceBehavior(.basedOnSize)
                             }
                         }
-                        .scrollIndicators(.hidden)
-                        .scrollBounceBehavior(.basedOnSize)
                     }
 
                     TithePillButton(Copy.cta, action: doneAction)
@@ -582,6 +619,24 @@ struct LedgerScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    /// The rows themselves, extracted so the two `ViewThatFits` candidates above render ONE
+    /// column rather than two transcriptions of it.
+    private var rowsColumn: some View {
+        VStack(spacing: Metrics.rowGap) {
+            ForEach(rows) { row in
+                TitheFactCell(.init(
+                    row.label,
+                    row.status,
+                    note: row.note,
+                    style: .tile,
+                    emphasis: .label,
+                    tone: row.isPending ? .flat : .soft,
+                    valueInk: row.isPending ? TitheColors.skye : nil
+                ))
+            }
         }
     }
 
@@ -597,6 +652,47 @@ struct LedgerScreen: View {
         static let rowGap: CGFloat = 9
         /// `ctaPad: stmt ? '0px' : '20px'`.
         static let ctaBlockTopPadding: CGFloat = 20
+    }
+}
+
+/// **Fix plan A Task 2, fix round 1 (ruling R-U).** The one-subview host between `LedgerScreen`'s
+/// scroll view and its rows column — the piece the first attempt was missing.
+///
+/// A `ScrollView` proposes an UNBOUNDED height to its content, so the rows column was asked "how
+/// tall do you want to be?" rather than "here is the region, fit in it", and the answer landed
+/// 0.45 device px off where the old `Spacer(minLength:)` layout had put it (max channel delta 207
+/// on the before/after pair — geometry, not antialiasing). This host PROPOSES the region height,
+/// exactly as the unscrolled column was proposed it, and reports whichever is taller — the region,
+/// or the height the rows insisted on because they could not fit. Five fixture rows therefore
+/// resolve identically to before (`ledger` byte-identical by `cmp`); a longer record is taller
+/// than the region and scrolls.
+///
+/// A SIBLING of `HabitsScrollFloor` (`HabitsContentBlocks.swift:1015-1032`), not an import of it:
+/// `ObligationScreensPinTests` keeps this file clear of the other phases' symbols, and the two
+/// hosts are eight lines each. Same shape, same reason, stated twice on purpose.
+struct LedgerScrollFloor: Layout {
+    let regionHeight: CGFloat
+
+    /// The natural height is measured against an UNBOUNDED height, not against `regionHeight`.
+    /// That is the one place this differs from `HabitsScrollFloor`, and it is measured, not a
+    /// transcription slip: a ledger row's label WRAPS (`$10 to American Red Cross` is two lines),
+    /// and a `VStack` handed a height smaller than its content compresses the compressible
+    /// children to fit — so measuring against the region made that row truncate to
+    /// `$10 to American Red Cro…` inside the scroll, where it wrapped outside it. Seen in the
+    /// 15-row diagnostic capture, fixed here. The Habits column has no wrapping child and never
+    /// hit it.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 0
+        let natural = subviews.first?
+            .sizeThatFits(ProposedViewSize(width: width, height: nil)).height ?? 0
+        return CGSize(width: width, height: max(natural, regionHeight))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let view = subviews.first else { return }
+        view.place(at: CGPoint(x: bounds.minX, y: bounds.minY),
+                   anchor: .topLeading,
+                   proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }
 

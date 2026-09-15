@@ -79,8 +79,13 @@ struct RedesignHomeScreen: View {
     /// `HomeView.applyObligationResult` writes for a withdrawn transfer, a bank that needs
     /// relinking, a failed check or a refused start. Under the flag this was written and never
     /// drawn — the member was not told their money had not moved. Empty (the default) draws
-    /// nothing, so no fixture node moves; it is a CAPTION, never a modal, and `HomeView`'s next
-    /// `refresh()` clears it.
+    /// nothing, so no fixture node moves; it is a CAPTION, never a modal.
+    ///
+    /// CORRECTED 2026-09-15 (fix round 1, ruling R-V). This said "`HomeView`'s next `refresh()`
+    /// clears it" while nothing cleared it at all: the only assignment to nil was
+    /// `obligationPrimaryAction`'s, on the way IN to a settlement. The clear now exists
+    /// (`HomeView.refresh()`, under the flag) and the sentence is true — but it was written
+    /// before the code and is recorded here as having been so.
     var notice: String = ""
 
     /// `05-home.md:30` — "The state block ... entering with a 380ms rise." Fix plan A Task 2
@@ -320,6 +325,18 @@ struct RedesignHomeScreen: View {
                 }
 
                 Spacer(minLength: 0)
+
+                // Fix plan A Task 2, fix round 1 (ruling R-AA). The shipped tab bar FLOATS over
+                // this column — it is an overlay, not a layout sibling (see the note in `body`) —
+                // so without a bottom inset the last module can be scrolled only until the
+                // content's own bottom meets the viewport's, which leaves it sitting under the
+                // bar. Measured on `t2fix1carried-standard`: the carried card's lower third was
+                // unreachable. The inset is the bar's own height, LIVE ROUTE ONLY, so the fixture
+                // column's fixed frame and hard clip are untouched and every reference capture
+                // holds.
+                if respectsBottomInset {
+                    Spacer().frame(height: TitheTabBar.Metrics.height(for: .standard))
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
@@ -676,7 +693,12 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.homeIdleHeadline)
             Spacer().frame(height: 26)
-            TithePillButton(Copy.startReclaimingCTA, action: startReclaiming)
+            // Fix round 1 (ruling R-Y). `startReclaiming` is `HomeView.beginSetupFlow`, which
+            // plays `TitheHaptics.action()` itself (`HomeView.swift:1411`) — and still must, since
+            // the shipped heroes call it too. So the pill defers, exactly as the four Task 1 sites
+            // do. The invariant that proves it now reaches this supplier (`RedesignHomeActions`,
+            // `HomeView.swift:344`), which is the boundary round 0's one-hop scan could not see.
+            TithePillButton(Copy.startReclaimingCTA, haptic: .none, action: startReclaiming)
         }
     }
 
@@ -727,7 +749,8 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.homeIdleHeadline)
             Spacer().frame(height: 26)
-            TithePillButton(Copy.startReclaimingCTA, action: startReclaiming)
+            // Ruling R-Y — see `idleBlock`'s note above; same supplier, same deferral.
+            TithePillButton(Copy.startReclaimingCTA, haptic: .none, action: startReclaiming)
         }
     }
 
@@ -809,7 +832,7 @@ struct RedesignHomeScreen: View {
                 VStack(alignment: .leading, spacing: Metrics.upcomingLineGap) {
                     Text(content.upcomingTitle)
                         .font(TitheTypography.bodyMedium)
-                        .tracking(Metrics.upcomingTitleTracking)
+                        .tracking(TitheTypography.RedesignTracking.bodyMedium)
                         .foregroundStyle(TitheColors.statementInk)
                         .titheLineBox(.bodyMedium)
                         .fixedSize(horizontal: false, vertical: true)
@@ -828,6 +851,11 @@ struct RedesignHomeScreen: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: Metrics.upcomingChevronSize, weight: .medium))
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.upcomingChevronOpacity))
+                    .accessibilityHidden(true)
+                    // Fix round 1 (ruling R-AB). The chevron is the cell's affordance, drawn for
+                    // the eye; the Button already carries the two lines as its label, so leaving
+                    // the glyph in the tree makes VoiceOver read a nameless image after them.
+
             }
             .padding(.vertical, Metrics.upcomingPadV)
             .padding(.horizontal, Metrics.upcomingPadH)
@@ -888,51 +916,24 @@ struct RedesignHomeScreen: View {
         // silent for the whole earn-back and only spoke on day seven, while the SHIPPED route
         // drew the progress card the entire time (`HomeView.standingCards`, `:575-627`). The
         // card is `Tithe Tabs.dc.html:241-255` / `05-home.md:44-46`, with the shipped strings.
+        //
+        // CORRECTED 2026-09-15 (fix round 1, ruling R-AA). Round 0 transcribed the card here and
+        // routed `.idle` + a carried standing to this variant so it would be seen; the review
+        // found the card CUT IN HALF by the shipped tab bar in that variant's own `.empty`
+        // capture, which is the symptom the routing was supposed to cure. The card itself now
+        // lives in ONE place — `HomeCarriedStandingCard`, below — and the Commit-Flow variant
+        // draws it in the record sheet where `05-home.md:44-46` puts it. This variant keeps no
+        // second copy: it composes the same view.
         case .carried:
             if content.hasCarriedProgress {
-                VStack(alignment: .leading, spacing: Metrics.carriedLineGap) {
-                    Text(content.carriedProgressLabel)
-                        .font(TitheTypography.blockTitle)
-                        .tracking(TitheTypography.RedesignTracking.blockTitle)
-                        .monospacedDigit()
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.blockTitle)
-                    Text(Copy.carriedDelivered)
-                        .font(TitheTypography.bodySmall)
-                        .foregroundStyle(TitheColors.statementInk.opacity(Metrics.carriedDeliveredOpacity))
-                        .titheLineBox(.bodySmall)
-                    Spacer().frame(height: Metrics.carriedTrackGap)
-                    // `:247-249` — a 5pt track at 0.16 with a 0.66 fill. It states delivered
-                    // against owed and nothing else: no colour, no warning, nothing that reads
-                    // as owed or as failure (law 2, and Do-NOT #7).
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(TitheColors.statementInk.opacity(Metrics.carriedTrackOpacity))
-                            Capsule()
-                                .fill(TitheColors.statementInk.opacity(Metrics.carriedFillOpacity))
-                                .frame(width: geo.size.width * min(1, max(0, content.carriedProgressFraction)))
-                        }
-                    }
-                    .frame(height: Metrics.carriedTrackHeight)
-                    Spacer().frame(height: Metrics.carriedTrackGap)
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        Text(content.carriedDaysRemainingLabel)
-                            .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.carriedWindowOpacity))
-                            .titheLineBox(.subtitleSmall)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        // `:253` is `rgba(245,241,234,0.56)` — the same rung
-                        // `TitheMicroLabel.Tone.surfaceInsightKicker` already names.
-                        TitheMicroLabel(Copy.carriedEyebrow, variant: .value, tone: .surfaceInsightKicker)
-                    }
-                }
-                .padding(Metrics.carriedCardPadding)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Metrics.carriedCardRadius)
-                        .strokeBorder(TitheColors.statementInk.opacity(Metrics.carriedCardBorderOpacity), lineWidth: 1)
+                HomeCarriedStandingCard(
+                    progressLabel: content.carriedProgressLabel,
+                    deliveredLabel: content.carriedDeliveredLabel,
+                    fraction: content.carriedProgressFraction,
+                    daysRemainingLabel: content.carriedDaysRemainingLabel,
+                    eyebrowLabel: content.carriedEyebrowLabel
                 )
-                .padding(.top, Metrics.carriedCardTopGap)
+                .padding(.top, HomeCarriedStandingCard.Metrics.topGap)
             }
         case .none, .settled:
             EmptyView()
@@ -1031,10 +1032,6 @@ struct RedesignHomeScreen: View {
 
         static let reclaimedThisMonthLabel = "reclaimed this month"
 
-        /// `Tithe Tabs.dc.html:245` and `:253` — the carried progress card's two fixed words.
-        /// The prototype is the register's first source; neither is composed or rewritten here.
-        static let carriedDelivered = "delivered"
-        static let carriedEyebrow = "Carried"
     }
 
     // MARK: - Metrics
@@ -1057,29 +1054,8 @@ struct RedesignHomeScreen: View {
         static let upcomingRowGap: CGFloat = 14
         static let upcomingLineGap: CGFloat = 3
         static let upcomingNoteOpacity: Double = 0.58
-        /// `:116`'s `letter-spacing:-0.015em` at 17pt. REPORTED gap, same class as the ones
-        /// `TitheMicroLabel.Tone` documents: 02-TOKENS §3's ladder has a 17pt Roman row
-        /// (`bodyMedium`, tracking unnamed) and a 19pt/18pt Medium row (`subLarge`/`labelMedium`,
-        /// both −0.015em) but NO 17pt −0.015em rung, so the number is computed here (17 × −0.015)
-        /// rather than a new design-system token minted from one call site.
-        static let upcomingTitleTracking: CGFloat = -0.255
         static let upcomingChevronSize: CGFloat = 18
         static let upcomingChevronOpacity: Double = 0.4
-        /// `Tithe Tabs.dc.html:242-254` — the carried standing card: a 26pt spacer above it,
-        /// `padding:18px`, `border:1px solid rgba(245,241,234,0.18)`, `border-radius:18px`,
-        /// column `gap:5px`, two `height:10px` spacers around a 5pt track (0.16 ground, 0.66
-        /// fill), "delivered" at 0.72 and the window line at 0.62.
-        static let carriedCardTopGap: CGFloat = 26
-        static let carriedCardPadding: CGFloat = 18
-        static let carriedCardRadius: CGFloat = 18
-        static let carriedCardBorderOpacity: Double = 0.18
-        static let carriedLineGap: CGFloat = 5
-        static let carriedTrackGap: CGFloat = 10
-        static let carriedTrackHeight: CGFloat = 5
-        static let carriedTrackOpacity: Double = 0.16
-        static let carriedFillOpacity: Double = 0.66
-        static let carriedDeliveredOpacity: Double = 0.72
-        static let carriedWindowOpacity: Double = 0.62
 
         /// `Tithe Tabs.dc.html:99-101` — the bound cell's own `height:10px`
         /// spacer above it, and its `padding:14px 16px` / `gap:12px`.
@@ -1139,6 +1115,101 @@ struct RedesignHomeScreen: View {
         /// the dated comment on the content `VStack`'s `.frame(height:...)`
         /// call above for the measurement this is based on.
         static let contentRegionHeight: CGFloat = frameHeight - TitheTabBar.Metrics.height(for: .standard)
+    }
+}
+
+// MARK: - HomeCarriedStandingCard (fix plan A Task 2, row A4; rulings R-D, R-AA, R-AB)
+
+/// The carried Fitness standing, days 0 to 6 — `05-home.md:44-46`, markup
+/// `Tithe Tabs.dc.html:241-255`: an outlined card, radius 18, padding 18, 1pt at 0.18, with the
+/// figure Bold 22, "delivered", a 5pt track, the window line and a `CARRIED` micro value.
+///
+/// **ONE implementation, two hosts** (ruling R-AA). `05-home.md` puts this card in the record
+/// section, and both Home variants have one: the Commit-Flow variant's record SHEET
+/// (`HomeIdleScreen`) and the standard variant's standing section (`RedesignHomeScreen`). Round 0
+/// transcribed it into the standard screen alone and routed a carried standing there so it would
+/// be seen; the review found it cut in half by the shipped tab bar in that variant's own `.empty`
+/// capture. This type is the card, the routing is back to what it was, and neither host keeps a
+/// second copy of the drawing.
+///
+/// **Every string arrives as DATA** (ruling R-AB). "delivered" and "Carried" are
+/// `CopyBank.Home.deliveredCaption` / `.carriedLabel`, supplied by `RedesignHomeMapping`; nothing
+/// member-facing is minted in a screen file.
+struct HomeCarriedStandingCard: View {
+    /// "1,100 of 1,500 steps" — the figure line. The card's own presence is gated by the host on
+    /// this being non-empty, so it never draws a zeroed placeholder (Do-NOT #8).
+    let progressLabel: String
+    /// `CopyBank.Home.deliveredCaption`.
+    let deliveredLabel: String
+    /// delivered / target, clamped at the call below. 0 is the ABSENT fraction.
+    let fraction: Double
+    /// "1 day remaining" — `CopyBank.Home.carriedWindowFormat`.
+    let daysRemainingLabel: String
+    /// `CopyBank.Home.carriedLabel`.
+    let eyebrowLabel: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.lineGap) {
+            Text(progressLabel)
+                .font(TitheTypography.blockTitle)
+                .tracking(TitheTypography.RedesignTracking.blockTitle)
+                .monospacedDigit()
+                .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.blockTitle)
+            Text(deliveredLabel)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(Metrics.deliveredOpacity))
+                .titheLineBox(.bodySmall)
+            Spacer().frame(height: Metrics.trackGap)
+            // `:247-249` — a 5pt track at 0.16 with a 0.66 fill. It states delivered against
+            // owed and nothing else: no colour, no warning, nothing that reads as owed or as
+            // failure (law 2, and Do-NOT #7).
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TitheColors.statementInk.opacity(Metrics.trackOpacity))
+                    Capsule()
+                        .fill(TitheColors.statementInk.opacity(Metrics.fillOpacity))
+                        .frame(width: geo.size.width * min(1, max(0, fraction)))
+                }
+            }
+            .frame(height: Metrics.trackHeight)
+            Spacer().frame(height: Metrics.trackGap)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(daysRemainingLabel)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.windowOpacity))
+                    .titheLineBox(.subtitleSmall)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // `:253` is `rgba(245,241,234,0.56)` — the same rung
+                // `TitheMicroLabel.Tone.surfaceInsightKicker` already names.
+                TitheMicroLabel(eyebrowLabel, variant: .value, tone: .surfaceInsightKicker)
+            }
+        }
+        .padding(Metrics.padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(TitheColors.statementInk.opacity(Metrics.borderOpacity), lineWidth: 1)
+        )
+    }
+
+    /// `Tithe Tabs.dc.html:242-254` — a 26pt spacer above the card, `padding:18px`,
+    /// `border:1px solid rgba(245,241,234,0.18)`, `border-radius:18px`, column `gap:5px`, two
+    /// `height:10px` spacers around a 5pt track (0.16 ground, 0.66 fill), "delivered" at 0.72
+    /// and the window line at 0.62. `topGap` is the host's to apply — the two hosts place the
+    /// card in different columns.
+    enum Metrics {
+        static let topGap: CGFloat = 26
+        static let padding: CGFloat = 18
+        static let radius: CGFloat = 18
+        static let borderOpacity: Double = 0.18
+        static let lineGap: CGFloat = 5
+        static let trackGap: CGFloat = 10
+        static let trackHeight: CGFloat = 5
+        static let trackOpacity: Double = 0.16
+        static let fillOpacity: Double = 0.66
+        static let deliveredOpacity: Double = 0.72
+        static let windowOpacity: Double = 0.62
     }
 }
 

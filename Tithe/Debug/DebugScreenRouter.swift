@@ -441,7 +441,11 @@ struct DebugScreenRouter: View {
             HomeIdleScreen(
                 dateLabel: ScreenFixtures.dateLabel,
                 reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
+                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedHomeNotice` gives the
+                // obligation caption a capture on this route. Absent by default, so `homeIdle`'s
+                // own calibration capture does not move.
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .splash:
             SplashView()
@@ -675,7 +679,13 @@ struct DebugScreenRouter: View {
                 amount: ScreenFixtures.futureAmountLabel
             )
         case .ledger:
-            LedgerScreen(rows: RedesignLedgerRow.fixture)
+            // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedLedgerEmpty` renders the
+            // empty branch (a member's first week) on this route. Without the flag the five
+            // fixture rows render exactly as before, so `ledger` does not move.
+            LedgerScreen(
+                rows: HomeSeed.emptyLedger(arguments: ProcessInfo.processInfo.arguments) ? [] : RedesignLedgerRow.fixture,
+                emptyLine: CopyBank.Ledger.empty
+            )
 
         case .schedNormal:
             RedesignScheduleScreen(state: .normal)
