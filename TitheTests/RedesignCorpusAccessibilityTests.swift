@@ -454,7 +454,15 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
                        "the reclaimed screen announces a finish time with no stamp behind it "
                        + "(R-C16 / D-1) — occlusion by z-order hides a line from the eye, never "
                        + "from VoiceOver. Tree:\n\(rows.joined(separator: "\n"))")
-        XCTAssertFalse(spoken.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+        // CORRECTED 2026-09-16 (R-C21, Task 5). This read `spoken.contains(where:
+        // { $0.trimmingCharacters(...).isEmpty })`, and `spoken` is built by
+        // `compactMap(\.accessibilityLabel)` — which DROPS every nil label. An element
+        // announced with no name at all is exactly the case the message names, and it was
+        // the one case the assertion could never see. It now walks `elements()` itself and
+        // treats nil and blank alike: `isEmpty != false` is true for nil and for "".
+        XCTAssertFalse(elements().contains(where: {
+            $0.accessibilityLabel?.trimmingCharacters(in: .whitespaces).isEmpty != false
+        }),
                        "an element with no name is announced — the empty sub line left a stray "
                        + "stop in the rotor. Tree:\n\(rows.joined(separator: "\n"))")
         // The screen is not silent, it is silent ABOUT THE TIME: the hero line still announces.

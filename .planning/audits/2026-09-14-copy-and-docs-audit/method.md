@@ -16,7 +16,7 @@ Every claim in the five files is labelled verified-in-code (cited `file:line`), 
 
 **Register build.** `tools/build_register.py` turns the rows into the CSV/MD: drops `#Preview`-only strings (117) and identifiers/assets (37), assigns `status` (`final` = exact markup hit; `proposed (P-n / FD-n)` from the doc comment or the hand table; `derived` for counts, formats, VoiceOver strings; `divergent` otherwise), applies 60 hand annotations (each one read this session and stated in the `notes` column: template instantiations, P-items, the FD-32 em dash, the FD-5 line, the three mis-cited sample rows). Both scripts are in `tools/` and re-run in six seconds; the register regenerates from HEAD.
 
-**Result:** 903 rows *(905 from 2026-09-16, the two rows noted below)* (719 distinct strings; 367 have an exact shipped counterpart, 90 of them in `CopyBank.swift` and 63 in `HabitCategory.swift`).
+**Result:** 903 rows *(905 from 2026-09-16, the two rows noted below; **906 from 2026-09-16, the copy-test cuts — see the second dated block**)* (719 distinct strings; 367 have an exact shipped counterpart, 90 of them in `CopyBank.swift` and 63 in `HabitCategory.swift`).
 
 > **Two rows added by hand, 2026-09-16** (fix plan A's whole-plan fix wave, ruling W-3). The
 > register now carries **905** rows. `RedesignHomeMapping.Copy.upcomingNoteFormat`
@@ -37,10 +37,43 @@ Every claim in the five files is labelled verified-in-code (cited `file:line`), 
 
 | status | rows |
 |---|---|
-| final | 793 *(795 from 2026-09-16)* |
+| final | 793 *(795 from 2026-09-16; **776 from 2026-09-16 after the copy-test cuts**)* |
+| final (truncated 2026-09-16) | **2** |
+| final (reused clause 2026-09-16) | **1** |
+| final (placement proposed 2026-09-16) | **1** |
+| cut 2026-09-16 | **16** |
 | derived (64) + derived VoiceOver (16) | 80 |
 | proposed (P-1 to P-3, P-5 to P-8, P-10 to P-13, two plan-6 fallbacks, FD-28) | 27 |
 | divergent | 3 |
+
+> **CORRECTION AND ADDITION, 2026-09-16 (the copy-test cuts,
+> `.planning/plans/2026-09-16-copy-test-cuts.md`, FD-85).** The block above read **905** rows and
+> **`final` 795**; both numbers are superseded, and the correction is recorded here rather than
+> made silently, the same way the hand-edit above it was. The register now carries **906** data
+> rows and **776** rows at bare `final`. The arithmetic: 795 − 16 cut − 2 truncated − 1 reused = 776,
+> and 905 + 1 new row = 906. Nothing was deleted — a cut string keeps its row and takes the status
+> `cut 2026-09-16`, so the register stays the record of what the app once said as well as what it
+> says now.
+>
+> **What the four new statuses mean.** `cut 2026-09-16` — the string no longer reaches any surface;
+> the constant is deleted or the accessor returns nil. `final (truncated 2026-09-16)` — a clause was
+> dropped from a final string and the surviving clause is unchanged, so no word was minted (Ruling
+> P-1). `final (reused clause 2026-09-16)` — the surface now names an already-final string from
+> another site instead of carrying its own literal (Ruling R-C13). `final (placement proposed
+> 2026-09-16)` — the WORDS are already final and registered; it is the second PLACEMENT that awaits
+> the founder, which is the one row this plan added.
+>
+> **Sixteen cuts, and not all of them are sixteen visible changes.** Three of the sixteen are on
+> surfaces no member reaches today — the `setData` sub on an unwired Settings screen, and (on the
+> cut side of the ledger) the Clarity standard-track predicate that was dead on both routes. The
+> per-row `notes` say which. The full accounting is
+> `.planning/redesign/part2-copy-cuts-report.md` §3.
+>
+> **The deeper gap this pass exposed is NOT fixed by these rows.** D-2 records eight shipped
+> strings that never had a register row at all, so "member-facing copy is FINAL once it is in the
+> register" cannot hold while code can ship a string the register never saw. A regeneration after
+> every plan that adds copy, or a pin that fails when a redesign `Copy` literal has no row, is the
+> fix; neither exists yet.
 
 Law-check failures: 6 (1 ruled exception FD-32; 4 negated banned words in prototype-final copy, D-12; 1 force-unwrap `!` inside an interpolation, not copy).
 

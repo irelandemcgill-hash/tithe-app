@@ -2031,3 +2031,41 @@ pin replaced an existing one): full suite on the erased lane sim **Executed 2394
 `5b2f262` stands: the wave changed no build setting, and the close-out commit is docs plus this
 line. Carried in the close-out docs commit under the standing exception, noted here so it stays
 visible.
+
+---
+
+## 2026-09-16 — iOS floor 2394 → 2401 (copy-test cuts, `.planning/plans/2026-09-16-copy-test-cuts.md`)
+
+Branch `redesign-2026-09`. The three cut tasks, fix round 1, and Task 5's one-line tripwire repair
+(R-C21). No test was deleted in any of them; Task 3's amendment removed two DUPLICATE survivor
+assertions inside an existing test, not a test.
+
+| task | commit | tests | what they hold |
+|---|---|---|---|
+| 1 — the habits cuts | `b5b5439` | **+0** | 11 pins re-cited in place (a cut string's pin is re-pointed at the constant's ABSENCE from the comment-stripped screen file); no test added, none deleted |
+| 2 — Clarity / Schedule / Community / Settings | `7766dbc` | **+1** | the four `Copy.<control> == [Copy.active…]` identities, so a surviving segment label cannot drift to "whatever is left in the array" |
+| 3 — Home and obligation cuts, D-1 | `f4dff71` | **+3** | `reclaimedSubLine(endedAt:)`'s three locales-and-nil rule; the `completeTransferNote` reuse pinned by SOURCE and by the absence of the literal; the Home count pin's own floor rewritten 46 → 44 with its message |
+| fix round 1 — R-C15 / R-C16 / R-C17 | `0be6073` | **+3** | the reused clause pinned by VALUE through an internal accessor (R-C15); the two `homeReclaimed` accessibility-tree pins that settled R-C16 |
+| 5 — close-out | this commit | **+0** | R-C21 only: `RedesignCorpusAccessibilityTests.swift:457-463` now asserts over `elements()` instead of a `compactMap(\.accessibilityLabel)` that silently dropped nil labels. Same test, an assertion that can now fail for the case its message names |
+
+**2394 + 0 + 1 + 3 + 3 + 0 = 2401**, matching the measured total exactly
+(`xcrun xcresulttool get test-results summary`: totalTestCount **2401**, passedTests 2397,
+failedTests 0, skippedTests 4, result Passed; bundle
+`.superpowers/sdd/2026-09-16-copy-test-cuts/task-5-logs/full.xcresult`, run on an erased
+`21BBED78-8619-4DEC-863D-BC0822AC0764`). The floor is the measured **executed / totalTestCount**
+number, not the 2397 passed — the convention the 2026-09-15 entry above states and the reason it
+gives: `xctest` counts the four XCTSkips in the "Executed N tests" line the gate reads
+(`scripts/ship-check.sh:95`), so taking the passed count would leave four tests deletable without
+the gate noticing.
+
+Task 5's one mutant, `t5-a11y-nameless-element` (`.accessibilityElement()` added to the reclaimed
+screen's sub-line `Text`, `HomeCommitFlowScreens.swift:243`), was killed by the corrected pin's own
+assertion at `RedesignCorpusAccessibilityTests.swift:463` and reverted by inverse edit, the revert
+proved byte-identical by `sha256`
+(`d3fbd41a2abe0843936ad76a49de16dd729185c2350dfd5600ff79c3b7c540b4` before and after). The mutant's
+element prints in the tree as `label="<nil>" frame=(26,561,0,23)` — the exact shape
+`compactMap(\.accessibilityLabel)` discarded, so the pre-fix assertion would have stayed green on
+it. Log: `.superpowers/sdd/2026-09-16-copy-test-cuts/task-5-logs/mutant-t5-a11y-nameless-element.log`.
+
+Carried in the plan's close-out docs commit rather than a standalone `chore(gate):` commit — the
+standing exception this file's own header records; noted here so it stays visible.
