@@ -1,0 +1,425 @@
+[
+ {
+  "surface": "habits",
+  "screen": "The values quiz (`HabitsScreens.swift`)",
+  "string": "Name it plainly. It shapes what's proposed.",
+  "site": "`Copy.weighsSub`, `Tithe/Screens/Redesign/HabitsScreens.swift:1487` (drawn `:186-192`)",
+  "fails": "1, 2; marginal 3",
+  "why": "Clause 2 restates step 1's own mechanic (\"Your habits are drawn from these.\", `:1484`) one screen later, and clause 1 asks the member to *name* something on a screen whose only affordance is a grid of seven pre-written chips (`HabitsFixture.weighs`, `HabitsContentBlocks.swift:38`) \u2014 there is nothing to name.",
+  "rec": "**REWRITE** (intent: if this step shapes the proposal differently from step 1, say how; otherwise the step needs no sub)"
+ },
+ {
+  "surface": "habits",
+  "screen": "The values quiz (`HabitsScreens.swift`)",
+  "string": "How much practice you want to hold.",
+  "site": "`Copy.paceSub`, `HabitsScreens.swift:1490` (drawn `:374-395`)",
+  "fails": "1, 2, 3",
+  "why": "It defines \"pace\" directly above three rows that already define it in the member's own terms \u2014 \"Gentle / A few small things. / 4 habits\", \"Moderate / A steady rhythm. / 5 habits\", \"Ambitious / A full practice. / 6 habits\" (`HabitsContentBlocks.swift:55-57`). The headline \"Your pace.\" (`:1489`) carries the orientation.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "habits",
+  "screen": "The proposal (`HabitsScreens.swift`)",
+  "string": "Keep what fits. Swap what doesn't.",
+  "site": "`Copy.proposalSub`, `HabitsScreens.swift:1500` (drawn `:436`)",
+  "fails": "1, 2, 3",
+  "why": "It is a caption of the two controls already on the screen: every row carries a \"Swap\" button (`:496-503`) and the CTA reads \"Keep these\" (`:1501`). The footnote \"Yours to change any time.\" (`:1502`) carries the one thing the controls do not say, and it stays.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "habits",
+  "screen": "The habits view (`HabitsScreens.swift`) \u2014 FD-85, listed not re-litigated",
+  "string": "Small, repeatable actions that compound.",
+  "site": "`Copy.habitsSub`, `HabitsScreens.swift:1508`",
+  "fails": "1, 2, 3",
+  "why": "FD-85 (a). Definition, to a member who has just chosen five.",
+  "rec": "**CUT** (founder's own ruling)"
+ },
+ {
+  "surface": "habits",
+  "screen": "The habits view (`HabitsScreens.swift`) \u2014 FD-85, listed not re-litigated",
+  "string": "Marked on your word. Never verified.",
+  "site": "`Copy.habitsFootnote`, `HabitsScreens.swift:1510`",
+  "fails": "3 on repeat",
+  "why": "FD-85 (b). See \u00a7Policy lines \u2014 the family is larger than the three variants FD-85 names.",
+  "rec": "**DEDUPE** (Clarity; hold screen; **and** `customNote` + `bindFacts` below)"
+ },
+ {
+  "surface": "habits",
+  "screen": "Habits in the terms \u2014 `habBind` (`HabitsScreens.swift:784-818`)",
+  "string": "The shield holds past the time until you've marked them. (Your Tithe stays exactly as you set it.)",
+  "site": "`Copy.bindSub`, `HabitsScreens.swift:1573-1574` (drawn `:790`)",
+  "fails": "3 on repeat",
+  "why": "Sentence 1 is the same sentence as the fact row 12 lines below it \u2014 \"When the time ends \u2192 The shield holds until you've marked all five.\" (`:1609`). Sentence 2 (\"Your Tithe stays exactly as you set it.\") is NOT a repeat and must survive whichever way this is resolved.",
+  "rec": "**DEDUPE** (against `Copy.bindFacts` row 2 on this same screen; the fact table is the more precise of the two \u2014 it says *five*)"
+ },
+ {
+  "surface": "habits",
+  "screen": "Habits in the terms \u2014 `habBind` (`HabitsScreens.swift:784-818`)",
+  "string": "You can end a session early at any time. The terms you\\nset still apply.",
+  "site": "`Copy.bindFootnote`, `HabitsScreens.swift:1588-1589` (drawn `:808-814`)",
+  "fails": "3 on repeat",
+  "why": "Verbatim in meaning with the fact row directly above the CTA \u2014 \"If you end now \u2192 The terms you set apply, the same as any early exit.\" (`:1610`). The member reads the same sentence twice within ~60pt.",
+  "rec": "**DEDUPE** (against `Copy.bindFacts` row 3 on this same screen)"
+ },
+ {
+  "surface": "habits",
+  "screen": "Habits in the terms \u2014 `habBind` (`HabitsScreens.swift:784-818`)",
+  "string": "Only that you marked them. It never checks the act.",
+  "site": "`Copy.bindFacts` \"What Tithe sees\", `HabitsScreens.swift:1611`",
+  "fails": "3 on repeat",
+  "why": "The fourth statement of the attestation policy on this one surface (see \u00a7Policy lines). It is the *best* of them \u2014 it is the only one that answers \"what does Tithe see\" while money is on the table \u2014 so it should probably be the one that survives here.",
+  "rec": "**DEDUPE** (attestation family; recommend this one wins on `habBind`)"
+ },
+ {
+  "surface": "habits",
+  "screen": "The library sheet (`HabitsScreens.swift:1096-1183`)",
+  "string": "22 habits, written small on purpose.",
+  "site": "`Copy.librarySub`, `HabitsScreens.swift:1534` (drawn `:1114`)",
+  "fails": "3 (second clause)",
+  "why": "\"22 habits\" is legitimate scope for a sheet that scrolls (`:1151-1161`) and should stay. \"written small on purpose\" is the founder's own finding in another coat: it explains that the habits are small to a member reading twenty-two habits that are visibly small (\"Read ten pages\", \"Clear one surface\", `HabitsContentBlocks.swift:113,117`).",
+  "rec": "**REWRITE** (intent: keep the count as scope, drop the rationale)"
+ },
+ {
+  "surface": "habits",
+  "screen": "The library sheet (`HabitsScreens.swift:1096-1183`)",
+  "string": "Nothing here says it the way you would.",
+  "site": "`Copy.writeYourOwnLine`, `HabitsScreens.swift:1536` (drawn `:1192-1195`)",
+  "fails": "1, 2; marginal 3",
+  "why": "Genuinely close. It is the case for the control rather than the control (\"Write your own\" already says what happens), which makes it decoration by the letter of the test \u2014 but it is the one line that tells a member a habit may be worded arbitrarily, and it sits at the top of a list that might otherwise read as closed.",
+  "rec": "**KEEP (marginal)**"
+ },
+ {
+  "surface": "habits",
+  "screen": "Write your own \u2014 `habCustom` (`HabitsScreens.swift:1262-1380`)",
+  "string": "Your own words",
+  "site": "`Copy.customEyebrow`, `HabitsScreens.swift:1542` (drawn `:1264`)",
+  "fails": "1 (duplicated), 2, 3",
+  "why": "The eyebrow and the headline directly beneath it (\"Write your own.\", `:1543`) are the same fact. Every other eyebrow in this file names something the headline does not \u2014 \"The values quiz\" over a question, \"From your answers\" over \"Five habits, proposed.\", \"Optional\" over \"Put your habits in the terms.\" This one is the headline again, smaller.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "habits",
+  "screen": "Write your own \u2014 `habCustom` (`HabitsScreens.swift:1262-1380`)",
+  "string": "Small enough to do today. Worded however you'd say it.",
+  "site": "`Copy.customSub`, `HabitsScreens.swift:1544` (drawn `:1268`)",
+  "fails": "3 (second clause)",
+  "why": "Clause 1 is a real constraint a member cannot infer and must keep. Clause 2 is the third statement of \"your own words\" on one screen, after the eyebrow and the headline.",
+  "rec": "**REWRITE** (intent: keep the size constraint, drop the third restatement)"
+ },
+ {
+  "surface": "habits",
+  "screen": "Write your own \u2014 `habCustom` (`HabitsScreens.swift:1262-1380`)",
+  "string": "Tithe can hold this, but never check it.",
+  "site": "`Copy.customNote`, `HabitsScreens.swift:1546` (drawn `:1316`)",
+  "fails": "3 on repeat",
+  "why": "A fifth variant of the attestation policy, in the same section as the other four. It may be a member's FIRST encounter with it if they enter via the library rather than the habits view, so this is an ordering question, not an obvious cut.",
+  "rec": "**DEDUPE** (attestation family \u2014 see \u00a7Policy lines)"
+ },
+ {
+  "surface": "home-obligation",
+  "screen": "homeReclaimed \u2014 Home, just reclaimed (`HomeCommitFlowScreens.swift`)",
+  "string": "Finished at 21:22.",
+  "site": "`HomeReclaimedScreen.subLine`, `Tithe/Screens/Redesign/HomeCommitFlowScreens.swift:76`",
+  "fails": "1, 2, 3 (as shipped)",
+  "why": "The parameter carries a fixture literal as its DEFAULT and the live route never overrides it \u2014 `RedesignHomeFlow.swift:187-198` passes `dateLabel`, `heroLine`, `reclaimedValueLabel`, `comparisonLabel`, `widgetValue`, `widgetLabel`, `notice`, and no `subLine` \u2014 so every member who finishes a session reads 21:22 as their own end time whatever the clock said. A line that states a fact about the member's own session, stating a fact that is not theirs, clears no test.",
+  "rec": "**REWRITE** \u2014 intent: the session's real end time from the record, and no line at all when there is no stamp (the screen's own `widget` already follows that rule at `:109`)"
+ },
+ {
+  "surface": "home-obligation",
+  "screen": "obOutstanding \u2014 Home, transfer outstanding (`HomeScreen.swift`)",
+  "string": "Complete the transfer you set.",
+  "site": "`RedesignHomeScreen.Copy.completeTransferNote`, `Tithe/Screens/Redesign/HomeScreen.swift:1024` (drawn `:538`)",
+  "fails": "1, 2, 3",
+  "why": "The card above it already reads `$25` (`:527`) / \"to Future\" (`:533`), and the pill immediately below it reads \"Complete transfer\" (`:543`). The sentence is the button in prose. What the card genuinely does NOT say is the part a member cannot infer \u2014 that the transfer has a deadline and that reclaiming is blocked until it moves; that fact appears only after it lapses, on `ObLapsedScreen.Copy.sub` (`ObligationScreens.swift:156`).",
+  "rec": "**REWRITE** \u2014 intent: replace the restatement with the fact the card omits (what stays blocked, or by when), not another naming of the button"
+ },
+ {
+  "surface": "home-obligation",
+  "screen": "fulfill, linked state (`ObligationScreens.swift`)",
+  "string": "Tithe watches for it to arrive.",
+  "site": "`FulfillScreen.Copy.sub(for: .linked)`, `Tithe/Screens/Redesign/ObligationScreens.swift:484` (drawn `:403`)",
+  "fails": "3 (and 1, 2)",
+  "why": "The footnote two blocks below on the same screen \u2014 \"Tithe checks once each time you open it. It cannot move the money for you.\" (`:471`, drawn `:422`) \u2014 states this mechanic, more precisely, and partly contradicts it: \"watches\" reads as continuous monitoring, and the footnote says the check happens only when the member opens the app. The weaker line carries no information the stronger one does not, and the two together leave the cadence ambiguous on a money screen. Note `CopyBank.Obligation.watchingLine` (\"Tithe is watching for it.\") is a third shipped sibling of the same claim.",
+  "rec": "**REWRITE** \u2014 intent: say what the check actually is, in step with the footnote, or let the footnote carry it alone"
+ },
+ {
+  "surface": "home-obligation",
+  "screen": "homeIdle \u2014 Home, default entry, Commit-Flow variant (`HomeIdleScreen.swift`)",
+  "string": "And what it's worth.",
+  "site": "`HomeIdleScreen.Copy.subLine`, `Tithe/Screens/Redesign/HomeIdleScreen.swift:326` (drawn `:168`)",
+  "fails": "1, 2, 3",
+  "why": "It completes the hero couplet and carries nothing operational: no figure, no amount, no mechanic. It is the second half of a proposition the member meets twice more as a real question \u2014 `CopyBank.SetTerms.heroBodyLine` (\"What's your attention worth?\", `CopyBank.swift`, SetTerms \u00a716), where it is actionable, and Home's own empty headline \"Start with what your attention is worth.\" (`HomeScreen.swift:1040`). Brand voice is honoured and it is still furniture. The hero line above it survives on its own.",
+  "rec": "**DEDUPE** \u2014 against the SetTerms hero body line (schedule-clarity / onboarding slice) and Home's own empty headline"
+ },
+ {
+  "surface": "home-obligation",
+  "screen": "homeFailure \u2014 Home, Screen Time access off (`HomeScreen.swift`)",
+  "string": "Tithe can't shield anything without it.",
+  "site": "`RedesignHomeScreen.Copy.failureSub`, `Tithe/Screens/Redesign/HomeScreen.swift:1019` (drawn `:494`)",
+  "fails": "1, 2, 3",
+  "why": "Third statement of one fact. The eyebrow directly above reads \"Nothing is shielded\" (`:1002`), the headline reads \"Screen Time access is off.\" (`:1018`), and the pill reads \"Restore access\" (`:1020`). Stacking the state on the cause IS the statement of the dependency; the sentence names it a third time. This is the weakest of the five and I say so \u2014 if the controller wants to keep one line of explanation on a failure screen, keep this and cut nothing.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "misc",
+  "screen": "Manifesto beats \u2014 the \"price\" chain (`ProblemScreen.swift`, `ThesisScreen.swift`, `TaglineScreen.swift`)",
+  "string": "\"They set the price. You have been\\npaying it.\"",
+  "site": "`ProblemScreen.Copy.sub` \u2014 `Tithe/Screens/Redesign/ProblemScreen.swift:69`",
+  "fails": "1, 2 \u2014 and 3 on repetition",
+  "why": "Three consecutive statement screens run one metaphor: `ThesisScreen.swift:41` \"Your attention has a price.\", then this sub, then `TaglineScreen.swift:36` \"With Tithe, you get to set the price.\" The thesis already established that attention has a price and the headline directly above this line (`:57`, \"someone who profits when you stay\") already establishes who set it and that the member has been paying. The sub restates its own headline in the previous screen's vocabulary; only the tagline's turn (\"you get to set the price\") adds a term.",
+  "rec": "**DEDUPE** \u2014 against `ThesisScreen.Copy.headline` (`ThesisScreen.swift:41`), two screens earlier, also in this slice. The tagline's turn survives either way."
+ },
+ {
+  "surface": "misc",
+  "screen": "Paywall alert (`RedesignPaywallFlow.swift`)",
+  "string": "\"something interrupted\"",
+  "site": "`RedesignPaywallFlow.Copy.alertTitle` \u2014 `Tithe/Screens/Redesign/Integration/RedesignPaywallFlow.swift:52`",
+  "fails": "1, 2 \u2014 3 outright",
+  "why": "The title names no act and no state: it would fit any alert in the app. The state is carried entirely by the body, which is the bridge/StoreKit message (`RedesignPaywallFlowModel.swift:90`, `:94`, `:112` \u2014 the `.pending` and `.failed` payloads), so the title is the only line on a two-line surface that says nothing. It cannot be cut \u2014 `.alert(_:isPresented:)` requires a title \u2014 so this is a rewrite, not a cut.",
+  "rec": "**REWRITE** \u2014 intent: name which act did not complete (the trial did not start), still without fault or alarm. Shipped twin at `Screen13_Paywall.swift:126`; a rewrite changes both."
+ },
+ {
+  "surface": "misc",
+  "screen": "Paywall plan cards (`ConvergenceContentBlocks.swift`)",
+  "string": "\"Billed every month\"",
+  "site": "`RedesignPlan.note` (`.monthly`) \u2014 `Tithe/Components/Redesign/ConvergenceContentBlocks.swift:45`",
+  "fails": "1, 2, 3",
+  "why": "The founder's definition pattern exactly. The card already reads \"Monthly\" (`:29`) with the price beside it (`TithePlanCard`, `:110-125`), and the screen's own footnote already states the binding terms in full \u2014 `PaywallScreen.swift:56`, \"Fourteen days free. Then $9.99 a month, renewing until you cancel. Cancel any time in Settings.\" The line is a definition of the word above it.",
+  "rec": "**CUT** \u2014 but see the note below on the pair: the Annual note in the same slot does carry a figure, so cutting only this one leaves the two cards asymmetric. Founder's call whether the slot survives on one card."
+ },
+ {
+  "surface": "onboarding",
+  "screen": "App selection (`AppSelectionScreen.swift`)",
+  "string": "You choose them from your own phone, in the next step.",
+  "site": "`AppSelectionScreen.Copy.chooseSub` (appended half), `Tithe/Screens/Redesign/AppSelectionScreen.swift:182`",
+  "fails": "1, 2, 3",
+  "why": "The pill directly beneath reads \"Choose apps\" (`:184`) and the footnote above it already carries the non-obvious half of the same fact, more precisely: \"Apple shows the list. Tithe only ever sees a count.\" (`:183`). What is left is narration of a button the member is looking at.",
+  "rec": "**CUT** (the appended sentence only \u2014 `Copy.sub`, \"These apps close while you reclaim.\", stays)"
+ },
+ {
+  "surface": "onboarding",
+  "screen": "App selection (`AppSelectionScreen.swift`)",
+  "string": "Chosen one by one in the picker.",
+  "site": "`AppSelectionScreen.Copy.appsNote`, `Tithe/Screens/Redesign/AppSelectionScreen.swift:188`",
+  "fails": "1, 2, 3",
+  "why": "This note only renders in the `.set` state (`:92`), i.e. to a member who has just come back from the picker where they chose apps one by one. It defines the act they performed seconds ago. The founder's own example pattern. The sibling note on Categories (`:190`) does the opposite and is one of the best lines on the surface.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "onboarding",
+  "screen": "Permissions \u2014 Done step (`PermissionsScreen.swift`)",
+  "string": "Set the terms. Start reclaiming.",
+  "site": "`PermissionsScreen.Copy.doneSub`, `Tithe/Screens/Redesign/PermissionsScreen.swift:794`",
+  "fails": "1, 2, 3",
+  "why": "The primary button on the same screen is labelled \"Set The Terms\" (`Copy.doneCTA`, `:795`). The sub is the button read aloud as a sentence, with \"Start reclaiming.\" added \u2014 which the headline \"That's all\" and the footnote \"You can change any of this later in your profile.\" bracket without help.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "onboarding",
+  "screen": "Sign in \u2014 About panel (`SignInScreen.swift`)",
+  "string": "The world profits from your attention. It is time you did too.",
+  "site": "`SignInScreen.Copy.aboutHeadline`, `Tithe/Screens/Redesign/SignInScreen.swift:446`",
+  "fails": "1, 2, 3",
+  "why": "It names no room, states no state, and carries no mechanic \u2014 it is the pitch, and the manifesto two screens later makes the same argument at length and on purpose. Note the whole panel is unreachable: the file's own comment (`:397-400`) says the frame wires no visible trigger to `.about`, so nothing in the app opens it.",
+  "rec": "**CUT** (resolve the panel first \u2014 see Notes)"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 the stat tiles (`ClarityScreen.swift`, `RedesignClarityMapping.swift`)",
+  "string": "`reclaimed all time`",
+  "site": "`RedesignClarityScreen.Fixture.stats` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:723`",
+  "fails": "1, 2, 3",
+  "why": "The lens card 34pt above already reads \"186h 40m / reclaimed all time\" (`:621-622`). Live it is worse than a repeat: `RedesignClarityTab.swift:191` and `:201` both pass the same `allTimeSeconds` through `LedgerNarrative.formatDuration`, so the hero figure and this tile render the identical number under the identical words. The tile states nothing the member has not read on the same screen.",
+  "rec": "**CUT** (the tile; its figure goes with it)"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 the stat tiles (`ClarityScreen.swift`, `RedesignClarityMapping.swift`)",
+  "string": "`reclaimed all time`",
+  "site": "`RedesignClarityMapping.stats` \u00b7 `Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:114`",
+  "fails": "1, 2, 3",
+  "why": "Same string, the live source of the row above.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 the stat tiles (`ClarityScreen.swift`, `RedesignClarityMapping.swift`)",
+  "string": "`redirected this week`",
+  "site": "`RedesignClarityScreen.Fixture.stats` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:722`",
+  "fails": "3 (2 marginal)",
+  "why": "\"Redirected\" is a fourth verb for a measure this screen already calls reclaimed twice. `RedesignClarityMapping.stats(weekFocusSeconds:allTimeFocusSeconds:)` (`:116-121`) formats BOTH tiles from the same quantity \u2014 focus-session seconds \u2014 differing only in window. The new verb implies a different measure and explains nothing; the member is left working out whether redirected and reclaimed are the same thing. It is also outside the sanctioned vocabulary (CLAUDE.md: Shielded, Reclaimed, Carried, Settled).",
+  "rec": "**REWRITE** (intent: the surface's own verb for the measure, the span doing the distinguishing)"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 the stat tiles (`ClarityScreen.swift`, `RedesignClarityMapping.swift`)",
+  "string": "`redirected this week`",
+  "site": "`RedesignClarityMapping.stats` \u00b7 `Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:113`",
+  "fails": "3 (2 marginal)",
+  "why": "Same string, the live source of the row above.",
+  "rec": "**REWRITE**"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 the insight block (`ClarityScreen.swift`)",
+  "string": "`Your attention is clearest before noon.`",
+  "site": "`RedesignClarityScreen.Fixture.insights` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:700`",
+  "fails": "3 (as written)",
+  "why": "The figure beside it \u2014 \"18h 34m reclaimed before noon this month.\" \u2014 measures WHEN the member reclaimed, not the quality of their attention. The headline's claim is not in the data under it, and `CopyBank.swift:539-541` states the rule this breaks in its own words: the headline \"is a fact about the member's pattern, never a judgment\". As a judgement of the person it also runs at the voice law (acknowledge the act, never judge the person). Clearing test 3 on an assertion the screen cannot support is not clearing it.",
+  "rec": "**REWRITE** (intent: state the measured pattern \u2014 when the reclaimed time actually lands \u2014 with no claim about attention)"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 the insight block (`ClarityScreen.swift`)",
+  "string": "`Your mornings stay yours more often than your evenings.`",
+  "site": "`RedesignClarityScreen.Fixture.insights` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:704`",
+  "fails": "1, 2, 3",
+  "why": "Third of three stacked lines that deliver one finding \u2014 mornings hold, evenings do not \u2014 already made by `:700` (\"clearest before noon\") and implied by `:702` (\"Instagram takes the most from your evenings\"). By the time the member reaches it there is nothing left to learn. It is also the only headline whose own sub cannot support it: \"9 of 10 mornings ran to the end.\" carries no evening figure, so the comparison is asserted, not shown. The block's own acceptance line is one insight maximum, which the live mapping honours (`RedesignClarityMapping.swift:126-129`) and this fixture does not.",
+  "rec": "**CUT** (whether its sub is promoted to the line or cut with it is founder-gated)"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 segment labels with no control behind them (`ClarityScreen.swift`)",
+  "string": "`Days`",
+  "site": "`RedesignClarityScreen.Copy.subTabs` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:612`",
+  "fails": "1, 2, 3",
+  "why": "The inactive sub-tab. Drawn at `inkFaintest` beside \"The record\" as though it were switchable; it cannot be opened, and nothing behind it exists. It orients the member to a room with no door.",
+  "rec": "**CUT** while the control is inert"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 segment labels with no control behind them (`ClarityScreen.swift`)",
+  "string": "`August`",
+  "site": "`RedesignClarityScreen.Copy.scopes` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:615`",
+  "fails": "1, 2, 3",
+  "why": "The inactive scope, same reasoning. The active scope \"All time\" is what tells the member the figure's window; this one advertises a month view that is unreachable.",
+  "rec": "**CUT** while the control is inert"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 segment labels with no control behind them (`ClarityScreen.swift`)",
+  "string": "`August`",
+  "site": "`RedesignClarityScreen.showsStandardTrack` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:134`",
+  "fails": "1, 2, 3",
+  "why": "The same literal, carried a second time inside the predicate that would reveal the standard track under Time + Month. Goes with the chip above; if the scope chip is cut, the predicate's arm is dead with it.",
+  "rec": "**CUT** with the row above"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Clarity \u2014 segment labels with no control behind them (`ClarityScreen.swift`)",
+  "string": "`Sessions`",
+  "site": "`RedesignClarityScreen.Copy.lenses` \u00b7 `Tithe/Screens/Redesign/ClarityScreen.swift:618`",
+  "fails": "1, 2, 3",
+  "why": "The inactive lens. Drawn as a filled capsule chip \u2014 the strongest control affordance on the card \u2014 over nothing.",
+  "rec": "**CUT** while the control is inert"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Schedule \u2014 the view segments (`ScheduleScreen.swift`)",
+  "string": "`Day`",
+  "site": "`RedesignScheduleScreen.Copy.views` \u00b7 `Tithe/Screens/Redesign/ScheduleScreen.swift:395`",
+  "fails": "1, 2, 3",
+  "why": "A segment in a drawn segmented control that cannot be selected. The grid below is always the week.",
+  "rec": "**CUT** while the control is inert"
+ },
+ {
+  "surface": "schedule-clarity",
+  "screen": "Schedule \u2014 the view segments (`ScheduleScreen.swift`)",
+  "string": "`Month`",
+  "site": "`RedesignScheduleScreen.Copy.views` \u00b7 `Tithe/Screens/Redesign/ScheduleScreen.swift:395`",
+  "fails": "1, 2, 3",
+  "why": "Same.",
+  "rec": "**CUT** while the control is inert"
+ },
+ {
+  "surface": "session-shield",
+  "screen": "commitUnlock \u2014 the first exit gate (`CommitFlowSessionScreens.swift`)",
+  "string": "This is what keeping\\nit up looks like.",
+  "site": "`CommitUnlockScreen.Copy.headline`, `Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:562`",
+  "fails": "1, 2, 3",
+  "why": "The two stat tiles 26pt below it are labelled \"A month of this\" and \"A year of this\" (`:563-564`) \u2014 they already say the figures are what keeping it up looks like \u2014 and the consistency line below them says it a third time. The headline is a caption for tiles that caption themselves.",
+  "rec": "**REWRITE** (intent: let the headline carry what the tiles cannot \u2014 that this is a gate on the way out, not a projection caption)"
+ },
+ {
+  "surface": "session-shield",
+  "screen": "conseqActive \u2014 the carried obligation, open state (`ConsequenceScreens.swift`)",
+  "string": "The movement is open.",
+  "site": "`ConsequenceCarriedScreen.Copy.headline(for: .open)`, `Tithe/Screens/Redesign/ConsequenceScreens.swift:109`",
+  "fails": "1, 2, 3",
+  "why": "The eyebrow directly above it reads \"Carried\" (`:104`) and the window line inside the block below reads \"2 days remaining\" (`:118`). The headline states strictly less than the line under it \u2014 \"open\" with no figure, where the window line gives the figure.",
+  "rec": "**REWRITE** (intent: say where this obligation came from, which no line on the screen says)"
+ },
+ {
+  "surface": "session-shield",
+  "screen": "exitPending \u2014 the second exit gate (`SessionExitScreens.swift`)",
+  "string": "What will you spend it on?",
+  "site": "`ExitPendingScreen.Copy.headline`, `Tithe/Screens/Redesign/SessionExitScreens.swift:98`",
+  "fails": "1, 2, 3",
+  "why": "The hero figure above it and its \"still yours\" label carry the state; \"Keep going\" and \"Hold to step away\" below carry the choice and the gesture. The question adds no orientation, no state and no mechanic \u2014 it is a rhetorical device asking the member to imagine an alternative.",
+  "rec": "**REWRITE** (intent: name the decision this gate is asking for, *without* naming the amount \u2014 the chain's money gate is deliberately one screen later)"
+ },
+ {
+  "surface": "session-shield",
+  "screen": "sessionSetup \u2014 the terms screen (`SessionSetupScreen.swift`)",
+  "string": "What's your attention worth?",
+  "site": "`SessionSetupScreen.Copy.amountNote`, `Tithe/Screens/Redesign/SessionSetupScreen.swift:326`; **shipped live** as `CopyBank.SetTerms.heroBodyLine`, `Tithe/Utilities/CopyBank.swift:1953`",
+  "fails": "1, 2, 3",
+  "why": "It occupies the only caption slot under the Bold 62 amount figure (`:141-153`) and captions nothing. The consequence line lower on the same screen \u2014 \"End early and $25 redirects to your Future.\" (`:343`) \u2014 already says what the amount is and when it moves.",
+  "rec": "**REWRITE** (intent: caption the figure with what the amount *is*, the way every other hero figure in this slice is captioned)"
+ },
+ {
+  "surface": "session-shield",
+  "screen": "shieldEnded \u2014 the early-exit terminal (`ShieldPhaseScreens.swift`)",
+  "string": "Back to shield",
+  "site": "`ShieldEndedScreen.Copy.quietCTA`, `Tithe/Screens/Redesign/ShieldPhaseScreens.swift:292`",
+  "fails": "1, 2, 3",
+  "why": "It names a destination the line directly above it says no longer exists: \"Shields are down.\" (`:291`). In the prototype this button is bound to `{{ restore }}` (`Tithe Shield.dc.html:98`) \u2014 a phase reset for whoever was clicking through the prototype \u2014 where the *same visual slot* on the confirm phase is bound to `{{ backToShield }}` and reads \"Stay in session\" (`:129`). A prototype navigation affordance was transcribed as member copy.",
+  "rec": "**REWRITE** (intent: name where the control actually goes for a member \u2014 the shields are already down and the session is over)"
+ },
+ {
+  "surface": "settings-profile-community",
+  "screen": "Community (`CommunityScreen.swift`)",
+  "string": "`This week`",
+  "site": "`RedesignCommunityScreen.Copy.eyebrow`, `CommunityScreen.swift:256` (drawn `:96`)",
+  "fails": "1, 2, 3",
+  "why": "The Bold-30 headline two lines below it is \"Members, this week.\" \u2014 the member reads the same two words twice inside one header block, and the headline is the type anchor that names the room. The eyebrow carries nothing the headline does not.",
+  "rec": "**CUT**"
+ },
+ {
+  "surface": "settings-profile-community",
+  "screen": "Community (`CommunityScreen.swift`)",
+  "string": "`What members share lands here.`",
+  "site": "`RedesignCommunityScreen.Copy.quietSub`, `CommunityScreen.swift:260` (drawn `:106-114`)",
+  "fails": "1, 2 \u2014 and 3 is false, not marginal",
+  "why": "Judged in the **quiet state**, where an empty-state instruction normally earns test 3. It does not here, because what it explains is not what the app does: the live feed is Tithe-authored editorial with `byline: nil` always (`RedesignCommunityMapping.swift:57, 63`, ruling T8), so nothing a member shares lands here. A line that passes test 3 only by describing a mechanic the code does not implement is a fail, not a pass.",
+  "rec": "**REWRITE** (intent: name what actually arrives on this surface and on what cadence \u2014 this is the substance of FD-72 / P-24, so it is founder-gated, not lane-writable)"
+ },
+ {
+  "surface": "settings-profile-community",
+  "screen": "Community (`CommunityScreen.swift`)",
+  "string": "`reclaiming right now`",
+  "site": "`RedesignCommunityScreen.Copy.presenceCaption`, `CommunityScreen.swift:261` (drawn `:128`)",
+  "fails": "2 (the test it claims), 1, 3",
+  "why": "It is the caption that makes the bare figure legible, so structurally it is the right line in the right place \u2014 but it states the wrong state. Verified in code, not taken from the research doc: the figure is `practicingThisWeek` (`CommunityFeedService.swift:141` \u2192 `practicingCount` `:119` \u2192 `RedesignCommunityMapping.presence` \u2192 the screen), gated on a **trailing-week** rollup whose own comment says \"the number can no longer be called 'this week' in good faith\" when stale (`CommunityModels.swift:59-78`), and the shipped CopyBank names it \"Practicing This Week\" (`CopyBank.swift:712`). \"Right now\" is untrue of a weekly aggregate.",
+  "rec": "**REWRITE** (intent: the caption names the window the number actually has \u2014 **this is exactly P-23, and the copy test independently reaches the same conclusion**)"
+ },
+ {
+  "surface": "settings-profile-community",
+  "screen": "Profile / Settings tab root (`ProfileScreen.swift`)",
+  "string": "`Settings` (section label)",
+  "site": "`RedesignProfileScreen.Copy.settingsLabel`, `ProfileScreen.swift:343` (drawn `:77`)",
+  "fails": "1",
+  "why": "This is a test-1 failure that *inverts* test 1. The screen sets `activeTab = .settings` (`:49`) and draws the tab bar through `TitheTabSurface` (`:52`), so the word \"Settings\" is lit in the chrome as the name of the **whole surface** at the same moment it appears mid-column as the name of **five rows inside it**. One word, two scopes, one screen: the member cannot use it to tell where they are, which is the only job it has. The other three section labels (\"Connected\", \"Open\", \"Your data\") have no such collision.",
+  "rec": "**REWRITE** (intent: the section label names the group it heads \u2014 presets, defaults, rules, notifications \u2014 distinctly from the tab's own name; alternatively the tab's name changes, which is the larger decision)"
+ },
+ {
+  "surface": "settings-profile-community",
+  "screen": "Settings sub-screens (`SettingsScreens.swift`)",
+  "string": "`What Tithe holds, and where it sits.`",
+  "site": "`SettingsRecordScreen.sub(.setData)`, `SettingsScreens.swift:172` (drawn `:114-124`)",
+  "fails": "1, 2, 3",
+  "why": "The founder's \"definition\" pattern, on a Settings screen. The headline directly above it is \"Your data.\" (test 1, done). The four rows directly below it are each a label, a location and a limit \u2014 \"App usage and shield activity / On device / Never leaves your iPhone\" (`:229-242`). The sub describes the shape of the list the member is already looking at. It is the only one of the four record screens that carries a sub, and the other three read fine without one.",
+  "rec": "**CUT**"
+ }
+]

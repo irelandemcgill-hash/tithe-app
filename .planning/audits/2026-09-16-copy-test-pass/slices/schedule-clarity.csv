@@ -1,0 +1,155 @@
+string,redesign file:line,Copy constant,prototype source,shipped counterpart,status,law check,notes
+Time,Tithe/Screens/Redesign/ClarityScreen.swift:134,RedesignClarityScreen.showsStandardTrack,Tithe Tabs.dc.html:1442,Tithe/Design/TitheDesignSystem.swift:1372,final,pass,
+August,Tithe/Screens/Redesign/ClarityScreen.swift:134,RedesignClarityScreen.showsStandardTrack,Tithe Tabs.dc.html:361,Tithe/Models/LedgerNarrative.swift:100,final,pass,
+(Int((fraction * 100).rounded()))%,Tithe/Screens/Redesign/ClarityScreen.swift:539,RedesignClarityScreen.standardPercentText,none,none,derived,pass,
+The record,Tithe/Screens/Redesign/ClarityScreen.swift:612,RedesignClarityScreen.Copy.subTabs,Tithe Tabs.dc.html:1433,none,final,pass,"doc cites :1105, :1433"
+Days,Tithe/Screens/Redesign/ClarityScreen.swift:612,RedesignClarityScreen.Copy.subTabs,Tithe Tabs.dc.html:1433,Tithe/Screens/SessionCompleteView.swift:312,final,pass,"doc cites :1105, :1433"
+The record,Tithe/Screens/Redesign/ClarityScreen.swift:613,RedesignClarityScreen.Copy.activeSubTab,Tithe Tabs.dc.html:1433,none,final,pass,
+August,Tithe/Screens/Redesign/ClarityScreen.swift:615,RedesignClarityScreen.Copy.scopes,Tithe Tabs.dc.html:361,Tithe/Models/LedgerNarrative.swift:100,final,pass,"doc cites :1103, :1483"
+All time,Tithe/Screens/Redesign/ClarityScreen.swift:615,RedesignClarityScreen.Copy.scopes,Tithe Tabs.dc.html:1482,none,final,pass,"doc cites :1103, :1483"
+All time,Tithe/Screens/Redesign/ClarityScreen.swift:616,RedesignClarityScreen.Copy.activeScope,Tithe Tabs.dc.html:1482,none,final,pass,
+Time,Tithe/Screens/Redesign/ClarityScreen.swift:618,RedesignClarityScreen.Copy.lenses,Tithe Tabs.dc.html:1442,Tithe/Design/TitheDesignSystem.swift:1372,final,pass,"doc cites :1104, :1442"
+Sessions,Tithe/Screens/Redesign/ClarityScreen.swift:618,RedesignClarityScreen.Copy.lenses,Tithe Tabs.dc.html:1442,Tithe/AppGroup.swift:72,final,pass,"doc cites :1104, :1442"
+Time,Tithe/Screens/Redesign/ClarityScreen.swift:619,RedesignClarityScreen.Copy.activeLens,Tithe Tabs.dc.html:1442,Tithe/Design/TitheDesignSystem.swift:1372,final,pass,
+186h 40m,Tithe/Screens/Redesign/ClarityScreen.swift:621,RedesignClarityScreen.Copy.figure,Tithe Tabs.dc.html:1449,none,final,pass,doc cites :1447-1453
+reclaimed all time,Tithe/Screens/Redesign/ClarityScreen.swift:622,RedesignClarityScreen.Copy.figureCaption,Tithe Tabs.dc.html:1452,none,final,pass,
+Where it went,Tithe/Screens/Redesign/ClarityScreen.swift:623,RedesignClarityScreen.Copy.whereItWent,Tithe Tabs.dc.html:526,none,final,pass,
+of your 50h standard,Tithe/Screens/Redesign/ClarityScreen.swift:625,RedesignClarityScreen.Copy.standardLabel,Tithe Tabs.dc.html:1461,none,final,pass,doc cites :1463-1464
+84%,Tithe/Screens/Redesign/ClarityScreen.swift:626,RedesignClarityScreen.Copy.standardPct,Tithe Tabs.dc.html:1460,none,final,pass,
+Your first session starts the record.,Tithe/Screens/Redesign/ClarityScreen.swift:628,RedesignClarityScreen.Copy.emptyHeadline,Tithe Tabs.dc.html:437,none,final,pass,
+"What you reclaim, and where it goes, will show here.",Tithe/Screens/Redesign/ClarityScreen.swift:629,RedesignClarityScreen.Copy.emptySub,Tithe Tabs.dc.html:439,none,final,pass,
+Start reclaiming,Tithe/Screens/Redesign/ClarityScreen.swift:630,RedesignClarityScreen.Copy.emptyCta,Tithe Tabs.dc.html:210,Tithe/Utilities/CopyBank.swift:1988,final,pass,
+We can't read your Tithe history right now.,Tithe/Screens/Redesign/ClarityScreen.swift:632,RedesignClarityScreen.Copy.unreadableHeadline,Tithe Tabs.dc.html:216,none,final,pass,
+Nothing is lost. It just can't be shown yet.,Tithe/Screens/Redesign/ClarityScreen.swift:633,RedesignClarityScreen.Copy.unreadableSub,Tithe Tabs.dc.html:448,none,final,"'lost' (winning/losing family; prototype-final, decision D-item)",
+Try again,Tithe/Screens/Redesign/ClarityScreen.swift:634,RedesignClarityScreen.Copy.unreadableCta,Tithe Tabs.dc.html:218,Tithe/Screens/SettingsView.swift:400,final,pass,
+Worthy Habits,Tithe/Screens/Redesign/ClarityScreen.swift:638,RedesignClarityScreen.Copy.habitsTitle,Tithe Prototype.dc.html:549,Tithe/Screens/Habits/HabitsView.swift:47,final,pass,"doc cites :1503, :1508, :562, :586"
+2 of 5 today,Tithe/Screens/Redesign/ClarityScreen.swift:639,RedesignClarityScreen.Copy.habitsCount,none,none,proposed (P-11),pass,"P-11: the habits card count grammar, fixture literal; RedesignClarityMapping.habitsCount generalises it"
+Marked on your word. Never verified.,Tithe/Screens/Redesign/ClarityScreen.swift:640,RedesignClarityScreen.Copy.habitsFootnote,Tithe Tabs.dc.html:1504,none,final,pass,
+In the terms. The shield holds past the time until all five are marked.,Tithe/Screens/Redesign/ClarityScreen.swift:645,RedesignClarityScreen.Copy.habitsBoundFootnote,Tithe Tabs.dc.html:1503,none,final,pass,doc cites Tithe Tabs.dc.html:1503
+All habits,Tithe/Screens/Redesign/ClarityScreen.swift:646,RedesignClarityScreen.Copy.habitsLink,Tithe Tabs.dc.html:586,none,final,pass,
+"Three questions, and Tithe proposes a few. You keep what fits.",Tithe/Screens/Redesign/ClarityScreen.swift:648,RedesignClarityScreen.Copy.habitsUnsetLine,Tithe Tabs.dc.html:567,none,final,pass,"doc cites :567, :568"
+Take the values quiz,Tithe/Screens/Redesign/ClarityScreen.swift:649,RedesignClarityScreen.Copy.habitsUnsetLink,Tithe Habits.dc.html:281,none,final,pass,
+The Audit,Tithe/Screens/Redesign/ClarityScreen.swift:651,RedesignClarityScreen.Copy.auditTitle,Tithe Tabs.dc.html:604,none,final,pass,"doc cites :604, :605, :615"
+Retake,Tithe/Screens/Redesign/ClarityScreen.swift:652,RedesignClarityScreen.Copy.auditRetake,Tithe Tabs.dc.html:605,Tithe/Screens/SettingsView.swift:972,final,pass,
+Taken 12 July,Tithe/Screens/Redesign/ClarityScreen.swift:653,RedesignClarityScreen.Copy.auditTaken,Tithe Tabs.dc.html:617,none,final,pass,
+SMTWTFS,Tithe/Screens/Redesign/ClarityScreen.swift:665,RedesignClarityScreen.Fixture.bars,Tithe Tabs.dc.html:1457,none,final,pass,doc cites :1455-1460
+Future,Tithe/Screens/Redesign/ClarityScreen.swift:680,RedesignClarityScreen.Fixture.splits,Tithe Prototype.dc.html:588,Tithe/OnboardingState.swift:53,final,pass,doc cites :1489-1493
+54h,Tithe/Screens/Redesign/ClarityScreen.swift:680,RedesignClarityScreen.Fixture.splits,Tithe Tabs.dc.html:1490,none,final,pass,doc cites :1489-1493
+Fitness,Tithe/Screens/Redesign/ClarityScreen.swift:681,RedesignClarityScreen.Fixture.splits,Tithe Prototype.dc.html:588,Tithe/AppGroup.swift:311,final,pass,doc cites :1489-1493
+41h,Tithe/Screens/Redesign/ClarityScreen.swift:681,RedesignClarityScreen.Fixture.splits,Tithe Tabs.dc.html:1491,none,final,pass,doc cites :1489-1493
+Philanthropy,Tithe/Screens/Redesign/ClarityScreen.swift:682,RedesignClarityScreen.Fixture.splits,Tithe Prototype.dc.html:588,Tithe/Models/SharedMoment.swift:29,final,pass,doc cites :1489-1493
+31h,Tithe/Screens/Redesign/ClarityScreen.swift:682,RedesignClarityScreen.Fixture.splits,Tithe Tabs.dc.html:1492,none,final,pass,doc cites :1489-1493
+Your attention is clearest before noon.,Tithe/Screens/Redesign/ClarityScreen.swift:700,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1402,Tithe/Utilities/CopyBank.swift:545,final,pass,doc cites :1520-1524
+18h 34m reclaimed before noon this month.,Tithe/Screens/Redesign/ClarityScreen.swift:701,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1403,none,final,pass,doc cites :1520-1524
+Instagram takes the most from your evenings.,Tithe/Screens/Redesign/ClarityScreen.swift:702,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1522,none,final,pass,doc cites :1520-1524
+11 of 14 evening sessions shield it.,Tithe/Screens/Redesign/ClarityScreen.swift:703,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1522,none,final,pass,doc cites :1520-1524
+Your mornings stay yours more often than your evenings.,Tithe/Screens/Redesign/ClarityScreen.swift:704,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1523,none,final,pass,doc cites :1520-1524
+9 of 10 mornings ran to the end.,Tithe/Screens/Redesign/ClarityScreen.swift:705,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1523,none,final,pass,doc cites :1520-1524
+Most vulnerable,Tithe/Screens/Redesign/ClarityScreen.swift:715,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1526,none,final,pass,doc cites :1525-1529
+"Evenings, after 9",Tithe/Screens/Redesign/ClarityScreen.swift:715,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1526,none,final,pass,doc cites :1525-1529
+Where it goes,Tithe/Screens/Redesign/ClarityScreen.swift:716,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1527,none,final,pass,doc cites :1525-1529
+"Instagram, TikTok",Tithe/Screens/Redesign/ClarityScreen.swift:716,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1527,none,final,pass,doc cites :1525-1529
+What matters,Tithe/Screens/Redesign/ClarityScreen.swift:717,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1528,Tithe/Screens/Quiz/QuizScreen1_WhatMatters.swift:19,final,pass,doc cites :1525-1529
+"Writing, the early hours",Tithe/Screens/Redesign/ClarityScreen.swift:717,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1528,none,final,pass,doc cites :1525-1529
+6h 10m,Tithe/Screens/Redesign/ClarityScreen.swift:722,RedesignClarityScreen.Fixture.stats,Tithe Tabs.dc.html:1545,none,final,pass,doc cites :1544-1547
+redirected this week,Tithe/Screens/Redesign/ClarityScreen.swift:722,RedesignClarityScreen.Fixture.stats,Tithe Tabs.dc.html:1545,none,final,pass,doc cites :1544-1547
+112h 40m,Tithe/Screens/Redesign/ClarityScreen.swift:723,RedesignClarityScreen.Fixture.stats,Tithe Tabs.dc.html:1546,none,final,pass,doc cites :1544-1547
+reclaimed all time,Tithe/Screens/Redesign/ClarityScreen.swift:723,RedesignClarityScreen.Fixture.stats,Tithe Tabs.dc.html:1452,none,final,pass,doc cites :1544-1547
+SMTWTFS,Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:98,RedesignClarityMapping.bars.letters,Tithe Tabs.dc.html:1457,none,final,pass,
+redirected this week,Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:113,RedesignClarityMapping.stats,Tithe Tabs.dc.html:1545,none,final,pass,
+reclaimed all time,Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:114,RedesignClarityMapping.stats,Tithe Tabs.dc.html:1452,none,final,pass,
+Where it goes,Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:132,RedesignClarityMapping.auditRows,Tithe Tabs.dc.html:1527,none,final,pass,
+What matters,Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:135,RedesignClarityMapping.auditRows,Tithe Tabs.dc.html:1528,Tithe/Screens/Quiz/QuizScreen1_WhatMatters.swift:19,final,pass,
+Taken (formatter.string(from: completedAt)),Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:146,RedesignClarityMapping.auditTaken,none,none,proposed (P-12),pass,P-12 'Taken 12 July' from the audit's completedAt
+(total - unmarkedToday) of (total) today,Tithe/Screens/Redesign/Integration/RedesignClarityMapping.swift:152,RedesignClarityMapping.habitsCount,none,none,proposed (P-11),pass,P-11 generalised count grammar
+(schedule.dayOfWeek)-(schedule.startHour)-(schedule.startMinute)-(schedule.endHour)-(schedule.endMinute),Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:137,RedesignScheduleMapping,none,none,derived,pass,
+Shielded,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:161,RedesignScheduleMapping,SetTermsA.dc.html:180,Tithe/ShieldCopy.swift:40,final,pass,
+Calendar,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:175,RedesignScheduleMapping,Tithe Tabs.dc.html:788,Tithe/AppGroup.swift:362,proposed (P-13),pass,"P-13: the live board renders 'Calendar' where the node reads 'Google Calendar' (ScheduleScreen.swift:394); ruling T3, never routed"
+"(name) (cal.component(.day, from: date))",Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:210,RedesignScheduleMapping.agendaLabel,none,none,proposed (P-10),pass,P-10 'Wednesday 12': full weekday name and day number
+(rows.filter(.isShielded).count) of (rows.count) shielded,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:215,RedesignScheduleMapping.agendaCount,none,none,derived,pass,
+"(clock(hour: startHour, minute: startMinute)) – (clock(hour: endHour, minute: endMinute))",Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:224,RedesignScheduleMapping.agendaTime,none,none,derived,pass,
+(twelve)(mm) (meridiem),Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:231,RedesignScheduleMapping.clock,none,none,derived,pass,
+(start.time)(Copy.dash)(end.time) (end.meridiem),Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:82,RedesignScheduleRowMapping.timeRange,none,none,derived,pass,
+(start.time) (start.meridiem)(Copy.dash)(end.time) (end.meridiem),Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:84,RedesignScheduleRowMapping.timeRange,none,none,derived,pass,
+(hour12):,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:91,RedesignScheduleRowMapping.clock,none,none,derived,pass,
+Daily,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:97,RedesignScheduleRowMapping.Copy.daily,Tithe Prototype.dc.html:1290,Tithe/Screens/SettingsView.swift:503,final,pass,
+Mon–Fri,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:98,RedesignScheduleRowMapping.Copy.monFri,Tithe Prototype.dc.html:1288,none,final,pass,
+Sat–Sun,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:99,RedesignScheduleRowMapping.Copy.satSun,none,none,proposed (FD-28),pass,FD-28 sub-item: the weekends coverage label; the frame draws only 'Mon–Fri' and 'Daily'
+–,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:100,RedesignScheduleRowMapping.Copy.dash,Tithe Tabs.dc.html:1233,none,derived,pass,en dash joining a time range
+AM,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:101,RedesignScheduleRowMapping.Copy.am,Tithe Tabs.dc.html:1070,none,final,pass,
+PM,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:102,RedesignScheduleRowMapping.Copy.pm,Tithe Tabs.dc.html:1070,none,final,pass,
+Schedule,Tithe/Screens/Redesign/ScheduleScreen.swift:392,RedesignScheduleScreen.Copy.title,Flow - Other Tabs.dc.html:54,Tithe/TitheApp.swift:1052,final,pass,
+August,Tithe/Screens/Redesign/ScheduleScreen.swift:393,RedesignScheduleScreen.Copy.month,Tithe Tabs.dc.html:361,Tithe/Models/LedgerNarrative.swift:100,final,pass,
+Google Calendar,Tithe/Screens/Redesign/ScheduleScreen.swift:394,RedesignScheduleScreen.Copy.source,Tithe Tabs.dc.html:363,Tithe/Screens/SettingsView.swift:56,final,pass,node literal; the live mapping substitutes 'Calendar' (P-13)
+Day,Tithe/Screens/Redesign/ScheduleScreen.swift:395,RedesignScheduleScreen.Copy.views,Tithe Tabs.dc.html:1410,none,final,pass,
+Week,Tithe/Screens/Redesign/ScheduleScreen.swift:395,RedesignScheduleScreen.Copy.views,Tithe Tabs.dc.html:1078,Tithe/Models/CommunityModels.swift:27,final,pass,
+Month,Tithe/Screens/Redesign/ScheduleScreen.swift:395,RedesignScheduleScreen.Copy.views,Tithe Tabs.dc.html:1410,Tithe/Screens/Screen6_Redirect.swift:667,final,pass,
+Week,Tithe/Screens/Redesign/ScheduleScreen.swift:397,RedesignScheduleScreen.Copy.selectedView,Tithe Tabs.dc.html:1078,Tithe/Models/CommunityModels.swift:27,final,pass,doc cites :1104
+Nothing scheduled.,Tithe/Screens/Redesign/ScheduleScreen.swift:398,RedesignScheduleScreen.Copy.nothingScheduled,Tithe Tabs.dc.html:418,none,final,pass,
+Rules,Tithe/Screens/Redesign/ScheduleScreen.swift:399,RedesignScheduleScreen.Copy.rulesTag,Tithe Tabs.dc.html:424,Tithe/Utilities/CopyBank.swift:1203,final,pass,
+"Morning routine, Deep work and Gym are shielded automatically, every week.",Tithe/Screens/Redesign/ScheduleScreen.swift:401,RedesignScheduleScreen.Copy.ruleLine,Tithe Tabs.dc.html:1428,none,final,pass,doc cites :1428
+Calendar access\nis off.,Tithe/Screens/Redesign/ScheduleScreen.swift:413,RedesignScheduleScreen.Copy.permissionHeadline,Tithe Tabs.dc.html:340,Tithe/Utilities/CopyBank.swift:1123,final,pass,
+Tithe needs calendar access to shield your events.,Tithe/Screens/Redesign/ScheduleScreen.swift:414,RedesignScheduleScreen.Copy.permissionSub,Tithe Tabs.dc.html:342,none,final,pass,
+Allow access,Tithe/Screens/Redesign/ScheduleScreen.swift:415,RedesignScheduleScreen.Copy.permissionCta,Tithe Tabs.dc.html:344,none,final,pass,
+We can't read your calendar right now.,Tithe/Screens/Redesign/ScheduleScreen.swift:417,RedesignScheduleScreen.Copy.unreadableHeadline,Tithe Tabs.dc.html:349,none,final,pass,
+Your events aren't shown. Nothing is changed.,Tithe/Screens/Redesign/ScheduleScreen.swift:418,RedesignScheduleScreen.Copy.unreadableSub,Tithe Tabs.dc.html:351,none,final,pass,
+Try again,Tithe/Screens/Redesign/ScheduleScreen.swift:419,RedesignScheduleScreen.Copy.unreadableCta,Tithe Tabs.dc.html:218,Tithe/Screens/SettingsView.swift:400,final,pass,
+M,Tithe/Screens/Redesign/ScheduleScreen.swift:437,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043,none,final,pass,doc cites :1044-1047
+10,Tithe/Screens/Redesign/ScheduleScreen.swift:437,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 10` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+T,Tithe/Screens/Redesign/ScheduleScreen.swift:437,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043,none,final,pass,doc cites :1044-1047
+11,Tithe/Screens/Redesign/ScheduleScreen.swift:437,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 11` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+W,Tithe/Screens/Redesign/ScheduleScreen.swift:438,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043,none,final,pass,doc cites :1044-1047
+12,Tithe/Screens/Redesign/ScheduleScreen.swift:438,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 12` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+T,Tithe/Screens/Redesign/ScheduleScreen.swift:438,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043,none,final,pass,doc cites :1044-1047
+13,Tithe/Screens/Redesign/ScheduleScreen.swift:438,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 13` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+F,Tithe/Screens/Redesign/ScheduleScreen.swift:439,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1044,none,final,pass,doc cites :1044-1047
+14,Tithe/Screens/Redesign/ScheduleScreen.swift:439,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 14` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+S,Tithe/Screens/Redesign/ScheduleScreen.swift:439,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1044,none,final,pass,doc cites :1044-1047
+15,Tithe/Screens/Redesign/ScheduleScreen.swift:439,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 15` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+S,Tithe/Screens/Redesign/ScheduleScreen.swift:440,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1044,none,final,pass,doc cites :1044-1047
+16,Tithe/Screens/Redesign/ScheduleScreen.swift:440,RedesignScheduleScreen.Fixture.days,Tithe Tabs.dc.html:1043-1044,none,final,pass,hand-corrected: the day strip's `num: 16` is an unquoted numeric prop; the mechanical hit was elsewhere; doc cites :1044-1047
+Morning routine,Tithe/Screens/Redesign/ScheduleScreen.swift:468,RedesignScheduleScreen.Fixture.events,Tithe Prototype.dc.html:1288,none,final,pass,doc cites :1049-1066
+Deep work,Tithe/Screens/Redesign/ScheduleScreen.swift:469,RedesignScheduleScreen.Fixture.events,Tithe Prototype.dc.html:1289,none,final,pass,doc cites :1049-1066
+Gym,Tithe/Screens/Redesign/ScheduleScreen.swift:470,RedesignScheduleScreen.Fixture.events,Tithe Prototype.dc.html:1517,none,final,pass,doc cites :1049-1066
+Prep for review,Tithe/Screens/Redesign/ScheduleScreen.swift:471,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1051,none,final,pass,doc cites :1049-1066
+Lunch with Maya,Tithe/Screens/Redesign/ScheduleScreen.swift:472,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1052,none,final,pass,doc cites :1049-1066
+Night routine,Tithe/Screens/Redesign/ScheduleScreen.swift:473,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1053,none,final,pass,doc cites :1049-1066
+Morning routine,Tithe/Screens/Redesign/ScheduleScreen.swift:474,RedesignScheduleScreen.Fixture.events,Tithe Prototype.dc.html:1288,none,final,pass,doc cites :1049-1066
+Deep work,Tithe/Screens/Redesign/ScheduleScreen.swift:475,RedesignScheduleScreen.Fixture.events,Tithe Prototype.dc.html:1289,none,final,pass,doc cites :1049-1066
+Prep for board meeting,Tithe/Screens/Redesign/ScheduleScreen.swift:476,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1056,none,final,pass,doc cites :1049-1066
+Tithe hour,Tithe/Screens/Redesign/ScheduleScreen.swift:477,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1057,none,final,pass,doc cites :1049-1066
+Run,Tithe/Screens/Redesign/ScheduleScreen.swift:478,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1058,none,final,pass,doc cites :1049-1066
+Client review,Tithe/Screens/Redesign/ScheduleScreen.swift:479,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1059,none,final,pass,doc cites :1049-1066
+Deep work,Tithe/Screens/Redesign/ScheduleScreen.swift:480,RedesignScheduleScreen.Fixture.events,Tithe Prototype.dc.html:1289,none,final,pass,doc cites :1049-1066
+Meditation,Tithe/Screens/Redesign/ScheduleScreen.swift:481,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1061,none,final,pass,doc cites :1049-1066
+Tennis,Tithe/Screens/Redesign/ScheduleScreen.swift:482,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1062,none,final,pass,doc cites :1049-1066
+Long walk,Tithe/Screens/Redesign/ScheduleScreen.swift:483,RedesignScheduleScreen.Fixture.events,Tithe Tabs.dc.html:1063,none,final,pass,doc cites :1049-1066
+(hour - 12)p,Tithe/Screens/Redesign/ScheduleScreen.swift:496,RedesignScheduleScreen.Fixture,none,none,derived,pass,
+(hour)a,Tithe/Screens/Redesign/ScheduleScreen.swift:496,RedesignScheduleScreen.Fixture,none,none,derived,pass,
+(fmt(event.start)) – (fmt(event.end)),Tithe/Screens/Redesign/ScheduleScreen.swift:515,RedesignScheduleScreen.Fixture,none,none,derived,pass,
+Shielded,Tithe/Screens/Redesign/ScheduleScreen.swift:516,RedesignScheduleScreen.Fixture,Tithe Tabs.dc.html:861,Tithe/ShieldCopy.swift:40,final,pass,
+Shield this,Tithe/Screens/Redesign/ScheduleScreen.swift:516,RedesignScheduleScreen.Fixture,Tithe Tabs.dc.html:1234,none,final,pass,
+Wednesday 12,Tithe/Screens/Redesign/ScheduleScreen.swift:521,RedesignScheduleScreen.Fixture.agendaLabel,Tithe Tabs.dc.html:1421,none,final,pass,doc cites :1421
+(day.filter(.isShielded).count) of (day.count) shielded,Tithe/Screens/Redesign/ScheduleScreen.swift:527,RedesignScheduleScreen.Fixture,none,none,derived,pass,
+PM,Tithe/Screens/Redesign/ScheduleScreen.swift:535,RedesignScheduleScreen.Fixture.fmt.meridiem,Tithe Tabs.dc.html:1070,none,final,pass,
+AM,Tithe/Screens/Redesign/ScheduleScreen.swift:535,RedesignScheduleScreen.Fixture.fmt.meridiem,Tithe Tabs.dc.html:1070,none,final,pass,
+%02d,Tithe/Screens/Redesign/ScheduleScreen.swift:537,RedesignScheduleScreen.Fixture.fmt.mm,none,Tithe/Components/CoreLoopControls.swift:357,derived,pass,minute zero-padding format
+(twelve)(mm) (meridiem),Tithe/Screens/Redesign/ScheduleScreen.swift:538,RedesignScheduleScreen.Fixture.fmt,none,none,derived,pass,
+Worth it,Tithe/Components/Redesign/AuditContentBlocks.swift:226,AuditRatingValue,Tithe Prototype.dc.html:592,none,final,pass,
+Not sure,Tithe/Components/Redesign/AuditContentBlocks.swift:227,AuditRatingValue,Tithe Prototype.dc.html:592,none,final,pass,
+Not worth it,Tithe/Components/Redesign/AuditContentBlocks.swift:228,AuditRatingValue,Tithe Prototype.dc.html:592,none,final,pass,
+Instagram,Tithe/Components/Redesign/AuditContentBlocks.swift:362,RedesignAuditPlatform,Tithe Prototype.dc.html:589,Tithe/Screens/AuditFlowView.swift:335,final,pass,
+TikTok,Tithe/Components/Redesign/AuditContentBlocks.swift:363,RedesignAuditPlatform,Tithe Prototype.dc.html:589,Tithe/Screens/AuditFlowView.swift:336,final,pass,
+YouTube,Tithe/Components/Redesign/AuditContentBlocks.swift:365,RedesignAuditPlatform,Tithe Prototype.dc.html:589,Tithe/Screens/AuditFlowView.swift:337,final,pass,
+Reddit,Tithe/Components/Redesign/AuditContentBlocks.swift:366,RedesignAuditPlatform,Tithe Prototype.dc.html:589,Tithe/Screens/AuditFlowView.swift:339,final,pass,
+My mornings,Tithe/Components/Redesign/AuditContentBlocks.swift:380,AuditCommitmentOption,Tithe Prototype.dc.html:590,none,final,pass,
+Evenings at home,Tithe/Components/Redesign/AuditContentBlocks.swift:381,AuditCommitmentOption,Tithe Prototype.dc.html:590,none,final,pass,
+Focus at work,Tithe/Components/Redesign/AuditContentBlocks.swift:382,AuditCommitmentOption,Tithe Prototype.dc.html:590,none,final,pass,
+Time with people,Tithe/Components/Redesign/AuditContentBlocks.swift:383,AuditCommitmentOption,Tithe Prototype.dc.html:590,none,final,pass,
+your mornings,Tithe/Components/Redesign/AuditContentBlocks.swift:395,AuditCommitmentOption,Tithe Prototype.dc.html:1143,none,final,pass,
+your evenings at home,Tithe/Components/Redesign/AuditContentBlocks.swift:396,AuditCommitmentOption,Tithe Prototype.dc.html:1143,none,final,pass,
+your focus at work,Tithe/Components/Redesign/AuditContentBlocks.swift:397,AuditCommitmentOption,Tithe Prototype.dc.html:1143,none,final,pass,
+time with people,Tithe/Components/Redesign/AuditContentBlocks.swift:398,AuditCommitmentOption,Tithe Prototype.dc.html:1143,none,final,pass,
+(allButLast) and (phrases.last!),Tithe/Components/Redesign/AuditContentBlocks.swift:426,AuditEcho.join,none,none,derived,exclamation,
+Nothing is set yet. You set your own Tithe.,Tithe/Components/Redesign/AuditContentBlocks.swift:435,AuditEcho.sub,Tithe Prototype.dc.html:1151,none,final,pass,
+You want (clause) back. Nothing is set yet. You set your own Tithe.,Tithe/Components/Redesign/AuditContentBlocks.swift:437,AuditEcho.sub,none,none,derived,pass,

@@ -1,0 +1,159 @@
+string,redesign file:line,Copy constant,prototype source,shipped counterpart,status,law check,notes
+(done.count) of (HabitsFixture.habits.count),Tithe/Screens/Redesign/HabitsScreens.swift:406,RedesignHabitsScreen.countRow,none,none,derived,pass,
+(Self.holdOutstanding(marked)),Tithe/Screens/Redesign/HabitsScreens.swift:618,RedesignHabitsScreen.holdColumn,none,none,derived,pass,
+The values quiz,Tithe/Screens/Redesign/HabitsScreens.swift:982,RedesignHabitsScreen.Copy.quizEyebrow,Tithe Habits.dc.html:54,none,final,pass,doc cites :54
+1 of 3,Tithe/Screens/Redesign/HabitsScreens.swift:984,RedesignHabitsScreen.Copy.stepOne,Tithe Habits.dc.html:507,none,final,pass,doc cites :502
+2 of 3,Tithe/Screens/Redesign/HabitsScreens.swift:985,RedesignHabitsScreen.Copy.stepTwo,Tithe Habits.dc.html:507,none,final,pass,
+3 of 3,Tithe/Screens/Redesign/HabitsScreens.swift:986,RedesignHabitsScreen.Copy.stepThree,Tithe Habits.dc.html:507,none,final,pass,
+What matters to you.,Tithe/Screens/Redesign/HabitsScreens.swift:989,RedesignHabitsScreen.Copy.valuesHeadline,Tithe Habits.dc.html:61,none,final,pass,"doc cites :61, :63"
+Choose any. Your habits are drawn from these.,Tithe/Screens/Redesign/HabitsScreens.swift:990,RedesignHabitsScreen.Copy.valuesSub,Tithe Habits.dc.html:63,none,final,pass,
+What weighs on you.,Tithe/Screens/Redesign/HabitsScreens.swift:992,RedesignHabitsScreen.Copy.weighsHeadline,Tithe Habits.dc.html:73,none,final,pass,"doc cites :73, :75"
+Name it plainly. It shapes what's proposed.,Tithe/Screens/Redesign/HabitsScreens.swift:993,RedesignHabitsScreen.Copy.weighsSub,Tithe Habits.dc.html:75,none,final,pass,
+Your pace.,Tithe/Screens/Redesign/HabitsScreens.swift:995,RedesignHabitsScreen.Copy.paceHeadline,Tithe Habits.dc.html:85,none,final,pass,"doc cites :85, :87"
+How much practice you want to hold.,Tithe/Screens/Redesign/HabitsScreens.swift:996,RedesignHabitsScreen.Copy.paceSub,Tithe Habits.dc.html:87,none,final,pass,
+Continue,Tithe/Screens/Redesign/HabitsScreens.swift:999,RedesignHabitsScreen.Copy.continueCta,Tithe Habits.dc.html:515,Tithe/Screens/Screen11_FitnessConfig.swift:267,final,pass,doc cites :510
+Choose at least one to continue.,Tithe/Screens/Redesign/HabitsScreens.swift:1001,RedesignHabitsScreen.Copy.gatedFootnote,Tithe Habits.dc.html:517,none,final,pass,doc cites :512
+From your answers,Tithe/Screens/Redesign/HabitsScreens.swift:1004,RedesignHabitsScreen.Copy.proposalEyebrow,Tithe Habits.dc.html:103,none,final,pass,"doc cites :103, :105, :107, :510, :512"
+"Five habits, proposed.",Tithe/Screens/Redesign/HabitsScreens.swift:1005,RedesignHabitsScreen.Copy.proposalHeadline,Tithe Habits.dc.html:105,none,final,pass,
+Keep what fits. Swap what doesn't.,Tithe/Screens/Redesign/HabitsScreens.swift:1006,RedesignHabitsScreen.Copy.proposalSub,Tithe Habits.dc.html:107,none,final,pass,
+Keep these,Tithe/Screens/Redesign/HabitsScreens.swift:1007,RedesignHabitsScreen.Copy.proposalCta,Tithe Habits.dc.html:515,none,final,pass,
+Yours to change any time.,Tithe/Screens/Redesign/HabitsScreens.swift:1008,RedesignHabitsScreen.Copy.proposalFootnote,Tithe Habits.dc.html:517,none,final,pass,
+Swap,Tithe/Screens/Redesign/HabitsScreens.swift:1010,RedesignHabitsScreen.Copy.swap,Tithe Habits.dc.html:116,none,final,pass,doc cites :116
+Your habits live here.,Tithe/Screens/Redesign/HabitsScreens.swift:1013,RedesignHabitsScreen.Copy.habitsTitle,Tithe Habits.dc.html:123,Tithe/Screens/Habits/HabitsView.swift:64,final,pass,"doc cites :123, :125, :129, :164, :166, :167"
+"Small, repeatable actions that compound.",Tithe/Screens/Redesign/HabitsScreens.swift:1014,RedesignHabitsScreen.Copy.habitsSub,Tithe Habits.dc.html:125,Tithe/Screens/Habits/HabitsView.swift:68,final,pass,
+marked today,Tithe/Screens/Redesign/HabitsScreens.swift:1015,RedesignHabitsScreen.Copy.markedToday,Tithe Habits.dc.html:129,none,final,pass,
+Marked on your word. Never verified.,Tithe/Screens/Redesign/HabitsScreens.swift:1016,RedesignHabitsScreen.Copy.habitsFootnote,Tithe Habits.dc.html:164,none,final,pass,
+Add a habit,Tithe/Screens/Redesign/HabitsScreens.swift:1017,RedesignHabitsScreen.Copy.addHabit,Tithe Habits.dc.html:166,none,final,pass,
+Retake the values quiz,Tithe/Screens/Redesign/HabitsScreens.swift:1018,RedesignHabitsScreen.Copy.retake,Tithe Habits.dc.html:167,none,final,pass,
+Put them in the terms,Tithe/Screens/Redesign/HabitsScreens.swift:1020,RedesignHabitsScreen.Copy.inviteTitle,Tithe Habits.dc.html:157,none,final,pass,doc cites :157-158
+Optional. The shield holds until they're marked.,Tithe/Screens/Redesign/HabitsScreens.swift:1021,RedesignHabitsScreen.Copy.inviteLine,Tithe Habits.dc.html:158,none,final,pass,
+The library,Tithe/Screens/Redesign/HabitsScreens.swift:1024,RedesignHabitsScreen.Copy.libraryTitle,Tithe Habits.dc.html:312,none,final,pass,"doc cites :308, :310, :315, :316, :326, :333"
+"22 habits, written small on purpose.",Tithe/Screens/Redesign/HabitsScreens.swift:1025,RedesignHabitsScreen.Copy.librarySub,Tithe Habits.dc.html:314,none,final,pass,
+Write your own,Tithe/Screens/Redesign/HabitsScreens.swift:1026,RedesignHabitsScreen.Copy.writeYourOwn,Tithe Habits.dc.html:319,none,final,pass,
+Nothing here says it the way you would.,Tithe/Screens/Redesign/HabitsScreens.swift:1027,RedesignHabitsScreen.Copy.writeYourOwnLine,Tithe Habits.dc.html:320,none,final,pass,
+Done,Tithe/Screens/Redesign/HabitsScreens.swift:1028,RedesignHabitsScreen.Copy.done,Tithe Habits.dc.html:245,Tithe/Screens/PermissionsSequenceView.swift:547,final,pass,
+Add,Tithe/Screens/Redesign/HabitsScreens.swift:1029,RedesignHabitsScreen.Copy.add,Tithe Habits.dc.html:554,none,final,pass,
+Added,Tithe/Screens/Redesign/HabitsScreens.swift:1030,RedesignHabitsScreen.Copy.added,Tithe Habits.dc.html:554,Tithe/Screens/Habits/AddHabitSheet.swift:150,final,pass,
+Your own words,Tithe/Screens/Redesign/HabitsScreens.swift:1033,RedesignHabitsScreen.Copy.customEyebrow,Tithe Habits.dc.html:250,none,final,pass,"doc cites :246, :248, :250, :252, :255, :259, :267, :488"
+Write your own.,Tithe/Screens/Redesign/HabitsScreens.swift:1034,RedesignHabitsScreen.Copy.customHeadline,Tithe Habits.dc.html:252,none,final,pass,
+Small enough to do today. Worded however you'd say it.,Tithe/Screens/Redesign/HabitsScreens.swift:1035,RedesignHabitsScreen.Copy.customSub,Tithe Habits.dc.html:254,none,final,pass,
+Take a 10-minute walk,Tithe/Screens/Redesign/HabitsScreens.swift:1036,RedesignHabitsScreen.Copy.customPlaceholder,Tithe Habits.dc.html:256,Tithe/Models/HabitCategory.swift:67,final,pass,
+"Tithe can hold this, but never check it.",Tithe/Screens/Redesign/HabitsScreens.swift:1037,RedesignHabitsScreen.Copy.customNote,Tithe Habits.dc.html:259,none,final,pass,
+60 left,Tithe/Screens/Redesign/HabitsScreens.swift:1039,RedesignHabitsScreen.Copy.customRemaining,Tithe Habits.dc.html:493,none,derived,pass,markup (60 - text.length) + ' left' with an empty field; doc cites :488
+Where it belongs,Tithe/Screens/Redesign/HabitsScreens.swift:1040,RedesignHabitsScreen.Copy.whereItBelongs,Tithe Habits.dc.html:263,none,final,pass,
+Add to your habits,Tithe/Screens/Redesign/HabitsScreens.swift:1041,RedesignHabitsScreen.Copy.customCta,Tithe Habits.dc.html:271,none,final,pass,
+In the terms,Tithe/Screens/Redesign/HabitsScreens.swift:1057,RedesignHabitsScreen.Copy.statusTitle,Tithe Habits.dc.html:135,none,final,pass,"doc cites :135, :136, :138"
+The shield holds past the time until all five are marked.,Tithe/Screens/Redesign/HabitsScreens.swift:1058,RedesignHabitsScreen.Copy.statusLine,Tithe Habits.dc.html:136,none,final,pass,
+Change,Tithe/Screens/Redesign/HabitsScreens.swift:1059,RedesignHabitsScreen.Copy.statusChange,Tithe Habits.dc.html:138,Tithe/Screens/SettingsView.swift:823,final,pass,
+Optional,Tithe/Screens/Redesign/HabitsScreens.swift:1062,RedesignHabitsScreen.Copy.bindEyebrow,Tithe Habits.dc.html:172,Tithe/Screens/Screen6_Redirect.swift:510,final,pass,doc cites :172-176
+Put your habits in the terms.,Tithe/Screens/Redesign/HabitsScreens.swift:1063,RedesignHabitsScreen.Copy.bindHeadline,Tithe Habits.dc.html:174,none,final,pass,
+The shield holds past the time until you've marked them. Your Tithe stays exactly as you set it.,Tithe/Screens/Redesign/HabitsScreens.swift:1065,RedesignHabitsScreen.Copy.bindSub,Tithe Habits.dc.html:176,none,final,pass,
+Habits in the terms,Tithe/Screens/Redesign/HabitsScreens.swift:1067,RedesignHabitsScreen.Copy.bindToggleTitle,Tithe Habits.dc.html:180,none,final,pass,"doc cites :179, :180, :468"
+"On. Five habits, every session.",Tithe/Screens/Redesign/HabitsScreens.swift:1068,RedesignHabitsScreen.Copy.bindStateOn,Tithe Habits.dc.html:473,none,final,pass,
+Off. Your Tithe holds the terms alone.,Tithe/Screens/Redesign/HabitsScreens.swift:1069,RedesignHabitsScreen.Copy.bindStateOff,Tithe Habits.dc.html:473,none,final,pass,
+How it reads,Tithe/Screens/Redesign/HabitsScreens.swift:1072,RedesignHabitsScreen.Copy.bindHowItReads,Tithe Habits.dc.html:188,none,final,pass,doc cites :187
+Keep it on,Tithe/Screens/Redesign/HabitsScreens.swift:1074,RedesignHabitsScreen.Copy.bindCtaOn,Tithe Habits.dc.html:477,none,final,pass,doc cites :473
+Leave it off,Tithe/Screens/Redesign/HabitsScreens.swift:1075,RedesignHabitsScreen.Copy.bindCtaOff,Tithe Habits.dc.html:477,none,final,pass,
+You can end a session early at any time. The terms you\nset still apply.,Tithe/Screens/Redesign/HabitsScreens.swift:1080,RedesignHabitsScreen.Copy.bindFootnote,Tithe Habits.dc.html:200,none,final,pass,doc cites :200
+During a session,Tithe/Screens/Redesign/HabitsScreens.swift:1099,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:479,none,final,pass,"doc cites :192, :194, :474-479"
+Nothing changes. The apps\nyou chose stay shielded.,Tithe/Screens/Redesign/HabitsScreens.swift:1099,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:479,none,final,pass,"doc cites :192, :194, :474-479"
+When the time\nends,Tithe/Screens/Redesign/HabitsScreens.swift:1100,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:480,none,final,pass,"doc cites :192, :194, :474-479"
+The shield holds until you've marked all five.,Tithe/Screens/Redesign/HabitsScreens.swift:1100,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:480,none,final,pass,"doc cites :192, :194, :474-479"
+If you end now,Tithe/Screens/Redesign/HabitsScreens.swift:1101,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:481,none,final,pass,"doc cites :192, :194, :474-479"
+"The terms you set apply, the same as any early exit.",Tithe/Screens/Redesign/HabitsScreens.swift:1101,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:481,none,final,pass,"doc cites :192, :194, :474-479"
+What Tithe sees,Tithe/Screens/Redesign/HabitsScreens.swift:1102,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:482,none,final,pass,"doc cites :192, :194, :474-479"
+Only that you marked them. It never checks the act.,Tithe/Screens/Redesign/HabitsScreens.swift:1102,RedesignHabitsScreen.Copy.bindFacts,Tithe Habits.dc.html:482,none,final,pass,"doc cites :192, :194, :474-479"
+Shield holding,Tithe/Screens/Redesign/HabitsScreens.swift:1107,RedesignHabitsScreen.Copy.holdEyebrow,Tithe Habits.dc.html:205,none,final,pass,"doc cites :205, §5"
+habits left to mark,Tithe/Screens/Redesign/HabitsScreens.swift:1109,RedesignHabitsScreen.Copy.holdCaptionMany,Tithe Habits.dc.html:486,none,final,pass,doc cites :487
+habit left to mark,Tithe/Screens/Redesign/HabitsScreens.swift:1110,RedesignHabitsScreen.Copy.holdCaptionOne,Tithe Habits.dc.html:486,none,final,pass,
+The time is done. Your habits are still in the terms.,Tithe/Screens/Redesign/HabitsScreens.swift:1112,RedesignHabitsScreen.Copy.holdLineOutstanding,Tithe Habits.dc.html:487,none,final,pass,doc cites :488
+All five marked. The shield can lift.,Tithe/Screens/Redesign/HabitsScreens.swift:1113,RedesignHabitsScreen.Copy.holdLineClear,Tithe Habits.dc.html:487,none,final,pass,
+The shield lifts in 10 minutes either way.,Tithe/Screens/Redesign/HabitsScreens.swift:1121,RedesignHabitsScreen.Copy.holdCeilingLine,Tithe Habits.dc.html:212,none,final,pass,"FD-5 line (07-DECISIONS.md §5). Seed §5 C4 said it is NOT in the markup: no longer true, the prototype source was edited for FD-5 (backup Tithe Habits.dc.html.pre-fd5.bak lacks it). The code comment at HabitsScreens.swift:1115-1120 is stale, and reference/habHold.png now shows the line (viewed 2026-09-14), so phase9b-report.md:37 and plan 8 G17's 'stale reference' are history too"
+Marked on your word. Tithe never checks.,Tithe/Screens/Redesign/HabitsScreens.swift:1123,RedesignHabitsScreen.Copy.holdFootnote,Tithe Habits.dc.html:228,none,final,pass,doc cites :224
+Lift the shield,Tithe/Screens/Redesign/HabitsScreens.swift:1125,RedesignHabitsScreen.Copy.holdCta,Tithe Habits.dc.html:230,none,final,pass,"doc cites :226, :227"
+End now instead,Tithe/Screens/Redesign/HabitsScreens.swift:1126,RedesignHabitsScreen.Copy.endNow,Tithe Habits.dc.html:231,none,final,pass,
+2h 30m,Tithe/Screens/Redesign/HabitsScreens.swift:1129,RedesignHabitsScreen.Copy.liftedFigure,Tithe Habits.dc.html:237,none,final,pass,doc cites :233-239
+reclaimed,Tithe/Screens/Redesign/HabitsScreens.swift:1130,RedesignHabitsScreen.Copy.liftedCaption,Tithe Habits.dc.html:239,Tithe/Models/LedgerNarrative.swift:281,final,pass,
+The shield lifts.,Tithe/Screens/Redesign/HabitsScreens.swift:1131,RedesignHabitsScreen.Copy.liftedHeadline,Tithe Habits.dc.html:241,none,final,pass,
+"Five habits marked, on your word. Nothing redirected.",Tithe/Screens/Redesign/HabitsScreens.swift:1132,RedesignHabitsScreen.Copy.liftedSub,Tithe Habits.dc.html:243,none,final,pass,
+Done,Tithe/Screens/Redesign/HabitsScreens.swift:1133,RedesignHabitsScreen.Copy.liftedCta,Tithe Habits.dc.html:245,Tithe/Screens/PermissionsSequenceView.swift:547,final,pass,
+Nothing chosen yet.,Tithe/Screens/Redesign/HabitsScreens.swift:1136,RedesignHabitsScreen.Copy.emptyHeadline,Tithe Habits.dc.html:277,none,final,pass,doc cites :273-278
+The values quiz proposes a few. You keep what fits.,Tithe/Screens/Redesign/HabitsScreens.swift:1137,RedesignHabitsScreen.Copy.emptySub,Tithe Habits.dc.html:279,none,final,pass,
+Take the values quiz,Tithe/Screens/Redesign/HabitsScreens.swift:1138,RedesignHabitsScreen.Copy.emptyCta,Tithe Habits.dc.html:281,none,final,pass,
+Choose from the library instead,Tithe/Screens/Redesign/HabitsScreens.swift:1139,RedesignHabitsScreen.Copy.emptyQuiet,Tithe Habits.dc.html:282,none,final,pass,
+We can't read your habits right now.,Tithe/Screens/Redesign/HabitsScreens.swift:1143,RedesignHabitsScreen.Copy.unreadableHeadline,Tithe Habits.dc.html:288,none,final,pass,doc cites :284-288
+Nothing is lost. It just can't be shown yet.,Tithe/Screens/Redesign/HabitsScreens.swift:1144,RedesignHabitsScreen.Copy.unreadableSub,Tithe Habits.dc.html:290,none,final,"'lost' (winning/losing family; prototype-final, decision D-item)",
+Try again,Tithe/Screens/Redesign/HabitsScreens.swift:1145,RedesignHabitsScreen.Copy.unreadableCta,Tithe Habits.dc.html:292,Tithe/Screens/SettingsView.swift:400,final,pass,
+Health & Movement,Tithe/Components/Redesign/HabitsContentBlocks.swift:27,HabitsFixture.categories,Tithe Habits.dc.html:346,Tithe/Models/HabitCategory.swift:16,final,pass,doc cites :341-349
+Social & Connection,Tithe/Components/Redesign/HabitsContentBlocks.swift:28,HabitsFixture.categories,Tithe Habits.dc.html:347,Tithe/Models/HabitCategory.swift:17,final,pass,doc cites :341-349
+Learning & Growth,Tithe/Components/Redesign/HabitsContentBlocks.swift:29,HabitsFixture.categories,Tithe Habits.dc.html:348,Tithe/Models/HabitCategory.swift:18,final,pass,doc cites :341-349
+Life Admin,Tithe/Components/Redesign/HabitsContentBlocks.swift:30,HabitsFixture.categories,Tithe Habits.dc.html:349,Tithe/Models/HabitCategory.swift:19,final,pass,doc cites :341-349
+Creative Expression,Tithe/Components/Redesign/HabitsContentBlocks.swift:31,HabitsFixture.categories,Tithe Habits.dc.html:350,Tithe/Models/HabitCategory.swift:20,final,pass,doc cites :341-349
+Finances,Tithe/Components/Redesign/HabitsContentBlocks.swift:32,HabitsFixture.categories,Tithe Habits.dc.html:351,Tithe/Models/HabitCategory.swift:21,final,pass,doc cites :341-349
+Spiritual & Reflective,Tithe/Components/Redesign/HabitsContentBlocks.swift:33,HabitsFixture.categories,Tithe Habits.dc.html:352,Tithe/Models/HabitCategory.swift:22,final,pass,doc cites :341-349
+Work,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:356,Tithe/ShieldCopy.swift:63,final,pass,doc cites :351-354
+Relationships,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:356,Tithe/Models/HabitCategory.swift:125,final,pass,doc cites :351-354
+Health,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:356,Tithe/Models/Charity.swift:14,final,pass,doc cites :351-354
+Money,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:357,Tithe/Models/HabitCategory.swift:127,final,pass,doc cites :351-354
+Time,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:357,Tithe/Design/TitheDesignSystem.swift:1372,final,pass,doc cites :351-354
+Sleep,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:357,Tithe/Models/HabitCategory.swift:129,final,pass,doc cites :351-354
+Purpose,Tithe/Components/Redesign/HabitsContentBlocks.swift:38,HabitsFixture.weighs,Tithe Habits.dc.html:357,Tithe/Models/HabitCategory.swift:130,final,pass,doc cites :351-354
+Gentle,Tithe/Components/Redesign/HabitsContentBlocks.swift:55,HabitsFixture.paces,Tithe Habits.dc.html:361,Tithe/Models/HabitCategory.swift:146,final,pass,"doc cites :356-360, :412"
+A few small things.,Tithe/Components/Redesign/HabitsContentBlocks.swift:55,HabitsFixture.paces,Tithe Habits.dc.html:361,Tithe/Models/HabitCategory.swift:154,final,pass,"doc cites :356-360, :412"
+4 habits,Tithe/Components/Redesign/HabitsContentBlocks.swift:55,HabitsFixture.paces,Tithe Habits.dc.html:361,none,final,pass,"doc cites :356-360, :412"
+Moderate,Tithe/Components/Redesign/HabitsContentBlocks.swift:56,HabitsFixture.paces,Tithe Habits.dc.html:362,Tithe/Models/HabitCategory.swift:147,final,pass,"doc cites :356-360, :412"
+A steady rhythm.,Tithe/Components/Redesign/HabitsContentBlocks.swift:56,HabitsFixture.paces,Tithe Habits.dc.html:362,Tithe/Models/HabitCategory.swift:155,final,pass,"doc cites :356-360, :412"
+5 habits,Tithe/Components/Redesign/HabitsContentBlocks.swift:56,HabitsFixture.paces,Tithe Habits.dc.html:362,none,final,pass,"doc cites :356-360, :412"
+Ambitious,Tithe/Components/Redesign/HabitsContentBlocks.swift:57,HabitsFixture.paces,Tithe Habits.dc.html:363,Tithe/Models/HabitCategory.swift:148,final,pass,"doc cites :356-360, :412"
+A full practice.,Tithe/Components/Redesign/HabitsContentBlocks.swift:57,HabitsFixture.paces,Tithe Habits.dc.html:363,Tithe/Models/HabitCategory.swift:156,final,pass,"doc cites :356-360, :412"
+6 habits,Tithe/Components/Redesign/HabitsContentBlocks.swift:57,HabitsFixture.paces,Tithe Habits.dc.html:363,none,final,pass,"doc cites :356-360, :412"
+Health & Movement,Tithe/Components/Redesign/HabitsContentBlocks.swift:70,HabitsFixture.proposals,Tithe Habits.dc.html:346,Tithe/Models/HabitCategory.swift:16,final,pass,doc cites :362-368
+Take a 10-minute walk,Tithe/Components/Redesign/HabitsContentBlocks.swift:70,HabitsFixture.proposals,Tithe Habits.dc.html:256,Tithe/Models/HabitCategory.swift:67,final,pass,doc cites :362-368
+Creative Expression,Tithe/Components/Redesign/HabitsContentBlocks.swift:71,HabitsFixture.proposals,Tithe Habits.dc.html:350,Tithe/Models/HabitCategory.swift:20,final,pass,doc cites :362-368
+Write something. Anything.,Tithe/Components/Redesign/HabitsContentBlocks.swift:71,HabitsFixture.proposals,Tithe Habits.dc.html:368,Tithe/Models/HabitCategory.swift:88,final,pass,doc cites :362-368
+Finances,Tithe/Components/Redesign/HabitsContentBlocks.swift:72,HabitsFixture.proposals,Tithe Habits.dc.html:351,Tithe/Models/HabitCategory.swift:21,final,pass,doc cites :362-368
+Review one recurring expense,Tithe/Components/Redesign/HabitsContentBlocks.swift:72,HabitsFixture.proposals,Tithe Habits.dc.html:369,Tithe/Models/HabitCategory.swift:93,final,pass,doc cites :362-368
+Social & Connection,Tithe/Components/Redesign/HabitsContentBlocks.swift:73,HabitsFixture.proposals,Tithe Habits.dc.html:347,Tithe/Models/HabitCategory.swift:17,final,pass,doc cites :362-368
+Text a friend you haven't talked to,Tithe/Components/Redesign/HabitsContentBlocks.swift:73,HabitsFixture.proposals,Tithe Habits.dc.html:370,Tithe/Models/HabitCategory.swift:73,final,pass,doc cites :362-368
+Spiritual & Reflective,Tithe/Components/Redesign/HabitsContentBlocks.swift:74,HabitsFixture.proposals,Tithe Habits.dc.html:352,Tithe/Models/HabitCategory.swift:22,final,pass,doc cites :362-368
+Sit in silence for 5 minutes,Tithe/Components/Redesign/HabitsContentBlocks.swift:74,HabitsFixture.proposals,Tithe Habits.dc.html:371,Tithe/Models/HabitCategory.swift:98,final,pass,doc cites :362-368
+Take a 10-minute walk,Tithe/Components/Redesign/HabitsContentBlocks.swift:85,HabitsFixture.habits,Tithe Habits.dc.html:256,Tithe/Models/HabitCategory.swift:67,final,pass,doc cites :370-376
+12 days,Tithe/Components/Redesign/HabitsContentBlocks.swift:85,HabitsFixture.habits,Tithe Habits.dc.html:375,none,final,pass,doc cites :370-376
+Write something. Anything.,Tithe/Components/Redesign/HabitsContentBlocks.swift:86,HabitsFixture.habits,Tithe Habits.dc.html:368,Tithe/Models/HabitCategory.swift:88,final,pass,doc cites :370-376
+26 days,Tithe/Components/Redesign/HabitsContentBlocks.swift:86,HabitsFixture.habits,Tithe Habits.dc.html:376,none,final,pass,doc cites :370-376
+Review one recurring expense,Tithe/Components/Redesign/HabitsContentBlocks.swift:87,HabitsFixture.habits,Tithe Habits.dc.html:369,Tithe/Models/HabitCategory.swift:93,final,pass,doc cites :370-376
+3 days,Tithe/Components/Redesign/HabitsContentBlocks.swift:87,HabitsFixture.habits,Tithe Habits.dc.html:377,Tithe/Views/ReceiptView.swift:79,final,pass,doc cites :370-376
+Text a friend you haven't talked to,Tithe/Components/Redesign/HabitsContentBlocks.swift:88,HabitsFixture.habits,Tithe Habits.dc.html:370,Tithe/Models/HabitCategory.swift:73,final,pass,doc cites :370-376
+5 days,Tithe/Components/Redesign/HabitsContentBlocks.swift:88,HabitsFixture.habits,Tithe Habits.dc.html:378,none,final,pass,doc cites :370-376
+Sit in silence for 5 minutes,Tithe/Components/Redesign/HabitsContentBlocks.swift:89,HabitsFixture.habits,Tithe Habits.dc.html:371,Tithe/Models/HabitCategory.swift:98,final,pass,doc cites :370-376
+8 days,Tithe/Components/Redesign/HabitsContentBlocks.swift:89,HabitsFixture.habits,Tithe Habits.dc.html:379,none,final,pass,doc cites :370-376
+Health & Movement,Tithe/Components/Redesign/HabitsContentBlocks.swift:104,HabitsFixture.library,Tithe Habits.dc.html:346,Tithe/Models/HabitCategory.swift:16,final,pass,"doc cites :378-386, §5"
+Take a 10-minute walk,Tithe/Components/Redesign/HabitsContentBlocks.swift:105,HabitsFixture.library,Tithe Habits.dc.html:256,Tithe/Models/HabitCategory.swift:67,final,pass,"doc cites :378-386, §5"
+Stretch for five minutes,Tithe/Components/Redesign/HabitsContentBlocks.swift:105,HabitsFixture.library,Tithe Habits.dc.html:367,Tithe/Models/HabitCategory.swift:68,final,pass,"doc cites :378-386, §5"
+Take the stairs today,Tithe/Components/Redesign/HabitsContentBlocks.swift:106,HabitsFixture.library,Tithe Habits.dc.html:367,Tithe/Models/HabitCategory.swift:69,final,pass,"doc cites :378-386, §5"
+Drink water before coffee,Tithe/Components/Redesign/HabitsContentBlocks.swift:106,HabitsFixture.library,Tithe Habits.dc.html:383,Tithe/Models/HabitCategory.swift:70,final,pass,"doc cites :378-386, §5"
+Social & Connection,Tithe/Components/Redesign/HabitsContentBlocks.swift:108,HabitsFixture.library,Tithe Habits.dc.html:347,Tithe/Models/HabitCategory.swift:17,final,pass,"doc cites :378-386, §5"
+Text a friend you haven't talked to,Tithe/Components/Redesign/HabitsContentBlocks.swift:109,HabitsFixture.library,Tithe Habits.dc.html:370,Tithe/Models/HabitCategory.swift:73,final,pass,"doc cites :378-386, §5"
+Call someone older than you,Tithe/Components/Redesign/HabitsContentBlocks.swift:109,HabitsFixture.library,Tithe Habits.dc.html:370,Tithe/Models/HabitCategory.swift:74,final,pass,"doc cites :378-386, §5"
+Eat one meal with someone,Tithe/Components/Redesign/HabitsContentBlocks.swift:110,HabitsFixture.library,Tithe Habits.dc.html:370,Tithe/Models/HabitCategory.swift:75,final,pass,"doc cites :378-386, §5"
+Learning & Growth,Tithe/Components/Redesign/HabitsContentBlocks.swift:112,HabitsFixture.library,Tithe Habits.dc.html:348,Tithe/Models/HabitCategory.swift:18,final,pass,"doc cites :378-386, §5"
+Read ten pages,Tithe/Components/Redesign/HabitsContentBlocks.swift:113,HabitsFixture.library,Tithe Habits.dc.html:385,Tithe/Models/HabitCategory.swift:78,final,pass,"doc cites :378-386, §5"
+Learn one word in another language,Tithe/Components/Redesign/HabitsContentBlocks.swift:113,HabitsFixture.library,Tithe Habits.dc.html:385,Tithe/Models/HabitCategory.swift:79,final,pass,"doc cites :378-386, §5"
+Watch nothing. Read instead.,Tithe/Components/Redesign/HabitsContentBlocks.swift:114,HabitsFixture.library,Tithe Habits.dc.html:385,Tithe/Models/HabitCategory.swift:80,final,pass,"doc cites :378-386, §5"
+Life Admin,Tithe/Components/Redesign/HabitsContentBlocks.swift:116,HabitsFixture.library,Tithe Habits.dc.html:349,Tithe/Models/HabitCategory.swift:19,final,pass,"doc cites :378-386, §5"
+Clear one surface,Tithe/Components/Redesign/HabitsContentBlocks.swift:117,HabitsFixture.library,Tithe Habits.dc.html:386,Tithe/Models/HabitCategory.swift:83,final,pass,"doc cites :378-386, §5"
+Answer the email you've been avoiding,Tithe/Components/Redesign/HabitsContentBlocks.swift:117,HabitsFixture.library,Tithe Habits.dc.html:386,Tithe/Models/HabitCategory.swift:84,final,pass,"doc cites :378-386, §5"
+Make tomorrow's list,Tithe/Components/Redesign/HabitsContentBlocks.swift:118,HabitsFixture.library,Tithe Habits.dc.html:386,Tithe/Models/HabitCategory.swift:85,final,pass,"doc cites :378-386, §5"
+Creative Expression,Tithe/Components/Redesign/HabitsContentBlocks.swift:120,HabitsFixture.library,Tithe Habits.dc.html:350,Tithe/Models/HabitCategory.swift:20,final,pass,"doc cites :378-386, §5"
+Write something. Anything.,Tithe/Components/Redesign/HabitsContentBlocks.swift:121,HabitsFixture.library,Tithe Habits.dc.html:368,Tithe/Models/HabitCategory.swift:88,final,pass,"doc cites :378-386, §5"
+"Take one photograph, on purpose",Tithe/Components/Redesign/HabitsContentBlocks.swift:121,HabitsFixture.library,Tithe Habits.dc.html:368,Tithe/Models/HabitCategory.swift:89,final,pass,"doc cites :378-386, §5"
+"Hum, play, or sing something",Tithe/Components/Redesign/HabitsContentBlocks.swift:122,HabitsFixture.library,Tithe Habits.dc.html:368,Tithe/Models/HabitCategory.swift:90,final,pass,"doc cites :378-386, §5"
+Finances,Tithe/Components/Redesign/HabitsContentBlocks.swift:124,HabitsFixture.library,Tithe Habits.dc.html:351,Tithe/Models/HabitCategory.swift:21,final,pass,"doc cites :378-386, §5"
+Review one recurring expense,Tithe/Components/Redesign/HabitsContentBlocks.swift:125,HabitsFixture.library,Tithe Habits.dc.html:369,Tithe/Models/HabitCategory.swift:93,final,pass,"doc cites :378-386, §5"
+Check your balance without flinching,Tithe/Components/Redesign/HabitsContentBlocks.swift:125,HabitsFixture.library,Tithe Habits.dc.html:369,Tithe/Models/HabitCategory.swift:94,final,pass,"doc cites :378-386, §5"
+Move a little to savings,Tithe/Components/Redesign/HabitsContentBlocks.swift:126,HabitsFixture.library,Tithe Habits.dc.html:369,Tithe/Models/HabitCategory.swift:95,final,pass,"doc cites :378-386, §5"
+Spiritual & Reflective,Tithe/Components/Redesign/HabitsContentBlocks.swift:128,HabitsFixture.library,Tithe Habits.dc.html:352,Tithe/Models/HabitCategory.swift:22,final,pass,"doc cites :378-386, §5"
+Sit in silence for 5 minutes,Tithe/Components/Redesign/HabitsContentBlocks.swift:129,HabitsFixture.library,Tithe Habits.dc.html:371,Tithe/Models/HabitCategory.swift:98,final,pass,"doc cites :378-386, §5"
+Write down one thing you're grateful for,Tithe/Components/Redesign/HabitsContentBlocks.swift:129,HabitsFixture.library,Tithe Habits.dc.html:371,Tithe/Models/HabitCategory.swift:99,final,pass,"doc cites :378-386, §5"
+Step outside before your phone,Tithe/Components/Redesign/HabitsContentBlocks.swift:130,HabitsFixture.library,Tithe Habits.dc.html:371,Tithe/Models/HabitCategory.swift:100,final,pass,"doc cites :378-386, §5"
+Back,Tithe/Components/Redesign/HabitsContentBlocks.swift:455,TitheHabitsChrome,Tithe Habits.dc.html:40,Tithe/OnboardingContainerView.swift:126,derived (VoiceOver),pass,

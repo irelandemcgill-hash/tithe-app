@@ -1,0 +1,124 @@
+string,redesign file:line,Copy constant,prototype source,shipped counterpart,status,law check,notes
+Finished at 21:22.,Tithe/Screens/Redesign/HomeCommitFlowScreens.swift:62,HomeReclaimedScreen.subLine,Tithe Commit Flow.dc.html:526,none,final,pass,doc cites Tithe Commit Flow.dc.html:524
+View terms,Tithe/Screens/Redesign/HomeCommitFlowScreens.swift:195,HomeCommitFlowLayout,Tithe Commit Flow.dc.html:74,Tithe/Utilities/CopyBank.swift:407,final,pass,
+Reclaimed this month,Tithe/Screens/Redesign/HomeCommitFlowScreens.swift:227,HomeCommitFlowLayout,Tithe Commit Flow.dc.html:83,none,final,pass,
+"Thursday, Aug 28",Tithe/Screens/Redesign/HomeIdleScreen.swift:42,HomeIdleScreen.dateLabel,Tithe Commit Flow.dc.html:65,none,final,pass,
+42h 18m,Tithe/Screens/Redesign/HomeIdleScreen.swift:43,HomeIdleScreen.reclaimedValueLabel,Tithe Commit Flow.dc.html:520,Tithe/Screens/Home/HomeComponents.swift:121,final,pass,
++8h 12m from July,Tithe/Screens/Redesign/HomeIdleScreen.swift:44,HomeIdleScreen.comparisonLabel,Tithe Commit Flow.dc.html:84,Tithe/Screens/Home/HomeComponents.swift:1017,final,pass,
+Decide\nwhere your\nattention goes.,Tithe/Screens/Redesign/HomeIdleScreen.swift:224,HomeIdleScreen.Copy.heroLine,Tithe Commit Flow.dc.html:521,none,final,pass,doc cites Tithe Commit Flow.dc.html:68
+And what it’s worth.,Tithe/Screens/Redesign/HomeIdleScreen.swift:226,HomeIdleScreen.Copy.subLine,Tithe Commit Flow.dc.html:524,none,final,pass,markup 'And what it\u2019s worth.' (JS escape); curly apostrophe verbatim
+Start reclaiming,Tithe/Screens/Redesign/HomeIdleScreen.swift:227,HomeIdleScreen.Copy.startCTA,Tithe Commit Flow.dc.html:71,Tithe/Utilities/CopyBank.swift:1988,final,pass,
+Reclaimed this month,Tithe/Screens/Redesign/HomeIdleScreen.swift:228,HomeIdleScreen.Copy.reclaimedLabel,Tithe Commit Flow.dc.html:83,none,final,pass,
+habits to mark before the shield lifts,Tithe/Screens/Redesign/HomeScreen.swift:784,RedesignHomeScreen.Copy.boundHabitsLine,Tithe Tabs.dc.html:102,none,final,pass,doc cites Tithe Tabs.dc.html:102
+Nothing is shielded,Tithe/Screens/Redesign/HomeScreen.swift:785,RedesignHomeScreen.Copy.failureEyebrow,Tithe Tabs.dc.html:196,none,final,pass,
+Screen Time\naccess is off.,Tithe/Screens/Redesign/HomeScreen.swift:801,RedesignHomeScreen.Copy.failureHeadline,Tithe Tabs.dc.html:198,none,final,pass,doc cites Tithe Tabs.dc.html:198
+Tithe can't shield anything without it.,Tithe/Screens/Redesign/HomeScreen.swift:802,RedesignHomeScreen.Copy.failureSub,Tithe Tabs.dc.html:200,none,final,pass,
+Restore access,Tithe/Screens/Redesign/HomeScreen.swift:803,RedesignHomeScreen.Copy.failureCTA,Tithe Tabs.dc.html:202,Tithe/Utilities/CopyBank.swift:432,final,pass,
+reclaimed,Tithe/Screens/Redesign/HomeScreen.swift:805,RedesignHomeScreen.Copy.reclaimedLabel,Tithe Prototype.dc.html:1308,Tithe/Models/LedgerNarrative.swift:281,final,pass,
+to Future,Tithe/Screens/Redesign/HomeScreen.swift:806,RedesignHomeScreen.Copy.toFuture,Tithe Tabs.dc.html:136,none,final,pass,
+Complete the transfer you set.,Tithe/Screens/Redesign/HomeScreen.swift:807,RedesignHomeScreen.Copy.completeTransferNote,Tithe Tabs.dc.html:138,Tithe/Utilities/CopyBank.swift:419,final,pass,
+Complete transfer,Tithe/Screens/Redesign/HomeScreen.swift:808,RedesignHomeScreen.Copy.completeTransferCTA,Tithe Tabs.dc.html:140,none,final,pass,
+remaining,Tithe/Screens/Redesign/HomeScreen.swift:810,RedesignHomeScreen.Copy.remainingLabel,Tithe Prototype.dc.html:1345,Tithe/Models/LedgerNarrative.swift:268,final,pass,
+shielded,Tithe/Screens/Redesign/HomeScreen.swift:811,RedesignHomeScreen.Copy.shieldedLabel,Tithe Prototype.dc.html:1347,Tithe/Screens/PermissionsVignettes.swift:77,final,pass,
+Future if ended early,Tithe/Screens/Redesign/HomeScreen.swift:812,RedesignHomeScreen.Copy.futureIfEndedLabel,Tithe Tabs.dc.html:95,Tithe/Utilities/CopyBank.swift:442,final,pass,
+View terms,Tithe/Screens/Redesign/HomeScreen.swift:813,RedesignHomeScreen.Copy.viewTerms,Tithe Commit Flow.dc.html:74,Tithe/Utilities/CopyBank.swift:407,final,pass,
+End early,Tithe/Screens/Redesign/HomeScreen.swift:814,RedesignHomeScreen.Copy.endEarly,Tithe Tabs.dc.html:108,Tithe/Screens/Home/HomeComponents.swift:80,final,pass,
+Your time is still yours.,Tithe/Screens/Redesign/HomeScreen.swift:816,RedesignHomeScreen.Copy.idleHeadline,Tithe Tabs.dc.html:1365,Tithe/Utilities/CopyBank.swift:398,final,pass,
+Start reclaiming,Tithe/Screens/Redesign/HomeScreen.swift:817,RedesignHomeScreen.Copy.startReclaimingCTA,Tithe Commit Flow.dc.html:71,Tithe/Utilities/CopyBank.swift:1988,final,pass,
+reached Future,Tithe/Screens/Redesign/HomeScreen.swift:819,RedesignHomeScreen.Copy.reachedFuture,Tithe Tabs.dc.html:186,none,final,pass,
+Settled,Tithe/Screens/Redesign/HomeScreen.swift:820,RedesignHomeScreen.Copy.settled,Tithe Commit Flow.dc.html:344,Tithe/Screens/LedgerView.swift:408,final,pass,
+Done,Tithe/Screens/Redesign/HomeScreen.swift:821,RedesignHomeScreen.Copy.doneCTA,Tithe Commit Flow.dc.html:293,Tithe/Screens/PermissionsSequenceView.swift:547,final,pass,
+Start with what your attention is worth.,Tithe/Screens/Redesign/HomeScreen.swift:823,RedesignHomeScreen.Copy.emptyHeadline,Tithe Tabs.dc.html:208,Tithe/Utilities/CopyBank.swift:403,final,pass,
+Your first session starts the count.,Tithe/Screens/Redesign/HomeScreen.swift:824,RedesignHomeScreen.Copy.emptySub,Tithe Tabs.dc.html:225,Tithe/Screens/Home/HomeComponents.swift:148,final,pass,
+We can't read your Tithe history right now.,Tithe/Screens/Redesign/HomeScreen.swift:826,RedesignHomeScreen.Copy.unreadableHeadline,Tithe Tabs.dc.html:216,none,final,pass,
+Try again,Tithe/Screens/Redesign/HomeScreen.swift:827,RedesignHomeScreen.Copy.tryAgainCTA,Tithe Tabs.dc.html:218,Tithe/Screens/SettingsView.swift:400,final,pass,
+"Keep it open, or settle it another way",Tithe/Screens/Redesign/HomeScreen.swift:829,RedesignHomeScreen.Copy.settleAnotherWay,Tithe Tabs.dc.html:236,Tithe/Utilities/CopyBank.swift:508,final,pass,
+reclaimed this month,Tithe/Screens/Redesign/HomeScreen.swift:831,RedesignHomeScreen.Copy.reclaimedThisMonthLabel,Tithe Tabs.dc.html:270,none,final,pass,
+(m),Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:146,RedesignHomeMapping.soonHeroLine,none,none,derived,pass,
+(appCount),Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:153,RedesignHomeMapping.soonSubLine,none,none,derived,pass,
+(hours) ,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:170,RedesignHomeMapping.proseDuration,none,none,derived,pass,
+(minutes) ,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:171,RedesignHomeMapping.proseDuration,none,none,derived,pass,
+(day.string(from: claimedAt)) (clock),Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:205,RedesignHomeMapping.attestedValue,none,none,derived,pass,
+T,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:230,RedesignHomeMapping.Copy.monogramFallback,SetTermsA.dc.html:336,none,final,pass,
+%d apps,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:231,RedesignHomeMapping.Copy.appsFormat,Tithe Commit Flow.dc.html:525,none,derived,pass,count + ' apps' in the markup's soon line
+You start reclaiming in %@ %@.,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:232,RedesignHomeMapping.Copy.soonHeroFormat,Tithe Commit Flow.dc.html:522,none,derived,pass,markup literal 'You start reclaiming in 20 minutes.'; the mapping generalises the number and noun
+%@ %@ will be shielded until %@.,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:233,RedesignHomeMapping.Copy.soonSubFormat,Tithe Commit Flow.dc.html:525,none,derived,pass,markup '14 apps will be shielded until ' + end + ':00.'
+%@ came back to you.,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:234,RedesignHomeMapping.Copy.reclaimedHeroFormat,Tithe Commit Flow.dc.html:523,none,derived,pass,markup '38 minutes came back to you.'
+moved to Future — pending,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:235,RedesignHomeMapping.Copy.reclaimedWidgetLabel,Tithe Commit Flow.dc.html:531,none,final,em dash (ruled exception FD-32),markup 'moved to ' + path + ' — pending'; the em dash is the frame's own and FD-32 ruled the homeReclaimed variant stands as drawn
+On its way to %@.,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:236,RedesignHomeMapping.Copy.pendingHeadlineFormat,Tithe Commit Flow.dc.html:585,none,derived,pass,markup 'On its way to ' + pd.dest + '.'
+Today %@,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:237,RedesignHomeMapping.Copy.attestedTodayFormat,Tithe Commit Flow.dc.html:285,none,derived,pass,attested-on row: 'Today ' + time in the markup
+%@ to %@ if it ends early,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:338,RedesignHomeMapping.Copy.upcomingNoteFormat,Tithe Commit Flow.dc.html:534,none,final,pass,filed by hand 2026-09-16 (fix plan A fix wave; ruling W-3) — the upcoming cell landed after this audit ran and its two formats were never filed; the markup composes money + ' to ' + path + ' if it ends early' and the mapping composes the same words in the same order; the generator's status rule files formats as derived — final here because the fixed words are the prototype's own (see method.md's dated note)
+%@ %@ to %@,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:341,RedesignHomeMapping.Copy.upcomingTitleFormat,Tithe Commit Flow.dc.html:113-117,none,final,pass,filed by hand 2026-09-16 (fix plan A fix wave; ruling W-3) — markup 'Thursday 20:00 to ' + end + ':00' i.e. weekday / start / 'to' / end; one recorded divergence (ruling R-X): the clock renders in the member's locale short time style rather than the design tool's 24-hour one; the only member-facing word is 'to'; the generator's status rule files formats as derived — final here for the same reason as the row above
+minute,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:238,RedesignHomeMapping.Copy.minuteNoun,Tithe Commit Flow.dc.html:522-525,Tithe/ShieldCopy.swift:62,derived,pass,hand-corrected: count nouns the mapping pluralises; the markup composes the same words
+minutes,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:239,RedesignHomeMapping.Copy.minutesNoun,Tithe Commit Flow.dc.html:522-525,Tithe/ShieldCopy.swift:62,derived,pass,hand-corrected: count nouns the mapping pluralises; the markup composes the same words
+hour,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:240,RedesignHomeMapping.Copy.hourNoun,Tithe Commit Flow.dc.html:522-525,Tithe/AppGroup.swift:69,derived,pass,hand-corrected: count nouns the mapping pluralises; the markup composes the same words
+hours,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:241,RedesignHomeMapping.Copy.hoursNoun,Tithe Commit Flow.dc.html:522-525,Tithe/AppGroup.swift:69,derived,pass,hand-corrected: count nouns the mapping pluralises; the markup composes the same words
+app,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:242,RedesignHomeMapping.Copy.appNoun,Tithe Commit Flow.dc.html:522-525,none,derived,pass,hand-corrected: count nouns the mapping pluralises; the markup composes the same words
+apps,Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift:243,RedesignHomeMapping.Copy.appsNoun,Tithe Commit Flow.dc.html:522-525,Tithe/Screens/SettingsView.swift:496,derived,pass,hand-corrected: count nouns the mapping pluralises; the markup composes the same words
+Settled,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:60,RedesignObligationMapping.ledgerStatus,Tithe Commit Flow.dc.html:344,Tithe/Screens/LedgerView.swift:408,final,pass,
+Completed,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:61,RedesignObligationMapping.ledgerStatus,none,Tithe/Screens/AuditDetailView.swift:233,proposed (P-7),pass,P-7 (plan 6 report :283): Fitness ledger words Settled / Completed / Carried from the shipped outcomeLabel; the ledger node draws Pending / Verified / Settled / On your word / Lapsed only (Tithe Prototype.dc.html:1491-1495)
+Carried,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:62,RedesignObligationMapping.ledgerStatus,Tithe Tabs.dc.html,Tithe/Screens/LedgerView.swift:412,proposed (P-7),pass,P-7; the word itself is the design vocabulary (design-law.md:8)
+Outstanding,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:65,RedesignObligationMapping.ledgerStatus,none,Tithe/Screens/LedgerView.swift:924,proposed (P-6),pass,"P-6 (plan 6 report :282): ledger status for a money record inside its window, unclaimed; the node's outstanding rows read 'Pending'"
+Pending,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:66,RedesignObligationMapping.ledgerStatus,Tithe Prototype.dc.html:1491,Tithe/AppGroup.swift:359,final,pass,
+Verified,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:67,RedesignObligationMapping.ledgerStatus,Tithe Commit Flow.dc.html:288,Tithe/AppGroup.swift:259,final,pass,
+On your word,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:68,RedesignObligationMapping.ledgerStatus,Tithe Prototype.dc.html:1494,none,final,pass,
+Lapsed,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:69,RedesignObligationMapping.ledgerStatus,Tithe Prototype.dc.html:1495,Tithe/Screens/Home/HomeView.swift:202,final,pass,hand-corrected: the mechanical hit was the screen-index sheet (:533); the ledger row literal is :1495. FD-1 ruled 'Lapsed' member-facing
+Settled,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:71,RedesignObligationMapping.ledgerStatus,Tithe Commit Flow.dc.html:344,Tithe/Screens/LedgerView.swift:408,final,pass,
+Closed,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:71,RedesignObligationMapping.ledgerStatus,Tithe Prototype.dc.html:1432,none,proposed (plan 6 fallback 1),pass,plan 6 report :285: ledgerStatus for .notAnObligation; the word exists in the markup as the carry window's 'Closed'
+Opened ,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:83,RedesignObligationMapping.ledgerNote,Tithe Prototype.dc.html:1491,none,proposed (P-8),pass,"P-8 (plan 6 report :284): 'Opened N hours ago' under 24h, else 'MMM d'; the node's literal is 'Opened 2 hours ago'"
+From,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:99,RedesignObligationMapping.fulfillRows,Tithe Prototype.dc.html:1479,Tithe/Screens/Screen9B_LinkAccounts.swift:343,final,pass,
+Into,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:99,RedesignObligationMapping.fulfillRows,Tithe Prototype.dc.html:1479,Tithe/Utilities/CopyBank.swift:1900,final,pass,
+Amount,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:101,RedesignObligationMapping.fulfillRows,Tithe Prototype.dc.html:481,Tithe/OnboardingState.swift:446,final,pass,
+Into,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:101,RedesignObligationMapping.fulfillRows,Tithe Prototype.dc.html:1479,Tithe/Utilities/CopyBank.swift:1900,final,pass,
+Not linked,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:101,RedesignObligationMapping.fulfillRows,Tithe Prototype.dc.html:1480,none,final,pass,
+Checking,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:115,RedesignObligationMapping.fulfillRowValues,Tithe Link Account.dc.html:109,Tithe/Utilities/CopyBank.swift,proposed (plan 6 fallback 2),pass,hand-corrected: the mechanical hit was 'Chase Checking' in the link node; this is the fulfill From-row fallback taken from the shipped CopyBank.Obligation.putInstruction naming
+"Carried (days) (days == 1 ? ""day"" : ""days"")",Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:139,RedesignObligationMapping.carriedEyebrow,Tithe Prototype.dc.html,none,proposed (P-5),pass,P-5 (plan 6 report :281): 'Carried N days' eyebrow with the singular '1 day'; the node's literal is 'Carried 10 days' (ObligationScreens.swift:226)
+Transfer pending,Tithe/Screens/Redesign/ObPendingScreen.swift:116,ObPendingScreen.Copy.eyebrow,Tithe Commit Flow.dc.html:274,Tithe/Utilities/CopyBank.swift:423,final,pass,
+"Attested from your side now. Your bank confirms within two business days, and only then does it read as verified.",Tithe/Screens/Redesign/ObPendingScreen.swift:117,ObPendingScreen.Copy.note,Tithe Commit Flow.dc.html:586,none,final,pass,
+Attested,Tithe/Screens/Redesign/ObPendingScreen.swift:118,ObPendingScreen.Copy.attested,Tithe Commit Flow.dc.html:284,Tithe/Screens/Home/HomeView.swift:277,final,pass,
+Verified,Tithe/Screens/Redesign/ObPendingScreen.swift:119,ObPendingScreen.Copy.verified,Tithe Commit Flow.dc.html:288,Tithe/AppGroup.swift:259,final,pass,
+Not yet,Tithe/Screens/Redesign/ObPendingScreen.swift:120,ObPendingScreen.Copy.notYet,Tithe Commit Flow.dc.html:289,Tithe/Screens/Screen6_Redirect.swift:334,final,pass,
+Done,Tithe/Screens/Redesign/ObPendingScreen.swift:121,ObPendingScreen.Copy.doneCTA,Tithe Commit Flow.dc.html:293,Tithe/Screens/PermissionsSequenceView.swift:547,final,pass,
+The 7 days passed.\nThe transfer\nhasn’t moved.,Tithe/Screens/Redesign/ObligationScreens.swift:123,ObLapsedScreen.Copy.headline,Tithe Prototype.dc.html:1465,none,final,pass,"markup 'The 7 days passed. The transfer hasn\u2019t moved.' on one line; the code embeds two breaks at the reference's wrap points, words byte-identical; doc cites :127"
+It stays open until you move it. Reclaiming cannot start again until it does.,Tithe/Screens/Redesign/ObligationScreens.swift:124,ObLapsedScreen.Copy.sub,Tithe Prototype.dc.html:1466,none,final,pass,
+I've made the transfer,Tithe/Screens/Redesign/ObligationScreens.swift:125,ObLapsedScreen.Copy.cta,Tithe Prototype.dc.html:1467,none,final,pass,
+View details,Tithe/Screens/Redesign/ObligationScreens.swift:126,ObLapsedScreen.Copy.secondary,Tithe Prototype.dc.html:1470,Tithe/Utilities/CopyBank.swift:424,final,pass,
+Carried 10 days,Tithe/Screens/Redesign/ObligationScreens.swift:226,ObDebtSettleScreen.Copy.eyebrow,Tithe Prototype.dc.html:1453,none,final,pass,
+Choose how to settle it.,Tithe/Screens/Redesign/ObligationScreens.swift:227,ObDebtSettleScreen.Copy.headline,Tithe Prototype.dc.html:1454,none,final,pass,
+Continue,Tithe/Screens/Redesign/ObligationScreens.swift:228,ObDebtSettleScreen.Copy.cta,Tithe Prototype.dc.html:39,Tithe/Screens/Screen11_FitnessConfig.swift:267,final,pass,
+Carry it forward,Tithe/Screens/Redesign/ObligationScreens.swift:240,ObDebtSettleScreen.Copy.cards,Tithe Prototype.dc.html:1397,Tithe/Views/FitnessExitDecisionView.swift:565,final,pass,
+Stays open. No deadline changes.,Tithe/Screens/Redesign/ObligationScreens.swift:242,ObDebtSettleScreen.Copy.cards,Tithe Prototype.dc.html:1448,none,final,pass,
+Give instead,Tithe/Screens/Redesign/ObligationScreens.swift:246,ObDebtSettleScreen.Copy.cards,Tithe Prototype.dc.html:1449,none,final,pass,
+"Settled now, to a cause of your choosing.",Tithe/Screens/Redesign/ObligationScreens.swift:248,ObDebtSettleScreen.Copy.cards,Tithe Prototype.dc.html:1449,none,final,pass,
+outstanding,Tithe/Screens/Redesign/ObligationScreens.swift:427,FulfillScreen.Copy.figureLabel,Tithe Prototype.dc.html:1475,Tithe/OnboardingState.swift:394,final,pass,
+Tithe checks once each time you open it. It cannot move the money for you.,Tithe/Screens/Redesign/ObligationScreens.swift:428,FulfillScreen.Copy.footnote,Tithe Prototype.dc.html:1481,none,final,pass,
+I've made the transfer,Tithe/Screens/Redesign/ObligationScreens.swift:429,FulfillScreen.Copy.cta,Tithe Prototype.dc.html:1467,none,final,pass,
+Confirm on my word,Tithe/Screens/Redesign/ObligationScreens.swift:430,FulfillScreen.Copy.secondary,Tithe Prototype.dc.html:1484,Tithe/Utilities/CopyBank.swift:1877,final,pass,
+Move it into your savings.,Tithe/Screens/Redesign/ObligationScreens.swift:434,FulfillScreen.Copy.headline,Tithe Prototype.dc.html:1476,none,final,pass,
+Link the account you put it into.,Tithe/Screens/Redesign/ObligationScreens.swift:435,FulfillScreen.Copy.headline,Tithe Prototype.dc.html:1476,none,final,pass,
+Tithe watches for it to arrive.,Tithe/Screens/Redesign/ObligationScreens.swift:441,FulfillScreen.Copy.sub,Tithe Prototype.dc.html:1477,none,final,pass,
+Tithe cannot see it arrive until the account is linked.,Tithe/Screens/Redesign/ObligationScreens.swift:442,FulfillScreen.Copy.sub,Tithe Prototype.dc.html:1477,none,final,pass,
+From,Tithe/Screens/Redesign/ObligationScreens.swift:449,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1479,Tithe/Screens/Screen9B_LinkAccounts.swift:343,final,pass,
+Chase Checking,Tithe/Screens/Redesign/ObligationScreens.swift:449,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1479,none,final,pass,
+Into,Tithe/Screens/Redesign/ObligationScreens.swift:449,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1479,Tithe/Utilities/CopyBank.swift:1900,final,pass,
+Chase Savings,Tithe/Screens/Redesign/ObligationScreens.swift:449,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1479,none,final,pass,
+Amount,Tithe/Screens/Redesign/ObligationScreens.swift:451,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1480,Tithe/OnboardingState.swift:446,final,pass,hand-corrected: the mechanical hit was the screen-index sheet (:481); the node literal is the fulfill not-linked row
+Into,Tithe/Screens/Redesign/ObligationScreens.swift:451,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1479,Tithe/Utilities/CopyBank.swift:1900,final,pass,
+Not linked,Tithe/Screens/Redesign/ObligationScreens.swift:451,FulfillScreen.Copy.rows,Tithe Prototype.dc.html:1480,none,final,pass,
+Every Tithe.,Tithe/Screens/Redesign/ObligationScreens.swift:546,LedgerScreen.Copy.headline,Tithe Prototype.dc.html:1489,none,final,pass,
+Done,Tithe/Screens/Redesign/ObligationScreens.swift:547,LedgerScreen.Copy.cta,Tithe Prototype.dc.html:1389,Tithe/Screens/PermissionsSequenceView.swift:547,final,pass,
+$25 to savings,Tithe/Screens/Redesign/ObligationScreens.swift:588,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1491,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Pending,Tithe/Screens/Redesign/ObligationScreens.swift:588,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1491,Tithe/AppGroup.swift:359,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Opened 2 hours ago,Tithe/Screens/Redesign/ObligationScreens.swift:588,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1491,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+$25 to savings,Tithe/Screens/Redesign/ObligationScreens.swift:589,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1491,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Verified,Tithe/Screens/Redesign/ObligationScreens.swift:589,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1492,Tithe/AppGroup.swift:259,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Aug 18,Tithe/Screens/Redesign/ObligationScreens.swift:589,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1492,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+"1,500 steps",Tithe/Screens/Redesign/ObligationScreens.swift:590,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1493,Tithe/Screens/Home/HomeComponents.swift:1011,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Settled,Tithe/Screens/Redesign/ObligationScreens.swift:590,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1493,Tithe/Screens/LedgerView.swift:408,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Aug 14,Tithe/Screens/Redesign/ObligationScreens.swift:590,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1493,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+$10 to American Red Cross,Tithe/Screens/Redesign/ObligationScreens.swift:591,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1494,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+On your word,Tithe/Screens/Redesign/ObligationScreens.swift:591,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1494,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Aug 9,Tithe/Screens/Redesign/ObligationScreens.swift:591,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1494,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+$25 to savings,Tithe/Screens/Redesign/ObligationScreens.swift:592,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1491,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478
+Lapsed,Tithe/Screens/Redesign/ObligationScreens.swift:592,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1495,Tithe/Screens/Home/HomeView.swift:202,final,pass,hand-corrected as above; doc cites Tithe Prototype.dc.html:1474-1478
+Aug 2,Tithe/Screens/Redesign/ObligationScreens.swift:592,RedesignLedgerRow.fixture,Tithe Prototype.dc.html:1495,none,final,pass,doc cites Tithe Prototype.dc.html:1474-1478

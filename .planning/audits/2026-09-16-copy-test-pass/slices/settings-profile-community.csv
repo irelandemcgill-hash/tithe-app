@@ -1,0 +1,122 @@
+string,redesign file:line,Copy constant,prototype source,shipped counterpart,status,law check,notes
+This week,Tithe/Screens/Redesign/CommunityScreen.swift:256,RedesignCommunityScreen.Copy.eyebrow,Tithe Tabs.dc.html:673,Tithe/Models/LedgerNarrative.swift:38,final,pass,
+"Members, this week.",Tithe/Screens/Redesign/CommunityScreen.swift:258,RedesignCommunityScreen.Copy.headline,Tithe Tabs.dc.html:1549,none,final,pass,doc cites :1549
+"Quiet, so far.",Tithe/Screens/Redesign/CommunityScreen.swift:259,RedesignCommunityScreen.Copy.quietHeadline,Tithe Tabs.dc.html:1549,none,final,pass,
+What members share lands here.,Tithe/Screens/Redesign/CommunityScreen.swift:260,RedesignCommunityScreen.Copy.quietSub,Tithe Tabs.dc.html:678,none,final,pass,
+reclaiming right now,Tithe/Screens/Redesign/CommunityScreen.swift:261,RedesignCommunityScreen.Copy.presenceCaption,Tithe Tabs.dc.html:685,none,final,pass,
+Show where yours went.,Tithe/Screens/Redesign/CommunityScreen.swift:262,RedesignCommunityScreen.Copy.shareLine,Tithe Tabs.dc.html:700,none,final,pass,
+Share,Tithe/Screens/Redesign/CommunityScreen.swift:263,RedesignCommunityScreen.Copy.shareTag,Tithe Tabs.dc.html:701,Tithe/Screens/Community/InviteLinkView.swift:48,final,pass,
+3,Tithe/Screens/Redesign/CommunityScreen.swift:270,RedesignCommunityScreen.Fixture.presenceCount,Tithe Prototype.dc.html:86,none,final,pass,doc cites :1551
+A player walking off a clay court,Tithe/Screens/Redesign/CommunityScreen.swift:284,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1553,none,final,pass,doc cites :1552-1556
+"Six mornings off the feed, and the court by seven.",Tithe/Screens/Redesign/CommunityScreen.swift:285,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1553,none,final,pass,doc cites :1552-1556
+Nadia,Tithe/Screens/Redesign/CommunityScreen.swift:285,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1553,none,final,pass,doc cites :1552-1556
+Someone writing on a blue sofa,Tithe/Screens/Redesign/CommunityScreen.swift:287,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1554,none,final,pass,doc cites :1552-1556
+The hour before anyone else is awake goes to the page now.,Tithe/Screens/Redesign/CommunityScreen.swift:288,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1554,none,final,pass,doc cites :1552-1556
+Theo,Tithe/Screens/Redesign/CommunityScreen.swift:288,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1554,none,final,pass,doc cites :1552-1556
+A lamb resting on velvet,Tithe/Screens/Redesign/CommunityScreen.swift:290,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,doc cites :1552-1556
+Kept every session this week. Not one of them was easy.,Tithe/Screens/Redesign/CommunityScreen.swift:291,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,doc cites :1552-1556
+Ines,Tithe/Screens/Redesign/CommunityScreen.swift:291,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,doc cites :1552-1556
+A member,Tithe/Screens/Redesign/CommunityScreen.swift:302,RedesignCommunityScreen.Fixture.nameFallback,Flow - All Flows.dc.html:1194,Tithe/Screens/Community/InviteLinkView.swift:27,final,pass,doc cites §6
+community-(post.slug),Tithe/Screens/Redesign/Integration/RedesignCommunityMapping.swift:60,RedesignCommunityMapping.items.candidate,none,none,derived,pass,
+(count),Tithe/Screens/Redesign/Integration/RedesignCommunityMapping.swift:70,RedesignCommunityMapping.presence,none,none,derived,pass,
+Connected,Tithe/Screens/Redesign/ProfileScreen.swift:341,RedesignProfileScreen.Copy.connectedLabel,Tithe Tabs.dc.html:724,Tithe/Screens/SettingsView.swift:56,final,pass,"doc cites :724, :736, :747, :762"
+Open,Tithe/Screens/Redesign/ProfileScreen.swift:342,RedesignProfileScreen.Copy.openLabel,Tithe Tabs.dc.html:736,Tithe/Screens/Screen3_SignIn.swift:362,final,pass,
+Settings,Tithe/Screens/Redesign/ProfileScreen.swift:343,RedesignProfileScreen.Copy.settingsLabel,Flow - Settings.dc.html:46,Tithe/Screens/SettingsView.swift:97,final,pass,
+Your data,Tithe/Screens/Redesign/ProfileScreen.swift:344,RedesignProfileScreen.Copy.yourDataLabel,Tithe Tabs.dc.html:762,Tithe/Screens/Auth/SignInView.swift:25,final,pass,
+Your Future,Tithe/Screens/Redesign/ProfileScreen.swift:346,RedesignProfileScreen.Copy.futureKicker,Tithe Tabs.dc.html:720,Tithe/OnboardingState.swift:53,final,pass,doc cites :720
+Fitness balance,Tithe/Screens/Redesign/ProfileScreen.swift:348,RedesignProfileScreen.Copy.balanceName,Tithe Tabs.dc.html:740,none,final,pass,"doc cites :740, :742"
+Settle,Tithe/Screens/Redesign/ProfileScreen.swift:349,RedesignProfileScreen.Copy.settle,Tithe Tabs.dc.html:743,Tithe/Screens/LedgerView.swift:408,final,pass,
+"1,500 steps carried",Tithe/Screens/Redesign/ProfileScreen.swift:353,RedesignProfileScreen.Copy.balanceCarried,Tithe Tabs.dc.html:1533,none,final,pass,"doc cites :1392, :741"
+Sign out,Tithe/Screens/Redesign/ProfileScreen.swift:357,RedesignProfileScreen.Copy.signOut,Tithe Tabs.dc.html:777,Tithe/Screens/SettingsView.swift:375,final,pass,doc cites :777
+Export or delete your record,Tithe/Screens/Redesign/ProfileScreen.swift:359,RedesignProfileScreen.Copy.exportOrDelete,Tithe Tabs.dc.html:772,none,final,pass,doc cites :770
+Ireland,Tithe/Screens/Redesign/ProfileScreen.swift:382,RedesignProfileScreen.Fixture.name,Tithe Tabs.dc.html:1281,none,final,pass,"doc cites :1558, :1559"
+Reclaiming since March 2026,Tithe/Screens/Redesign/ProfileScreen.swift:388,RedesignProfileScreen.Fixture.meta,Tithe Tabs.dc.html:1559,none,final,pass,"doc cites :1006, :1559"
+"A quiet place to write, and the hours to fill it.",Tithe/Screens/Redesign/ProfileScreen.swift:390,RedesignProfileScreen.Fixture.futureLine,Tithe Tabs.dc.html:1560,none,final,pass,doc cites :1560
+Screen Time,Tithe/Screens/Redesign/ProfileScreen.swift:394,RedesignProfileScreen.Fixture.connections,Tithe Tabs.dc.html:1562,Tithe/Screens/PermissionsVignettes.swift:298,final,pass,doc cites :1561-1565
+On,Tithe/Screens/Redesign/ProfileScreen.swift:394,RedesignProfileScreen.Fixture.connections,Tithe Tabs.dc.html:1562,none,final,pass,doc cites :1561-1565
+Google Calendar,Tithe/Screens/Redesign/ProfileScreen.swift:395,RedesignProfileScreen.Fixture.connections,Tithe Tabs.dc.html:363,Tithe/Screens/SettingsView.swift:56,final,pass,doc cites :1561-1565
+On,Tithe/Screens/Redesign/ProfileScreen.swift:395,RedesignProfileScreen.Fixture.connections,Tithe Tabs.dc.html:1562,none,final,pass,doc cites :1561-1565
+Apple Health,Tithe/Screens/Redesign/ProfileScreen.swift:396,RedesignProfileScreen.Fixture.connections,Tithe Tabs.dc.html:1564,Tithe/Screens/SessionSetupView.swift:146,final,pass,doc cites :1561-1565
+Connect,Tithe/Screens/Redesign/ProfileScreen.swift:396,RedesignProfileScreen.Fixture.connections,Tithe Tabs.dc.html:1564,Tithe/Models/HabitCategory.swift:7,final,pass,doc cites :1561-1565
+Redirect destinations,Tithe/Screens/Redesign/ProfileScreen.swift:401,RedesignProfileScreen.Fixture.settingsRows,Tithe Tabs.dc.html:1573,none,final,pass,doc cites :1572-1578
+"Future, Fitness, Philanthropy",Tithe/Screens/Redesign/ProfileScreen.swift:401,RedesignProfileScreen.Fixture.settingsRows,Tithe Tabs.dc.html:1573,none,final,pass,doc cites :1572-1578
+Defaults,Tithe/Screens/Redesign/ProfileScreen.swift:402,RedesignProfileScreen.Fixture.settingsRows,Tithe Tabs.dc.html:1574,Tithe/TitheApp.swift:350,final,pass,doc cites :1572-1578
+"60 min, 6 apps",Tithe/Screens/Redesign/ProfileScreen.swift:402,RedesignProfileScreen.Fixture.settingsRows,Tithe Tabs.dc.html:1574,none,final,pass,doc cites :1572-1578
+Shield rules,Tithe/Screens/Redesign/ProfileScreen.swift:403,RedesignProfileScreen.Fixture.settingsRows,Tithe Tabs.dc.html:1575,none,final,pass,doc cites :1572-1578
+3 recurring events,Tithe/Screens/Redesign/ProfileScreen.swift:403,RedesignProfileScreen.Fixture.settingsRows,Tithe Tabs.dc.html:1575,none,final,pass,doc cites :1572-1578
+Worthy habits,Tithe/Screens/Redesign/ProfileScreen.swift:406,RedesignProfileScreen.Fixture,Flow - Settings.dc.html:45,none,final,pass,
+"5 chosen, in the terms",Tithe/Screens/Redesign/ProfileScreen.swift:406,RedesignProfileScreen.Fixture,Tithe Tabs.dc.html:1576,none,final,pass,
+Notifications,Tithe/Screens/Redesign/ProfileScreen.swift:407,RedesignProfileScreen.Fixture,Tithe Tabs.dc.html:1577,Tithe/AppGroup.swift:341,final,pass,
+Shield only,Tithe/Screens/Redesign/ProfileScreen.swift:407,RedesignProfileScreen.Fixture,Tithe Tabs.dc.html:1577,none,final,pass,
+Screen Time,Tithe/Screens/Redesign/ProfileScreen.swift:413,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1562,Tithe/Screens/PermissionsVignettes.swift:298,final,pass,doc cites :1566-1571
+Read on this device. It never leaves it.,Tithe/Screens/Redesign/ProfileScreen.swift:413,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1567,none,final,pass,doc cites :1566-1571
+Calendar,Tithe/Screens/Redesign/ProfileScreen.swift:414,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:788,Tithe/AppGroup.swift:362,final,pass,doc cites :1566-1571
+Event names and times. Read only.,Tithe/Screens/Redesign/ProfileScreen.swift:414,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1568,none,final,pass,doc cites :1566-1571
+Health,Tithe/Screens/Redesign/ProfileScreen.swift:415,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1569,Tithe/Models/Charity.swift:14,final,pass,doc cites :1566-1571
+"Steps, calories, minutes and workouts, read from Apple Health.",Tithe/Screens/Redesign/ProfileScreen.swift:415,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1569,none,final,pass,doc cites :1566-1571
+Transfers,Tithe/Screens/Redesign/ProfileScreen.swift:416,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1570,none,final,pass,doc cites :1566-1571
+Attested by you. Verified through Plaid.,Tithe/Screens/Redesign/ProfileScreen.swift:416,RedesignProfileScreen.Fixture.dataRows,Tithe Tabs.dc.html:1570,none,final,pass,doc cites :1566-1571
+Linked accounts.,Tithe/Screens/Redesign/SettingsScreens.swift:163,SettingsRecordScreen.headline,Tithe Prototype.dc.html:1502,none,final,pass,
+Presets.,Tithe/Screens/Redesign/SettingsScreens.swift:164,SettingsRecordScreen.headline,Tithe Prototype.dc.html:1513,none,final,pass,
+History.,Tithe/Screens/Redesign/SettingsScreens.swift:165,SettingsRecordScreen.headline,Tithe Prototype.dc.html:1524,none,final,pass,
+Your data.,Tithe/Screens/Redesign/SettingsScreens.swift:166,SettingsRecordScreen.headline,Tithe Prototype.dc.html:1536,none,final,pass,
+"What Tithe holds, and where it sits.",Tithe/Screens/Redesign/SettingsScreens.swift:172,SettingsRecordScreen.sub,Tithe Prototype.dc.html:1537,none,final,pass,
+Unlinking removes the account Tithe watches. Open Tithes stay open.,Tithe/Screens/Redesign/SettingsScreens.swift:180,SettingsRecordScreen.footnote,Tithe Prototype.dc.html:1507,none,final,pass,
+Relink,Tithe/Screens/Redesign/SettingsScreens.swift:187,SettingsRecordScreen.cta,Tithe Prototype.dc.html:1508,Tithe/Screens/SettingsView.swift:905,final,pass,
+New preset,Tithe/Screens/Redesign/SettingsScreens.swift:188,SettingsRecordScreen.cta,Tithe Prototype.dc.html:1519,none,final,pass,
+Done,Tithe/Screens/Redesign/SettingsScreens.swift:189,SettingsRecordScreen.cta,Tithe Prototype.dc.html:1389,Tithe/Screens/PermissionsSequenceView.swift:547,final,pass,
+Export everything,Tithe/Screens/Redesign/SettingsScreens.swift:190,SettingsRecordScreen.cta,Tithe Prototype.dc.html:1544,none,final,pass,
+Unlink both,Tithe/Screens/Redesign/SettingsScreens.swift:198,SettingsRecordScreen.secondary,Tithe Prototype.dc.html:1508,none,final,pass,
+Delete account,Tithe/Screens/Redesign/SettingsScreens.swift:199,SettingsRecordScreen.secondary,Flow - Settings.dc.html:104,none,final,pass,
+Chase Checking,Tithe/Screens/Redesign/SettingsScreens.swift:208,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1479,none,final,pass,
+Source,Tithe/Screens/Redesign/SettingsScreens.swift:208,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1504,Tithe/AppGroup.swift:194,final,pass,
+Ending 4289,Tithe/Screens/Redesign/SettingsScreens.swift:208,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1504,none,final,pass,
+Chase Savings,Tithe/Screens/Redesign/SettingsScreens.swift:209,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1479,none,final,pass,
+Destination,Tithe/Screens/Redesign/SettingsScreens.swift:209,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1505,Tithe/Models/LedgerNarrative.swift:447,final,pass,
+Ending 7714,Tithe/Screens/Redesign/SettingsScreens.swift:209,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1505,none,final,pass,
+Morning routine,Tithe/Screens/Redesign/SettingsScreens.swift:214,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1288,none,final,pass,
+1h 30m,Tithe/Screens/Redesign/SettingsScreens.swift:214,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1515,none,final,pass,
+6 apps shielded,Tithe/Screens/Redesign/SettingsScreens.swift:214,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1515,none,final,pass,
+Deep work,Tithe/Screens/Redesign/SettingsScreens.swift:215,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1289,none,final,pass,
+14 apps shielded,Tithe/Screens/Redesign/SettingsScreens.swift:215,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1516,none,final,pass,
+8 apps shielded,Tithe/Screens/Redesign/SettingsScreens.swift:216,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1517,none,final,pass,
+Deep work,Tithe/Screens/Redesign/SettingsScreens.swift:222,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1289,none,final,pass,
+3h reclaimed,Tithe/Screens/Redesign/SettingsScreens.swift:222,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1526,none,final,pass,
+Aug 25,Tithe/Screens/Redesign/SettingsScreens.swift:222,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1526,none,final,pass,
+Morning routine,Tithe/Screens/Redesign/SettingsScreens.swift:223,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1288,none,final,pass,
+1h 30m reclaimed,Tithe/Screens/Redesign/SettingsScreens.swift:223,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1527,none,final,pass,
+Aug 25,Tithe/Screens/Redesign/SettingsScreens.swift:223,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1526,none,final,pass,
+Deep work,Tithe/Screens/Redesign/SettingsScreens.swift:224,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1289,none,final,pass,
+38m reclaimed,Tithe/Screens/Redesign/SettingsScreens.swift:224,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1528,none,final,pass,
+"Aug 24, stepped away",Tithe/Screens/Redesign/SettingsScreens.swift:224,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1528,none,final,pass,
+Evening wind down,Tithe/Screens/Redesign/SettingsScreens.swift:225,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1290,none,final,pass,
+1h 30m reclaimed,Tithe/Screens/Redesign/SettingsScreens.swift:225,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1527,none,final,pass,
+Aug 23,Tithe/Screens/Redesign/SettingsScreens.swift:225,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1529,none,final,pass,
+App usage and shield activity,Tithe/Screens/Redesign/SettingsScreens.swift:229,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1539,none,final,pass,
+On device,Tithe/Screens/Redesign/SettingsScreens.swift:229,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1539,none,final,pass,
+Never leaves your iPhone,Tithe/Screens/Redesign/SettingsScreens.swift:230,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1539,none,final,pass,
+Reclaimed time and history,Tithe/Screens/Redesign/SettingsScreens.swift:231,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1540,none,final,pass,
+Synced,Tithe/Screens/Redesign/SettingsScreens.swift:231,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1540,none,final,pass,
+So your record survives a new phone,Tithe/Screens/Redesign/SettingsScreens.swift:232,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1540,none,final,pass,
+Bank connection,Tithe/Screens/Redesign/SettingsScreens.swift:233,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1541,Tithe/Utilities/CopyBank.swift:1692,final,pass,
+Read only,Tithe/Screens/Redesign/SettingsScreens.swift:233,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1541,none,final,pass,
+"Balances and transfers in, nothing out",Tithe/Screens/Redesign/SettingsScreens.swift:234,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1541,none,final,pass,
+Health activity,Tithe/Screens/Redesign/SettingsScreens.swift:241,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1542,none,final,pass,
+On device,Tithe/Screens/Redesign/SettingsScreens.swift:241,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1539,none,final,pass,
+"Steps and workouts, read when a\nTithe is carried",Tithe/Screens/Redesign/SettingsScreens.swift:242,SettingsRecordScreen.rows,Tithe Prototype.dc.html:1542,none,final,pass,
+Delete your account.,Tithe/Screens/Redesign/SettingsScreens.swift:375,SettingsDeleteScreen.Copy.headline,Tithe Prototype.dc.html:1549,none,final,pass,
+"Your record, your schedule and your linked accounts are removed. ",Tithe/Screens/Redesign/SettingsScreens.swift:376,SettingsDeleteScreen.Copy.sub,Tithe Prototype.dc.html:1550,none,final,pass,
+Open Tithes are not cancelled by deleting.,Tithe/Screens/Redesign/SettingsScreens.swift:377,SettingsDeleteScreen.Copy,Tithe Prototype.dc.html:1550,none,final,pass,
+This cannot be undone.,Tithe/Screens/Redesign/SettingsScreens.swift:378,SettingsDeleteScreen.Copy.footnote,Tithe Prototype.dc.html:1551,Tithe/Screens/SettingsView.swift:446,final,pass,
+Delete everything,Tithe/Screens/Redesign/SettingsScreens.swift:379,SettingsDeleteScreen.Copy.primaryCTA,Tithe Prototype.dc.html:1552,none,final,pass,
+Keep my account,Tithe/Screens/Redesign/SettingsScreens.swift:380,SettingsDeleteScreen.Copy.secondaryCTA,Tithe Prototype.dc.html:1553,none,final,pass,
+Home,Tithe/Components/Redesign/TitheTabBar.swift:126,TitheTabBar.Tab,Tithe Commit Flow.dc.html:469,Tithe/Screens/AuditFlowView.swift:339,final,pass,
+Schedule,Tithe/Components/Redesign/TitheTabBar.swift:127,TitheTabBar.Tab,Tithe Commit Flow.dc.html:470,Tithe/TitheApp.swift:1052,final,pass,
+Clarity,Tithe/Components/Redesign/TitheTabBar.swift:128,TitheTabBar.Tab,Tithe Commit Flow.dc.html:471,Tithe/Design/TitheDesignSystem.swift:524,final,pass,
+Community,Tithe/Components/Redesign/TitheTabBar.swift:129,TitheTabBar.Tab,Tithe Commit Flow.dc.html:472,Tithe/Screens/Community/CommunityFeedView.swift:161,final,pass,
+Settings,Tithe/Components/Redesign/TitheTabBar.swift:130,TitheTabBar.Tab,Tithe Commit Flow.dc.html:473,Tithe/Screens/SettingsView.swift:97,final,pass,
+Home,Tithe/Components/Redesign/TitheTabBar.swift:147,TitheTabBar.Tab,Tithe Commit Flow.dc.html:469,Tithe/Screens/AuditFlowView.swift:339,final,pass,
+Calendar,Tithe/Components/Redesign/TitheTabBar.swift:148,TitheTabBar.Tab,Tithe Tabs.dc.html:788,Tithe/AppGroup.swift:362,final,pass,
+Clarity,Tithe/Components/Redesign/TitheTabBar.swift:149,TitheTabBar.Tab,Tithe Commit Flow.dc.html:471,Tithe/Design/TitheDesignSystem.swift:524,final,pass,
+Community,Tithe/Components/Redesign/TitheTabBar.swift:150,TitheTabBar.Tab,Tithe Commit Flow.dc.html:472,Tithe/Screens/Community/CommunityFeedView.swift:161,final,pass,
+Settings,Tithe/Components/Redesign/TitheTabBar.swift:151,TitheTabBar.Tab,Tithe Commit Flow.dc.html:473,Tithe/Screens/SettingsView.swift:97,final,pass,
