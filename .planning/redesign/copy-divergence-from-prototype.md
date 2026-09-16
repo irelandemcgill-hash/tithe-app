@@ -92,19 +92,48 @@ sign reversed: the founder has ALREADY ruled, and the ruling has no route into t
 the lane faithfully reproduces a string the founder rejected. Under (a) these are the first two
 corrections. Under (b) they are simply register work that can finally be done.
 
-### 2a · The Health footnote (defect D-5, ruling D8) — false, ruled false, still shipping
+> **DATED UPDATE, 2026-09-16.** The first of the two (§2a, the Health footnote) is **corrected in
+> Swift** under an explicit founder instruction; the prototype node is still stale. The second
+> (§2b, the notifications register) is **untouched and still open** — the instruction named the
+> health screens and this lane did not widen it.
+
+### 2a · The Health footnote (defect D-5, ruling D8) — **CORRECTED IN SWIFT 2026-09-16; the prototype is still stale**
+
+> **CLOSED 2026-09-16.** The founder settled it, verbatim: *"correct the copy on the health
+> screens directly."* The correction landed in Swift under
+> `.planning/plans/2026-09-16-health-disclosure-correction.md`. This section is kept, not
+> deleted: the divergence did not disappear, it **reversed** — the app is now right and the
+> prototype node is wrong, so `permissionsHealth` is a node where ground truth is no longer the
+> authority. That is the same governance question §3 puts to the founder, now with a second
+> instance.
 
 | where | what |
 |---|---|
-| shipping string | "Tithe reads step count and active minutes. Nothing else." |
-| site | `PermissionsScreen.swift:790`, `Copy.step3Footnote` (register row: `Tithe Permissions.dc.html:169`, status `final`) |
-| what the code actually reads | **four** types — `activeEnergyBurned`, `stepCount`, `appleExerciseTime`, `workoutType` (`HealthKitService.swift:170-173`) |
-| the ruling | **D8**, recorded in the file's own header at `PermissionsScreen.swift:90-96`: the sentence is "a legal-adjacent OVERCLAIM" and must ship code-true as "Tithe reads steps, active minutes, calories, and workouts — only what verifies your goal. Nothing else." |
-| why it still ships | the prototype node still renders the overclaim; the lane's rule is that ground truth wins and corrections happen at source, never silently in Swift. The D8 fix never reached the drop |
+| former shipping string | "Tithe reads step count and active minutes. Nothing else." (register row now `superseded 2026-09-16`) |
+| shipping string since 2026-09-16 | **"Tithe reads steps, active minutes, calories, and workouts. Only what verifies your goal. Nothing else."** — filed **P-37**, `proposed` |
+| site | `PermissionsScreen.swift:841`, `Copy.step3Footnote` |
+| what the code actually reads | **four** types — `activeEnergyBurned`, `stepCount`, `appleExerciseTime`, `workoutType` (`HealthKitService.swift:169-174`, the one set handed to `requestAuthorization(toShare:read:)` at `:245`) |
+| the ruling | **D8**: the old sentence is "a legal-adjacent OVERCLAIM" and must ship code-true as "Tithe reads steps, active minutes, calories, and workouts — only what verifies your goal. Nothing else." |
+| the one departure | D8's text carries an **em dash**, banned in UI copy by `CLAUDE.md:104`. Every word is kept; the dash became a full stop. That is why P-37 is `proposed` and not `final`: the founder ruled the words, not the punctuation. If the dash is wanted, the law changes, not the string |
+| what stops it drifting again | `OnboardingFinalScreensPinTests.testHealthFootnoteNamesEveryTypeTheServiceRequests` derives the metric list from `HealthKitService.readTypes`' own declaration and asserts the footnote names each one. A fifth type in the service turns the sentence red instead of silently false |
+| what is still open | the **prototype node still renders the overclaim** (`Tithe Permissions.dc.html:169`). It is a source correction nobody has made, and until it is made, `reference/permissionsHealth.png` is a picture of a sentence the app has deliberately stopped saying |
 
-"Nothing else" is the clause that makes this a disclosure rather than a summary. It is the most
-serious thing the copy test found, and it is **not a copy-test finding at all** — it is a ruling
-with nowhere to land.
+"Nothing else" is the clause that made this a disclosure rather than a summary. It was the most
+serious thing the copy test found, and it was **not a copy-test finding at all** — it was a ruling
+with nowhere to land. It now has somewhere: Swift, by founder instruction, for the health screens
+only.
+
+**One layout consequence, recorded because it was nearly shipped.** The corrected sentence is one
+line longer, and the step's content column was exactly filled, so the first capture after the
+correction rendered it **truncated** — "Tithe reads steps, active minutes, calories, and
+workout…" — a disclosure with its disclosure clipped off, which is worse than the overclaim it
+replaced. Fixed in the same commit: the footnote `Text` takes `fixedSize` so it wraps instead of
+compressing, and `health`'s 20pt bottom-block drop is reduced by the one `subtitleSmall` line box
+the footnote gained (derived from the type role, not measured), so the primary button stays on the
+718pt anchor. `permissions`, `permissionsNotifications`, `permissionsDone` and `permissionsDenied`
+re-captured at **1.93% / 3.23% / 2.16% / 2.18%** — identical to their recorded baselines, so no
+other step moved. `permissionsHealth` moves **2.79% → 2.98%**, still the parked residual ruling Q7
+already covers, and the delta is the reference's own stale sentence, not a layout defect.
 
 ### 2b · The notifications register (D6/D15) — the superseded register is the one that ships
 

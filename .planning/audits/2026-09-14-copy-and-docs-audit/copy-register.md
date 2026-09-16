@@ -4,6 +4,12 @@ Generated 2026-09-14 by `extract_copy.py` + `build_register.py` (method.md §1) 
 
 ## Counts
 
+> **DATED NOTE, 2026-09-16.** This table is as GENERATED on 2026-09-14 and is not regenerated
+> when a row is edited in place. It therefore does not reflect the `cut 2026-09-16` rows (the
+> copy test's cuts, FD-85) nor the Health footnote's `superseded 2026-09-16` row and its
+> `proposed (P-37)` replacement (D8, `plans/2026-09-16-health-disclosure-correction.md`), which
+> makes the true row count **904**. The rows themselves are current; only this summary is stale.
+
 Rows: **903**
 
 | status | rows |
@@ -705,7 +711,8 @@ Dropped before the table (not member-facing): excluded: empty 2; preview (#Previ
 | Only needed if you send your time to Fitness. | `Tithe/Screens/Redesign/PermissionsScreen.swift:787` | PermissionsScreen.Copy.step3Sub | Tithe Permissions.dc.html:166 | none | final | pass |  |
 | Connect Apple Health | `Tithe/Screens/Redesign/PermissionsScreen.swift:788` | PermissionsScreen.Copy.step3CTA | Tithe Permissions.dc.html:167 | Tithe/Screens/Screen10_HealthKitPriming.swift:62 | final | pass |  |
 | Not now | `Tithe/Screens/Redesign/PermissionsScreen.swift:789` | PermissionsScreen.Copy.step3Secondary | Tithe Permissions.dc.html:158 | Tithe/Screens/Screen7_FamilyControlsPriming.swift:112 | final | pass |  |
-| Tithe reads step count and active minutes. Nothing else. | `Tithe/Screens/Redesign/PermissionsScreen.swift:790` | PermissionsScreen.Copy.step3Footnote | Tithe Permissions.dc.html:169 | none | final | pass |  |
+| Tithe reads step count and active minutes. Nothing else. | `Tithe/Screens/Redesign/PermissionsScreen.swift:790` | PermissionsScreen.Copy.step3Footnote | Tithe Permissions.dc.html:169 | none | superseded 2026-09-16 | pass | SUPERSEDED 2026-09-16 by P-37 under founder ruling D8 (defect D-5; plan `.planning/plans/2026-09-16-health-disclosure-correction.md`). A FALSE DISCLOSURE, not a wording preference: `HealthKitService.readTypes` (`HealthKitService.swift:169-174`) requests four types and this sentence names two. No longer in the app; the prototype node still renders it. Divergence: `.planning/redesign/copy-divergence-from-prototype.md` §2a. |
+| Tithe reads steps, active minutes, calories, and workouts. Only what verifies your goal. Nothing else. | `Tithe/Screens/Redesign/PermissionsScreen.swift:841` | PermissionsScreen.Copy.step3Footnote | founder ruling D8, em dash resolved (prototype still stale at Tithe Permissions.dc.html:169) | none | proposed (P-37) | pass | P-37, 2026-09-16. D8's own words with its em dash replaced by a full stop (`CLAUDE.md:104`); filed `proposed` because the founder ruled the words and not the punctuation. Landed in Swift under the founder instruction, verbatim: "correct the copy on the health screens directly." Held to the service by `OnboardingFinalScreensPinTests.testHealthFootnoteNamesEveryTypeTheServiceRequests`. |
 | That's all | `Tithe/Screens/Redesign/PermissionsScreen.swift:793` | PermissionsScreen.Copy.doneHeadline | Tithe Permissions.dc.html:235 | none | final | pass |  |
 | Set the terms. Start reclaiming. | `Tithe/Screens/Redesign/PermissionsScreen.swift:794` | PermissionsScreen.Copy.doneSub | Tithe Permissions.dc.html:236 | none | final | pass |  |
 | Set The Terms | `Tithe/Screens/Redesign/PermissionsScreen.swift:795` | PermissionsScreen.Copy.doneCTA | Tithe Permissions.dc.html:246 | none | final | pass |  |

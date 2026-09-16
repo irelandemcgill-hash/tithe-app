@@ -121,17 +121,68 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#"static let step2Footnote = "No reminders. No encouragement. No streaks.""#))
     }
 
-    /// *** D8-CLASS FINDING PIN *** — this string is a KNOWN legal-adjacent overclaim
-    /// (`.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §D8: the app also reads calories and
-    /// workouts; "Nothing else" is false). Pinned here byte-verbatim per 07-DECISIONS §1
-    /// (ground truth wins; the frame actually renders this sentence — see
-    /// `PermissionsScreen.swift`'s own COUNSEL-HISTORY note) — the pin's job is to make a
-    /// silent "fix" to this string (in either direction) show up as a broken test, not to
-    /// approve the sentence. Anyone changing this string must also update the COUNSEL-HISTORY
-    /// note and the phase report, not just this pin.
-    func testPermissionsHealthFootnoteReproducesTheKnownD8Overclaim() throws {
+    /// *** D8 APPLIED, 2026-09-16 *** (`.planning/plans/2026-09-16-health-disclosure-correction.md`).
+    /// This pin used to REPRODUCE the overclaim ("Tithe reads step count and active minutes.
+    /// Nothing else.") because the lane routed copy corrections through the prototype. The
+    /// founder's 2026-09-16 instruction — "correct the copy on the health screens directly" —
+    /// settles that: the D8 replacement lands in Swift, and this pin now holds the corrected
+    /// sentence (P-37: D8's own words, its em dash resolved to a full stop per CLAUDE.md:104).
+    /// Byte-verbatim half; the code-derived half is the test below it, which is the one that
+    /// stops this sentence drifting away from the service again.
+    func testPermissionsHealthFootnoteStatesWhatTheAppActuallyReads() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift")
-        XCTAssertTrue(source.contains(#"static let step3Footnote = "Tithe reads step count and active minutes. Nothing else.""#))
+        XCTAssertTrue(source.contains(#"static let step3Footnote = "Tithe reads steps, active minutes, calories, and workouts. Only what verifies your goal. Nothing else.""#))
+    }
+
+    /// The member-facing word for each HealthKit type `HealthKitService` requests. Only the
+    /// WORDING lives here — the SET is read out of the service's own source by the test below,
+    /// so a type added to `readTypes` that this table does not know fails by name rather than
+    /// passing silently.
+    private static let metricWordForHealthKitType: [String: String] = [
+        ".stepCount": "steps",
+        ".appleExerciseTime": "active minutes",
+        ".activeEnergyBurned": "calories",
+        "HKObjectType.workoutType()": "workouts",
+    ]
+
+    /// *** THE DERIVED PIN (D8's actual lesson) *** — the footnote is a disclosure ("Nothing
+    /// else"), so it is false the moment the service reads one type the sentence does not name.
+    /// That is exactly how the original defect survived: the string was right when written and
+    /// nothing tied it to `HealthKitService.readTypes` (`Tithe/Services/HealthKitService.swift:169`,
+    /// the single set handed to `requestAuthorization(toShare:read:)` at `:245`). So this test
+    /// derives the type list from that declaration's own source text and asserts the shipped
+    /// footnote names each one. Add a fifth type to the service and this goes red.
+    ///
+    /// KNOWN GAP, stated rather than hidden: `readTypes` is `private let` on a concrete class,
+    /// unreachable from the test target even under `@testable`, and `HealthKitService.swift` is
+    /// read-only for this plan — so the pin parses the declaration's source text, which is the
+    /// closest honest thing. It therefore holds the authorization set, not every conceivable
+    /// read: a future query that reads a type WITHOUT adding it to `readTypes` would evade this.
+    func testHealthFootnoteNamesEveryTypeTheServiceRequests() throws {
+        let service = try Self.sourceFile("Tithe/Services/HealthKitService.swift")
+        let declaration = "private let readTypes: Set<HKObjectType> = ["
+        guard let start = service.range(of: declaration),
+              let end = service.range(of: "]", range: start.upperBound..<service.endIndex) else {
+            return XCTFail("`\(declaration)` not found in HealthKitService.swift — the derived pin cannot read the service's request set, so it cannot hold the footnote honest. Re-point it at the declaration's new spelling.")
+        }
+        let entries = service[start.upperBound..<end.lowerBound]
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        XCTAssertFalse(entries.isEmpty, "parsed no types out of `readTypes` — the pin is reading the wrong region")
+
+        let footnote = PermissionsScreen.Copy.step3Footnote
+        for entry in entries {
+            guard let word = Self.metricWordForHealthKitType.first(where: { entry.contains($0.key) })?.value else {
+                XCTFail("HealthKitService.readTypes requests `\(entry)`, which this pin has no member-facing word for. D8: the Health footnote is a disclosure — name the new type in `PermissionsScreen.Copy.step3Footnote` and add its wording to `metricWordForHealthKitType`.")
+                continue
+            }
+            XCTAssertTrue(
+                footnote.contains(word),
+                "HealthKitService.readTypes requests `\(entry)` but the Health footnote does not say \"\(word)\" — the disclosure is false by one type (D8). Footnote: \"\(footnote)\""
+            )
+        }
+        XCTAssertEqual(entries.count, 4, "readTypes changed size (\(entries.count) types: \(entries)) — re-read D8 and the footnote together, not one of them")
     }
 
     func testPermissionsHealthCopyIsByteVerbatim() throws {

@@ -78,7 +78,8 @@ struct PermissionsScreenState: Equatable {
 //
 // *** COUNSEL-HISTORY FINDING — REPORTED PROMINENTLY, NOT SILENTLY RESOLVED ***
 // `.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §D records TWO prior rulings this exact node's
-// CURRENT ground truth reproduces without incorporating:
+// ground truth reproduces without incorporating. ONE (D8) is now APPLIED in Swift under an
+// explicit founder instruction; the other (D6/D15) is still open and still reproduced here:
 //   - D6/D15: the founder RULED the Notifications step ships the "reminders" philosophy
 //     register (props-default copy, later trimmed by D15), SUPERSEDING the STEPS-fallback
 //     "no reminders, no streaks" register for this surface. `Tithe Permissions.dc.html`'s own
@@ -88,18 +89,33 @@ struct PermissionsScreenState: Equatable {
 //     or the drop is stale on this node; either way this is a genuine reconciliation gap, not
 //     resolved in this Swift file (07-DECISIONS §1: divergences are reported, never
 //     self-resolved here).
-//   - D8: the founder RULED the Health footnote's "Tithe reads step count and active minutes.
-//     Nothing else." is a legal-adjacent OVERCLAIM (the app also reads calories and workouts,
-//     `fitnessPrimaryType` benchmarks) and must ship code-true: "Tithe reads steps, active
-//     minutes, calories, and workouts — only what verifies your goal. Nothing else." This
-//     node's ground truth STILL renders the original overclaimed sentence verbatim — the D8
-//     fix did not make it into this drop either.
+//   - D8: *** APPLIED 2026-09-16, no longer a divergence this file reproduces. *** The founder
+//     RULED the Health footnote's "Tithe reads step count and active minutes. Nothing else." a
+//     legal-adjacent OVERCLAIM (the app also reads calories and workouts, `fitnessPrimaryType`
+//     benchmarks) and must ship code-true: "Tithe reads steps, active minutes, calories, and
+//     workouts — only what verifies your goal. Nothing else." That fix never reached this drop,
+//     so the string stayed false while the lane waited on the prototype. The founder settled
+//     the authority question on 2026-09-16, verbatim: "correct the copy on the health screens
+//     directly." So it lands here, in Swift
+//     (`.planning/plans/2026-09-16-health-disclosure-correction.md`).
+//     ONE DEPARTURE, recorded as **P-37**, status `proposed`: D8's text carries an em dash and
+//     `CLAUDE.md:104` bans em dashes in UI copy. Every word of the ruling is kept; the em dash
+//     becomes a full stop — "Tithe reads steps, active minutes, calories, and workouts. Only
+//     what verifies your goal. Nothing else." The founder ruled the words, not this
+//     punctuation; if they want the dash back, the law changes, not the string.
+//     `Copy.step3Footnote` is therefore a DELIBERATE divergence from ground truth, held to the
+//     code by `OnboardingFinalScreensPinTests.testHealthFootnoteNamesEveryTypeTheServiceRequests`,
+//     which derives the metric list from `HealthKitService.readTypes` itself rather than
+//     trusting a hand-typed list — because "nothing else" going stale is exactly how this
+//     defect survived. A fifth type in the service turns that test red.
 // Per the redesign rule ("copy is locked" — 07-DECISIONS §1, ground truth wins, corrections
-// happen in the prototype source, never silently in Swift) `Copy.step2*`/`Copy.step3Footnote`
-// below render the CURRENT ground-truth strings byte-verbatim, reproducing both known issues.
-// This is flagged here at the top of the file, in the phase report, and is the batch's single
-// most important finding — do not let a future edit "fix" this string locally without
-// re-reconciling the prototype source and re-ruling D6/D8 first.
+// happen in the prototype source, never silently in Swift) `Copy.step2*` below still renders
+// the CURRENT ground-truth strings byte-verbatim, reproducing the D6/D15 issue. That one is
+// still open and is deliberately NOT touched here — do not let a future edit "fix" the
+// notifications register locally without re-reconciling the prototype source and re-ruling
+// D6/D15 first. (The D8 exception above is founder-granted for the health screens only, and
+// the prototype node remains stale on this sentence: see
+// `.planning/redesign/copy-divergence-from-prototype.md` §2a.)
 //
 // BOUNDARY: router-only, same as every screen in this exercise. `screens/02-onboarding.md`
 // asks this step sequence to "wire each to the real API"
@@ -168,8 +184,21 @@ struct PermissionsScreen: View {
     }
 
     /// See `bottomBlock`'s own call-site doc comment.
+    ///
+    /// D8, 2026-09-16. `healthBottomBlockDrop` (20pt) exists because this step's headline+sub
+    /// renders 20pt shorter than the others', leaving its button 20pt above the shared 718pt
+    /// anchor. The corrected footnote now wraps to TWO lines where the sentence it replaced took
+    /// one, so the block is one `subtitleSmall` line box (14 × 1.40 = 19.6pt) taller and supplies
+    /// almost exactly the same drop by itself; leaving the padding in as well double-counts it
+    /// and pushes the button 19.6pt past the anchor. Subtracted rather than re-calibrated, and
+    /// DERIVED from the type role that grew rather than measured off a capture, so a change to
+    /// `subtitleSmall`'s line height carries here on its own. Floored at 0: a taller footnote
+    /// than this one needs the mock to shrink (the prototype's flex model, `deviceMockHeight`),
+    /// not a negative pad.
     private var bottomBlockTopAdjustment: CGFloat {
-        if step == .health { return Metrics.healthBottomBlockDrop }
+        if step == .health {
+            return max(0, Metrics.healthBottomBlockDrop - TitheTypography.LineBox.subtitleSmall.height)
+        }
         if step == .notifications { return Metrics.notificationsBottomBlockDrop }
         return 0
     }
@@ -686,6 +715,20 @@ struct PermissionsScreen: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                     .titheLineBox(.subtitleSmall)
+                    // D8, 2026-09-16. `titheLineBox` sets a MIN height, not a max, so this
+                    // `Text` was the column's only compressible child — and the column is
+                    // exactly filled (see `bottomBlockTopAdjustment`'s calibration). The
+                    // corrected Health footnote is one line longer than the sentence it
+                    // replaced, and the first capture after the correction rendered it
+                    // TRUNCATED: "Tithe reads steps, active minutes, calories, and workout…",
+                    // i.e. a legal disclosure with its disclosure clipped off, which is worse
+                    // than the overclaim it fixed. `fixedSize` makes the text keep its ideal
+                    // height and wrap instead; the room it needs comes out of the device mock,
+                    // which the prototype makes flex-shrinkable for exactly this reason (see
+                    // `deviceMockHeight`). Applies to every step — no other footnote's rendering
+                    // changes (verified by capture: `permissions`, `permissionsNotifications`,
+                    // `permissionsDone` byte-identical before and after).
+                    .fixedSize(horizontal: false, vertical: true)
             }
             primaryButton
             if let secondaryLabel = stepCopy.secondary {
@@ -812,14 +855,17 @@ struct PermissionsScreen: View {
         static let step2Secondary = "Not now"
         static let step2Footnote = "No reminders. No encouragement. No streaks."
 
-        // Step 3 — Health. GROUND TRUTH reproduces the D8 overclaim verbatim (see the
-        // type-level COUNSEL-HISTORY note) — "Nothing else" is false against the shipped app's
-        // own entitlements (calories, workouts also read).
+        // Step 3 — Health. The footnote DIVERGES from ground truth deliberately (D8, applied
+        // 2026-09-16 — see the type-level COUNSEL-HISTORY note): the prototype's sentence is a
+        // false disclosure, and this one names all four types `HealthKitService.readTypes`
+        // requests. Tied to that set by `OnboardingFinalScreensPinTests
+        // .testHealthFootnoteNamesEveryTypeTheServiceRequests`, which reads the service's own
+        // declaration — a fifth type there turns this string red rather than silently false.
         static let step3Headline = "Earn the unlock through movement."
         static let step3Sub = "Only needed if you send your time to Fitness."
         static let step3CTA = "Connect Apple Health"
         static let step3Secondary = "Not now"
-        static let step3Footnote = "Tithe reads step count and active minutes. Nothing else."
+        static let step3Footnote = "Tithe reads steps, active minutes, calories, and workouts. Only what verifies your goal. Nothing else."
 
         // Done
         static let doneHeadline = "That's all"
