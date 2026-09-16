@@ -97,9 +97,14 @@ enum HabitsFixture {
         let rows: [String]
     }
 
-    /// `:378-386` — 22 habits in seven groups, "written small on purpose".
+    /// `:378-386` — 22 habits in seven groups, which is the number
+    /// `RedesignHabitsScreen.Copy.librarySub` states.
     /// Library copy is brand-owned (`WORTHY_HABITS.md` §5.07) and is
     /// transcribed, never edited.
+    ///
+    /// ⚠️ CORRECTED 2026-09-16 (copy test / FD-85). This comment quoted the sheet's sub as
+    /// "written small on purpose"; that clause was cut from `librarySub` the same day, so
+    /// the quotation named a string the app no longer carries.
     static let library: [LibraryGroup] = [
         .init(name: "Health & Movement", rows: [
             "Take a 10-minute walk", "Stretch for five minutes",

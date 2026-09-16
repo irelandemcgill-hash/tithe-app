@@ -902,22 +902,36 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         // a fixed one of the same size reads as two rungs.
         let column = try Self.functionBody(code, "private var habitsColumn: some View {")
         XCTAssertTrue(column.contains("HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsCountGap)"),
-                      "the sub-to-count flex rung stands down when the fixed one stands in")
-        XCTAssertTrue(column.contains("HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsHeadGap)"),
-                      "and so does the headline-to-sub one")
+                      "the head-to-count flex rung stands down when the fixed one stands in")
         XCTAssertFalse(column.contains("HabitsFlexSpacer(Metrics.habitsCountGap)"),
                        "the unconditional form is the 52 pt stack")
-        XCTAssertFalse(column.contains("HabitsFlexSpacer(Metrics.habitsHeadGap)"))
-        // R-4b-3 — FD-81's third gap, the one the founder's "top 3 lines" covers and round 0
-        // left at zero. On the sub, which is a `.content` item, so the overflow cannot take it.
+        // ⚠️ **CORRECTED 2026-09-16 (copy test / FD-85 (a)).** Until today this block asserted
+        // TWO flex rungs in the head block and a `headlineBreath` padding on the sub between
+        // them. The copy test cut that sub ("Small, repeatable actions that compound."), which
+        // left the two rungs adjacent with nothing between them to separate — the cut plan's
+        // Gap Audit item 1. They were collapsed to ONE, and it is the head-to-count rung
+        // asserted above, whose fixed twin `heroBreathAbove` is the same number. Measured on
+        // the live seeded `habView` before and after (`inkbands.mjs`, content column):
+        // headline -> 23.00 -> sub -> 34.33 -> hero became headline -> 36.33 -> hero; on the
+        // fixture arm headline -> 28.33 -> count became headline -> 22.67 -> count.
         //
-        // *** NAMED MUTANT (w5-head-breath), added in the whole-plan fix wave (ruling R-4b-9(i),
-        // 2026-09-16) — collapse the rung on the live arm
-        // (`.padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)` ->
-        // `.padding(.top, 0)`): dies here. R-4b-3's rung was the one change in that fix round
-        // with no mutant of its own, so nothing proved this assertion could fail. ***
-        XCTAssertTrue(column.contains(".padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)"),
-                      "the headline-to-sub room is fixed on the live arm and absent otherwise")
+        // The two rung constants went with the sub rather than being left declared and undrawn
+        // (R-4b-8's rule, the one that retired `tenureHeroGap`), so THIS is the pin that holds
+        // the collapse: one rung in the column, and neither retired metric anywhere in the file.
+        //
+        // The named mutant (w5-head-breath) that guarded `headlineBreath`'s call site is
+        // retired with the rung it guarded and replaced by (t1-head-rung) below.
+        //
+        // *** NAMED MUTANT (t1-head-rung) — restoring the second head-block rung
+        // (`HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsCountGap)` ->
+        // `HabitsFlexSpacer(usesFixedHeadRoom ? 0 : 10)\n            HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsCountGap)`):
+        // dies here, on the rung count. ***
+        XCTAssertEqual(column.components(separatedBy: "HabitsFlexSpacer(usesFixedHeadRoom").count - 1, 1,
+                       "the head block is ONE rung: the sub the other one separated is gone")
+        XCTAssertFalse(code.contains("habitsHeadGap"),
+                       "the headline-to-sub rung is retired, not left for a later reader")
+        XCTAssertFalse(code.contains("headlineBreath"),
+                       "and so is its fixed twin on the live arm")
         XCTAssertTrue(code.contains("private var usesFixedHeadRoom: Bool { !resolved.tenureLabel.isEmpty }"),
                       "one predicate, and it is the hero's own arm")
 
@@ -942,7 +956,6 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignHabitsScreen.Metrics.heroBreathAbove,
                        RedesignHabitsScreen.Metrics.habitsCountGap)
         XCTAssertEqual(RedesignHabitsScreen.Metrics.heroBreathBelow, HabitsMetrics.headGap)
-        XCTAssertEqual(RedesignHabitsScreen.Metrics.headlineBreath, HabitsMetrics.headGap)
         XCTAssertLessThan(RedesignHabitsScreen.Metrics.heroBreathBelow,
                           RedesignHabitsScreen.Metrics.heroBreathAbove)
         // R-4b-8: the rung the hero branches used before FD-81 is gone, not left behind for a

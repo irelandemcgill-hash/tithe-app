@@ -110,7 +110,13 @@ final class HabitsQuizCopyTests: XCTestCase {
                 "\(category.displayName) library copy diverges from the node LIB (Tithe Habits.dc.html line 378) — library copy is brand-locked per WORTHY_HABITS.md §5.07"
             )
         }
-        XCTAssertEqual(CuratedHabit.library.count, 22)   // "22 habits, written small on purpose."
+        // The number the sheet's sub states. RE-CITED 2026-09-16 (copy test / FD-85): the
+        // sub was truncated from "22 habits, written small on purpose." to "22 habits.", so
+        // the sentence quoted here changed. The ARITHMETIC did not — the count is exactly the
+        // clause that survived, which is why this pin holds at 22 across that cut.
+        XCTAssertEqual(CuratedHabit.library.count, 22)   // "22 habits."
+        XCTAssertEqual(RedesignHabitsScreen.Copy.librarySub, "22 habits.",
+                       "the claim and the table are pinned in one place, so they cannot drift")
     }
 
     func test_libraryIDsAreStableForPersistedCuratedID() {

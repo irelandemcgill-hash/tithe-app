@@ -376,8 +376,13 @@ struct RedesignHabitsScreen: View {
             HabitsEyebrowRow(eyebrow: Copy.quizEyebrow, trailing: Copy.stepThree)
             HabitsFlexSpacer(HabitsMetrics.quizEyebrowGap)
             HabitsHeadline(text: Copy.paceHeadline)
-            HabitsFlexSpacer(HabitsMetrics.headGap)
-            HabitsSub(text: Copy.paceSub, measure: HabitsMetrics.subMeasure30)
+            // COPY TEST, 2026-09-16 (FD-85's test, `habits.md` row `paceSub`). The sub was
+            // "How much practice you want to hold." — a definition of "pace" standing above
+            // three rows that define it in the member's own terms ("Gentle / A few small
+            // things. / 4 habits", …, `HabitsContentBlocks.swift:55-57`). Cut. The
+            // headline-to-sub rung (`HabitsMetrics.headGap`) went with it rather than
+            // stacking on the block rung below: two rungs with nothing between them are one
+            // rung (the plan's Gap Audit item 1).
             HabitsFlexSpacer(HabitsMetrics.quizBlockGap)
             VStack(spacing: HabitsMetrics.paceGap) {
                 ForEach(Array(resolved.paces.enumerated()), id: \.offset) { index, row in
@@ -432,8 +437,12 @@ struct RedesignHabitsScreen: View {
             HabitsEyebrowRow(eyebrow: Copy.proposalEyebrow)
             HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
             HabitsHeadline(text: resolved.proposalHeadline)
-            HabitsFlexSpacer(HabitsMetrics.headGap)
-            HabitsSub(text: Copy.proposalSub, measure: HabitsMetrics.subMeasure32)
+            // COPY TEST, 2026-09-16 (`habits.md` row `proposalSub`). The sub was "Keep what
+            // fits. Swap what doesn't." — a caption of the two controls already on the
+            // screen: every row carries "Swap" (`proposalRow`) and the CTA reads "Keep
+            // these" (`Copy.proposalCta`). Cut. `Copy.proposalFootnote` ("Yours to change
+            // any time.") carries the one thing the controls do not say and stays. The
+            // headline-to-sub rung went with the sub (Gap Audit item 1).
             HabitsFlexSpacer(HabitsMetrics.proposalBlockGap)
             VStack(spacing: HabitsMetrics.cellGap) {
                 ForEach(Array(resolved.proposals.enumerated()), id: \.offset) { index, row in
@@ -526,11 +535,28 @@ struct RedesignHabitsScreen: View {
             // route (the fixture's twenty-two included) the flex rungs are exactly what they
             // were. Replacement, not addition — a fixed 26 stacked on a flex 26 read 52 pt on a
             // SHORT live column that never overflows, which is R-4b-6's finding.
-            HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsHeadGap)
-            // `:125` sets NO `max-width` on this sub — the only sub in the
-            // file without one.
-            HabitsSub(text: Copy.habitsSub, measure: .infinity)
-                .padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)
+            // COPY TEST, 2026-09-16 — **FD-85 (a)**. `:125`'s sub ("Small, repeatable
+            // actions that compound.") was CUT: a definition, read by a member who has just
+            // chosen five. It stood between FD-81's two head-block rungs, so cutting it left
+            // them adjacent with nothing to separate, which is the plan's Gap Audit item 1.
+            // MEASURED, not assumed (`scratchpad/lane-tools/inkbands.mjs`, live seeded
+            // `habView`, content column x 32-370):
+            //
+            //   BASE (`104df91`)          headline -> 23.00 -> sub -> 34.33 -> hero
+            //   cut, both rungs left      headline -> 36.33 -------------> hero
+            //   cut, rungs collapsed      headline -> 36.33 -------------> hero  (live arm
+            //                             unchanged: both flex rungs are 0 under
+            //                             `usesFixedHeadRoom`, and the room is
+            //                             `heroBreathAbove`, drawn inside `countRow`)
+            //   fixture arm, both left    headline -> 28.33 -> count
+            //   fixture arm, collapsed    headline -> 22.67 -> count
+            //
+            // So ONE rung survives, and it is the head-to-count rung (`habitsCountGap`, 26)
+            // — the same number `Metrics.heroBreathAbove` draws on the live arm, so both
+            // arms now read one rung of the same size. `Metrics.habitsHeadGap` and
+            // `Metrics.headlineBreath` were the headline-to-SUB rung in its two regimes;
+            // both are deleted with the sub rather than left for a later reader to reach for
+            // (R-4b-8's rule, the same one that retired `tenureHeroGap`).
             HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsCountGap)
             countRow(rows: rows)
             // `:131-140` — the bound status cell sits BETWEEN the count and
@@ -700,8 +726,11 @@ struct RedesignHabitsScreen: View {
     /// on every live column.
     ///
     /// Both values are the screen's own rungs, not new numbers: `heroBreathAbove` is
-    /// `Metrics.habitsCountGap`, the sub-to-count gap this screen declares and cannot keep,
-    /// restored where it cannot be taken back; `heroBreathBelow` is `HabitsMetrics.headGap`,
+    /// `Metrics.habitsCountGap`, the gap this screen declares above the count and cannot
+    /// keep, restored where it cannot be taken back (it was the SUB-to-count gap until the
+    /// copy test cut the sub on 2026-09-16 — FD-85 (a); it is the head-to-count gap now, and
+    /// the flex rung it replaces is the only one left in the head block);
+    /// `heroBreathBelow` is `HabitsMetrics.headGap`,
     /// the file's headline-to-sub rung and the nearest one above the 10 it replaces. Below
     /// stays smaller than above on purpose: the count line is the hero's CAPTION and belongs
     /// to it, and three evenly spaced lines would read as three separate facts.
@@ -802,18 +831,15 @@ struct RedesignHabitsScreen: View {
                 }
             }
             Color.clear.habitsFlexRole(.auto)
-            VStack(spacing: 0) {
-                TithePillButton(Copy.bindCta, action: primaryAction)
-                Spacer().frame(height: HabitsMetrics.ctaFootnoteTop)
-                Text(Copy.bindFootnote)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(theme.inkQuiet)
-                    .titheLineBox(.subtitleSmall)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, HabitsMetrics.ctaBlockTop)
+            // COPY TEST, 2026-09-16 (`habits.md` row `bindFootnote`, a DEDUPE). The footnote
+            // was "You can end a session early at any time. The terms you\nset still apply."
+            // — the same sentence as `Copy.bindFacts[2]` ("If you end now → The terms you
+            // set apply, the same as any early exit."), which the member reads about 60pt
+            // above it on this one scroll. The fact row is the more precise of the two and
+            // is the one that survives; the footnote is gone, and `ctaFootnoteTop` with it,
+            // because a rung with nothing below it is not a rung (Gap Audit item 1).
+            TithePillButton(Copy.bindCta, action: primaryAction)
+                .padding(.top, HabitsMetrics.ctaBlockTop)
         }
     }
 
@@ -1261,8 +1287,13 @@ struct RedesignHabitsScreen: View {
 
     private var custom: some View {
         HabitsFlexColumn {
-            HabitsEyebrowRow(eyebrow: Copy.customEyebrow)
-            HabitsFlexSpacer(HabitsMetrics.eyebrowGap)
+            // COPY TEST, 2026-09-16 (`habits.md` row `customEyebrow`). The eyebrow was "Your
+            // own words" — the headline beneath it ("Write your own.") said the same fact,
+            // smaller. Every other eyebrow in this file names something its headline does
+            // not ("The values quiz" over a question, "From your answers" over "Five habits,
+            // proposed.", "Optional" over "Put your habits in the terms."). Cut, and the
+            // eyebrow-to-headline rung (`HabitsMetrics.eyebrowGap`) with it: the column now
+            // opens on the headline (Gap Audit item 1).
             HabitsHeadline(text: Copy.customHeadline)
             HabitsFlexSpacer(HabitsMetrics.headGap)
             HabitsSub(text: Copy.customSub, measure: HabitsMetrics.subMeasure32)
@@ -1485,27 +1516,27 @@ struct RedesignHabitsScreen: View {
         /// `:73`, `:75`.
         static let weighsHeadline = "What weighs on you."
         static let weighsSub = "Name it plainly. It shapes what's proposed."
-        /// `:85`, `:87`.
+        /// `:85`. `:87`'s sub was CUT 2026-09-16 (copy test / FD-85) — see `pace`.
         static let paceHeadline = "Your pace."
-        static let paceSub = "How much practice you want to hold."
 
         /// `:510`.
         static let continueCta = "Continue"
         /// `:512` — the blocked-quiz footnote.
         static let gatedFootnote = "Choose at least one to continue."
 
-        /// `:103`, `:105`, `:107`, `:510`, `:512`.
+        /// `:103`, `:105`, `:510`, `:512`. `:107`'s sub was CUT 2026-09-16 (copy test /
+        /// FD-85) — see `proposal`.
         static let proposalEyebrow = "From your answers"
         static let proposalHeadline = "Five habits, proposed."
-        static let proposalSub = "Keep what fits. Swap what doesn't."
         static let proposalCta = "Keep these"
         static let proposalFootnote = "Yours to change any time."
         /// `:116`.
         static let swap = "Swap"
 
-        /// `:123`, `:125`, `:129`, `:164`, `:166`, `:167`.
+        /// `:123`, `:129`, `:164`, `:166`, `:167`. `:125`'s sub was CUT 2026-09-16 under
+        /// **FD-85 (a)**, the founder's own ruling: a definition, read by a member who has
+        /// just chosen five. See `habitsColumn`.
         static let habitsTitle = "Your habits live here."
-        static let habitsSub = "Small, repeatable actions that compound."
         static let markedToday = "marked today"
         static let habitsFootnote = "Marked on your word. Never verified."
         static let addHabit = "Add a habit"
@@ -1531,17 +1562,33 @@ struct RedesignHabitsScreen: View {
 
         /// `:308`, `:310`, `:315`, `:316`, `:333`, `:326`.
         static let libraryTitle = "The library"
-        static let librarySub = "22 habits, written small on purpose."
+        /// TRUNCATED 2026-09-16 (copy test / FD-85). Was "22 habits, written small on
+        /// purpose." The count is scope a member cannot infer from a sheet that scrolls and
+        /// it stays; "written small on purpose" explained smallness to a member already
+        /// reading twenty-two visibly small habits ("Read ten pages", "Clear one surface",
+        /// `HabitsContentBlocks.swift:113,117`) and is gone. No word is minted here — the
+        /// surviving clause and its own terminal stop are what the string already carried.
+        static let librarySub = "22 habits."
         static let writeYourOwn = "Write your own"
+        /// KEPT UNCHANGED 2026-09-16 (copy test / FD-85, `habits.md` "KEEP (marginal)").
+        /// Graded and kept, not overlooked: by the letter of the test it is the case for the
+        /// control rather than the control, but it is the one line that tells a member a
+        /// habit may be worded arbitrarily, and it sits at the top of a list that would
+        /// otherwise read as closed.
         static let writeYourOwnLine = "Nothing here says it the way you would."
         static let done = "Done"
         static let add = "Add"
         static let added = "Added"
 
-        /// `:246`, `:248`, `:250`, `:252`, `:255`, `:488`, `:259`, `:267`.
-        static let customEyebrow = "Your own words"
+        /// `:248`, `:250`, `:252`, `:255`, `:488`, `:259`, `:267`. `:246`'s eyebrow ("Your
+        /// own words") was CUT 2026-09-16 (copy test / FD-85) — see `custom`.
         static let customHeadline = "Write your own."
-        static let customSub = "Small enough to do today. Worded however you'd say it."
+        /// TRUNCATED 2026-09-16 (copy test / FD-85). Was "Small enough to do today. Worded
+        /// however you'd say it." Clause 1 is a real constraint a member cannot infer and
+        /// stays; clause 2 was the third statement of "your own words" on one screen, after
+        /// the eyebrow (now cut) and the headline. No word is minted — clause 1 is the
+        /// string's own first sentence, stop included.
+        static let customSub = "Small enough to do today."
         static let customPlaceholder = "Take a 10-minute walk"
         static let customNote = "Tithe can hold this, but never check it."
         /// `:488` — `(60 - text.length) + ' left'` with an empty field.
@@ -1583,10 +1630,9 @@ struct RedesignHabitsScreen: View {
         static let bindCtaOn = "Keep it on"
         static let bindCtaOff = "Leave it off"
         static let bindCta = bindCtaOff
-        /// `:200`. Embedded break at the reference's own wrap point, same
-        /// reason and same pin treatment as `bindFacts` above.
-        static let bindFootnote =
-            "You can end a session early at any time. The terms you\nset still apply."
+        /// `:200`'s footnote was CUT 2026-09-16 (copy test / FD-85) as a DEDUPE against
+        /// `bindFacts[2]` on this same screen — see `bindColumn`. It read "You can end a
+        /// session early at any time. The terms you\nset still apply."
 
         struct Fact: Identifiable {
             let key: String
@@ -1664,9 +1710,14 @@ struct RedesignHabitsScreen: View {
     // MARK: - Metrics not already shared in `HabitsMetrics`
 
     enum Metrics {
-        /// `:124` — the habits title's own 10pt head gap (12 everywhere else).
-        static let habitsHeadGap: CGFloat = 10
-        /// `:126`, `:141`, `:154`, `:163`.
+        /// `:126`, `:141`, `:154`, `:163`. Since the copy test cut `:125`'s sub
+        /// (2026-09-16, FD-85 (a)) this is the habits head block's ONE rung, from the
+        /// headline straight to the count — see `habitsColumn` for the measurement.
+        ///
+        /// ⚠️ `:124`'s `habitsHeadGap` (10, the title's own head gap) was deleted here the
+        /// same day: it was the headline-to-SUB rung and the sub is gone. A rung nothing
+        /// draws is a rung that will be drawn by mistake (R-4b-8, the rule that retired
+        /// `tenureHeroGap`).
         static let habitsCountGap: CGFloat = 26
         static let countToListGap: CGFloat = 20
         static let listToInviteGap: CGFloat = 16
@@ -1682,10 +1733,12 @@ struct RedesignHabitsScreen: View {
         // here on 2026-09-15 (fix plan A Task 4b, fix round 1, R-4b-8): `heroBreathBelow`
         // replaced it in both hero branches and nothing drew it any more.
 
-        /// **FD-81 (R-4b-3)** — the room between the habits headline and its sub-line, which
-        /// the founder's "top 3 lines" covers and round 0 left at zero. `HabitsMetrics.headGap`
-        /// is the file's own headline-to-sub rung, declared for every other screen in it.
-        static let headlineBreath: CGFloat = HabitsMetrics.headGap
+        // **FD-81 (R-4b-3)**'s `headlineBreath` (= `HabitsMetrics.headGap`) was the room
+        // between the habits headline and its SUB-line, on the live arm. Deleted 2026-09-16
+        // with the sub the copy test cut (FD-85 (a)): the rung had nothing left to separate,
+        // and the live arm's head room is `heroBreathAbove` below. Same rule as
+        // `tenureHeroGap` and `habitsHeadGap`.
+
         /// **FD-81** — the room above the tenure hero, drawn inside `countRow` so the column's
         /// overflow cannot take it back (see `tenureHero`). The screen's OWN sub-to-count rung.
         static let heroBreathAbove: CGFloat = habitsCountGap

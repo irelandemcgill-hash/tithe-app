@@ -60,11 +60,25 @@ final class WorthyHabitsPinTests: XCTestCase {
                        ["Work", "Relationships", "Health", "Money", "Time", "Sleep", "Purpose"])
     }
 
-    /// `habQuizPace` — `:85`, `:87`, `:502`, and `:356-360`'s `PACES`.
-    func testHabQuizPaceCopyIsByteIdenticalToTheMarkup() {
+    /// `habQuizPace` — `:85`, `:502`, and `:356-360`'s `PACES`.
+    ///
+    /// COPY TEST, 2026-09-16 (FD-85's three-question test; `habits.md` row `paceSub`).
+    /// `:87`'s sub — "How much practice you want to hold." — was CUT. It defined "pace"
+    /// directly above three rows that define it in the member's own terms, which the second
+    /// half of this pin still asserts by value. The equality that named the sub is RE-CITED
+    /// as an absence rather than deleted: the constant is gone from the code and so is its
+    /// sentence, and neither may come back without the founder's word.
+    ///
+    /// *** NAMED MUTANT (t1-pace-sub) — putting the sentence back into `pace` as a literal
+    /// (`HabitsSub(text: "How much practice you want to hold.", …)`): dies here. ***
+    func testHabQuizPaceCopyIsByteIdenticalToTheMarkup() throws {
         XCTAssertEqual(RedesignHabitsScreen.Copy.stepThree, "3 of 3")
         XCTAssertEqual(RedesignHabitsScreen.Copy.paceHeadline, "Your pace.")
-        XCTAssertEqual(RedesignHabitsScreen.Copy.paceSub, "How much practice you want to hold.")
+        let code = try Self.habitsScreenCode()
+        XCTAssertFalse(code.contains("paceSub"),
+                       "the pace sub was cut by the copy test; the constant does not come back")
+        XCTAssertFalse(code.contains("How much practice you want to hold."),
+                       "and neither does its sentence, by any other name")
         XCTAssertEqual(HabitsFixture.paces.map(\.name), ["Gentle", "Moderate", "Ambitious"])
         XCTAssertEqual(HabitsFixture.paces.map(\.sub),
                        ["A few small things.", "A steady rhythm.", "A full practice."])
@@ -85,10 +99,23 @@ final class WorthyHabitsPinTests: XCTestCase {
 
     /// `habProposal` — `:103`, `:105`, `:107`, `:116`, `:510`, `:512`, and
     /// `:362-368`'s `PROPOSED` (first alternate of each row, `:413`).
-    func testHabProposalCopyIsByteIdenticalToTheMarkup() {
+    ///
+    /// COPY TEST, 2026-09-16 (`habits.md` row `proposalSub`). `:107`'s sub — "Keep what fits.
+    /// Swap what doesn't." — was CUT: it captioned the two controls this pin asserts on
+    /// either side of it, the row-level "Swap" and the CTA "Keep these". The footnote
+    /// ("Yours to change any time.") is the one thing the controls do not say and stays,
+    /// asserted below. Re-cited as an absence, not deleted.
+    ///
+    /// *** NAMED MUTANT (t1-proposal-sub) — putting the sentence back into `proposal` as a
+    /// literal: dies here. ***
+    func testHabProposalCopyIsByteIdenticalToTheMarkup() throws {
         XCTAssertEqual(RedesignHabitsScreen.Copy.proposalEyebrow, "From your answers")
         XCTAssertEqual(RedesignHabitsScreen.Copy.proposalHeadline, "Five habits, proposed.")
-        XCTAssertEqual(RedesignHabitsScreen.Copy.proposalSub, "Keep what fits. Swap what doesn't.")
+        let code = try Self.habitsScreenCode()
+        XCTAssertFalse(code.contains("proposalSub"),
+                       "the proposal sub was cut by the copy test; the constant does not come back")
+        XCTAssertFalse(code.contains("Keep what fits. Swap what doesn't."),
+                       "and neither does its sentence, by any other name")
         XCTAssertEqual(RedesignHabitsScreen.Copy.proposalCta, "Keep these")
         XCTAssertEqual(RedesignHabitsScreen.Copy.proposalFootnote, "Yours to change any time.")
         XCTAssertEqual(RedesignHabitsScreen.Copy.swap, "Swap")
@@ -105,10 +132,26 @@ final class WorthyHabitsPinTests: XCTestCase {
 
     /// `habView` — `:123`, `:125`, `:129`, `:157-158`, `:164`, `:166`, `:167`,
     /// and `:370-376`'s `HABITS`.
-    func testHabViewCopyIsByteIdenticalToTheMarkup() {
+    ///
+    /// COPY TEST, 2026-09-16 — **FD-85 (a)**, the founder's own ruling. `:125`'s sub —
+    /// "Small, repeatable actions that compound." — was CUT: a definition, read by a member
+    /// who has just chosen five. Re-cited as an absence, not deleted. The head block's two
+    /// rungs collapsed to one with it; that half is pinned in
+    /// `RedesignHabitsFlowPinTests.test_theTenureHeroCarriesItsOwnBreathingRoomAndTheFixtureBranchDoesNot`.
+    ///
+    /// The legacy `Tithe/Screens/Habits/HabitsView.swift:68` still draws the same sentence
+    /// (plus a second one) on the PRE-redesign habits screen. Different screen, different
+    /// finding, untouched here — named so a later reader does not read this pin as covering it.
+    ///
+    /// *** NAMED MUTANT (t1-habits-sub) — putting the sentence back into `habitsColumn` as a
+    /// literal: dies here. ***
+    func testHabViewCopyIsByteIdenticalToTheMarkup() throws {
         XCTAssertEqual(RedesignHabitsScreen.Copy.habitsTitle, "Your habits live here.")
-        XCTAssertEqual(RedesignHabitsScreen.Copy.habitsSub,
-                       "Small, repeatable actions that compound.")
+        let code = try Self.habitsScreenCode()
+        XCTAssertFalse(code.contains("habitsSub"),
+                       "FD-85 (a) cut the habits sub; the constant does not come back")
+        XCTAssertFalse(code.contains("Small, repeatable actions that compound."),
+                       "and neither does its sentence, by any other name")
         XCTAssertEqual(RedesignHabitsScreen.Copy.markedToday, "marked today")
         XCTAssertEqual(RedesignHabitsScreen.Copy.inviteTitle, "Put them in the terms")
         XCTAssertEqual(RedesignHabitsScreen.Copy.inviteLine,
@@ -144,9 +187,28 @@ final class WorthyHabitsPinTests: XCTestCase {
     /// `habAdd` — `:308`, `:310`, `:315`, `:316`, `:326`, `:333`, and
     /// `:378-386`'s `LIB` (22 rows in seven groups, the number the header
     /// sentence states).
-    func testHabAddCopyIsByteIdenticalToTheMarkup() {
+    ///
+    /// COPY TEST, 2026-09-16 (`habits.md` rows `librarySub`, `writeYourOwnLine`).
+    ///
+    /// `librarySub` was TRUNCATED to its first clause: "22 habits, written small on purpose."
+    /// -> "22 habits." The count is scope for a sheet that scrolls and stays; the rationale
+    /// explained smallness to a member already reading twenty-two visibly small habits. No
+    /// word was minted, so this is still the prototype's own string, shortened — the pin
+    /// asserts the new value AND the absence of the cut clause, so a revert fails either way.
+    /// The two `== 22` count pins do NOT move: the sentence still claims 22 and the table
+    /// still holds 22, asserted below and in `HabitsQuizCopyTests`.
+    ///
+    /// `writeYourOwnLine` was graded and KEPT UNCHANGED — the one line that tells a member a
+    /// habit may be worded arbitrarily, at the top of a list that would otherwise read as
+    /// closed. Its equality below is the record of that, not an oversight.
+    ///
+    /// *** NAMED MUTANT (t1-library-sub) — restoring the rationale clause
+    /// (`librarySub = "22 habits, written small on purpose."`): dies here. ***
+    func testHabAddCopyIsByteIdenticalToTheMarkup() throws {
         XCTAssertEqual(RedesignHabitsScreen.Copy.libraryTitle, "The library")
-        XCTAssertEqual(RedesignHabitsScreen.Copy.librarySub, "22 habits, written small on purpose.")
+        XCTAssertEqual(RedesignHabitsScreen.Copy.librarySub, "22 habits.")
+        XCTAssertFalse(try Self.habitsScreenCode().contains("written small on purpose"),
+                       "the rationale clause was cut; it does not come back anywhere in the file")
         XCTAssertEqual(RedesignHabitsScreen.Copy.writeYourOwn, "Write your own")
         XCTAssertEqual(RedesignHabitsScreen.Copy.writeYourOwnLine,
                        "Nothing here says it the way you would.")
@@ -159,7 +221,7 @@ final class WorthyHabitsPinTests: XCTestCase {
         ])
         // The sentence says 22; the table must actually hold 22.
         XCTAssertEqual(HabitsFixture.libraryRowCount, 22,
-                       "\"22 habits, written small on purpose.\" is a claim about this table")
+                       "\"22 habits.\" is a claim about this table")
         XCTAssertEqual(HabitsFixture.library[2].rows,
                        ["Read ten pages", "Learn one word in another language",
                         "Watch nothing. Read instead."])
@@ -169,11 +231,34 @@ final class WorthyHabitsPinTests: XCTestCase {
 
     /// `habCustom` — `:246`, `:248`, `:250`, `:252`, `:255`, `:259`, `:267`,
     /// `:488`.
-    func testHabCustomCopyIsByteIdenticalToTheMarkup() {
-        XCTAssertEqual(RedesignHabitsScreen.Copy.customEyebrow, "Your own words")
+    ///
+    /// COPY TEST, 2026-09-16 (`habits.md` rows `customEyebrow`, `customSub`). This screen
+    /// said "in your own words" three times before the member reached the field.
+    ///
+    /// `:246`'s eyebrow ("Your own words") was CUT — the headline beneath it said the same
+    /// fact, smaller. Re-cited as an absence, and the eyebrow-to-headline rung went with it.
+    ///
+    /// `customSub` was TRUNCATED to its first clause: clause 1 is a real constraint a member
+    /// cannot infer and stays; clause 2 was the third statement of "your own words" on one
+    /// screen. No word minted. The pin asserts the new value and the absence of the cut
+    /// clause, so a revert fails either way.
+    ///
+    /// *** NAMED MUTANT (t1-custom-eyebrow) — restoring the eyebrow row into `custom` as a
+    /// literal (`HabitsEyebrowRow(eyebrow: "Your own words")`): dies here. ***
+    /// *** NAMED MUTANT (t1-custom-sub) — restoring the sub's second clause
+    /// (`customSub = "Small enough to do today. Worded however you'd say it."`): dies here.
+    /// The two cuts on this screen get a mutant each, so a pass on one cannot stand in for
+    /// the other. ***
+    func testHabCustomCopyIsByteIdenticalToTheMarkup() throws {
+        let code = try Self.habitsScreenCode()
+        XCTAssertFalse(code.contains("customEyebrow"),
+                       "the custom eyebrow was cut by the copy test; the constant does not come back")
+        XCTAssertFalse(code.contains("Your own words"),
+                       "and neither does its phrase, by any other name")
         XCTAssertEqual(RedesignHabitsScreen.Copy.customHeadline, "Write your own.")
-        XCTAssertEqual(RedesignHabitsScreen.Copy.customSub,
-                       "Small enough to do today. Worded however you'd say it.")
+        XCTAssertEqual(RedesignHabitsScreen.Copy.customSub, "Small enough to do today.")
+        XCTAssertFalse(code.contains("Worded however you'd say it."),
+                       "the third restatement was cut; it does not come back")
         XCTAssertEqual(RedesignHabitsScreen.Copy.customPlaceholder, "Take a 10-minute walk")
         XCTAssertEqual(RedesignHabitsScreen.Copy.customNote,
                        "Tithe can hold this, but never check it.")
@@ -704,6 +789,30 @@ final class WorthyHabitsPinTests: XCTestCase {
         }
     }
 
+    /// `HabitsScreens.swift`'s CODE, comments stripped — the one source the copy test's
+    /// absence pins read (2026-09-16, FD-85). A string this file no longer carries cannot be
+    /// asserted through its symbol, because the symbol is gone and the test would not
+    /// compile; the pin that named it is re-cited here as "neither the constant nor its
+    /// sentence is in the code", which is the same pin pointed the other way.
+    ///
+    /// Comments are stripped for the reason the other scans strip them: the cuts are
+    /// documented at their old sites, in prose that quotes the cut sentence verbatim, and a
+    /// raw scan would fail on the explanation of its own finding.
+    static func habitsScreenCode() throws -> String {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // TitheTests
+            .deletingLastPathComponent()      // repo root
+        let path = root.appendingPathComponent("Tithe/Screens/Redesign/HabitsScreens.swift")
+        let code = Self.strippingComments(try String(contentsOf: path, encoding: .utf8))
+        // A stripper that ate the file would pass every absence pin below for the wrong
+        // reason. `testTheCommentStripperKeepsCodeAndDropsProse` pins the stripper itself;
+        // this is the floor at the call site.
+        XCTAssertGreaterThan(code.count, 20_000, "HabitsScreens.swift stripped implausibly small")
+        XCTAssertTrue(code.contains("private var habitsColumn: some View {"),
+                      "the scan is reading the screen file it thinks it is")
+        return code
+    }
+
     /// Drops `//` line comments and `/* … */` blocks, leaving string literals
     /// intact — a `//` inside a quoted string is not a comment. Deliberately
     /// simple: these three files contain no regex literal and no escaped quote,
@@ -796,14 +905,14 @@ final class WorthyHabitsPinTests: XCTestCase {
         var out: [String] = [
             H.quizEyebrow, H.stepOne, H.stepTwo, H.stepThree,
             H.valuesHeadline, H.valuesSub, H.weighsHeadline, H.weighsSub,
-            H.paceHeadline, H.paceSub, H.continueCta, H.gatedFootnote,
-            H.proposalEyebrow, H.proposalHeadline, H.proposalSub, H.proposalCta,
+            H.paceHeadline, H.continueCta, H.gatedFootnote,
+            H.proposalEyebrow, H.proposalHeadline, H.proposalCta,
             H.proposalFootnote, H.swap,
-            H.habitsTitle, H.habitsSub, H.markedToday, H.habitsFootnote,
+            H.habitsTitle, H.markedToday, H.habitsFootnote,
             H.addHabit, H.retake, H.inviteTitle, H.inviteLine,
             H.libraryTitle, H.librarySub, H.writeYourOwn, H.writeYourOwnLine,
             H.done, H.add, H.added,
-            H.customEyebrow, H.customHeadline, H.customSub, H.customPlaceholder,
+            H.customHeadline, H.customSub, H.customPlaceholder,
             H.customNote, H.customRemaining, H.whereItBelongs, H.customCta,
             C.habitsTitle, C.habitsCount, C.habitsFootnote, C.habitsLink,
             C.habitsUnsetLine, C.habitsUnsetLink,
@@ -929,7 +1038,25 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
     /// with the break removed, and the literal with it in place — which is the
     /// treatment `problem` established and Phase 8 repeated. A break moved or
     /// dropped fails the second assertion; a WORD changed fails the first.
-    func testTheBindFactsAreTheFourRowsInTheMarkupsOrderWithTheReferencesOwnWraps() {
+    ///
+    /// COPY TEST, 2026-09-16 (`habits.md` row `bindFootnote`, a DEDUPE). `:200`'s footnote —
+    /// "You can end a session early at any time. The terms you\nset still apply." — was CUT.
+    /// It was the same sentence as `bindFacts[2]`, which this pin asserts by value about
+    /// sixty points above where the footnote stood, so the member read one statement twice in
+    /// one scroll. The fact row is the more precise of the two and is the survivor; the pin
+    /// that named the footnote is re-cited here as an absence, in the same function as the
+    /// row that replaced it, so the two can never drift apart.
+    ///
+    /// *** NAMED MUTANT (t1-bind-footnote) — putting the sentence back under the CTA in
+    /// `bindColumn` as a literal: dies here. ***
+    func testTheBindFactsAreTheFourRowsInTheMarkupsOrderWithTheReferencesOwnWraps() throws {
+        let code = try WorthyHabitsPinTests.habitsScreenCode()
+        XCTAssertFalse(code.contains("bindFootnote"),
+                       "the bind footnote was deduped away; the constant does not come back")
+        XCTAssertFalse(code.contains("You can end a session early at any time."),
+                       "and neither does its sentence, by any other name")
+        XCTAssertTrue(code.contains("\"The terms you set apply, the same as any early exit.\""),
+                      "the survivor of the dedupe is the FACT ROW, and it is still drawn")
         let flat = H.Copy.bindFacts.map {
             ($0.key.replacingOccurrences(of: "\n", with: " "),
              $0.value.replacingOccurrences(of: "\n", with: " "))
@@ -944,10 +1071,6 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
         ])
         XCTAssertEqual(H.Copy.bindFacts[0].value, "Nothing changes. The apps\nyou chose stay shielded.")
         XCTAssertEqual(H.Copy.bindFacts[1].key, "When the time\nends")
-        XCTAssertEqual(H.Copy.bindFootnote,
-                       "You can end a session early at any time. The terms you\nset still apply.")
-        XCTAssertEqual(H.Copy.bindFootnote.replacingOccurrences(of: "\n", with: " "),
-                       "You can end a session early at any time. The terms you set still apply.")
     }
 
     /// `:455` / `:468-473` — the opt-in screen renders in the OFF state, and
@@ -1241,7 +1364,7 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
             H.Copy.statusTitle, H.Copy.statusLine, H.Copy.statusChange,
             H.Copy.bindEyebrow, H.Copy.bindHeadline, H.Copy.bindSub,
             H.Copy.bindToggleTitle, H.Copy.bindStateOn, H.Copy.bindStateOff,
-            H.Copy.bindHowItReads, H.Copy.bindCtaOn, H.Copy.bindCtaOff, H.Copy.bindFootnote,
+            H.Copy.bindHowItReads, H.Copy.bindCtaOn, H.Copy.bindCtaOff,
             H.Copy.emptyHeadline, H.Copy.emptySub, H.Copy.emptyCta, H.Copy.emptyQuiet,
             H.Copy.unreadableHeadline, H.Copy.unreadableSub, H.Copy.unreadableCta,
             C.Copy.habitsBoundFootnote,
