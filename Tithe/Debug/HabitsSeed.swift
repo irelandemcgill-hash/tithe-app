@@ -34,15 +34,21 @@ import SwiftData
 // writes an amount, a schedule, a session or the shield.
 enum HabitsSeed {
 
-    /// The fourteen WIREABLE nodes — the ones a live container can reach. The other eight of
-    /// the twenty-two are fixture-route only this phase (`habViewLight`'s paper mode, the four
+    /// The WIREABLE nodes — the ones a live container can reach. The other eight of the
+    /// twenty-two are fixture-route only this phase (`habViewLight`'s paper mode, the four
     /// bound nodes behind `isBindingSchemaLive`, and the three shield-hold nodes, which belong
     /// to the session engine rather than to this flow).
+    ///
+    /// `habViewShort` is NOT one of the twenty-two and has no reference PNG: it is `habView`'s
+    /// own screen with a practice small enough that the column FITS its region, added
+    /// 2026-09-15 (fix plan A Task 4b, fix round 1, R-4b-6) because the overflowing and the
+    /// fitting column resolve their spacers by opposite rules and only the first of the two had
+    /// ever been captured. Every other seeded node is untouched by it.
     static let nodes: [String] = [
         "clarHabits", "clarHabitsUnset",
         "habQuizValues", "habQuizUnanswered", "habQuizWeighs", "habQuizPace",
         "habProposal", "habView", "habNone", "habAll", "habAdd", "habCustom",
-        "habEmpty", "habUnreadable",
+        "habEmpty", "habUnreadable", "habViewShort",
     ]
 
     /// Pure parser: the node named after `-titheSeedHabits`, or nil when absent or
@@ -117,7 +123,7 @@ enum HabitsSeed {
         UserDefaults.standard.removeObject(forKey: RedesignHabitsWrites.restDayKey)
         guard let marked = markedToday(for: node) else { return }
         do {
-            for fixture in HabitsFixture.habits {
+            for fixture in seededFixtures(for: node) {
                 guard let curated = CuratedHabit.library.first(where: { $0.name == fixture.label }) else { continue }
                 try RedesignHabitsWrites.addCurated(curated, in: context)
                 guard let habit = try RedesignHabitsWrites.activeHabits(in: context)
@@ -146,6 +152,13 @@ enum HabitsSeed {
         }
     }
 
+    /// R-4b-6. Which of the fixture's five rows a node writes. Everything but `habViewShort`
+    /// writes all five, exactly as it always did; `habViewShort` writes the first two, which is
+    /// what makes its column FIT the region instead of overflowing it.
+    private static func seededFixtures(for node: String) -> [HabitsFixture.Habit] {
+        node == "habViewShort" ? Array(HabitsFixture.habits.prefix(2)) : HabitsFixture.habits
+    }
+
     /// The fixture ids marked TODAY, or nil when the node writes no rows at all.
     ///
     ///   · `habView` / `clarHabits` / `habAdd` / `habCustom` — the component's own initial
@@ -155,7 +168,8 @@ enum HabitsSeed {
     ///   · `habAll` — every row marked.
     private static func markedToday(for node: String) -> Set<String>? {
         switch node {
-        case "habView", "clarHabits", "habAdd", "habCustom": return HabitsFixture.markedHabits
+        case "habView", "clarHabits", "habAdd", "habCustom", "habViewShort":
+            return HabitsFixture.markedHabits
         case "habNone": return []
         case "habAll": return Set(HabitsFixture.habits.map(\.id))
         default: return nil

@@ -394,11 +394,14 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
 
     /// The fourteen wireable nodes, in the brief's own order. Named here so the behavioural pin
     /// below and the capture script cannot drift apart silently.
+    /// `habViewShort` joined the list 2026-09-15 (fix plan A Task 4b, fix round 1, R-4b-6):
+    /// `habView`'s own screen with a two-row practice, which is the only way to capture a live
+    /// column that FITS its region. It is not one of the twenty-two and has no reference PNG.
     private static let wireableNodes = [
         "clarHabits", "clarHabitsUnset",
         "habQuizValues", "habQuizUnanswered", "habQuizWeighs", "habQuizPace",
         "habProposal", "habView", "habNone", "habAll", "habAdd", "habCustom",
-        "habEmpty", "habUnreadable",
+        "habEmpty", "habUnreadable", "habViewShort",
     ]
 
     /// R-13 — a seed writes the member's REAL rows through the same entry points the flow
@@ -415,7 +418,7 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(trimmed.hasPrefix("#if DEBUG"), "the seed file is wholly DEBUG")
         XCTAssertTrue(trimmed.hasSuffix("#endif"), "the seed file is wholly DEBUG")
 
-        XCTAssertEqual(HabitsSeed.nodes, Self.wireableNodes, "the fourteen wireable names")
+        XCTAssertEqual(HabitsSeed.nodes, Self.wireableNodes, "the fifteen wireable names")
 
         for node in Self.wireableNodes {
             let forced = HabitsSeed.forcesUnreadable(arguments: ["-titheSeedHabits", node])
@@ -459,6 +462,7 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
             "habView": .habits, "habNone": .habits, "habAll": .habits,
             "habAdd": .library, "habCustom": .custom,
             "habEmpty": .habits, "habUnreadable": .habits,
+            "habViewShort": .habits,
         ]
         for node in Self.wireableNodes {
             XCTAssertEqual(HabitsSeed.stepFor(node: node), expected[node], node)
@@ -862,7 +866,17 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
     /// real (`hab-walk-a1-hero-spacing-before.png` → `hab-walk-a1-hero-spacing.png`: the
     /// sub-to-hero ink gap 8.33 → 34.33 pt, the hero-to-count gap 14.33 → 16.33 pt).
     ///
+    /// ⚠️ **CORRECTED 2026-09-15 (fix round 1, R-4b-6 and R-4b-7).** Round 0 pinned the
+    /// helper's DECLARATION and nothing else, so a build that declared `tenureHero` and drew it
+    /// nowhere satisfied it (R-3-F3); and it said nothing about the flex rungs the fixed ones
+    /// were supposed to REPLACE, which is how the 52 pt double gap on a short live column got
+    /// past it.
+    ///
     /// *** NAMED MUTANT (4b-f) — dropping the spacer BELOW the hero dies here. ***
+    /// *** NAMED MUTANT (4b-g) — deleting the rest-day branch's `tenureHero` CALL dies here. ***
+    /// *** NAMED MUTANT (4b-h) — leaving the flex rung above `countRow` at its full size on the
+    /// live arm (`HabitsFlexSpacer(Metrics.habitsCountGap)`) dies here: that is the 52 pt
+    /// stack. ***
     func test_theTenureHeroCarriesItsOwnBreathingRoomAndTheFixtureBranchDoesNot() throws {
         let code = Self.codeOnly(try Self.sourceFile(Self.screensPath))
         let hero = try Self.functionBody(code, "private var tenureHero: some View {")
@@ -871,6 +885,33 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(hero.contains("Color.clear.frame(height: Metrics.heroBreathBelow)"),
                       "and between the hero and the count line")
         XCTAssertTrue(hero.contains("Text(resolved.tenureLabel)"), "with the figure between them")
+
+        // R-4b-7 — the two CALL SITES, which is what actually draws it. Both live arms of
+        // `countRow`: the rest-day one (where the hero survives a rest day) and the one with
+        // the count caption under it.
+        let drawn = try Self.functionBody(code, "private func countRow(rows: [RedesignHabitRowContent]) -> some View {")
+        XCTAssertTrue(drawn.contains("if !resolved.tenureLabel.isEmpty { tenureHero }"),
+                      "the rest-day arm draws the hero when there is one")
+        XCTAssertEqual(drawn.components(separatedBy: "tenureHero").count - 1, 2,
+                       "both live arms draw it — a declaration nothing calls is not a hero")
+
+        // R-4b-6 — the fixed rungs REPLACE the flex ones on this arm rather than stacking on
+        // them. A short live column does not overflow, so a flex rung left at full size beside
+        // a fixed one of the same size reads as two rungs.
+        let column = try Self.functionBody(code, "private var habitsColumn: some View {")
+        XCTAssertTrue(column.contains("HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsCountGap)"),
+                      "the sub-to-count flex rung stands down when the fixed one stands in")
+        XCTAssertTrue(column.contains("HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsHeadGap)"),
+                      "and so does the headline-to-sub one")
+        XCTAssertFalse(column.contains("HabitsFlexSpacer(Metrics.habitsCountGap)"),
+                       "the unconditional form is the 52 pt stack")
+        XCTAssertFalse(column.contains("HabitsFlexSpacer(Metrics.habitsHeadGap)"))
+        // R-4b-3 — FD-81's third gap, the one the founder's "top 3 lines" covers and round 0
+        // left at zero. On the sub, which is a `.content` item, so the overflow cannot take it.
+        XCTAssertTrue(column.contains(".padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)"),
+                      "the headline-to-sub room is fixed on the live arm and absent otherwise")
+        XCTAssertTrue(code.contains("private var usesFixedHeadRoom: Bool { !resolved.tenureLabel.isEmpty }"),
+                      "one predicate, and it is the hero's own arm")
 
         // The fixture branch — `tenureLabel.isEmpty`, which is every one of the twenty-two — is
         // the count row it always was, and carries neither.
@@ -893,7 +934,12 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignHabitsScreen.Metrics.heroBreathAbove,
                        RedesignHabitsScreen.Metrics.habitsCountGap)
         XCTAssertEqual(RedesignHabitsScreen.Metrics.heroBreathBelow, HabitsMetrics.headGap)
+        XCTAssertEqual(RedesignHabitsScreen.Metrics.headlineBreath, HabitsMetrics.headGap)
         XCTAssertLessThan(RedesignHabitsScreen.Metrics.heroBreathBelow,
                           RedesignHabitsScreen.Metrics.heroBreathAbove)
+        // R-4b-8: the rung the hero branches used before FD-81 is gone, not left behind for a
+        // later reader to reach for.
+        XCTAssertFalse(Self.codeOnly(try Self.sourceFile(Self.screensPath)).contains("tenureHeroGap"),
+                       "a metric nothing draws is a metric that will be drawn by mistake")
     }
 }

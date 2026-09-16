@@ -330,6 +330,13 @@ struct RedesignHabitsScreen: View {
     /// screen.
     private var isLive: Bool { content != nil }
 
+    /// **FD-81 (R-4b-3, R-4b-6).** Whether the habits view's head block draws FIXED rungs
+    /// instead of the flex ones. True on exactly the arm the hero is drawn on — a practice with
+    /// at least one day behind it — because that is the arm whose rhythm the founder was
+    /// looking at, and `tenureLabel` is empty on every fixture and on day zero, so both leave
+    /// the column exactly as it was.
+    private var usesFixedHeadRoom: Bool { !resolved.tenureLabel.isEmpty }
+
     // MARK: - The quiz (`:52-100`)
 
     private func quiz(step: String, headline: String, sub: String,
@@ -513,11 +520,18 @@ struct RedesignHabitsScreen: View {
                            box: .homeTitleHeadline,
                            font: TitheTypography.homeTitleHeadline,
                            tracking: TitheTypography.RedesignTracking.homeTitleHeadline)
-            HabitsFlexSpacer(Metrics.habitsHeadGap)
+            // FD-81 (R-4b-3, R-4b-6). The head block's two gaps are the SAME gap in two
+            // regimes, never both at once: on the live hero arm each flex rung goes to zero
+            // and a fixed rung the overflow cannot take stands in its place; on every other
+            // route (the fixture's twenty-two included) the flex rungs are exactly what they
+            // were. Replacement, not addition — a fixed 26 stacked on a flex 26 read 52 pt on a
+            // SHORT live column that never overflows, which is R-4b-6's finding.
+            HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsHeadGap)
             // `:125` sets NO `max-width` on this sub — the only sub in the
             // file without one.
             HabitsSub(text: Copy.habitsSub, measure: .infinity)
-            HabitsFlexSpacer(Metrics.habitsCountGap)
+                .padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)
+            HabitsFlexSpacer(usesFixedHeadRoom ? 0 : Metrics.habitsCountGap)
             countRow(rows: rows)
             // `:131-140` — the bound status cell sits BETWEEN the count and
             // the list, where the invitation sits below it. The two are
@@ -677,6 +691,13 @@ struct RedesignHabitsScreen: View {
     /// every one of them is line-box leading alone. Another spacer would resolve to zero
     /// beside them. `countRow` is a `.content` item, so what is drawn INSIDE it never shrinks
     /// — which is what makes this room real.
+    ///
+    /// ⚠️ CORRECTED 2026-09-15 (fix round 1, R-4b-6). Round 0 ADDED these two gaps and left the
+    /// flex rung above `countRow` alone, which is right only while the column overflows: on a
+    /// SHORT live column the flex 26 keeps its full size and the fixed 26 stacks on it for 52
+    /// pt. `habitsColumn` now zeroes the flex rungs on this arm (`usesFixedHeadRoom`), so the
+    /// fixed rung REPLACES the flex one in both regimes and the sub-to-hero gap reads one rung
+    /// on every live column.
     ///
     /// Both values are the screen's own rungs, not new numbers: `heroBreathAbove` is
     /// `Metrics.habitsCountGap`, the sub-to-count gap this screen declares and cannot keep,
@@ -1652,13 +1673,19 @@ struct RedesignHabitsScreen: View {
         static let inviteToFootnoteGap: CGFloat = 14
         /// `:127` — the count row's own gap.
         static let countGap: CGFloat = 10
-        /// R-2 (FD-62) — the gap between the tenure hero and the count line
-        /// beneath it. The file's own figure-to-caption rung (`:208`,
-        /// `holdFigureGap`), not a new number.
-        ///
-        /// SUPERSEDED for the hero branch by `heroBreathBelow` below (FD-81, 2026-09-15) and
-        /// kept as the rung that value is measured against. Nothing draws it now.
-        static let tenureHeroGap: CGFloat = 10
+        // FD-81's three fixed rungs. Each REPLACES the flex rung of the same name on the
+        // live hero arm (`usesFixedHeadRoom`) and is drawn where `HabitsFlexColumn`'s overflow
+        // arithmetic cannot take it back — inside a `.content` item. None of them is a new
+        // number: each is a rung this screen or this file already declares.
+        //
+        // R-2 (FD-62)'s `tenureHeroGap` (10, the file's figure-to-caption rung) was removed
+        // here on 2026-09-15 (fix plan A Task 4b, fix round 1, R-4b-8): `heroBreathBelow`
+        // replaced it in both hero branches and nothing drew it any more.
+
+        /// **FD-81 (R-4b-3)** — the room between the habits headline and its sub-line, which
+        /// the founder's "top 3 lines" covers and round 0 left at zero. `HabitsMetrics.headGap`
+        /// is the file's own headline-to-sub rung, declared for every other screen in it.
+        static let headlineBreath: CGFloat = HabitsMetrics.headGap
         /// **FD-81** — the room above the tenure hero, drawn inside `countRow` so the column's
         /// overflow cannot take it back (see `tenureHero`). The screen's OWN sub-to-count rung.
         static let heroBreathAbove: CGFloat = habitsCountGap
