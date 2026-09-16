@@ -124,3 +124,17 @@
   `Package.swift`) — so the automated `/ios-qa` debug-bridge harness doesn't fit as-is.
 
 - 2026-09-15 (plan 8 captures): "the spacing between the top 3 lines of text on these screens is quite cramped - ensure you incorporate a bit of breathing room for optimal user experience." Applied as FD-81 (fix plan A Task 4b). Also the founder's own use case for Tithe, registered FD-82: shield work apps in the morning until 5,000 verified steps.
+
+## 2026-09-16 — the three-question copy test (standing law)
+
+Founder, verbatim: "Every piece of copy should pass one of three tests: Does this tell me where I
+am? Does this tell me what my current state is? Does this explain something I could not reasonably
+infer from the interface? If not, cut it."
+
+Given while judging the Worthy Habits view for FD-81. Recorded as law in `CLAUDE.md`'s Brand Voice
+rules; it gates every NEW string at the proposal stage, and existing `final` register strings that
+fail it are raised as founder decisions (the first pass over the habits view is **FD-85**).
+
+**Why it bites:** the register's law check tests for banned words, not for whether a line earns its
+place. A string can pass the voice law and still be furniture. This test is the missing filter, and
+its first finding is a line the prototype itself carried.

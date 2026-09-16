@@ -85,6 +85,12 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
   copy — rewrite around time / start reclaiming / N left to reclaim / end early / reclaimed.
 - Paths are always ordered Future → Fitness → Philanthropy, and are equal peers.
 - Banned: failure, winning/losing, punishment, fines, streaks, discipline, guilt, "owed".
+- **The three-question test (founder law, 2026-09-16, verbatim):** "Every piece of copy should
+  pass one of three tests: Does this tell me where I am? Does this tell me what my current state
+  is? Does this explain something I could not reasonably infer from the interface? If not, cut
+  it." A line that only defines a concept the member already holds, or repeats a policy a previous
+  screen already stated, fails. This test gates NEW copy at the proposal stage; existing `final`
+  register strings it fails are raised as founder decisions, never cut by an engineer or an agent.
 - Voice law: acknowledge the act, never judge the person. "7,000 of 10,000 steps delivered."
   Never cheer, never scold. Completion is not celebrated over carrying.
 - No em dashes in UI copy, no exclamation points, no emoji.
