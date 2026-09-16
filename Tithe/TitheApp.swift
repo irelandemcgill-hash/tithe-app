@@ -860,7 +860,17 @@ struct TitheApp: App {
                 // outstanding) and a cause `.completed`; the shipped view otherwise (FD-38).
                 if let node = RedesignExitChain.consequenceConfirm(outcome: confirmedOutcome, consequenceService: consequenceService,
                                                                     sessionService: sessionService, onboardingState: onboardingState) {
+                    // Fix plan A Task 3, fix round 1 (ruling R-3-2, 2026-09-15). The redesign
+                    // `conseqConfirm` node is the FIFTH consequence terminal the flag route
+                    // renders, and R-I's four arms meant every terminal the flag route draws, not
+                    // four literals: under Do-NOT #7 as amended (FD-67) silence after an act is a
+                    // defect, and leaving this one quiet while its own fallback below plays the
+                    // cue was an asymmetry inside a single cover. Same call as the four arms
+                    // (`RedesignTerminalFlow.playArrivalCue`), attached at the MOUNT rather than
+                    // inside `RedesignExitChain.consequenceConfirm` so the appearance is owned
+                    // where the cover presents it, exactly as the fallback arm below owns its own.
                     node.interactiveDismissDisabled()
+                        .onAppear(perform: RedesignTerminalFlow.playArrivalCue)
                 } else {
                     // Fix plan A (2026-09-15), rows A10 and A11 (rulings A-4, A-5, R-H, R-T).
                     // `autoDismisses: false`: on the flag route this cover is the LAST screen of

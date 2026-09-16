@@ -1057,7 +1057,9 @@ extension RedesignFixPlanAPinTests {
                           "RedesignTerminalFlow's \(arm.name) arm must play the arrival cue (ruling A-4)")
         }
         XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 4,
-                       "four arms, four cues — the ReceiptView arm is the shipped receipt and brings its own")
+                       "four arms, four cues — the fifth switch arm (a non-wellbeing .earlyExit) is "
+                       + "unreachable under the flag by RedesignTerminalFlow.autoReturnsToIdle, so no "
+                       + "cue is owed there; ReceiptView plays none of its own either (corrected 2026-09-15)")
     }
 
     /// Parity, stated as a pin rather than as a comment: if the shipped `.acknowledgment` arm ever
@@ -1067,6 +1069,26 @@ extension RedesignFixPlanAPinTests {
         let acknowledgment = try between(shipped, "case .acknowledgment:", "case .celebration:")
         XCTAssertTrue(acknowledgment.contains("TitheHaptics.tap()"))
         XCTAssertTrue(acknowledgment.contains("AudioService.shared.playConsequenceAcknowledged()"))
+    }
+
+    /// Fix round 1, ruling R-3-2. The redesign `conseqConfirm` node is the FIFTH consequence
+    /// terminal the flag route renders — `RedesignExitChain.consequenceConfirm` builds it, and
+    /// `TitheApp`'s cover mounts it whenever `consequenceNodeApplies` claims the pair. Round 0
+    /// read R-I's "four arms" literally and left it silent while its own fallback played the cue,
+    /// an asymmetry inside one cover. Pinned at the CALL SITE (R-3-F3): the `if let node` arm
+    /// itself, not the presence of the symbol somewhere in the file.
+    ///
+    /// *** NAMED MUTANT (j) — delete the node arm's `.onAppear`: dies here. ***
+    func test_theRedesignConsequenceNodePlaysTheArrivalCue() throws {
+        let app = try code(Self.titheApp)
+        let nodeArm = try between(app, "if let node = RedesignExitChain.consequenceConfirm(", "} else {")
+        XCTAssertTrue(nodeArm.contains(".onAppear(perform: RedesignTerminalFlow.playArrivalCue)"),
+                      "the redesign conseqConfirm node plays the arrival cue on appear (ruling R-3-2)")
+        XCTAssertEqual(app.components(separatedBy: ".onAppear(perform: RedesignTerminalFlow.playArrivalCue)").count - 1, 1,
+                       "once per appearance, at the one mount — not repeated onto the fallback arm, "
+                       + "which supplies only the haptic half (the shipped view plays the audio half itself)")
+        let releaseArm = try between(app, "#else", "#endif")
+        XCTAssertFalse(releaseArm.contains("playArrivalCue"), "the shipped route is untouched")
     }
 
     /// R-I's fifth site: the fallback cover's own mount. `ConsequenceConfirmationView.body`

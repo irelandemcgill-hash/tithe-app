@@ -30,9 +30,17 @@ struct RedesignTerminalFlow: View {
                 carried(.open)
                     .onAppear(perform: Self.playArrivalCue)
             } else {
-                // Unreachable under the flag (the binding excludes it, L9); kept so the switch
-                // stays exhaustive and the shipped receipt remains the fallback. No cue is added
-                // here: `ReceiptView` is the shipped screen and brings whatever it already plays.
+                // Unreachable under the flag: `RedesignTerminalFlow.autoReturnsToIdle` answers
+                // true for a non-wellbeing `.earlyExit`, so `presentsCover` is false and Home
+                // never presents this cover at all (ruling L9). Kept so the switch stays
+                // exhaustive and the shipped receipt remains the fallback.
+                //
+                // CORRECTED 2026-09-15 (fix plan A Task 3, fix round 1, review Minor 1). This
+                // comment used to say no cue is added here because `ReceiptView` "brings whatever
+                // it already plays". It plays nothing: `ReceiptView.body`'s only `.onAppear`
+                // (`Tithe/Views/ReceiptView.swift:159-168`) is the row-stagger animation, with no
+                // haptic and no sound. No cue is owed here because the ARM IS UNREACHABLE, which
+                // is a different reason and the true one.
                 ReceiptView()
             }
         case .fitnessConsequenceCompleted:
