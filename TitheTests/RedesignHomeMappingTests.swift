@@ -127,6 +127,51 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.proseDuration(seconds: 7_200), "2 hours")
     }
 
+    /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The `after` state's sub line states the
+    /// session's own finish time, and states nothing when there is no stamp. Before this the
+    /// sentence was a FIXTURE LITERAL standing as `HomeReclaimedScreen.subLine`'s parameter
+    /// default, which the live route never overrode, so every member who finished a session read
+    /// "Finished at 21:22." whatever the clock had said.
+    ///
+    /// The locale and calendar are fixed here on purpose: the formatter reads
+    /// `Locale.current` in production, so a test that asserted a clock string without pinning
+    /// the locale would pass or fail with the simulator's region rather than with the code.
+    ///
+    /// *** NAMED MUTANT `t3-reclaimed-default` — the fixture literal back as the parameter
+    /// default: dies in `HomeCopyPinTests`. ***
+    func test_reclaimedSubLineCarriesTheRecordsOwnEndTimeOrNothing() {
+        let utc = TimeZone(identifier: "UTC")!
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = utc
+        let uk = Locale(identifier: "en_GB")     // 24-hour, as the frame's own "21:22" is
+        let us = Locale(identifier: "en_US")     // 12-hour, the meridiem path
+
+        // 2026-09-16 21:22:00 UTC.
+        var components = DateComponents()
+        components.year = 2026; components.month = 9; components.day = 16
+        components.hour = 21; components.minute = 22
+        let endedAt = calendar.date(from: components)!
+
+        XCTAssertEqual(
+            RedesignHomeMapping.reclaimedSubLine(endedAt: endedAt, locale: uk, calendar: calendar),
+            "Finished at 21:22.",
+            "the frame's own sentence, with the record's real stamp rather than the frame's clock"
+        )
+        XCTAssertEqual(
+            RedesignHomeMapping.reclaimedSubLine(endedAt: endedAt, locale: us, calendar: calendar),
+            "Finished at 9:22 PM.",
+            "the member's locale sets the clock; the narrow no-break space before the meridiem "
+            + "is normalised to a plain one, exactly as attestedValue normalises its own"
+        )
+        XCTAssertNil(
+            RedesignHomeMapping.reclaimedSubLine(endedAt: nil, locale: uk, calendar: calendar),
+            "NO STAMP, NO LINE. This is the whole of D-1: the screen draws nothing rather than a "
+            + "time that is not the member's, the same rule attestedValue follows on obPending "
+            + "and this screen's own widget follows for an amount"
+        )
+        // The words stay the prototype's; only the clock is the member's.
+        XCTAssertEqual(RedesignHomeMapping.Copy.reclaimedSubFormat, "Finished at %@.")
+    }
+
     /// *** NAMED MUTANT (d) — showing the widget after a completed session (nil pending amount) dies here. ***
     func test_reclaimedWidgetOnlyForAPendingEarlyExit() {
         XCTAssertNil(RedesignHomeMapping.reclaimedWidget(pendingAmount: nil))

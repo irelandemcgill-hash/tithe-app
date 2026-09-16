@@ -37,6 +37,43 @@ final class RedesignHomeFlowPinTests: XCTestCase {
         XCTAssertFalse(code.contains("default:"), "the switch over RedesignHomeState must stay exhaustive with no default")
     }
 
+    /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The half a screen-side pin cannot see: the
+    /// flow constructed `HomeReclaimedScreen` with NO `subLine` argument at all, so the
+    /// parameter's own fixture default ("Finished at 21:22.") was what every member read after
+    /// finishing a session. Both halves are pinned — the call site passes a value, and the value
+    /// is composed from the record's real end stamp rather than from a literal.
+    ///
+    /// *** NAMED MUTANT `t3-reclaimed-callsite` — drop `subLine:` from the HomeReclaimedScreen
+    /// construction: dies here, naming the screen. ***
+    func test_theReclaimedSubLineCarriesTheRecordsRealEndTime() throws {
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
+        guard let call = flow.range(of: "HomeReclaimedScreen(") else {
+            return XCTFail("the flow no longer constructs HomeReclaimedScreen")
+        }
+        let arguments = String(flow[call.upperBound...].prefix(700))
+        XCTAssertTrue(arguments.contains("subLine: variants.reclaimedSubLine ?? \"\""),
+                      "the flow must hand HomeReclaimedScreen a sub line — a dropped argument is "
+                      + "not a compile error here, it silently restores the screen's own default")
+        XCTAssertTrue(flow.contains("var reclaimedSubLine: String?"),
+                      "the variant must stay OPTIONAL: nil is how 'there is no stamp' travels, "
+                      + "and an empty sub line draws no line")
+        XCTAssertTrue(flow.contains("lhs.reclaimedSubLine == rhs.reclaimedSubLine"),
+                      "RedesignHomeVariants hand-writes ==; a field left out of it makes the "
+                      + "screen stop updating when only the finish time changed")
+
+        // The other half: the shipped orchestrator composes it from the recorded sessions it
+        // already reads, not from a literal.
+        let homeView = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(homeView.contains("variants.reclaimedSubLine = RedesignHomeMapping.reclaimedSubLine("),
+                      "HomeView must compose the reclaimed sub line through the mapping")
+        XCTAssertTrue(homeView.contains("redesignSessionStamps.map(\\.endedAt).max()"),
+                      "the stamp must come from the recorded sessions HomeView already reads for "
+                      + "ruling H8's outstanding figure — not from the clock, and not from a "
+                      + "fixture")
+        XCTAssertFalse(homeView.contains("Finished at"),
+                       "the orchestrator must never carry the sentence; it carries the stamp")
+    }
+
     func test_flowReadsNoServiceAndNoShippedHomeType() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
         for token in ["@EnvironmentObject", "SessionService", "SettlementService", "ConsequenceStore", "HomeStateResolver", "HomeView", "ScreenFixtures.", "OnboardingSeed."] {

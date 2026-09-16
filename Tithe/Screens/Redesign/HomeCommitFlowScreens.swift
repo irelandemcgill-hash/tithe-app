@@ -70,10 +70,20 @@ struct HomeSoonScreen: View {
 struct HomeReclaimedScreen: View {
     let dateLabel: String
     let heroLine: String
-    /// "Finished at 21:22." (`Tithe Commit Flow.dc.html:524`) — the `after`
-    /// state's own sub line, distinct from `home`/`soon`'s. A locked string,
-    /// not a fixture value, so it keeps its default.
-    var subLine: String = "Finished at 21:22."
+    /// The `after` state's own sub line — the session's REAL finish time, composed by
+    /// `RedesignHomeMapping.reclaimedSubLine(endedAt:)` from the recorded session's `endedAt`
+    /// stamp and handed in by `RedesignHomeFlow`.
+    ///
+    /// D-1 (copy test, Task 3; FD-85, 2026-09-16). This parameter carried the prototype's own
+    /// fixture literal ("Finished at 21:22.", `Tithe Commit Flow.dc.html:524`) as its DEFAULT,
+    /// and the live route never overrode it — so every member who finished a session was told
+    /// their session finished at 21:22 whatever the clock had said. The default is now EMPTY and
+    /// an empty sub line draws NO LINE (`HomeCommitFlowLayout.heroBlock` renders `Text("")`,
+    /// which puts no glyph on the screen and keeps only its reserved box — see the rung note
+    /// there). That is the rule this screen's own widget already follows
+    /// (`widgetValue.isEmpty ? nil : …` below) and the rule `RedesignHomeMapping.attestedValue`
+    /// follows on `obPending`: a missing stamp shows nothing, never a fabricated time.
+    var subLine: String = ""
     let reclaimedValueLabel: String
     let comparisonLabel: String
     let widgetValue: String
@@ -218,6 +228,18 @@ struct HomeCommitFlowLayout: View {
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.homeCommitHero)
                 .frame(maxWidth: Metrics.heroMaxWidth, alignment: .leading)
+            // D-1 (copy test, Task 3; FD-85, 2026-09-16). An empty sub line draws NO LINE:
+            // `Text("")` renders no glyph, so a member with no recorded end stamp reads nothing
+            // here rather than a fabricated time. Its LINE BOX is deliberately kept rather than
+            // collapsed, and that is a measured decision, not an oversight — Act I's hero block
+            // is bottom-anchored inside a fixed-height frame (`heroBlockHeight` 528 at
+            // `heroTop` 56, so its content bottom sits at 584) and the record sheet rests over
+            // it from `sheetTopRestingAfter` (540). Collapsing the slot slides the hero DOWN by
+            // one line box plus `heroGap`, and the sheet then covers its last line: measured on
+            // `homeReclaimed`, the hero read "38 minutes came" with "back to you." entirely
+            // behind the sheet. Absent beats fabricated; a headline that moves under a sheet is
+            // neither. (The `widget` slot below DOES collapse — it sits in the sheet's own
+            // top-anchored column, where collapsing costs nothing.)
             Text(subLine)
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.78))

@@ -305,6 +305,15 @@ struct HomeView: View {
             endTime: upcoming.map { $0.end.formatted(date: .omitted, time: .shortened).replacingOccurrences(of: "\u{202F}", with: " ") } ?? ""
         )
         variants.reclaimedHeroLine = RedesignHomeMapping.reclaimedHeroLine(durationSeconds: sessionService.lastSessionDurationSeconds)
+        // D-1 (copy test, Task 3; FD-85, 2026-09-16). The real finish time, from the recorded
+        // sessions this view already reads for ruling H8's outstanding figure: the most recent
+        // `endedAt`, which on `.justReclaimed` is the session that just ended (`TitheApp` mirrors
+        // the App Group's latest session into SwiftData on every terminal phase). No stamp — an
+        // unreadable record, or a mirror that has not landed — leaves it nil and the screen draws
+        // no line, rather than the fixture literal every member used to read.
+        variants.reclaimedSubLine = RedesignHomeMapping.reclaimedSubLine(
+            endedAt: redesignSessionStamps.map(\.endedAt).max()
+        )
         // `.completed` is never an early exit (that path ends in `.earlyExit` under the terminal
         // cover), so on the live route nothing has moved and the widget is absent (ruling H5).
         variants.reclaimedWidget = RedesignHomeMapping.reclaimedWidget(pendingAmount: nil)

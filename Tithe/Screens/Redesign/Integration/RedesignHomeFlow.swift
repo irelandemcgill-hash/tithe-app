@@ -37,6 +37,11 @@ struct RedesignHomeVariants: Equatable {
     /// `homeReclaimed`: the frame's sentence with the session's duration; the widget only for a
     /// pending early exit (ruling H5).
     var reclaimedHeroLine: String = ""
+    /// D-1 (copy test, Task 3; FD-85, 2026-09-16). "Finished at 21:22." — the sub line with the
+    /// session's REAL end stamp, from `RedesignHomeMapping.reclaimedSubLine(endedAt:)`. Nil when
+    /// the record carries no stamp, and the screen then draws no line: the screen's parameter
+    /// default used to carry the prototype's fixture literal and nothing here ever overrode it.
+    var reclaimedSubLine: String? = nil
     var reclaimedWidget: (value: String, label: String)? = nil
     /// `obPending`: the record's amount, the destination sentence, the attested stamp.
     var pendingFigure: String = ""
@@ -52,6 +57,7 @@ struct RedesignHomeVariants: Equatable {
     static func == (lhs: RedesignHomeVariants, rhs: RedesignHomeVariants) -> Bool {
         lhs.soonHeroLine == rhs.soonHeroLine && lhs.soonSubLine == rhs.soonSubLine
             && lhs.reclaimedHeroLine == rhs.reclaimedHeroLine
+            && lhs.reclaimedSubLine == rhs.reclaimedSubLine
             && lhs.reclaimedWidget?.value == rhs.reclaimedWidget?.value && lhs.reclaimedWidget?.label == rhs.reclaimedWidget?.label
             && lhs.pendingFigure == rhs.pendingFigure && lhs.pendingHeadline == rhs.pendingHeadline
             && lhs.pendingAttestedValue == rhs.pendingAttestedValue
@@ -187,6 +193,11 @@ struct RedesignHomeFlow: View {
                 HomeReclaimedScreen(
                     dateLabel: dateLabel,
                     heroLine: variants.reclaimedHeroLine,
+                    // D-1 (copy test, Task 3; FD-85, 2026-09-16). The half that was missing: the
+                    // flow constructed this screen with no `subLine` at all, so the parameter's
+                    // own fixture default ("Finished at 21:22.") was what every member read.
+                    // Empty means no stamp, and an empty sub line draws no line.
+                    subLine: variants.reclaimedSubLine ?? "",
                     reclaimedValueLabel: content.reclaimedThisMonthLabel,
                     comparisonLabel: content.reclaimedComparisonLabel,
                     widgetValue: variants.reclaimedWidget?.value ?? "",

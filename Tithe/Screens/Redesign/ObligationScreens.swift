@@ -400,16 +400,21 @@ struct FulfillScreen: View {
                             .foregroundStyle(TitheColors.creamInk)
                             .titheLineBox(.headlineBold)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(Copy.sub(for: linkState))
-                            .font(TitheTypography.subLarge)
-                            .tracking(TitheTypography.RedesignTracking.subLarge)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
-                            .titheLineBox(.subLarge)
-                            // `:869` — `stmt` false and `fulfill` is in the
-                            // `centeredFlow` array, so 28ch.
-                            .frame(maxWidth: TitheSubMeasure.centered.points, alignment: .center)
-                            .fixedSize(horizontal: false, vertical: true)
+                        // Copy test, Task 3 (FD-85, 2026-09-16). A nil sub draws nothing — no
+                        // `Text`, and with it no `headGap` rung, since the `VStack` is then
+                        // one child. The `.linked` state is the only one that returns nil.
+                        if let sub = Copy.sub(for: linkState) {
+                            Text(sub)
+                                .font(TitheTypography.subLarge)
+                                .tracking(TitheTypography.RedesignTracking.subLarge)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                                .titheLineBox(.subLarge)
+                                // `:869` — `stmt` false and `fulfill` is in the
+                                // `centeredFlow` array, so 28ch.
+                                .frame(maxWidth: TitheSubMeasure.centered.points, alignment: .center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                     .frame(maxWidth: .infinity)
 
@@ -479,9 +484,17 @@ struct FulfillScreen: View {
             }
         }
 
-        static func sub(for state: LinkState) -> String {
+        /// Copy test, Task 3 (FD-85, 2026-09-16). `.linked` returned "Tithe watches for it to
+        /// arrive." and now returns nil — the screen draws no sub in that state. `footnote`,
+        /// two blocks below on the same screen, states the same mechanic more precisely AND
+        /// partly contradicted it: "watches" reads as continuous monitoring and the footnote
+        /// says the check happens only when the member opens the app. Two statements of one
+        /// cadence on a money screen left it ambiguous; the stronger one carries it alone.
+        /// `.notLinked` is untouched — it states a different fact (why the check cannot run at
+        /// all) and it is the state the fixture route draws.
+        static func sub(for state: LinkState) -> String? {
             switch state {
-            case .linked: return "Tithe watches for it to arrive."
+            case .linked: return nil
             case .notLinked: return "Tithe cannot see it arrive until the account is linked."
             }
         }

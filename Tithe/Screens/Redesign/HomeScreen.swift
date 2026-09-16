@@ -490,13 +490,14 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk)
                 .titheLineBox(.headlineBold)
                 .frame(maxWidth: 300)
-            Spacer().frame(height: 14)
-            Text(Copy.failureSub)
-                .font(TitheTypography.bodyMedium)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                .titheLineBox(.bodyMedium)
-                .frame(maxWidth: 280)
+            // Copy test, Task 3 (FD-85, 2026-09-16). The sub line
+            // "Tithe can't shield anything without it." was CUT here, with its
+            // headline-to-sub rung (`Spacer().frame(height: 14)`): it stated a
+            // third time the fact the eyebrow above ("Nothing is shielded") and
+            // the headline ("Screen Time\naccess is off.") already state by
+            // being stacked, and the pill below ("Restore access") already
+            // answers. Stacking the state on its cause IS the statement of the
+            // dependency. The content-to-CTA rung (34) survives, alone.
             Spacer().frame(height: 34)
             TithePillButton(Copy.failureCTA, action: restoreAccess)
         }
@@ -1016,12 +1017,29 @@ struct RedesignHomeScreen: View {
         /// `grep -rn "Screen Time access is off"` before this edit), so
         /// embedding the `\n` here changes no byte-for-byte copy pin.
         static let failureHeadline = "Screen Time\naccess is off."
-        static let failureSub = "Tithe can't shield anything without it."
+        /// Copy test, Task 3 (FD-85, 2026-09-16). `failureSub` stood here and is CUT — the
+        /// third statement of one fact on a four-element screen (see `shieldFailureBlock`).
+        /// Nothing replaces it: `failureEyebrow` above and `failureHeadline` beside it carry
+        /// the state and its cause, and `failureCTA` below carries the act.
         static let failureCTA = "Restore access"
 
         static let reclaimedLabel = "reclaimed"
         static let toFuture = "to Future"
-        static let completeTransferNote = "Complete the transfer you set."
+        /// Copy test, Task 3 (FD-85, ruling R-C13, 2026-09-16). This read
+        /// "Complete the transfer you set." — the pill immediately below it
+        /// (`completeTransferCTA`, "Complete transfer") in prose, over a card that
+        /// already prints the amount and `toFuture`. What the card did NOT say is
+        /// the part a member cannot infer: that reclaiming is blocked until the
+        /// money moves. That fact is already shipped, as the second clause of
+        /// `CopyBank.Obligation.refusalNotice` ("Your Tithe is due. Reclaiming
+        /// starts again once you move it."), so the card NAMES that source and
+        /// takes the clause from it rather than re-typing the words. No word is
+        /// minted, and the two statements of the blocking rule cannot drift apart.
+        static var completeTransferNote: String {
+            let notice = CopyBank.Obligation.refusalNotice
+            guard let sentenceBreak = notice.range(of: ". ") else { return notice }
+            return String(notice[sentenceBreak.upperBound...])
+        }
         static let completeTransferCTA = "Complete transfer"
 
         static let remainingLabel = "remaining"

@@ -270,6 +270,30 @@ enum RedesignHomeMapping {
         return parts.joined(separator: " ")
     }
 
+    /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The `after` state's sub line, with the
+    /// session's REAL end stamp: `endedAt` is the most recent recorded session's own end
+    /// (`SchemaV4.FocusSession.endedAt`, read into `HomeView.redesignSessionStamps`). Nil when
+    /// the record carries no stamp — the screen then draws no line at all, exactly as
+    /// `attestedValue` leaves `obPending`'s cell empty rather than printing a time that is not
+    /// the member's. Before this the screen's own parameter default shipped the prototype's
+    /// fixture literal, so every member read the same fabricated clock.
+    ///
+    /// The clock is formatted the way `attestedValue` formats its own: `.short` in the member's
+    /// locale, with Foundation's narrow no-break space before the meridiem normalised to a plain
+    /// space (a formatting choice, not copy — the frame's cells use a plain space).
+    static func reclaimedSubLine(endedAt: Date?, locale: Locale = .current, calendar: Calendar = .current) -> String? {
+        guard let endedAt else { return nil }
+        let time = DateFormatter(); time.locale = locale; time.calendar = calendar
+        // `DateFormatter` does NOT inherit its zone from the calendar it is given — it falls back
+        // to the system zone — so the injected calendar's zone is set explicitly. Behaviour on
+        // the live route is unchanged (`calendar` defaults to `.current`); what it buys is a test
+        // that pins the clock rather than the simulator's region.
+        time.timeZone = calendar.timeZone
+        time.timeStyle = .short; time.dateStyle = .none
+        let clock = time.string(from: endedAt).replacingOccurrences(of: "\u{202F}", with: " ")
+        return String(format: Copy.reclaimedSubFormat, clock)
+    }
+
     /// The reclaimed variant's "$25 / moved to Future, pending" widget renders only for an early
     /// exit whose transfer is pending (the frame's `isMoved` variant); after a completed session
     /// there is nothing moved and the widget is absent.
@@ -330,6 +354,12 @@ enum RedesignHomeMapping {
         static let soonHeroFormat = "You start reclaiming in %@ %@."
         static let soonSubFormat = "%@ %@ will be shielded until %@."
         static let reclaimedHeroFormat = "%@ came back to you."
+        /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The frame's own sentence
+        /// (`Tithe Commit Flow.dc.html:526`, "Finished at 21:22.") as the template it always
+        /// was: the words are the prototype's, the clock is the member's. Its literal form
+        /// stood as `HomeReclaimedScreen.subLine`'s parameter default and shipped 21:22 to
+        /// every member; it exists nowhere in the app now.
+        static let reclaimedSubFormat = "Finished at %@."
         static let reclaimedWidgetLabel = "moved to Future \u{2014} pending"
         static let pendingHeadlineFormat = "On its way to %@."
         static let attestedTodayFormat = "Today %@"

@@ -152,7 +152,23 @@ final class ObligationScreensPinTests: XCTestCase {
 
     // MARK: - 3 · Copy, byte-identical to `Tithe Prototype.dc.html:1429-1483`
 
-    func testObligationCopyIsByteIdenticalToThePrototype() {
+    /// Copy test, Task 3 (FD-85, 2026-09-16). `ObligationScreens.swift` comment-stripped, for
+    /// the cut sentence's absence pin. Comments are stripped because the cut is documented at
+    /// its old site in prose that quotes the cut sentence verbatim, and a raw scan would fail on
+    /// the explanation of its own finding. The accessor carries its own tripwire — a size floor
+    /// and a marker declaration from the file it claims to be reading — so a stripper that ate
+    /// the file cannot satisfy an absence pin for the wrong reason.
+    private static func obligationCode() throws -> String {
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift")
+        )
+        XCTAssertGreaterThan(code.count, 10_000, "the ObligationScreens.swift scan read almost nothing")
+        XCTAssertTrue(code.contains("struct FulfillScreen"),
+                      "the scan is not reading ObligationScreens.swift")
+        return code
+    }
+
+    func testObligationCopyIsByteIdenticalToThePrototype() throws {
         // `:1447-1455`. The headline's apostrophe is the source's own U+2019;
         // the CTA's is the source's own ASCII '. They differ IN THE SOURCE.
         XCTAssertEqual(
@@ -174,11 +190,29 @@ final class ObligationScreensPinTests: XCTestCase {
         // `:1457-1469` — both link states.
         XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked), "Move it into your savings.")
         XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked), "Link the account you put it into.")
-        XCTAssertEqual(FulfillScreen.Copy.sub(for: .linked), "Tithe watches for it to arrive.")
+        // Copy test, Task 3 (FD-85, 2026-09-16). This asserted
+        // `sub(for: .linked) == "Tithe watches for it to arrive."`. That line is CUT — the
+        // footnote two blocks below on the same screen states the same mechanic more precisely
+        // and partly contradicted it. The equality is replaced by the approved PAIR of absence
+        // assertions (the sentence gone from the screen's comment-stripped CODE, and the
+        // accessor returning nil), in this same function beside the survivors, so the cut
+        // cannot be undone without a red test.
+        //
+        // *** NAMED MUTANT `t3-fulfill-sub`: return the sentence from the `.linked` arm. ***
+        XCTAssertNil(FulfillScreen.Copy.sub(for: .linked),
+                     "the fulfill screen's linked sub was cut on 2026-09-16 under FD-85; the "
+                     + "footnote carries the check cadence alone")
+        XCTAssertFalse(try Self.obligationCode().contains("Tithe watches for it to arrive."),
+                       "the cut sentence is back in ObligationScreens.swift")
         XCTAssertEqual(
             FulfillScreen.Copy.sub(for: .notLinked),
             "Tithe cannot see it arrive until the account is linked."
         )
+        // The two survivors the cut leaned on are asserted in this same function and were
+        // already here, so they are not restated: the headline the linked state still leads
+        // with (six lines above) and the footnote that now carries the check cadence by itself
+        // (immediately below). Cutting either of THEM and leaving the absence pin green would
+        // be the same defect pointed the other way, and both are pinned by value.
         XCTAssertEqual(
             FulfillScreen.Copy.footnote,
             "Tithe checks once each time you open it. It cannot move the money for you."
@@ -231,7 +265,10 @@ final class ObligationScreensPinTests: XCTestCase {
         ]
         for state in [FulfillScreen.LinkState.linked, .notLinked] {
             strings.append(FulfillScreen.Copy.headline(for: state))
-            strings.append(FulfillScreen.Copy.sub(for: state))
+            // Copy test, Task 3 (FD-85, 2026-09-16): `sub(for:)` is optional now — `.linked`
+            // returns nil. A banned-word and punctuation sweep over strings that exist, so one
+            // fewer string neither weakens nor strengthens it.
+            if let sub = FulfillScreen.Copy.sub(for: state) { strings.append(sub) }
             strings.append(contentsOf: FulfillScreen.Copy.rows(for: state, amount: "$25").flatMap { [$0.key, $0.value] })
         }
         strings.append(contentsOf: ObDebtSettleScreen.Copy.cards(carry: "1,500 steps", give: "$25")
