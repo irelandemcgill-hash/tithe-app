@@ -101,10 +101,21 @@ Findings not listed here are in the scorecards with their own proposals; none ch
 
 ## 5. Routing
 
-- **Fix plan A, "acknowledgement and truth"** (to write; eng only, no founder decision, no copy):
-  findings 1, 2, 5, 10, 14, 15, 20; the shield's `isActive` gate and method-key clear; the
-  zero-fitness fallback on the shield; the `.failed` link case; the swallowed fetches; the
-  Ledger scroll container. Highest effect per cost in the pass.
+- **Fix plan A, "acknowledgement and truth"** — **WRITTEN AND LANDED 2026-09-15** (eng only, no
+  founder decision, no copy): `.planning/plans/2026-09-15-redesign-fix-plan-a.md`, report
+  `.planning/redesign/part2-fixplanA-report.md`, ten commits `14ce45d`..`eb3cd08`. Routed here and
+  now closed: findings **1** (the trapped Screen Time step, row A1), **2** (the money-failure
+  notices, A3), **5** (the silent carried obligation, A4), **10** (the invisible upcoming session,
+  A5), **14** (the dead Release tap and the silent refusal, A6 and A7), **15** (every silent act
+  plus the dropped Ceremony Parity cue, A2, A9 and A11), **20** (the shipped terms builder's debug
+  grid, A12); the shield's `isActive` gate **and** the method-key problem — *note, this row said
+  "method-key clear" and the key is NOT cleared: Global Constraint 2 forbids the session-engine
+  edit, so the extension tolerates the stale key instead of the engine clearing it* (A14); the
+  zero-fitness fallback (A14); the swallowed fetches and the Ledger scroll container (A8). Also
+  closed on the way: "Unlock options" during the earn-back lock (A13) and
+  `ShieldActionExtension`'s false comments (A15). **NOT closed, still routed elsewhere:** the
+  `.failed` link case — it is bridge-gated and stays a staged proposal. Highest effect per cost in
+  the pass, and it held: suite 2331 → 2393, ship check PASS, zero money-path files touched.
 - **Plan 8** (Worthy Habits): §4 above, plus the S8 a11y items.
 - **Plan 9** (Settings): FD-58 (two clauses), P-19/P-20/P-22, FD-70, the dead toggle, the
   session-complete chime gate, the Profile row-to-node map, the Community cadence line's home.

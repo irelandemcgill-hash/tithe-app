@@ -1981,3 +1981,44 @@ reverted by inverse edit with the revert proved byte-identical by `sha256`. Ledg
 
 Carried in the fix-wave commit rather than a standalone `chore(gate):` commit — the wave is one
 commit by instruction; recorded here so the exception is visible, same as the two entries above.
+
+---
+
+## 2026-09-15 — iOS floor 2331 → 2393 (fix plan A, "acknowledgement and truth")
+
+Branch `redesign-2026-09`. Fix plan A's five code tasks (`.planning/plans/2026-09-15-redesign-fix-plan-a.md`,
+Gap Audit rows A1–A15 from ecosystem pass 1), ten commits, `14ce45d` through `eb3cd08`. No test
+was deleted; two were renamed, each with its replacement added in the same commit.
+
+| task | commit(s) | tests | what they hold |
+|---|---|---|---|
+| 1 — the permission hatch and the primitives' haptics | `14ce45d` +12, `7b37f9e` +2 −1 | **+13** | the shipped escape predicate mirrored on every step and every failure bucket; skip advances only on a RECORDED denial; the pill's `.action` default and the three opt-out sites, pinned as an invariant by call graph |
+| 2 — Home tells the truth and acknowledges | `ceaaa5f` +18, `6c631fc` +4, `b7f23f7` 0, `551c3a2` 0 | **+22** | the notice's mapping, its six surfaces, its CALL (not its declaration) and both screen→layout hops; the carried card's composition off the shipped strings; the upcoming title off the shipped formatter; the Day-7 card's Release branch; the refusal observer; the ledger's scroll and empty branch; the seeds |
+| 3 — the session loop's end | `c79da52` +8, `0a33479` +1 | **+9** | the fallback cover's guard before the sleep and the flag arm's `autoDismisses: false`; the acknowledgment cue per terminal arm (four arms, each able to die alone) and on the redesign node; the thirds grid's opt-in; `showsSecondary` at both ends of the hop |
+| 4 — the OS shield | `7c9d2c0` +12 | **+12** | `ShieldCopy.subtitle`'s three guards and `progressLine`'s absent-key rule (5 pure tests); the provider's live-session flag, its optional reads and the key constant (7 source pins) |
+| 4b — Worthy Habits residuals, FD-81 | `cc3853c` +7 −1, `eb3cd08` 0 | **+6** | the cap as one rule named by symbol on both sides of the seam; the rest-day re-read on `.active`; the cue arm's scroll; a chosen proposal cue before "Keep these"; the tenure hero's breathing room at BOTH call sites |
+
+**2331 + 13 + 22 + 9 + 12 + 6 = 2393**, matching the measured total exactly
+(`xcrun xcresulttool get test-results summary`: totalTestCount **2393**, passedTests 2389,
+failedTests 0, skippedTests 4, result Passed; bundle
+`.superpowers/sdd/2026-09-15-redesign-fix-plan-a/task-5-logs/full.xcresult`, run on an erased
+`21BBED78-8619-4DEC-863D-BC0822AC0764`). Ship check PASS on an erased `iPhone 17` with the
+script's defaults: iOS "Executed 2393 tests, with 4 tests skipped and 0 failures", backend 104 of
+104, Release build clean, amount-clamp guard clean.
+
+**One definition note, because a ruling named the other number.** The plan's Task 5 ruling (R-5-1)
+said the floor moves to the full-suite *passed* count, 2389. This file's own convention and the
+script's comparator are the **executed / totalTestCount** number — xctest counts XCTSkips in the
+"Executed N tests" line the gate reads (`scripts/ship-check.sh:95`), and the 2026-09-15 entry
+above set 2331 from `totalTestCount` while its passed count was 2327. Taking 2389 would have left
+four tests deletable without the gate noticing. The floor is the measured total, 2393.
+
+Mutants across the plan, each applied by an exact substitution and reverted by its inverse, each
+killed by its NAMED pin's assertion with zero build failures: Task 1 six then seven, Task 2
+thirteen then thirteen (eleven proven, two re-proven after two tooling results) then four (three
+killed, one half-killed and split) then seven, Task 3 thirteen then fourteen, Task 4 eleven, Task
+4b six then eight. Per-round table and the three harness defects they exposed:
+`.planning/redesign/part2-fixplanA-report.md` §5 and §8.
+
+Carried in fix plan A's documentation commit rather than a standalone `chore(gate):` commit — the
+same exception the three entries above record; noted here so it stays visible.
