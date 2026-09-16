@@ -48,6 +48,11 @@ struct RedesignHabitsFlow: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    /// Fix plan A Task 4b, Step 1(a). A rest day is chosen for A DAY and midnight ends it
+    /// (`RedesignHabitsWrites.isRestDay` compares the stored day with now), but `onAppear`
+    /// fires once and an app left open across midnight never appears again — so the count
+    /// line stayed suppressed into a day the member never rested.
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var habitsService: HabitsService
     @StateObject private var viewModel = QuizViewModel()
 
@@ -101,20 +106,17 @@ struct RedesignHabitsFlow: View {
                     swap: swapProposal,
                     markHabit: markHabit,
                     toggleLibrary: toggleLibrary,
-                    // C-2 (2026-09-15, final review Important 1): the setter stores the field's
-                    // RAW text and the ONE cap lives in `content`, below.
+                    // C-2 (2026-09-15, final review Important 1): the setter stores what the
+                    // field handed it and the ONE cap for presentation lives in `content`,
+                    // below.
                     //
-                    // ⚠️ This did NOT close the display finding, and the fix-wave report says so
-                    // (§8 item 9). The field is
-                    // `TextField(text: Binding(get: { resolved.customText }, set: …))`
-                    // (`HabitsScreens.swift:1208-1209`), and SwiftUI pushes a value into an
-                    // editing buffer only when the BOUND value changes. Past the cap the bound
-                    // value is constant wherever the cap is applied, so nothing is pushed and
-                    // the field keeps drawing characters the save discards (measured again
-                    // after this change: `fix-wave-logs/habcustom-fixed.png`, 71 characters
-                    // rendered, 60 saved). Closing it needs the screen — an `.onChange` on the
-                    // resolved text, or a `@State` buffer inside the field — which this wave
-                    // was told not to edit. Carried to fix plan A's wave.
+                    // ✅ CLOSED 2026-09-15 (fix plan A Task 4b, Step 0). The display finding
+                    // this comment used to carry — 71 characters rendered, 60 saved — is fixed
+                    // where it had to be, in the field: `RedesignHabitsScreen.custom`'s
+                    // `TextField` now binds a `@State` buffer of its own and truncates THAT on
+                    // change, so the sixty-first character never survives being typed. What
+                    // arrives here is therefore already capped; the cap in `content` and the
+                    // one in `RedesignHabitsWrites.addCustom` stay as the backstops they were.
                     customTextChanged: { customText = $0 },
                     selectCustomCategory: { customCategory = $0 },
                     cueHabit: { openCue(.habit(id: $0), returningTo: .habits) },
@@ -141,12 +143,18 @@ struct RedesignHabitsFlow: View {
             // which is what moves `.loading` on, so a second appearance cannot throw away a
             // quiz the member is halfway through.
             let isFirstAppearance = step == .loading
-            isRestDay = RedesignHabitsWrites.isRestDay()
+            refreshRestDay()
             reload()
             #if DEBUG
             applySeedIfNeeded()
             #endif
             if entry == .quiz && isFirstAppearance { startQuiz() }
+        }
+        // Task 4b, Step 1(a). The one thing `onAppear` cannot cover: an app left OPEN across
+        // midnight. The scene coming back to `.active` re-asks the same question `onAppear`
+        // asked, and yesterday's rest day answers false on its own.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshRestDay() }
         }
     }
 
@@ -203,7 +211,11 @@ struct RedesignHabitsFlow: View {
         c.selectedWeighs = Set(viewModel.selectedStressSources.compactMap { StressSource.allCases.firstIndex(of: $0) })
         c.selectedPace = PacePreference.allCases.firstIndex(of: viewModel.pacePreference) ?? 1
         c.proposalHeadline = RedesignHabitsMapping.proposalHeadline(count: viewModel.recommendedHabits.count)
-        c.proposals = RedesignHabitsMapping.proposals(viewModel.recommendedHabits)
+        // Task 4b, Step 1(c): a cue already chosen for a proposal is DRAWN on its row, so the
+        // member can see what they set before "Keep these" writes it. Keyed by the habit, like
+        // the map itself.
+        c.proposals = RedesignHabitsMapping.proposals(viewModel.recommendedHabits,
+                                                      cues: proposalCues)
         // R-8 (P-18): the practice's own tenure, a tally over every active habit's completion
         // days. Absent below one day, so a member on day zero sees the count row exactly as it
         // has always been drawn and never "0 days practised".
@@ -229,8 +241,8 @@ struct RedesignHabitsFlow: View {
         // CTA is gated on. The write caps again on its own way in
         // (`RedesignHabitsWrites.addCustom`), which is the backstop.
         //
-        // It does NOT make the field truncate itself — see the note at the setter above and
-        // §8 item 9 of the plan 8 report. That needs the screen.
+        // The field itself now truncates too (Task 4b, Step 0 — `RedesignHabitsScreen`'s own
+        // `@State` buffer), so this is the second of three caps rather than the only one.
         c.customText = RedesignHabitsMapping.customCapped(customText)
         c.customRemaining = RedesignHabitsMapping.customRemaining(c.customText)
         c.customCategory = customCategory
@@ -239,7 +251,10 @@ struct RedesignHabitsFlow: View {
         c.offersCue = true
         c.cueSelected = cueSelected
         c.cueOwnWords = RedesignHabitsMapping.customCapped(cueOwnWords)
-        c.cueChosen = customCue
+        // Task 4b, Step 0: capped like every other drawn cue. `setCue` stores at most sixty
+        // (`RedesignHabitsWrites.setCue`), so a row that drew more would promise a cue the
+        // member will not get back.
+        c.cueChosen = RedesignHabitsMapping.customCapped(customCue)
         c.isRestDay = isRestDay
         c.showsRestDayControl = true
         return c
@@ -606,6 +621,12 @@ struct RedesignHabitsFlow: View {
     /// Chosen for TODAY, and midnight ends it. The rows still toggle on a rest day and the
     /// tenure tally is unaffected — what changes is that the day's count is not computed and
     /// not shown.
+    /// Task 4b, Step 1(a). One named place, called from `onAppear` and from the scene coming
+    /// back to `.active`, so the two cannot drift apart.
+    private func refreshRestDay() {
+        isRestDay = RedesignHabitsWrites.isRestDay()
+    }
+
     private func toggleRestDay() {
         isRestDay.toggle()
         RedesignHabitsWrites.setRestDay(isRestDay)

@@ -360,13 +360,30 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(flow.contains("if entry == .quiz && isFirstAppearance { startQuiz() }"))
     }
 
-    // MARK: - 15 · C-2 — the cap is the container's, not the keyboard's
+    // MARK: - 15 · C-2 — the cap is ONE rule, named by symbol on both sides of the seam
 
-    func test_theContainerCapsTheCustomTextRatherThanTheField() throws {
+    /// ⚠️ **CORRECTED 2026-09-15 (fix plan A Task 4b, Step 0).** This pin was
+    /// `test_theContainerCapsTheCustomTextRatherThanTheField` and asserted that
+    /// `HabitsScreens.swift` never names `customCapped(` AT ALL — "the screen's field writes
+    /// raw text; the container caps it". That reading of C-2 is what kept the display bug
+    /// alive: SwiftUI pushes a value into an editing buffer only when the BOUND value CHANGES,
+    /// so a cap applied anywhere except the buffer itself left the field drawing characters
+    /// the save discarded (measured twice, 71 rendered and 60 saved). The screen now caps its
+    /// OWN buffer.
+    ///
+    /// What C-2 was actually protecting survives intact and is pinned where it belongs: the
+    /// flow's setter stores what the field handed it and `content` caps on the way out
+    /// (`test_theCustomFieldStoresRawTextAndTheContentIsWhatCapsIt`). What this pin protects
+    /// now is that there is still exactly ONE cap RULE — the shared symbol — rather than a
+    /// second `prefix` transcribed into the screen, which is how the two would drift.
+    func test_theCapIsOneRuleNamedBySymbolOnBothSidesOfTheSeam() throws {
         let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
         XCTAssertTrue(flow.contains("RedesignHabitsMapping.customCapped("))
         let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HabitsScreens.swift"))
-        XCTAssertFalse(screen.contains("customCapped("), "the screen's field writes raw text; the container caps it")
+        XCTAssertTrue(screen.contains("RedesignHabitsMapping.customCapped("),
+                      "the buffer is capped by the ONE rule, never by a local limit")
+        XCTAssertFalse(screen.contains("prefix(Copy.customCharacterLimit)"),
+                       "and never by a second transcription of it")
     }
 
     // =====================================================================
@@ -550,13 +567,15 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
             XCTAssertTrue(RedesignHabitsScreen.scrolls(for: arm, isLive: false), "\(arm) always")
             XCTAssertTrue(RedesignHabitsScreen.scrolls(for: arm, isLive: true), "\(arm) always")
         }
-        // These two can only overflow once a member's own practice is on screen.
-        for arm in [RedesignHabitsScreen.Screen.proposal, .custom] {
+        // These three can only overflow once a member's own practice is on screen.
+        // (`.cue` joined them 2026-09-15, fix plan A Task 4b — it was in the fixed group below,
+        // and `test_theCueArmScrollsLikeTheOtherTwoLiveGatedArms` is why it is here now.)
+        for arm in [RedesignHabitsScreen.Screen.proposal, .custom, .cue] {
             XCTAssertFalse(RedesignHabitsScreen.scrolls(for: arm, isLive: false), "\(arm) fixture fits")
             XCTAssertTrue(RedesignHabitsScreen.scrolls(for: arm, isLive: true), "\(arm) live can overflow")
         }
         for arm in [RedesignHabitsScreen.Screen.quizValues(selection: .some), .quizWeighs, .quizPace,
-                    .bind, .lifted, .empty, .unreadable, .cue] {
+                    .bind, .lifted, .empty, .unreadable] {
             XCTAssertFalse(RedesignHabitsScreen.scrolls(for: arm, isLive: true),
                            "\(arm) cannot grow with a practice")
         }
@@ -695,5 +714,186 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(rollback.lowerBound < rethrow.lowerBound, "roll back, then rethrow")
         XCTAssertEqual(writes.components(separatedBy: "context.save()").count - 1, 1,
                        "exactly one `context.save()` in the file: no write can bypass the rollback")
+    }
+    // =====================================================================
+    // MARK: - 21 · Fix plan A Task 4b (2026-09-15)
+    // =====================================================================
+
+    /// **Step 0.** The field TRUNCATES ITSELF at the cap. Plan 8's wave applied the cap at
+    /// presentation and measured the field still drawing past it (71 rendered, 60 saved):
+    /// SwiftUI pushes into an editing buffer only when the BOUND value CHANGES, and a capped
+    /// bound value is constant past the cap. The buffer is therefore the field's own `@State`
+    /// and the truncation happens on change of THAT.
+    ///
+    /// The assertions read the two call sites, not the declaration: a `@State` that nothing
+    /// binds would satisfy a token scan and draw exactly the bug this closes (R-3-F3).
+    ///
+    /// *** NAMED MUTANT (4b-a) — dropping the custom field's `.onChange` truncation dies
+    /// here. ***
+    func test_theCustomAndCueFieldsTruncateTheirOwnBuffersAtTheCap() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.screensPath))
+
+        let custom = try Self.functionBody(code, "private var custom: some View {")
+        XCTAssertTrue(custom.contains("TextField(\"\", text: $customFieldText)"),
+                      "the field binds its OWN buffer; a get/set binding cannot be pushed into")
+        XCTAssertTrue(custom.contains(".onChange(of: customFieldText) { _, typed in"),
+                      "and the buffer is what the cap is applied to")
+        XCTAssertTrue(custom.contains("let capped = RedesignHabitsMapping.customCapped(typed)"),
+                      "one cap rule, by symbol — never a second prefix")
+        XCTAssertTrue(custom.contains("if capped != typed { customFieldText = capped }"),
+                      "the sixty-first character does not survive being typed")
+        XCTAssertTrue(custom.contains("customTextChanged(capped)"),
+                      "and what leaves for the container is the capped value")
+        XCTAssertTrue(custom.contains(".onAppear { customFieldText = resolved.customText }"),
+                      "the buffer opens on what the content carries")
+        XCTAssertFalse(custom.contains("Binding(get: { resolved.customText }"),
+                       "the old binding is the bug, not a fallback")
+
+        let cue = try Self.functionBody(code, "private var cueColumn: some View {")
+        XCTAssertTrue(cue.contains("TextField(\"\", text: $cueFieldText)"))
+        XCTAssertTrue(cue.contains(".onChange(of: cueFieldText) { _, typed in"))
+        XCTAssertTrue(cue.contains("let capped = RedesignHabitsMapping.customCapped(typed)"))
+        XCTAssertTrue(cue.contains("if capped != typed { cueFieldText = capped }"))
+        XCTAssertTrue(cue.contains("cueOwnWordsChanged(capped)"))
+        XCTAssertTrue(cue.contains(".onAppear { cueFieldText = resolved.cueOwnWords }"),
+                      "a cue already on file opens the chooser with its own words in the field")
+        XCTAssertFalse(cue.contains("Binding(get: { resolved.cueOwnWords }"))
+    }
+
+    /// **Step 0, the second half.** No DRAWN cue exceeds what `setCue` stores. The write caps
+    /// at sixty (`RedesignHabitsWrites.setCue`), so a row drawing more would promise the member
+    /// a cue they will not get back.
+    ///
+    /// *** NAMED MUTANT (4b-b) — `c.cueChosen = customCue` (the uncapped form) dies here. ***
+    func test_noDrawnCueExceedsWhatTheWriteStores() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        let content = try Self.functionBody(flow, "private var content: RedesignHabitsContent {")
+        XCTAssertTrue(content.contains("c.cueChosen = RedesignHabitsMapping.customCapped(customCue)"),
+                      "habCustom's drawn cue is capped where it is drawn")
+        XCTAssertFalse(content.contains("c.cueChosen = customCue"))
+        // And the value half, pure: the proposal mapping caps every cue it hands out.
+        let long = String(repeating: "x", count: 70)
+        let capped = RedesignHabitsMapping.customCapped(long)
+        XCTAssertEqual(capped.count, RedesignHabitsScreen.Copy.customCharacterLimit)
+        XCTAssertEqual(RedesignHabitsMapping.customCapped(capped), capped, "idempotent")
+    }
+
+    /// **Step 1(a).** A rest day is chosen for A DAY. `onAppear` fires once, so an app left
+    /// open across midnight kept suppressing the count line into a day the member never
+    /// rested. The scene coming back to `.active` re-asks the same question.
+    ///
+    /// *** NAMED MUTANT (4b-c) — dropping the `scenePhase` `.onChange` dies here. ***
+    func test_theRestDayIsReReadWhenTheSceneBecomesActive() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("@Environment(\\.scenePhase) private var scenePhase"))
+        let body = try Self.functionBody(flow, "var body: some View {")
+        XCTAssertTrue(body.contains(".onChange(of: scenePhase) { _, phase in"),
+                      "the seam is the CALL on the body, not the property")
+        XCTAssertTrue(body.contains("if phase == .active { refreshRestDay() }"),
+                      "and only coming back to the foreground re-reads")
+        XCTAssertEqual(body.components(separatedBy: "refreshRestDay()").count - 1, 2,
+                       "both the first appearance and the foreground read through one named place")
+        XCTAssertFalse(body.contains("isRestDay = RedesignHabitsWrites.isRestDay()"),
+                       "and never through a second inline read beside it")
+        let refresh = try Self.functionBody(flow, "private func refreshRestDay() {")
+        XCTAssertTrue(refresh.contains("isRestDay = RedesignHabitsWrites.isRestDay()"),
+                      "R-12: through the writes, and nowhere else")
+    }
+
+    /// **Step 1(b).** The cue chooser grows: "In my own words" mounts a 22pt field and its rail
+    /// under five option rows, and a field the keyboard is up for must be reachable. Live-gated
+    /// like `.proposal` and `.custom`; `.cue` is not one of the twenty-two and no fixture route
+    /// reaches it, so no capture can move either way.
+    ///
+    /// *** NAMED MUTANT (4b-d) — dropping `.cue` from the live-gated arms dies here. ***
+    func test_theCueArmScrollsLikeTheOtherTwoLiveGatedArms() throws {
+        XCTAssertTrue(RedesignHabitsScreen.scrolls(for: .cue, isLive: true),
+                      "the own-words field must be reachable under the options")
+        XCTAssertFalse(RedesignHabitsScreen.scrolls(for: .cue, isLive: false),
+                       "and the fixture route is inert, exactly as the other two are")
+        let code = Self.codeOnly(try Self.sourceFile(Self.screensPath))
+        let scrolls = try Self.functionBody(code, "static func scrolls(for screen: Screen, isLive: Bool) -> Bool {")
+        XCTAssertTrue(scrolls.contains("case .proposal, .custom, .cue: return isLive"),
+                      "one arm list, three live-gated arms")
+        XCTAssertTrue(scrolls.contains("case .habits, .addLibrary: return true"),
+                      "and the two the reference was captured from are unconditional")
+    }
+
+    /// **Step 1(c).** A cue chosen for a PROPOSAL is drawn on its row, before "Keep these"
+    /// writes it. Until now it lived only in the flow's `proposalCues` and a member who set one
+    /// had no way to see they had.
+    ///
+    /// *** NAMED MUTANT (4b-e) — passing `cues: [:]` at the call site dies here. ***
+    func test_aChosenProposalCueIsDrawnOnItsRowBeforeKeepThese() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        let content = try Self.functionBody(flow, "private var content: RedesignHabitsContent {")
+        let call = content.replacingOccurrences(of: "\n", with: " ")
+            .split(separator: " ").joined(separator: " ")
+        XCTAssertTrue(call.contains("RedesignHabitsMapping.proposals(viewModel.recommendedHabits, cues: proposalCues)"),
+                      "the CALL carries the cues — a mapping that can take them proves nothing")
+
+        let code = Self.codeOnly(try Self.sourceFile(Self.screensPath))
+        let row = try Self.functionBody(code, "private func proposalRow(_ row: RedesignProposalContent, index: Int) -> some View {")
+        XCTAssertTrue(row.contains("if !row.cue.isEmpty {"), "Do-NOT #8: empty draws nothing")
+        XCTAssertTrue(row.contains("Text(row.cue)"))
+        XCTAssertTrue(row.contains("HabitsMetrics.romanCue135"),
+                      "the habits row's own cue treatment, so one habit reads the same on both")
+
+        // The value half, pure. The cue follows the HABIT, is capped, and a fixture row has none.
+        let walk = CuratedHabit.library[0]
+        let long = String(repeating: "y", count: 70)
+        let drawn = RedesignHabitsMapping.proposals([walk], cues: [walk.id: long])
+        XCTAssertEqual(drawn.first?.cue.count, RedesignHabitsScreen.Copy.customCharacterLimit,
+                       "a drawn cue never exceeds what setCue stores")
+        XCTAssertEqual(RedesignHabitsMapping.proposals([walk]).first?.cue, "",
+                       "no cues, no sub-line")
+        XCTAssertTrue(RedesignHabitsContent.fixture.proposals.allSatisfy { $0.cue.isEmpty },
+                      "so habProposal is byte-identical")
+    }
+
+    /// **Step 0b (FD-81, the founder's own words).** "the spacing between the top 3 lines of
+    /// text on these screens is quite cramped - ensure you incorporate a bit of breathing room
+    /// for optimal user experience."
+    ///
+    /// The room is drawn INSIDE `countRow`, which is one `.content` item of
+    /// `HabitsFlexColumn` — measured, not chosen: on the seeded `habView` capture the column
+    /// overflows and all five of its `HabitsFlexSpacer`s resolve to ZERO, so a sixth would
+    /// have resolved to zero beside them. Content never shrinks, which is what makes this room
+    /// real (`hab-walk-a1-hero-spacing-before.png` → `hab-walk-a1-hero-spacing.png`: the
+    /// sub-to-hero ink gap 8.33 → 34.33 pt, the hero-to-count gap 14.33 → 16.33 pt).
+    ///
+    /// *** NAMED MUTANT (4b-f) — dropping the spacer BELOW the hero dies here. ***
+    func test_theTenureHeroCarriesItsOwnBreathingRoomAndTheFixtureBranchDoesNot() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.screensPath))
+        let hero = try Self.functionBody(code, "private var tenureHero: some View {")
+        XCTAssertTrue(hero.contains("Color.clear.frame(height: Metrics.heroBreathAbove)"),
+                      "room between the sub-line and the hero")
+        XCTAssertTrue(hero.contains("Color.clear.frame(height: Metrics.heroBreathBelow)"),
+                      "and between the hero and the count line")
+        XCTAssertTrue(hero.contains("Text(resolved.tenureLabel)"), "with the figure between them")
+
+        // The fixture branch — `tenureLabel.isEmpty`, which is every one of the twenty-two — is
+        // the count row it always was, and carries neither.
+        let countRow = try Self.functionBody(code, "private func countRow(rows: [RedesignHabitRowContent]) -> some View {")
+        guard let fixtureArm = countRow.range(of: "} else if resolved.tenureLabel.isEmpty {"),
+              let heroArm = countRow.range(of: "        } else {\n") else {
+            return XCTFail("the count row's three arms are not where the pin reads them")
+        }
+        let fixtureBranch = String(countRow[fixtureArm.upperBound..<heroArm.lowerBound])
+        XCTAssertTrue(fixtureBranch.contains("HStack(alignment: .firstTextBaseline, spacing: Metrics.countGap)"),
+                      "the fixture arm is the baseline-aligned count row, untouched")
+        XCTAssertFalse(fixtureBranch.contains("heroBreath"),
+                       "no fixture capture can reach the new room")
+        XCTAssertFalse(fixtureBranch.contains("tenureHero"))
+        XCTAssertTrue(RedesignHabitsContent.fixture.tenureLabel.isEmpty,
+                      "and the fixture carries no tenure at all, which is what routes it there")
+
+        // Both values are the screen's own rungs, not new numbers, and below stays the smaller:
+        // the count line is the hero's caption, not a third equal fact.
+        XCTAssertEqual(RedesignHabitsScreen.Metrics.heroBreathAbove,
+                       RedesignHabitsScreen.Metrics.habitsCountGap)
+        XCTAssertEqual(RedesignHabitsScreen.Metrics.heroBreathBelow, HabitsMetrics.headGap)
+        XCTAssertLessThan(RedesignHabitsScreen.Metrics.heroBreathBelow,
+                          RedesignHabitsScreen.Metrics.heroBreathAbove)
     }
 }

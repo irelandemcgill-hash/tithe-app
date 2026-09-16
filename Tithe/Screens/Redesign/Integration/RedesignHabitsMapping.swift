@@ -47,6 +47,10 @@ struct RedesignPaceContent: Equatable {
 struct RedesignProposalContent: Equatable {
     let category: String
     let label: String
+    /// Fix plan A Task 4b, Step 1(c) — the cue the member has already chosen for this
+    /// proposal, drawn as the row's sub-line. `""` on every fixture row (the default below
+    /// and `RedesignHabitsContent.fixture`'s own construction), so `habProposal` is unchanged.
+    var cue: String = ""
 }
 
 struct RedesignLibraryGroupContent: Equatable {
@@ -203,8 +207,17 @@ enum RedesignHabitsMapping {
         }
     }
 
-    static func proposals(_ habits: [CuratedHabit]) -> [RedesignProposalContent] {
-        habits.map { RedesignProposalContent(category: $0.category.displayName, label: $0.name) }
+    /// `cues` is the flow's `proposalCues`, keyed by the habit's own `curatedID` — the same
+    /// key the map itself is keyed by, so a row that moves takes its cue with it and a row
+    /// that is swapped out has none. Capped by `customCapped` on the way out: `setCue` stores
+    /// at most sixty characters (`RedesignHabitsWrites.setCue`), and a row that DREW more than
+    /// the write keeps would promise the member a cue they will not get back.
+    static func proposals(_ habits: [CuratedHabit],
+                          cues: [String: String] = [:]) -> [RedesignProposalContent] {
+        habits.map {
+            RedesignProposalContent(category: $0.category.displayName, label: $0.name,
+                                    cue: customCapped(cues[$0.id] ?? ""))
+        }
     }
 
     /// Ruling H4 — Swap cycles through the row's OWN category, in the library's order,

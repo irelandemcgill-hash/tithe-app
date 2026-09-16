@@ -141,6 +141,23 @@ struct RedesignHabitsScreen: View {
     /// R-9 (FD-63) — the rest day, drawn only when `content.showsRestDayControl`.
     var toggleRestDay: () -> Void = {}
 
+    // MARK: - Fix plan A Task 4b, Step 0 · the editing buffers
+    //
+    // The two free-text fields are bound to a LOCAL mirror rather than straight to the
+    // content, and the mirror is what the cap is applied to. Why the cap could not stay where
+    // it was: SwiftUI pushes a value into a `TextField`'s editing buffer only when the BOUND
+    // value CHANGES, and past the cap a capped bound value is CONSTANT — so the sixty-first
+    // character was drawn for ever while the save discarded it (measured at
+    // `fix-wave-logs/habcustom-fixed.png`: 71 rendered, 60 stored). Truncating the buffer
+    // itself is the only place the field can be told, and the buffer is here.
+    //
+    // Both start empty, which is what every fixture carries, and both are seeded from the
+    // resolved content on appear — so a cue chooser opened on a cue already on file opens
+    // with that cue in the field, and the fixture route draws exactly the empty field it drew
+    // before.
+    @State private var customFieldText = ""
+    @State private var cueFieldText = ""
+
     private var theme: HabitsTheme { mode.theme }
 
     /// Ruling H1 — the one place the fixture default is spent.
@@ -238,9 +255,15 @@ struct RedesignHabitsScreen: View {
     ///   · `.proposal` — the Ambitious pace proposes SIX rows, and FD-57's "When?" wraps two of
     ///     them to a second line.
     ///   · `.custom` — FD-57's cue row is one more block on a column that was already full.
+    ///   · `.cue` — ADDED 2026-09-15 (fix plan A Task 4b). It was filed below as a fixed
+    ///     column, and that was wrong in exactly one state: choosing "In my own words" mounts
+    ///     a 22pt field and its rail UNDER five option rows, and a field the keyboard is up
+    ///     for is a field that must be reachable. Live-gated like the two above it, and no
+    ///     fixture route reaches `.cue` at all (it is not one of the twenty-two), so no
+    ///     capture can move either way.
     ///
-    /// The quiz steps, `.bind`, `.hold`, `.lifted`, `.empty`, `.unreadable` and `.cue` all carry
-    /// a fixed number of blocks that cannot grow with a member's practice, so they keep the
+    /// The quiz steps, `.bind`, `.hold`, `.lifted`, `.empty` and `.unreadable` all carry a
+    /// fixed number of blocks that cannot grow with a member's practice, so they keep the
     /// fixed column exactly as it was.
     /// Measured, twice, and the reason the two groups are not treated alike:
     ///
@@ -256,7 +279,7 @@ struct RedesignHabitsScreen: View {
     static func scrolls(for screen: Screen, isLive: Bool) -> Bool {
         switch screen {
         case .habits, .addLibrary: return true
-        case .proposal, .custom: return isLive
+        case .proposal, .custom, .cue: return isLive
         default: return false
         }
     }
@@ -432,6 +455,22 @@ struct RedesignHabitsScreen: View {
                     .foregroundStyle(theme.ink)
                     .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
+                // Fix plan A Task 4b, Step 1(c). A cue the member has already chosen for this
+                // proposal is DRAWN on the row, in `HabitsHabitRow`'s own cue treatment
+                // (`HabitsMetrics.romanCue135`, `theme.inkQuiet`) — so the habit reads the
+                // same here as it will on the habits view once "Keep these" puts it on file.
+                // Until then the cue lives only in the flow's `proposalCues`, and a member who
+                // set one had no way to see they had. Empty draws nothing (Do-NOT #8), and
+                // every proposal the fixture route carries is empty.
+                if !row.cue.isEmpty {
+                    Text(row.cue)
+                        .font(HabitsMetrics.romanCue135)
+                        .multilineTextAlignment(.leading)
+                        .foregroundStyle(theme.inkQuiet)
+                        .titheLineBox(.caption13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // R-10 (P-16): the cue's own affordance, in the same quiet treatment as Swap and
@@ -586,15 +625,8 @@ struct RedesignHabitsScreen: View {
             // The line states that and stops; it does not apologise for it and it does not
             // stand in as a zero (Do-NOT #8). The tenure hero, when there is one, stays — the
             // tally is unaffected by a rest day.
-            VStack(alignment: .leading, spacing: Metrics.tenureHeroGap) {
-                if !resolved.tenureLabel.isEmpty {
-                    Text(resolved.tenureLabel)
-                        .font(TitheTypography.homeIdleHeadline)
-                        .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
-                        .monospacedDigit()
-                        .foregroundStyle(theme.ink)
-                        .titheLineBox(.homeIdleHeadline)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                if !resolved.tenureLabel.isEmpty { tenureHero }
                 Text(Copy.restDayLine)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(theme.inkFaintest)
@@ -615,13 +647,8 @@ struct RedesignHabitsScreen: View {
                     .titheLineBox(.subtitleSmall)
             }
         } else {
-            VStack(alignment: .leading, spacing: Metrics.tenureHeroGap) {
-                Text(resolved.tenureLabel)
-                    .font(TitheTypography.homeIdleHeadline)
-                    .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
-                    .monospacedDigit()
-                    .foregroundStyle(theme.ink)
-                    .titheLineBox(.homeIdleHeadline)
+            VStack(alignment: .leading, spacing: 0) {
+                tenureHero
                 Text(RedesignClarityMapping.habitsCount(total: rows.count,
                                                         unmarkedToday: rows.count - marked))
                     .font(TitheTypography.subtitleSmall)
@@ -631,6 +658,42 @@ struct RedesignHabitsScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// **FD-81 (founder feedback, 2026-09-15).** "the spacing between the top 3 lines of text
+    /// on these screens is quite cramped - ensure you incorporate a bit of breathing room for
+    /// optimal user experience."
+    ///
+    /// The tenure figure with the room around it, LIVE ONLY: `tenureLabel` is empty on every
+    /// fixture (`RedesignHabitsContent.fixture`), so no capture of the twenty-two can reach
+    /// this and the `tenureLabel.isEmpty` branch above is untouched.
+    ///
+    /// MEASURED, and the reason the two gaps are drawn here rather than added as
+    /// `HabitsFlexSpacer`s in `habitsColumn`. On a live practice this column OVERFLOWS its
+    /// region, and `HabitsFlexColumn.resolvedHeights` takes negative free space back from the
+    /// spacers first — on the seeded `habView` capture
+    /// (`hab-walk-a1-hero-spacing-before.png`) all five of them resolve to ZERO, which is
+    /// exactly the crampedness FD-81 names: the ink gaps read 11.00 / 8.33 / 14.33 pt and
+    /// every one of them is line-box leading alone. Another spacer would resolve to zero
+    /// beside them. `countRow` is a `.content` item, so what is drawn INSIDE it never shrinks
+    /// — which is what makes this room real.
+    ///
+    /// Both values are the screen's own rungs, not new numbers: `heroBreathAbove` is
+    /// `Metrics.habitsCountGap`, the sub-to-count gap this screen declares and cannot keep,
+    /// restored where it cannot be taken back; `heroBreathBelow` is `HabitsMetrics.headGap`,
+    /// the file's headline-to-sub rung and the nearest one above the 10 it replaces. Below
+    /// stays smaller than above on purpose: the count line is the hero's CAPTION and belongs
+    /// to it, and three evenly spaced lines would read as three separate facts.
+    @ViewBuilder
+    private var tenureHero: some View {
+        Color.clear.frame(height: Metrics.heroBreathAbove)
+        Text(resolved.tenureLabel)
+            .font(TitheTypography.homeIdleHeadline)
+            .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+            .monospacedDigit()
+            .foregroundStyle(theme.ink)
+            .titheLineBox(.homeIdleHeadline)
+        Color.clear.frame(height: Metrics.heroBreathBelow)
     }
 
     static func doneSet(_ marked: Marked) -> Set<String> {
@@ -1205,8 +1268,7 @@ struct RedesignHabitsScreen: View {
                     .opacity(resolved.customText.isEmpty ? 1 : 0)
                     .accessibilityHidden(true)
                     .overlay {
-                        TextField("", text: Binding(get: { resolved.customText },
-                                                    set: customTextChanged))
+                        TextField("", text: $customFieldText)
                             .font(HabitsMetrics.mediumField22)
                             .tracking(TitheTypography.RedesignTracking.blockTitle)
                             .foregroundStyle(theme.ink)
@@ -1214,6 +1276,15 @@ struct RedesignHabitsScreen: View {
                             .titheLineBox(.blockTitle)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityLabel(Copy.customHeadline)
+                            .onAppear { customFieldText = resolved.customText }
+                            .onChange(of: customFieldText) { _, typed in
+                                // `RedesignHabitsMapping.customCapped` and not a second
+                                // `prefix`: the cap has ONE rule, and the write
+                                // (`RedesignHabitsWrites.addCustom`) already reads it.
+                                let capped = RedesignHabitsMapping.customCapped(typed)
+                                if capped != typed { customFieldText = capped }
+                                customTextChanged(capped)
+                            }
                     }
                 Rectangle()
                     .fill(theme.rail)
@@ -1320,8 +1391,7 @@ struct RedesignHabitsScreen: View {
                 // member-facing copy. Capped at the same sixty characters, by the
                 // container (C-2).
                 VStack(alignment: .leading, spacing: 0) {
-                    TextField("", text: Binding(get: { resolved.cueOwnWords },
-                                                set: cueOwnWordsChanged))
+                    TextField("", text: $cueFieldText)
                         .font(HabitsMetrics.mediumField22)
                         .tracking(TitheTypography.RedesignTracking.blockTitle)
                         .foregroundStyle(theme.ink)
@@ -1330,6 +1400,12 @@ struct RedesignHabitsScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, Metrics.fieldPadV)
                         .accessibilityLabel(Copy.cueOptions[Copy.cueOwnWordsIndex])
+                        .onAppear { cueFieldText = resolved.cueOwnWords }
+                        .onChange(of: cueFieldText) { _, typed in
+                            let capped = RedesignHabitsMapping.customCapped(typed)
+                            if capped != typed { cueFieldText = capped }
+                            cueOwnWordsChanged(capped)
+                        }
                     Rectangle()
                         .fill(theme.rail)
                         .frame(height: 1)
@@ -1579,7 +1655,17 @@ struct RedesignHabitsScreen: View {
         /// R-2 (FD-62) — the gap between the tenure hero and the count line
         /// beneath it. The file's own figure-to-caption rung (`:208`,
         /// `holdFigureGap`), not a new number.
+        ///
+        /// SUPERSEDED for the hero branch by `heroBreathBelow` below (FD-81, 2026-09-15) and
+        /// kept as the rung that value is measured against. Nothing draws it now.
         static let tenureHeroGap: CGFloat = 10
+        /// **FD-81** — the room above the tenure hero, drawn inside `countRow` so the column's
+        /// overflow cannot take it back (see `tenureHero`). The screen's OWN sub-to-count rung.
+        static let heroBreathAbove: CGFloat = habitsCountGap
+        /// **FD-81** — the room below it, before the count caption. The file's headline-to-sub
+        /// rung (`HabitsMetrics.headGap`), and deliberately the smaller of the two: the count
+        /// is the hero's caption.
+        static let heroBreathBelow: CGFloat = HabitsMetrics.headGap
         /// `:165` — the bottom stack's `gap:6`.
         static let bottomStackGap: CGFloat = 6
         /// `:167` — the quiet "Retake" button's `height:48px`.
