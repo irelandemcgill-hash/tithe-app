@@ -514,16 +514,58 @@ extension RedesignFixPlanAPinTests {
         // Home surface that can host the notice is now in this loop, and the flow's pass-through
         // is asserted per screen below rather than by one `flow.contains("notice: notice")` that
         // a single surviving call site would satisfy.
+        // CORRECTED 2026-09-15 (fix round 3, ruling R-AI). Round 2 asserted
+        // `screen.contains("noticeLine")`, which the `private var noticeLine` DECLARATION
+        // satisfies on its own — so deleting the CALL left the caption undrawn and this pin
+        // green. The re-review proved it by applying round 2's own `ad-caption` mutant in memory,
+        // and `fix2-mutant-ad-caption.log` confirms it: ONE error, naming only `ObPendingScreen`.
+        // A declaration is not a drawing. What is asserted now is the INVOCATION — a line whose
+        // whole content is `noticeLine` — or, for the screens that inline the caption instead of
+        // extracting it, the `if !notice.isEmpty {` gate itself.
         for path in [Self.homeScreen,
                      "Tithe/Screens/Redesign/HomeIdleScreen.swift",
                      "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift",
                      "Tithe/Screens/Redesign/ObPendingScreen.swift"] {
             let screen = try code(path)
-            XCTAssertTrue(screen.contains("noticeLine") || screen.contains("if !notice.isEmpty {"),
-                          "\(path) draws the notice caption")
+            // The two shapes are asserted SEPARATELY, and which one applies is decided by the
+            // file itself. An `||` across them is how round 3's first attempt let
+            // `ad-caption-commit` survive a second time: the extracted `noticeLine`'s OWN body
+            // contains `if !notice.isEmpty {`, so the inline-gate branch was satisfied by the
+            // very declaration whose call had just been deleted. Measured, not reasoned — the
+            // mutant survived, the pin was fixed, the mutant died.
+            if screen.contains("private var noticeLine") {
+                let invokes = screen.split(separator: "\n", omittingEmptySubsequences: false)
+                    .contains { $0.trimmingCharacters(in: .whitespaces) == "noticeLine" }
+                XCTAssertTrue(invokes,
+                              "\(path) declares a notice caption and must CALL it — a `private var noticeLine` "
+                              + "nothing invokes draws nothing (ruling R-AI)")
+            } else {
+                XCTAssertTrue(screen.contains("if !notice.isEmpty {"),
+                              "\(path) draws the notice caption inline, gated on the notice itself")
+            }
             XCTAssertTrue(screen.contains("TitheDark.ink62"),
                           "\(path) draws it in the one caption tone, not a tone of its own")
             XCTAssertFalse(screen.contains(".alert("), "\(path) must draw the notice as a caption, never a modal (ruling A-2)")
+        }
+        // Ruling R-AI's second half: `HomeSoonScreen` and `HomeReclaimedScreen` do not draw the
+        // caption themselves — they hand the notice to `HomeCommitFlowLayout`, whose own
+        // `notice` defaults to "". Round 2 pinned the flow's hop INTO those two screens and the
+        // layout's drawing, and nothing in between, so either screen could have quietly dropped
+        // the value on the floor and every assertion would still have passed.
+        //
+        // *** NAMED MUTANTS (ad-hop-soon) / (ad-hop-reclaimed) — delete either `notice: notice`:
+        // dies, naming that screen. ***
+        let commitFlow = try code("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift")
+        for screen in ["HomeSoonScreen", "HomeReclaimedScreen"] {
+            guard let body = Self.structBlocks(in: commitFlow).first(where: { $0.name == screen })?.body else {
+                return XCTFail("\(screen) not found — the scan broke, not the code")
+            }
+            guard let args = Self.constructionArguments(of: "HomeCommitFlowLayout", in: body).first else {
+                return XCTFail("\(screen) no longer composes HomeCommitFlowLayout")
+            }
+            XCTAssertEqual(Self.argument("notice", in: args), "notice",
+                           "\(screen) must hand its notice to HomeCommitFlowLayout — the layout's own default is "
+                           + "\"\", so a dropped hop is a silent money failure, not a compile error")
         }
         // The flow's own pass-throughs, one per surface — the half a screen-side pin cannot see.
         //

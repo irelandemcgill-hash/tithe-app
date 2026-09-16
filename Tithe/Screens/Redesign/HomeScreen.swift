@@ -86,8 +86,11 @@ struct RedesignHomeScreen: View {
     /// assignment to nil was `obligationPrimaryAction`'s, on the way IN to a settlement. The
     /// clear now exists (`HomeView.refresh()`, under the flag, as a latch). The lifetime is
     /// bounded but not uniform: a settle notice lives one refresh, a refusal notice two, because
-    /// the refusal observer writes without refreshing. The count lives in `refresh()`'s own note;
-    /// this line no longer claims a number it cannot keep.
+    /// the refusal observer (`HomeView.swift:860-862`) writes without refreshing while
+    /// `applyObligationResult` writes and then refreshes (`:1402`). The count lives in
+    /// `refresh()`'s own note; this line no longer claims a number it cannot keep.
+    ///
+    /// (Line citations re-read at fix round 3, ruling R-AI — round 2's were four lines stale.)
     var notice: String = ""
 
     /// `05-home.md:30` — "The state block ... entering with a 380ms rise." Fix plan A Task 2

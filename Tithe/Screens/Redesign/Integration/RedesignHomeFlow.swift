@@ -87,11 +87,14 @@ struct RedesignHomeFlow: View {
     /// `HomeView.refresh()` behind `REDESIGN_ENABLED` with a bare `#else`, as a LATCH.
     ///
     /// Round 1's correction then over-stated the lifetime as "exactly one refresh". That holds
-    /// for a SETTLE notice, which `applyObligationResult` writes immediately before calling
-    /// `refresh()`; a REFUSAL notice is written by an observer that does not refresh, so it
+    /// for a SETTLE notice, which `HomeView.applyObligationResult` writes (`:1391`, `:1393`,
+    /// `:1395`) immediately before calling `refresh()` (`:1402`); a REFUSAL notice is written by
+    /// an observer (`HomeView.swift:860-862`, the write at `:861`) that does not refresh, so it
     /// survives two refreshes. Both are bounded, neither is a modal, and the exact count is in
     /// `HomeView.refresh()`'s own note. The SHIPPED route still never clears it — a shipped
     /// defect whose own comment says otherwise, carried to the founder rather than fixed here.
+    ///
+    /// (Line citations re-read at fix round 3, ruling R-AI — round 2's were four lines stale.)
     var notice: String? = nil
 
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
