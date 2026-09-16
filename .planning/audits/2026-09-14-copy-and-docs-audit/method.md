@@ -16,7 +16,7 @@ Every claim in the five files is labelled verified-in-code (cited `file:line`), 
 
 **Register build.** `tools/build_register.py` turns the rows into the CSV/MD: drops `#Preview`-only strings (117) and identifiers/assets (37), assigns `status` (`final` = exact markup hit; `proposed (P-n / FD-n)` from the doc comment or the hand table; `derived` for counts, formats, VoiceOver strings; `divergent` otherwise), applies 60 hand annotations (each one read this session and stated in the `notes` column: template instantiations, P-items, the FD-32 em dash, the FD-5 line, the three mis-cited sample rows). Both scripts are in `tools/` and re-run in six seconds; the register regenerates from HEAD.
 
-**Result:** 903 rows (719 distinct strings; 367 have an exact shipped counterpart, 90 of them in `CopyBank.swift` and 63 in `HabitCategory.swift`).
+**Result:** 903 rows *(905 from 2026-09-16, the two rows noted below)* (719 distinct strings; 367 have an exact shipped counterpart, 90 of them in `CopyBank.swift` and 63 in `HabitCategory.swift`).
 
 > **Two rows added by hand, 2026-09-16** (fix plan A's whole-plan fix wave, ruling W-3). The
 > register now carries **905** rows. `RedesignHomeMapping.Copy.upcomingNoteFormat`
@@ -37,7 +37,7 @@ Every claim in the five files is labelled verified-in-code (cited `file:line`), 
 
 | status | rows |
 |---|---|
-| final | 793 |
+| final | 793 *(795 from 2026-09-16)* |
 | derived (64) + derived VoiceOver (16) | 80 |
 | proposed (P-1 to P-3, P-5 to P-8, P-10 to P-13, two plan-6 fallbacks, FD-28) | 27 |
 | divergent | 3 |

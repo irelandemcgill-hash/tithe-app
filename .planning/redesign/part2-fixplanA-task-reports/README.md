@@ -1,0 +1,3 @@
+# Fix plan A archive (2026-09-15 to 2026-09-16)
+
+Ledger `sdd-ledger.md` (every ruling R-A..R-AI, R-H..R-T, R-3-*, R-N..R-R, R-4-*, R-4b-*, R-5-*, W-1..W-6, X-1, X-2), task briefs, reports, rulings files, the Task 2 round-1 review, the fix-wave rulings and report. Logs: `scratchpad/fixplanA-logs/` (gitignored). Captures: `scratchpad/design-drop-2026-09-02b/design_handoff_tithe_app/build/shots/` — note the 22 habits `*-fixwave.png` files predate the fix wave (Sep 15 14:29); the wave's Home fixture suffix is `-t2fixwave2` and its live walk is `fixwave-notice-*.png`. Plan report: `../part2-fixplanA-report.md`. Closed at the close-out commit that follows `3c37453`.

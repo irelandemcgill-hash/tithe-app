@@ -1,0 +1,12 @@
+# Task 4 rulings (controller, 2026-09-15) — read with task-4-brief.md and the plan's Ruling A-7
+
+- R-N `ShieldCopy.subtitle(isActive:isFitness:progress:target:unit:secondary:)` is pure and lives in `Tithe/ShieldCopy.swift` (app target, compiled into the extension already since the provider references `ShieldCopy`); `progress`/`target` are `Double?` so absent keys are distinguishable from zero; the fitness line renders only when `isActive && isFitness && target > 0 && progress != nil`; every other case returns `standardSubtitle`. The provider reads `tithe.session.isActive` as a Bool and the fitness keys with `object(forKey:) as? Double`.
+- R-O Tests: if `TitheTests/ShieldCopyTests.swift` exists, add there; else create it and register with anchor `RedesignTabsFlowPinTests.swift`. The three tests in the brief plus one for the secondary goal line. Mutants: drop the `isActive` guard; drop the `target > 0` guard. A source pin that the provider calls `ShieldCopy.subtitle(` and reads `"tithe.session.isActive"` (the extension file is scanned by path; it is not a test target member).
+- R-P The title stays "In session" (no string exists for the schedule-window case; P-25 is proposed, not final). Do not invent one.
+- R-Q `ShieldActionExtension.swift:6-12, 61-62`: correct the comment blocks to what the code does, dated. If `AppGroup.Keys` is not compiled into the extension target, keep the literals and add a comment naming the mirror (N-7); do not add `AppGroup.swift` to the extension target.
+- R-R The extension has no fixture; the in-app references `shield`, `shieldConfirm` `cmp` byte-identical. No walk is possible for the OS shield on the simulator without a real session; say so.
+## Forward rules carried from Task 2 (2026-09-15)
+- **R-3-F1.** A mutant counts as killed only when its log shows the named pin failing by assertion with zero build failures; the tree is confirmed clean (`git status --porcelain` empty) between mutants; one mutant touches one file. A `TEST FAILED` from a compile error is a tooling result, reported as such.
+- **R-3-F2.** Comments and report corrections cite the symbol (`HomeView.refresh()`, `RedesignHomeFlow.notice`) and give a line only as a parenthetical for the commit named; line-only citations went stale within one round three times in Task 2.
+- **R-3-F3.** A pin that guards a call asserts the call site (the body between anchors), never a token the declaration also satisfies; a value that crosses two hops (screen → layout) is pinned at both.
+

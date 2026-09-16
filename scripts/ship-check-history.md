@@ -2022,3 +2022,12 @@ killed, one half-killed and split) then seven, Task 3 thirteen then fourteen, Ta
 
 Carried in fix plan A's documentation commit rather than a standalone `chore(gate):` commit — the
 same exception the three entries above record; noted here so it stays visible.
+
+## 2026-09-16 — fix plan A closed (whole-plan fix wave `3c37453`), floor 2393 → 2394
+
+The fix wave added one test (`test_theSixNoticeCaptionsReportTheirOwnAppearance`; the render-latch
+pin replaced an existing one): full suite on the erased lane sim **Executed 2394 tests, 4 skipped,
+0 failures** (xcresult 2390 passed). The floor follows the measured total, 2394. Ship check PASS at
+`5b2f262` stands: the wave changed no build setting, and the close-out commit is docs plus this
+line. Carried in the close-out docs commit under the standing exception, noted here so it stays
+visible.

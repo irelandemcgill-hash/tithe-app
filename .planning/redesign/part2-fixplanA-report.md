@@ -327,6 +327,11 @@ plus
 
 **Founder — new this plan.**
 
+- **FD-84 (PROPOSED 2026-09-16, the fix wave's shape).** A Home notice now waits until Home is
+  next DRAWN: written while another tab is up, it is shown whenever the member next lands on Home,
+  and only then retired by the following refresh. The sentence stays true (it is about their
+  money), but the plan never ruled on a notice that waits; your word wanted.
+
 - **FD-83 (PROPOSED).** Every flex gap on a live habits column with a practice resolves to zero
   (count → list, list → invitation, invitation → footnote), so the screen's declared rhythm is
   not what a member with habits sees. And `usesFixedHeadRoom` ties the head block's rhythm to the
@@ -473,7 +478,28 @@ Existing seams are documented where they always were: `-titheScreen` in
 
 ## 11. Status
 
-**The plan's fifteen rows are closed and its gates are green.** It is **closed pending the
-whole-plan review**, which follows this report; the parked list in §7 is that review's fix wave,
-already itemised. Next in the program: **plan 9 Settings** (6 nodes, the last section), then C6
+> **Close-out, 2026-09-16.** The whole-plan review (fable) found one Critical and six lesser
+> findings; ONE fix wave (`3c37453`) closed all of them and the four parked items, and its scoped
+> re-review closed every ruling W-1 to W-6 by measurement (15/15 fixtures `cmp`-identical, 13/13
+> mutants killed by name under a corrected classifier, the live notice walk with a silent control).
+> The Critical: the settle notice (row A3) was retired by a refresh COUNT, and the pop of the fulfil
+> screen re-fired Home's own refresh before any caption drew — the notice is now retired only once
+> a caption has reported its render, proven on the live route by a push-and-pop capture
+> (`fixwave-notice-after-pop.png`; the control on the old latch is silent). Release keeps its
+> shipped refusal silence (W-2; the A7 line in §4 is corrected). Two prototype formats were filed
+> in the register (W-3). Full suite after the wave **2394 executed / 2390 passed / 0 failed /
+> 4 skipped**; floor 2393 → 2394. **Residuals adjudicated, no second wave** (rulings X-1, X-2 in the
+> archived ledger): a notice REPLACED while its caption is on screen fires no new appear and so is
+> retired on Home's next re-appearance rather than the next refresh (bounded; the one-line fix is
+> `HomeView.setObligationNotice(_:)` lowering the latch only on an empty → non-empty transition,
+> plus a pin), and a sibling pin at `RedesignFixPlanAPinTests.swift` ~:1242 still slices the file's
+> first `#else` (vacuous; the code fact is true by hand). Both are owed to **plan 9's Task 0**, with
+> the `HomeSeed` comment that says "on the pop" (the seam also fires at launch). Ruling W-4's
+> "eight opt-outs" was wrong; the code and the comment say seven pills and two quiet links. The
+> two habits `-fixwave` capture sets in `build/shots/` predate the wave (its Home suffix is
+> `-t2fixwave2`). Archive: `redesign/part2-fixplanA-task-reports/` (ledger, briefs, reports,
+> rulings); logs `scratchpad/fixplanA-logs/`.
+
+
+**The plan's fifteen rows are closed and its gates are green.** It is **CLOSED** (2026-09-16, whole-plan review and fix wave above; the §7 parked list landed in `3c37453`). Next in the program: **plan 9 Settings** (6 nodes, the last section), then C6
 device QA and C7 flag removal.
