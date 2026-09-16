@@ -46,12 +46,19 @@ enum HomeSeed {
     /// Fix plan A Task 2, fix round 1 (ruling R-AB). Two capture seams for states the fixture
     /// route otherwise has no node for, both DEBUG-only and both purely presentational.
     ///
-    /// `-titheSeedHomeNotice`: the one-render obligation notice, on the fixture route. It writes
-    /// the STRING and nothing else — no record, no settlement, no money movement of any kind.
-    /// The lane never executes or simulates the money path, which is why round 0 had no notice
-    /// capture at all; this gives the caption a photograph without going near a `SettleResult`.
-    /// The string is the shipped `CopyBank.Obligation.withdrawnNotice`, so the capture shows a
-    /// real one rather than a lorem line.
+    /// `-titheSeedHomeNotice`: the one-render obligation notice. It writes the STRING and nothing
+    /// else — no record, no settlement, no money movement of any kind. The lane never executes or
+    /// simulates the money path, which is why round 0 had no notice capture at all; this gives
+    /// the caption a photograph without going near a `SettleResult`. The string is the shipped
+    /// `CopyBank.Obligation.withdrawnNotice`, so the capture shows a real one rather than a lorem
+    /// line.
+    ///
+    /// EXTENDED 2026-09-16 (fix wave, ruling W-1). Round 1 read this on the FIXTURE route only
+    /// (`DebugScreenRouter`), which is the one route row A3's defect was not about: the notice is
+    /// retired by `HomeView.refresh()`, and the walk that exposed the defect is a push and a pop
+    /// on the LIVE route. `HomeView` now reads the same argument, on the pop of its schedule
+    /// destination, so the live caption can be walked and photographed. One argument, one string,
+    /// two routes.
     static func notice(arguments: [String]) -> String? {
         arguments.contains("-titheSeedHomeNotice") ? CopyBank.Obligation.withdrawnNotice : nil
     }

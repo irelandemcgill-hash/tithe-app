@@ -40,6 +40,12 @@ struct ObPendingScreen: View {
     /// fixture capture does not move by a byte. This screen is a member's transfer in flight —
     /// exactly where a `withdrawn` or `needsRelink` result lands — and round 1 left it silent.
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -105,6 +111,11 @@ struct ObPendingScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityLabel(notice)
+                        // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: the
+                        // caption reports its own appearance, and only then may
+                        // `HomeView.refresh()` retire the notice. Inside the gate, so an absent
+                        // caption reports nothing.
+                        .onAppear(perform: onNoticeShown)
                 }
 
                 Spacer(minLength: 0)

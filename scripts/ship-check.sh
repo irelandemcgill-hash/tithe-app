@@ -67,10 +67,20 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #
 # The floors are unchanged by that move, and so is every step, threshold and
 # check below. Bump a floor the same way as before — measure with
-# `xcrun xcresulttool get test-results summary`, change the number here in its
-# own `chore(gate):` commit, and append the entry to ship-check-history.md in
-# that same commit. Lower one only in the commit that deletes the tests, and say
-# why, there.
+# `xcrun xcresulttool get test-results summary`, change the number here, and
+# append the entry to ship-check-history.md in that same commit. Lower one only
+# in the commit that deletes the tests, and say why, there.
+#
+# CORRECTED 2026-09-16 (fix plan A, whole-plan fix wave, ruling W-4). This said
+# the bump goes in "its own `chore(gate):` commit", and the history had already
+# stopped doing that: the last several entries carry the bump in the plan's
+# CLOSE-OUT DOCS commit instead. That is the STANDING EXCEPTION, not a drift —
+# a plan measures its own suite at the end, and splitting the number away from
+# the report that justifies it is how a floor and its evidence lose each other.
+# So: a floor bump rides EITHER its own `chore(gate):` commit or the close-out
+# docs commit of the plan that measured it, and either way the
+# ship-check-history.md entry lands in the SAME commit as the number. Nothing
+# else changed; a bump still needs a measurement, never an estimate.
 MIN_IOS_TESTS=2393
 MIN_BACKEND_TESTS=104
 

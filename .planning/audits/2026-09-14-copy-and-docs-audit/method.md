@@ -18,6 +18,23 @@ Every claim in the five files is labelled verified-in-code (cited `file:line`), 
 
 **Result:** 903 rows (719 distinct strings; 367 have an exact shipped counterpart, 90 of them in `CopyBank.swift` and 63 in `HabitCategory.swift`).
 
+> **Two rows added by hand, 2026-09-16** (fix plan A's whole-plan fix wave, ruling W-3). The
+> register now carries **905** rows. `RedesignHomeMapping.Copy.upcomingNoteFormat`
+> (`"%@ to %@ if it ends early"`) and `RedesignHomeMapping.Copy.upcomingTitleFormat`
+> (`"%@ %@ to %@"`) were mounted by fix plan A Task 2 (gap-audit row A5, the upcoming cell),
+> which landed AFTER this audit ran, so neither reached a live surface through the register
+> path the brand law requires. Both are the prototype's own composition
+> (`Tithe Commit Flow.dc.html:534` and `:113-117`) rather than new strings — which is why they
+> are filed rather than proposed as P-items.
+>
+> **Two facts stated rather than smoothed over.** (1) `tools/build_register.py` assigns
+> `derived` to every format string, so a regeneration from HEAD would file these two as
+> `derived`, not `final`; they are hand annotations of the same kind the 60 already recorded
+> here, and the `notes` column on each row says so. (2) The title format carries one recorded
+> divergence from the markup (ruling R-X): the clock renders in the member's locale short time
+> style, where the design tool's capture shows a 24-hour clock. The only member-facing WORD in
+> that format is "to".
+
 | status | rows |
 |---|---|
 | final | 793 |

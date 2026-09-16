@@ -91,11 +91,35 @@ struct TithePillButton: View {
     /// `.action` is `TitheHaptics.Feel.action` — "a primary action / advancing the flow", a
     /// `.medium` impact. It marks the act; it never celebrates it (no `.success` rung here).
     ///
-    /// `.none` is the OPT-OUT, for the three call sites whose own closure already plays a
-    /// richer haptic on the same tap: `RedesignExitChain.confirm`'s `moneyConfirm()`,
-    /// `RedesignFulfillFlow.claim`'s `action()`, and the onboarding container's `ScheduleWriter`
-    /// `commit()`. A default of `.action` means a NEW screen is acknowledged by construction; a
+    /// `.none` is the OPT-OUT, for the call sites whose own closure already plays a haptic on the
+    /// same tap. A default of `.action` means a NEW screen is acknowledged by construction; a
     /// caller has to say otherwise.
+    ///
+    /// CORRECTED 2026-09-16 (whole-plan fix wave, ruling W-4). This named "the three call sites"
+    /// and listed Task 1's three. Ruling R-Y added three more the same day (the `startReclaiming`
+    /// pills, whose closure is `HomeView.beginSetupFlow`, which plays `TitheHaptics.action()`),
+    /// and the count has been wrong since. Enumerated rather than counted in prose, so the next
+    /// addition has a list to join — SEVEN pill sites, by `grep -rn 'haptic: .none' Tithe/`:
+    ///
+    /// | site | the closure's own haptic |
+    /// |---|---|
+    /// | `ExitConfirmScreen.moveAction` (`SessionExitScreens.swift`) | `RedesignExitChain.confirm`'s `moneyConfirm()` |
+    /// | `ShieldScreen.stayAction` (`CommitFlowSessionScreens.swift`) | `RedesignShieldFlow` supplies `{ TitheHaptics.tap() }` |
+    /// | `FulfillScreen.transferAction` (`ObligationScreens.swift`) | `RedesignFulfillFlow.claim`'s `action()` |
+    /// | `StartingScheduleScreen.primaryAction` | the onboarding container's `ScheduleWriter` `commit()` |
+    /// | `RedesignHomeScreen.startReclaiming` ×2 (`HomeScreen.swift`, the idle and empty blocks) | `HomeView.beginSetupFlow`'s `action()` |
+    /// | `HomeIdleScreen.startReclaiming` | the same closure, one hop through `RedesignHomeActions` |
+    ///
+    /// The count is pinned, not just written down:
+    /// `RedesignFixPlanAPinTests.testNoIntegrationHapticReachesAPillWithoutOptingOut` resolves
+    /// the suppliers by call graph and asserts seven opted-out pill sites (five resolved
+    /// consumers, one of them drawing two pills, plus the two-hop `ScheduleWriter` one it names
+    /// by hand).
+    ///
+    /// `TitheQuietLink` carries the SAME `haptic: .none` shape (ruling R-A) and has two opt-outs
+    /// of its own — `FulfillScreen.attestAction` and `CommitUnlockScreen.endNowAction` — so a
+    /// `grep` for the token across `Tithe/` answers nine, not seven. They are the link's, not the
+    /// pill's; named here because the grep is how the next reader will count.
     enum Haptic { case action, none }
     var haptic: Haptic = .action
 

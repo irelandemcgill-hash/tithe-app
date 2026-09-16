@@ -66,8 +66,19 @@ final class RedesignHomeFlowPinTests: XCTestCase {
         // in two doc comments and written nowhere; it is written now, and flag-gated because
         // Release behaviour is not this plan's to change — the shipped route's identical claim
         // at `:975-985` is a shipped defect carried to the founder, not fixed here (1).
-        // ARITHMETIC: 3 + 6 + 2 + 6 + 1 + 1 + 1 = 20, each with a bare #else (RedesignFlagPinTests).
-        XCTAssertEqual(sites, 20, "HomeView carries exactly twenty flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one, fix plan A Task 2's one, its fix round 1's one")
+        // Fix plan A, the whole-plan FIX WAVE (ruling W-2, 2026-09-16): the refused-start
+        // observer's `.onChange(of: sessionService.lastStartRefusal)`. Task 2 put it outside
+        // every `#if`, reading Slice 5's contract as covering both routes; the final review
+        // found the cost on Release, where nothing retires `obligationNotice` at all, so a
+        // refused member would carry that sentence until the process died — including after the
+        // record it names was settled elsewhere, where the line is false. Release goes back to
+        // the silence it shipped with (the founder's call to change), the flag route keeps the
+        // notice under `refresh()`'s render latch, and the `#if` wraps the MODIFIER so Release
+        // compiles no observer at all (1).
+        // ARITHMETIC: 3 + 6 + 2 + 6 + 1 + 1 + 1 + 1 = 21, each with a bare #else (RedesignFlagPinTests).
+        //
+        // *** NAMED MUTANT (w2-observer) — take the refusal observer back out of its `#if`: dies here. ***
+        XCTAssertEqual(sites, 21, "HomeView carries exactly twenty-one flag sites: plan 4's three, plan 5's six, fix plan 17/19's two, plan 6's six, plan 7's one, fix plan A Task 2's one, its fix round 1's one, its fix wave's one")
         let elses = source.components(separatedBy: "#else").count - 1
         XCTAssertGreaterThanOrEqual(elses, 1, "the surface site keeps the shipped ZStack under #else")
         XCTAssertTrue(source.contains("RedesignHomeFlow("), "the surface site renders RedesignHomeFlow")

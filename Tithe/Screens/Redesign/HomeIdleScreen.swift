@@ -55,6 +55,12 @@ struct HomeIdleScreen: View {
     /// Fix plan A Task 2 (row A3, rulings A-2 / R-B): the one-render obligation notice, drawn as
     /// one caption line under the record sheet's figure. Empty draws nothing.
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
     /// Fix plan A Task 2, fix round 1 (row A4, ruling R-AA). The carried Fitness standing, in the
     /// record sheet where `05-home.md:44-46` puts it. ABSENT BY DEFAULT — an empty
     /// `carriedProgressLabel` draws no card, no track and no section, exactly the shape
@@ -294,6 +300,10 @@ struct HomeIdleScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(notice)
+                // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: the caption
+                // reports its own appearance, and only then may `HomeView.refresh()` retire the
+                // notice. Inside the gate, so an absent caption reports nothing.
+                .onAppear(perform: onNoticeShown)
         }
     }
 

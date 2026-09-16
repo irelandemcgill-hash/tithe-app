@@ -41,6 +41,12 @@ struct HomeSoonScreen: View {
     /// the six redesign Home surfaces, so a withdrawn transfer or a refused start that landed
     /// while a session was about to begin still said nothing. Threaded to `HomeCommitFlowLayout`.
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -49,6 +55,7 @@ struct HomeSoonScreen: View {
             subLine: subLine,
             cta: .viewTermsLink,
             notice: notice,
+            onNoticeShown: onNoticeShown,
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopResting,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
@@ -79,6 +86,12 @@ struct HomeReclaimedScreen: View {
     /// Fix round 2 (ruling R-AD) — see `HomeSoonScreen.notice`. A member whose transfer was
     /// withdrawn right as a session finished was told nothing on this screen.
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -87,6 +100,7 @@ struct HomeReclaimedScreen: View {
             subLine: subLine,
             cta: .none,
             notice: notice,
+            onNoticeShown: onNoticeShown,
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopRestingAfter,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
@@ -115,6 +129,12 @@ struct HomeCommitFlowLayout: View {
     /// the record sheet — the same view and the same tokens as `HomeIdleScreen.noticeLine` and
     /// `RedesignHomeScreen.noticeLine`. Empty draws nothing, which is both fixture captures.
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
     let sheetTop: CGFloat
     let reclaimedValueLabel: String
     let comparisonLabel: String
@@ -294,6 +314,10 @@ struct HomeCommitFlowLayout: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(notice)
+                // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: the caption
+                // reports its own appearance, and only then may `HomeView.refresh()` retire the
+                // notice. Inside the gate, so an absent caption reports nothing.
+                .onAppear(perform: onNoticeShown)
         }
     }
 

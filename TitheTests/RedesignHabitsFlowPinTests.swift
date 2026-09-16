@@ -392,8 +392,10 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
 
     private static let seedPath = "Tithe/Debug/HabitsSeed.swift"
 
-    /// The fourteen wireable nodes, in the brief's own order. Named here so the behavioural pin
+    /// The fifteen wireable nodes, in the brief's own order. Named here so the behavioural pin
     /// below and the capture script cannot drift apart silently.
+    /// ("fourteen" until 2026-09-16, fix wave ruling R-4b-9(ii): the count was left behind when
+    /// `habViewShort` joined the list the day before, in the line immediately below.)
     /// `habViewShort` joined the list 2026-09-15 (fix plan A Task 4b, fix round 1, R-4b-6):
     /// `habView`'s own screen with a two-row practice, which is the only way to capture a live
     /// column that FITS its region. It is not one of the twenty-two and has no reference PNG.
@@ -908,6 +910,12 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertFalse(column.contains("HabitsFlexSpacer(Metrics.habitsHeadGap)"))
         // R-4b-3 — FD-81's third gap, the one the founder's "top 3 lines" covers and round 0
         // left at zero. On the sub, which is a `.content` item, so the overflow cannot take it.
+        //
+        // *** NAMED MUTANT (w5-head-breath), added in the whole-plan fix wave (ruling R-4b-9(i),
+        // 2026-09-16) — collapse the rung on the live arm
+        // (`.padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)` ->
+        // `.padding(.top, 0)`): dies here. R-4b-3's rung was the one change in that fix round
+        // with no mutant of its own, so nothing proved this assertion could fail. ***
         XCTAssertTrue(column.contains(".padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)"),
                       "the headline-to-sub room is fixed on the live arm and absent otherwise")
         XCTAssertTrue(code.contains("private var usesFixedHeadRoom: Bool { !resolved.tenureLabel.isEmpty }"),

@@ -97,6 +97,14 @@ struct RedesignHomeFlow: View {
     /// (Line citations re-read at fix round 3, ruling R-AI — round 2's were four lines stale.)
     var notice: String? = nil
 
+    /// Fix wave (ruling W-1, 2026-09-16). The render half of `HomeView`'s latch. Every screen
+    /// below reports the notice's appearance from the caption's own `.onAppear`, and
+    /// `HomeView.refresh()` retires a notice only once that has happened. Round 1 counted
+    /// REFRESHES instead, and `RedesignFulfillFlow.claim`'s `dismiss()`-then-`onResult` order
+    /// meant the pop's own refresh retired the notice before any of these screens had drawn it —
+    /// row A3 silent on the live route. No-op by default (every fixture capture).
+    var onNoticeShown: () -> Void = {}
+
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
     /// outstanding card, and `obLapsed` when the gating record's own state is `.lapsed`. Pure so
     /// the branch is assertable without a render pass (`RedesignObligationFlowPinTests`).
@@ -119,7 +127,8 @@ struct RedesignHomeFlow: View {
                         // Fix round 1 (ruling R-W). `obLapsed` is a state `.actionOutstanding`
                         // resolves to, so the notice can land here; round 0 passed it to the two
                         // other screens and left this one silent.
-                        notice: notice ?? ""
+                        notice: notice ?? "",
+                        onNoticeShown: onNoticeShown
                     )
                 } else {
                     standard
@@ -151,6 +160,7 @@ struct RedesignHomeFlow: View {
                         showsTabBar: showsTabBar,
                         respectsBottomInset: !showsTabBar,
                         notice: notice ?? "",
+                        onNoticeShown: onNoticeShown,
                         carriedProgressLabel: content.carriedProgressLabel,
                         carriedDeliveredLabel: content.carriedDeliveredLabel,
                         carriedProgressFraction: content.carriedProgressFraction,
@@ -170,7 +180,8 @@ struct RedesignHomeFlow: View {
                     respectsBottomInset: !showsTabBar,
                     // Fix round 2 (ruling R-AD). Round 1 reached three of the six redesign Home
                     // surfaces; these three were the silent ones. Same shape as R-W's.
-                    notice: notice ?? ""
+                    notice: notice ?? "",
+                    onNoticeShown: onNoticeShown
                 )
             case .justReclaimed:
                 HomeReclaimedScreen(
@@ -182,7 +193,8 @@ struct RedesignHomeFlow: View {
                     widgetLabel: variants.reclaimedWidget?.label ?? "",
                     showsTabBar: showsTabBar,
                     respectsBottomInset: !showsTabBar,
-                    notice: notice ?? ""
+                    notice: notice ?? "",
+                    onNoticeShown: onNoticeShown
                 )
             case .transferPending:
                 ObPendingScreen(
@@ -191,7 +203,8 @@ struct RedesignHomeFlow: View {
                     attestedValue: variants.pendingAttestedValue,
                     done: actions.pendingDone,
                     respectsBottomInset: !showsTabBar,
-                    notice: notice ?? ""
+                    notice: notice ?? "",
+                    onNoticeShown: onNoticeShown
                 )
             }
         }
@@ -220,6 +233,7 @@ struct RedesignHomeFlow: View {
             showsTabBar: showsTabBar,
             respectsBottomInset: !showsTabBar,
             notice: notice ?? "",
+            onNoticeShown: onNoticeShown,
             // Fix plan A Task 2 (row A9): the live route is where `05-home.md:30`'s 380ms rise
             // belongs — the fixture route holds a reference PNG and keeps the settled render.
             entranceRise: true

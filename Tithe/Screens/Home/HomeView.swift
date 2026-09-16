@@ -161,10 +161,15 @@ struct HomeView: View {
     // Slice 5 — the obligation surface's working state and one-render notices.
     @State private var obligationRecords: [ConsequenceRecord] = []
     @State private var obligationNotice: String?
-    /// Fix plan A Task 2, fix round 1 (ruling R-V). Whether `obligationNotice` has already
-    /// survived a `refresh()`. Declared unconditionally (a `@State` the Release build simply
-    /// never reads, like this view's other cross-route state) so the flag site count stays at the
-    /// one arm inside `refresh()` that actually branches behaviour.
+    /// Fix plan A Task 2, fix round 1 (ruling R-V); REDEFINED in the whole-plan fix wave
+    /// (ruling W-1, 2026-09-16). Whether the notice currently in `obligationNotice` has been
+    /// DRAWN — raised by the screens themselves through `RedesignHomeFlow.onNoticeShown`, lowered
+    /// by `setObligationNotice(_:)` on every write and by `refresh()` when it retires one. It
+    /// used to mean "has survived a `refresh()`", which counted refreshes rather than renders and
+    /// let the fulfill pop's own refresh retire a notice nobody had seen.
+    /// Declared unconditionally (a `@State` the Release build simply never reads, like this
+    /// view's other cross-route state) so the flag site count stays at the arms that actually
+    /// branch behaviour.
     @State private var obligationNoticeHasRendered = false
     @State private var lastCheckCapability: WitnessCapability?
     @State private var obligationWorking = false
@@ -321,7 +326,13 @@ struct HomeView: View {
             // Fix plan A Task 2 (row A3, ruling R-B). The notice `applyObligationResult` already
             // writes; before this it had exactly one renderer, inside the `#else` arm below, so
             // under the flag a withdrawn transfer or a failed check said nothing at all.
-            notice: obligationNotice
+            notice: obligationNotice,
+            // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: whichever of the
+            // six redesign captions draws the notice reports it here, and only then may
+            // `refresh()` retire it. Without this hop the retirement counted refreshes, and the
+            // fulfill pop's own refresh (`RedesignFulfillFlow.claim` dismisses BEFORE it calls
+            // `onResult`) retired the notice before a member could read it.
+            onNoticeShown: { obligationNoticeHasRendered = true }
         )
     }
 
@@ -805,6 +816,33 @@ struct HomeView: View {
     var body: some View {
         homeSurface
             .onAppear {
+                #if DEBUG
+                // Fix wave (ruling W-1, 2026-09-16). The LIVE-route capture seam for the
+                // obligation notice, and nothing else. `-titheSeedHomeNotice` already gave the
+                // caption a FIXTURE photograph (`HomeSeed.notice(arguments:)`, Task 2's ruling
+                // R-AB); row A3's defect is about the LIVE route, so the live route needs its own
+                // walk — and the money path may not be driven to get one.
+                //
+                // It stands BEFORE `refresh()` on purpose, because the ORDER is the defect.
+                // `RedesignFulfillFlow.claim` calls `dismiss()` and then `onResult`, so
+                // `applyObligationResult` writes the notice and refreshes while the destination
+                // is being popped, and the pop then re-fires this very `.onAppear` — a second
+                // refresh before any screen has drawn the notice. Write-then-refresh here,
+                // followed by the appear's own `refresh()` below, reproduces exactly that
+                // sequence through the SAME setter and the SAME function the settle path uses.
+                // (Measured: on a pop SwiftUI runs this `.onAppear` BEFORE the popped
+                // destination's `.onDisappear`, so a seam hung off the destination could not
+                // reproduce the order — the first attempt did that and both latches kept the
+                // caption, which is how the placement was settled.)
+                //
+                // It writes the shipped `CopyBank.Obligation.withdrawnNotice` STRING and nothing
+                // else: no `SettleResult`, no `ConsequenceRecord`, no settlement, no money
+                // movement of any kind.
+                if let seeded = HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) {
+                    setObligationNotice(seeded)
+                    refresh()
+                }
+                #endif
                 refresh()
                 #if REDESIGN_ENABLED
                 // Other tabs plan, Task 2 (rulings T5 / R-a): the Clarity tab's "Start
@@ -847,19 +885,33 @@ struct HomeView: View {
                 handlePhaseChange(from: oldPhase, to: newPhase)
             }
             // Fix plan A Task 2 (gap-audit row A7; ruling R-F). `SessionService` has recorded
-            // WHY a start was refused since Slice 5 (`:257-266`) and nothing read it, so a
-            // refused start was refused in silence on both routes and
-            // `CopyBank.Obligation.refusalNotice` (`:1873`) had no call site at all. Outside
-            // every `#if` deliberately: Slice 5's contract is for both routes, and global
-            // constraint 3 names this as one of its two Release-behaviour exceptions.
+            // WHY a start was refused since Slice 5 (`SessionService.lastStartRefusal`) and
+            // nothing read it, so a refused start was refused in silence and
+            // `CopyBank.Obligation.refusalNotice` had no call site at all.
             //
             // Only `.obligationOutstanding` is stated. `.lifecycleInProgress` means a session
             // lifecycle is already running — the member is looking at that session, not at
             // Home — and the bank carries no string for it; writing "Your Tithe is due" there
             // would be Home stating something untrue. Reported as a P-item, not papered over.
+            //
+            // MOVED UNDER THE FLAG in the whole-plan fix wave (ruling W-2, 2026-09-16). Round 0
+            // put this observer outside every `#if`, reading Slice 5's contract as covering both
+            // routes. The final review found what that costs on Release: the shipped route has
+            // no retirement for `obligationNotice` at all (the `#else` arm's inline `Text` in
+            // `homeSurface` says it clears on the next refresh and nothing does), so a Release
+            // member who was refused once would carry that sentence on Home until the process
+            // died — including after the record it names was settled somewhere else, where the
+            // line is simply false. Release therefore keeps the silence it shipped with, which
+            // is the founder's call to change; the flag route keeps the notice, under the render
+            // latch in `refresh()`. The `#if` wraps the MODIFIER, not its body (plan 5's final
+            // review, Minor 5: a condition inside the closure still compiles an `.onChange` into
+            // Release), and carries a bare `#else` like every other site in this file.
+            #if REDESIGN_ENABLED
             .onChange(of: sessionService.lastStartRefusal) { _, refusal in
-                if refusal == .obligationOutstanding { obligationNotice = CopyBank.Obligation.refusalNotice }
+                if refusal == .obligationOutstanding { setObligationNotice(CopyBank.Obligation.refusalNotice) }
             }
+            #else
+            #endif
             #if REDESIGN_ENABLED
             .onChange(of: consequenceService.consequencePhase) { _, newPhase in
                 if RedesignTerminalFlow.refreshesHome(consequencePhase: newPhase) { refresh() }
@@ -1388,11 +1440,11 @@ struct HomeView: View {
             // render only (Ruling C: nothing survives a foreground).
             lastCheckCapability = settlementService.lastWitnessCapability
         case .withdrawn:
-            obligationNotice = CopyBank.Obligation.withdrawnNotice
+            setObligationNotice(CopyBank.Obligation.withdrawnNotice)
         case .needsRelink:
-            obligationNotice = CopyBank.Obligation.linkInstruction
+            setObligationNotice(CopyBank.Obligation.linkInstruction)
         case .failed:
-            obligationNotice = CopyBank.Obligation.checkFailedNotice
+            setObligationNotice(CopyBank.Obligation.checkFailedNotice)
         case .attestationRefused:
             // The witness can operate; the card simply keeps watching.
             lastCheckCapability = .available
@@ -1400,6 +1452,22 @@ struct HomeView: View {
             break   // the charity round trip owns its own surface
         }
         refresh()
+    }
+
+    /// Fix wave (ruling W-1, 2026-09-16). The ONE write path for `obligationNotice`, so a new
+    /// notice always starts undrawn: `obligationNoticeHasRendered` describes the notice that is
+    /// in the property now, and a write that left a predecessor's raised latch standing would
+    /// have the next `refresh()` retire the new notice before it was seen — the same class of
+    /// defect the render latch exists to close. Writes the string and nothing else: no record,
+    /// no settlement, no money movement (the money path is `SettlementService`'s, reached only
+    /// through `applyObligationResult`'s `SettleResult`).
+    ///
+    /// Not flag-gated: on Release the latch is written and never read, so Release behaviour is
+    /// exactly what it shipped with.
+    @MainActor
+    private func setObligationNotice(_ text: String) {
+        obligationNotice = text
+        obligationNoticeHasRendered = false
     }
 
     private func dismissRecede(_ record: ConsequenceRecord) {
@@ -1417,38 +1485,33 @@ struct HomeView: View {
 
     func refresh() {
         #if REDESIGN_ENABLED
-        // Fix plan A Task 2, fix round 1 (ruling R-V; ruling A-2's `notice -> noNotice`). A
-        // one-render notice must be retired, and round 0 retired it in two doc comments and no
-        // code. The latch is what makes that possible without breaking the settle path:
-        // `applyObligationResult` writes the notice and THEN calls this function, so a bare
-        // `obligationNotice = nil` here would wipe the notice on the very refresh that puts it on
-        // screen.
+        // Fix plan A Task 2, fix round 1 (ruling R-V; ruling A-2's `notice -> noNotice`),
+        // REWRITTEN in the whole-plan fix wave (ruling W-1, 2026-09-16). The contract is
+        // unchanged: a one-render notice must be retired. What changed is WHAT COUNTS AS THE
+        // RENDER.
         //
-        // CORRECTED 2026-09-15 (fix round 2, ruling R-AF; citations re-read in fix round 3 under
-        // R-AI, which found them already drifted by four lines — the hazard of citing a file from
-        // inside itself). This said a notice "survives the refresh its own act triggers and is
-        // gone by the next one", which is true of a SETTLE notice and false of a REFUSAL one.
+        // Round 1 counted REFRESHES: the first `refresh()` after a write raised
+        // `obligationNoticeHasRendered`, the next retired the notice. The final review found
+        // that a refresh is not a member's render. `RedesignFulfillFlow.claim` calls `dismiss()`
+        // and then `onResult`, so `HomeView.applyObligationResult` writes the notice and calls
+        // this function (latch up) BEFORE the pop re-fires `HomeView.body`'s
+        // `.onAppear { refresh() }` — and that second refresh retired the notice before any
+        // screen had drawn it. Row A3 was silent on exactly the route it was written for.
         //
-        // The two write paths differ. `applyObligationResult` writes at `:1391` (withdrawn),
-        // `:1393` (needsRelink) or `:1395` (failed) and then calls `refresh()` at `:1402`, so
-        // that refresh finds the latch down, raises it, and the NEXT refresh retires the notice
-        // — ONE refresh of life. The refusal observer at `:860-862` writes at `:861` and does NOT
-        // refresh, so the first refresh that happens along raises the latch and the one after
-        // retires it — TWO refreshes of life. Both are bounded and neither is a modal; the
-        // difference is stated rather than papered over, because a reader counting refreshes
-        // would otherwise count wrong.
+        // The latch is now raised by the RENDER. Each of the six redesign notice captions calls
+        // `RedesignHomeFlow.onNoticeShown` from an `.onAppear` INSIDE its own `notice.isEmpty`
+        // gate; `redesignLiveSurface` passes a closure that raises the latch. So this retires a
+        // notice that HAS been drawn and never one that has not, however many refreshes run in
+        // between. `setObligationNotice(_:)` lowers the latch on every write, so each notice is
+        // measured on its own render rather than on its predecessor's.
         //
         // Flag-gated with a bare `#else` because RELEASE BEHAVIOUR IS NOT THIS PLAN'S TO CHANGE.
-        // The shipped `#else` renderer at `:975-985` says "Cleared on the next refresh" and is
-        // wrong about its own route: nothing clears `obligationNotice` there either. Carried to
-        // the founder as a shipped defect (fix plan A's Carried list), not fixed here.
-        if obligationNotice == nil {
-            obligationNoticeHasRendered = false
-        } else if obligationNoticeHasRendered {
+        // The shipped `#else` arm's own inline notice `Text` in `HomeView.homeSurface` claims
+        // "Cleared on the next refresh" and is wrong about its own route: nothing clears
+        // `obligationNotice` there. Carried to the founder as a shipped defect, not fixed here.
+        if obligationNoticeHasRendered {
             obligationNotice = nil
             obligationNoticeHasRendered = false
-        } else {
-            obligationNoticeHasRendered = true
         }
         #else
         // Release: the shipped notice renderer keeps the behaviour it shipped with.

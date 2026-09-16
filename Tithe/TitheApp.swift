@@ -635,7 +635,9 @@ struct TitheApp: App {
                     selectedTab = TabSeed.tabIndex(for: node)
                 }
                 // Worthy Habits plan (2026-09-14), Task 2. `-titheSeedHabits <node>` is the same
-                // jump for the fourteen habits nodes: every one of them is reached THROUGH the
+                // jump for the fifteen habits nodes ("fourteen" until 2026-09-16, fix wave ruling
+                // R-4b-9(ii): `habViewShort` joined `HabitsSeed.nodes` on 2026-09-15 under
+                // R-4b-6 and this count was not moved with it): every one of them is reached THROUGH the
                 // Clarity tab (the card is the card; the flow is a push off it), so the tab is
                 // named once here rather than three times in the capture script.
                 if HabitsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {

@@ -25,7 +25,7 @@ absent keys.
 | | |
 |---|---|
 | Gap Audit rows closed | **15 of 15** (A1–A15) |
-| Code commits | **10** (Task 1 ×2, Task 2 ×4, Task 3 ×2, Task 4 ×1, Task 4b ×2) + this docs commit |
+| Code commits | **10** (Task 1 ×2, Task 2 ×4, Task 3 ×2, Task 4 ×1, Task 4b ×2) + this docs commit + the whole-plan **fix wave** (rulings W-1 to W-6; `.superpowers/sdd/2026-09-15-redesign-fix-plan-a/fix-wave-report.md`) |
 | Full suite (this report, erased lane sim) | **2393 executed · 2389 passed · 0 failed · 4 skipped** |
 | Floor | **2331 → 2393** (`scripts/ship-check.sh:74`) |
 | Ship check (erased `iPhone 17`, script defaults) | **PASS** |
@@ -33,7 +33,7 @@ absent keys.
 | Mutants | named, applied and killed in every round — per-round table in §5 |
 | Money-path files touched | **0** (`MoneyPathDigestPinTests` green in every run) |
 | Session engine files touched | **0** (`SessionService.swift`, `ShieldEnforcementService.swift`, `DeviceActivityMonitorExtension`) |
-| New member-facing strings | **none** — every string mounted already existed |
+| New member-facing strings | **none outside the register path** — every string mounted already existed; the two prototype FORMATS the upcoming cell mounts (`upcomingNoteFormat`, `upcomingTitleFormat`) were filed in the copy register in the fix wave (ruling W-3), status `final`, source `Tithe Commit Flow.dc.html:534` / `:113-117` |
 | Founder decisions opened | **FD-83** (proposed), **P-28** (proposed); **FD-81** applied |
 
 **What a member gets that they did not have before.** A way out of a denied Screen Time step. A
@@ -133,7 +133,15 @@ PASS — automated invariants hold. Now walk .planning/PRE-SHIP-CHECKLIST.md.
 
 The floor bump is carried in this documentation commit rather than a standalone `chore(gate):`
 commit — the same exception the last three entries in `scripts/ship-check-history.md` record, and
-it is recorded there again so it stays visible.
+it is recorded there again so it stays visible. (`scripts/ship-check.sh`'s own comment claimed the
+opposite — "its own `chore(gate):` commit" — while the history recorded the exception; the comment
+was corrected in the fix wave under ruling W-4 to name both permitted homes.)
+
+> **The fix wave's own measurement, 2026-09-16.** The wave added one pin
+> (`test_theSixNoticeCaptionsReportTheirOwnAppearance`) and renamed two, so the executed total is
+> **2394**, one above this floor. The floor is left at **2393** by ruling W-6 — a floor that rises
+> is a gate that has been measured, and the wave's own number is recorded in
+> `fix-wave-report.md` for the next close-out to raise it to.
 
 ---
 
@@ -145,18 +153,34 @@ it is recorded there again so it stays visible.
    destination was itself flag-gated, so on Release it set state nothing read. Release still
    SHOWS the card; it is no longer tappable. (`HomeView.swift`, the Day-7 alert card's
    `#if REDESIGN_ENABLED` / bare `#else`.)
-2. **A7 — a refused start now surfaces on BOTH routes.** That is Slice 5's own contract. The
-   observer is narrowed to `.obligationOutstanding` because `CopyBank.Obligation.refusalNotice`
-   ("Your Tithe is due. Reclaiming starts again once you move it.") is FALSE of
-   `.lifecycleInProgress`; stating it there would have made Home say something untrue in order to
-   close a silence. `.lifecycleInProgress` stays silent and has no string — a P-item.
+2. **A7 — a refused start surfaces on the FLAG ROUTE. Release keeps the silence it shipped
+   with.** The observer is narrowed to `.obligationOutstanding` because
+   `CopyBank.Obligation.refusalNotice` ("Your Tithe is due. Reclaiming starts again once you move
+   it.") is FALSE of `.lifecycleInProgress`; stating it there would have made Home say something
+   untrue in order to close a silence. `.lifecycleInProgress` stays silent and has no string — a
+   P-item.
+
+   **CORRECTED 2026-09-16 (whole-plan fix wave, ruling W-2).** Tasks 2 to 5 reported this as a
+   deliberate Release-behaviour change on both routes, reading Slice 5's contract as covering
+   both. The whole-plan review found what that costs on Release: NOTHING on the shipped route
+   retires `obligationNotice` (the shipped defect recorded below), so a Release member refused
+   once would carry that sentence on Home for the life of the process — including after the
+   record it names was settled somewhere else, where the sentence is simply false. A notice that
+   cannot be retired is worse than the silence it replaced, and giving Release a notice it cannot
+   retire is not this plan's to do. The observer's write moved inside
+   `#if REDESIGN_ENABLED` with a bare `#else` (the `#if` wraps the MODIFIER, so Release compiles
+   no observer at all), the HomeView flag-site count moved 20 → 21, and **the shipped refusal
+   silence stands on Release — changing it is the founder's call.** A6's Release change stands as
+   written; this plan therefore leaves ONE Release behaviour change, not two.
 
 **Two shipped defects found on the way, recorded for the founder, NOT fixed here** (both need a
 Release behaviour change or a money-path/engine edit):
 
 - **Shipped Home never clears `obligationNotice` on refresh**, while the comment at the shipped
-  renderer says it does. The redesign route clears it on the next `refresh()` (ruling R-V); the
-  two routes now differ in clearing as well as in reach.
+  renderer says it does. The redesign route retires it once a screen has DRAWN it (ruling R-V as
+  rewritten by the fix wave's W-1); the two routes now differ in clearing as well as in reach.
+  This defect is also why the fix wave took the refusal observer off Release (W-2 above): a
+  Release notice is a notice with no way out.
 - **A repeat identical refusal is silent on both routes.** `SessionService` re-assigns the same
   `lastStartRefusal` value, and an `.onChange` does not fire on an equal re-assignment. The fix
   is inside the session engine, which this plan may not touch (ruling R-Z).
@@ -197,7 +221,7 @@ and `acknowledge` early-returns on a non-`.confirmed` phase. **Staged for the fo
 
 | pin | before | after | why |
 |---|---|---|---|
-| `RedesignHomeFlowPinTests.test_homeViewFlagSitesEachCarryAReleaseBranch` | 18 | **20** | +1 the Day-7 card's Release branch (A6); +1 the notice's clear inside `refresh()` (R-V). Plan 4's 3 + plan 5's 6 + fix plan 17/19's 2 + plan 6's 6 + plan 7's 1 + this plan's 2 = 20 |
+| `RedesignHomeFlowPinTests.test_homeViewFlagSitesEachCarryAReleaseBranch` | 18 | **21** | +1 the Day-7 card's Release branch (A6); +1 the notice's retirement inside `refresh()` (R-V); +1 the refusal observer (fix wave, W-2). Plan 4's 3 + plan 5's 6 + fix plan 17/19's 2 + plan 6's 6 + plan 7's 1 + this plan's 3 = 21 |
 | `RedesignTabsFlowPinTests.test_titheAppFlagSiteCountNamesTheThreeTabRoots` | 8 | **8** | the shipped cover's two mounts are already the two arms of ONE `#if` site, so passing `autoDismisses: false` on the flag arm adds no site (R-T's first branch, re-verified at BASE) |
 
 Both counts are *verified-in-code* at HEAD. One gotcha for the next worker: the count pin scans
@@ -225,20 +249,45 @@ compile error or from a hung runner is a **tooling result** and is reported as o
 | T4 | 0 | 11 applied, 11 killed | 2/2 (`shield`, `shieldConfirm`); the OS shield itself cannot be captured |
 | T4b | 0 | 6 applied, 6 killed (one `TEST FAILED` from a hung runner, named as a tooling result and re-run) | **22/22**, twice |
 | T4b | fix 1 | 8 applied, 8 killed (the six re-run plus the two the review asked for) | 22/22; the three founder captures |
+| whole plan | **fix wave** | 13 applied — table in `fix-wave-report.md` | 15/15 (the 14 Home nodes plus `conseqConfirm`); the LIVE notice walk |
+
+**The live notice walk (fix wave, ruling W-1).** Row A3's notice now has a walk on the route its
+defect was about. `-titheSeedHomeNotice` reaches `HomeView` under `#if DEBUG` and writes
+`CopyBank.Obligation.withdrawnNotice` through the same setter the settle path uses, then calls
+`refresh()` — the write-then-refresh half of `applyObligationResult` — and the appear's own
+`refresh()` follows it, which is the sequence the fulfill pop produces. Tapping "View terms" and
+then Back, Home comes back with the caption on it
+(`fixwave-notice-after-pop.png`); the same walk on the round-1 refresh-count latch comes back with
+Home silent (`fixwave-notice-after-pop-round1latch.png`). No `SettleResult`, no settlement, no
+money movement: the seam writes a string.
 
 **Walks.** T1's denial walk is the only one that shows a fixed defect end to end on a running
 app: step 1 with no escape, the denied alert with **"Not now"** below the CTA, step 2 reached,
 and the Done checklist reading **Screen Time · OFF** from the service-side fact. T3's A12 walk
 shows the two red rules on the shipped terms builder, then their absence, then their return under
-`-titheShowThirds`. T2's seeded captures show the carried card and the notice caption on the live
-route. T4b's three founder captures show the habits head block before, after, and on a short
+`-titheShowThirds`. T2's seeded captures show the carried card on the live route and the notice
+caption on the FIXTURE route (round 0's report said "live" of both; the seed was
+`DebugScreenRouter`-only, which the fix wave corrected and then closed — see the next
+paragraph). T4b's three founder captures show the habits head block before, after, and on a short
 column. **A11's cue, A13's phase, A10's timer and A14's OS shield are not capturable**, each for a
 stated reason (a haptic and a system sound leave no pixels; the phase needs a repeat fitness break
 driven through a money-path file; the seed cannot reach the fallback; `ManagedSettingsUI` renders
 only on a real Family Controls block). None of them is reported as walked.
 
+**The haptic invariant's scan boundary (Task 3's Minor 2, ruling R-3-4; recorded here in the fix
+wave under W-4, where the ruling had put it and round 0 did not).**
+`testNoIntegrationHapticReachesAPillWithoutOptingOut` resolves pill suppliers across
+`Screens/Redesign/Integration/` plus `HomeView.swift`, and does NOT scan `TitheApp.swift` or
+`DebugScreenRouter.swift`. Both were checked by hand: `TitheApp`'s fallback-cover mount supplies
+the HAPTIC half of the arrival cue (`.onAppear { TitheHaptics.tap() }`) and the cover plays the
+audio half itself, so it is one half of one cue and not a second fire into a pill;
+`DebugScreenRouter` supplies no haptic at all. **No live double-fire exists** — the boundary is
+reported so the next author knows the invariant's reach, not because something slipped through it.
+
 **The house mutant runner** (`scratchpad/lane-tools/mutants.sh`, gitignored scratch) was brought
-level with these rules under ruling R-5-5 — see §8.
+level with these rules under ruling R-5-5 — see §8. The fix wave extracted its harness to
+`mutant-harness.sh` and ran its own thirteen mutants through it, which is Task 5's concern 3
+(the rewrite was dry-run only, never re-run against a real mutant) closed by exercise.
 
 ---
 
@@ -290,30 +339,42 @@ plus
   area.
 - **FD-81 is applied** and its captures are named in the register; the picture judgement is yours.
 
+**Founder — new from the fix wave (2026-09-16).**
+
+- **The shipped refusal silence stands on Release** (ruling W-2). A refused start says nothing on
+  the shipped route, exactly as before this plan, because the shipped route has no way to retire
+  a notice once it is set. Giving Release the sentence means giving Release a sentence that
+  outlives its own truth. Whether Release should carry it — which needs the shipped renderer to
+  clear on refresh, i.e. a Release change — is yours.
+
 **Founder — standing, touched by this plan.** P-25 (the shield's line during a schedule window
 with no session) is still proposed, so the shield's SUBTITLE no longer lies while its TITLE still
 can — the honest state, ruled by R-P. FD-73 (a redesign terminal for the four `(.cause, .owed)`
 paths) is what A10's fallback is standing in for. FD-80 (clearing a cue once set; the cue
 affordance's sighted indicator) is unchanged.
 
-**Eng — parked for the final fix wave** (one dispatch, after the whole-plan review):
+**Eng — parked for the final fix wave, all CLOSED 2026-09-16** (one dispatch; rulings W-1 to
+W-6, report `fix-wave-report.md`). Each item below carries what closed it:
 
-1. **R-3-5.** `test_theRedesignConsequenceNodePlaysTheArrivalCue`'s third assertion slices the
-   file's FIRST `#else`, which belongs to `seededConsequenceConfirm`, so "the shipped route is
-   untouched" is vacuous. The code fact is verified true by hand; only the tripwire is weak. Fix:
-   slice the cover site's own `#else` from the node-arm anchor forward.
-2. **R-4-1.** `test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession` has no named mutant;
-   add one on `progressLine`'s format.
-3. **R-4-2.** Task 4 report wording: §8.4's "now dead code" → dead since `3740648` (2026-04-22);
-   §6's tree check is "modified set equals the task's change set", not empty; the runner script
-   post-dates its own dry-run log.
-4. **R-4b-9.** (i) a mutant on `HabitsScreens.swift`'s
+1. **R-3-5. CLOSED.** `test_theRedesignConsequenceNodePlaysTheArrivalCue`'s third assertion
+   sliced the file's FIRST `#else`, which belongs to `seededConsequenceConfirm`, so "the shipped
+   route is untouched" was vacuous. The slice now starts at the node arm's own anchor and ends at
+   `.sheet(isPresented: $showAuditCheckIn)`, taking the cover site's own `#else`; mutant
+   (`w5-release-cue`) puts a cue on the shipped arm in a form the count assertion cannot see, and
+   it now dies.
+2. **R-4-1. CLOSED.** `test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession` has a named
+   mutant (`w5-progress-format`, `ShieldCopy.progressLine`'s separator).
+3. **R-4-2. CLOSED.** The three wordings corrected in place in `task-4-report.md`, dated.
+4. **R-4b-9. CLOSED.** (i) mutant `w5-head-breath` on `HabitsScreens.swift`'s
    `.padding(.top, usesFixedHeadRoom ? Metrics.headlineBreath : 0)`, killed by the R-4b-3 pin;
-   (ii) two stale "fourteen" comments (`TitheApp.swift`, `RedesignHabitsFlowPinTests.swift`) →
-   fifteen, dated.
-5. **Task 1's deferred minors.** Its report §2 row 12 and its "exactly three" sentence lack an
-   in-place correction marker; one citation on the fix line drifted.
-6. **Task 2's residual doc notes.** Its report §1 cites a deleted mutant log
+   (ii) both "fourteen" comments (`TitheApp.swift`, `RedesignHabitsFlowPinTests.swift`) read
+   fifteen, dated, each naming `habViewShort` as the node that moved the count.
+5. **Task 1's deferred minors. OPEN, and left open deliberately.** Its report §2 row 12 and its
+   "exactly three" sentence lack an in-place correction marker; one citation on the fix line
+   drifted. These are corrections to a task report's prose, not to a claim any live document
+   repeats — the fix wave's rulings did not carry them (W-5 lists four items) and they are
+   recorded here rather than closed quietly.
+6. **Task 2's residual doc notes. OPEN, same reason.** Its report §1 cites a deleted mutant log
    (`fix2-mutant-ad-caption.log`, removed because it described a mutant that no longer exists);
    R-AE's triple mixes line kinds across three commits.
 

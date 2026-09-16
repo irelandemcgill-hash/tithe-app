@@ -92,6 +92,12 @@ struct RedesignHomeScreen: View {
     ///
     /// (Line citations re-read at fix round 3, ruling R-AI — round 2's were four lines stale.)
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
 
     /// `05-home.md:30` — "The state block ... entering with a 380ms rise." Fix plan A Task 2
     /// (row A9): Home's one entrance, and the only motion this screen has. True on the live
@@ -806,6 +812,10 @@ struct RedesignHomeScreen: View {
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.top, Metrics.noticeTopGap)
                 .accessibilityLabel(notice)
+                // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: the caption
+                // reports its own appearance, and only then may `HomeView.refresh()` retire the
+                // notice. Inside the gate, so an absent caption reports nothing.
+                .onAppear(perform: onNoticeShown)
         }
     }
 

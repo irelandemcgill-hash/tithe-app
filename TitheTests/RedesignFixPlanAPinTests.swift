@@ -600,14 +600,25 @@ extension RedesignFixPlanAPinTests {
                       "the flow passes the notice to the lapsed node too")
     }
 
-    /// A3, second half (ruling R-V; ruling A-2's `notice -> noNotice`). Round 0 wrote the
-    /// contract into two doc comments and no code: `obligationNotice` was set on four paths and
-    /// cleared on exactly one, the way IN to a settlement. A notice that is never retired is not
-    /// a one-render notice.
+    /// A3, second half (ruling R-V; ruling A-2's `notice -> noNotice`), REWRITTEN in the
+    /// whole-plan fix wave (ruling W-1). Round 0 wrote the contract into two doc comments and no
+    /// code. Round 1 wrote it as a REFRESH COUNT, and the final review found that count is not
+    /// the member's render: `RedesignFulfillFlow.claim` calls `dismiss()` and then `onResult`, so
+    /// `HomeView.applyObligationResult` writes the notice and refreshes (latch up) BEFORE the
+    /// pop re-fires `HomeView.body`'s `.onAppear { refresh() }`, and that refresh retired the
+    /// notice before a screen had drawn it. Row A3 was silent on the live route.
     ///
-    /// *** NAMED MUTANT (o) — clear the notice unconditionally (drop the latch) so the refresh
-    /// that `applyObligationResult` itself triggers wipes it before it is ever drawn: dies. ***
-    func test_theNoticeIsRetiredByTheNextRefresh() throws {
+    /// What is pinned now is the RENDER latch, on `HomeView`'s side: `refresh()` retires only a
+    /// notice the screens have reported, `setObligationNotice(_:)` lowers the latch on every
+    /// write (so a new notice is never measured on its predecessor's render), and the live
+    /// surface hands the flow the closure that raises it. The screens' half is
+    /// `test_theSixNoticeCaptionsReportTheirOwnAppearance`.
+    ///
+    /// *** NAMED MUTANT (w1-refresh) — retire on `obligationNotice != nil` instead of on the
+    /// latch (i.e. round 0's bare clear): dies. ***
+    /// *** NAMED MUTANT (w1-setter) — drop the latch reset from `setObligationNotice`: dies. ***
+    /// *** NAMED MUTANT (w1-closure) — hand the flow an empty `onNoticeShown`: dies. ***
+    func test_theNoticeIsRetiredOnlyOnceItHasBeenDrawn() throws {
         let src = try code(Self.homeView)
         guard let start = src.range(of: "func refresh() {") else {
             return XCTFail("refresh() not found — the scan broke, not the code")
@@ -619,20 +630,100 @@ extension RedesignFixPlanAPinTests {
             return XCTFail("the clear must sit inside #if REDESIGN_ENABLED / #else / #endif — Release behaviour is not this plan's to change")
         }
         let arm = String(body[flag.upperBound..<elseArm.lowerBound])
-        XCTAssertTrue(arm.contains("obligationNotice = nil"), "the flag arm retires the notice")
-        // The LATCH is the point. `applyObligationResult` writes the notice and then calls
-        // refresh(), so a bare clear would wipe the notice on the very refresh that puts it on
-        // screen. It must survive exactly one.
-        XCTAssertTrue(arm.contains("obligationNoticeHasRendered"),
-                      "a bare clear would retire the notice on the refresh its own act triggers")
+        XCTAssertTrue(arm.contains("if obligationNoticeHasRendered {"),
+                      "the flag arm retires ONLY a notice the screens have reported drawing — "
+                      + "retiring on the property alone is the bare clear ruling R-V rejected")
+        XCTAssertTrue(arm.contains("obligationNotice = nil"), "and when it does retire one, it retires it")
+        // The refresh must no longer RAISE the latch: that was round 1's refresh count, and it is
+        // what let the fulfill pop's refresh retire an undrawn notice.
+        XCTAssertFalse(arm.contains("obligationNoticeHasRendered = true"),
+                       "only a screen may raise the latch (ruling W-1); a refresh that raises it "
+                       + "is counting refreshes again")
         let releaseArm = String(body[elseArm.upperBound..<endif.lowerBound])
         XCTAssertFalse(releaseArm.contains("obligationNotice"), "Release keeps the behaviour it shipped with")
-        // And the write path is unchanged: `applyObligationResult` still ends in refresh().
+
+        // Every write goes through the setter, which lowers the latch — otherwise a notice
+        // written while a previous one is on screen would be retired by the next refresh without
+        // ever being drawn itself.
+        guard let setter = src.range(of: "private func setObligationNotice(_ text: String) {") else {
+            return XCTFail("setObligationNotice not found — the one write path is the latch's precondition")
+        }
+        let setterBody = String(src[setter.upperBound...].prefix(200))
+        XCTAssertTrue(setterBody.contains("obligationNotice = text"), "the setter writes the string")
+        XCTAssertTrue(setterBody.contains("obligationNoticeHasRendered = false"),
+                      "and marks the NEW notice undrawn (ruling W-1)")
         guard let apply = src.range(of: "func applyObligationResult(") else {
             return XCTFail("applyObligationResult not found")
         }
-        XCTAssertTrue(String(src[apply.upperBound...].prefix(1_500)).contains("refresh()"),
-                      "the act still refreshes; that refresh is the one the notice survives")
+        let applyBody = String(src[apply.upperBound...].prefix(1_500))
+        for (result, constant) in [("withdrawn", "CopyBank.Obligation.withdrawnNotice"),
+                                   ("needsRelink", "CopyBank.Obligation.linkInstruction"),
+                                   ("failed", "CopyBank.Obligation.checkFailedNotice")] {
+            XCTAssertTrue(applyBody.contains("setObligationNotice(\(constant))"),
+                          "the .\(result) result writes through the setter, not past it")
+        }
+        XCTAssertTrue(applyBody.contains("refresh()"),
+                      "the act still refreshes; that refresh must now find the latch DOWN and leave the notice alone")
+
+        // The closure that raises the latch — the live surface's own hop into the flow.
+        guard let construction = src.range(of: "return RedesignHomeFlow(") else {
+            return XCTFail("the live surface no longer constructs RedesignHomeFlow")
+        }
+        XCTAssertTrue(String(src[construction.upperBound...].prefix(900))
+            .contains("onNoticeShown: { obligationNoticeHasRendered = true }"),
+                      "the live surface hands the flow the closure the captions call (ruling W-1); "
+                      + "an empty closure is a notice that can never be retired")
+    }
+
+    /// A3, the render half (ruling W-1). The latch is only as good as the report that raises it,
+    /// and a caption that draws without reporting leaves a notice standing for the life of the
+    /// process. Pinned at the CALL SITES (R-3-F3): the modifier must sit INSIDE each caption's
+    /// own `notice.isEmpty` gate — a file-level token would be satisfied by a stray mention, and
+    /// a modifier outside the gate would report an appearance no member ever saw.
+    ///
+    /// *** NAMED MUTANTS (w1-cap-home) / (w1-cap-idle) / (w1-cap-commit) / (w1-cap-lapsed) /
+    /// (w1-cap-pending) — delete the `.onAppear(perform: onNoticeShown)` in that one file: dies,
+    /// naming that file. ***
+    /// *** NAMED MUTANT (w1-hop-soon) — drop `HomeSoonScreen`'s hop into the layout: dies. ***
+    func test_theSixNoticeCaptionsReportTheirOwnAppearance() throws {
+        let captionFiles = [Self.homeScreen,
+                            "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                            "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift",
+                            Self.ledgerScreen,
+                            "Tithe/Screens/Redesign/ObPendingScreen.swift"]
+        for path in captionFiles {
+            let screen = try code(path)
+            XCTAssertTrue(screen.contains("var onNoticeShown: () -> Void = {}"),
+                          "\(path) takes the report closure, no-op by default so every fixture capture is unmoved")
+            guard let gate = screen.range(of: "if !notice.isEmpty {") else {
+                return XCTFail("\(path) no longer gates its caption on the notice — the scan broke, not the code")
+            }
+            XCTAssertTrue(String(screen[gate.upperBound...].prefix(900)).contains(".onAppear(perform: onNoticeShown)"),
+                          "\(path) must report the caption's appearance from INSIDE the gate (ruling W-1) — "
+                          + "a caption that draws without reporting can never be retired")
+            XCTAssertEqual(screen.components(separatedBy: ".onAppear(perform: onNoticeShown)").count - 1, 1,
+                           "\(path) reports once per caption, not per screen")
+        }
+        // The two hops a screen-side pin cannot see: `HomeSoonScreen` and `HomeReclaimedScreen`
+        // draw nothing themselves, they hand the layout the closure, whose own default is a
+        // no-op — so a dropped hop is a silent failure, not a compile error (R-3-F3, R-AI).
+        let commitFlow = try code("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift")
+        for screen in ["HomeSoonScreen", "HomeReclaimedScreen"] {
+            guard let body = Self.structBlocks(in: commitFlow).first(where: { $0.name == screen })?.body else {
+                return XCTFail("\(screen) not found — the scan broke, not the code")
+            }
+            guard let args = Self.constructionArguments(of: "HomeCommitFlowLayout", in: body).first else {
+                return XCTFail("\(screen) no longer composes HomeCommitFlowLayout")
+            }
+            XCTAssertEqual(Self.argument("onNoticeShown", in: args), "onNoticeShown",
+                           "\(screen) must hand its report closure to HomeCommitFlowLayout")
+        }
+        // And the flow's own six pass-throughs, one per surface.
+        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
+        XCTAssertTrue(flow.contains("var onNoticeShown: () -> Void = {}"), "the flow carries the closure through")
+        XCTAssertEqual(flow.components(separatedBy: "onNoticeShown: onNoticeShown").count - 1, 6,
+                       "all six redesign Home surfaces report: RedesignHomeScreen, HomeIdleScreen, "
+                       + "ObLapsedScreen, HomeSoonScreen, HomeReclaimedScreen, ObPendingScreen")
     }
 
     /// A4 (rulings R-D, R-AA, R-AB). `standingCard`'s `.carried` arm was `EmptyView()` for days
@@ -788,10 +879,23 @@ extension RedesignFixPlanAPinTests {
     }
 
     /// A7 (ruling R-F). `lastStartRefusal` was set and read nowhere; `refusalNotice` had no call
-    /// site. Both routes now say so.
+    /// site. The flag route now says so.
+    ///
+    /// REVERSED 2026-09-16 (whole-plan fix wave, ruling W-2). Round 0 pinned the opposite: the
+    /// observer OUTSIDE every `#if`, on both routes, reading Slice 5's contract as covering both.
+    /// The final review found what that costs on Release. Nothing on the shipped route retires
+    /// `obligationNotice` — the `#else` arm's own inline `Text` in `HomeView.homeSurface` says it
+    /// clears on the next refresh and no code does — so a Release member refused once would carry
+    /// that sentence on Home for the life of the process, including after the record it names was
+    /// settled somewhere else, where the line is simply false. A notice that cannot be retired is
+    /// worse than the silence it replaced, and changing Release is the founder's call, not this
+    /// plan's. Release therefore goes back to the silence it shipped with; the flag route keeps
+    /// the notice, under `refresh()`'s render latch.
     ///
     /// *** NAMED MUTANT (h) — delete the observer: dies. ***
-    func test_aRefusedStartIsSurfaced() throws {
+    /// *** NAMED MUTANT (w2-observer) — take the observer back out of its `#if` (Release surfaces
+    /// a notice it can never retire): dies here AND in the HomeView flag-site count pin. ***
+    func test_aRefusedStartIsSurfacedOnTheFlagRouteAndReleaseKeepsItsShippedSilence() throws {
         let src = try code(Self.homeView)
         guard let observer = src.range(of: ".onChange(of: sessionService.lastStartRefusal)") else {
             return XCTFail("the refusal observer is missing — a refused start is silent again")
@@ -799,12 +903,27 @@ extension RedesignFixPlanAPinTests {
         let body = String(src[observer.upperBound...].prefix(600))
         XCTAssertTrue(body.contains("CopyBank.Obligation.refusalNotice"),
                       "the observer states the shipped refusal string")
-        // Both routes: the observer sits outside every #if in the modifier chain, so Release
-        // reaches it too (Slice 5's own contract, and global constraint 3's named exception).
+        XCTAssertTrue(body.contains("setObligationNotice("),
+                      "and writes it through the one write path, so the render latch measures it (ruling W-1)")
+        // The MODIFIER sits inside the flag arm, not a condition inside its closure: a condition
+        // inside the closure still compiles an `.onChange` into Release (plan 5's final review,
+        // Minor 5). So the arm's opening `#if` is the last one before the observer, and it is
+        // still open when the observer is reached.
         let before = String(src[src.startIndex..<observer.lowerBound])
         let opens = before.components(separatedBy: "#if ").count - 1
         let closes = before.components(separatedBy: "#endif").count - 1
-        XCTAssertEqual(opens, closes, "the refusal observer must not sit inside a flag arm — it fires on BOTH routes")
+        XCTAssertEqual(opens, closes + 1,
+                       "the refusal observer must sit INSIDE an open flag arm — on Release it writes a "
+                       + "notice the shipped route can never retire (ruling W-2)")
+        guard let openFlag = before.range(of: "#if REDESIGN_ENABLED", options: .backwards) else {
+            return XCTFail("the open arm is not the REDESIGN_ENABLED one")
+        }
+        XCTAssertFalse(String(before[openFlag.upperBound...]).contains("#if "),
+                       "and the arm it sits in is the REDESIGN_ENABLED one, not some nested fence")
+        // The bare `#else` every flag site in this file carries (RedesignFlagPinTests), so
+        // Release compiles no observer at all rather than an empty one.
+        let after = String(src[observer.upperBound...].prefix(400))
+        XCTAssertTrue(after.contains("#else"), "the site carries its bare Release branch")
     }
 
     /// A8. Two `try?` fetches swallowed their error, so an unreadable store read as an empty one.
@@ -1087,7 +1206,20 @@ extension RedesignFixPlanAPinTests {
         XCTAssertEqual(app.components(separatedBy: ".onAppear(perform: RedesignTerminalFlow.playArrivalCue)").count - 1, 1,
                        "once per appearance, at the one mount — not repeated onto the fallback arm, "
                        + "which supplies only the haptic half (the shipped view plays the audio half itself)")
-        let releaseArm = try between(app, "#else", "#endif")
+        // CORRECTED in the whole-plan fix wave (ruling R-3-5 / W-5, 2026-09-16). This read
+        // `between(app, "#else", "#endif")`, which slices the FIRST `#else` in `TitheApp.swift`
+        // — `seededConsequenceConfirm`'s, hundreds of lines above this cover — so "the shipped
+        // route is untouched" was vacuous: it asserted the absence of a symbol from an arm that
+        // was never going to carry it. The code fact was verified by hand and is true; the
+        // tripwire was not. The slice now starts at the NODE ARM's own anchor and takes the
+        // cover site's own `#else`, so a `playArrivalCue` added to the shipped arm is caught.
+        // Both anchors are CODE (`code(_:)` strips comments, so a comment anchor would not exist).
+        //
+        // *** NAMED MUTANT (w5-release-cue) — give the cover's `#else` arm a cue in a form the
+        // count above does not see (`.onAppear { RedesignTerminalFlow.playArrivalCue() }`):
+        // dies here, and survived the old slice. ***
+        let coverSite = try between(app, "if let node = RedesignExitChain.consequenceConfirm(", ".sheet(isPresented: $showAuditCheckIn)")
+        let releaseArm = try between(coverSite, "#else", "#endif")
         XCTAssertFalse(releaseArm.contains("playArrivalCue"), "the shipped route is untouched")
     }
 

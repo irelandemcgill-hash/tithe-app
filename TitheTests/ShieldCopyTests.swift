@@ -88,6 +88,13 @@ final class ShieldCopyTests: XCTestCase {
     }
 
     /// The one case that earns the figure: a live wellbeing session with real keys.
+    ///
+    /// Mutant added in the whole-plan fix wave (ruling R-4-1 / W-5, 2026-09-16): this was the one
+    /// test in the file with no named mutant, so nothing showed it could fail.
+    ///
+    /// *** NAMED MUTANT (w5-progress-format) — close `ShieldCopy.progressLine`'s separator
+    /// ("\(Int(progress)) / \(Int(target)) \(unit)" -> "\(Int(progress))/\(Int(target)) \(unit)"):
+    /// dies here. It is the format, not the guards, that this test is the only reader of. ***
     func test_subtitleShowsFitnessProgressOnlyForALiveWellbeingSession() {
         XCTAssertEqual(ShieldCopy.subtitle(isActive: true, isFitness: true, progress: 120, target: 200, unit: "steps", secondary: nil), "120 / 200 steps. \(ShieldCopy.standardSubtitle)")
     }

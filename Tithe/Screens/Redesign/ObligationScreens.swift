@@ -58,6 +58,12 @@ struct ObLapsedScreen: View {
     /// said nothing. Empty (the default) draws nothing, so the `obLapsed` fixture capture does
     /// not move by a byte.
     var notice: String = ""
+    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
+    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
+    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
+    /// that had not been drawn. No-op by default, which is every fixture capture.
+    var onNoticeShown: () -> Void = {}
 
     var body: some View {
         ZStack {
@@ -102,6 +108,11 @@ struct ObLapsedScreen: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityLabel(notice)
+                            // Fix wave (ruling W-1, 2026-09-16). The render half of the latch:
+                            // the caption reports its own appearance, and only then may
+                            // `HomeView.refresh()` retire the notice. Inside the gate, so an
+                            // absent caption reports nothing.
+                            .onAppear(perform: onNoticeShown)
                     }
 
                     Spacer().frame(height: Metrics.gap)
@@ -684,8 +695,20 @@ struct LedgerScrollFloor: Layout {
     /// and a `VStack` handed a height smaller than its content compresses the compressible
     /// children to fit — so measuring against the region made that row truncate to
     /// `$10 to American Red Cro…` inside the scroll, where it wrapped outside it. Seen in the
-    /// 15-row diagnostic capture, fixed here. The Habits column has no wrapping child and never
-    /// hit it.
+    /// 15-row diagnostic capture, fixed here.
+    ///
+    /// CORRECTED 2026-09-16 (whole-plan fix wave, ruling W-4). This closed with "The Habits
+    /// column has no wrapping child and never hit it", which Task 4b then measured and
+    /// disproved: its 15-row diagnostic gave the Habits arms wrapping children on every row
+    /// (the habit label, the proposal label, the two-line cue) and NOTHING truncated
+    /// (`t4b-overflow-diag-habView.png`, `t4b-overflow-diag-habProposal.png`). The reason is
+    /// the mechanism, not the absence of wrapping: `HabitsScrollFloor`'s subview is
+    /// `HabitsFlexColumn`, which measures every `.content` child with
+    /// `ProposedViewSize(width: width, height: nil)` — UNBOUNDED — and places it at exactly that
+    /// natural height, so the region height it receives is spent on its own spacer arithmetic
+    /// and never reaches a text child. This host's subview is a bare `VStack`, with nothing in
+    /// between to do that, which is why the measurement has to be unbounded HERE. Two distinct
+    /// scroll idioms, not one idiom with a lucky exception.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? 0
         let natural = subviews.first?
