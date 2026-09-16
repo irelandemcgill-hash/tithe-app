@@ -2069,3 +2069,33 @@ it. Log: `.superpowers/sdd/2026-09-16-copy-test-cuts/task-5-logs/mutant-t5-a11y-
 
 Carried in the plan's close-out docs commit rather than a standalone `chore(gate):` commit — the
 standing exception this file's own header records; noted here so it stays visible.
+
+---
+
+## 2026-09-16 — iOS floor 2401 -> 2402 (the Health disclosure correction, `.planning/plans/2026-09-16-health-disclosure-correction.md`)
+
+Branch `redesign-2026-09`. One commit, `59ee686`. No test was deleted; one was RENAMED and one
+ADDED.
+
+| change | tests | what it holds |
+|---|---|---|
+| `testPermissionsHealthFootnoteReproducesTheKnownD8Overclaim` -> `testPermissionsHealthFootnoteStatesWhatTheAppActuallyReads` | **+0** | a rename, not an addition: the same byte-verbatim pin, now holding the CORRECTED sentence instead of reproducing the D8 overclaim |
+| `testHealthFootnoteNamesEveryTypeTheServiceRequests` (new) | **+1** | the derived pin: it parses `HealthKitService.readTypes`' own declaration and asserts `PermissionsScreen.Copy.step3Footnote` names every type it finds, so a fifth type added to the service turns the copy red instead of silently false |
+
+**2401 + 0 + 1 = 2402**, matching the measured total exactly
+(`xcrun xcresulttool get test-results summary`: totalTestCount **2402**, passedTests 2398,
+failedTests 0, skippedTests 4, result Passed; bundle
+`.superpowers/sdd/2026-09-16-health-disclosure/logs/full-final.xcresult`, run on the lane sim
+`21BBED78-8619-4DEC-863D-BC0822AC0764`). The floor is the measured **executed / totalTestCount**
+number, not the 2398 passed — the convention the 2026-09-15 entry states, because `xctest` counts
+the four XCTSkips in the "Executed N tests" line the gate reads (`scripts/ship-check.sh:95`).
+
+The correction's two mutants — `m1-old-overclaim-restored` (the old sentence put back) and
+`m2-calories-dropped` ("calories, " removed from the new one) — were each killed by their own pin's
+assertion, on the final tree, with zero build failures; both reverts proved byte-identical by
+`sha256` (`f68adef2b1c43ec80a151d519777e497d0158bb20eeb98a8f1f3c6277bf0940e` before and after).
+Logs: `.superpowers/sdd/2026-09-16-health-disclosure/logs/mutant-*.log`.
+
+Carried in its OWN `chore(gate):` commit rather than the plan's docs commit — the file's header
+records either as acceptable; this plan's docs commit is the code commit, so the number is split out
+to keep the gate change reviewable on its own.
