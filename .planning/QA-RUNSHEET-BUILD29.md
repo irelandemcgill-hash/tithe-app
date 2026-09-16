@@ -1,0 +1,180 @@
+# Build-29 hardware QA runsheet (2026-09-16 · 2.0 (29) · branch `redesign-2026-09`)
+
+**Why this one is different.** The last hardware pass was build 27 on **2026-08-07**, and the last
+time anything ran on a phone at all was **2026-07-12**. Since then: 884 commits, 308 of them the
+redesign, plans 1 through 8 and two fix plans. Every screen a member sees has been rebuilt, and
+**none of it has been on hardware.**
+
+**What this runsheet deliberately is not.** It is not a walk of the whole app. Everything that a
+simulator can answer has been answered — 2402 tests, byte-identical fixture captures on every
+node, a ship check, mutation-tested pins. Repeating that on a phone buys nothing. **Every leg
+below is scoped to something a simulator structurally cannot tell us**, and each says what that is.
+
+**Read this before you start.** The parts of Tithe that carry the actual promise — the shield
+holding, the money moving — are the parts the simulator tells us least about. Family Controls does
+not enforce on a simulator at all. Health data is synthetic. Plaid and Dwolla are sandboxed and
+StoreKit is local. So the confidence I can honestly offer on those is close to zero, and this
+pass is where it gets earned.
+
+**Budget: about 70 minutes**, plus a real 5-minute wait in Leg A and an overnight for Leg F's
+midnight check.
+
+---
+
+## Leg A — The shield actually holds (15 min) · THE CRITICAL ONE
+
+**What the simulator cannot answer:** anything. `ManagedSettingsStore` shields are not enforced on
+a simulator — the app can set them, the OS ignores them. So across a full core-loop rebuild, the
+single promise the product makes has been verified only as code paths and screenshots.
+
+1. Grant Screen Time. Choose a handful of apps you actually reach for, including one you open by
+   reflex.
+2. Start a 20-minute session, any path.
+3. Leave Tithe. Open a shielded app.
+   - ✅ The OS shield appears and the app does not open.
+   - ✅ The shield's **subtitle** names your real state. Fix plan A corrected this so it no longer
+     claims a live session from a stale key. If you are in a session it should read as one; if you
+     reach a shield outside a session it must not invent one.
+   - ⚠️ **Known:** the shield's **title** still reads "In session" during a schedule window with no
+     session. That is P-25, proposed and unwritten, not a regression.
+4. From the shield, use every control it offers.
+   - ✅ None of them unlocks the app without ending the session properly.
+5. End the session normally.
+   - ✅ Shields lift within a few seconds, and the apps open.
+6. Start another session, then **force-quit Tithe** from the app switcher.
+   - ✅ Shields stay up. The session is not cancelled by the app dying.
+   - ✅ Reopen Tithe: it knows the session is still running and shows the right remaining time.
+
+**If Leg A fails, stop the pass and tell me.** Nothing below matters as much.
+
+---
+
+## Leg B — Earn-back on real steps (10 min, plus a walk)
+
+**What the simulator cannot answer:** HealthKit on a simulator returns synthetic data you inject.
+Real step accumulation, the authorization sheet, background delivery and the goal-met race are all
+device-only.
+
+1. Method = Fitness. Reach the Health permission step.
+   - ✅ The footnote now reads: *"Tithe reads steps, active minutes, calories, and workouts. Only
+     what verifies your goal. Nothing else."* Shipped today; this is its first time on a phone.
+   - ✅ Tap through to Apple's own sheet. **The types Apple lists must match those four.** If Apple
+     shows a type the sentence does not name, the disclosure is wrong again and I need to know.
+2. Set a step goal you can actually reach on a short walk.
+3. Start a session, step away, choose to move to unlock.
+4. **Background Tithe. Walk. Five real minutes.** Reopen.
+   - ✅ Still in the earn-back lock, not a running session, not a timer.
+   - ✅ Steps counted are close to what the Health app says. Not exact, close.
+5. Meet the goal.
+   - ✅ Resolves to cleared, shields lift, and Profile shows exactly one record.
+
+---
+
+## Leg C — Money, sandbox only (10 min)
+
+**What the simulator cannot answer:** Plaid's link SDK behaves differently on device, and the
+Dwolla rail has never been exercised from hardware on this build.
+
+> **Sandbox only. Do not move real money, and do not link an account you would mind seeing in a
+> sandbox record.** If anything asks for production credentials, stop.
+
+1. Link an account through the real Plaid flow on the phone.
+   - ✅ The link screens are the redesign's, and the consent copy is the counsel-locked wording.
+2. Reach an obligation. Let one settle attempt fail if the sandbox lets you force it.
+   - ✅ Home draws the failure notice. Fix plan A built this and its whole point is that Home says
+     so when money did not move. It is retired once you have seen it, not on a timer.
+3. Open the ledger.
+   - ✅ It scrolls, and the empty state reads "Your tithes will appear here." if you have none.
+
+---
+
+## Leg D — Subscription (5 min)
+
+**What the simulator cannot answer:** StoreKit local testing is not the sandbox. Trial start,
+restore, and the receipt path differ.
+
+1. Reach the paywall. Start the trial in the App Store sandbox.
+2. Delete and reinstall. Use **Restore purchases**.
+   - ✅ Your subscription returns without paying again.
+3. ⚠️ **Known:** the paywall's live StoreKit bridge is a staged proposal you have not converted, so
+   confirm what you are actually exercising before you judge it.
+
+---
+
+## Leg E — Notifications and the Live Activity (5 min)
+
+**What the simulator cannot answer:** APNs delivery, and Live Activity rendering in the Dynamic
+Island, which the simulator gets wrong routinely.
+
+1. Grant notifications. Start a scheduled session.
+   - ✅ The notification actually arrives, on time, and its copy is one sentence, not two variants.
+     ⚠️ P-26 proposes collapsing the two; if you see either, that is the open item.
+2. With a session running, look at the Lock Screen and the Dynamic Island.
+   - ✅ The Live Activity shows the countdown and it ticks.
+   - ⚠️ **Known:** it ends immediately rather than holding a final state. FD-75 and P-27, proposed.
+
+---
+
+## Leg F — Survival (5 min now, one overnight)
+
+**What the simulator cannot answer:** real backgrounding, OS-initiated termination, and the
+midnight rollover with a real clock.
+
+1. Session running: background, wait, reopen. ✅ Countdown is correct, not restarted.
+2. Force-quit mid-session, reopen. ✅ Still running, right remaining time.
+3. **Overnight:** mark a habit, leave the app open, look at it the next morning.
+   - ✅ Today's marks have reset and the day count moved. The rest-day and day-count logic now
+     re-reads on foreground, which was a fix; this is the check that it works against a real clock.
+
+---
+
+## Leg G — VoiceOver (10 min) · there is a known finding waiting for you
+
+**What the simulator cannot answer:** I probed the accessibility tree programmatically and my own
+reviewer graded that probe as a **proxy that over-collects** — it walks more than VoiceOver
+actually reaches, and it does not model traversal order or occlusion. Only a real rotor settles it.
+
+1. Turn VoiceOver on. Open Home.
+   - ❓ **FD-86:** my probe says 11 of 26 announced elements on the just-reclaimed Home are
+     **decorative texture** — ten stops named "SuedeGrain" plus one named after a ground asset
+     file. Swipe through and count what you actually hear. If you hear them, FD-86 is confirmed and
+     it is fifteen call sites of mechanical fix.
+2. On the same screen, listen for a finish time.
+   - ✅ You should hear nothing where there is no timestamp. Until today a fabricated "Finished at
+     21:22." was announced there while being invisible on screen. It is fixed; this confirms it.
+3. Walk the commit paths in a session setup.
+   - ❓ The path panels may not announce which one is selected. The onboarding equivalent does.
+
+---
+
+## Leg H — The redesign on a real display (10 min)
+
+**What the simulator cannot answer:** colour, contrast, photography, and how the type actually
+feels at arm's length.
+
+1. Walk Home, the session loop, Worthy Habits, Schedule, Clarity, Community.
+   - ✅ The photography reads as intended, not muddy. ⚠️ These are still the drop's stand-in images;
+     final photography is its own gate.
+   - ✅ The habits head block has the breathing room you asked for (FD-81).
+2. Both appearances, and Dynamic Type at a couple of larger sizes.
+   - ✅ Nothing truncates. A disclosure that clips is worse than none — that happened today on the
+     Health footnote and was caught before it shipped.
+
+---
+
+## Known, deliberate, not bugs
+
+- **Profile and Settings are still the legacy screens.** The redesign versions exist but are wired
+  to nothing; the live Profile tab is the old settings view. That is plan 9's subject.
+- Several Clarity and Schedule controls are gone rather than inert: labels that named views the app
+  cannot open were cut today.
+- The **notifications** permission step still ships the register you ruled against (D6/D15). The
+  Health step was corrected today; its sibling was deliberately not.
+- Six Home surfaces draw money-failure notices under the flag; the shipped route draws fewer.
+- Anything reached only by `-titheScreen` is a fixture and not a member path.
+
+## What to send back
+
+Per leg: pass or fail, and for a fail, what you saw and where. Screenshots for anything visual.
+For Leg A, if the shield does not hold, say so first and stop. For Leg G, the count of texture
+stops you actually hear settles FD-86 either way.
