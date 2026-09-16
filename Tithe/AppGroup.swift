@@ -273,10 +273,18 @@ enum AppGroup {
         static let fitnessGoalSecondaryType = "tithe.fitness.secondaryGoalType"
 
         /// String (TitheMethod rawValue) — the tithe method for the current/last session.
-        /// Written by SessionService on session start; read by ShieldConfigExtension and ShieldActionExtension.
+        /// Written by SessionService on session start; read by ShieldConfigExtension.
+        ///
+        /// CORRECTED 2026-09-15 (fix plan A row A14): this line also named ShieldActionExtension,
+        /// which reads no App Group key at all. And `ShieldConfigurationProvider` no longer
+        /// mirrors the literal — it names THIS constant, so the spelling now lives in one place.
+        ///
+        /// NOTE, still standing: SessionService writes this key on session START and never
+        /// clears it on END, so a non-empty value does NOT mean a session is running. The shield
+        /// gates its fitness variant on `sessionIsActive` as well for exactly that reason.
         // NOTE: The key string "tithe.session.titheMMethod" contains a double-M ("titheMMethod").
         // This is an intentional legacy spelling — the typo is baked into persisted UserDefaults
-        // data on all existing devices and is mirrored verbatim in ShieldConfigurationProvider.
+        // data on all existing devices.
         // Do NOT correct the string; doing so would silently break cross-process state for all
         // current installs. If you need to rename it, do so via a keyed migration.
         static let titheMethod = "tithe.session.titheMMethod"

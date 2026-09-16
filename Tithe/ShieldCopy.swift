@@ -54,6 +54,54 @@ enum ShieldCopy {
         return "\(primaryProgress). \(standardSubtitle)"
     }
 
+    // MARK: - Subtitle — composition (fix plan A row A14, ruling A-7, 2026-09-15)
+
+    /// The whole subtitle for one shield render, pure so its guards are testable without an
+    /// extension test host (`ShieldConfigExtension` has none).
+    ///
+    /// The fitness variant is a claim about a session that is RUNNING, so it renders only when
+    /// the session engine's own live flag says one is, the method is wellbeing, and both primary
+    /// figures are actually present with a target above zero. Every other case returns
+    /// `standardSubtitle`: a scheduled window with no session, a stale method key left behind by
+    /// a finished wellbeing session (`SessionService` writes `tithe.session.titheMMethod` on
+    /// start and never clears it on end), and absent or zeroed fitness keys — which used to
+    /// compose "0 / 0 steps" for a member who had no goal at all.
+    ///
+    /// The title is unchanged by this: it stays `title` ("In session") because no string exists
+    /// for the schedule-window case (P-25 is proposed, not final — ruling R-P).
+    ///
+    /// - Parameters:
+    ///   - isActive: `AppGroup.Keys.sessionIsActive` as the extension read it.
+    ///   - isFitness: whether the method key names the wellbeing method.
+    ///   - progress: current primary figure; `nil` when the key is ABSENT — not zero. The
+    ///     extension reads `object(forKey:) as? Double` precisely so the two stay apart.
+    ///   - target: primary goal figure; `nil` when absent.
+    ///   - unit: `unitLabel(for:)`'s display unit for the primary goal.
+    ///   - secondary: the already-composed compound-goal line (`progressLine`), or `nil`.
+    static func subtitle(
+        isActive: Bool,
+        isFitness: Bool,
+        progress: Double?,
+        target: Double?,
+        unit: String,
+        secondary: String?
+    ) -> String {
+        guard isActive else { return standardSubtitle }
+        guard isFitness else { return standardSubtitle }
+        guard let primary = progressLine(progress: progress, target: target, unit: unit) else {
+            return standardSubtitle
+        }
+        return fitnessSubtitle(primaryProgress: primary, secondaryProgress: secondary)
+    }
+
+    /// One "current / target unit" figure, or `nil` when the App Group cannot supply an honest
+    /// one. Both keys must be present and the target above zero. Used for the primary goal and,
+    /// by the provider, for the optional compound-goal metric on the same terms.
+    static func progressLine(progress: Double?, target: Double?, unit: String) -> String? {
+        guard let progress, let target, target > 0 else { return nil }
+        return "\(Int(progress)) / \(Int(target)) \(unit)"
+    }
+
     /// Goal-type key (as written by `SessionService` into the App Group) →
     /// display unit. Fallback "steps" covers the default/unset case.
     static func unitLabel(for goalType: String?) -> String {

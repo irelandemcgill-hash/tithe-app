@@ -37,6 +37,10 @@ import UIKit
 //     one piece of genuinely live, per-member data this surface can show;
 //     everything else is fixed copy from `ShieldCopy` (see that file for
 //     why it's a separate shared-target file rather than `CopyBank`).
+//     CORRECTED 2026-09-15 (fix plan A row A14, ruling A-7): "live" is now
+//     enforced rather than assumed. The variant renders only for a session
+//     the engine still reports as active, with figures that are actually
+//     present — `ShieldCopy.subtitle` owns those guards.
 class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     // MARK: - Brand Colors (UIKit — matches TitheDesignSystem hex values exactly)
@@ -63,44 +67,81 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         UserDefaults(suiteName: "group.com.takeyourtithe.tithe")
     }
 
+    // MARK: - Session State
+    //
+    // CORRECTED 2026-09-15 (fix plan A row A14, ruling A-7). The fitness variant
+    // used to be decided by the METHOD key alone. `SessionService` writes that key
+    // on session start and never clears it on session end, so after any wellbeing
+    // session — and on every render inside a scheduled window with no session at
+    // all — the shield still took the fitness branch and drew a live-looking
+    // figure for a session that was over. The variant now also needs the engine's
+    // own live flag, which the engine does clear.
+    //
+    // `AppGroup.swift` is compiled into this extension target (project.pbxproj,
+    // the FFF20002 Sources phase), so these are the shared key constants, not
+    // literals that could drift from the writer's spelling.
+
+    /// Returns true if the session engine currently reports a live session.
+    /// Absent reads false, which is the honest default: no flag, no session.
+    private var isSessionActive: Bool {
+        sharedDefaults?.bool(forKey: AppGroup.Keys.sessionIsActive) ?? false
+    }
+
     // MARK: - Fitness Detection
 
-    /// Returns true if the current session is a .wellbeing (fitness) session.
+    /// Returns true if the current/last session is a .wellbeing (fitness) session.
+    /// On its own this says nothing about whether that session is still running —
+    /// see `isSessionActive`.
     private var isFitness: Bool {
-        let method = sharedDefaults?.string(forKey: "tithe.session.titheMMethod") ?? ""
+        let method = sharedDefaults?.string(forKey: AppGroup.Keys.titheMethod) ?? ""
         return method == "Your Wellbeing"
     }
 
-    // MARK: - Fitness Progress Text
+    // MARK: - Fitness Progress Figures
     //
-    // The one piece of genuinely live, per-member data this surface shows —
-    // wording around it comes from `ShieldCopy.fitnessSubtitle`.
+    // The one piece of genuinely live, per-member data this surface shows — the
+    // wording around it, and the guards that decide whether it may be shown at
+    // all, live in `ShieldCopy.subtitle` (pure, and covered by `ShieldCopyTests`;
+    // this extension has no test host of its own).
 
-    private var fitnessSubtitleText: String {
-        let current = sharedDefaults?.double(forKey: "tithe.fitness.currentProgress") ?? 0
-        let target = sharedDefaults?.double(forKey: "tithe.fitness.targetGoal") ?? 0
-        let primary = "\(Int(current)) / \(Int(target)) \(ShieldCopy.unitLabel(for: sharedDefaults?.string(forKey: "tithe.fitness.goalType")))"
+    /// Read as an optional object, NOT `double(forKey:)`: that returns 0 for an
+    /// absent key, which is how this surface composed "0 / 0 steps" for a member
+    /// who had never been set a goal (row A14). Absent must stay distinguishable
+    /// from a real zero.
+    private func fitnessValue(_ key: String) -> Double? {
+        sharedDefaults?.object(forKey: key) as? Double
+    }
 
-        // Compound goal — append the optional secondary metric (e.g. active minutes)
-        // so the shield shows both targets the user must clear.
-        var secondary: String?
-        if let secondaryType = sharedDefaults?.string(forKey: "tithe.fitness.secondaryGoalType") {
-            let secondaryCurrent = sharedDefaults?.double(forKey: "tithe.fitness.secondaryCurrentProgress") ?? 0
-            let secondaryTarget = sharedDefaults?.double(forKey: "tithe.fitness.secondaryTargetGoal") ?? 0
-            secondary = "\(Int(secondaryCurrent)) / \(Int(secondaryTarget)) \(ShieldCopy.unitLabel(for: secondaryType))"
-        }
-
-        return ShieldCopy.fitnessSubtitle(primaryProgress: primary, secondaryProgress: secondary)
+    /// The optional compound-goal metric (e.g. active minutes alongside steps),
+    /// composed on the same terms as the primary: present keys, target above zero.
+    /// `nil` for a single-goal session, and `nil` rather than "0 / 0 minutes" when
+    /// the secondary type is set but its figures are not.
+    private var secondaryProgressLine: String? {
+        guard let secondaryType = sharedDefaults?.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType) else { return nil }
+        return ShieldCopy.progressLine(
+            progress: fitnessValue(AppGroup.Keys.fitnessGoalSecondaryCurrent),
+            target: fitnessValue(AppGroup.Keys.fitnessGoalSecondaryTarget),
+            unit: ShieldCopy.unitLabel(for: secondaryType)
+        )
     }
 
     // MARK: - Factory
 
     private func makeShieldConfiguration() -> ShieldConfiguration {
-        let subtitleText = isFitness ? fitnessSubtitleText : ShieldCopy.standardSubtitle
+        let subtitleText = ShieldCopy.subtitle(
+            isActive: isSessionActive,
+            isFitness: isFitness,
+            progress: fitnessValue(AppGroup.Keys.fitnessGoalCurrent),
+            target: fitnessValue(AppGroup.Keys.fitnessGoalTarget),
+            unit: ShieldCopy.unitLabel(for: sharedDefaults?.string(forKey: AppGroup.Keys.fitnessGoalType)),
+            secondary: secondaryProgressLine
+        )
 
         // Shield is informational only — early exit is handled in the main app.
         // Both variants share the same title, colors, and primary action; only
-        // the subtitle differs (spec §4.9).
+        // the subtitle differs (spec §4.9). The title stays "In session" even
+        // when the subtitle falls back to the standard line: no string exists for
+        // the schedule-window case, and P-25 is proposed, not final (ruling R-P).
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
             backgroundColor: Self.ground,

@@ -699,14 +699,29 @@ final class CoreLoopCopyTests: XCTestCase {
     // so this reads the source the way the compiler does, same posture as
     // `testEarlyExitDecisionViewWiresHoldToConfirmAtTheDefault900ms`: the
     // mutant this guards is the provider silently reverting to a hardcoded
-    // literal instead of consuming `ShieldCopy`.
+    // literal instead of consuming `ShieldCopy`. Since 2026-09-15 the provider
+    // consumes it through ONE entry point (`ShieldCopy.subtitle`) rather than
+    // three — see the corrected pin below.
 
+    /// CORRECTED 2026-09-15 (fix plan A row A14). This pin named
+    /// `ShieldCopy.standardSubtitle` and `ShieldCopy.fitnessSubtitle` as provider-side
+    /// tokens. Row A14 moved the CHOICE between those two out of the provider and into
+    /// `ShieldCopy.subtitle(isActive:isFitness:progress:target:unit:secondary:)` — which
+    /// calls both — so the two names legitimately left the provider and this pin went red
+    /// on a change that strengthened the thing it exists to guard. The mutant it guards is
+    /// unchanged: the provider reverting to a hardcoded literal instead of consuming
+    /// `ShieldCopy`. It is now asserted at the entry point plus the absence of any
+    /// subtitle literal, which is stricter than the three names were.
     func testShieldConfigurationProviderConsumesShieldCopy() throws {
         let source = try CoreLoopCopySupport.sourceFile("ShieldConfigExtension/ShieldConfigurationProvider.swift")
         XCTAssertTrue(source.contains("ShieldCopy.title"))
-        XCTAssertTrue(source.contains("ShieldCopy.standardSubtitle"))
-        XCTAssertTrue(source.contains("ShieldCopy.fitnessSubtitle"))
+        XCTAssertTrue(source.contains("ShieldCopy.subtitle("),
+                      "the subtitle is composed by ShieldCopy, not by the provider (row A14, ruling A-7)")
+        XCTAssertTrue(source.contains("ShieldCopy.unitLabel(for:"),
+                      "the display unit still comes from ShieldCopy")
         XCTAssertTrue(source.contains("ShieldCopy.primaryButtonLabel"))
+        XCTAssertFalse(source.contains(ShieldCopy.standardSubtitle),
+                       "no subtitle literal may appear in the provider — that is the mutant this pin exists for")
     }
 
     /// Espresso-dark ground token pin (spec §4.9/§5, `TitheDark.ground` =
