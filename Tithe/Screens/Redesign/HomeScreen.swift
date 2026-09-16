@@ -81,11 +81,13 @@ struct RedesignHomeScreen: View {
     /// drawn — the member was not told their money had not moved. Empty (the default) draws
     /// nothing, so no fixture node moves; it is a CAPTION, never a modal.
     ///
-    /// CORRECTED 2026-09-15 (fix round 1, ruling R-V). This said "`HomeView`'s next `refresh()`
-    /// clears it" while nothing cleared it at all: the only assignment to nil was
-    /// `obligationPrimaryAction`'s, on the way IN to a settlement. The clear now exists
-    /// (`HomeView.refresh()`, under the flag) and the sentence is true — but it was written
-    /// before the code and is recorded here as having been so.
+    /// CORRECTED 2026-09-15 (fix round 1, ruling R-V; refined in fix round 2, ruling R-AF). This
+    /// said "`HomeView`'s next `refresh()` clears it" while nothing cleared it at all: the only
+    /// assignment to nil was `obligationPrimaryAction`'s, on the way IN to a settlement. The
+    /// clear now exists (`HomeView.refresh()`, under the flag, as a latch). The lifetime is
+    /// bounded but not uniform: a settle notice lives one refresh, a refusal notice two, because
+    /// the refusal observer writes without refreshing. The count lives in `refresh()`'s own note;
+    /// this line no longer claims a number it cannot keep.
     var notice: String = ""
 
     /// `05-home.md:30` — "The state block ... entering with a 380ms rise." Fix plan A Task 2

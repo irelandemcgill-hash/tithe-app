@@ -81,13 +81,17 @@ struct RedesignHomeFlow: View {
     /// It is a CAPTION and never a modal: `RedesignFulfillFlow` keeps dismissing, and the notice
     /// is Home's, drawn on Home's next render.
     ///
-    /// CORRECTED 2026-09-15 (fix round 1, ruling R-V). This claimed the notice was "cleared by
-    /// the next `refresh()`" when no code cleared it — ruling A-2's contract was asserted in a
-    /// comment and never written. It is written now, in `HomeView.refresh()` behind
-    /// `REDESIGN_ENABLED` with a bare `#else`: a notice survives exactly the refresh that
-    /// `applyObligationResult` itself triggers (which is what puts it on screen) and is retired
-    /// by the one after. The SHIPPED route still never clears it — a shipped defect whose own
-    /// comment says otherwise, carried to the founder rather than fixed here.
+    /// CORRECTED 2026-09-15 (fix round 1, ruling R-V; again in fix round 2, ruling R-AF). This
+    /// claimed the notice was "cleared by the next `refresh()`" when no code cleared it — ruling
+    /// A-2's contract was asserted in a comment and never written. It is written now, in
+    /// `HomeView.refresh()` behind `REDESIGN_ENABLED` with a bare `#else`, as a LATCH.
+    ///
+    /// Round 1's correction then over-stated the lifetime as "exactly one refresh". That holds
+    /// for a SETTLE notice, which `applyObligationResult` writes immediately before calling
+    /// `refresh()`; a REFUSAL notice is written by an observer that does not refresh, so it
+    /// survives two refreshes. Both are bounded, neither is a modal, and the exact count is in
+    /// `HomeView.refresh()`'s own note. The SHIPPED route still never clears it — a shipped
+    /// defect whose own comment says otherwise, carried to the founder rather than fixed here.
     var notice: String? = nil
 
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
@@ -160,7 +164,10 @@ struct RedesignHomeFlow: View {
                     comparisonLabel: content.reclaimedComparisonLabel,
                     viewTerms: actions.viewTerms,
                     showsTabBar: showsTabBar,
-                    respectsBottomInset: !showsTabBar
+                    respectsBottomInset: !showsTabBar,
+                    // Fix round 2 (ruling R-AD). Round 1 reached three of the six redesign Home
+                    // surfaces; these three were the silent ones. Same shape as R-W's.
+                    notice: notice ?? ""
                 )
             case .justReclaimed:
                 HomeReclaimedScreen(
@@ -171,7 +178,8 @@ struct RedesignHomeFlow: View {
                     widgetValue: variants.reclaimedWidget?.value ?? "",
                     widgetLabel: variants.reclaimedWidget?.label ?? "",
                     showsTabBar: showsTabBar,
-                    respectsBottomInset: !showsTabBar
+                    respectsBottomInset: !showsTabBar,
+                    notice: notice ?? ""
                 )
             case .transferPending:
                 ObPendingScreen(
@@ -179,7 +187,8 @@ struct RedesignHomeFlow: View {
                     headline: variants.pendingHeadline,
                     attestedValue: variants.pendingAttestedValue,
                     done: actions.pendingDone,
-                    respectsBottomInset: !showsTabBar
+                    respectsBottomInset: !showsTabBar,
+                    notice: notice ?? ""
                 )
             }
         }

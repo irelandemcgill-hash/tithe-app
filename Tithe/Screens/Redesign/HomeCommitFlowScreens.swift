@@ -35,6 +35,12 @@ struct HomeSoonScreen: View {
     /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, false (default) on
     /// the fixture route. Threaded straight through to `HomeCommitFlowLayout`.
     var respectsBottomInset: Bool = false
+    /// Fix plan A Task 2, fix round 2 (row A3, ruling R-AD). The one-render obligation notice, in
+    /// the same shape `ObLapsedScreen` took under R-W: a caption in the record sheet, empty by
+    /// default so `homeSoon`'s fixture capture does not move by a byte. Round 1 reached three of
+    /// the six redesign Home surfaces, so a withdrawn transfer or a refused start that landed
+    /// while a session was about to begin still said nothing. Threaded to `HomeCommitFlowLayout`.
+    var notice: String = ""
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -42,6 +48,7 @@ struct HomeSoonScreen: View {
             heroLine: heroLine,
             subLine: subLine,
             cta: .viewTermsLink,
+            notice: notice,
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopResting,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
@@ -69,6 +76,9 @@ struct HomeReclaimedScreen: View {
     /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, false (default) on
     /// the fixture route. Threaded straight through to `HomeCommitFlowLayout`.
     var respectsBottomInset: Bool = false
+    /// Fix round 2 (ruling R-AD) — see `HomeSoonScreen.notice`. A member whose transfer was
+    /// withdrawn right as a session finished was told nothing on this screen.
+    var notice: String = ""
 
     var body: some View {
         HomeCommitFlowLayout(
@@ -76,6 +86,7 @@ struct HomeReclaimedScreen: View {
             heroLine: heroLine,
             subLine: subLine,
             cta: .none,
+            notice: notice,
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopRestingAfter,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
@@ -100,6 +111,10 @@ struct HomeCommitFlowLayout: View {
     let heroLine: String
     let subLine: String
     let cta: CTAKind
+    /// Fix round 2 (ruling R-AD). The one-render obligation notice, drawn as ONE caption line in
+    /// the record sheet — the same view and the same tokens as `HomeIdleScreen.noticeLine` and
+    /// `RedesignHomeScreen.noticeLine`. Empty draws nothing, which is both fixture captures.
+    var notice: String = ""
     let sheetTop: CGFloat
     let reclaimedValueLabel: String
     let comparisonLabel: String
@@ -242,6 +257,8 @@ struct HomeCommitFlowLayout: View {
                 .padding(.top, 4)
             }
 
+            noticeLine
+
             if let widget {
                 widgetCard(widget)
             }
@@ -262,6 +279,22 @@ struct HomeCommitFlowLayout: View {
                 topTrailingRadius: Metrics.sheetRadius
             )
         )
+    }
+
+    /// Fix round 2 (ruling R-AD). ONE caption line, `TitheDark.ink62` / `subtitleSmall`, inside
+    /// the record sheet — never a modal, never a control. Byte-for-byte the same view as
+    /// `HomeIdleScreen.noticeLine` and `RedesignHomeScreen.noticeLine`.
+    @ViewBuilder
+    private var noticeLine: some View {
+        if !notice.isEmpty {
+            Text(notice)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(notice)
+        }
     }
 
     /// The pending-transfer widget (`homeReclaimed` only) — butter fill,

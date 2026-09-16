@@ -556,7 +556,10 @@ struct DebugScreenRouter: View {
                 heroLine: ScreenFixtures.homeSoonHeroLine,
                 subLine: ScreenFixtures.homeSoonSubLine,
                 reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
+                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                // Fix round 2 (ruling R-AD): `-titheSeedHomeNotice` gives the caption a capture
+                // on this route too. Absent by default, so `homeSoon` does not move.
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .homeReclaimed:
             HomeReclaimedScreen(
@@ -565,13 +568,15 @@ struct DebugScreenRouter: View {
                 reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
                 comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
                 widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
-                widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+                widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel,
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obPending:
             ObPendingScreen(
                 figureLabel: ScreenFixtures.obPendingFigureLabel,
                 headline: ScreenFixtures.obPendingHeadline,
-                attestedValue: ScreenFixtures.obPendingAttestedValue
+                attestedValue: ScreenFixtures.obPendingAttestedValue,
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obVerified:
             RedesignHomeScreen(

@@ -656,16 +656,21 @@ struct LedgerScreen: View {
 }
 
 /// **Fix plan A Task 2, fix round 1 (ruling R-U).** The one-subview host between `LedgerScreen`'s
-/// scroll view and its rows column — the piece the first attempt was missing.
+/// scroll view and its rows column, on the OVERFLOWING arm only.
 ///
-/// A `ScrollView` proposes an UNBOUNDED height to its content, so the rows column was asked "how
-/// tall do you want to be?" rather than "here is the region, fit in it", and the answer landed
-/// 0.45 device px off where the old `Spacer(minLength:)` layout had put it (max channel delta 207
-/// on the before/after pair — geometry, not antialiasing). This host PROPOSES the region height,
-/// exactly as the unscrolled column was proposed it, and reports whichever is taller — the region,
-/// or the height the rows insisted on because they could not fit. Five fixture rows therefore
-/// resolve identically to before (`ledger` byte-identical by `cmp`); a longer record is taller
-/// than the region and scrolls.
+/// CORRECTED 2026-09-15 (fix round 2, ruling R-AF). The comment that stood here credited this
+/// host with the fixture's byte-identity — "five fixture rows therefore resolve identically to
+/// before (`ledger` byte-identical by `cmp`)". That is not what happens and the measurement says
+/// so: with this host in place the pair still differed in 3,786 px at max channel delta 207,
+/// exactly as it had without it. The five fixture rows FIT, so they take `ViewThatFits`'s FIRST
+/// candidate and never reach this host at all — that is what makes `ledger` byte-identical, and
+/// this type has nothing to do with it.
+///
+/// What it does do is keep a record that does NOT fit honest. A `ScrollView` proposes an
+/// UNBOUNDED height to its content, so a column inside one is asked "how tall do you want to be?"
+/// rather than "here is the region, fit in it". This host proposes the region height and reports
+/// whichever is taller — the region, or the height the rows insisted on because they could not
+/// fit — so an overflowing column is exactly as tall as its content and scrolls through it.
 ///
 /// A SIBLING of `HabitsScrollFloor` (`HabitsContentBlocks.swift:1015-1032`), not an import of it:
 /// `ObligationScreensPinTests` keeps this file clear of the other phases' symbols, and the two

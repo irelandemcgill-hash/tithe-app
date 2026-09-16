@@ -1417,13 +1417,22 @@ struct HomeView: View {
 
     func refresh() {
         #if REDESIGN_ENABLED
-        // Fix plan A Task 2, fix round 1 (ruling R-V; ruling A-2's `notice -> noNotice`). The
-        // one-render notice is exactly that: ONE render. `applyObligationResult` writes it and
-        // then calls this function, so the refresh that puts the notice on screen must not be the
-        // one that retires it — hence the latch rather than a bare `obligationNotice = nil`. A
-        // notice therefore survives the refresh its own act triggers and is gone by the next one
-        // (an appear, a foreground, another action), which is the contract the two screens'
-        // doc comments have claimed since round 0 while no code kept it.
+        // Fix plan A Task 2, fix round 1 (ruling R-V; ruling A-2's `notice -> noNotice`). A
+        // one-render notice must be retired, and round 0 retired it in two doc comments and no
+        // code. The latch is what makes that possible without breaking the settle path:
+        // `applyObligationResult` writes the notice and THEN calls this function, so a bare
+        // `obligationNotice = nil` here would wipe the notice on the very refresh that puts it on
+        // screen.
+        //
+        // CORRECTED 2026-09-15 (fix round 2, ruling R-AF). This said a notice "survives the
+        // refresh its own act triggers and is gone by the next one", which is true of a SETTLE
+        // notice and false of a REFUSAL one. The two write paths differ: `applyObligationResult`
+        // (`:1391-1400`) writes and immediately refreshes, so that refresh finds the latch down,
+        // raises it, and the NEXT refresh retires the notice — one refresh of life. The refusal
+        // observer (`:856-858`) writes WITHOUT refreshing, so the first refresh that happens to
+        // come along raises the latch and the one after retires it — TWO refreshes of life. Both
+        // are bounded and neither is a modal; the difference is stated rather than papered over,
+        // because a reader counting refreshes would otherwise count wrong.
         //
         // Flag-gated with a bare `#else` because RELEASE BEHAVIOUR IS NOT THIS PLAN'S TO CHANGE.
         // The shipped `#else` renderer at `:975-985` says "Cleared on the next refresh" and is

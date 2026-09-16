@@ -508,10 +508,35 @@ extension RedesignFixPlanAPinTests {
         let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
         XCTAssertTrue(flow.contains("var notice: String?"), "the flow carries the notice through")
         XCTAssertTrue(flow.contains("notice: notice"), "the flow hands it to the screens that draw it")
-        for path in [Self.homeScreen, "Tithe/Screens/Redesign/HomeIdleScreen.swift"] {
+        // EXTENDED 2026-09-15 (fix round 2, ruling R-AD). Round 1's loop held two files, so three
+        // of the six redesign Home surfaces drew no caption at all and a withdrawn transfer that
+        // landed on `.startingSoon`, `.justReclaimed` or `.transferPending` was silent. Every
+        // Home surface that can host the notice is now in this loop, and the flow's pass-through
+        // is asserted per screen below rather than by one `flow.contains("notice: notice")` that
+        // a single surviving call site would satisfy.
+        for path in [Self.homeScreen,
+                     "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift",
+                     "Tithe/Screens/Redesign/ObPendingScreen.swift"] {
             let screen = try code(path)
-            XCTAssertTrue(screen.contains("noticeLine"), "\(path) draws the notice caption")
+            XCTAssertTrue(screen.contains("noticeLine") || screen.contains("if !notice.isEmpty {"),
+                          "\(path) draws the notice caption")
+            XCTAssertTrue(screen.contains("TitheDark.ink62"),
+                          "\(path) draws it in the one caption tone, not a tone of its own")
             XCTAssertFalse(screen.contains(".alert("), "\(path) must draw the notice as a caption, never a modal (ruling A-2)")
+        }
+        // The flow's own pass-throughs, one per surface — the half a screen-side pin cannot see.
+        //
+        // *** NAMED MUTANTS (ad-soon) / (ad-reclaimed) / (ad-pending) — drop any one of the three
+        // pass-throughs: dies, naming that screen. ***
+        for (screen, construction) in [("HomeSoonScreen", "HomeSoonScreen("),
+                                       ("HomeReclaimedScreen", "HomeReclaimedScreen("),
+                                       ("ObPendingScreen", "ObPendingScreen(")] {
+            guard let call = flow.range(of: construction) else {
+                return XCTFail("the flow no longer constructs \(screen)")
+            }
+            XCTAssertTrue(String(flow[call.upperBound...].prefix(700)).contains("notice: notice ?? \"\""),
+                          "the flow must hand \(screen) the notice — round 1 left it silent")
         }
         // Fix round 1 (ruling R-W). `obLapsed` is one of the nodes `.actionOutstanding` resolves
         // to, so the notice can land there; round 0 left that screen with no renderer at all.

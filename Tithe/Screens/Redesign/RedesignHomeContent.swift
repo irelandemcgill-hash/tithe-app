@@ -102,8 +102,16 @@ struct RedesignHomeContent: Equatable {
     // specifies it for the Home standard variant. A scheduled session more than an hour out was
     // invisible on Home before this.
 
-    /// The scheduled session's own line, from the SHIPPED `HomeView.upcomingTimeLine(start:end:)`
-    /// so the two routes cannot state the same session two different ways.
+    /// The scheduled session's own line — "Thursday 8:00 PM to 10:00 PM": weekday, start, "to",
+    /// end, the prototype's own shape (`Tithe Commit Flow.dc.html:113-117`), composed by
+    /// `RedesignHomeMapping.upcomingTitle(start:end:)`.
+    ///
+    /// CORRECTED 2026-09-15 (fix round 2, ruling R-AF). This said the line came "from the SHIPPED
+    /// `HomeView.upcomingTimeLine(start:end:)` so the two routes cannot state the same session
+    /// two different ways". That was true of round 0 and stopped being true in fix round 1: the
+    /// shipped formatter renders a clock interval with NO DAY, and Home surfaces an upcoming
+    /// session for a full 24 hours, so the member could not tell tonight from tomorrow night
+    /// (ruling R-X). The shipped card's own line is unchanged; this one carries the day it omits.
     var upcomingTitle: String = ""
     /// "$25 to Future if it ends early" — the prototype's own composition. Empty when the slot
     /// carries no dollar stake (a Fitness slot is native units, never dollars), and the cell

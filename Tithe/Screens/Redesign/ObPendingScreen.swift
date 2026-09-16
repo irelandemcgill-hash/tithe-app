@@ -35,6 +35,11 @@ struct ObPendingScreen: View {
     /// real tab bar; false (default) on the fixture route, which lays out for the full 874pt
     /// frame and keeps this screen byte-identical to before.
     var respectsBottomInset: Bool = false
+    /// Fix plan A Task 2, fix round 2 (row A3, ruling R-AD). The one-render obligation notice, in
+    /// the R-W shape: a caption under the record's two cells, empty by default so `obPending`'s
+    /// fixture capture does not move by a byte. This screen is a member's transfer in flight —
+    /// exactly where a `withdrawn` or `needsRelink` result lands — and round 1 left it silent.
+    var notice: String = ""
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -85,6 +90,21 @@ struct ObPendingScreen: View {
                 VStack(spacing: 8) {
                     cell(label: Copy.attested, value: attestedValue, valueOpacity: 1)
                     cell(label: Copy.verified, value: Copy.notYet, valueOpacity: 0.5)
+                }
+
+                // Fix round 2 (ruling R-AD). ONE caption line, `TitheDark.ink62` /
+                // `subtitleSmall` — the same view and the same tokens as the other four Home
+                // screens' `noticeLine`. Never a modal, never a control. Its own preceding gap
+                // sits inside the gate, so an empty notice adds no spacer either.
+                if !notice.isEmpty {
+                    Spacer().frame(height: Metrics.noticeGap)
+                    Text(notice)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.subtitleSmall)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(notice)
                 }
 
                 Spacer(minLength: 0)
@@ -152,6 +172,11 @@ struct ObPendingScreen: View {
         /// they are two distinct values in the source, not one number.
         static let eyebrowSpacer: CGFloat = 76
         static let topPadding: CGFloat = containerTop + eyebrowSpacer
+        /// Fix round 2 (ruling R-AD). The caption's own gap under the record's two cells — the
+        /// same 26 the note above the cells takes (`:104`), which is the only gap value this
+        /// column uses between blocks. Read only inside the notice gate, so an absent notice
+        /// costs nothing.
+        static let noticeGap: CGFloat = 26
         /// The `26px` bottom half of that container's own `padding:0 26px
         /// 26px` — absent before this fix, which is why the Done pill sat
         /// flush against the frame's bottom edge.
