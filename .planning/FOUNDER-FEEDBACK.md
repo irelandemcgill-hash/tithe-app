@@ -138,3 +138,26 @@ fail it are raised as founder decisions (the first pass over the habits view is 
 **Why it bites:** the register's law check tests for banned words, not for whether a line earns its
 place. A string can pass the voice law and still be furniture. This test is the missing filter, and
 its first finding is a line the prototype itself carried.
+
+### Amendment, 2026-09-16 — what the test does not reach
+
+Founder, verbatim: "onboarding, first touchpoints, and core brand language/slogans should not be
+critiqued under this rule."
+
+Given after the pass over all 905 strings surfaced the tension: applied strictly the test deletes
+the manifesto. The ruling settles it. **13 of the 47 findings fall away** (the four onboarding
+findings, the three on the manifesto spine and paywall, the four-strong attestation family that
+carries the never-verified promise, and the two brand questions at the terms screen and the exit
+gate); **34 remain**.
+
+**The boundary I drew, for correction.** "Core brand language" I read as the repeated promises and
+questions that are the product's posture rather than a screen's information: the attestation family
+("Marked on your word. Never verified." and its three variants), "What's your attention worth?",
+"What will you spend it on?". I did NOT exempt interpretive prose about the member (Clarity's
+insight lines), screen sub-lines that define a concept, or mechanic statements that contradict a
+sibling line. FD-85(a), the habits sub-line the founder cut themselves before this ruling, stands
+as cut; it is a definition, not a slogan, but it is theirs to pull back.
+
+**The exemption is from critique, not from truth.** Recorded in `CLAUDE.md` with the law. D-5, the
+false Health disclosure, sits inside onboarding and still stands: it is not clumsy writing, it is a
+sentence the code contradicts, and the founder already ruled against it under D8.
