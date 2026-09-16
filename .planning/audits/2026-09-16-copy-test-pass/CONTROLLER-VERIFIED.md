@@ -7,7 +7,39 @@
 
 Claims I re-checked in code myself rather than accepting from a reviewer.
 
-## D-1 (DEFECT, not a copy failure) — "Finished at 21:22." reaches live members
+## D-1 (DEFECT, not a copy failure) — "Finished at 21:22." was composed for live members but never drawn
+
+> **CORRECTED 2026-09-16 by Task 3's implementer, and the correction is against me.** This entry
+> first read *"reaches live members"* and I told the founder *"every member is told their session
+> finished at 21:22."* **That was overstated.** The code path was real and is really fixed, but the
+> sub-line's box sits at y 561-584 while the record sheet rests at y 540, so the line was
+> **occluded**: `homeReclaimed`'s BASE and HEAD captures are byte-identical at zero differing
+> pixels, which is proof no sighted member ever read it. I verified the default and the missing
+> argument in code, which was right, and then inferred visibility without comparing the capture,
+> which was not. **One thing is still open:** occlusion does not remove a `Text` from the
+> accessibility tree, so VoiceOver may have announced the false time all along. Unresolved; it needs
+> a simulator check, and it is the one way this could have been member-facing.
+
+> **SETTLED 2026-09-16 by fix round 1, and it reverses the correction above.** The accessibility
+> tree was read directly through `UIAccessibility` (the simulator's inspector was not reachable
+> from the session, and the implementer said so rather than guessing). Three results, each with the
+> tree printed verbatim in `fix-round-1-report.md` §4:
+>
+> 1. **The fabricated time WAS announced.** Mutant `f1-reclaimed-a11y-default` restores the
+>    pre-Task-3 default and the no-stamp pin goes red. In the stamped tree the sub line announces at
+>    frame (26,564,114,16) while the record sheet's own "42h 56m" sits at (26,576,199,54), i.e. the
+>    sheet is drawn over it and the line is in the tree regardless. Z-order removes it from the eye,
+>    not from VoiceOver.
+> 2. At HEAD, `Text("")` produces **no accessibility element at all** — 26 announced elements and
+>    none is the sub line, so nothing needed hiding and no `accessibilityHidden` was added.
+> 3. With a real stamp, the true time announces once, in reading order, from the mapping's output.
+>
+> **So the original claim was wrong for sighted members and right for VoiceOver members**, and my
+> correction, which said no member ever read it, was itself too broad. The defect was real,
+> invisible to every capture, and audible to anyone using VoiceOver. That is the population it
+> actually harmed.
+
+## The original entry, as written
 
 `HomeReclaimedScreen.subLine` defaults to the fixture literal `"Finished at 21:22."`
 (`HomeCommitFlowScreens.swift:76`). `RedesignHomeFlow` constructs that screen at `:187-198`
