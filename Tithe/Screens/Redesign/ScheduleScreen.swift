@@ -125,6 +125,10 @@ struct RedesignScheduleScreen: View {
     }
 
     /// `:357-370` — `padding:22px 16px 0`, column `gap:14px`.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, fix round 1, ruling R-C17a.)* The column's
+    /// second child, `viewSegments`, is GONE with the control it drew; the block is now one row.
+    /// `headerGap` is kept as the block's declared `gap` from `:357` and is inert at one child.
     private var header: some View {
         VStack(alignment: .leading, spacing: Metrics.headerGap) {
             // `:358` — `align-items:baseline; justify-content:space-between;
@@ -156,43 +160,34 @@ struct RedesignScheduleScreen: View {
                 }
             }
             .padding(.horizontal, Metrics.headerRowInset)
-
-            viewSegments
         }
         .padding(.top, Metrics.headerTop)
         .padding(.horizontal, Metrics.blockGutter)
     }
 
-    /// `:365-369` — the view segmented control. `Week` is the component's own initial `calView`
-    /// (`:1104`), so it is the selected segment on every one of these four static captures.
-    ///
-    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, findings 35 and 36.) This read
-    /// `the Day / Week / Month segmented control`. Day and Month are cut with the views they
-    /// named; see `Copy.views`. The track, the `isOn` ternary and the segment geometry are all
-    /// KEPT — this is a copy cut, not a control rebuild, and the ternary is the rule a wired
-    /// control would need.*
-    private var viewSegments: some View {
-        HStack(spacing: Metrics.segmentGap) {
-            ForEach(Copy.views, id: \.self) { name in
-                let isOn = name == Copy.selectedView
-                Text(name)
-                    .font(Metrics.mediumBody14)
-                    .foregroundStyle(isOn ? TitheColors.statementInk : TitheDark.ink70)
-                    .titheLineBox(.subtitleSmall)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Metrics.segmentHeight)
-                    .background(
-                        RoundedRectangle(cornerRadius: Metrics.segmentRadius)
-                            .fill(isOn ? TitheDark.ground : Color.clear)
-                    )
-            }
-        }
-        .padding(Metrics.segmentTrackPadding)
-        .background(
-            RoundedRectangle(cornerRadius: Metrics.segmentTrackRadius)
-                .fill(TitheDark.segTrack)
-        )
-    }
+    // `:365-369` — the view segmented control STOOD HERE and is CUT.
+    //
+    // Copy test, fix round 1 (FD-85, ruling R-C17a, 2026-09-16). Task 2 cut the Day and Month
+    // segments, which named views a member cannot open (findings 35, 36), and kept the track,
+    // the `isOn` ternary and the segment geometry on the reasoning that a copy cut is not a
+    // control rebuild. Looking at `schedNormal-t2head.png` settled it the other way: the
+    // SELECTED segment's fill is the screen's own ground, so with one segment it covered the
+    // whole track and "Week" sat alone inside a full-width rounded outline that reads as an
+    // empty text field. A control that offers no choice tells the member nothing — the copy
+    // test's own logic, applied to chrome rather than to words — and a control that looks like
+    // an input the member can type into is worse than nothing. So the chrome goes with the
+    // labels: `viewSegments`, `Copy.views`, `Copy.selectedView` and the five `Metrics.segment*`
+    // values are all deleted. The week grid below states the span it is showing.
+    //
+    // ACCESSIBILITY: the control contributed nothing to carry over. It carried no
+    // `accessibilityLabel`, `accessibilityValue`, `accessibilityAddTraits` or
+    // `accessibilityElement` of any kind — the only accessibility modifier in this file is the
+    // week grid's own `.accessibilityLabel(event.title)` — so the deletion removes no name, no
+    // value and no trait from the tree. (Verified by `grep -n accessibility` over this file at
+    // BASE f4dff71: one hit, the event block's.)
+    //
+    // Wiring Day and Month to real views is the larger call and the founder's; if it is ever
+    // made, the control comes back whole rather than as a survivor of this cut.
 
     /// `:372-381` — `padding:16px 16px 0`, row `gap:2px`, `padding-left:26px`
     /// so the seven day columns line up with the grid's own 24pt hour gutter
@@ -397,16 +392,12 @@ struct RedesignScheduleScreen: View {
         static let title = "Schedule"
         static let month = "August"
         static let source = "Google Calendar"
-        /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, findings 35 and 36.) The Day and
-        /// Month segments are CUT. `viewSegments` (`:169-190`) is a `ForEach` of `Text` inside a
-        /// segmented track whose selection is read from the static `Copy.selectedView` below;
-        /// `RedesignScheduleContent` carries no selected-view field, so nothing can change it in
-        /// the shell or in the live tab. The two inactive segments named views the member cannot
-        /// open — the grid is always the week. The SELECTED segment stays, because it is what
-        /// tells the member which span the grid under it is showing.*
-        static let views = ["Week"]
-        /// `:1104`'s initial state — `calView: 'Week'`.
-        static let selectedView = "Week"
+        // `views` ("Day", "Week", "Month") and `selectedView` ("Week") stood here.
+        //
+        // Copy test, Task 2 (findings 35, 36, 2026-09-16) cut Day and Month; fix round 1
+        // (ruling R-C17a, 2026-09-16) cuts the rest with the control that drew them. See the
+        // note where `viewSegments` was, above. Nothing renders a view name on this screen now,
+        // so no constant holds one.
         static let nothingScheduled = "Nothing scheduled."
         static let rulesTag = "Rules"
         /// `:1428`'s default `ruleLine`.
@@ -558,12 +549,8 @@ struct RedesignScheduleScreen: View {
         static let headerGap: CGFloat = 14
         static let headerRowInset: CGFloat = 14
         static let titleGap: CGFloat = 10
-        // Segmented control (`:365-368`)
-        static let segmentGap: CGFloat = 4
-        static let segmentTrackPadding: CGFloat = 4
-        static let segmentTrackRadius: CGFloat = 12
-        static let segmentHeight: CGFloat = 34
-        static let segmentRadius: CGFloat = 9
+        // The segmented control's five values (`:365-368`) stood here and are CUT with the
+        // control — copy test, fix round 1 (ruling R-C17a, 2026-09-16).
         // Day strip (`:372-380`)
         static let dayStripTop: CGFloat = 16
         static let dayStripGap: CGFloat = 4
@@ -604,12 +591,14 @@ struct RedesignScheduleScreen: View {
         static let emptyPadLeading: CGFloat = 2
         static let emptyPadBottom: CGFloat = 6
 
-        /// Medium at three sizes the 02-TOKENS §3 table does not carry a
-        /// Medium row for (16 / 14 / 13). §3's own escape hatch, the same one
+        /// Medium at two sizes the 02-TOKENS §3 table does not carry a
+        /// Medium row for (16 / 13). §3's own escape hatch, the same one
         /// `SignInScreen` and `LinkConsentScreen` already use for their inline
         /// rungs; each is a reported table gap, not a minted role.
+        ///
+        /// *(DATED CORRECTION 2026-09-16 — copy test, fix round 1, ruling R-C17a.)* This read
+        /// THREE sizes; `mediumBody14` was the segment label's face and is cut with the control.
         static let mediumBody = Font.custom(TitheTypography.Face.medium, size: 16, relativeTo: .subheadline)
-        static let mediumBody14 = Font.custom(TitheTypography.Face.medium, size: 14, relativeTo: .footnote)
         static let mediumBody13 = Font.custom(TitheTypography.Face.medium, size: 13, relativeTo: .footnote)
         /// Bold 16 / 1.45 — an agenda row's own title (`:410`).
         static let boldBody = Font.custom(TitheTypography.Face.bold, size: 16, relativeTo: .subheadline)

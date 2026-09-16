@@ -95,7 +95,12 @@ final class OtherTabsPinTests: XCTestCase {
     private static func scheduleCode() throws -> String {
         let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/ScheduleScreen.swift"))
         XCTAssertGreaterThan(code.count, 10_000, "ScheduleScreen.swift stripped implausibly small")
-        XCTAssertTrue(code.contains("private var viewSegments: some View {"),
+        // *(DATED CORRECTION 2026-09-16 — copy test, fix round 1, ruling R-C17a.)* The tripwire
+        // was `private var viewSegments: some View {`, which is the symbol this round DELETES.
+        // Moved to the block immediately below the cut one, so the tripwire still proves the
+        // scan is reading the calendar column and cannot itself be satisfied by the thing the
+        // absence pins want gone.
+        XCTAssertTrue(code.contains("private var dayStrip: some View {"),
                       "the scan is reading the screen file it thinks it is")
         return code
     }
@@ -472,12 +477,33 @@ final class OtherTabsPinTests: XCTestCase {
         XCTAssertEqual(RedesignScheduleScreen.Copy.title, "Schedule")
         XCTAssertEqual(RedesignScheduleScreen.Copy.month, "August")
         XCTAssertEqual(RedesignScheduleScreen.Copy.source, "Google Calendar")
-        XCTAssertEqual(RedesignScheduleScreen.Copy.views, ["Week"])
-        XCTAssertEqual(RedesignScheduleScreen.Copy.views, [RedesignScheduleScreen.Copy.selectedView],
-                       "the only segment left is the selected one")
         let schedule = try Self.scheduleCode()
+        // *(RE-CITED 2026-09-16 — copy test, fix round 1, ruling R-C17a.)* Task 2 left
+        // `Copy.views == ["Week"]` and `Copy.views == [Copy.selectedView]` here, pinning the one
+        // surviving segment as the selected one. Both constants are now GONE with the control:
+        // one segment's fill is the screen ground, so a one-option track read as an empty text
+        // field. What replaces the two equalities is the absence of the whole control, asserted
+        // four ways on the comment-stripped file — the labels, the view that drew them, its
+        // track and its geometry — so the control cannot come back in pieces.
         XCTAssertFalse(schedule.contains("\"Day\""), "the Day segment is cut")
         XCTAssertFalse(schedule.contains("\"Month\""), "the Month segment is cut")
+        XCTAssertFalse(schedule.contains("\"Week\""),
+                       "the last segment label is cut with the control (R-C17a) — the week grid "
+                       + "states its own span")
+        XCTAssertFalse(schedule.contains("viewSegments"),
+                       "the one-option segmented control is back (R-C17a)")
+        XCTAssertFalse(schedule.contains("selectedView"),
+                       "the selection constant is back, which means a control reads it (R-C17a)")
+        XCTAssertFalse(schedule.contains("segmentTrackRadius"),
+                       "the segmented track's geometry is back (R-C17a) — the chrome went with "
+                       + "the labels, not after them")
+        // And the two blocks the cut left to speak for themselves are still there: an absence
+        // pin that passes because the screen was emptied is not a pass.
+        XCTAssertTrue(schedule.contains("private var dayStrip: some View {"),
+                      "the day strip is gone too — the segment cut ate the header")
+        XCTAssertTrue(schedule.contains("private var weekGrid: some View {"),
+                      "the week grid is gone — it is what the cut control was relying on to "
+                      + "state the span")
         XCTAssertEqual(RedesignScheduleScreen.Copy.nothingScheduled, "Nothing scheduled.")
         XCTAssertEqual(RedesignScheduleScreen.Copy.ruleLine,
                        "Morning routine, Deep work and Gym are shielded automatically, every week.")
@@ -558,7 +584,10 @@ final class OtherTabsPinTests: XCTestCase {
             RedesignCommunityScreen.Copy.presenceCaption, RedesignCommunityScreen.Copy.shareLine,
             RedesignCommunityScreen.Copy.shareTag, RedesignCommunityScreen.Fixture.nameFallback,
         ]
-        out += RedesignScheduleScreen.Copy.views
+        // `Copy.views` was here; deleted 2026-09-16 (copy test, fix round 1, ruling R-C17a) with
+        // the segmented control that drew it. Same reasoning as `Copy.eyebrow` above: this is a
+        // banned-word / punctuation sweep, and dropping a string that no longer exists neither
+        // weakens nor strengthens it.
         out += RedesignClarityScreen.Copy.subTabs
         out += RedesignClarityScreen.Copy.scopes
         out += RedesignClarityScreen.Copy.lenses

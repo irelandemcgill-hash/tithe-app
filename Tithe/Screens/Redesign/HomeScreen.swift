@@ -995,6 +995,24 @@ struct RedesignHomeScreen: View {
         )
     }
 
+    // MARK: - The one derived string, exposed for a by-value pin
+
+    /// `Copy.completeTransferNote`, and nothing else in `Copy`, readable from the test target.
+    ///
+    /// Copy test, fix round 1 (FD-85, ruling R-C15, 2026-09-16). `Copy` is `private` — the house
+    /// pattern for every redesign screen — so Task 3's pins could assert the SOURCE
+    /// (`HomeScreen.swift` names `CopyBank.Obligation.refusalNotice`), the NAMING (the clause is
+    /// not re-typed as a literal) and the SHAPE of the CopyBank string (`hasSuffix`), but never
+    /// the VALUE the member actually reads. Two mutations shipped past all three: changing the
+    /// separator from `". "` to `"."` gives the card a leading space, and a future notice whose
+    /// FIRST sentence break falls earlier hands the card the wrong clause while `hasSuffix`
+    /// stays green. This is the only string in `Copy` that is DERIVED rather than declared, so
+    /// it is the only one that needs a window; the rest stay pinned through the source.
+    ///
+    /// It mints nothing and renders nothing — it forwards. The card still draws
+    /// `Copy.completeTransferNote`.
+    static var outstandingTransferNote: String { Copy.completeTransferNote }
+
     // MARK: - Locked copy — byte-verbatim, `Tithe Tabs.dc.html`'s own defaults
 
     private enum Copy {

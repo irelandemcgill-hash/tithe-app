@@ -363,4 +363,134 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
                       "the `.accessibilityAction` no longer follows the trait on the same element "
                       + "(found: \(between))")
     }
+
+    // MARK: - 8 · `homeReclaimed`'s sub line in the accessibility tree
+    //
+    // Copy test, fix round 1 (FD-85, ruling R-C16, 2026-09-16).
+    //
+    // D-1 found that `HomeReclaimedScreen.subLine` carried the prototype's fixture literal
+    // ("Finished at 21:22.") as its parameter DEFAULT, so every member who finished a session
+    // was told a time that was not theirs. Task 3 fixed it and then CORRECTED ITSELF: comparing
+    // the captures showed the line was OCCLUDED by the record sheet, so no sighted member ever
+    // read it (`homeReclaimed` BASE and HEAD are byte-identical at zero differing pixels).
+    //
+    // The reviewer then asked the question the capture cannot answer. The sheet occludes by
+    // Z-ORDER alone — no `accessibilityHidden(true)`, no `accessibilityViewIsModal(true)`, no
+    // clip — and z-order is not a reason for an element to be absent from the accessibility
+    // tree. So the burden was on showing the fabricated time was SILENT, and nobody had looked.
+    //
+    // These two tests look, at the live `UIAccessibility` surface rather than at the source,
+    // using the file's own hosting harness. Both print the whole tree so a reader gets the
+    // evidence rather than a verdict. Kept as tripwires, not run once and deleted: the first is
+    // what notices if a fabricated default ever comes back, and it would have noticed sooner
+    // than the capture did — the capture could not see it at all.
+    //
+    // NOTE ON METHOD: the simulator's own accessibility inspector was not reachable from this
+    // session (the harness's `inspect` action answered "not available right now"), so the tree
+    // is read through `UIAccessibility` directly — the same API the inspector reads, with the
+    // automation switch attached in `setUp` so SwiftUI actually builds the tree.
+
+    /// The `homeReclaimed` fixture node, built exactly as `DebugScreenRouter` builds it
+    /// (`DebugScreenRouter.swift`, `case .homeReclaimed`) — which passes **no `subLine`
+    /// argument at all**, so the PARAMETER DEFAULT is what renders and `HomeCommitFlowLayout`
+    /// draws `Text("")`.
+    ///
+    /// The argument is deliberately absent rather than passed as `""`. It was passed as `""` in
+    /// the first draft of this file and the mutant `f1-reclaimed-a11y-default` SURVIVED: putting
+    /// the fixture literal back as the default changed nothing, because an explicit `""` at the
+    /// call site never reads the default. A pin on a default has to stop naming it.
+    private func hostReclaimedNodeWithNoStamp() {
+        host(HomeReclaimedScreen(
+            dateLabel: ScreenFixtures.dateLabel,
+            heroLine: ScreenFixtures.homeReclaimedHeroLine,
+            reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
+            comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+            widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
+            widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+        ))
+    }
+
+    /// The same node with a stamp handed in, the way `RedesignHomeFlow` hands one in on the live
+    /// route (`RedesignHomeFlow.swift`, `subLine: variants.reclaimedSubLine ?? ""`).
+    private func hostReclaimedNode(subLine: String) {
+        host(HomeReclaimedScreen(
+            dateLabel: ScreenFixtures.dateLabel,
+            heroLine: ScreenFixtures.homeReclaimedHeroLine,
+            subLine: subLine,
+            reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
+            comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+            widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
+            widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+        ))
+    }
+
+    /// Every announced element, one per line, with what VoiceOver would read.
+    private func announceTree(_ title: String) -> [String] {
+        let rows = elements().map { node -> String in
+            let label = node.accessibilityLabel ?? "<nil>"
+            let value = node.accessibilityValue.map { " value=\"\($0)\"" } ?? ""
+            let traits = node.accessibilityTraits == .none ? "" : " traits=\(node.accessibilityTraits.rawValue)"
+            let frame = node.accessibilityFrame
+            return String(format: "   [%@] label=\"%@\"%@%@ frame=(%.0f,%.0f,%.0f,%.0f)",
+                          String(describing: type(of: node)), label, value, traits,
+                          frame.origin.x, frame.origin.y, frame.size.width, frame.size.height)
+        }
+        print("R-C16 TREE — \(title) — \(rows.count) announced element(s)")
+        rows.forEach { print($0) }
+        return rows
+    }
+
+    /// (a) No stamp: does the now-empty sub line leave a stray announced element?
+    ///
+    /// *** NAMED MUTANT: `f1-reclaimed-a11y-default` (the fixture literal back as
+    /// `HomeReclaimedScreen.subLine`'s default). It dies on the first assertion here — the
+    /// fabricated time announces, which is precisely what no capture could show. ***
+    func testTheReclaimedScreenAnnouncesNothingWhereTheFabricatedTimeUsedToBe() {
+        hostReclaimedNodeWithNoStamp()
+        let rows = announceTree("homeReclaimed, no stamp (the fixture node)")
+        let spoken = elements().compactMap(\.accessibilityLabel)
+
+        XCTAssertFalse(spoken.contains(where: { $0.contains("Finished at") }),
+                       "the reclaimed screen announces a finish time with no stamp behind it "
+                       + "(R-C16 / D-1) — occlusion by z-order hides a line from the eye, never "
+                       + "from VoiceOver. Tree:\n\(rows.joined(separator: "\n"))")
+        XCTAssertFalse(spoken.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+                       "an element with no name is announced — the empty sub line left a stray "
+                       + "stop in the rotor. Tree:\n\(rows.joined(separator: "\n"))")
+        // The screen is not silent, it is silent ABOUT THE TIME: the hero line still announces.
+        XCTAssertTrue(spoken.contains(ScreenFixtures.homeReclaimedHeroLine),
+                      "the hero line stopped announcing — this pin would then be passing because "
+                      + "the tree is empty, not because the fabricated time is gone. "
+                      + "Tree:\n\(rows.joined(separator: "\n"))")
+    }
+
+    /// (b) A real stamp: does the member's own time announce, and announce once?
+    ///
+    /// The string is not a literal — it is `RedesignHomeMapping.reclaimedSubLine(endedAt:)`'s
+    /// own output for a fixed UTC instant, the same function `HomeView` feeds the live screen
+    /// from the recorded session's `endedAt`. So this exercises the real composition, not a
+    /// stand-in for it.
+    ///
+    /// *** NAMED MUTANT: `f1-reclaimed-a11y-hidden` (`.accessibilityHidden(true)` on the layout's
+    /// sub line). It dies on the first assertion here: the line draws and says nothing. ***
+    func testTheReclaimedScreenAnnouncesTheRecordsRealTimeWhenThereIsAStamp() {
+        let utc = TimeZone(identifier: "UTC")!
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = utc
+        var components = DateComponents()
+        components.year = 2026; components.month = 9; components.day = 16
+        components.hour = 21; components.minute = 22
+        let endedAt = calendar.date(from: components)!
+        let stamp = RedesignHomeMapping.reclaimedSubLine(endedAt: endedAt,
+                                                         locale: Locale(identifier: "en_GB"),
+                                                         calendar: calendar)
+        XCTAssertEqual(stamp, "Finished at 21:22.", "the mapping moved; (b) is testing a stale string")
+
+        hostReclaimedNode(subLine: stamp ?? "")
+        let rows = announceTree("homeReclaimed, stamped 2026-09-16 21:22 UTC (en_GB)")
+        let spoken = elements().compactMap(\.accessibilityLabel)
+
+        XCTAssertEqual(spoken.filter { $0 == "Finished at 21:22." }.count, 1,
+                       "the record's real finish time does not announce exactly once "
+                       + "(R-C16). Tree:\n\(rows.joined(separator: "\n"))")
+    }
 }

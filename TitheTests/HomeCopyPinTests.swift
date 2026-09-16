@@ -387,6 +387,50 @@ final class HomeCopyPinTests: XCTestCase {
                       + "naming the button because the button is still there")
     }
 
+    /// `obOutstanding`'s note, pinned by the VALUE the member reads.
+    ///
+    /// Copy test, fix round 1 (FD-85, ruling R-C15, 2026-09-16). Task 3's three pins above hold
+    /// the note's SOURCE, its NAMING and the CopyBank string's SHAPE, and every one of them is a
+    /// pin on the source text, because `RedesignHomeScreen.Copy` is `private`. None of them
+    /// looks at what the derivation RETURNS, and the derivation is two moving parts: a separator
+    /// and a clause index. Both can move without touching a word:
+    ///
+    ///   * `range(of: ". ")` narrowed to `range(of: ".")` still names the notice, still avoids
+    ///     the literal, still passes `hasSuffix` — and hands the card " Reclaiming starts again
+    ///     once you move it." with a leading space.
+    ///   * a notice rewritten with an EARLIER sentence break ("Your Tithe is due. It is open.
+    ///     Reclaiming starts again once you move it.") still ends in the clause, so `hasSuffix`
+    ///     stays green, while the card silently starts reading "It is open. Reclaiming …".
+    ///
+    /// `RedesignHomeScreen.outstandingTransferNote` is the window that closes both — the one
+    /// derived string in `Copy`, forwarded at internal visibility for exactly this assertion.
+    ///
+    /// *** NAMED MUTANT: `f1-transfer-separator` (`". "` -> `"."`). It dies on the first
+    /// assertion here, and on nothing else in the suite. ***
+    func testTheOutstandingNoteIsPinnedByTheValueTheMemberReads() {
+        XCTAssertEqual(RedesignHomeScreen.outstandingTransferNote,
+                       "Reclaiming starts again once you move it.",
+                       "the outstanding card's note is not the clause it is supposed to be — the "
+                       + "derivation from CopyBank.Obligation.refusalNotice moved (R-C15)")
+        // Said twice, on purpose: the equality above is what the card says, and this is WHY it
+        // may say it — the clause is the notice's, not a second copy of it. A notice rewritten
+        // so the clause is no longer its tail fails here even if someone re-pointed the card.
+        XCTAssertEqual(CopyBank.Obligation.refusalNotice,
+                       "Your Tithe is due. Reclaiming starts again once you move it.",
+                       "the shipped refusal notice moved — the outstanding card reads its second "
+                       + "clause, so this string is now two surfaces' copy (R-C13)")
+        XCTAssertTrue(CopyBank.Obligation.refusalNotice
+                        .hasSuffix(RedesignHomeScreen.outstandingTransferNote),
+                      "the card's note must still BE the notice's tail, not a string that merely "
+                      + "matches today's words")
+        // No leading or trailing whitespace: the separator mutant's signature, stated as its own
+        // observation so a reader can see what the equality above is guarding against.
+        XCTAssertEqual(RedesignHomeScreen.outstandingTransferNote,
+                       RedesignHomeScreen.outstandingTransferNote
+                        .trimmingCharacters(in: .whitespacesAndNewlines),
+                       "the derived note carries edge whitespace — the separator was narrowed")
+    }
+
     /// The vocabulary law, applied to the eleven states' own copy rather than
     /// to the tree at large: no banned word, no em dash, no exclamation point,
     /// and "window" retired.
