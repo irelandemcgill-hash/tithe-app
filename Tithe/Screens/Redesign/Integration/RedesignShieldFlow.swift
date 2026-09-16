@@ -7,7 +7,9 @@ import SwiftUI
 // node) over the phase the engine publishes, re-rendered by the minute exactly as the shipped
 // `ActiveSessionView` is. "Stay focused" is the shipped no-op with its haptic; "Unlock options"
 // is the shipped `requestUnlockOptions()`. The earn-back lock (`.fitnessConsequenceActive`) has
-// no redesign draw (FD-36) and keeps the shipped view. The cover's binding, its
+// no redesign draw (FD-36) and keeps the shipped view — with its secondary hidden, since
+// `requestUnlockOptions()` cannot act in that phase (fix plan A row A13, `hidesUnlockOptions`
+// below). The cover's binding, its
 // `interactiveDismissDisabled(true)` and its environment objects are the shipped ones; the
 // redesign screen draws no hide control (FD-35).
 
@@ -18,7 +20,7 @@ struct RedesignShieldFlow: View {
 
     var body: some View {
         if Self.keepsShippedView(phase: sessionService.phase) {
-            ActiveSessionView()
+            ActiveSessionView(showsSecondary: !Self.hidesUnlockOptions(phase: sessionService.phase))
         } else {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 let remaining = remainingSeconds(at: context.date)
@@ -32,6 +34,25 @@ struct RedesignShieldFlow: View {
                     unlockAction: { sessionService.requestUnlockOptions() }
                 )
             }
+        }
+    }
+
+    /// Fix plan A (2026-09-15), row A13 / ruling R-J. `SessionService.requestUnlockOptions()`
+    /// guards on `phase.isRunningFocusSession`, which `SessionPhase` answers false for
+    /// `.fitnessConsequenceActive`, so the secondary the active screen draws in that phase is a
+    /// control that cannot act. The phase is reachable under the flag: a REPEAT fitness break
+    /// falls outside `RedesignExitChain.showsFitnessNode`, the cover keeps
+    /// `FitnessExitDecisionView`, whose earn-back choice sets this phase, and `keepsShippedView`
+    /// below then draws `ActiveSessionView`. So the screen this predicate speaks for is the
+    /// shipped one, and it is the redesign route alone that asks it to hide the control — the
+    /// parameter defaults to showing, so Release is unchanged.
+    ///
+    /// Exhaustive for the same reason `keepsShippedView` is: a new phase is ruled on here.
+    static func hidesUnlockOptions(phase: SessionPhase) -> Bool {
+        switch phase {
+        case .fitnessConsequenceActive: return true
+        case .active, .earlyExitUnlock, .idle, .setup, .earlyExitPending, .earlyExitConfirm, .earlyExit,
+             .fitnessExitDecision, .completed, .fitnessConsequenceCompleted, .fitnessConsequenceExpired: return false
         }
     }
 

@@ -48,6 +48,15 @@ import SwiftUI
 struct ActiveSessionView: View {
     @Environment(\.dismiss) private var dismiss
 
+    /// Fix plan A (2026-09-15), row A13 / ruling R-J. TRUE is the shipped answer and every
+    /// shipped mount keeps it (`HomeView.activeCover`'s Release arm, the preview), so Release is
+    /// unchanged. `RedesignShieldFlow` passes false for `.fitnessConsequenceActive`, the one
+    /// phase where `sessionService.requestUnlockOptions()` returns silently
+    /// (`SessionPhase.isRunningFocusSession` is false there) and the secondary below would be a
+    /// control that does nothing while promising, through its own hint, to review the member's
+    /// options for ending early.
+    var showsSecondary: Bool = true
+
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
 
@@ -239,17 +248,22 @@ struct ActiveSessionView: View {
             .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
             .accessibilityHint("Stays in the session")
 
-            Button {
-                sessionService.requestUnlockOptions()
-            } label: {
-                Text(CopyBank.Shield.unlockOptions)
-                    .font(TitheType.ctaLabel15)
-                    .foregroundColor(TitheDark.ink.opacity(0.78))
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 20)
+            // Row A13: hidden, not disabled. A disabled control still states that an escape
+            // exists here, and no register string names why it would be closed (no new
+            // member-facing copy this round), so the honest draw is no draw.
+            if showsSecondary {
+                Button {
+                    sessionService.requestUnlockOptions()
+                } label: {
+                    Text(CopyBank.Shield.unlockOptions)
+                        .font(TitheType.ctaLabel15)
+                        .foregroundColor(TitheDark.ink.opacity(0.78))
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 20)
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                .accessibilityHint("Review your options for ending the session early")
             }
-            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
-            .accessibilityHint("Review your options for ending the session early")
         }
     }
 

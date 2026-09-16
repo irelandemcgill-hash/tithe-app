@@ -2153,10 +2153,23 @@ private struct ThirdsOverlay: ViewModifier {
 extension View {
     /// DEBUG-only overlay drawing 1px lines at `Thirds.upper`/`Thirds.lower`.
     /// A no-op in release builds.
+    ///
+    /// Fix plan A (2026-09-15), row A12 / ruling A-6. OPT-IN since this round. The overlay was
+    /// applied unconditionally at eight session call sites, and DEBUG is the same configuration
+    /// the redesign flag lives in, so every redesign build drew two `Color.red.opacity(0.7)`
+    /// rules — the one banned colour — across screens the flag route still shows the member,
+    /// among them the shipped terms builder `RedesignSetupFlow` renders at its `.setup` step
+    /// (walk finding W7). The tool is kept and the eight call sites are kept (ruling R-K); it now
+    /// waits to be asked for by `-titheShowThirds`, the same launch-argument convention the
+    /// capture seeds use.
     @ViewBuilder
     func showThirds() -> some View {
         #if DEBUG
-        self.modifier(ThirdsOverlay())
+        if ProcessInfo.processInfo.arguments.contains("-titheShowThirds") {
+            self.modifier(ThirdsOverlay())
+        } else {
+            self
+        }
         #else
         self
         #endif

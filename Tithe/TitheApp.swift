@@ -862,9 +862,18 @@ struct TitheApp: App {
                                                                     sessionService: sessionService, onboardingState: onboardingState) {
                     node.interactiveDismissDisabled()
                 } else {
-                    ConsequenceConfirmationView()
+                    // Fix plan A (2026-09-15), rows A10 and A11 (rulings A-4, A-5, R-H, R-T).
+                    // `autoDismisses: false`: on the flag route this cover is the LAST screen of
+                    // the exit, not a receipt after one, so it holds until the member's own
+                    // Continue (`ConsequenceConfirmationView.autoDismisses` carries the reasoning).
+                    // `.onAppear`: the arrival cue's HAPTIC half only — the view's own
+                    // `.onAppear` already plays `AudioService.playConsequenceAcknowledged()`, so
+                    // firing `RedesignTerminalFlow.playArrivalCue()` here would sound system 1033
+                    // twice on one appearance.
+                    ConsequenceConfirmationView(autoDismisses: false)
                         .environmentObject(consequenceService)
                         .environmentObject(sessionService)
+                        .onAppear { TitheHaptics.tap() }
                         .interactiveDismissDisabled()
                 }
                 #else

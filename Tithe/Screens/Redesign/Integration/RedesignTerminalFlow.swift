@@ -24,12 +24,15 @@ struct RedesignTerminalFlow: View {
                 durationLabel: RedesignSessionLoopMapping.durationLabel(seconds: sessionService.lastSessionDurationSeconds),
                 doneAction: { sessionService.returnToIdle() }
             )
+            .onAppear(perform: Self.playArrivalCue)
         case .earlyExit:
             if onboardingState.selectedMethod == .wellbeing {
                 carried(.open)
+                    .onAppear(perform: Self.playArrivalCue)
             } else {
                 // Unreachable under the flag (the binding excludes it, L9); kept so the switch
-                // stays exhaustive and the shipped receipt remains the fallback.
+                // stays exhaustive and the shipped receipt remains the fallback. No cue is added
+                // here: `ReceiptView` is the shipped screen and brings whatever it already plays.
                 ReceiptView()
             }
         case .fitnessConsequenceCompleted:
@@ -37,12 +40,34 @@ struct RedesignTerminalFlow: View {
                 target: RedesignSessionLoopMapping.targetLabel(target: figures.target, goalType: figures.goalType),
                 doneAction: { sessionService.returnToIdle() }
             )
+            .onAppear(perform: Self.playArrivalCue)
         case .fitnessConsequenceExpired:
             carried(.expired)
+                .onAppear(perform: Self.playArrivalCue)
         case .idle, .setup, .active, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
              .fitnessExitDecision, .fitnessConsequenceActive:
             EmptyView()
         }
+    }
+
+    // MARK: - The arrival cue (fix plan A row A11, ruling A-4)
+
+    /// The founder's Ceremony Parity ruling, reproduced. The shipped `SessionCompleteView`
+    /// answers `.acknowledgment` for EVERY terminal it renders and plays exactly these two calls
+    /// (`SessionCompleteView.arrivalCue(for:)` / `.playArrivalCue()`, spec §4.6); the redesign
+    /// terminals replaced that screen and arrived in silence, which is gap-audit row A11.
+    ///
+    /// Attached at each ARM rather than once on the flow, because the flow renders one screen per
+    /// phase and `.onAppear` on the container would fire for the `EmptyView` arms too.
+    ///
+    /// Reduce Motion does not silence a haptic (a haptic is not motion), and the audio half reads
+    /// the member's own setting at the call: `AudioService.playConsequenceAcknowledged()` guards
+    /// on `AudioPreferenceKeys.enabled` itself, so this plays nothing when the member turned
+    /// session sounds off. Do-NOT #7: `.acknowledgment`, never `.celebration` — a carried gap is
+    /// acknowledged, never congratulated.
+    static func playArrivalCue() {
+        TitheHaptics.tap()
+        AudioService.shared.playConsequenceAcknowledged()
     }
 
     // MARK: - Ruling L9, as two pure predicates Home's binding and phase handler call

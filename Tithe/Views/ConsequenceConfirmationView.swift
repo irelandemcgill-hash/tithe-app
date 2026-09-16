@@ -11,6 +11,17 @@ struct ConsequenceConfirmationView: View {
     @EnvironmentObject private var consequenceService: ConsequenceService
     @EnvironmentObject private var sessionService: SessionService
 
+    /// Fix plan A (2026-09-15), row A10 / ruling A-5. TRUE keeps the shipped ceremony exactly as
+    /// it is — this view is the shipped consequence acknowledgement and 3.5 s of it is shipped
+    /// behaviour, so the default is the shipped route's own answer and nothing on Release passes
+    /// anything else. Under `REDESIGN_ENABLED` the SAME view is the FALLBACK cover for every
+    /// `(method, outcome)` pair `RedesignExitChain.consequenceNodeApplies` refuses — among them a
+    /// Philanthropy exit that lands `.owed`, the hardest exit the app has — and there it is the
+    /// last screen of the flow rather than a receipt after one. A last screen that vanishes
+    /// mid-read is row A10, so the flag arm of `TitheApp`'s consequence cover passes false and the
+    /// cover then holds until the member's own Continue.
+    var autoDismisses: Bool = true
+
     /// Auto-dismiss interval. Doubled-plus when VoiceOver is active because each
     /// element takes ~1-2 seconds to discover, focus, and hear with the default
     /// speech rate. 3.5s is barely enough to read one element with VoiceOver.
@@ -86,6 +97,11 @@ struct ConsequenceConfirmationView: View {
             // session back to idle. `try? Task.sleep` swallows the cancellation
             // error and falls through, so the explicit isCancelled guard is
             // load-bearing, not defensive decoration.
+            //
+            // Row A10: the guard sits BEFORE the sleep, not after it. Guarding after would still
+            // let the cover stand for 3.5 s and then merely decline to dismiss — the same screen
+            // with a later clock — and would hold a live task for no reason.
+            guard autoDismisses else { return }
             try? await Task.sleep(for: .seconds(autoDismissDelay))
             guard !Task.isCancelled else { return }
             dismiss()

@@ -957,3 +957,202 @@ extension RedesignFixPlanAPinTests {
                        "every opted-out quiet link is one the graph detected — no quiet opt-outs")
     }
 }
+
+// MARK: - Fix plan A, Task 3 — the session loop's end and its acknowledgement (rows A10 to A13)
+//
+// Same house shape as the two sections above: source scans over comment-stripped code plus the
+// one pure predicate this task adds, every pin carrying the named mutant that kills it. Rulings
+// A-4 to A-6 and R-H to R-K. Kept in this file because A11 is the same acknowledgement law Task 1
+// landed in the primitives and Task 2 extended to the quiet links, now carried to the terminals.
+extension RedesignFixPlanAPinTests {
+
+    private static let consequenceCover = "Tithe/Views/ConsequenceConfirmationView.swift"
+    private static let titheApp = "Tithe/TitheApp.swift"
+    private static let terminalFlow = "Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift"
+    private static let shieldFlowFile = "Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"
+    private static let activeSessionView = "Tithe/Screens/ActiveSessionView.swift"
+    private static let designSystem = "Tithe/Design/TitheDesignSystem.swift"
+    private static let sessionCompleteView = "Tithe/Screens/SessionCompleteView.swift"
+
+    /// The text between two anchors, so a pin reads the CALL SITE rather than a token the
+    /// declaration also satisfies (ruling R-3-F3).
+    private func between(_ source: String, _ from: String, _ to: String, file: StaticString = #filePath, line: UInt = #line) throws -> String {
+        guard let start = source.range(of: from) else {
+            XCTFail("anchor not found: \(from)", file: file, line: line)
+            throw NSError(domain: "RedesignFixPlanAPinTests", code: 2)
+        }
+        let rest = source[start.upperBound...]
+        guard let end = rest.range(of: to) else {
+            XCTFail("closing anchor not found: \(to) after \(from)", file: file, line: line)
+            throw NSError(domain: "RedesignFixPlanAPinTests", code: 3)
+        }
+        return String(rest[..<end.lowerBound])
+    }
+
+    // MARK: - A10 · the fallback cover holds under the flag (ruling A-5 / R-H)
+
+    /// `ConsequenceConfirmationView`'s `.task` auto-dismisses at 3.5 s (8 s under VoiceOver). That
+    /// is the shipped contract and stays the default; what the flag route needs is the ability to
+    /// turn it OFF, because under `REDESIGN_ENABLED` this cover is the LAST screen of the hardest
+    /// exit (every `(method, outcome)` pair `RedesignExitChain.consequenceNodeApplies` refuses)
+    /// and a screen that vanishes mid-read is gap-audit row A10.
+    ///
+    /// *** NAMED MUTANT (a) — delete the `guard autoDismisses` line: dies here. ***
+    func test_theFallbackCoverCanBeToldNotToAutoDismiss() throws {
+        let confirm = try code(Self.consequenceCover)
+        XCTAssertTrue(confirm.contains("var autoDismisses: Bool = true"),
+                      "the shipped route keeps the timer by DEFAULT (ruling R-H: the shipped route is untouched)")
+        // The guard must sit BEFORE the sleep, or the cover still disappears — it would only
+        // disappear after waiting, which is the same defect with a later clock.
+        let head = try between(confirm, ".task {", "try? await Task.sleep")
+        XCTAssertTrue(head.contains("guard autoDismisses else { return }"),
+                      "the .task reads the flag before it sleeps")
+    }
+
+    /// The other half: the flag arm of `TitheApp`'s consequence cover passes `false`, the Release
+    /// arm passes nothing at all. Read as the two arms of the ONE existing `#if REDESIGN_ENABLED`
+    /// site (ruling R-T's first branch — the site count stays 8, `RedesignTabsFlowPinTests`).
+    ///
+    /// *** NAMED MUTANT (b) — drop `autoDismisses: false` at the flag arm: dies here. ***
+    func test_theFlagRouteMountsTheCoverWithoutTheTimer() throws {
+        let app = try code(Self.titheApp)
+        let flagArm = try between(app, "RedesignExitChain.consequenceConfirm(", "#else")
+        let releaseArm = try between(app, "RedesignExitChain.consequenceConfirm(", "#endif")
+        XCTAssertTrue(flagArm.contains("ConsequenceConfirmationView(autoDismisses: false)"),
+                      "the flag route's fallback cover holds until Continue (row A10)")
+        let release = releaseArm.replacingOccurrences(of: flagArm, with: "")
+        XCTAssertTrue(release.contains("ConsequenceConfirmationView()"),
+                      "the shipped route keeps the bare construction — no Release behaviour change")
+        XCTAssertFalse(release.contains("autoDismisses"),
+                       "and never names the flag, so Release keeps the 3.5 s timer")
+    }
+
+    // MARK: - A11 · the terminals play the acknowledgment cue (ruling A-4 / R-I)
+
+    /// The founder's Ceremony Parity ruling lives in `SessionCompleteView.playArrivalCue()`'s
+    /// `.acknowledgment` arm; the redesign terminals replaced that screen and dropped the cue.
+    /// `RedesignTerminalFlow.playArrivalCue()` reproduces the same two calls, and every arm the
+    /// flow RENDERS fires it on appear — pinned per arm, so a cue can be lost from one terminal
+    /// without being lost from all four.
+    ///
+    /// *** NAMED MUTANT (c) — delete the `.onAppear` from the `.completed` arm: dies here. ***
+    func test_everyRedesignTerminalPlaysTheAcknowledgmentCue() throws {
+        let terminal = try code(Self.terminalFlow)
+        let cue = try between(terminal, "static func playArrivalCue() {", "}")
+        XCTAssertTrue(cue.contains("TitheHaptics.tap()"), "the haptic half of the shipped .acknowledgment cue")
+        XCTAssertTrue(cue.contains("AudioService.shared.playConsequenceAcknowledged()"),
+                      "the audio half (AudioService reads the member's own audio setting at the call)")
+        XCTAssertFalse(cue.contains("TitheHaptics.success()"), "Do-NOT #7: a terminal is acknowledged, never celebrated")
+        XCTAssertFalse(cue.contains("playSessionComplete()"), "the celebration tone is the arm Ceremony Parity retired")
+
+        let arms: [(name: String, from: String, to: String)] = [
+            (".completed", "case .completed:", "case .earlyExit:"),
+            (".earlyExit (the carried terminal)", "case .earlyExit:", "case .fitnessConsequenceCompleted:"),
+            (".fitnessConsequenceCompleted", "case .fitnessConsequenceCompleted:", "case .fitnessConsequenceExpired:"),
+            (".fitnessConsequenceExpired", "case .fitnessConsequenceExpired:", "case .idle,"),
+        ]
+        for arm in arms {
+            let body = try between(terminal, arm.from, arm.to)
+            XCTAssertTrue(body.contains(".onAppear(perform: Self.playArrivalCue)"),
+                          "RedesignTerminalFlow's \(arm.name) arm must play the arrival cue (ruling A-4)")
+        }
+        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 4,
+                       "four arms, four cues — the ReceiptView arm is the shipped receipt and brings its own")
+    }
+
+    /// Parity, stated as a pin rather than as a comment: if the shipped `.acknowledgment` arm ever
+    /// changes shape, this fails and the redesign copy is re-derived rather than silently drifting.
+    func test_theRedesignCueIsTheShippedAcknowledgmentCue() throws {
+        let shipped = try code(Self.sessionCompleteView)
+        let acknowledgment = try between(shipped, "case .acknowledgment:", "case .celebration:")
+        XCTAssertTrue(acknowledgment.contains("TitheHaptics.tap()"))
+        XCTAssertTrue(acknowledgment.contains("AudioService.shared.playConsequenceAcknowledged()"))
+    }
+
+    /// R-I's fifth site: the fallback cover's own mount. `ConsequenceConfirmationView.body`
+    /// already plays `playConsequenceAcknowledged()` in its `.onAppear` — the SHIPPED half of the
+    /// cue — so the flag arm adds the missing HAPTIC half and nothing else; playing the whole cue
+    /// here would sound system 1033 twice on one appearance.
+    ///
+    /// *** NAMED MUTANT (d) — delete the flag arm's `.onAppear { TitheHaptics.tap() }`: dies. ***
+    func test_theFallbackCoverMountAddsTheHapticHalfOfTheCue() throws {
+        let confirm = try code(Self.consequenceCover)
+        XCTAssertTrue(confirm.contains("AudioService.shared.playConsequenceAcknowledged()"),
+                      "the cover itself already carries the audio half")
+        XCTAssertFalse(confirm.contains("TitheHaptics."),
+                       "and no haptic, which is why the flag arm supplies one (Release stays as shipped)")
+        let app = try code(Self.titheApp)
+        let flagArm = try between(app, "RedesignExitChain.consequenceConfirm(", "#else")
+        XCTAssertTrue(flagArm.contains(".onAppear { TitheHaptics.tap() }"),
+                      "the flag route's fallback cover is acknowledged on arrival (ruling A-4)")
+        let releaseArm = try between(app, "#else", "#endif")
+        XCTAssertFalse(releaseArm.contains("TitheHaptics"), "the Release arm gains nothing")
+    }
+
+    // MARK: - A12 · the debug thirds grid is opt-in (ruling A-6 / R-K)
+
+    /// `showThirds()` was applied unconditionally on eight session views, so every DEBUG build —
+    /// including every redesign build, since the flag and DEBUG share a configuration — drew two
+    /// `Color.red.opacity(0.7)` rules across the shipped terms builder the flag route still uses
+    /// (`RedesignSetupFlow.body`'s `.setup` arm). The overlay stays; it now waits to be asked for.
+    ///
+    /// *** NAMED MUTANT (e) — drop the argument check from the modifier: dies here. ***
+    func test_theThirdsGridIsOptIn() throws {
+        let system = try code(Self.designSystem)
+        let body = try between(system, "func showThirds() -> some View {", "\n    }")
+        XCTAssertTrue(body.contains("ProcessInfo.processInfo.arguments.contains(\"-titheShowThirds\")"),
+                      "the grid draws only when the launch asks for it (ruling A-6)")
+        XCTAssertTrue(body.contains("#if DEBUG"), "still DEBUG-fenced by construction")
+        XCTAssertTrue(body.contains("#else"), "with the bare Release branch (global constraint: every fence carries one)")
+
+        // The eight call sites stay (ruling R-K) — the fix is the modifier's, not a deletion
+        // campaign across the session views.
+        let callSites = ["Tithe/Screens/CommitUnlockView.swift", "Tithe/Screens/CommitReviewView.swift",
+                         "Tithe/Screens/SessionSetupView.swift", "Tithe/Screens/SessionCompleteView.swift",
+                         "Tithe/Screens/CommitPathsView.swift", "Tithe/Screens/ActiveSessionView.swift",
+                         "Tithe/Views/EarlyExitDecisionView.swift", "Tithe/Views/ExitConfirmView.swift"]
+        for path in callSites {
+            XCTAssertTrue(try code(path).contains(".showThirds()"), "\(path) keeps its call site")
+        }
+    }
+
+    // MARK: - A13 · "Unlock options" during .fitnessConsequenceActive (ruling R-J)
+
+    /// `requestUnlockOptions()` guards on `phase.isRunningFocusSession`, which is false for
+    /// `.fitnessConsequenceActive` (`SessionPhase.isRunningFocusSession`), so the control the
+    /// earn-back lock draws does nothing at all. The phase is reachable under the flag: a REPEAT
+    /// fitness break falls outside `RedesignExitChain.showsFitnessNode`, keeps
+    /// `FitnessExitDecisionView`, whose earn-back choice sets the phase, and
+    /// `RedesignShieldFlow.keepsShippedView` then draws `ActiveSessionView` — which is the active
+    /// screen for that phase, and so the screen this ruling hides the secondary on.
+    ///
+    /// *** NAMED MUTANT (f) — make the flow pass `showsSecondary: true`: dies here. ***
+    func test_theActiveScreenHidesUnlockOptionsDuringAFitnessConsequence() throws {
+        XCTAssertTrue(RedesignShieldFlow.hidesUnlockOptions(phase: .fitnessConsequenceActive(scheduledEnd: Date())),
+                      "the one phase where the control cannot act")
+        for phase in [SessionPhase.idle, .setup, .active(scheduledEnd: Date()), .earlyExitUnlock, .earlyExitPending,
+                      .earlyExitConfirm, .earlyExit, .fitnessExitDecision, .completed,
+                      .fitnessConsequenceCompleted, .fitnessConsequenceExpired] {
+            XCTAssertFalse(RedesignShieldFlow.hidesUnlockOptions(phase: phase), "\(phase) keeps the escape")
+        }
+        let flow = try code(Self.shieldFlowFile)
+        XCTAssertTrue(flow.contains("ActiveSessionView(showsSecondary: !Self.hidesUnlockOptions(phase: sessionService.phase))"),
+                      "the decision is the predicate at the CALL SITE, not an inline case")
+    }
+
+    /// The other end of the hop: the screen actually honours the Bool, and its default keeps the
+    /// shipped route (`HomeView.activeCover`'s `#else` arm, the preview) exactly as it was.
+    ///
+    /// *** NAMED MUTANT (g) — drop the `if showsSecondary` gate: dies here. ***
+    func test_theActiveScreenHonoursTheFlagAndDefaultsToShowing() throws {
+        let view = try code(Self.activeSessionView)
+        XCTAssertTrue(view.contains("var showsSecondary: Bool = true"),
+                      "default true — the shipped route is byte-identical in behaviour")
+        let controls = try between(view, "private var controls: some View {", "private var hideButton: some View {")
+        XCTAssertTrue(controls.contains("if showsSecondary {"), "the secondary is gated at its own call site")
+        XCTAssertTrue(controls.contains("CopyBank.Shield.unlockOptions"), "and it is the secondary that is gated")
+        XCTAssertTrue(controls.contains("CopyBank.Shield.stayFocused"), "the primary is never gated")
+        let home = try code("Tithe/Screens/Home/HomeView.swift")
+        XCTAssertTrue(home.contains("ActiveSessionView()"), "the Release cover keeps the bare construction")
+    }
+}
