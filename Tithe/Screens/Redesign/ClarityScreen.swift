@@ -136,8 +136,19 @@ struct RedesignClarityScreen: View {
     /// off `Copy` is DELETED. It was what `OtherTabsPinTests` asserted while the body called the
     /// two-argument form over `content` — a pin on a rule nothing rendered. The pin now calls
     /// this one with `Copy.activeLens` / `Copy.activeScope` itself, so there is one rule.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 33.) The predicate carried the
+    /// month scope's literal a SECOND time, and the scope chip that named it is cut above
+    /// (`Copy.scopes`). `Copy.scopes` is now the single-element active scope, and both routes
+    /// resolve `scope` to it — the fixture through `Copy.activeScope` (`:662`) and the live tab
+    /// through `RedesignClarityTab.swift:195`, which passes the same constant. So NO value this
+    /// surface can carry satisfies the month arm, and the honest form of the rule is that it is
+    /// false for every input. This is a behaviour-preserving change: the arm was already dead on
+    /// both routes, exercised only inside `OtherTabsPinTests`. The standard track's own copy
+    /// (`Copy.standardLabel` / `Copy.standardPct`) is NOT touched here; it now has no route to
+    /// the screen until a scope control is wired, which is a founder call, not a copy cut.*
     static func showsStandardTrack(lens: String, scope: String) -> Bool {
-        lens == "Time" && scope == "August"
+        false
     }
 
     /// `Tithe Prototype.dc.html:820` — every `clar*` node is the clarity tab.
@@ -449,8 +460,14 @@ struct RedesignClarityScreen: View {
         )
     }
 
-    /// `:481-485` — "The record" / "Days", Bold 22 / 1.24 / −0.02em, the
-    /// active one at full ink and the other at `inkFaintest`.
+    /// `:481-485` — the record sub-tab, Bold 22 / 1.24 / −0.02em, at full ink.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 31.) This read
+    /// `"The record" / "Days", … the active one at full ink and the other at `inkFaintest``.
+    /// The second sub-tab is cut, so the `inkFaintest` arm of the ternary below no longer has
+    /// an input on any route. The ternary is KEPT, not flattened: it is the rule that says the
+    /// active sub-tab is the full-ink one, and it is the thing a second sub-tab would need if
+    /// the control is ever wired.*
     private var subTabs: some View {
         HStack(spacing: Metrics.subTabGap) {
             ForEach(Copy.subTabs, id: \.self) { name in
@@ -463,10 +480,14 @@ struct RedesignClarityScreen: View {
         }
     }
 
-    /// `:488-492` — AUGUST / ALL TIME. Neue Haas Medium 11 / 0.22em (`:490`
+    /// `:488-492` — ALL TIME. Neue Haas Medium 11 / 0.22em (`:490`
     /// names no family), NOT Futura; the lens chips two rows below it ARE
     /// Futura, and the reference shows both faces. `:1103`'s initial `scope`
     /// is `'all'`, so ALL TIME is the active one.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 32.) The first line read
+    /// `AUGUST / ALL TIME`; the month chip is cut. The `.surfaceFaintest` arm below keeps its
+    /// place for the same reason the sub-tab ternary does.*
     private var scopes: some View {
         HStack(spacing: Metrics.subTabGap) {
             ForEach(Copy.scopes, id: \.self) { name in
@@ -654,14 +675,29 @@ struct RedesignClarityScreen: View {
     // MARK: - Copy (verbatim — `Tithe Tabs.dc.html`)
 
     enum Copy {
-        /// `:1433` — the two sub-tabs, `record` active by initial state (`:1105`).
-        static let subTabs = ["The record", "Days"]
+        /// `:1433` — the sub-tabs, `record` active by initial state (`:1105`).
+        ///
+        /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 31.) The prototype's
+        /// second sub-tab is CUT. `subTabs` (`:454-464`) is a `ForEach` of `Text`: no
+        /// `Button`, no gesture, and `RedesignClarityTab` wires nothing either. The inactive
+        /// label named a view the member cannot open. The ACTIVE label stays — it is the one
+        /// thing on this row that tells the member which view they are reading.*
+        static let subTabs = ["The record"]
         static let activeSubTab = "The record"
-        /// `:1483` — the two scopes; `:1103`'s initial `scope` is `'all'`.
-        static let scopes = ["August", "All time"]
+        /// `:1483` — the scopes; `:1103`'s initial `scope` is `'all'`.
+        ///
+        /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 32.) The inactive month
+        /// scope is CUT, for the same reason and against the same inert `ForEach` (`:468-478`).
+        /// The active scope is what names the figure's window, so it stays. `showsStandardTrack`
+        /// (`:134-141`) carried the same literal a second time and is corrected with it.*
+        static let scopes = ["All time"]
         static let activeScope = "All time"
-        /// `:1442` — the two lenses; `:1104`'s initial `lens` is `'time'`.
-        static let lenses = ["Time", "Sessions"]
+        /// `:1442` — the lenses; `:1104`'s initial `lens` is `'time'`.
+        ///
+        /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 34.) The inactive lens is
+        /// CUT. It was drawn as a filled capsule chip — the strongest control affordance on the
+        /// card — over nothing (`:483-496`). The active lens stays.*
+        static let lenses = ["Time"]
         static let activeLens = "Time"
         /// `:1447-1453` — Time lens at the all-time scope.
         static let figure = "186h 40m"

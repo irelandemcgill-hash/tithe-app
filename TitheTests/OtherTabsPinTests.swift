@@ -19,6 +19,112 @@ import SwiftUI
 //     value -> fails `testTabSurfaceUsesTheNonHomeBranchOfEveryTabBarTernary`.
 final class OtherTabsPinTests: XCTestCase {
 
+    // MARK: - 0 · Source scan (added 2026-09-16, copy test Task 2)
+    //
+    // Seven strings on these four surfaces were CUT by the copy test. A string that no longer
+    // exists cannot be asserted through its symbol — for a deleted constant the test would not
+    // compile, and for a cut array element the surviving equality alone does not prove the cut
+    // word is gone from the file rather than moved to another constant. So every pin the Task 0
+    // survey listed is RE-CITED as the same pin pointed the other way: the new value where a
+    // constant survives, PLUS the absence of the cut word from this screen's comment-stripped
+    // CODE. Comments are stripped for the reason the house scans strip them — every cut is
+    // documented at its old site in prose that quotes the cut word verbatim, and a raw scan
+    // would fail on the explanation of its own finding.
+    //
+    // The same helper shape as `HomeScreensPinTests`/`SettingsPinTests`, declared here so this
+    // class does not reach into another class's privates.
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = directory.deletingLastPathComponent()
+            guard parent.path != directory.path else { throw SourceScanError.rootNotFound(filePath) }
+            directory = parent
+        }
+        return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// Strips `//` line comments and `/* */` block comments, leaving string literals intact.
+    private static func codeOnly(_ source: String) -> String {
+        var result = ""
+        var inBlockComment = false
+        for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+            if inBlockComment {
+                if let range = line.range(of: "*/") {
+                    result += line[range.upperBound...] + "\n"
+                    inBlockComment = false
+                }
+                continue
+            }
+            var working = String(line)
+            if let blockStart = working.range(of: "/*") {
+                if let blockEnd = working.range(of: "*/", range: blockStart.upperBound..<working.endIndex) {
+                    working.removeSubrange(blockStart.lowerBound..<blockEnd.upperBound)
+                } else {
+                    working = String(working[working.startIndex..<blockStart.lowerBound])
+                    inBlockComment = true
+                }
+            }
+            if let commentRange = working.range(of: "//") {
+                working = String(working[working.startIndex..<commentRange.lowerBound])
+            }
+            result += working + "\n"
+        }
+        return result
+    }
+
+    /// The three screen files the cuts touched, comment-stripped, each with its own tripwire so
+    /// a stripper that ate the file cannot pass an absence pin for the wrong reason.
+    private static func clarityCode() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/ClarityScreen.swift"))
+        XCTAssertGreaterThan(code.count, 15_000, "ClarityScreen.swift stripped implausibly small")
+        XCTAssertTrue(code.contains("private var subTabs: some View {"),
+                      "the scan is reading the screen file it thinks it is")
+        return code
+    }
+
+    private static func scheduleCode() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/ScheduleScreen.swift"))
+        XCTAssertGreaterThan(code.count, 10_000, "ScheduleScreen.swift stripped implausibly small")
+        XCTAssertTrue(code.contains("private var viewSegments: some View {"),
+                      "the scan is reading the screen file it thinks it is")
+        return code
+    }
+
+    private static func communityCode() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/CommunityScreen.swift"))
+        XCTAssertGreaterThan(code.count, 6_000, "CommunityScreen.swift stripped implausibly small")
+        XCTAssertTrue(code.contains("private var header: some View {"),
+                      "the scan is reading the screen file it thinks it is")
+        return code
+    }
+
+    /// The stripper itself, pinned by example — the tripwires above are the floor at the call
+    /// site, this is the floor under the tool.
+    func testTheCommentStripperKeepsCodeAndDropsProse() {
+        let sample = """
+        // static let ghost = "Days"
+        static let real = "Week"
+        /* static let blockGhost = "August" */
+        let mid = "kept" // static let trailingGhost = "Sessions"
+        """
+        let stripped = Self.codeOnly(sample)
+        XCTAssertTrue(stripped.contains("static let real = \"Week\""))
+        XCTAssertTrue(stripped.contains("let mid = \"kept\""))
+        XCTAssertFalse(stripped.contains("Days"))
+        XCTAssertFalse(stripped.contains("August"))
+        XCTAssertFalse(stripped.contains("Sessions"))
+    }
+
     // MARK: - 1 · The four-state matrix reads differently per tab
 
     /// 08-other-tabs' first acceptance line: "All four states exist per tab and
@@ -158,7 +264,16 @@ final class OtherTabsPinTests: XCTestCase {
     /// `:1462`'s `showStandard: lens === 'time' && scope === 'month'`, and
     /// `:1103`'s initial `scope` is `'all'` — so `clarNormal` shows no track,
     /// which is the acceptance line satisfied rather than skipped.
-    func testClarityStandardTrackIsAbsentAtTheAllTimeScope() {
+    ///
+    /// *(RE-CITED 2026-09-16 — copy test, Task 2, finding 33.)* The month scope chip is cut
+    /// (`Copy.scopes`), and the predicate carried the same literal a second time. This test
+    /// asserted `showsStandardTrack(lens: "Time", scope: "August") == true`: the rule it held is
+    /// gone with the chip, so the pin is re-cited the other way — the predicate is false for
+    /// EVERY input, including the month arguments it used to answer true for, and the literal is
+    /// absent from the screen's comment-stripped code. The acceptance line ("the standard track
+    /// is absent at the all-time scope") is unchanged and still held; what changed is that it is
+    /// now absent at every scope the surface can carry.
+    func testClarityStandardTrackIsAbsentAtTheAllTimeScope() throws {
         XCTAssertEqual(RedesignClarityScreen.Copy.activeLens, "Time")
         XCTAssertEqual(RedesignClarityScreen.Copy.activeScope, "All time")
         // *(Re-pointed 2026-09-14, final review Important 4: this read a no-argument
@@ -171,11 +286,19 @@ final class OtherTabsPinTests: XCTestCase {
         XCTAssertFalse(RedesignClarityScreen.showsStandardTrack(lens: RedesignClarityContent.fixture.lens,
                                                                scope: RedesignClarityContent.fixture.scope),
                        "the body's own inputs give the same answer as the node's literals")
-        // The derivation itself, both branches, so the pin proves the rule and
-        // not merely this capture's state.
-        XCTAssertTrue(RedesignClarityScreen.showsStandardTrack(lens: "Time", scope: "August"))
+        // The derivation itself, over the arguments that used to reach the month arm, so the pin
+        // proves the rule and not merely this capture's state.
+        XCTAssertFalse(RedesignClarityScreen.showsStandardTrack(lens: "Time", scope: "August"),
+                       "the month arm is cut with the chip that named it — no input reaches it")
         XCTAssertFalse(RedesignClarityScreen.showsStandardTrack(lens: "Sessions", scope: "August"))
         XCTAssertFalse(RedesignClarityScreen.showsStandardTrack(lens: "Time", scope: "All time"))
+        // And the literal itself is gone from the file, not merely unreachable: a predicate that
+        // still compared against it would pass the three assertions above only by accident.
+        let clarity = try Self.clarityCode()
+        XCTAssertFalse(clarity.contains("\"August\""),
+                       "the month scope's literal is cut from ClarityScreen.swift")
+        XCTAssertTrue(clarity.contains("static func showsStandardTrack(lens: String, scope: String) -> Bool {"),
+                      "the predicate itself is kept, so this absence pin has something to be absent from")
     }
 
     /// The brand law's fixed order, and `:1489-1493`'s own. Never reordered.
@@ -339,11 +462,22 @@ final class OtherTabsPinTests: XCTestCase {
     /// The strings, byte for byte against `Tithe Tabs.dc.html`. Two carry an
     /// embedded break; both are asserted with the break removed AND with it in
     /// place, so neither the words nor the break can drift unnoticed.
-    func testEveryPhaseEightStringIsByteIdenticalToTheMarkup() {
+    ///
+    /// *(RE-CITED 2026-09-16 — copy test, Task 2, findings 31, 32, 34, 35, 36, 42.)* Six labels
+    /// that named views with nothing behind them, and one eyebrow that repeated its own screen's
+    /// headline, are cut. Each pin that asserted one is re-cited in place: the surviving
+    /// constant's NEW value, plus the cut word's absence from that screen's comment-stripped
+    /// code, in this same function so the two can never drift apart.
+    func testEveryPhaseEightStringIsByteIdenticalToTheMarkup() throws {
         XCTAssertEqual(RedesignScheduleScreen.Copy.title, "Schedule")
         XCTAssertEqual(RedesignScheduleScreen.Copy.month, "August")
         XCTAssertEqual(RedesignScheduleScreen.Copy.source, "Google Calendar")
-        XCTAssertEqual(RedesignScheduleScreen.Copy.views, ["Day", "Week", "Month"])
+        XCTAssertEqual(RedesignScheduleScreen.Copy.views, ["Week"])
+        XCTAssertEqual(RedesignScheduleScreen.Copy.views, [RedesignScheduleScreen.Copy.selectedView],
+                       "the only segment left is the selected one")
+        let schedule = try Self.scheduleCode()
+        XCTAssertFalse(schedule.contains("\"Day\""), "the Day segment is cut")
+        XCTAssertFalse(schedule.contains("\"Month\""), "the Month segment is cut")
         XCTAssertEqual(RedesignScheduleScreen.Copy.nothingScheduled, "Nothing scheduled.")
         XCTAssertEqual(RedesignScheduleScreen.Copy.ruleLine,
                        "Morning routine, Deep work and Gym are shielded automatically, every week.")
@@ -357,9 +491,17 @@ final class OtherTabsPinTests: XCTestCase {
         XCTAssertEqual(RedesignScheduleScreen.Copy.unreadableSub,
                        "Your events aren't shown. Nothing is changed.")
 
-        XCTAssertEqual(RedesignClarityScreen.Copy.subTabs, ["The record", "Days"])
-        XCTAssertEqual(RedesignClarityScreen.Copy.scopes, ["August", "All time"])
-        XCTAssertEqual(RedesignClarityScreen.Copy.lenses, ["Time", "Sessions"])
+        XCTAssertEqual(RedesignClarityScreen.Copy.subTabs, ["The record"])
+        XCTAssertEqual(RedesignClarityScreen.Copy.scopes, ["All time"])
+        XCTAssertEqual(RedesignClarityScreen.Copy.lenses, ["Time"])
+        // Each surviving row is the ACTIVE label of its control and nothing else.
+        XCTAssertEqual(RedesignClarityScreen.Copy.subTabs, [RedesignClarityScreen.Copy.activeSubTab])
+        XCTAssertEqual(RedesignClarityScreen.Copy.scopes, [RedesignClarityScreen.Copy.activeScope])
+        XCTAssertEqual(RedesignClarityScreen.Copy.lenses, [RedesignClarityScreen.Copy.activeLens])
+        let clarity = try Self.clarityCode()
+        XCTAssertFalse(clarity.contains("\"Days\""), "the inactive sub-tab is cut")
+        XCTAssertFalse(clarity.contains("\"August\""), "the inactive scope is cut")
+        XCTAssertFalse(clarity.contains("\"Sessions\""), "the inactive lens is cut")
         XCTAssertEqual(RedesignClarityScreen.Copy.figure, "186h 40m")
         XCTAssertEqual(RedesignClarityScreen.Copy.figureCaption, "reclaimed all time")
         XCTAssertEqual(RedesignClarityScreen.Copy.whereItWent, "Where it went")
@@ -371,7 +513,15 @@ final class OtherTabsPinTests: XCTestCase {
         XCTAssertEqual(RedesignClarityScreen.Copy.unreadableSub,
                        "Nothing is lost. It just can't be shown yet.")
 
-        XCTAssertEqual(RedesignCommunityScreen.Copy.eyebrow, "This week")
+        // `Copy.eyebrow` is DELETED (finding 42), so it cannot be asserted through its symbol —
+        // the test would not compile. The pin is re-cited as the pair the house pattern uses:
+        // the identifier absent from the screen's comment-stripped code, and the sentence with
+        // it. The headline it repeated is asserted on the next line, in this same function, so a
+        // future edit cannot cut the survivor and leave this reading green.
+        let community = try Self.communityCode()
+        XCTAssertFalse(community.contains("eyebrow"),
+                       "no constant, no call site: the eyebrow is gone from the code, not emptied")
+        XCTAssertFalse(community.contains("\"This week\""), "and so is its sentence")
         XCTAssertEqual(RedesignCommunityScreen.Copy.headline, "Members, this week.")
         XCTAssertEqual(RedesignCommunityScreen.Copy.quietHeadline, "Quiet, so far.")
         XCTAssertEqual(RedesignCommunityScreen.Copy.quietSub, "What members share lands here.")
@@ -400,7 +550,10 @@ final class OtherTabsPinTests: XCTestCase {
             RedesignClarityScreen.Copy.emptySub, RedesignClarityScreen.Copy.emptyCta,
             RedesignClarityScreen.Copy.unreadableHeadline, RedesignClarityScreen.Copy.unreadableSub,
             RedesignClarityScreen.Copy.unreadableCta,
-            RedesignCommunityScreen.Copy.eyebrow, RedesignCommunityScreen.Copy.headline,
+            // `Copy.eyebrow` was here; deleted 2026-09-16 (copy test, Task 2, finding 42). This
+            // is a banned-word / punctuation sweep, so dropping a string that no longer exists
+            // neither weakens nor strengthens it.
+            RedesignCommunityScreen.Copy.headline,
             RedesignCommunityScreen.Copy.quietHeadline, RedesignCommunityScreen.Copy.quietSub,
             RedesignCommunityScreen.Copy.presenceCaption, RedesignCommunityScreen.Copy.shareLine,
             RedesignCommunityScreen.Copy.shareTag, RedesignCommunityScreen.Fixture.nameFallback,

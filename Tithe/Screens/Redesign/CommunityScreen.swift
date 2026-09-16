@@ -15,6 +15,12 @@ import SwiftUI
 // the presence cell, then the feed. `reference/commNormal.png` shows the
 // markup's order. Markup followed, per 07-DECISIONS §1.
 //
+// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 42.) The markup's eyebrow is now
+// CUT (it repeated the headline's own words), so the shipped column opens on the Bold 30
+// headline. The divergence above is recorded as it was reported; the order it describes no
+// longer has an eyebrow in it, and `reference/commNormal.png` is a BASE reference against which
+// this screen is now deliberately one label shorter.*
+//
 // `commQuiet` is the SAME column with `feed: []` (`:1552`) and the headline
 // swapped to "Quiet, so far." (`:1549`), plus one sub line the normal state
 // does not carry (`:676-679`). Nothing stands in for the absent feed: the
@@ -90,12 +96,16 @@ struct RedesignCommunityScreen: View {
         }
     }
 
-    /// `:672-680` — eyebrow, headline, and (quiet only) one sub line.
+    /// `:672-680` — headline, and (quiet only) one sub line.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 42.) This read
+    /// `eyebrow, headline, and (quiet only) one sub line`. The eyebrow is CUT: it repeated the
+    /// Bold-30 headline two lines below it ("Members, this week.") verbatim, so the member read
+    /// the same two words twice inside one header block, and the headline is the type anchor
+    /// that names the room. The eyebrow's own `Metrics.headGap` rung is deleted with it; the
+    /// rung the quiet sub uses is the same constant and is untouched.*
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TitheMicroLabel(Copy.eyebrow, variant: .surfaceEyebrow, tone: .strongDark,
-                            ink: TitheColors.statementInk)
-            Spacer().frame(height: Metrics.headGap)
             Text(Self.headline(state))
                 .font(TitheTypography.homeTitleHeadline)
                 .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
@@ -253,7 +263,9 @@ struct RedesignCommunityScreen: View {
     // MARK: - Copy (verbatim — `Tithe Tabs.dc.html`)
 
     enum Copy {
-        static let eyebrow = "This week"
+        // *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 42.) `eyebrow` stood here
+        // and is DELETED, not emptied: it carried the screen's own headline's words verbatim.
+        // The header draws the headline first now (`:93-101`).*
         /// `:1549` — `quiet ? 'Quiet, so far.' : 'Members, this week.'`.
         static let headline = "Members, this week."
         static let quietHeadline = "Quiet, so far."

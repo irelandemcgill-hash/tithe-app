@@ -167,9 +167,18 @@ struct SettingsRecordScreen: View {
         }
     }
 
-    /// `:1521` — `setData` is the only one of the four that carries a sub.
+    /// `:1521` — `setData` was the only one of the four that carried a sub. None does now.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, finding 46.) `setData`'s sub is CUT.
+    /// It was the founder's "definition" pattern on a Settings screen: the headline directly
+    /// above it already reads "Your data." and the four rows directly below it (`:229-242`) each
+    /// state a label, a location and a limit, so the sub described the shape of the list the
+    /// member was already looking at. The other three record screens carry no sub and read fine
+    /// without one. The function and the `head` slot that consumes it (`:113-121`) are KEPT
+    /// rather than deleted: the slot is node-generic, the three `XCTAssertNil` pins on the other
+    /// nodes are the record that those screens carry no sub, and a later node may.*
     static func sub(_ node: Node) -> String? {
-        node == .setData ? "What Tithe holds, and where it sits." : nil
+        nil
     }
 
     /// `:1490` — `setLinked` is the only one of the four that carries a

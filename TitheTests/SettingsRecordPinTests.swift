@@ -110,9 +110,20 @@ final class SettingsRecordPinTests: XCTestCase {
 
     // MARK: - 3 · setData (`Tithe Prototype.dc.html:1518-1529`)
 
-    func testSetDataCopyIsVerbatim() {
+    /// *(RE-CITED 2026-09-16 — copy test, Task 2, finding 46.)* This asserted
+    /// `sub(.setData) == "What Tithe holds, and where it sits."`. The sub is CUT — it described
+    /// the shape of the list the member was already looking at. The pin is re-cited as the pair
+    /// the house pattern uses: the accessor answers nil for this node, and the sentence is absent
+    /// from the screen's comment-stripped code. The headline and the four rows it described are
+    /// asserted in this same function, so a future edit cannot cut them and leave this green.
+    func testSetDataCopyIsVerbatim() throws {
         XCTAssertEqual(SettingsRecordScreen.headline(.setData), "Your data.")
-        XCTAssertEqual(SettingsRecordScreen.sub(.setData), "What Tithe holds, and where it sits.")
+        XCTAssertNil(SettingsRecordScreen.sub(.setData))
+        let code = try Self.code(Self.settingsFile)
+        XCTAssertFalse(code.contains("What Tithe holds, and where it sits."),
+                       "the cut sentence is gone from the code, not merely unreturned")
+        XCTAssertTrue(code.contains("static func sub(_ node: Node) -> String? {"),
+                      "the sub slot is kept, so this absence pin has something to be absent from")
         XCTAssertEqual(SettingsRecordScreen.cta(.setData), "Export everything")
         XCTAssertEqual(SettingsRecordScreen.secondary(.setData), "Delete account")
         XCTAssertNil(SettingsRecordScreen.footnote(.setData))

@@ -163,9 +163,14 @@ struct RedesignScheduleScreen: View {
         .padding(.horizontal, Metrics.blockGutter)
     }
 
-    /// `:365-369` — the Day / Week / Month segmented control. `Week` is the
-    /// component's own initial `calView` (`:1104`), so it is the selected
-    /// segment on every one of these four static captures.
+    /// `:365-369` — the view segmented control. `Week` is the component's own initial `calView`
+    /// (`:1104`), so it is the selected segment on every one of these four static captures.
+    ///
+    /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, findings 35 and 36.) This read
+    /// `the Day / Week / Month segmented control`. Day and Month are cut with the views they
+    /// named; see `Copy.views`. The track, the `isOn` ternary and the segment geometry are all
+    /// KEPT — this is a copy cut, not a control rebuild, and the ternary is the rule a wired
+    /// control would need.*
     private var viewSegments: some View {
         HStack(spacing: Metrics.segmentGap) {
             ForEach(Copy.views, id: \.self) { name in
@@ -392,7 +397,14 @@ struct RedesignScheduleScreen: View {
         static let title = "Schedule"
         static let month = "August"
         static let source = "Google Calendar"
-        static let views = ["Day", "Week", "Month"]
+        /// *(DATED CORRECTION 2026-09-16 — copy test, Task 2, findings 35 and 36.) The Day and
+        /// Month segments are CUT. `viewSegments` (`:169-190`) is a `ForEach` of `Text` inside a
+        /// segmented track whose selection is read from the static `Copy.selectedView` below;
+        /// `RedesignScheduleContent` carries no selected-view field, so nothing can change it in
+        /// the shell or in the live tab. The two inactive segments named views the member cannot
+        /// open — the grid is always the week. The SELECTED segment stays, because it is what
+        /// tells the member which span the grid under it is showing.*
+        static let views = ["Week"]
         /// `:1104`'s initial state — `calView: 'Week'`.
         static let selectedView = "Week"
         static let nothingScheduled = "Nothing scheduled."
