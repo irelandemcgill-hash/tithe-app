@@ -135,3 +135,17 @@ Founder, on device, 2026-09-17, on the unlock gate ("2m reclaimed so far" / "Thi
 **Verified.** The tiles are computed (the month and year projections take the live figure). The body line is not: `CommitUnlockScreen.Copy.consistencyLine(year:)` (`CommitFlowSessionScreens.swift:570-571`) interpolates only the year figure into a fixed sentence — "…a language begun, an instrument learnt, a body retrained. One evening a week does that." — so it says "one evening a week" to a member reading it at 10:51 in the morning, and names pursuits the member never chose. Mounted live by `RedesignExitChain.swift:26`.
 
 **Direction.** The sentence draws on (a) what the member said they want back (the audit's commitments; today "My mornings" etc., and whatever the merged intake FD-93 asks), (b) their path and goal, and (c) the time of day the gate is reached. That makes it a small copy system, not a string: a handful of register-final fragments chosen by state, the way `HomeStateResolver` picks Home's variant. **Depends on FD-93** for the inputs. Also settles **P-34**: the founder calls the screen strong, so the headline stays as is.
+
+## F-16 · DEFECT — the path dropdown on the terms screen cannot be tapped (FD-101)
+
+Founder, on device, 2026-09-17: "important flag -- the dropdown next to fitness where the user can change their redirect path is too close to the exit icon which makes it impossible to click the dropdown."
+
+**Cause (verified in code):** in the shipped terms builder `SessionSetupView.swift` the close button is a 44×44 `xmark` in an `HStack` (`:305-319`) and the path menu ("FUTURE ˅", `chevron.down` at `:334`) sits in the next `HStack` directly beneath it with no vertical spacing (`VStack(spacing: 0)`, `:305`). The close button's 44pt hit area overlaps the menu's row, so a tap on the menu lands on close. A hit-target collision on the one control that changes where the member's money goes.
+
+**Fix shape:** give the header row room (the design law's rhythm, not a magic number) or move the close control to the trailing edge, and pin the two frames do not intersect. Small; on the shipped screen kept under FD-34. **If FD-97 lands (paths chosen before the terms), this menu may leave the screen entirely**, so fix the collision now and let FD-97 decide the control's fate.
+
+## F-17 · KNOWN, DELIBERATE — "YOUR METHOD." is the legacy method sheet (FD-102)
+
+Founder, on device, 2026-09-17, on "YOUR METHOD." (blue ground, red CHOSEN chip, SAVE): "this screen needs to be updated with the new design system."
+
+**Verified:** this is the shipped method picker (copy constant ``, view `Tithe/Screens/Screen3_SignIn.swift`), reached from the terms screen's path menu. Its redesign equivalent already exists and is live one step later in the same flow: `CommitPathsScreen` ("Where it redirects", the three photographic panels). So the member can meet the same choice twice, once in each design language. **Direction:** the terms screen's path menu presents `CommitPathsScreen` (or, under FD-97, the path is chosen before the terms and the menu goes). Either way the legacy sheet retires from this route. Depends on FD-97's ordering decision; the panels' prototype-literal destinations (F-12) must be fixed before the redesign screen carries this job.
