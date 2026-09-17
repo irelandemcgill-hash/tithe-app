@@ -237,4 +237,32 @@ final class ShieldCopyTests: XCTestCase {
         XCTAssertTrue(source.contains("secondaryButtonLabel: nil"),
                       "the shield ships no secondary action; ShieldActionExtension's secondary arm is unreachable from the OS shield")
     }
+
+    // MARK: - The shield's logo (2026-09-17, device pass F-14; plan 2026-09-17-shield-logo.md)
+    //
+    // The provider asks `UIImage(named: "TitheLogo")`. An extension only sees its OWN asset
+    // catalog, and this imageset shipped with three slots and no filename, so the lookup was nil
+    // and iOS drew its hourglass on every member's shield. This pin reads the imageset's own
+    // `Contents.json` from source and fails if no slot names a file, or if the named file is
+    // not beside it. Mutant: blank the filename.
+    func test_theShieldLogoImagesetIsNotEmpty() throws {
+        let relative = "ShieldConfigExtension/Assets.xcassets/TitheLogo.imageset"
+        let json = try Self.sourceFile(relative + "/Contents.json")
+        let data = Data(json.utf8)
+        let root = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let images = try XCTUnwrap(root["images"] as? [[String: Any]])
+        let named = images.compactMap { $0["filename"] as? String }.filter { !$0.isEmpty }
+        XCTAssertFalse(named.isEmpty,
+                       "the shield's TitheLogo imageset names no file — the shield falls back to Apple's hourglass")
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while directory.path != "/",
+              !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            directory = directory.deletingLastPathComponent()
+        }
+        for file in named {
+            let path = directory.appendingPathComponent(relative).appendingPathComponent(file).path
+            XCTAssertTrue(FileManager.default.fileExists(atPath: path),
+                          "the shield's TitheLogo imageset names \(file) but the file is not beside Contents.json")
+        }
+    }
 }
