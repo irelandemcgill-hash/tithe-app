@@ -223,3 +223,17 @@ Founder, on device, 2026-09-17, on "Your session ended early." / "You've already
 ## LEG A · COMPLETE — PASS (founder, 2026-09-17: "leg A is complete")
 
 All six steps: the shield draws over a shielded app during a live session; its subtitle states the real state; its controls do not unlock the app; shields lift on a normal end; a force-quit keeps them up and the reopened app knows the session is running. **The core promise holds on hardware.** Known and not a bug: the title still reads "In session" in a schedule window (P-25). Fixed today, on the next build: the icon (F-14).
+
+## F-25 · BUG — Home locks into "starting soon" with no way to start a session (FD-111); and FD-110, the post-session screen
+
+Founder, on device, 2026-09-17 12:43: on Home showing "You start reclaiming in 17 minutes. / 9 apps will be shielded until 2:00 PM. / View terms / 20m reclaimed this month": "it stuck in that state and all other home screen functions are not working." Earlier: "this screen needs to be re designed - it is the one that shows after a session is complete."
+
+**What the screen is (verified).** Home's `.startingSoon` variant, `HomeSoonScreen`, chosen by `HomeStateResolver` whenever `startingSoonMinutes` is non-nil (`HomeStateResolver.swift:62`, precedence 4), which `HomeView` derives from the next scheduled session via `minutesToImminent` (`HomeView.swift:459`; window tokens: ). The founder's accepted starting schedule has a 1:00–2:00 PM block, so at 12:43 Home switched to the countdown.
+
+**The bug (verified).** The soon variant's only control is "View terms" (`CTAKind` is `.none` or `.viewTermsLink`, `HomeCommitFlowScreens.swift:132`; there is no start pill in this variant), and on the live route "View terms" opens the Schedule tab (`HomeView.swift:367`). **There is no way to start a session from Home for the whole imminent window.** A member who has just finished a session and wants another must wait for the scheduled one. That is what "stuck" and "all other home screen functions are not working" describe: the state is correct by the prototype's `homeSoon` node, and the node has no start control. A design gap that reads as a lock-up.
+
+**Fix shape (product decision, FD-111).** Either the soon variant keeps "Start reclaiming" (start now, and the scheduled block simply becomes the running session's end), or the window shrinks to a few minutes, or both. The copy on the variant already passed the three-question test; the missing thing is a control, not a line.
+
+**Workaround on the device:** "View terms" opens Schedule, where the 1 PM block can be edited or removed, which drops Home out of the countdown; or wait for 1:00.
+
+**FD-110, the post-session screen.** A completed session under the flag DOES present a terminal: `SessionCompleteScreen` with "Continue" (`RedesignTerminalFlow.swift:22-26`, the cue plays on appear), and "Continue" returns to idle — which today landed on the soon countdown above. The founder wants that post-session moment redesigned; note that what they photographed is the screen AFTER Continue, so the draw covers both the completion terminal and where it lands.
