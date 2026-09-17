@@ -29,3 +29,12 @@ Observations to carry into the redesign (controller's read, not a brief):
 - **It is a two-state screen** (plan 1a): after the picker returns, the `.set` state draws the chosen count. The redesign should be done for both states together.
 - **Two lines repeat on the Apple picker sheet**, "What gets shielded." and the footnote, so the member reads both twice in one sitting (`cross-surface-duplicates.md`).
 - The copy pass flagged the sub-line's second sentence as narrating the pill beneath it. Onboarding is exempt from that test by your ruling, so this is input, not a finding.
+
+## F-3 · FOUNDER TO-DO — edit the copy on the amount screen (FD-91)
+
+Founder, on device, 2026-09-17: "same for this screen - specifically to edit the copy." Screen: `amountFuture` — "Set your Tithe." / "What is this time worth to you? Choose the amount that moves if you end early." / "$10" / "each time you reclaim" / range "$10" to "$200" / "Continue".
+
+Notes for the edit (controller's read):
+- **The caption can read as a charge.** Under the figure, "$10 each time you reclaim" sits one line below a sub saying the amount moves only "if you end early". A member skimming the big number and its caption can read it as $10 per session. On a money screen that is the line to fix first.
+- **The sub does two jobs:** it asks a question, then gives an instruction.
+- **Prior rulings on this screen:** the headline "Set your Tithe." was confirmed under FD-4, and the $200 cap is the shipped limit (the prototype's $10–$500 rails were ruled against under FD-34). Changing either reopens a ruling rather than editing copy.
