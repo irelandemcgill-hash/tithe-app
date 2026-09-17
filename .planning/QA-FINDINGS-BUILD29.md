@@ -38,3 +38,13 @@ Notes for the edit (controller's read):
 - **The caption can read as a charge.** Under the figure, "$10 each time you reclaim" sits one line below a sub saying the amount moves only "if you end early". A member skimming the big number and its caption can read it as $10 per session. On a money screen that is the line to fix first.
 - **The sub does two jobs:** it asks a question, then gives an instruction.
 - **Prior rulings on this screen:** the headline "Set your Tithe." was confirmed under FD-4, and the $200 cap is the shipped limit (the prototype's $10–$500 rails were ruled against under FD-34). Changing either reopens a ruling rather than editing copy.
+
+## F-4 · FOUNDER TO-DO — a slider for the dollar amount (FD-92)
+
+Founder, on device, 2026-09-17: "I also want the previous screen that I shared to have a slider feature for the dollar amount." Screen: `amountFuture` (the same screen as F-3).
+
+Facts for the design (verified in code):
+- **The bar under "$10" already looks like a slider and is not one.** It is a fill indicator only, drawn as `(value − 10) / 190`; the amount changes only through the − and + buttons (`BranchContentBlocks.swift`, the amount dial). A member will reasonably try to drag it.
+- **The buttons step in $5.** From $10 to the $200 cap is 38 taps.
+- **The same dial is shared by three screens:** the Future amount, the Philanthropy amount, and the Fitness target. A slider on one and buttons on the others would be inconsistent, so decide whether all three change.
+- Carry over what the buttons do today: the $5 step, the $10 and $200 limits, a haptic on each change (fix plan A), and VoiceOver's adjustable control so the amount can still be set without dragging.
