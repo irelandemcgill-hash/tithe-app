@@ -168,3 +168,13 @@ Two defects in that, both real:
 2. **A Fitness session can be set up without Health ever being asked on this screen.** If the member tapped "Not now" on the onboarding Health step (the founder likely did, mid-pass), the terms screen offers no way to grant it, and the session's earn-back has nothing to measure. Whether `beginSession` blocks, prompts, or proceeds unverifiable is the next thing to trace (see the grep above); the honest state is that the request lives in onboarding only.
 
 **Workaround on the device now:** tap "Select apps" and choose at least one; the button enables. For Health: Settings → Health → Data Access & Devices → Tithe, turn the four types on, or re-run onboarding.
+
+## F-19 · FOUNDER DIRECTION — rethink the session terms screen end to end (FD-104, supersedes FD-34)
+
+Founder, on device, 2026-09-17, after F-18: "the user experience is confusing on this screen. It doesn't really walk the user through, and it's not clear that you need to select apps. It's nearly grayed out and hard to read, so we really need to rethink this from a user experience and design perspective."
+
+**What this screen is.** The shipped terms builder `SessionSetupView`, kept in its shipped chrome under **FD-34** (plan 5, ruling L3) because the prototype's `sessionSetup` node draws no app picker and holds no state. It is the screen every session starts from, the highest-traffic screen after Home, and today's pass found six separate problems on it: the greyed button with no reason and the simulator-skipped gate (F-18), the untappable path dropdown (F-16/FD-101), the legacy method sheet behind that dropdown (F-17/FD-102), the path chosen after the terms instead of before (F-11/FD-97), the disabled-state contrast the founder calls hard to read, and the prototype destinations one step later (F-12).
+
+**Direction.** A walked sequence, not a form: the member is led through the choices in an order where each step is one decision and the next is unlocked visibly, so "select apps" cannot be missed and a disabled control never sits there unexplained. FD-97 already fixes the first step (the path); apps are the gate and come next; then time, then the amount on the slider the screen already has; then start. **This supersedes FD-34**: the shipped builder stops being the plan of record. It folds in FD-97, FD-101, FD-102, the terms half of FD-92, and F-18's two defects.
+
+**Process.** This is a founder draw first (the prototype has no such sequence to reproduce), then a full plan with a Gap Audit. It touches `SetupFlowModel`'s step chain and the session start, not the session engine or the money path.
