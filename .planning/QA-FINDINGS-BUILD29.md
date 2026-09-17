@@ -237,3 +237,6 @@ Founder, on device, 2026-09-17 12:43: on Home showing "You start reclaiming in 1
 **Workaround on the device:** "View terms" opens Schedule, where the 1 PM block can be edited or removed, which drops Home out of the countdown; or wait for 1:00.
 
 **FD-110, the post-session screen.** A completed session under the flag DOES present a terminal: `SessionCompleteScreen` with "Continue" (`RedesignTerminalFlow.swift:22-26`, the cue plays on appear), and "Continue" returns to idle — which today landed on the soon countdown above. The founder wants that post-session moment redesigned; note that what they photographed is the screen AFTER Continue, so the draw covers both the completion terminal and where it lands.
+
+**Founder, on F-25, 2026-09-17:** "If this is the case, then we absolutely need to rework this logic because it's very unintuitive and confusing, and the overall design and flow need to be heavily improved." FD-111 escalated from a decision to a rework and folded into the session-loop design job with FD-104 and FD-110.
+
