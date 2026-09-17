@@ -70,3 +70,24 @@ Founder, on device, 2026-09-17, on "A FEW QUESTIONS." (old chrome): "why does th
 The prototype draws **no intake node at all**. Plan 3 (2026-09-12) had to produce a schedule from somewhere, so ruling C2 kept the shipped three-question intake in its shipped chrome and handed its draft to the redesign's reveal. That is **FD-28**, open since then. So the screen exists because the redesign never designed a replacement, and the redundancy the founder sees is real: "What do you want back?" (audit: mornings, evenings, work, people) and "When does your attention slip most?" (intake: mornings, workday, evenings, late night) are the same question asked twice with different lists, and neither answer informs the other.
 
 **The founder's direction:** one intake quiz, the best of both, whose answers feed BOTH outputs (the audit result and commitments, and the starting-schedule draft). Filed as **FD-93**. It folds in FD-28 and FD-89 (the audit rewrite), since all three are the same design job.
+
+## F-7 · FOUNDER TO-DO — a bridge screen before the schedule reveal, for granular set-up (FD-94); and the reveal's two controls (FD-95)
+
+Founder, on device, 2026-09-17, on "Your schedule." (the reveal): "make a note that there should be a bridge screen before this one where the user can be more granular in their schedule set up" — then: "the button CTA and sub CTA need to be changed, they dont make sense."
+
+- **FD-94, the bridge screen.** Today the flow is: three coarse questions → a drafted schedule → accept ("Looks right") or discard ("Start from nothing"). There is no step where the member shapes the draft (days, exact times, how many blocks) before being asked to accept it. The founder wants one. Design input: it belongs INSIDE the merged intake FD-93 rather than as a separate screen bolted between the intake and the reveal, since the intake is being redesigned anyway; and the reveal's rows should become editable in place if the bridge is not a whole screen.
+- **FD-95, the reveal's controls.** "Looks right" (primary) and "Start from nothing" (quiet link). The founder says they do not make sense. Controller's read: the pair presents a false binary, accept everything or nothing, with no "change this" between them — which is FD-94's gap seen from the button. Both strings are shipped copy from plan 3 (ruling C2, OB-1 hybrid) and are `final` in the register; the rewrite is founder copy and lands with FD-93/FD-94.
+
+## F-8 · DEFECT — the schedule reveal labels an afternoon block "Mornings"
+
+Seen in the founder's own screenshot of "Your schedule." (2026-09-17): two rows, both titled **Mornings**, one at 8:00–9:00 AM and one at **1:00–2:00 PM**. Not reported by the founder; caught from the picture.
+
+**Cause (verified in code).** `RedesignScheduleRowMapping.swift:28` labels every row with `CopyBank.StartingSchedule.timingLabel(answers.timing)`, the member's chosen timing, regardless of the block's own hour. When the intake's amount answer yields two blocks, the builder places the second one in the afternoon and the mapping still stamps it "Mornings". A state line that is false (test 2), on the screen that asks the member to accept the draft as "Looks right".
+
+**Fix shape:** the row label derives from the block's `startHour` (the session loop already has that mapping: `RedesignSessionLoopMapping.swift:117`, `5..<12 → morning`), not from the intake answer. One line plus a pin on a two-block draft. **Owed to whichever plan lands FD-93/FD-94**, since the intake and the reveal are being redesigned together; if that is far off, it is a one-line fix plan on its own.
+
+## F-9 · FOUNDER TO-DO — edit the Home copy (FD-96)
+
+Founder, on device, 2026-09-17: "make a note that I need to edit the homescreen copy." Screen: the standard Home, `.empty`/idle variant — "Your time is still yours." / "Start reclaiming" / the upcoming cell.
+
+**What passed on the way (Leg H, partial):** the Home shell renders on hardware with the photograph; the upcoming cell built by fix plan A draws with the real day and the member's own stake — "Thursday 1:00PM to 2:00PM / $20 to Future if it ends early" — the first time it has been seen outside a simulator.
