@@ -149,3 +149,22 @@ Founder, on device, 2026-09-17: "important flag -- the dropdown next to fitness 
 Founder, on device, 2026-09-17, on "YOUR METHOD." (blue ground, red CHOSEN chip, SAVE): "this screen needs to be updated with the new design system."
 
 **Verified:** this is the shipped method picker, `Tithe/Screens/Screen6_Redirect.swift` (copy from `CopyBank.swift:1648`), reached from the terms screen's path menu. *(Corrected 2026-09-17 minutes after filing: the first version of this line named `Screen3_SignIn.swift`, a grep error, not the method screen.)* Its redesign equivalent already exists and is live one step later in the same flow: `CommitPathsScreen` ("Where it redirects", the three photographic panels). So the member can meet the same choice twice, once in each design language. **Direction:** the terms screen's path menu presents `CommitPathsScreen` (or, under FD-97, the path is chosen before the terms and the menu goes). Either way the legacy sheet retires from this route. Depends on FD-97's ordering decision; the panels' prototype-literal destinations (F-12) must be fixed before the redesign screen carries this job.
+
+## F-18 · FAILURE POINT — "I cannot start a Fitness session; the button is grey and does not trigger the Health connect" (FD-103)
+
+Founder, on device, 2026-09-17, on the terms screen with the Fitness path, "Select apps ›" showing no selection, "Start reclaiming" greyed.
+
+**Cause (verified):** `SessionSetupView.canStart` (`:116-122`) on a real device is `durationMinutes > 0 && hasApps`. **No apps were selected** ("Select apps ›" with no count), so the button is disabled. It has nothing to do with Fitness or Health: **the terms screen never requests Health authorization at all** (no `HealthKitService` call in `SessionSetupView.swift` or `RedesignSetupFlow.swift`). Health is requested at these sites only:
+    Tithe/AppGroup.swift:252:        /// HealthKitService.requestAuthorization; read by SessionService before it
+    Tithe/Screens/Screen10_HealthKitPriming.swift:64:                        await healthKitService.requestAuthorization()
+    Tithe/Screens/PermissionsSequenceView.swift:23://     HealthKitService.requestAuthorization(); a denial is what the PROB
+    Tithe/Screens/PermissionsSequenceView.swift:813:                await healthKitService.requestAuthorization()
+    Tithe/Screens/Redesign/Integration/RedesignPermissionsBridge.swift:60:                await health.requestAuthorization(
+    Tithe/Screens/Redesign/PermissionsScreen.swift:123:// `UNUserNotificationCenter.requestAuthorization`, `HKHealthStore.re
+    Tithe/Screens/Redesign/PermissionsScreen.swift:126:// / `healthKitService.requestAuthorization()` (`Tithe/Screens/Permis
+
+Two defects in that, both real:
+1. **The disabled button gives no reason.** Nothing says "choose your apps first". Silence at the point of friction, which the founder's own acknowledgement law (Do NOT #7 as amended) names a defect. Worse, `canStart` skips the apps gate on the simulator (`#if targetEnvironment(simulator)` returns `durationMinutes > 0`), which is exactly why no simulator pass ever met this state. A device-only branch with no device pass is an untested branch.
+2. **A Fitness session can be set up without Health ever being asked on this screen.** If the member tapped "Not now" on the onboarding Health step (the founder likely did, mid-pass), the terms screen offers no way to grant it, and the session's earn-back has nothing to measure. Whether `beginSession` blocks, prompts, or proceeds unverifiable is the next thing to trace (see the grep above); the honest state is that the request lives in onboarding only.
+
+**Workaround on the device now:** tap "Select apps" and choose at least one; the button enables. For Health: Settings → Health → Data Access & Devices → Tithe, turn the four types on, or re-run onboarding.
