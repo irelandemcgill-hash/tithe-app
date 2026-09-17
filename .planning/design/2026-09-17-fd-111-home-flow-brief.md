@@ -170,3 +170,7 @@ law.
 The intake and the terms sequence (FD-93, FD-104) have their own briefs. The shape of the
 completion terminal itself (FD-110) is settled here only as far as *where it lands*; whether the
 "Continue" screen stays a screen or becomes the row's own arrival animation is a draw for you.
+
+---
+
+**Drawn 2026-09-17.** The flow and the six decisions as phone boards, with A/B options: https://claude.ai/artifact/Cm74xiD5CiF59sxz9Do2Jt. One correction to §2 made on the boards: the hero figure is the month's reclaimed time (design-law.md, Home: "Reclaimed time is the dominant persistent metric"), not today's; today is the rows. All copy on the boards is proposal only (P-items before any surface).
