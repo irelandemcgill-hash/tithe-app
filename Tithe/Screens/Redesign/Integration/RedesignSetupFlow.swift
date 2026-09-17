@@ -91,23 +91,41 @@ struct RedesignSetupFlow: View {
         )
     }
 
-    /// The goal the review states (F-20, FD-107, Gap Audit items 1 and 5).
+    /// The goal the review states (F-20, FD-107, Gap Audit items 1 and 5; ruling S-4).
     ///
-    /// The App Group's `fitnessGoal*` keys are written by `ConsequenceRecord.persist` at
-    /// session START, one step AFTER this screen: before a first session they are empty, so
-    /// the review said "0 goal" (`LedgerNarrative.movementUnit(goalType: nil)`), and after one
-    /// they hold the PREVIOUS session's goal. So the goal the member just chose on the terms
-    /// step wins, and the keys are only the fallback for a review reached without it.
+    /// The goal the member just chose on the terms step wins. Failing that — a review reached
+    /// without passing the terms step, which the `.paths` chooser makes a LIVE route: Future at
+    /// the terms step hands nothing forward, then Fitness is picked here — the fallback is the
+    /// member's own durable goal in `OnboardingStore`.
     ///
-    /// Only the Fitness path reads a goal at all: a chosen goal that a later switch to Future
-    /// or Philanthropy made stale never reaches the cell, which states dollars there.
+    /// It is NOT the App Group's `fitnessGoalType` / `fitnessGoalTarget`. Those are written by
+    /// `ConsequenceRecord.persist` at session START, one step AFTER this screen, so before a
+    /// first session they are empty (the "0 goal" of device-pass F-20) and afterwards they hold
+    /// the PREVIOUS session's goal. Neither is a statement about THIS session, so the review
+    /// does not read them at all.
+    ///
+    /// Only the Fitness path reads a goal: a chosen goal that a later switch to Future or
+    /// Philanthropy made stale never reaches the cell, which states dollars there.
     static func reviewGoal(method: TitheMethod?,
-                           chosenGoal: (type: FitnessGoalType, target: Double)?,
-                           defaults: UserDefaults = AppGroup.defaults) -> (type: FitnessGoalType?, target: Double) {
+                           chosenGoal: (type: FitnessGoalType, target: Double)?) -> (type: FitnessGoalType?, target: Double) {
         guard method == .wellbeing else { return (nil, 0) }
         if let chosenGoal { return (chosenGoal.type, chosenGoal.target) }
-        return (FitnessGoalType(rawValue: defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? ""),
-                SessionService.fitnessProgressSnapshot(defaults).target)
+        return Self.storedGoal()
+    }
+
+    /// The member's own durable Fitness goal: the primary unit they chose and THAT unit's
+    /// benchmark — the same `OnboardingStore` pair `SessionSetupView.currentFitnessTarget(for:)`
+    /// reads (`SessionSetupView.swift:182-189`) and `persistStakeSelection` writes (`:608-622`),
+    /// through the lane's one unit -> key mapping (`RedesignFitnessFlow.loadBenchmark(from:)`).
+    ///
+    /// nil type and a 0 target when the member has never set a Fitness goal. That is the only
+    /// case that still renders `LedgerNarrative.movementPhrase(goalType: nil, amount: 0)`, and
+    /// it is true when it renders: there is no goal to state. No string is minted for it.
+    static func storedGoal() -> (type: FitnessGoalType?, target: Double) {
+        let store = OnboardingStore()
+        let type = store.loadPrimaryGoalType()
+        guard let benchmark = RedesignFitnessFlow.loadBenchmark(from: store)(type) else { return (nil, 0) }
+        return (type, Double(benchmark))
     }
 
     /// What the picker saved (the same App Group round-trip the commit decodes).

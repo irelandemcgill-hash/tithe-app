@@ -205,32 +205,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// writes at session START — one step AFTER the review — so before a first session the keys
     /// are empty (nil type, 0 target) and on every later one they hold the PREVIOUS session's
     /// goal. The writer is correct and untouched; the review's SOURCE is the defect.
-    func test_theReviewStatesTheGoalTheMemberJustChoseAndFallsBackToTheAppGroupOnlyWithoutOne() throws {
-        let defaults = UserDefaults(suiteName: "tithe.tests.reviewGoal.\(UUID().uuidString)")!
-
-        // Empty App Group, a goal chosen on the terms step: the review names it.
-        let chosen = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: (.steps, 5_000), defaults: defaults)
+    func test_theReviewStatesTheGoalTheMemberJustChose() throws {
+        // A goal chosen on the terms step: the review names it.
+        let chosen = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: (.steps, 5_000))
         XCTAssertEqual(chosen.type, .steps)
         XCTAssertEqual(chosen.target, 5_000)
         XCTAssertEqual(Self.titheCell(method: .wellbeing, goal: chosen), "5,000 steps")
-        // What the same empty defaults produced at BASE, and what F-20 reported on the device.
+        // What an unset goal produced at BASE, and what F-20 reported on the device.
         XCTAssertEqual(LedgerNarrative.movementPhrase(goalType: nil, amount: 0), "0 goal")
 
-        // No chosen goal — a review reached without the terms step — still reads the App Group.
-        defaults.set("exerciseMinutes", forKey: AppGroup.Keys.fitnessGoalType)
-        defaults.set(45.0, forKey: AppGroup.Keys.fitnessGoalTarget)
-        let fallback = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: nil, defaults: defaults)
-        XCTAssertEqual(fallback.type, .exerciseMinutes)
-        XCTAssertEqual(fallback.target, 45)
-        XCTAssertEqual(Self.titheCell(method: .wellbeing, goal: fallback), "45 min")
-
         // Call sites (R-3-F3): the terms step hands the goal forward, the review reads the model,
-        // and the flow file makes exactly one App Group goal read — `reviewGoal`'s fallback.
+        // and the flow names the session-record keys NOWHERE (ruling S-4).
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
         XCTAssertTrue(flow.contains("onGoalChosen: { flow.chosenGoal = ($0, $1) }"), "the terms step hands its choice to the model")
-        XCTAssertTrue(flow.contains("chosenGoal: flow.chosenGoal"), "the review reads the model, not the App Group")
-        XCTAssertEqual(flow.components(separatedBy: "AppGroup.Keys.fitnessGoalType").count - 1, 1,
-                       "one App Group goal read on the flow, inside `reviewGoal`'s fallback")
+        XCTAssertTrue(flow.contains("chosenGoal: flow.chosenGoal"), "the review reads the model, not a store")
+        XCTAssertFalse(flow.contains("AppGroup.Keys.fitnessGoalType"), "the review never reads the session record's goal type")
+        XCTAssertFalse(flow.contains("fitnessProgressSnapshot"), "the review never reads the session record's target")
 
         // The shipped route is unchanged: the hand-off sits BEFORE the `onContinue` branch, and
         // that branch still starts the session itself.
@@ -241,19 +231,76 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// Gap Audit item 5: a goal chosen, then the path changed on the way to the review. Neither
     /// the stale choice nor the App Group reaches a money review — it states the dollar amount.
     func test_theReviewReadsAFitnessGoalOnlyOnTheFitnessPath() {
-        let defaults = UserDefaults(suiteName: "tithe.tests.reviewGoal.method.\(UUID().uuidString)")!
-        defaults.set("steps", forKey: AppGroup.Keys.fitnessGoalType)
-        defaults.set(1_500.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        Self.seedGoalSources(self, storedType: .steps, storedBenchmark: 9_000,
+                             recordType: "steps", recordTarget: 1_500)
         for method in [TitheMethod.future, .cause] {
-            let goal = RedesignSetupFlow.reviewGoal(method: method, chosenGoal: (.steps, 5_000), defaults: defaults)
+            let goal = RedesignSetupFlow.reviewGoal(method: method, chosenGoal: (.steps, 5_000))
             XCTAssertNil(goal.type, "\(method)")
             XCTAssertEqual(goal.target, 0, "\(method)")
             XCTAssertEqual(Self.titheCell(method: method, goal: goal), "$25", "\(method)")
         }
-        let unset = RedesignSetupFlow.reviewGoal(method: nil, chosenGoal: (.steps, 5_000), defaults: defaults)
+        let unset = RedesignSetupFlow.reviewGoal(method: nil, chosenGoal: (.steps, 5_000))
         XCTAssertNil(unset.type)
         XCTAssertEqual(unset.target, 0)
         XCTAssertEqual(Self.titheCell(method: nil, goal: unset), "$25")
+    }
+
+    /// Ruling S-4, the route the review of Task 1 found live: the member is on Future at the
+    /// terms step, so nothing is handed forward (`chosenGoal == nil`), then picks FITNESS on the
+    /// `.paths` chooser, which writes `onboardingState.selectedMethod`
+    /// (`RedesignSetupFlow.swift:41-50`). The review is reached with `.wellbeing` and no chosen
+    /// goal — the fallback. It must state the member's OWN durable goal, never the session
+    /// record's, which is either empty (F-20's "0 goal") or the previous session's.
+    func test_theReviewFallsBackToTheMembersOwnStoredGoalAndNeverToTheSessionRecord() throws {
+        // The member's stored goal says 9,000 steps. The session record says 45 minutes — a
+        // DIFFERENT unit and a different figure, so neither half can pass by coincidence.
+        Self.seedGoalSources(self, storedType: .steps, storedBenchmark: 9_000,
+                             recordType: "exerciseMinutes", recordTarget: 45)
+
+        let fallback = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: nil)
+        XCTAssertEqual(fallback.type, .steps, "the member's own primary unit")
+        XCTAssertEqual(fallback.target, 9_000, "that unit's own benchmark")
+        XCTAssertEqual(Self.titheCell(method: .wellbeing, goal: fallback), "9,000 steps")
+        XCTAssertNotEqual(Self.titheCell(method: .wellbeing, goal: fallback), "45 min",
+                          "the session record is not read")
+        XCTAssertEqual(RedesignSetupFlow.storedGoal().type, .steps)
+
+        // A member who has never set a Fitness goal: nothing to state, and nothing minted for it.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.stepsBenchmark)
+        let none = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: nil)
+        XCTAssertNil(none.type)
+        XCTAssertEqual(none.target, 0)
+        XCTAssertEqual(Self.titheCell(method: .wellbeing, goal: none),
+                       LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
+                       "the shipped phrase for an unset goal, not a new string")
+
+        // The fallback reads the same store pair the terms screen reads and writes.
+        let source = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(source.contains("return Self.storedGoal()"), "the fallback is the member's own store")
+        XCTAssertTrue(source.contains("store.loadPrimaryGoalType()"))
+        XCTAssertTrue(source.contains("RedesignFitnessFlow.loadBenchmark(from: store)(type)"),
+                      "through the lane's one unit -> benchmark-key mapping, not a fourth copy")
+    }
+
+    /// Seeds BOTH goal sources in the App Group the app actually uses and restores every key it
+    /// touched when the test ends — `OnboardingStore` reads `AppGroup.defaults` directly, so
+    /// there is no suite to inject (`Tithe/Services/OnboardingStore.swift:181`, `:231-279`).
+    private static func seedGoalSources(_ test: XCTestCase, storedType: FitnessGoalType, storedBenchmark: Int,
+                                        recordType: String, recordTarget: Double) {
+        let defaults = AppGroup.defaults
+        let keys = [AppGroup.Keys.fitnessPrimaryType, AppGroup.Keys.stepsBenchmark,
+                    AppGroup.Keys.fitnessGoalType, AppGroup.Keys.fitnessGoalTarget]
+        let saved = keys.map { ($0, defaults.object(forKey: $0)) }
+        test.addTeardownBlock {
+            for (key, value) in saved {
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+        let store = OnboardingStore()
+        store.savePrimaryGoalType(storedType)
+        store.saveStepsBenchmark(storedBenchmark)
+        defaults.set(recordType, forKey: AppGroup.Keys.fitnessGoalType)
+        defaults.set(recordTarget, forKey: AppGroup.Keys.fitnessGoalTarget)
     }
 
     /// The TITHE row as the review draws it, through the shipped mapping.
