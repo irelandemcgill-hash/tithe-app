@@ -36,7 +36,8 @@ struct RedesignSetupFlow: View {
         ZStack {
             switch flow.step {
             case .setup:
-                SessionSetupView(onContinue: { flow.advance() })
+                SessionSetupView(onContinue: { flow.advance() },
+                                 onGoalChosen: { flow.chosenGoal = ($0, $1) })
                     .transition(stepTransition)
             case .paths:
                 CommitPathsScreen(
@@ -78,16 +79,35 @@ struct RedesignSetupFlow: View {
     }
 
     private var reviewCells: [TermsCell] {
-        let progress = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+        let goal = Self.reviewGoal(method: onboardingState.selectedMethod, chosenGoal: flow.chosenGoal)
         return RedesignSessionLoopMapping.reviewCells(
             start: reviewStart ?? Date(),
             durationMinutes: durationMinutes,
             shieldedCount: shieldedCountOverride ?? Self.shieldedCount(),
             method: onboardingState.selectedMethod,
             amount: onboardingState.titheAmount,
-            fitnessTarget: progress.target,
-            goalType: FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
+            fitnessTarget: goal.target,
+            goalType: goal.type
         )
+    }
+
+    /// The goal the review states (F-20, FD-107, Gap Audit items 1 and 5).
+    ///
+    /// The App Group's `fitnessGoal*` keys are written by `ConsequenceRecord.persist` at
+    /// session START, one step AFTER this screen: before a first session they are empty, so
+    /// the review said "0 goal" (`LedgerNarrative.movementUnit(goalType: nil)`), and after one
+    /// they hold the PREVIOUS session's goal. So the goal the member just chose on the terms
+    /// step wins, and the keys are only the fallback for a review reached without it.
+    ///
+    /// Only the Fitness path reads a goal at all: a chosen goal that a later switch to Future
+    /// or Philanthropy made stale never reaches the cell, which states dollars there.
+    static func reviewGoal(method: TitheMethod?,
+                           chosenGoal: (type: FitnessGoalType, target: Double)?,
+                           defaults: UserDefaults = AppGroup.defaults) -> (type: FitnessGoalType?, target: Double) {
+        guard method == .wellbeing else { return (nil, 0) }
+        if let chosenGoal { return (chosenGoal.type, chosenGoal.target) }
+        return (FitnessGoalType(rawValue: defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? ""),
+                SessionService.fitnessProgressSnapshot(defaults).target)
     }
 
     /// What the picker saved (the same App Group round-trip the commit decodes).

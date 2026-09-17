@@ -47,6 +47,12 @@ struct SessionSetupView: View {
     /// step-advance closure here instead of changing this view's default.
     var onContinue: (() -> Void)?
 
+    /// F-20 / FD-107 — the Fitness goal the member just set on this screen, handed
+    /// to whoever presents the next step. Defaults to nil, which means "nobody is
+    /// listening": the shipped route starts the session from `beginSession` itself
+    /// and never draws a review, so its behaviour is unchanged.
+    var onGoalChosen: ((FitnessGoalType, Double) -> Void)?
+
     // MARK: - Local State
 
     // NOTE on access: several properties below that would otherwise be
@@ -643,6 +649,11 @@ struct SessionSetupView: View {
         // card's chips used to own this write.
         SessionPreferencesStore().saveDuration(durationMinutes)
         persistStakeSelection()
+        // AFTER the persist, so the target read back is the one just saved — and on the
+        // Fitness path only, because a money member has no goal to state (Gap Audit 5).
+        if isFitness {
+            onGoalChosen?(fitnessUnit, currentFitnessTarget(for: fitnessUnit))
+        }
 
         if let onContinue {
             onContinue()

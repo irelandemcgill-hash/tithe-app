@@ -18,6 +18,17 @@ final class SetupFlowModel: ObservableObject {
 
     @Published private(set) var step: Step = .setup
 
+    /// The fitness goal the member chose on the terms step, handed forward by
+    /// `SessionSetupView.onGoalChosen` when they continue (F-20, FD-107).
+    ///
+    /// The review used to read the goal from the App Group's `fitnessGoal*` keys,
+    /// which `ConsequenceRecord.persist` writes at session START — one step LATER
+    /// than the review. So a first Fitness session's review read a nil type and a
+    /// 0 target and said "0 goal" (build-29 device pass), and a later one named the
+    /// PREVIOUS session's goal. The writer is correct and untouched; this is the
+    /// review's own source, live from the step where the choice is actually made.
+    @Published var chosenGoal: (type: FitnessGoalType, target: Double)?
+
     /// Moves one step forward. A no-op at `.review` — the last step has no
     /// further forward state to walk into.
     func advance() {
