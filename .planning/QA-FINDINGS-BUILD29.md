@@ -58,3 +58,15 @@ Founder, on device, 2026-09-17, on "Where does your Tithe go?", "Link your check
 **A ruling that never landed (register-vs-code conflict; code wins).** FD-27 (2026-09-11) records "the Investments destination is hidden behind `LinkAccountsPolicy.brokerageEnabled = false` on both the shipped and the redesign link screens." **No `LinkAccountsPolicy` type exists anywhere in `Tithe/`**, and the device shows "Investments · Grow your future." as a selectable option on the shipped screen. Either the flag was planned and never written, or the register recorded intent as fact. Corrected on FD-27's row, dated. Consequence: a member can choose Investments today, and the shipped handler's own comment (`Screen9B_LinkAccounts.swift:578-598`) says a brokerage account can fail Dwolla funding-source creation.
 
 **What the founder can do:** (1) convert the link bridge v2 proposal (gate 2) and the three screens become the redesign's; (2) decide whether Investments is hidden now on the shipped screen, which is a one-line policy the register already claims exists.
+
+## F-6 · FOUNDER DECISION — why the starting-schedule intake still exists, and the merge (FD-93)
+
+Founder, on device, 2026-09-17, on "A FEW QUESTIONS." (old chrome): "why does this screen still exist? Its redundant against the audit in the prior onboarding screens. the best of both should be combined into one intake quiz."
+
+**Why it exists (verified).** Two separate intakes ask overlapping questions and write to different places:
+- **The attention audit** (redesign screens, three questions: which apps take the most, what each gave back, what you want back) writes an `AuditResult` (`AuditResultStore.swift`) and generated `commitments`; it surfaces as Clarity's audit card (`RedesignClarityTab.swift`).
+- **The starting-schedule intake** (this screen, shipped chrome, three questions: when attention slips, how much focused time, plus one more below the fold) builds a `StartingSchedule` draft (`Models/StartingSchedule.swift`) that becomes `FocusSchedule` rows through `ScheduleService` when the member accepts the reveal.
+
+The prototype draws **no intake node at all**. Plan 3 (2026-09-12) had to produce a schedule from somewhere, so ruling C2 kept the shipped three-question intake in its shipped chrome and handed its draft to the redesign's reveal. That is **FD-28**, open since then. So the screen exists because the redesign never designed a replacement, and the redundancy the founder sees is real: "What do you want back?" (audit: mornings, evenings, work, people) and "When does your attention slip most?" (intake: mornings, workday, evenings, late night) are the same question asked twice with different lists, and neither answer informs the other.
+
+**The founder's direction:** one intake quiz, the best of both, whose answers feed BOTH outputs (the audit result and commitments, and the starting-schedule draft). Filed as **FD-93**. It folds in FD-28 and FD-89 (the audit rewrite), since all three are the same design job.
