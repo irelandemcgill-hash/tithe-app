@@ -19,3 +19,13 @@ Founder, on device, 2026-09-17: "this question and answers need to be better. ei
 | 4 | the "Noted." reflection | "Noted." / "You want your mornings back. Nothing is set yet. You set your own Tithe." | *Not yet checked:* what it says when several answers are picked on screen 3 (the device run picked one). Three short sentences doing three jobs. |
 
 **Next step when you're ready:** decide the intent of each screen (what the answer is FOR), then the words. The lane implements from there in one short plan; the "Other apps" option alone can land sooner on your word, since its label already exists in shipped code.
+
+## F-2 · FOUNDER TO-DO — redesign the app-selection screen (FD-90)
+
+Founder, on device, 2026-09-17: "make a note for me to redesign this screen." Screen: `appSelection`, before the picker opens ("What gets shielded." / "These apps close while you reclaim. You choose them from your own phone, in the next step." / footnote "Apple shows the list. Tithe only ever sees a count." / "Choose apps").
+
+Observations to carry into the redesign (controller's read, not a brief):
+- **Most of the screen is empty.** The copy sits at the top and the footnote and pill at the bottom, with roughly 60% of the height blank between them. It is the moment a member decides what Tithe takes from them, and nothing on screen shows it.
+- **It is a two-state screen** (plan 1a): after the picker returns, the `.set` state draws the chosen count. The redesign should be done for both states together.
+- **Two lines repeat on the Apple picker sheet**, "What gets shielded." and the footnote, so the member reads both twice in one sitting (`cross-surface-duplicates.md`).
+- The copy pass flagged the sub-line's second sentence as narrating the pill beneath it. Onboarding is exempt from that test by your ruling, so this is input, not a finding.
