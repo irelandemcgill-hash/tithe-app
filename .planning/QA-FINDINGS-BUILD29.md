@@ -217,3 +217,7 @@ Founder, on device, 2026-09-17, on "Your session ended early." / "You've already
 - "Second early exit this week." is a count, stated not judged; keep that behaviour whatever the draw does.
 
 **CORRECTION to F-23, against me.** The figure **377 calories is real Health data**: HealthKit returns nothing, not a number, when unauthorised. So on the founder's device Health IS authorised and IS flowing. The explanation consistent with "I was never presented with the Health screen": HealthKit authorisation is per bundle and **persists across delete-and-reinstall**, so the grant from the July build carried over and iOS never re-prompts a decided authorisation. *Inferred from the figure, not observed in Settings*: the founder can confirm at Settings → Health → Data Access & Devices → Tithe. What stands from F-23 is the **structural** defect (a new member who switches to Fitness after onboarding is never asked); what does not stand is my claim that this device had no Health data and that the 0m / 0 goal readings came from that. The 0 goal is F-20's seam alone.
+
+## LEG A · COMPLETE — PASS (founder, 2026-09-17: "leg A is complete")
+
+All six steps: the shield draws over a shielded app during a live session; its subtitle states the real state; its controls do not unlock the app; shields lift on a normal end; a force-quit keeps them up and the reopened app knows the session is running. **The core promise holds on hardware.** Known and not a bug: the title still reads "In session" in a schedule window (P-25). Fixed today, on the next build: the icon (F-14).
