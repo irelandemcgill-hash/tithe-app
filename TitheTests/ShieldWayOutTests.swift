@@ -210,9 +210,11 @@ final class ShieldWayOutTests: XCTestCase {
     func testDisablingTheOwningScheduleLiftsItsShield() {
         let store = MockShieldStore()
         let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: store)
+        service.liveSessionHoldsShields = { false }   // the default now KEEPS; say so explicitly
         let schedule = makeSchedule()
         AppGroup.defaults.set("\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)",
                               forKey: AppGroup.Keys.shieldOwnerActivity)
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.blockingConfirmed)   // seeded, so `false` is a WRITE
 
         service.unregister(schedule)
 
@@ -221,29 +223,101 @@ final class ShieldWayOutTests: XCTestCase {
                      "the owner key outliving the shield would make the next sweep read a stranded owner")
         XCTAssertNotNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"),
                         "every clear leaves a breadcrumb (plan Global Constraints)")
-        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.blockingConfirmed))
+        XCTAssertEqual(AppGroup.defaults.object(forKey: AppGroup.Keys.blockingConfirmed) as? Bool, false,
+                       "written false, not merely absent — `bool(forKey:)` reads an absent key as false and would pass on a no-op")
     }
 
+    /// The name is earned by the FIRST case below (ruling R-SH6). A session can be running on a
+    /// shield the SCHEDULE owns: `canStartSession` gates on phase and obligation, not on who owns
+    /// the store, and `ShieldEnforcementService.applyShields` (`:45-49`) never rewrites
+    /// `tithe.shield.ownerActivity` — the extension's `intervalDidStart` would, but a short
+    /// session registers no interval at all (`ShieldEnforcementService.swift:57-64`). So a member
+    /// who starts a session inside a schedule's hours and then turns that schedule off from
+    /// Settings was, before this fix, unshielded mid-session with the clock and the consequence
+    /// still running.
     func testDisablingAScheduleNeverTouchesARunningSessionsShield() {
         let store = MockShieldStore()
         let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: store)
+        service.liveSessionHoldsShields = { false }   // the phase says nothing; the FLAG must be enough
+        let schedule = makeSchedule()
+        let mine = "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)"
 
-        // A shield the monitor extension raised for a real session.
+        // (a) THE CRITICAL: this schedule really does own the shield, and a session is running on it.
+        AppGroup.defaults.set(mine, forKey: AppGroup.Keys.shieldOwnerActivity)
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
+        service.unregister(schedule)
+        XCTAssertEqual(store.clears, 0, "ownership is not enough: a live session's shield is never lifted by editing a schedule")
+        XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity), mine,
+                       "and the owner key stays, so the session's own teardown still knows what to clear")
+        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"))
+
+        // (b) A shield the monitor extension raised for a real session.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
         AppGroup.defaults.set("tithe.focus.session", forKey: AppGroup.Keys.shieldOwnerActivity)
-        service.unregister(makeSchedule())
+        service.unregister(schedule)
         XCTAssertEqual(store.clears, 0)
         XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity), "tithe.focus.session")
 
-        // And the case that actually ships: `ShieldEnforcementService.applyShields` NEVER writes
-        // `tithe.shield.ownerActivity` — only the monitor extension does — so a session the APP
-        // started has NO owner at all. `unregisterClears` refusing a missing owner is the whole
-        // of what protects it here; the sweep, which can also see the phase, is that case's home.
+        // (c) And a session the APP applied: `applyShields` writes no owner at all, so there is
+        // nobody to compare against. `unregisterClears` refusing a missing owner is what protects
+        // it here; the sweep, which can also see the phase, is that case's home.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldOwnerActivity)
         AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
-        service.unregister(makeSchedule())
+        service.unregister(schedule)
         XCTAssertEqual(store.clears, 0, "no owner is not this predicate's case, and a session is running")
         XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"),
                      "nothing was cleared, so nothing is recorded as cleared")
+    }
+
+    /// The flag alone is NOT enough, which is why the phase question exists. The Fitness
+    /// earn-back lock holds shields with `tithe.session.isActive` FALSE: the wellbeing early exit
+    /// sets the flag false (`SessionService.swift:525`) and the earn-back choice then reapplies
+    /// shields (`:1431`) for `.fitnessConsequenceActive`. `ScheduleService` cannot see a phase, so
+    /// it asks one injected question instead.
+    func testTheFitnessEarnBackLockKeepsItsShieldThoughTheFlagIsFalse() {
+        let store = MockShieldStore()
+        let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: store)
+        service.liveSessionHoldsShields = { true }
+        let schedule = makeSchedule()
+        AppGroup.defaults.set("\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)",
+                              forKey: AppGroup.Keys.shieldOwnerActivity)
+        // The flag is false — deliberately not set.
+
+        service.unregister(schedule)
+
+        XCTAssertEqual(store.clears, 0, "a phase that legitimately holds shields keeps them, flag or no flag")
+        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"))
+    }
+
+    /// Unwired means KEEP. The closure defaults to `{ true }` — "a live session holds shields" —
+    /// so a `ScheduleService` nobody has wired to a `SessionService` never lifts anything. Bias to
+    /// keep is the plan's standing rule, and a default of `{ false }` would make every unwired
+    /// construction (a preview, a test, a future call site someone adds) a shield-clearing one.
+    func testAScheduleServiceNobodyWiredNeverLifts() {
+        let store = MockShieldStore()
+        let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: store)
+        let schedule = makeSchedule()
+        AppGroup.defaults.set("\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)",
+                              forKey: AppGroup.Keys.shieldOwnerActivity)
+
+        service.unregister(schedule)
+
+        XCTAssertEqual(store.clears, 0, "the default answer is 'a session holds them', so nothing is lifted")
+        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"))
+    }
+
+    /// And the wiring itself, source-scanned: the default keeps, so an app that never assigns the
+    /// closure ships a fix that can never fire. `TitheApp` is a `View` with no reachable seam from
+    /// this target, so this is the same source pin the extension prefixes use.
+    func testTheAppWiresTheLiveSessionQuestionIntoScheduleService() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+        let assignment = "scheduleService.liveSessionHoldsShields = {"
+        guard let range = source.range(of: assignment) else {
+            return XCTFail("TitheApp never assigns liveSessionHoldsShields — the default keeps, so the lift never fires")
+        }
+        let body = source[range.upperBound...].prefix(400)
+        XCTAssertTrue(body.contains("ShieldOrphanPolicy.phaseHoldsShields("),
+                      "the assignment must answer from the session PHASE — the flag alone misses the Fitness earn-back lock")
     }
 
     /// `register` writes the interval the shield extension and Home later read (Task 3's

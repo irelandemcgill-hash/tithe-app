@@ -45,6 +45,18 @@ final class ScheduleService: ObservableObject {
     private let center: DeviceActivityCenterProtocol
     private let shieldStore: ShieldStore
 
+    /// Whether a live session is legitimately holding shields right now (ruling R-SH6).
+    ///
+    /// A closure, not a flag read, because `tithe.session.isActive` is NOT the whole truth: the
+    /// Fitness earn-back lock holds shields with the flag FALSE — the wellbeing early exit sets it
+    /// false (`SessionService.swift:525`) and the earn-back choice reapplies shields
+    /// (`:1431`). Only the session PHASE knows, and `ScheduleService` cannot see one.
+    ///
+    /// DEFAULTS TO TRUE, which means "keep". Unwired must never be the permissive answer: a
+    /// default of `{ false }` would turn every preview, test and future construction into one
+    /// that can tear down a live session's shield. `TitheApp` assigns the real question once.
+    var liveSessionHoldsShields: () -> Bool = { true }
+
     // MARK: - Init
 
     init(center: DeviceActivityCenterProtocol = DeviceActivityCenter(),
@@ -95,6 +107,12 @@ final class ScheduleService: ObservableObject {
         // whether the block is still running: the shield extension (its end time) and the app's
         // launch sweep (in-interval or stranded). Absent means UNKNOWN, and unknown keeps the
         // shield forever — so these are written on every registration, not only the first.
+        //
+        // Written even when `startMonitoring` above THREW, and that is a decision, not an
+        // oversight (ruling R-SH7): the keys describe the member's block, not the OS registration,
+        // and an interval nothing is monitoring reads as in-interval, which keeps. The opposite —
+        // skipping the write on a throw — would leave a shield raised by an earlier successful
+        // registration with no interval to justify it, and the sweep would clear it.
         let cal = Calendar.current
         let startHour   = cal.component(.hour,   from: schedule.startTime)
         let startMinute = cal.component(.minute, from: schedule.startTime)
@@ -131,9 +149,22 @@ final class ScheduleService: ObservableObject {
         let uuid = schedule.id.uuidString
         let defaults = AppGroup.defaults
 
-        // FIRST, before the keys this reads are removed and before `stopMonitoring` gets a
-        // chance to throw or log: if the shield is already down, nothing downstream matters.
-        if ShieldIntervalArbitration.unregisterClears(
+        // FIRST — before `stopMonitoring`, so the shield comes down even if `stopMonitoring`
+        // throws, logs or otherwise misbehaves. (It reads `tithe.shield.ownerActivity`, which is
+        // not among the per-schedule keys removed below, so the ordering is about the OS call,
+        // not about key lifetime.)
+        //
+        // All THREE must hold (ruling R-SH6), in this order, and any one of them uncertain keeps:
+        //   1. the engine's own flag says no session is running,
+        //   2. no live phase is holding shields — the flag misses the Fitness earn-back lock,
+        //   3. and this schedule is the activity that raised the shield.
+        // Dropping (1) or (2) is the Critical this fix closes: a member can start a real session
+        // on top of a schedule's shield (the owner key is never rewritten by
+        // `ShieldEnforcementService.applyShields`), and turning that schedule off from Settings
+        // would then unshield a live session with its clock and consequence still running.
+        if !defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+           !liveSessionHoldsShields(),
+           ShieldIntervalArbitration.unregisterClears(
             ownerActivity: defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity),
             unregisteringActivity: activityName.rawValue) {
             shieldStore.clearAll()

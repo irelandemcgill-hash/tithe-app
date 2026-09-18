@@ -952,6 +952,22 @@ struct TitheApp: App {
                 await subscriptionService.setup()
             }
             .onAppear {
+                // Ruling R-SH6. `ScheduleService.unregister` lifts a shield only when no live
+                // session holds it, and the `tithe.session.isActive` flag alone does not answer
+                // that (the Fitness earn-back lock holds shields with the flag false). The
+                // closure defaults to "a session holds them" — unwired KEEPS — so this is the one
+                // assignment that lets the F-26 lift ever fire. It runs here, on appear, before
+                // anything calls `reRegisterAll` (scene-active, below).
+                let live = sessionService
+                scheduleService.liveSessionHoldsShields = { [weak live] in
+                    // `SessionService` is @MainActor; `unregister`'s three call sites are all on
+                    // the main thread (ScheduleListView's toggle and delete, and reRegisterAll
+                    // from this file's scene-active handler). A released service is unknown, and
+                    // unknown holds.
+                    MainActor.assumeIsolated {
+                        live.map { ShieldOrphanPolicy.phaseHoldsShields($0.phase) } ?? true
+                    }
+                }
                 sessionService.reconcile()
                 // Keep the Ledger widget honest even if the last snapshot
                 // write was missed (crash, force-quit between record + write).
