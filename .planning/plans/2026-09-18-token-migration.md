@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Every task is test-first (superpowers:test-driven-development): the pin is written, run, and seen to fail before the token or the call site changes.
 
-**Approved by the founder 2026-09-18, verbatim: "approved, run the token plan when the setup-flow plan closes".** The approval covers Tasks 0 to 6 as written. It does not cover Phase D (the Release-reaching proposal), and Tasks C1 to C4 still stop at their founder picture gates before any reference is re-baselined.
+**Approved by the founder 2026-09-18, verbatim: "approved, run the token plan when the setup-flow plan closes".** The approval covers Tasks 0 to 6 as written. **Order, founder 2026-09-18: "run shield tasks 1-3 first, then the token plan"** — this plan starts after `2026-09-18-shield-way-out.md` Tasks 1 to 3 land. It does not cover Phase D (the Release-reaching proposal), and Tasks C1 to C4 still stop at their founder picture gates before any reference is re-baselined.
 
 **Founder instruction, 2026-09-18, verbatim:** "proceed with a token-migration plan", then "bone = #F1F1EB, drop ivory, ground #1E1515, bodyLarge 20pt".
 

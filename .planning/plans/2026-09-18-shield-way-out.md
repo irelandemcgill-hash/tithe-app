@@ -4,7 +4,7 @@
 
 **Founder instruction, 2026-09-18, verbatim:** "write the shield plan". Origin, verbatim: "whatever youre doing just blocked my messages app on my actual iphone. please resolve this" … "i deleted it to resolve."
 
-**Status: WRITTEN, NOT APPROVED.** Part One is executable once approved and once the four strings below have the founder's words. Part Two is a staged proposal and is not executed by this plan.
+**Status: APPROVED IN PART, 2026-09-18, founder verbatim: "approved, run shield tasks 1-3 first, then the token plan".** Controller reading, stated narrowly: Tasks 1 to 3 run now (they need no strings). Tasks 4 and 5 still wait on the founder's words for P-44 to P-47; Task 6 closes the plan after them. D-S1, D-S3, D-S4 and D-S5 are not answered by this grant and stay open (Task 5 needs D-S1). Part Two is a staged proposal and is not executed by this plan. ~~WRITTEN, NOT APPROVED.~~
 
 ---
 
