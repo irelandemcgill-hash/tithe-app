@@ -36,12 +36,19 @@ final class ShieldWayOutTests: XCTestCase {
         AppGroup.Keys.shieldOwnerActivity,
         AppGroup.Keys.sessionIsActive,
         AppGroup.Keys.blockingConfirmed,
-        "tithe.shield.lastForeignClear",
+        AppGroup.Keys.shieldLastForeignClear,
     ]
     private var saved: [String: Any] = [:]
 
+    /// Task 3's own defaults (ruling R-SH3): `ForeignShieldService` takes an INJECTED suite, so
+    /// none of its tests can touch the shared App Group container — one per test, removed after.
+    private var suiteName = ""
+    private var suite = UserDefaults.standard
+
     override func setUp() {
         super.setUp()
+        suiteName = "tithe.tests.foreignshield.\(UUID().uuidString)"
+        suite = UserDefaults(suiteName: suiteName)!
         let defaults = AppGroup.defaults
         saved = Self.volatileKeys.reduce(into: [:]) { out, key in
             if let value = defaults.object(forKey: key) { out[key] = value }
@@ -50,6 +57,7 @@ final class ShieldWayOutTests: XCTestCase {
     }
 
     override func tearDown() {
+        suite.removePersistentDomain(forName: suiteName)
         let defaults = AppGroup.defaults
         Self.volatileKeys.forEach { defaults.removeObject(forKey: $0) }
         saved.forEach { defaults.set($0.value, forKey: $0.key) }
@@ -221,7 +229,7 @@ final class ShieldWayOutTests: XCTestCase {
         XCTAssertEqual(store.clears, 1, "the schedule that owned the shield is the one being removed")
         XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity),
                      "the owner key outliving the shield would make the next sweep read a stranded owner")
-        XCTAssertNotNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"),
+        XCTAssertNotNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldLastForeignClear),
                         "every clear leaves a breadcrumb (plan Global Constraints)")
         XCTAssertEqual(AppGroup.defaults.object(forKey: AppGroup.Keys.blockingConfirmed) as? Bool, false,
                        "written false, not merely absent — `bool(forKey:)` reads an absent key as false and would pass on a no-op")
@@ -249,7 +257,7 @@ final class ShieldWayOutTests: XCTestCase {
         XCTAssertEqual(store.clears, 0, "ownership is not enough: a live session's shield is never lifted by editing a schedule")
         XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity), mine,
                        "and the owner key stays, so the session's own teardown still knows what to clear")
-        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"))
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldLastForeignClear))
 
         // (b) A shield the monitor extension raised for a real session.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
@@ -265,7 +273,7 @@ final class ShieldWayOutTests: XCTestCase {
         AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
         service.unregister(schedule)
         XCTAssertEqual(store.clears, 0, "no owner is not this predicate's case, and a session is running")
-        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"),
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldLastForeignClear),
                      "nothing was cleared, so nothing is recorded as cleared")
     }
 
@@ -286,7 +294,7 @@ final class ShieldWayOutTests: XCTestCase {
         service.unregister(schedule)
 
         XCTAssertEqual(store.clears, 0, "a phase that legitimately holds shields keeps them, flag or no flag")
-        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"))
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldLastForeignClear))
     }
 
     /// Unwired means KEEP. The closure defaults to `{ true }` — "a live session holds shields" —
@@ -303,7 +311,7 @@ final class ShieldWayOutTests: XCTestCase {
         service.unregister(schedule)
 
         XCTAssertEqual(store.clears, 0, "the default answer is 'a session holds them', so nothing is lifted")
-        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"))
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldLastForeignClear))
     }
 
     /// And the wiring itself, source-scanned: the default keeps, so an app that never assigns the
@@ -382,6 +390,274 @@ final class ShieldWayOutTests: XCTestCase {
         XCTAssertTrue(source.contains("private let calendarPrefix = \"\(CalendarService.startActivityPrefix)\""))
     }
 
+    // MARK: - One rule for "may a shield be lifted at all" (ruling R-SH8)
+
+    /// `ScheduleService.unregister`'s first two conjuncts and `ShieldOrphanPolicy.verdict`'s first
+    /// branch were two spellings of one rule. They are now one call, and this table is the rule.
+    /// All four rows, because the dangerous half is the three that must answer NO.
+    func testMayLiftIsTheOneRuleForWhetherAShieldMayBeLiftedAtAll() {
+        XCTAssertTrue(ShieldOrphanPolicy.mayLift(sessionIsActiveFlag: false, phaseHoldsShields: false),
+                      "no flag and no holding phase is the ONLY row in which anything may be torn down")
+        XCTAssertFalse(ShieldOrphanPolicy.mayLift(sessionIsActiveFlag: true, phaseHoldsShields: false),
+                       "the engine's own flag alone keeps")
+        XCTAssertFalse(ShieldOrphanPolicy.mayLift(sessionIsActiveFlag: false, phaseHoldsShields: true),
+                       "the phase alone keeps — the Fitness earn-back lock holds shields with the flag FALSE")
+        XCTAssertFalse(ShieldOrphanPolicy.mayLift(sessionIsActiveFlag: true, phaseHoldsShields: true),
+                       "both keep")
+    }
+
+    // MARK: - The sweep (Task 3): a shield no live session owns
+    //
+    // Every test below injects its own `UserDefaults(suiteName:)` (ruling R-SH3), so nothing here
+    // can reach the one App Group suite the rest of the app and this file's Task 1 and 2 tests use.
+
+    /// The owner string IS the App Group key prefix for the schedule's per-schedule keys —
+    /// `ScheduleService.register` writes `tithe.schedule.{uuid}.weekday` and the sweep reads it back.
+    private static let scheduleOwner = "\(AppGroup.Keys.schedulePrefix)11111111-2222-3333-4444-555555555555"
+
+    /// Seeds the injected suite the way a live registration leaves it. `interval: false` is the
+    /// schedule an OLDER build registered, before Task 2 began writing the three interval keys.
+    private func seedScheduleOwner(weekday: Int = 6, start: Int = 13 * 60, end: Int = 14 * 60, interval: Bool = true) {
+        suite.set(Self.scheduleOwner, forKey: AppGroup.Keys.shieldOwnerActivity)
+        guard interval else { return }
+        suite.set(weekday, forKey: "\(Self.scheduleOwner).weekday")
+        suite.set(start, forKey: "\(Self.scheduleOwner).startMinutes")
+        suite.set(end, forKey: "\(Self.scheduleOwner).endMinutes")
+    }
+
+    @MainActor
+    private func makeForeignShield(_ store: MockShieldStore) -> ForeignShieldService {
+        ForeignShieldService(store: store, defaults: suite, calendar: cal)
+    }
+
+    /// (a) The everyday case the member is in RIGHT NOW when they open Tithe mid-block: a shield
+    /// is up, no session is running, and the schedule that raised it is still inside its hours.
+    /// Home must be able to name the end; the sweep must not touch it.
+    @MainActor
+    func testAScheduleShieldInsideItsOwnBlockIsStandingTheSweepNeverTouches() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        seedScheduleOwner()
+        let now = date("2026-09-18T13:20:00-04:00")   // Friday, inside 13:00–14:00
+
+        XCTAssertEqual(service.standing(phase: .idle, now: now),
+                       ForeignShieldService.Standing(endsAt: date("2026-09-18T14:00:00-04:00")),
+                       "the member is owed the time their apps come back, not just the fact that they are gone")
+        XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: true, now: now), .keep)
+        XCTAssertEqual(store.clears, 0, "a block that is still running is not an orphan")
+    }
+
+    /// (b) The stranded shield F-26 is about: the block ended and nothing took the shield down
+    /// (`intervalDidEnd` never arrived, or the schedule was deleted from under it).
+    @MainActor
+    func testAScheduleShieldPastItsBlocksEndIsSweptExactlyOnce() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        seedScheduleOwner()
+        let now = date("2026-09-18T14:30:00-04:00")   // Friday, after the 14:00 end
+
+        guard case .clear = service.sweep(phase: .idle, calendarEventInProgress: true, now: now) else {
+            return XCTFail("a schedule outside its interval, with nothing running, is the orphan this plan exists for")
+        }
+        XCTAssertEqual(store.clears, 1)
+        XCTAssertNil(suite.string(forKey: AppGroup.Keys.shieldOwnerActivity),
+                     "an owner key outliving the shield makes the NEXT sweep read a stranded owner")
+        XCTAssertNotNil(suite.string(forKey: AppGroup.Keys.shieldLastForeignClear),
+                        "every clear leaves a breadcrumb (plan Global Constraints)")
+        XCTAssertNil(service.standing(phase: .idle, now: now),
+                     "nothing is standing once it has been lifted")
+    }
+
+    /// (c) A running session. Nothing about a shield under a live session is this service's
+    /// business — it neither reports it nor touches it.
+    @MainActor
+    func testALiveSessionPhaseHidesTheStandingAndIsNeverSwept() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        seedScheduleOwner()
+        let now = date("2026-09-18T14:30:00-04:00")   // outside the block, so only the PHASE keeps
+        let phase = SessionPhase.active(scheduledEnd: now.addingTimeInterval(600))
+
+        XCTAssertNil(service.standing(phase: phase, now: now))
+        XCTAssertEqual(service.sweep(phase: phase, calendarEventInProgress: false, now: now), .keep)
+        XCTAssertEqual(store.clears, 0)
+    }
+
+    /// (d) No shields. There is nothing to explain and nothing to tear down.
+    @MainActor
+    func testNoShieldMeansNoStandingAndNothingToSweep() {
+        let store = MockShieldStore()
+        store.shieldsUp = false
+        let service = makeForeignShield(store)
+        seedScheduleOwner()
+        let now = date("2026-09-18T14:30:00-04:00")
+
+        XCTAssertNil(service.standing(phase: .idle, now: now))
+        XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep)
+        XCTAssertEqual(store.clears, 0, "clearing a store that is already empty is still a teardown call we never make")
+    }
+
+    /// (e) Shields up, nobody owns them, nothing is running. `ShieldEnforcementService.applyShields`
+    /// writes no owner at all, so this is also what a session that died without its teardown leaves
+    /// behind — and it is exactly the state the founder's phone was in.
+    @MainActor
+    func testAShieldNobodyOwnsIsStandingAndIsSwept() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        let now = date("2026-09-18T14:30:00-04:00")
+
+        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil),
+                       "no owner means no end time to show — the line is shown without one, not withheld")
+        guard case .clear = service.sweep(phase: .idle, calendarEventInProgress: false, now: now) else {
+            return XCTFail("shields up, no owner, no live session")
+        }
+        XCTAssertEqual(store.clears, 1)
+    }
+
+    /// (f) and the breadcrumb contract. `lift` is what Home's act (Task 5) calls, so it is tested
+    /// on its own and not only through the sweep.
+    @MainActor
+    func testLiftClearsTheStoreRemovesTheOwnerAndLeavesADatedBreadcrumb() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        seedScheduleOwner()
+        suite.set(true, forKey: AppGroup.Keys.blockingConfirmed)   // seeded, so `false` is a WRITE
+
+        service.lift(reason: "the member ended it")
+
+        XCTAssertEqual(store.clears, 1)
+        XCTAssertNil(suite.string(forKey: AppGroup.Keys.shieldOwnerActivity))
+        XCTAssertEqual(suite.object(forKey: AppGroup.Keys.blockingConfirmed) as? Bool, false,
+                       "written false, not merely absent — `bool(forKey:)` reads an absent key as false and would pass on a no-op")
+        let breadcrumb = suite.string(forKey: AppGroup.Keys.shieldLastForeignClear)
+        XCTAssertNotNil(breadcrumb, "a clear nobody can see afterwards is a clear nobody can debug")
+        XCTAssertTrue(breadcrumb?.contains("the member ended it") == true, "the reason is half of the breadcrumb")
+    }
+
+    /// THE EARN-BACK LOCK, in the sweep. The member broke a wellbeing session and is walking off
+    /// the goal: `tithe.session.isActive` is FALSE (`SessionService.swift:525`) while shields are
+    /// held (`:1431`). If that member's block also happens to have ended, every input except the
+    /// phase says "orphan" — and clearing it would end a consequence the member is mid-way through
+    /// paying. The phase is the only thing standing between them and that.
+    @MainActor
+    func testTheFitnessEarnBackLockIsNeverSweptThoughItsBlockHasEndedAndTheFlagIsFalse() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        seedScheduleOwner()
+        let now = date("2026-09-18T14:30:00-04:00")   // the block ended at 14:00
+        let phase = SessionPhase.fitnessConsequenceActive(scheduledEnd: now.addingTimeInterval(1800))
+
+        XCTAssertEqual(service.sweep(phase: phase, calendarEventInProgress: false, now: now), .keep)
+        XCTAssertEqual(store.clears, 0, "a member earning their way out of a consequence keeps their shield")
+        XCTAssertNil(service.standing(phase: phase, now: now),
+                     "and Home must not offer to end a lock the session engine owns")
+    }
+
+    /// THE RELAUNCH SHAPE, and the reason the flag is a SECOND guard rather than a redundant one.
+    /// `tithe.session.isActive` is written on session start and survives the process; a cold launch
+    /// therefore begins with phase `.idle` and the flag still TRUE, until `reconcile()` runs and
+    /// resumes or completes the session. A sweep in that instant sees an idle app over a live
+    /// session's shield — which is also why `TitheApp` sweeps AFTER `reconcile()`, pinned below.
+    @MainActor
+    func testAFlagLeftTrueByThePreviousProcessKeepsUntilReconcileHasRun() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        suite.set(true, forKey: AppGroup.Keys.sessionIsActive)   // no owner: applyShields writes none
+        let now = date("2026-09-18T14:30:00-04:00")
+
+        XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep)
+        XCTAssertEqual(store.clears, 0, "the phase has not been reconciled yet; the flag is all there is")
+        XCTAssertNil(service.standing(phase: .idle, now: now))
+    }
+
+    /// RULING R-SH4: a schedule registered by an older build carries NO interval keys (Task 2 is
+    /// the first code that writes them). Absent is UNKNOWN, and unknown keeps — forever if need be.
+    /// The member still has the way out: `unregister` when they disable the schedule, and Home's
+    /// own act. What they must never get is an upgrade that tears down a live block.
+    @MainActor
+    func testAScheduleRegisteredByAnOlderBuildHasNoIntervalAndIsNeverSwept() {
+        let store = MockShieldStore()
+        let service = makeForeignShield(store)
+        seedScheduleOwner(interval: false)
+        let now = date("2026-09-18T14:30:00-04:00")
+
+        XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep,
+                       "an unknown interval reads as in-interval; only a KNOWN interval that has ended is an orphan")
+        XCTAssertEqual(store.clears, 0)
+        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil),
+                       "Home still shows the line and the way out, without a time it does not have")
+    }
+
+    /// And one partial write is as unknown as none: any ONE of the three keys missing keeps.
+    @MainActor
+    func testAPartiallyWrittenIntervalIsAsUnknownAsAMissingOne() {
+        for missing in ["weekday", "startMinutes", "endMinutes"] {
+            let store = MockShieldStore()
+            let service = makeForeignShield(store)
+            seedScheduleOwner()
+            suite.removeObject(forKey: "\(Self.scheduleOwner).\(missing)")
+
+            XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: date("2026-09-18T14:30:00-04:00")),
+                           .keep, "\(missing) absent — the interval is not known, so it cannot be known to have ended")
+            XCTAssertEqual(store.clears, 0)
+            suite.removePersistentDomain(forName: suiteName)
+        }
+    }
+
+    /// The whole phase table, through the sweep rather than through the policy: with every other
+    /// input saying "orphan", the sweep clears for exactly the phases that do not hold shields.
+    /// A new `SessionPhase` fails to compile in the policy; this is the half that pins what the
+    /// EXISTING twelve mean to the one call that actually tears a store down.
+    @MainActor
+    func testEveryPhaseThatHoldsShieldsKeepsThemInASweep() {
+        let now = date("2026-09-18T14:30:00-04:00")
+        let every: [SessionPhase] = [
+            .active(scheduledEnd: now), .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
+            .fitnessConsequenceActive(scheduledEnd: now),
+            .idle, .setup, .earlyExit, .fitnessExitDecision, .completed,
+            .fitnessConsequenceCompleted, .fitnessConsequenceExpired,
+        ]
+        XCTAssertEqual(every.count, 12)
+        for phase in every {
+            let store = MockShieldStore()
+            let service = makeForeignShield(store)   // shields up, no owner, flag false
+            let verdict = service.sweep(phase: phase, calendarEventInProgress: false, now: now)
+            let holds = ShieldOrphanPolicy.phaseHoldsShields(phase)
+            XCTAssertEqual(store.clears, holds ? 0 : 1,
+                           "\(phase): a phase that holds shields must survive the sweep, and only one that does not may be cleared")
+            XCTAssertEqual(verdict == .keep, holds, "\(phase): the verdict and the teardown must agree")
+            suite.removePersistentDomain(forName: suiteName)
+        }
+    }
+
+    /// THE ORDER, source-scanned. Two facts, both invisible to any unit test of the service:
+    ///
+    /// 1. The sweep runs AFTER `sessionService.reconcile()` in both places. Before reconcile, a
+    ///    relaunch mid-session is phase `.idle` over a live shield (see the relaunch test above);
+    ///    reconcile is what turns it back into `.active`. A sweep above it is the cardinal mistake.
+    /// 2. `.onAppear` re-registers schedules and rescans the calendar at all. Until this task, both
+    ///    ran ONLY from `.onChange(of: scenePhase)`, which has no `initial:` — so on a COLD launch
+    ///    (Gap Audit S6) no schedule was ever re-registered and no calendar event was ever rescanned
+    ///    until the app was backgrounded and brought forward again.
+    func testTheAppSweepsAfterReconcileAndReRegistersSchedulesOnAColdLaunch() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+
+        let onAppear = try Self.slice(source, from: "scheduleService.liveSessionHoldsShields = {", to: ".alert(")
+        XCTAssertLessThan(try Self.offset(of: "sessionService.reconcile()", in: onAppear),
+                          try Self.offset(of: "reRegisterAll(", in: onAppear),
+                          ".onAppear: schedules are re-registered only after the session engine has reconciled")
+        XCTAssertLessThan(try Self.offset(of: "sessionService.reconcile()", in: onAppear),
+                          try Self.offset(of: "sweep(", in: onAppear),
+                          ".onAppear: a sweep above reconcile() reads a resumed session as idle and can clear its shield")
+        XCTAssertNotNil(onAppear.range(of: "rescanIfEnabled("),
+                        ".onAppear: the cold-launch calendar rescan (Gap Audit S6) — the sweep runs after it, so a shield about to be adopted into a real session is not torn down first")
+
+        let sceneActive = try Self.slice(source, from: "if newPhase == .active {", to: "if newPhase == .background {")
+        XCTAssertLessThan(try Self.offset(of: "sessionService.reconcile()", in: sceneActive),
+                          try Self.offset(of: "sweep(", in: sceneActive),
+                          "scene active: same order, same reason")
+    }
+
     // MARK: - Source scanning (house convention, no ViewInspector)
 
     private static func code(_ relativePath: String, from filePath: String = #filePath) throws -> String {
@@ -400,5 +676,25 @@ final class ShieldWayOutTests: XCTestCase {
             directory = directory.deletingLastPathComponent()
         }
         throw NSError(domain: "ShieldWayOutTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "repo root not found"])
+    }
+
+    /// The text between two anchors, so an order pin reads ONE block of a 1,200-line file rather
+    /// than the whole thing: `TitheApp` calls `reconcile()` in two places, and a pin that could not
+    /// tell them apart would pass on either one.
+    private static func slice(_ source: String, from: String, to: String) throws -> String {
+        guard let start = source.range(of: from) else { throw fault("block start not found: \(from)") }
+        guard let end = source.range(of: to, range: start.upperBound..<source.endIndex) else {
+            throw fault("block end not found after the start: \(to)")
+        }
+        return String(source[start.upperBound..<end.lowerBound])
+    }
+
+    private static func offset(of needle: String, in block: String) throws -> Int {
+        guard let found = block.range(of: needle) else { throw fault("not in this block: \(needle)") }
+        return block.distance(from: block.startIndex, to: found.lowerBound)
+    }
+
+    private static func fault(_ message: String) -> NSError {
+        NSError(domain: "ShieldWayOutTests", code: 2, userInfo: [NSLocalizedDescriptionKey: message])
     }
 }

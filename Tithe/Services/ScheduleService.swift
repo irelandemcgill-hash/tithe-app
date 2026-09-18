@@ -67,7 +67,10 @@ final class ScheduleService: ObservableObject {
 
     // MARK: - Public API
 
-    /// Re-registers all schedules idempotently. Call on app foreground from TitheApp.
+    /// Re-registers all schedules idempotently. Called from `TitheApp` on cold launch (`.onAppear`)
+    /// and on every foreground (scene active) — the cold-launch call is new in Task 3 of the
+    /// shield-way-out plan (Gap Audit S6); before it, a launch that was never backgrounded and
+    /// brought forward again monitored no schedule at all.
     /// For each schedule: if enabled, calls register (which replaces any existing monitoring).
     /// If disabled, calls unregister to stop monitoring.
     func reRegisterAll(schedules: [SchemaV4.FocusSchedule]) {
@@ -141,8 +144,8 @@ final class ScheduleService: ObservableObject {
     /// apps stayed closed. Only a shield THIS schedule owns is touched (`unregisterClears`): a
     /// session's shield is never lifted by editing a schedule.
     ///
-    /// `reRegisterAll` calls this for every DISABLED schedule on each foreground, so a schedule
-    /// that was disabled on some other path heals on the next foreground too.
+    /// `reRegisterAll` calls this for every DISABLED schedule on cold launch and on each
+    /// foreground, so a schedule that was disabled on some other path heals on the next launch.
     func unregister(_ schedule: SchemaV4.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
         let prefix = AppGroup.Keys.schedulePrefix
@@ -162,8 +165,16 @@ final class ScheduleService: ObservableObject {
         // on top of a schedule's shield (the owner key is never rewritten by
         // `ShieldEnforcementService.applyShields`), and turning that schedule off from Settings
         // would then unshield a live session with its clock and consequence still running.
-        if !defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
-           !liveSessionHoldsShields(),
+        //
+        // (1) and (2) are ONE call (ruling R-SH8): `ShieldOrphanPolicy.mayLift` is the same
+        // question the launch sweep asks, and it is asked here in the same words so the two can
+        // never drift apart. Unlike the old `&&` chain both arguments are evaluated — which is why
+        // `liveSessionHoldsShields` must stay a cheap, side-effect-free read (it is: a phase
+        // lookup). Its `MainActor.assumeIsolated` body now runs on every unregister rather than
+        // only when the flag is false; every caller is already on the main thread (re-review of
+        // Task 2 fix round 1 enumerated them), so that is a wider trap, not a new one.
+        if ShieldOrphanPolicy.mayLift(sessionIsActiveFlag: defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                                      phaseHoldsShields: liveSessionHoldsShields()),
            ShieldIntervalArbitration.unregisterClears(
             ownerActivity: defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity),
             unregisteringActivity: activityName.rawValue) {
@@ -171,7 +182,7 @@ final class ScheduleService: ObservableObject {
             defaults.removeObject(forKey: AppGroup.Keys.shieldOwnerActivity)
             defaults.set(false, forKey: AppGroup.Keys.blockingConfirmed)
             defaults.set("\(ISO8601DateFormatter().string(from: Date())) schedule unregistered while it owned the shield",
-                         forKey: "tithe.shield.lastForeignClear")
+                         forKey: AppGroup.Keys.shieldLastForeignClear)
             TitheLog.schedule.notice("Lifted the shield owned by \(activityName.rawValue): its schedule was unregistered")
         }
 

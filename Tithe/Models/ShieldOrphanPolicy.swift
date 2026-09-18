@@ -51,10 +51,27 @@ enum ShieldOrphanPolicy {
         }
     }
 
+    /// THE one rule for whether ANY shield may be torn down, whatever the caller's other reasons
+    /// (ruling R-SH8). Both questions must answer no:
+    ///
+    /// - `sessionIsActiveFlag` — `tithe.session.isActive`, the engine's own flag. It survives the
+    ///   process, so a cold launch reads it TRUE with the phase still `.idle` until
+    ///   `SessionService.reconcile()` has run.
+    /// - `phaseHoldsShields` — the phase. The flag is not enough on its own: the Fitness earn-back
+    ///   lock holds shields with the flag FALSE (`SessionService.swift:525` then `:1431`).
+    ///
+    /// It exists as one function because it previously existed as two spellings — this and the
+    /// first branch of `verdict` below — and two spellings of a rule this dangerous is one edit
+    /// away from being two rules. `ScheduleService.unregister` and `ForeignShieldService` both
+    /// call it, and a mutant (`s3-maylift-or`) holds the `&&`.
+    static func mayLift(sessionIsActiveFlag: Bool, phaseHoldsShields: Bool) -> Bool {
+        !sessionIsActiveFlag && !phaseHoldsShields
+    }
+
     static func verdict(shieldsUp: Bool, phaseHoldsShields: Bool, sessionIsActiveFlag: Bool, ownerActivity: String?,
                         ownerScheduleInInterval: Bool, calendarEventInProgress: Bool) -> Verdict {
         guard shieldsUp else { return .keep }
-        if phaseHoldsShields || sessionIsActiveFlag { return .keep }
+        if !mayLift(sessionIsActiveFlag: sessionIsActiveFlag, phaseHoldsShields: phaseHoldsShields) { return .keep }
         guard let owner = ownerActivity else { return .clear(reason: "no owner, no live session") }
         if owner.hasPrefix(AppGroup.Keys.schedulePrefix) {
             return ownerScheduleInInterval ? .keep : .clear(reason: "schedule owner outside its interval")

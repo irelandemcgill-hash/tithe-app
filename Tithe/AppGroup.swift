@@ -233,6 +233,17 @@ enum AppGroup {
         /// the owning activity clears. Absent = legacy behavior (clear unconditionally).
         static let shieldOwnerActivity = "tithe.shield.ownerActivity"
 
+        /// String — `"<ISO 8601 date> <reason>"` for the last time the app tore down a
+        /// shield no live session owned (F-26): a schedule unregistered while it owned
+        /// the shield, or the launch/foreground orphan sweep. The plan's Global
+        /// Constraints require every such clear to leave a breadcrumb, because the act
+        /// itself is invisible — the member sees apps simply open again, and without this
+        /// there is nothing on the device to say why.
+        ///
+        /// Written by `ScheduleService.unregister` and `ForeignShieldService.lift`; read
+        /// by nothing in production today. Diagnostic only, never a gate.
+        static let shieldLastForeignClear = "tithe.shield.lastForeignClear"
+
         // MARK: Fitness Consequence (Phase 6)
 
         /// Double — current fitness progress toward goal (steps, calories, minutes).

@@ -1,3 +1,4 @@
+import Foundation
 import ManagedSettings
 
 // MARK: - ShieldStore
@@ -38,4 +39,111 @@ struct ManagedShieldStore: ShieldStore {
     }
 
     func clearAll() { store.clearAllSettings() }
+}
+
+// MARK: - ForeignShieldService
+
+/// A shield that is up which no live session owns: how to read it, how to end it, and the launch
+/// sweep that ends a stranded one nobody will ever come back for.
+///
+/// F-26. On hardware the founder's Messages app was shielded with nothing in Tithe to explain or
+/// end it, and the only remedy left was deleting the app.
+///
+/// `@MainActor` (ruling R-SH9). The three `SessionService` paths that re-raise shields before
+/// assigning the phase are synchronous on the main actor, so a main-actor sweep cannot interleave
+/// with one and read a half-written state.
+///
+/// EVERY UNCERTAIN INPUT KEEPS. Clearing a shield a live session holds — a member with money at
+/// stake and nothing blocked — is the worst state this product can enter, and it is strictly worse
+/// than leaving an orphan up: the member can still end an orphan from Home, or by disabling the
+/// schedule, and the sweep runs again on the next launch.
+@MainActor
+final class ForeignShieldService {
+
+    /// What Home shows, and what "End now" ends. `endsAt` is nil when there is no end to name —
+    /// no owner, a calendar owner (whose end is not in the App Group), or a schedule registered
+    /// by a build older than the interval keys. The line is shown without a time, never withheld.
+    struct Standing: Equatable { let endsAt: Date? }
+
+    private let store: ShieldStore
+    private let defaults: UserDefaults
+    private let calendar: Calendar
+
+    init(store: ShieldStore = ManagedShieldStore(),
+         defaults: UserDefaults = AppGroup.defaults,
+         calendar: Calendar = .current) {
+        self.store = store
+        self.defaults = defaults
+        self.calendar = calendar
+    }
+
+    private var owner: String? { defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity) }
+
+    /// The owning schedule's weekly block, or nil when the owner is not a schedule OR the block is
+    /// not KNOWN. The owner string IS the App Group key prefix `ScheduleService.register` writes
+    /// its interval under (`tithe.schedule.{uuid}` + `.weekday`), so no lookup table is needed.
+    private func ownerInterval() -> ScheduleInterval? {
+        guard let owner, owner.hasPrefix(AppGroup.Keys.schedulePrefix),
+              let weekday = defaults.object(forKey: "\(owner).weekday") as? Int,
+              let start = defaults.object(forKey: "\(owner).startMinutes") as? Int,
+              let end = defaults.object(forKey: "\(owner).endMinutes") as? Int else { return nil }
+        return ScheduleInterval(weekday: weekday, startMinutes: start, endMinutes: end)
+    }
+
+    /// RULING R-SH4: for a schedule owner, a MISSING interval means UNKNOWN, and unknown reads as
+    /// in-interval — never false. The three keys are first written by this lane; a schedule
+    /// registered by an older build has none of them, and an upgrade that swept those members'
+    /// live blocks would be this change causing the exact harm it exists to repair.
+    ///
+    /// Only a schedule whose interval is fully known AND does not contain this moment is an orphan.
+    private func ownerScheduleInInterval(now: Date) -> Bool {
+        guard let owner, owner.hasPrefix(AppGroup.Keys.schedulePrefix) else { return false }
+        guard let interval = ownerInterval() else { return true }
+        return interval.contains(now, calendar: calendar)
+    }
+
+    /// Non-nil when a shield is up that no live session accounts for — the state Home explains and
+    /// offers a way out of. Nil is "not my business": no shields, or the session engine owns them.
+    func standing(phase: SessionPhase, now: Date) -> Standing? {
+        guard store.shieldsUp,
+              ShieldOrphanPolicy.mayLift(
+                sessionIsActiveFlag: defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                phaseHoldsShields: ShieldOrphanPolicy.phaseHoldsShields(phase)) else { return nil }
+        return Standing(endsAt: ownerInterval()?.endDate(onOrAfter: now, calendar: calendar))
+    }
+
+    /// Tears the shield down and records that it did. UNCONDITIONAL — every caller decides first
+    /// (`sweep` by the policy, Home by the member's own tap), so nothing here second-guesses them.
+    ///
+    /// The breadcrumb is the plan's Global Constraint: the act is otherwise invisible — the member
+    /// sees their apps simply open again, and without it nothing on the device says why.
+    func lift(reason: String) {
+        store.clearAll()
+        defaults.removeObject(forKey: AppGroup.Keys.shieldOwnerActivity)
+        defaults.set(false, forKey: AppGroup.Keys.blockingConfirmed)
+        defaults.set("\(ISO8601DateFormatter().string(from: Date())) \(reason)",
+                     forKey: AppGroup.Keys.shieldLastForeignClear)
+        TitheLog.session.notice("Foreign shield lifted: \(reason)")
+    }
+
+    /// The launch and foreground sweep. Runs AFTER `SessionService.reconcile()` at both call sites
+    /// in `TitheApp`: before reconcile, a relaunch mid-session presents as phase `.idle` over a
+    /// live session's shield, and sweeping there is the cardinal mistake.
+    ///
+    /// `calendarEventInProgress` is passed `true` by both app call sites today — `CalendarService`
+    /// keeps no last-scanned event set that could be read without widening its API, so a
+    /// calendar-owned shield is always KEPT by the sweep and ends at its own padded interval end.
+    /// A bias to keep is this plan's rule; the limitation is recorded, not hidden.
+    @discardableResult
+    func sweep(phase: SessionPhase, calendarEventInProgress: Bool, now: Date) -> ShieldOrphanPolicy.Verdict {
+        let verdict = ShieldOrphanPolicy.verdict(
+            shieldsUp: store.shieldsUp,
+            phaseHoldsShields: ShieldOrphanPolicy.phaseHoldsShields(phase),
+            sessionIsActiveFlag: defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+            ownerActivity: owner,
+            ownerScheduleInInterval: ownerScheduleInInterval(now: now),
+            calendarEventInProgress: calendarEventInProgress)
+        if case .clear(let reason) = verdict { lift(reason: "sweep: \(reason)") }
+        return verdict
+    }
 }

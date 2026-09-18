@@ -30,6 +30,11 @@ struct TitheApp: App {
     @StateObject private var auditService: AuditService
     @StateObject private var habitsService: HabitsService
 
+    /// The one `ForeignShieldService` (F-26). Not a `@StateObject`: it publishes nothing and holds
+    /// no state of its own — every fact it reads lives in the App Group and the shared
+    /// `ManagedSettingsStore` — so a `let` built once in `init()` is the whole of it.
+    private let foreignShield: ForeignShieldService
+
     @State private var selectedTab: Int = 0
     @State private var showAuditCheckIn = false
     @State private var auditCheckInTrigger: AuditService.CheckInTrigger = .thirtyDays
@@ -199,6 +204,8 @@ struct TitheApp: App {
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
         _calendarService = StateObject(wrappedValue: calSvc)
+
+        foreignShield = ForeignShieldService()
 
         // Kill-switch mirror: fetch the launch flags once at start so
         // onboarding offers (or withholds) the savings path per the server.
@@ -956,19 +963,47 @@ struct TitheApp: App {
                 // session holds it, and the `tithe.session.isActive` flag alone does not answer
                 // that (the Fitness earn-back lock holds shields with the flag false). The
                 // closure defaults to "a session holds them" — unwired KEEPS — so this is the one
-                // assignment that lets the F-26 lift ever fire. It runs here, on appear, before
-                // anything calls `reRegisterAll` (scene-active, below).
+                // assignment that lets the F-26 lift ever fire. It is the FIRST statement in this
+                // block, before either `reRegisterAll` call site — the cold-launch one added
+                // below, and the scene-active one further down. *(Corrected 2026-09-18, Task 3:
+                // the prior line named the scene-active call site as the only one.)*
                 let live = sessionService
                 scheduleService.liveSessionHoldsShields = { [weak live] in
                     // `SessionService` is @MainActor; `unregister`'s three call sites are all on
-                    // the main thread (ScheduleListView's toggle and delete, and reRegisterAll
-                    // from this file's scene-active handler). A released service is unknown, and
-                    // unknown holds.
+                    // the main thread (ScheduleListView's toggle and delete, and `reRegisterAll`
+                    // from this file's `.onAppear` and scene-active handlers). A released service
+                    // is unknown, and unknown holds.
                     MainActor.assumeIsolated {
                         live.map { ShieldOrphanPolicy.phaseHoldsShields($0.phase) } ?? true
                     }
                 }
                 sessionService.reconcile()
+                // COLD LAUNCH (Gap Audit S6). Until this, `reRegisterAll` and the calendar rescan
+                // ran ONLY from `.onChange(of: scenePhase)`, which has no `initial:` — so a launch
+                // that was never backgrounded and brought forward again re-registered no schedule
+                // and rescanned no calendar. Same fetch, same call, same order as that block below.
+                //
+                // `register` also re-schedules each enabled schedule's reminder notification, so
+                // that existing foreground behaviour now arrives one launch earlier. Intended:
+                // `NotificationService.scheduleScheduleReminder` replaces by identifier.
+                let launchSchedules: [SchemaV4.FocusSchedule]
+                do {
+                    launchSchedules = try container.mainContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())
+                } catch {
+                    TitheLog.schedule.error("Cold-launch schedule re-registration fetch failed — schedules unmonitored this launch: \(error)")
+                    launchSchedules = []
+                }
+                scheduleService.reRegisterAll(schedules: launchSchedules)
+                // The sweep is LAST, and after `reconcile()` above, on purpose (ruling R-SH9): a
+                // relaunch mid-session presents as phase `.idle` over a live shield until
+                // `reconcile()` has resumed it, and the rescan may adopt a calendar-owned shield
+                // into a real session. Sweeping before either is the cardinal mistake.
+                Task {
+                    await calendarService.rescanIfEnabled()
+                    foreignShield.sweep(phase: sessionService.phase,
+                                        calendarEventInProgress: true,
+                                        now: Date())
+                }
                 // Keep the Ledger widget honest even if the last snapshot
                 // write was missed (crash, force-quit between record + write).
                 SessionLiveActivityController.refreshLedgerSnapshot()
@@ -1098,7 +1133,15 @@ struct TitheApp: App {
                     }
                     scheduleService.reRegisterAll(schedules: schedules)
                     NotificationService.shared.refreshScheduledNotifications()
-                    Task { await calendarService.rescanIfEnabled() }
+                    Task {
+                        await calendarService.rescanIfEnabled()
+                        // The orphan sweep (F-26), inside this Task and after its `await` so it
+                        // runs behind both `reconcile()` above and the rescan — the same order as
+                        // `.onAppear`. Ruling R-SH9.
+                        foreignShield.sweep(phase: sessionService.phase,
+                                            calendarEventInProgress: true,
+                                            now: Date())
+                    }
                     // Check if Plaid webhook flagged a bank re-link while app was backgrounded
                     Task { await bankService.checkWebhookRelinkStatus() }
                     // Behaviour-triggered audit check-in (only when no session active)
