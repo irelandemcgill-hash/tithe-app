@@ -150,19 +150,29 @@ struct RedesignSetupFlow: View {
         return Self.chosenElseStoredGoal(chosenGoal)
     }
 
-    /// The member's own durable Fitness goal: the primary unit they chose and THAT unit's
-    /// benchmark — the same `OnboardingStore` pair `SessionSetupView.currentFitnessTarget(for:)`
-    /// reads (`SessionSetupView.swift:182-189`) and `persistStakeSelection` writes (`:608-622`),
-    /// through the lane's one unit -> key mapping (`RedesignFitnessFlow.loadBenchmark(from:)`).
+    /// The member's own durable Fitness goal — THE GOAL THE SESSION WILL ARM (ruling S-10).
     ///
-    /// nil type and a 0 target when the member has never set a Fitness goal. That is the only
-    /// case that still renders `LedgerNarrative.movementPhrase(goalType: nil, amount: 0)`, and
-    /// it is true when it renders: there is no goal to state. No string is minted for it.
+    /// `CompoundFitnessGoal.fromOnboarding()` is what `SessionService.swift:1788` builds the
+    /// session's obligation from one tap after this screen, and it is what the two shipped
+    /// siblings of this screen already state (`CommitReviewView.swift:160`,
+    /// `CommitPathsView.swift:229`) — primary unit, primary target. So the review composes from
+    /// it too, and the three surfaces cannot disagree.
+    ///
+    /// The earlier version read the raw `OnboardingStore` benchmark key instead and answered
+    /// (nil, 0) when it was absent — F-20's "0 goal" — while the factory defaults an absent key
+    /// to that unit's POLICY FLOOR (8,000 steps) and applies `FitnessGoalMigration` first. The
+    /// review therefore said "no goal" to a member who was one tap from an 8,000-step
+    /// obligation. This is a READ of a type declared in the money-path file `ConsequenceRecord`;
+    /// nothing in that file, or in `SessionService`, is changed.
+    ///
+    /// The (nil, 0) branch survives for the one case the factory itself declines: its
+    /// `guard target > 0` (`ConsequenceRecord.swift:98`). No policy floor is 0 today
+    /// (`FitnessGoalPolicy`, `OnboardingStore.swift:51-59`), so it is unreachable as the policy
+    /// stands — and if a floor ever became 0, there would be no goal to state and no string is
+    /// minted for saying so.
     static func storedGoal() -> (type: FitnessGoalType?, target: Double) {
-        let store = OnboardingStore()
-        let type = store.loadPrimaryGoalType()
-        guard let benchmark = RedesignFitnessFlow.loadBenchmark(from: store)(type) else { return (nil, 0) }
-        return (type, Double(benchmark))
+        guard let goal = CompoundFitnessGoal.fromOnboarding() else { return (nil, 0) }
+        return (goal.primary.type, goal.primary.target)
     }
 
     /// What the picker saved (the same App Group round-trip the commit decodes).

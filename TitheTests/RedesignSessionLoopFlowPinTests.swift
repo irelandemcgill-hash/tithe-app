@@ -26,6 +26,34 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }.joined(separator: "\n")
     }
 
+    /// The text between a needle's own opening delimiter and the one that closes it.
+    ///
+    /// Fix wave, item 3 (whole-plan review, minor): the two `pickAction` pins read
+    /// `prefix(700)` / `prefix(500)` of the file after the needle — a BYTE budget, not a scope,
+    /// so a comment added inside the closure pushed a pinned line out of the window and failed
+    /// the pin for nothing. The needle must contain exactly one `open` (the pin's needles do:
+    /// `pickAction: { path in`, `CommitPathsScreen(`), so the scan starts at depth 1. Comments
+    /// are already stripped by `codeOnly`, which is what keeps a brace in a comment out of the
+    /// count; a brace inside a string literal would still miscount, and none of the pinned
+    /// bodies carries one.
+    private static func balanced(_ source: String, from needle: String,
+                                 open: Character = "{", close: Character = "}") -> String? {
+        guard let start = source.range(of: needle) else { return nil }
+        var depth = 1
+        var index = start.upperBound
+        while index < source.endIndex {
+            switch source[index] {
+            case open: depth += 1
+            case close:
+                depth -= 1
+                if depth == 0 { return String(source[start.upperBound..<index]) }
+            default: break
+            }
+            index = source.index(after: index)
+        }
+        return nil
+    }
+
     private static let flowFiles = [
         "Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift",
         "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
@@ -265,21 +293,51 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                           "the session record is not read")
         XCTAssertEqual(RedesignSetupFlow.storedGoal().type, .steps)
 
-        // A member who has never set a Fitness goal: nothing to state, and nothing minted for it.
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.stepsBenchmark)
-        let none = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: nil)
-        XCTAssertNil(none.type)
-        XCTAssertEqual(none.target, 0)
-        XCTAssertEqual(Self.titheCell(method: .wellbeing, goal: none),
-                       LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
-                       "the shipped phrase for an unset goal, not a new string")
-
-        // The fallback reads the same store pair the terms screen reads and writes.
+        // The fallback is the member's own durable goal, not the session record.
         let source = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
         XCTAssertTrue(source.contains("return Self.storedGoal()"), "the fallback is the member's own store")
-        XCTAssertTrue(source.contains("store.loadPrimaryGoalType()"))
-        XCTAssertTrue(source.contains("RedesignFitnessFlow.loadBenchmark(from: store)(type)"),
-                      "through the lane's one unit -> benchmark-key mapping, not a fourth copy")
+    }
+
+    /// Fix wave, item 6 (whole-plan review I-1; ruling S-10). The review's fallback and the
+    /// SESSION must state the same obligation. One tap after this screen,
+    /// `SessionService.swift:1788` arms the session from `CompoundFitnessGoal.fromOnboarding()`,
+    /// which defaults an ABSENT benchmark key to the policy floor (8,000 steps) and applies
+    /// `FitnessGoalMigration` on the way. The old `storedGoal()` read the raw key instead and
+    /// answered (nil, 0) for that member, so the review said "0 goal" while the session they
+    /// were about to start was an 8,000-step obligation. It composes from the same factory the
+    /// two shipped siblings already read (`CommitReviewView.swift:160`,
+    /// `CommitPathsView.swift:229`) — a READ of a money-path type, never an edit of one.
+    ///
+    /// *** NAMED MUTANT (fw-stored-nil) — `storedGoal()` answers (nil, 0) unconditionally: dies here. ***
+    func test_theStoredGoalAgreesWithTheGoalTheSessionWillArm() throws {
+        // (a) a member with their own benchmark.
+        Self.seedGoalSources(self, storedType: .steps, storedBenchmark: 9_000,
+                             recordType: "exerciseMinutes", recordTarget: 45)
+        var armed = try XCTUnwrap(CompoundFitnessGoal.fromOnboarding(), "the session's own goal")
+        var stored = RedesignSetupFlow.storedGoal()
+        XCTAssertEqual(stored.type, armed.primary.type, "the unit the session will arm")
+        XCTAssertEqual(stored.target, armed.primary.target, "and that unit's target")
+        XCTAssertEqual(stored.target, 9_000)
+
+        // (b) a member who has never set one: the factory answers the policy FLOOR, so the
+        // review states the floor too. "0 goal" would be a statement about a session that does
+        // not exist — the member is one tap from an 8,000-step obligation.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.stepsBenchmark)
+        armed = try XCTUnwrap(CompoundFitnessGoal.fromOnboarding())
+        stored = RedesignSetupFlow.storedGoal()
+        XCTAssertEqual(stored.type, armed.primary.type)
+        XCTAssertEqual(stored.target, armed.primary.target)
+        XCTAssertEqual(stored.target, Double(FitnessGoalPolicy.stepsFloor), "the policy floor, 8,000")
+
+        // And that is what the review RENDERS: the floor in native units, never "0 goal".
+        let none = RedesignSetupFlow.reviewGoal(method: .wellbeing, chosenGoal: nil)
+        XCTAssertEqual(Self.titheCell(method: .wellbeing, goal: none), "8,000 steps")
+        XCTAssertNotEqual(Self.titheCell(method: .wellbeing, goal: none),
+                          LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
+                          "F-20's '0 goal' is gone from this route, and no string was minted to replace it")
+        // Still not the session record: it says 45 minutes and neither figure is that.
+        XCTAssertNotEqual(Self.titheCell(method: .wellbeing, goal: none), "45 min",
+                          "the App Group session-record keys are not read")
     }
 
     /// Seeds BOTH goal sources in the App Group the app actually uses and restores every key it
@@ -403,7 +461,12 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         // The debug router's fixture route passes nothing: the node keeps `pathData`.
         let router = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/DebugScreenRouter.swift"))
         XCTAssertTrue(router.contains("CommitPathsScreen(selected: ScreenFixtures.redesignPath)"), "the fixture mount is unchanged")
-        XCTAssertFalse(router.contains("destinations:"), "no fixture route passes destinations")
+        // Fix wave, item 2 (whole-plan review, minor): the assertion scanned the WHOLE router for
+        // the word, so any other node gaining a `destinations:` parameter would have failed this
+        // pin for nothing. It is the fixture's own construction that must pass none.
+        let fixtureMount = try XCTUnwrap(Self.balanced(router, from: "CommitPathsScreen(", open: "(", close: ")"),
+                                         "no CommitPathsScreen construction in the router")
+        XCTAssertFalse(fixtureMount.contains("destinations:"), "the fixture mount passes no destinations")
     }
 
     /// The screen never draws a `Copy.destination` literal for a path the live mount named.
@@ -479,18 +542,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         // (RedesignFlagPinTests).
         XCTAssertEqual(setup.components(separatedBy: "#if REDESIGN_ENABLED").count - 1, 3,
                        "SessionSetupView carries exactly three flag sites: the chooser's state, the pill, and the hero figure's hit-testing")
-        // The Release branch keeps today's row and today's hero inset, unwrapped.
-        XCTAssertTrue(setup.contains("""
-            #else
-            HStack(alignment: .center) {
-                Self.pathPillRow(label: pathShortLabel)
-                Spacer()
-                pathDestinationLine
-            }
-
-            heroSection.padding(.top, 14)
-            #endif
-"""), "the shipped route keeps the static pill, and its hero inset, exactly")
+        // Fix wave, item 4 (whole-plan review, minor): the verbatim copy of the Release block
+        // that stood here pinned the shipped route's WHITESPACE, which no rule of this plan is
+        // about — the rules are "three flag sites" (above) and "every one has a bare `#else`"
+        // (`RedesignFlagPinTests`), and both are pinned where they belong.
     }
 
     /// The pick is the same write the `.paths` step makes (`RedesignSetupFlow.swift:49`), plus the
@@ -504,10 +559,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (t3-pick-no-write) — drop the method write from the pick: dies here. ***
     func test_thePathPickWritesTheMembersMethodAndReSeedsTheStake() throws {
         let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
-        guard let pick = setup.range(of: "pickAction: { path in") else { return XCTFail("no pickAction") }
-        let body = String(setup[pick.upperBound...].prefix(700))
+        let body = try XCTUnwrap(Self.balanced(setup, from: "pickAction: { path in"), "no pickAction")
 
-        XCTAssertTrue(body.contains("onboardingState.selectedMethod = RedesignPathMapping.method(for: path)"),
+        XCTAssertTrue(body.contains("let picked = RedesignPathMapping.method(for: path)"))
+        XCTAssertTrue(body.contains("onboardingState.selectedMethod = picked"),
                       "the pick writes the member's method, the same write the `.paths` step makes")
         XCTAssertTrue(body.contains("TitheHaptics.selection()"), "the act is acknowledged, quietly")
         XCTAssertTrue(body.contains("seedStakeForCurrentPath()"), "and the stake is re-seeded onto the new path's curve")
@@ -537,25 +592,46 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// reads. Future -> Fitness -> Future still re-seeds twice and still loses the drag; that one
     /// is a real path change and re-seeding is the correct answer to it.
     ///
-    /// *** NAMED MUTANT (t3-reseed-unguarded) — drop the `if`: dies here. ***
-    func test_thePathPickReSeedsTheStakeOnlyWhenTheMethodActuallyChanged() throws {
-        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
-        guard let pick = setup.range(of: "pickAction: { path in") else { return XCTFail("no pickAction") }
-        let body = String(setup[pick.upperBound...].prefix(500))
-
-        XCTAssertTrue(body.contains("let wasOn = onboardingState.selectedMethod"),
-                      "the method is captured BEFORE the write, or there is nothing to compare against")
-        XCTAssertTrue(body.contains("if wasOn != onboardingState.selectedMethod { seedStakeForCurrentPath() }"),
-                      "the re-seed runs only when the method actually changed (ruling S-9)")
-        // Order: capture, write, acknowledge, guarded re-seed, close.
-        let capture = body.range(of: "let wasOn = onboardingState.selectedMethod")
-        let write = body.range(of: "onboardingState.selectedMethod = RedesignPathMapping.method(for: path)")
-        let guarded = body.range(of: "if wasOn != onboardingState.selectedMethod")
-        XCTAssertNotNil(capture); XCTAssertNotNil(write); XCTAssertNotNil(guarded)
-        if let capture, let write, let guarded {
-            XCTAssertTrue(capture.lowerBound < write.lowerBound, "captured before the write")
-            XCTAssertTrue(write.lowerBound < guarded.lowerBound, "compared after the write")
+    /// Fix wave, item 5 (whole-plan review, minor: S-9 was pinned by source text only). The rule
+    /// is now a function, so the pin is an exhaustive statement of it rather than a quotation of
+    /// the line that happens to implement it.
+    ///
+    /// *** NAMED MUTANT (fw-reseed-always) — the helper answers true for every pair: dies here. ***
+    func test_thePathPickReSeedsTheStakeOnlyWhenTheMethodActuallyChanged() {
+        for displayed in TitheMethod.allCases {
+            for picked in TitheMethod.allCases {
+                XCTAssertEqual(SessionSetupView.shouldReSeedStake(from: displayed, to: picked),
+                               displayed != picked,
+                               "\(displayed) -> \(picked): the re-seed answers a CHANGE of curve and nothing else")
+            }
         }
+    }
+
+    /// Fix wave, item 1 (whole-plan review, minor). The chooser opens on
+    /// `onboardingState.selectedMethod ?? .future`, so a member whose method is still nil sees
+    /// FUTURE highlighted. The guard compared against the raw optional, so that member picking
+    /// the panel they were shown as current counted as a change: the re-seed fired and an
+    /// uncommitted slider drag went with it. The comparison is against what the chooser
+    /// DISPLAYED, which is the only value the member can have been answering.
+    ///
+    /// *** NAMED MUTANT (fw-wason-raw) — the pick defaults to a path the chooser never showed as
+    /// current, which is the same defect the raw optional had: dies here. ***
+    func test_thePathPickComparesAgainstThePathTheChooserDisplayed() throws {
+        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
+        let body = try XCTUnwrap(Self.balanced(setup, from: "pickAction: { path in"), "no pickAction")
+
+        XCTAssertTrue(body.contains("let displayed = onboardingState.selectedMethod ?? .future"),
+                      "captured BEFORE the write, and defaulted the way the chooser's `selected:` defaults")
+        XCTAssertTrue(setup.contains("selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future)"),
+                      "which is what the chooser draws as current")
+        XCTAssertTrue(body.contains("if Self.shouldReSeedStake(from: displayed, to: picked) { seedStakeForCurrentPath() }"),
+                      "and the rule itself is the helper, not a comparison written out again here")
+        // Order: capture the displayed path, write, acknowledge, guarded re-seed, close.
+        let capture = try XCTUnwrap(body.range(of: "let displayed = onboardingState.selectedMethod ?? .future"))
+        let write = try XCTUnwrap(body.range(of: "onboardingState.selectedMethod = picked"))
+        let guarded = try XCTUnwrap(body.range(of: "if Self.shouldReSeedStake("))
+        XCTAssertTrue(capture.lowerBound < write.lowerBound, "captured before the write")
+        XCTAssertTrue(write.lowerBound < guarded.lowerBound, "compared after the write")
         // Still ONE seed of the fraction in the file, and still three uses of the one helper.
         XCTAssertEqual(setup.components(separatedBy: "stakeFraction = initialStakeFraction()").count - 1, 1)
         XCTAssertEqual(setup.components(separatedBy: "seedStakeForCurrentPath()").count - 1, 3,

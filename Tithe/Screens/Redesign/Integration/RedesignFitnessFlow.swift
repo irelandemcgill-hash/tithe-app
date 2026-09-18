@@ -115,10 +115,11 @@ struct RedesignFitnessFlow: View {
     // `init` (see the type doc comment above); this closure reads through that same instance, one
     // load call per unit's own key, mirroring `Screen11_FitnessConfig.hydrateFromStore()`'s own
     // read (`Screen11_FitnessConfig.swift:82-88`).
-    /// De-privatised 2026-09-17 (setup-flow truth fixes, Task 1 fix round 1, ruling S-4):
-    /// `RedesignSetupFlow.storedGoal` needs the SAME unit -> benchmark-key mapping for the
-    /// review's fallback, and a fourth copy of this switch is how the four drift apart.
-    static func loadBenchmark(from store: OnboardingStore) -> (FitnessGoalType) -> Int? {
+    /// Private again 2026-09-18 (setup-flow truth fixes, final fix wave, ruling S-10). It was
+    /// de-privatised on 2026-09-17 for `RedesignSetupFlow.storedGoal`'s fallback; that fallback
+    /// now composes from `CompoundFitnessGoal.fromOnboarding()` — the goal the SESSION arms —
+    /// so this file is its only caller again.
+    private static func loadBenchmark(from store: OnboardingStore) -> (FitnessGoalType) -> Int? {
         { type in
             switch type {
             case .steps:           return store.loadStepsBenchmark()

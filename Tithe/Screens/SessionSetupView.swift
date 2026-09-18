@@ -363,6 +363,19 @@ struct SessionSetupView: View {
         stakeFraction = initialStakeFraction()
     }
 
+    /// Ruling S-9's rule, as a function: the stake is re-seeded when the member changed the
+    /// curve they are on, and never otherwise — a member who dragged a stake, opened the pill to
+    /// look, and picked the path they were already shown as current keeps the figure they chose.
+    ///
+    /// `displayed` is what the CHOOSER drew as current, not the raw stored method: it opens on
+    /// `selectedMethod ?? .future`, so a member who has not chosen yet is shown Future and
+    /// picking Future is not a change (fix wave, item 1). Pure and static so the pin can state
+    /// the rule over every ordered pair rather than quote the line that implements it; it has no
+    /// caller on the shipped route, where the pill is still static.
+    static func shouldReSeedStake(from displayed: TitheMethod, to picked: TitheMethod) -> Bool {
+        displayed != picked
+    }
+
     // MARK: - Header (close + path pill + hero, spec §4.1)
 
     private var headerBlock: some View {
@@ -426,10 +439,17 @@ struct SessionSetupView: View {
                             // on one. Re-picking the path the member is already on would
                             // otherwise throw away a stake they had dragged and not yet
                             // committed — they opened the pill to look, not to reset.
-                            let wasOn = onboardingState.selectedMethod
-                            onboardingState.selectedMethod = RedesignPathMapping.method(for: path)
+                            //
+                            // `displayed` is the path the chooser DREW as current, which is the
+                            // only thing the member can have been answering: `selected:` above
+                            // defaults a nil method to `.future`, so comparing against the raw
+                            // optional counted "no method yet, picked Future" as a change and
+                            // re-seeded over their drag (fix wave, item 1).
+                            let displayed = onboardingState.selectedMethod ?? .future
+                            let picked = RedesignPathMapping.method(for: path)
+                            onboardingState.selectedMethod = picked
                             TitheHaptics.selection()
-                            if wasOn != onboardingState.selectedMethod { seedStakeForCurrentPath() }
+                            if Self.shouldReSeedStake(from: displayed, to: picked) { seedStakeForCurrentPath() }
                             showPathChooser = false
                         }
                     )
