@@ -240,3 +240,19 @@ Founder, on device, 2026-09-17 12:43: on Home showing "You start reclaiming in 1
 
 **Founder, on F-25, 2026-09-17:** "If this is the case, then we absolutely need to rework this logic because it's very unintuitive and confusing, and the overall design and flow need to be heavily improved." FD-111 escalated from a decision to a rework and folded into the session-loop design job with FD-104 and FD-110.
 
+
+## F-26 · A shield with no way out in Tithe (2026-09-18, founder's iPhone, build 29) — LAUNCH-BLOCKING
+
+**What happened.** Founder, verbatim: "whatever youre doing just blocked my messages app on my actual iphone. please resolve this". Messages was shielded on the phone. The founder resolved it by deleting Tithe ("i deleted it to resolve"). The shield's text, the time, and whether Home showed a session were not captured.
+
+**What it was not (verified).** Nothing in the lane reached the phone: the only build process running at the time targeted the simulator (`xcodebuild test … -destination platform=iOS Simulator,id=21BBED78-8619-4DEC-863D-BC0822AC0764`); the phone was paired but no process installed to, launched on, or messaged it. A simulator's `ManagedSettingsStore` cannot reach a device.
+
+**What it most likely was (not-yet-checked, the app is gone).** Build 29 doing what it was set up to do during the device pass: (a) a weekly `FocusSchedule` firing — the extension shields the schedule's apps with no session (`DeviceActivityMonitorExtension.intervalDidStart`, FD-113), so Home shows nothing to end and the shield lifts only at the block's end; or (b) the calendar auto-start (`CalendarService.triggerIfAllowed`, `:459-491`), which starts a real session with the default app list when a calendar event begins.
+
+**Defect found while answering (verified in code).** `ScheduleService.unregister` (`ScheduleService.swift:107-122`) calls `center.stopMonitoring`, removes the schedule's App Group keys and cancels the reminder, and never clears shields. `stopMonitoring` does not deliver `intervalDidEnd`, so deleting or disabling a schedule DURING its block leaves the shield up with nothing left to lift it except the app being deleted or Screen Time access being revoked. No launch-time sweep clears an orphaned shield either (every `clearShields()` call in `SessionService.swift` sits on a session path).
+
+**Why it is launch-blocking.** A member blocked from Messages, with no control in Tithe that explains or ends it, deletes the app. The founder did.
+
+**The member's only guaranteed exits today:** delete Tithe, or Settings → Screen Time → Apps with Screen Time Access → Tithe → off.
+
+**Cost to the device pass:** the install, its linked sandbox account and its Health grant context are gone; Legs C (last two steps), D (restore), E, F and G need a reinstall and re-setup.
