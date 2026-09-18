@@ -21,8 +21,16 @@ struct ScheduleInterval: Equatable {
         return now >= startMinutes && now < endMinutes
     }
 
+    /// The block's end, never earlier than the moment asked about.
+    ///
+    /// The clamp is not defensive padding. `Calendar.date(bySettingHour:…)` resolves a REPEATED
+    /// wall-clock time to its first occurrence, so during a DST fall-back (America/New_York,
+    /// 2026-11-01, 01:00–01:59 twice) a 01:00–01:45 block asked for its end at the second 01:30
+    /// was handed a 01:45 that had already passed — and a caller scheduling "lift at the end" on
+    /// that fires an hour early. Pinned in `ShieldWayOutTests`.
     func endDate(onOrAfter date: Date, calendar: Calendar = .current) -> Date? {
         guard contains(date, calendar: calendar) else { return nil }
-        return calendar.date(bySettingHour: endMinutes / 60, minute: endMinutes % 60, second: 0, of: date)
+        guard let end = calendar.date(bySettingHour: endMinutes / 60, minute: endMinutes % 60, second: 0, of: date) else { return nil }
+        return max(end, date)
     }
 }

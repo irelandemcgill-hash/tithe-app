@@ -370,6 +370,7 @@
 		BBB00174 /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00175 /* FriendsListView.swift */; };
 		BE3F295B0FA84C18B3004E0D /* SchemaV3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738726AB8AD04B49ADD3A1C9 /* SchemaV3Tests.swift */; };
 		BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */; };
+		F08F4BE8CEC050DA03D23697 /* ForeignShieldService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CB065019E4147D6098221F3 /* ForeignShieldService.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
 		C20EE64393A0E480D7B03801 /* TitheWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */; };
 		C3AD454E92878C864C5113FF /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
@@ -723,6 +724,7 @@
 		738726AB8AD04B49ADD3A1C9 /* SchemaV3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV3Tests.swift; sourceTree = "<group>"; };
 		745F2397B1A5C9E15A770D37 /* CommunityFeedView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityFeedView.swift; sourceTree = "<group>"; };
 		7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleService.swift; sourceTree = "<group>"; };
+		0CB065019E4147D6098221F3 /* ForeignShieldService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ForeignShieldService.swift; sourceTree = "<group>"; };
 		78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = ManagedSettings.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		78BC63FF8B846CCB396EEC15 /* ScheduleMonthView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleMonthView.swift; path = Tithe/Screens/Schedules/ScheduleMonthView.swift; sourceTree = SOURCE_ROOT; };
 		846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheScreenWrapper.swift; sourceTree = "<group>"; };
@@ -1713,6 +1715,7 @@
 				BBB00104 /* SwiftDataMigrationService.swift */,
 				BBB00120 /* SubscriptionService.swift */,
 				7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */,
+				0CB065019E4147D6098221F3 /* ForeignShieldService.swift */,
 				BBB00151 /* CalendarService.swift */,
 				132AA72E5AEC335DBFD95266 /* CommunityService.swift */,
 				D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */,
@@ -2514,6 +2517,7 @@
 				AAA00152 /* CalendarChooserView.swift in Sources */,
 				AAA00160 /* SessionHistoryView.swift in Sources */,
 				BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */,
+				F08F4BE8CEC050DA03D23697 /* ForeignShieldService.swift in Sources */,
 				6901CD615974F9DF07D96D33 /* CommunityModels.swift in Sources */,
 				D9B00F0A4B7580065B112C46 /* ShieldOrphanPolicy.swift in Sources */,
 				B0FA295ABB275AB99CC72EA9 /* ScheduleInterval.swift in Sources */,

@@ -43,11 +43,14 @@ final class ScheduleService: ObservableObject {
     // MARK: - Properties
 
     private let center: DeviceActivityCenterProtocol
+    private let shieldStore: ShieldStore
 
     // MARK: - Init
 
-    init(center: DeviceActivityCenterProtocol = DeviceActivityCenter()) {
+    init(center: DeviceActivityCenterProtocol = DeviceActivityCenter(),
+         shieldStore: ShieldStore = ManagedShieldStore()) {
         self.center = center
+        self.shieldStore = shieldStore
     }
 
     // MARK: - Public API
@@ -88,11 +91,21 @@ final class ScheduleService: ObservableObject {
         defaults.set(schedule.redirectMethod, forKey: "\(prefix)\(uuid).redirectMethod")
         defaults.set(schedule.redirectAmount, forKey: "\(prefix)\(uuid).redirectAmount")
 
-        // Schedule the pre-session reminder notification for this schedule's
-        // weekday (10 minutes ahead — sessionReminderLeadMinutes, D16).
+        // The interval itself, so a process that finds this schedule owning a shield can ask
+        // whether the block is still running: the shield extension (its end time) and the app's
+        // launch sweep (in-interval or stranded). Absent means UNKNOWN, and unknown keeps the
+        // shield forever — so these are written on every registration, not only the first.
         let cal = Calendar.current
         let startHour   = cal.component(.hour,   from: schedule.startTime)
         let startMinute = cal.component(.minute, from: schedule.startTime)
+
+        defaults.set(schedule.dayOfWeek, forKey: "\(prefix)\(uuid).weekday")
+        defaults.set(startHour * 60 + startMinute, forKey: "\(prefix)\(uuid).startMinutes")
+        defaults.set(cal.component(.hour, from: schedule.endTime) * 60 + cal.component(.minute, from: schedule.endTime),
+                     forKey: "\(prefix)\(uuid).endMinutes")
+
+        // Schedule the pre-session reminder notification for this schedule's
+        // weekday (10 minutes ahead — sessionReminderLeadMinutes, D16).
         NotificationService.shared.scheduleScheduleReminder(
             scheduleId:   schedule.id,
             scheduleName: "",
@@ -102,20 +115,44 @@ final class ScheduleService: ObservableObject {
         )
     }
 
-    /// Unregisters a schedule: stops monitoring, removes per-schedule AppGroup keys,
-    /// and cancels the associated reminder notification.
+    /// Unregisters a schedule: lifts the shield IT raised, stops monitoring, removes
+    /// per-schedule AppGroup keys, and cancels the associated reminder notification.
+    ///
+    /// The lift is F-26. `stopMonitoring` delivers no `intervalDidEnd`, so before this nothing
+    /// ever took down a shield the member had just turned off — the schedule vanished and the
+    /// apps stayed closed. Only a shield THIS schedule owns is touched (`unregisterClears`): a
+    /// session's shield is never lifted by editing a schedule.
+    ///
+    /// `reRegisterAll` calls this for every DISABLED schedule on each foreground, so a schedule
+    /// that was disabled on some other path heals on the next foreground too.
     func unregister(_ schedule: SchemaV4.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
-        center.stopMonitoring([activityName])
-
-        // Remove per-schedule AppGroup keys
         let prefix = AppGroup.Keys.schedulePrefix
         let uuid = schedule.id.uuidString
         let defaults = AppGroup.defaults
 
+        // FIRST, before the keys this reads are removed and before `stopMonitoring` gets a
+        // chance to throw or log: if the shield is already down, nothing downstream matters.
+        if ShieldIntervalArbitration.unregisterClears(
+            ownerActivity: defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity),
+            unregisteringActivity: activityName.rawValue) {
+            shieldStore.clearAll()
+            defaults.removeObject(forKey: AppGroup.Keys.shieldOwnerActivity)
+            defaults.set(false, forKey: AppGroup.Keys.blockingConfirmed)
+            defaults.set("\(ISO8601DateFormatter().string(from: Date())) schedule unregistered while it owned the shield",
+                         forKey: "tithe.shield.lastForeignClear")
+            TitheLog.schedule.notice("Lifted the shield owned by \(activityName.rawValue): its schedule was unregistered")
+        }
+
+        center.stopMonitoring([activityName])
+
+        // Remove per-schedule AppGroup keys
         defaults.removeObject(forKey: "\(prefix)\(uuid).appsData")
         defaults.removeObject(forKey: "\(prefix)\(uuid).redirectMethod")
         defaults.removeObject(forKey: "\(prefix)\(uuid).redirectAmount")
+        defaults.removeObject(forKey: "\(prefix)\(uuid).weekday")
+        defaults.removeObject(forKey: "\(prefix)\(uuid).startMinutes")
+        defaults.removeObject(forKey: "\(prefix)\(uuid).endMinutes")
 
         // Cancel the associated reminder notification.
         NotificationService.shared.cancelScheduleReminder(scheduleId: schedule.id)

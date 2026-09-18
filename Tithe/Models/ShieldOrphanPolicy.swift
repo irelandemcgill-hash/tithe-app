@@ -8,11 +8,18 @@ enum ShieldOrphanPolicy {
     /// Exhaustive on purpose: a new phase must decide before it compiles.
     ///
     /// `SessionPhase.shieldsUp` (`SessionPhase.swift:140-149`) reaches the same twelve answers
-    /// today. This switch states them again rather than delegating, because that property is the
-    /// session engine's own (it also gates the Live Activity seam) and a future change to it
-    /// must not silently change what the orphan sweep is willing to tear down. Both switches are
-    /// exhaustive, so a new phase stops at both. Pinned per phase, with the justifying
-    /// `file:line`, in `ShieldWayOutTests.testEveryPhaseDecidesWhetherShieldsAreLegitimatelyUp`.
+    /// today. This switch states them again rather than delegating — and the reason is NOT that
+    /// the property gates anything: it has ZERO production callers, and the Live Activity seam
+    /// its own doc names gates on `carriesLiveActivity` instead (`SessionService.swift:1869`).
+    /// *(Corrected 2026-09-18 under ruling R-SH5; the prior sentence claimed the Live Activity
+    /// seam, which is false.)* The reason is the other way round: precisely because nothing in
+    /// production depends on that property, a change to it would go unnoticed — and the orphan
+    /// sweep's teardown decision is the most dangerous act in this lane to leave hanging on
+    /// something nobody would notice changing. Both switches are exhaustive, so a new phase stops
+    /// at both, and the two are asserted EQUAL case for case in
+    /// `ShieldWayOutTests.testThePolicyAndTheEnginesOwnPropertyStillAgreeOnEveryPhase`, so any
+    /// divergence is a decision someone takes rather than a drift. Pinned per phase, with the
+    /// justifying `file:line`, in `…testEveryPhaseDecidesWhetherShieldsAreLegitimatelyUp`.
     static func phaseHoldsShields(_ phase: SessionPhase) -> Bool {
         switch phase {
         // Shields are legitimately up.

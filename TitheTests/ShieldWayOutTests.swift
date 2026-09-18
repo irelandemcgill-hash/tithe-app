@@ -11,9 +11,65 @@ import DeviceActivity
 //
 // The plan's standing rule for everything pinned here is BIAS TO KEEP: wrongly clearing a live
 // shield breaks the product's one promise, so every uncertainty resolves to `.keep`.
+
+// MARK: - MockShieldStore
+//
+// The test double for the `ShieldStore` seam. File-scope, like `MockDeviceActivityCenter` in
+// `ScheduleServiceTests.swift`, so Task 3's tests can reach it without a second file (the
+// project has no file-system-synchronized groups; a new test file is four pbxproj edits).
+final class MockShieldStore: ShieldStore {
+    var shieldsUp = true
+    private(set) var clears = 0
+    func clearAll() { clears += 1; shieldsUp = false }
+}
+
 final class ShieldWayOutTests: XCTestCase {
     private var cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "America/New_York")!; return c }()
     private func date(_ s: String) -> Date { let f = ISO8601DateFormatter(); f.timeZone = cal.timeZone; return f.date(from: s)! }
+
+    // MARK: - App Group hygiene (ruling R-SH3)
+    //
+    // `AppGroup.defaults` is ONE suite shared by the whole suite of tests. Every key these tests
+    // write is saved before the test, removed after it, and restored to whatever it held.
+
+    private static let volatileKeys = [
+        AppGroup.Keys.shieldOwnerActivity,
+        AppGroup.Keys.sessionIsActive,
+        AppGroup.Keys.blockingConfirmed,
+        "tithe.shield.lastForeignClear",
+    ]
+    private var saved: [String: Any] = [:]
+
+    override func setUp() {
+        super.setUp()
+        let defaults = AppGroup.defaults
+        saved = Self.volatileKeys.reduce(into: [:]) { out, key in
+            if let value = defaults.object(forKey: key) { out[key] = value }
+        }
+        Self.volatileKeys.forEach { defaults.removeObject(forKey: $0) }
+    }
+
+    override func tearDown() {
+        let defaults = AppGroup.defaults
+        Self.volatileKeys.forEach { defaults.removeObject(forKey: $0) }
+        saved.forEach { defaults.set($0.value, forKey: $0.key) }
+        saved = [:]
+        defaults.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(AppGroup.Keys.schedulePrefix) }
+            .forEach { defaults.removeObject(forKey: $0) }
+        super.tearDown()
+    }
+
+    /// A weekly row, built the way `ScheduleServiceTests` builds one (no `ModelContainer`:
+    /// `SchemaV4.FocusSchedule`'s memberwise init needs none).
+    private func makeSchedule(dayOfWeek: Int = 6, start: (Int, Int) = (13, 0), end: (Int, Int) = (14, 30)) -> SchemaV4.FocusSchedule {
+        let c = Calendar.current
+        return SchemaV4.FocusSchedule(
+            dayOfWeek: dayOfWeek,
+            startTime: c.date(from: DateComponents(hour: start.0, minute: start.1))!,
+            endTime: c.date(from: DateComponents(hour: end.0, minute: end.1))!
+        )
+    }
 
     // 2026-09-18 is a Friday: Calendar weekday 6.
     func testAScheduleIntervalContainsOnlyItsOwnWeekdayAndMinutes() {
@@ -28,6 +84,29 @@ final class ShieldWayOutTests: XCTestCase {
     func testAScheduleIntervalNamesItsEnd() {
         let block = ScheduleInterval(weekday: 6, startMinutes: 13 * 60, endMinutes: 14 * 60)
         XCTAssertEqual(block.endDate(onOrAfter: date("2026-09-18T13:20:00-04:00"), calendar: cal), date("2026-09-18T14:00:00-04:00"))
+    }
+
+    /// The DST fall-back repeated hour (ruling R-SH5 c). On 2026-11-01 America/New_York runs
+    /// 01:00–01:59 twice; `Calendar.date(bySettingHour:…)` resolves a repeated time to the FIRST
+    /// occurrence, so a 01:00–01:45 block asked for its end during the SECOND 01:30 was handed a
+    /// 01:45 that had already passed. A caller scheduling "lift at the end" on that would fire
+    /// immediately, an hour early — so the end is clamped to never precede the moment asked about.
+    func testAScheduleIntervalsEndIsNeverBeforeTheMomentItIsAskedAbout() {
+        // 2026-11-01 is a Sunday: Calendar weekday 1.
+        let block = ScheduleInterval(weekday: 1, startMinutes: 60, endMinutes: 105)
+        let secondHalfPast = date("2026-11-01T01:30:00-05:00")   // EST — the repeat
+        let end = block.endDate(onOrAfter: secondHalfPast, calendar: cal)
+        XCTAssertNotNil(end, "01:30 is inside a 01:00–01:45 block whichever pass through the hour it is")
+        XCTAssertGreaterThanOrEqual(end ?? .distantPast, secondHalfPast,
+                                    "an end in the past is not an end; the repeated hour must not hand back 01:45 EDT")
+    }
+
+    /// The arbitration's two prefixes are MIRRORS of constants that live elsewhere (ruling
+    /// R-SH5 b) — it restates them because the file compiles into the extensions, where
+    /// `CalendarService` is unreachable. A drift makes every owner classify as session-owned.
+    func testTheArbitrationsPrefixesAreTheAppsOwnConstants() {
+        XCTAssertEqual(ShieldIntervalArbitration.schedulePrefix, AppGroup.Keys.schedulePrefix)
+        XCTAssertEqual(ShieldIntervalArbitration.calendarPrefix, CalendarService.startActivityPrefix)
     }
 
     func testUnregisteringLiftsOnlyAShieldThatScheduleOwns() {
@@ -96,6 +175,98 @@ final class ShieldWayOutTests: XCTestCase {
                        "shields already cleared by FitnessConsequenceService (SessionService.swift:1458-1463)")
         XCTAssertFalse(ShieldOrphanPolicy.phaseHoldsShields(.fitnessConsequenceExpired),
                        "shields cleared by intervalDidEnd (SessionService.swift:1466-1471)")
+    }
+
+    /// The other half of the phase table (ruling R-SH5 a): the policy's twelve answers and
+    /// `SessionPhase.shieldsUp`'s twelve answers AGREE, today, case for case.
+    ///
+    /// The duplicate is deliberate, and the reason is not that `shieldsUp` gates anything: it has
+    /// ZERO production callers (the Live Activity seam gates on `carriesLiveActivity`,
+    /// `SessionService.swift:1869`). It is that the sweep's teardown decision — the most
+    /// dangerous act in this plan — must not hang on a property nothing in production depends on
+    /// and nothing would therefore notice changing. This assertion is what makes any future
+    /// divergence a decision someone has to take, rather than a silent drift.
+    func testThePolicyAndTheEnginesOwnPropertyStillAgreeOnEveryPhase() {
+        let end = Date().addingTimeInterval(600)
+        let every: [SessionPhase] = [
+            .active(scheduledEnd: end), .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
+            .fitnessConsequenceActive(scheduledEnd: end),
+            .idle, .setup, .earlyExit, .fitnessExitDecision, .completed,
+            .fitnessConsequenceCompleted, .fitnessConsequenceExpired,
+        ]
+        XCTAssertEqual(every.count, 12, "the same twelve cases the table above pins, one by one")
+        for phase in every {
+            XCTAssertEqual(ShieldOrphanPolicy.phaseHoldsShields(phase), phase.shieldsUp,
+                           "\(phase) — the sweep and the session engine disagree about whether shields are legitimately up")
+        }
+    }
+
+    // MARK: - Unregistering a schedule (F-26, the stranded shield)
+    //
+    // `stopMonitoring` delivers no `intervalDidEnd`, so before this task NOTHING ever lifted a
+    // shield a schedule had raised: the member's one intuitive fix — turn the schedule off —
+    // left Messages closed with no way back but deleting the app.
+
+    func testDisablingTheOwningScheduleLiftsItsShield() {
+        let store = MockShieldStore()
+        let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: store)
+        let schedule = makeSchedule()
+        AppGroup.defaults.set("\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)",
+                              forKey: AppGroup.Keys.shieldOwnerActivity)
+
+        service.unregister(schedule)
+
+        XCTAssertEqual(store.clears, 1, "the schedule that owned the shield is the one being removed")
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity),
+                     "the owner key outliving the shield would make the next sweep read a stranded owner")
+        XCTAssertNotNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"),
+                        "every clear leaves a breadcrumb (plan Global Constraints)")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.blockingConfirmed))
+    }
+
+    func testDisablingAScheduleNeverTouchesARunningSessionsShield() {
+        let store = MockShieldStore()
+        let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: store)
+
+        // A shield the monitor extension raised for a real session.
+        AppGroup.defaults.set("tithe.focus.session", forKey: AppGroup.Keys.shieldOwnerActivity)
+        service.unregister(makeSchedule())
+        XCTAssertEqual(store.clears, 0)
+        XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity), "tithe.focus.session")
+
+        // And the case that actually ships: `ShieldEnforcementService.applyShields` NEVER writes
+        // `tithe.shield.ownerActivity` — only the monitor extension does — so a session the APP
+        // started has NO owner at all. `unregisterClears` refusing a missing owner is the whole
+        // of what protects it here; the sweep, which can also see the phase, is that case's home.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldOwnerActivity)
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
+        service.unregister(makeSchedule())
+        XCTAssertEqual(store.clears, 0, "no owner is not this predicate's case, and a session is running")
+        XCTAssertNil(AppGroup.defaults.string(forKey: "tithe.shield.lastForeignClear"),
+                     "nothing was cleared, so nothing is recorded as cleared")
+    }
+
+    /// `register` writes the interval the shield extension and Home later read (Task 3's
+    /// `ownerScheduleInInterval`, Task 4's end time). Same prefix scheme the extension already
+    /// reads `.appsData` by, so one spelling serves all of them.
+    func testRegisterWritesTheIntervalTheShieldAndHomeRead() {
+        let service = ScheduleService(center: MockDeviceActivityCenter(), shieldStore: MockShieldStore())
+        let schedule = makeSchedule(dayOfWeek: 3, start: (9, 15), end: (10, 45))
+
+        service.register(schedule)
+
+        let p = "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)"
+        XCTAssertEqual(AppGroup.defaults.integer(forKey: "\(p).weekday"), schedule.dayOfWeek)
+        XCTAssertEqual(AppGroup.defaults.object(forKey: "\(p).startMinutes") as? Int, 9 * 60 + 15)
+        XCTAssertEqual(AppGroup.defaults.object(forKey: "\(p).endMinutes") as? Int, 10 * 60 + 45,
+                       "absent means UNKNOWN to Task 3's sweep, which then keeps forever — the end must be written")
+
+        // And unregister takes them away with the other three: a stale interval under a deleted
+        // schedule's UUID would tell a later sweep to keep a shield for a row that no longer exists.
+        service.unregister(schedule)
+        for suffix in ["weekday", "startMinutes", "endMinutes"] {
+            XCTAssertNil(AppGroup.defaults.object(forKey: "\(p).\(suffix)"), "\(suffix) survived unregister")
+        }
     }
 
     // MARK: - Why `ScheduleInterval` has no overnight wrap
