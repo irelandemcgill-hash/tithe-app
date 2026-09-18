@@ -451,24 +451,36 @@ final class ScheduleWiringTests: XCTestCase {
                           "foreground: adoption runs before the orphan sweep")
     }
 
-    /// BACKGROUND REFRESH (ruling B-7). The pre-existing defect this closes: a process iOS launched
-    /// in the background has `phase == .idle` and never reconciled, while a session may be
-    /// persisted as running — and `canStartSession` gates on the phase. Without the reconcile,
-    /// this path can start a second session over a live first one. It was already true for the
-    /// calendar rescan below it; adoption must not be added above the fix.
+    /// BACKGROUND REFRESH (rulings B-7 and B-13). Two separate facts, in one order.
     ///
-    /// *** NAMED MUTANT (b3-bg-no-reconcile) — delete the reconcile: dies here. ***
-    func testTheBackgroundRefreshReconcilesBeforeItAdoptsOrRescansAnything() throws {
+    /// `scheduleNextRescan()` is FIRST and stays first. It only builds a `BGAppRefreshTaskRequest`
+    /// and submits it — it starts nothing, reads nothing, and cannot be affected by anything below
+    /// it — and the 15-minute chain has to survive a pass that iOS cuts short by expiration. A wake
+    /// that never re-chains is a wake that never happens again.
+    ///
+    /// `reconcile()` is second, and everything that can ADOPT is below it (ruling B-7). The
+    /// pre-existing defect that closes: a process iOS launched in the background has
+    /// `phase == .idle` and has reconciled nothing, while a session may be persisted as running —
+    /// and `canStartSession` gates on the phase. Without the reconcile this path can start a second
+    /// session over a live first one, which was already true of the calendar rescan below it.
+    ///
+    /// *(Flipped 2026-09-18, fix round 1, ruling B-13. The first version of this pin asserted
+    /// `ingest(` BEFORE `scheduleNextRescan()`, which forced the re-chain to third place for no
+    /// benefit: B-7 only ever required reconcile before `ingest` and before `rescanIfEnabled`.)*
+    ///
+    /// *** NAMED MUTANTS (b3-bg-no-reconcile) — delete the reconcile;
+    /// (b3f-chain-after-reconcile) — move the re-chain below it: both die here. ***
+    func testTheBackgroundRefreshChainsItsNextWakeThenReconcilesBeforeAdoptingOrRescanning() throws {
         let bg = try Self.backgroundRefreshBlock()
+        XCTAssertLessThan(try Self.offset(of: "scheduleNextRescan()", in: bg),
+                          try Self.offset(of: "reconcile()", in: bg),
+                          "background refresh: the next wake is chained before any work that a cut-short pass could lose")
         XCTAssertLessThan(try Self.offset(of: "reconcile()", in: bg),
                           try Self.offset(of: "ingest(", in: bg),
                           "background refresh: the engine must know its own state before a block can become a session with money attached")
         XCTAssertLessThan(try Self.offset(of: "ingest(", in: bg),
-                          try Self.offset(of: "scheduleNextRescan()", in: bg),
-                          "background refresh: the two calendar statements keep their existing order, after adoption")
-        XCTAssertLessThan(try Self.offset(of: "scheduleNextRescan()", in: bg),
                           try Self.offset(of: "rescanIfEnabled()", in: bg),
-                          "background refresh: re-chaining still precedes the rescan, unchanged")
+                          "background refresh: adoption runs before the calendar's own start path, as it does on every other launch")
     }
 
     // MARK: - (b) The chokepoint
@@ -532,13 +544,22 @@ final class ScheduleWiringTests: XCTestCase {
     /// `TitheApp` — reading `tithe.session.isActive`, or the phase — would be a copy that drifts,
     /// and the flag in particular is already known to lie: the Fitness earn-back lock holds shields
     /// with it false.
-    func testTitheAppAddsNoGateOfItsOwnBetweenReRegistrationAndAdoption() throws {
+    ///
+    /// *(Widened 2026-09-18, fix round 1, review Minor 2. The first version watched only the text
+    /// BETWEEN `reRegisterAll(` and `ingest(` — a gate placed anywhere else in the block, including
+    /// inside `ingest`'s own argument list, would have passed it. It now scans from the START of
+    /// each block through the CLOSING PARENTHESIS of the `ingest(` call, which is the whole of the
+    /// path a launch or a foreground walks before a session can begin. Both blocks pass this wider
+    /// scan today, so nothing had to be scoped around: neither reads `.phase` or `sessionIsActive`
+    /// above adoption. The scene-active block's one legitimate `.phase` read — the behaviour-audit
+    /// prompt — sits BELOW `ingest` and is outside the window by position, not by exemption.)*
+    func testTitheAppAddsNoGateOfItsOwnAnywhereAboveAdoption() throws {
         for (label, block) in [("cold launch", try Self.onAppearBlock()), ("foreground", try Self.sceneActiveBlock())] {
-            let between = try Self.text(in: block, from: "reRegisterAll(", to: "ingest(")
-            XCTAssertFalse(between.contains("sessionIsActive"),
+            let above = try Self.prefixThroughCall(of: "ingest(", in: block)
+            XCTAssertFalse(above.contains("sessionIsActive"),
                            "\(label): the engine's gate is the only gate — the isActive flag misses the Fitness earn-back lock")
-            XCTAssertFalse(between.contains(".phase"),
-                           "\(label): no phase read stands between re-registration and adoption; canStartSession asks that question once, for everyone")
+            XCTAssertFalse(above.contains(".phase"),
+                           "\(label): no phase read stands above adoption; canStartSession asks that question once, for everyone")
         }
     }
 
@@ -559,11 +580,23 @@ final class ScheduleWiringTests: XCTestCase {
 
     private let noon = Date(timeIntervalSince1970: 1_789_000_000)
 
+    /// A canonical App Group record, built in memory. Every test in this section injects one —
+    /// including the tests that only care about the mirror, which pass an EMPTY canonical source
+    /// (ruling B-2: a test never reads the shared App Group, and the real default would).
+    private func canonical(_ pairs: [(SessionOutcome, Date)]) -> () -> [FocusSession] {
+        { pairs.map { outcome, endedAt in
+            FocusSession(id: UUID(), startedAt: endedAt.addingTimeInterval(-600), endedAt: endedAt,
+                         durationSeconds: 600, targetDurationSeconds: 1800,
+                         selectedAppNames: [], outcome: outcome)
+        } }
+    }
+    private var noCanonical: () -> [FocusSession] { { [] } }
+
     /// No history at all is NOT an error, and it is not an early exit: `nil` means "the member has
     /// never paid to leave", and adoption proceeds.
     @MainActor
     func testAMemberWithNoHistoryHasNoLastPaidExit() throws {
-        XCTAssertNil(try EarlyExitLookup.mostRecent(in: try makeContext()))
+        XCTAssertNil(try EarlyExitLookup.mostRecent(in: try makeContext(), canonicalSessions: noCanonical))
     }
 
     /// *** NAMED MUTANT (b3-early-exit-includes-completed) — the predicate matches any outcome:
@@ -576,7 +609,7 @@ final class ScheduleWiringTests: XCTestCase {
         let context = try makeContext()
         insertSession(context, outcome: .completed, endedAt: noon)
         insertSession(context, outcome: .completed, endedAt: noon.addingTimeInterval(3600))
-        XCTAssertNil(try EarlyExitLookup.mostRecent(in: context),
+        XCTAssertNil(try EarlyExitLookup.mostRecent(in: context, canonicalSessions: noCanonical),
                      "only outcome == earlyExit is a paid exit")
     }
 
@@ -585,7 +618,7 @@ final class ScheduleWiringTests: XCTestCase {
     func testAnInterruptedSessionIsNotAPaidExit() throws {
         let context = try makeContext()
         insertSession(context, outcome: .interrupted, endedAt: noon)
-        XCTAssertNil(try EarlyExitLookup.mostRecent(in: context))
+        XCTAssertNil(try EarlyExitLookup.mostRecent(in: context, canonicalSessions: noCanonical))
     }
 
     /// The MOST RECENT one, by `endedAt` — the question ruling B-6 asks is "did the member pay to
@@ -597,8 +630,90 @@ final class ScheduleWiringTests: XCTestCase {
         insertSession(context, outcome: .earlyExit, endedAt: noon)
         insertSession(context, outcome: .earlyExit, endedAt: later)
         insertSession(context, outcome: .completed, endedAt: later.addingTimeInterval(3600))
-        XCTAssertEqual(try EarlyExitLookup.mostRecent(in: context), later,
+        XCTAssertEqual(try EarlyExitLookup.mostRecent(in: context, canonicalSessions: noCanonical), later,
                        "sorted by endedAt descending, limit 1 — an older exit must never mask a newer one")
+    }
+
+    // MARK: - (f) The CANONICAL record (ruling B-12, fix round 1)
+    //
+    // `SchemaV4.FocusSession` is a MIRROR. The canonical session record is the App Group
+    // `SessionStore` (`TitheApp`'s own dual-write comment says so: "App Group (canonical)"), and
+    // the mirror is written by that dual-write, on a terminal phase, from `store.sessions.last`.
+    //
+    // Which leaves a hole the mirror alone cannot see. On the Fitness EARN-BACK path the early-exit
+    // row is recorded to the canonical store at choose-time (`SessionService.swift:1311-1314`) and
+    // the phase then HOLDS at `.fitnessConsequenceActive` — not terminal — for the length of the
+    // earn-back window. If iOS terminates the app during that window, which is routine, the next
+    // launch reconciles, auto-completes, and mirrors a NEW `.completed` row; the early exit is
+    // never mirrored at all. A mirror-only lookup then answers "this member has never paid to
+    // leave" about somebody who paid half an hour ago, and the block they left is adopted again.
+
+    /// THE HOLE ITSELF. *** NAMED MUTANT (b3f-mirror-only) — read the mirror only: dies here. ***
+    @MainActor
+    func testAPaidExitTheMirrorNeverReceivedIsStillFound() throws {
+        let paid = noon.addingTimeInterval(1800)
+        XCTAssertEqual(try EarlyExitLookup.mostRecent(in: try makeContext(),
+                                                      canonicalSessions: canonical([(.earlyExit, paid)])),
+                       paid,
+                       "the canonical App Group record is the one the member's money went through; an unmirrored exit still counts")
+    }
+
+    /// Both sources readable: the LATER date wins, whichever side it came from. Neither source is
+    /// authoritative over the other — each can be missing a record the other has.
+    @MainActor
+    func testTheLaterOfTheMirrorAndTheCanonicalRecordWins() throws {
+        let earlier = noon, later = noon.addingTimeInterval(3600)
+
+        let mirrorIsLater = try makeContext()
+        insertSession(mirrorIsLater, outcome: .earlyExit, endedAt: later)
+        XCTAssertEqual(try EarlyExitLookup.mostRecent(in: mirrorIsLater,
+                                                      canonicalSessions: canonical([(.earlyExit, earlier)])),
+                       later, "the mirror held the newer exit")
+
+        let canonicalIsLater = try makeContext()
+        insertSession(canonicalIsLater, outcome: .earlyExit, endedAt: earlier)
+        XCTAssertEqual(try EarlyExitLookup.mostRecent(in: canonicalIsLater,
+                                                      canonicalSessions: canonical([(.earlyExit, later)])),
+                       later, "the canonical store held the newer exit")
+    }
+
+    /// The canonical source is filtered by outcome exactly as the mirror is — a completed or
+    /// interrupted session there is not a paid exit either, and must not mask the mirror's answer.
+    @MainActor
+    func testACanonicalRecordWithNoPaidExitFallsBackToTheMirror() throws {
+        let context = try makeContext()
+        insertSession(context, outcome: .earlyExit, endedAt: noon)
+        XCTAssertEqual(try EarlyExitLookup.mostRecent(
+            in: context,
+            canonicalSessions: canonical([(.completed, noon.addingTimeInterval(7200)),
+                                          (.interrupted, noon.addingTimeInterval(9000))])),
+                       noon,
+                       "a later COMPLETION in the canonical store is not a paid exit and must not answer this question")
+    }
+
+    /// Ruling B-9 survives B-12 unchanged: an unreadable MIRROR is still "we do not know", and
+    /// unknown must not start a consequenced session — even when the canonical source read fine.
+    ///
+    /// SOURCE-PINNED, and the reason is a measured fact rather than a preference. The obvious
+    /// behavioural test is a `ModelContext` whose container's schema omits `FocusSession`; that was
+    /// written first and it FAILED, because SwiftData returns an EMPTY result for an unknown entity
+    /// instead of throwing (`task-3-logs/fix1-red.log`, `XCTAssertThrowsError failed: did not throw
+    /// an error`). Nothing else reachable from this target makes an in-memory fetch fail on demand.
+    /// So what is pinned is the structure that carries the error: the mirror is fetched with a
+    /// propagating `try`, BEFORE the canonical read, and the body swallows nothing. That is exactly
+    /// the property a `try?` here would destroy, silently and permanently.
+    ///
+    /// *** NAMED MUTANT (b3f-swallows-mirror-error) — `try?` on the mirror fetch: dies here. ***
+    func testAnUnreadableMirrorIsNotSwallowedByTheCanonicalMerge() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+        XCTAssertTrue(source.contains("canonicalSessions: () -> [FocusSession] = { SessionStore().sessions }) throws -> Date?"),
+                      "the lookup still THROWS: a read failure is never folded into nil")
+        let mirrorRead = try Self.slice(source, from: "static func mostRecent(",
+                                        to: ".filter { $0.outcome == .earlyExit }")
+        XCTAssertTrue(mirrorRead.contains("try context.fetch("),
+                      "the mirror is fetched with a propagating try, above the canonical read")
+        XCTAssertFalse(mirrorRead.contains("try?"),
+                       "a try? here turns 'we could not read' into 'the member never paid to leave' — the one answer that re-shields somebody who did")
     }
 
     // MARK: - Source scanning
@@ -635,8 +750,18 @@ final class ScheduleWiringTests: XCTestCase {
         return out
     }
 
-    private static func text(in block: String, from: String, to: String) throws -> String {
-        try slice(block, from: from, to: to)
+    /// The block from its START through the CLOSING parenthesis of the first call to `needle` —
+    /// everything the process runs before adoption can begin, argument list included.
+    private static func prefixThroughCall(of needle: String, in block: String) throws -> String {
+        guard let found = block.range(of: needle) else { throw fault("not in this block: \(needle)") }
+        var depth = 1
+        var index = found.upperBound
+        while index < block.endIndex, depth > 0 {
+            if block[index] == "(" { depth += 1 }
+            if block[index] == ")" { depth -= 1 }
+            index = block.index(after: index)
+        }
+        return String(block[block.startIndex..<index])
     }
 
     /// Deliberately a local copy of the same helpers `ScheduleIngestTests` and `ShieldWayOutTests`

@@ -361,15 +361,24 @@ struct TitheApp: App {
             }
             task.expirationHandler = { completeOnce(false) }
             Task { @MainActor in
-                // RECONCILE FIRST (ruling B-7). This pass can start a session with money attached
-                // to it, and the engine's start gate reads the PHASE — but a process iOS launched
-                // in the BACKGROUND has `phase == .idle` and has reconciled nothing, while a
-                // session may be persisted as running. Without this line the gate answers "idle,
-                // go ahead" over a live session. That was already true of the calendar rescan
-                // below, which has run this path unreconciled since it shipped (logged as F-27);
-                // the same statement closes it for both. Calling the engine's own public method is
-                // not editing it — it is the order `.onAppear` and the scene-active handler have
-                // always used.
+                // Re-chain the next rescan first — the 15-minute cadence must
+                // survive even if this pass is cut short by expiration. It keeps that place
+                // (ruling B-13, fix round 1) because it EARNS it: `scheduleNextRescan` only builds
+                // a `BGAppRefreshTaskRequest` and submits it. It starts nothing, reads no session
+                // state, and nothing below can change what it submits — so putting the pass's
+                // riskier work above it would buy nothing and could cost the whole chain. A wake
+                // that never re-chains is a wake that never happens again.
+                calSvc.scheduleNextRescan()
+
+                // THEN RECONCILE, above everything that can ADOPT (ruling B-7). This pass can start
+                // a session with money attached to it, and the engine's start gate reads the PHASE
+                // — but a process iOS launched in the BACKGROUND has `phase == .idle` and has
+                // reconciled nothing, while a session may be persisted as running. Without this
+                // line the gate answers "idle, go ahead" over a live session. That was already true
+                // of the calendar rescan below, which has run this path unreconciled since it
+                // shipped (logged as F-27); the same statement closes it for both. Calling the
+                // engine's own public method is not editing it — it is the order `.onAppear` and
+                // the scene-active handler have always used.
                 sessionSvc.reconcile()
 
                 // FD-119 adoption, before the calendar's. Either read failing means we do not know
@@ -385,9 +394,6 @@ struct TitheApp: App {
                     TitheLog.schedule.error("Background refresh adopted no scheduled block — the schedule or early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
                 }
 
-                // Re-chain the next rescan — the 15-minute cadence must
-                // survive even if this pass is cut short by expiration.
-                calSvc.scheduleNextRescan()
                 await calSvc.rescanIfEnabled()
                 completeOnce(true)
             }
@@ -1360,28 +1366,56 @@ struct TitheApp: App {
 
 // MARK: - EarlyExitLookup
 
-/// The member's most recent PAID exit (ruling B-9, serving ruling B-6): the `endedAt` of the
-/// latest `FocusSession` recorded with outcome `earlyExit`.
+/// The member's most recent PAID exit (ruling B-9 as amended by ruling B-12, serving ruling B-6):
+/// the LATER of the most recent `earlyExit` in the SwiftData MIRROR and the most recent one in the
+/// CANONICAL App Group record.
 ///
 /// `ScheduleService.ingest` needs it to answer one question — did the member buy their way out of
 /// a session inside a block that is running right now? If they did, that block is not adopted, and
 /// it is spent for the day. Re-shielding somebody who has just paid to leave is the one thing this
 /// whole feature must never do.
 ///
-/// THROWS rather than returning `nil` on a read failure, and the distinction is the point: "no row"
-/// means the member has never paid to leave and adoption proceeds; "could not read" means we do not
-/// know, and every caller skips adoption entirely. A consequenced session is never started on an
-/// unknown. Collapsing the two into one optional is exactly the silent failure this shape prevents.
+/// TWO SOURCES, because neither one is complete (ruling B-12, fix round 1; the first version read
+/// the mirror alone). `SchemaV4.FocusSession` is a mirror: it is written by `TitheApp`'s dual-write,
+/// only on a TERMINAL phase, and only from `store.sessions.last`. The canonical record is the App
+/// Group `SessionStore` — this file's own dual-write comment calls it canonical — which
+/// `SessionService` writes at the moment the member commits. The gap between them is real and
+/// reachable: on the Fitness EARN-BACK path the early-exit row goes into the canonical store at
+/// choose-time (`SessionService.swift:1311-1314`) while the phase HOLDS at
+/// `.fitnessConsequenceActive`, which is not terminal. If iOS terminates the app during that
+/// window — routine, it can last hours — the next launch reconciles, auto-completes, and mirrors a
+/// NEW `.completed` row. The early exit is never mirrored. A mirror-only read would then tell a
+/// member who paid to leave at 09:30 that they have never paid to leave, and re-shield them at
+/// 10:00 for the rest of the block they bought their way out of.
+///
+/// Taking the LATER of the two, rather than preferring either, is the conservative merge: each
+/// source can be missing a record the other holds, and a later paid exit must never be masked by an
+/// earlier one.
+///
+/// STILL THROWS on a mirror read failure, unchanged by B-12, and the distinction is the point: "no
+/// row" means the member has never paid to leave and adoption proceeds; "could not read" means we
+/// do not know, and every caller skips adoption entirely. A readable canonical store does not turn
+/// an unreadable mirror into an answer — which is why the mirror fetch happens FIRST, before the
+/// merge can swallow its error.
 ///
 /// A free type rather than a method on `TitheApp` so it can be tested against a real in-memory
-/// `ModelContainer` without instantiating an `App`. `SessionService` is not edited (Global
-/// Constraints), so the read lives here, on the app's side of the seam.
+/// `ModelContainer` without instantiating an `App`. `SessionService` and `SessionStore` are READ,
+/// never edited (Global Constraints), so the read lives here, on the app's side of the seam.
 enum EarlyExitLookup {
 
     /// `@MainActor` because every caller is — `ingest` is `@MainActor`, and the context handed in
     /// is `container.mainContext`. An off-main call is then a compile error, not a data race.
+    ///
+    /// `canonicalSessions` is injected so a test can supply a canonical record without touching the
+    /// shared App Group (ruling B-2). The default builds the real store, which loads and decodes
+    /// the history on init — the same cost `TitheApp`'s dual-write already pays per terminal phase,
+    /// borne here at most once per launch, foreground or background refresh.
     @MainActor
-    static func mostRecent(in context: ModelContext) throws -> Date? {
+    static func mostRecent(in context: ModelContext,
+                           canonicalSessions: () -> [FocusSession] = { SessionStore().sessions }) throws -> Date? {
+        // THE MIRROR, first and with `try`: an unreadable mirror is "we do not know", and that
+        // answer must escape before anything below can turn it into a date.
+        //
         // Bound first: `#Predicate` builds an expression tree and cannot evaluate
         // `SessionOutcome.earlyExit.rawValue` inside its body — a captured `let` it can.
         let early = SessionOutcome.earlyExit.rawValue
@@ -1390,6 +1424,15 @@ enum EarlyExitLookup {
             sortBy: [SortDescriptor(\.endedAt, order: .reverse)]
         )
         descriptor.fetchLimit = 1
-        return try context.fetch(descriptor).first?.endedAt
+        let mirrored = try context.fetch(descriptor).first?.endedAt
+
+        // THE CANONICAL RECORD. No sort available and none needed: the history is a plain array and
+        // `max()` over the matching ends is the same question the descriptor above asks.
+        let recorded = canonicalSessions()
+            .filter { $0.outcome == .earlyExit }
+            .map(\.endedAt)
+            .max()
+
+        return [mirrored, recorded].compactMap { $0 }.max()
     }
 }
