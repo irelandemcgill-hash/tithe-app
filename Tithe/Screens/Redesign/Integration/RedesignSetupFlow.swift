@@ -89,8 +89,16 @@ struct RedesignSetupFlow: View {
     /// `reviewGoal`, it is not gated on the current method: a panel names its own path's
     /// destination whichever path is selected, which is the whole point of a chooser.
     private var pathDestinations: [RedesignOnboardingPath: String] {
-        let goal: (type: FitnessGoalType?, target: Double)
-        if let chosen = flow.chosenGoal { goal = (chosen.type, chosen.target) } else { goal = Self.storedGoal() }
+        Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal)
+    }
+
+    /// Static, and taking its two sources as arguments, because F-16 gave the chooser a SECOND
+    /// door: the terms screen's own path pill (`SessionSetupView.swift`) presents the same
+    /// `CommitPathsScreen`, and the two doors must compose the panels identically or the member
+    /// reads different destinations for the same paths depending on how they arrived.
+    static func pathDestinations(onboardingState: OnboardingState,
+                                 chosenGoal: (type: FitnessGoalType, target: Double)?) -> [RedesignOnboardingPath: String] {
+        let goal = chosenElseStoredGoal(chosenGoal)
         return RedesignSessionLoopMapping.pathDestinations(
             linkedDestinationName: onboardingState.linkedDestinationAccount?.displayName,
             destinationLabel: onboardingState.destinationType.accountLabel,
@@ -98,6 +106,14 @@ struct RedesignSetupFlow: View {
             goalTarget: goal.target,
             charityName: onboardingState.selectedCharity?.name
         )
+    }
+
+    /// Ruling S-6's goal chain, in ONE place: the goal the member just chose, else their own
+    /// durable `OnboardingStore` goal. Task 2 wrote it twice — once here for the panels, once in
+    /// `reviewGoal` — and F-16 would have made it three copies, so both now compose through this.
+    static func chosenElseStoredGoal(_ chosen: (type: FitnessGoalType, target: Double)?) -> (type: FitnessGoalType?, target: Double) {
+        if let chosen { return (chosen.type, chosen.target) }
+        return Self.storedGoal()
     }
 
     private var reviewCells: [TermsCell] {
@@ -131,8 +147,7 @@ struct RedesignSetupFlow: View {
     static func reviewGoal(method: TitheMethod?,
                            chosenGoal: (type: FitnessGoalType, target: Double)?) -> (type: FitnessGoalType?, target: Double) {
         guard method == .wellbeing else { return (nil, 0) }
-        if let chosenGoal { return (chosenGoal.type, chosenGoal.target) }
-        return Self.storedGoal()
+        return Self.chosenElseStoredGoal(chosenGoal)
     }
 
     /// The member's own durable Fitness goal: the primary unit they chose and THAT unit's

@@ -75,6 +75,14 @@ struct SessionSetupView: View {
     /// `Bool` so that explain → failed is a change of identity, not a re-arm.
     @State private var authPrompt: AuthPromptPresentation? = nil
 
+    // F-16 (build-29 device pass): whether the path chooser the header pill opens is on
+    // screen. Behind the flag with the pill itself, so Release compiles neither the state
+    // nor the cover and its header is byte-for-byte the one it shipped with.
+    #if REDESIGN_ENABLED
+    @State private var showPathChooser: Bool = false
+    #else
+    #endif
+
     // Redirect recommendation card — computed once on appear, nil = no card.
     @State var recommendation: RedirectRecommendation? = nil
     @State var recommendationApplied: Bool = false
@@ -151,6 +159,46 @@ struct SessionSetupView: View {
         case .wellbeing:
             return "Apple Health"
         }
+    }
+
+    /// The pill's own group: the path name and the node's quiet chevron (gap 7px, 13x13).
+    /// Static, and taking its label, so the tap-target pin can measure the real row without
+    /// standing the whole screen up.
+    static func pathPillRow(label: String) -> some View {
+        HStack(spacing: 7) {
+            Text(label.uppercased())
+                .font(TitheType.eyebrow11)
+                .tracking(TitheType.Tracking.eyebrow11)
+                .foregroundColor(TitheDark.ink)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(TitheDark.ink)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// F-16, the second half of what the founder hit on hardware: the drawn pill row measures
+    /// 13.33pt (`RedesignSessionLoopFlowPinTests` prints the measurement), and the exit
+    /// control's 44pt frame sits DIRECTLY above it — the header `VStack` has `spacing: 0` — so
+    /// the tap target cannot be grown upward without taking points away from Close. It grows
+    /// downward by this much instead: 13.33 + 32 = 45.33pt. 32 rather than the exact 30.67
+    /// floor so that a nudge in the glyph metrics cannot put the target back under 44.
+    ///
+    /// The growth is REAL padding, not a `contentShape` drawn outside the frame: SwiftUI clips
+    /// hit testing to the layout frame, so `padding(g) -> contentShape -> padding(-g)` — the
+    /// usual trick — gives back the hit area along with the layout (measured on the simulator,
+    /// 2026-09-18: a tap 34pt below the pill did nothing). The row therefore genuinely grows,
+    /// and nothing moves because the SAME padding is added to the destination line beside it
+    /// (equal padding on both preserves the row's centring exactly) and taken straight back
+    /// off the hero's top inset below it.
+    static let pathPillHitGrowth: CGFloat = 32
+
+    /// The member's live destination, the right half of the pill row.
+    private var pathDestinationLine: some View {
+        Text(pathDestination)
+            .font(TitheType.fineprint14)
+            .foregroundColor(TitheDark.ink62)
+            .lineLimit(1)
     }
 
     // MARK: - Stake slider (CL-9)
@@ -297,12 +345,22 @@ struct SessionSetupView: View {
             activitySelection = saved
         }
         loadRecommendationIfNeeded()
+        seedStakeForCurrentPath()
+        shieldDuringCalendarEvents = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
+        loadCalendarSuggestionIfNeeded()
+    }
+
+    /// Seeds the stake slider onto the CURRENT path's curve — the member's stored unit, and that
+    /// unit's benchmark as a fraction of its own floor and cap (money: `StakeSliderModel()`'s
+    /// $10-$200). Extracted from `loadStateOnAppear`, which is still its first caller, because
+    /// F-16's chooser makes the path changeable WITHOUT a re-appear: dismissing a
+    /// `fullScreenCover` does not re-run `onAppear`, and a fraction left over from the other
+    /// path's curve reads out as a figure the member never chose.
+    private func seedStakeForCurrentPath() {
         if let goal = CompoundFitnessGoal.fromOnboarding() {
             fitnessUnit = goal.primary.type
         }
         stakeFraction = initialStakeFraction()
-        shieldDuringCalendarEvents = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
-        loadCalendarSuggestionIfNeeded()
     }
 
     // MARK: - Header (close + path pill + hero, spec §4.1)
@@ -326,30 +384,66 @@ struct SessionSetupView: View {
             // Path pill (spec §4.1 / SetTermsADark node): path name + a
             // quiet chevron grouped tightly on the left (node: gap 7px,
             // 13x13 chevron), the member's live destination on the right —
-            // one row over the header's hairline. The chevron is DECORATIVE
-            // only this task: the node wires it to a path-switcher screen
-            // (spec §4.2 commitPaths) that doesn't exist yet, so this stays
-            // a static display per the original task-6 scope ruling, never
-            // a dead tap target implying a switch that can't happen.
+            // one row over the header's hairline.
+            //
+            // F-16, build-29 device pass: the chevron used to be DECORATIVE,
+            // because the path-switcher screen it points at (spec §4.2
+            // commitPaths) did not exist when this was built. It exists, and
+            // the `.paths` step of the setup flow already presents it, so
+            // under the flag the pill now opens it — the screen no longer
+            // draws a dropdown that cannot drop. The Release branch keeps
+            // today's static row exactly, until plan 9 retires the Settings
+            // path switcher and gives that route somewhere to go.
+            #if REDESIGN_ENABLED
             HStack(alignment: .center) {
-                HStack(spacing: 7) {
-                    Text(pathShortLabel.uppercased())
-                        .font(TitheType.eyebrow11)
-                        .tracking(TitheType.Tracking.eyebrow11)
-                        .foregroundColor(TitheDark.ink)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(TitheDark.ink)
-                        .accessibilityHidden(true)
+                Button(action: { showPathChooser = true }) {
+                    Self.pathPillRow(label: pathShortLabel)
+                        .padding(.bottom, Self.pathPillHitGrowth)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+                // Ruling S-3: no string is minted. This is the label the node version of this
+                // same screen already ships for this same control
+                // (`SessionSetupScreen.swift:129`), so the two copies of the terms screen
+                // announce the pill identically. NOTE for the founder: FD-115 (b) is open on
+                // member-facing "path", and counts that node as the one real site — this makes
+                // two, and both move together if the word is retired.
+                .accessibilityLabel("\(pathShortLabel), change path")
+                .fullScreenCover(isPresented: $showPathChooser) {
+                    CommitPathsScreen(
+                        selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future),
+                        destinations: RedesignSetupFlow.pathDestinations(
+                            onboardingState: onboardingState,
+                            // The goal the member has on screen RIGHT NOW wins over their stored
+                            // one, so the Fitness panel and the hero above it can never state
+                            // different figures. Off the Fitness path there is no goal to hand
+                            // over and the chain falls back to their own store (ruling S-6).
+                            chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil
+                        ),
+                        backAction: { showPathChooser = false },
+                        pickAction: { path in
+                            onboardingState.selectedMethod = RedesignPathMapping.method(for: path)
+                            TitheHaptics.selection()
+                            seedStakeForCurrentPath()
+                            showPathChooser = false
+                        }
+                    )
                 }
                 Spacer()
-                Text(pathDestination)
-                    .font(TitheType.fineprint14)
-                    .foregroundColor(TitheDark.ink62)
-                    .lineLimit(1)
+                pathDestinationLine
+                    .padding(.bottom, Self.pathPillHitGrowth)
+            }
+
+            heroSection.padding(.top, 14 - Self.pathPillHitGrowth)
+            #else
+            HStack(alignment: .center) {
+                Self.pathPillRow(label: pathShortLabel)
+                Spacer()
+                pathDestinationLine
             }
 
             heroSection.padding(.top, 14)
+            #endif
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 22)
@@ -376,6 +470,12 @@ struct SessionSetupView: View {
                         .foregroundColor(TitheDark.ink62)
                 }
             }
+            // F-16: the hero figure states a value, it never takes a tap — and under the flag the
+            // path pill's 45.33pt target reaches 16pt into this row's frame (the row above is
+            // 32pt taller and this section gives the 32pt back, so nothing MOVES, but the two
+            // frames do overlap). Without this the figure would swallow the bottom third of that
+            // target, which is measurable: a tap at y=150pt opened nothing, one at y=135 did.
+            .allowsHitTesting(false)
 
             Text(CopyBank.SetTerms.heroBodyLine)
                 .font(TitheType.body17)

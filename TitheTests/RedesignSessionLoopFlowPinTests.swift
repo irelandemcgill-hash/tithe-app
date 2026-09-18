@@ -388,8 +388,18 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(flow.contains("destinationLabel: onboardingState.destinationType.accountLabel"))
         XCTAssertTrue(flow.contains("charityName: onboardingState.selectedCharity?.name"))
         // Ruling S-6, the one goal chain: chosen on the terms step, else the member's own store.
-        XCTAssertTrue(flow.contains("if let chosen = flow.chosenGoal { goal = (chosen.type, chosen.target) } else { goal = Self.storedGoal() }"),
+        // AMENDED BY TASK 3 (F-16). Task 2 wrote that chain inline here and a second time in
+        // `reviewGoal`; F-16 needed it from the terms screen too, so rather than a third copy
+        // both fold onto `chosenElseStoredGoal`. Same rule, one expression of it.
+        XCTAssertTrue(flow.contains("Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal)"),
                       "the panels read the review's own source chain")
+        XCTAssertTrue(flow.contains("if let chosen { return (chosen.type, chosen.target) }\n        return Self.storedGoal()"),
+                      "the chain itself: the chosen goal, else the member's own store")
+        XCTAssertEqual(flow.components(separatedBy: "Self.storedGoal()").count - 1, 1,
+                       "ONE goal chain in the file — the panels and the review both compose through it")
+        XCTAssertTrue(flow.contains("return Self.chosenElseStoredGoal(chosenGoal)"), "the review composes through it too")
+        XCTAssertEqual(RedesignSetupFlow.chosenElseStoredGoal((.steps, 11_627)).target, 11_627)
+        XCTAssertEqual(RedesignSetupFlow.chosenElseStoredGoal((.steps, 11_627)).type, .steps)
         // The debug router's fixture route passes nothing: the node keeps `pathData`.
         let router = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/DebugScreenRouter.swift"))
         XCTAssertTrue(router.contains("CommitPathsScreen(selected: ScreenFixtures.redesignPath)"), "the fixture mount is unchanged")
@@ -415,6 +425,157 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             XCTAssertEqual(fixture.destination(for: path), CommitPathsScreen.Copy.destination(for: path), "\(path)")
         }
         XCTAssertEqual(fixture.destination(for: .future), "Vanguard brokerage")
+    }
+
+    // MARK: - F-16: the terms screen's path pill opens the chooser it always implied
+
+    /// The build-29 device pass: the pill in the terms header draws the path name and a
+    /// `chevron.down`, which reads as a dropdown — and was static. `SessionSetupView.swift:329-333`
+    /// said so itself ("The chevron is DECORATIVE only this task"), so a member who wanted a
+    /// different path had to leave setup entirely. It is a `Button` now, presenting the same
+    /// `commitPaths` chooser the `.paths` step presents, under the flag only: the shipped route
+    /// keeps the static pill until plan 9 retires the Settings switcher.
+    ///
+    /// *** NAMED MUTANT (t3-no-cover) — bind the cover to a constant instead of the state: dies here. ***
+    func test_theTermsScreenPathPillOpensTheChooserUnderTheFlagOnly() throws {
+        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
+
+        XCTAssertTrue(setup.contains("Button(action: { showPathChooser = true })"),
+                      "the pill is a button, not a static row with a decorative chevron")
+        XCTAssertTrue(setup.contains(".fullScreenCover(isPresented: $showPathChooser)"),
+                      "its action presents the chooser")
+        XCTAssertTrue(setup.contains("CommitPathsScreen("), "the chooser is the shipped redesign node, not a second one")
+        XCTAssertTrue(setup.contains("selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future)"),
+                      "it opens on the member's current path, the same read the `.paths` mount makes")
+        XCTAssertTrue(setup.contains("destinations: RedesignSetupFlow.pathDestinations("),
+                      "F-12 holds here too: the panels name the member's own destinations, through Task 2's mapping")
+        XCTAssertTrue(setup.contains("backAction: { showPathChooser = false }"), "back closes the cover")
+
+        // Ruling S-3: no string is minted, not even an accessibility one. The label is the one
+        // the NODE version of this same screen already ships for this same control, so the two
+        // copies of the terms screen announce the pill identically.
+        let node = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/SessionSetupScreen.swift"))
+        XCTAssertTrue(node.contains("accessibilityLabel(\"\\(Copy.pathName), change path\")"),
+                      "the shipped source of this label is the node's own pill")
+        XCTAssertTrue(setup.contains(".accessibilityLabel(\"\\(pathShortLabel), change path\")"),
+                      "the live screen says the same thing, with its own live path name")
+        XCTAssertEqual(setup.components(separatedBy: ".accessibilityHint(").count - 1, 1,
+                       "no hint is added: the only hint on this screen is still the length row's shipped one")
+
+        // Both new sites sit inside `#if REDESIGN_ENABLED`, so Release compiles the static pill.
+        for needle in ["@State private var showPathChooser", "Button(action: { showPathChooser = true })"] {
+            guard let idx = setup.range(of: needle)?.lowerBound else { return XCTFail("missing: \(needle)") }
+            let before = setup[..<idx]
+            guard let lastIf = before.range(of: "#if REDESIGN_ENABLED", options: .backwards)?.lowerBound else {
+                return XCTFail("missing: #if REDESIGN_ENABLED before \(needle)")
+            }
+            let lastEnd = before.range(of: "#endif", options: .backwards)?.lowerBound ?? before.startIndex
+            XCTAssertTrue(lastIf > lastEnd, "\(needle) sits inside a REDESIGN_ENABLED block")
+        }
+        // ARITHMETIC: this screen carried ZERO flag sites; F-16 adds exactly two — the state the
+        // cover is bound to, and the pill itself with its cover. 0 + 2 = 2, each with a bare
+        // `#else` (RedesignFlagPinTests).
+        XCTAssertEqual(setup.components(separatedBy: "#if REDESIGN_ENABLED").count - 1, 2,
+                       "SessionSetupView carries exactly two flag sites: the chooser's state, and the pill")
+        // The Release branch keeps today's row and today's hero inset, unwrapped.
+        XCTAssertTrue(setup.contains("""
+            #else
+            HStack(alignment: .center) {
+                Self.pathPillRow(label: pathShortLabel)
+                Spacer()
+                pathDestinationLine
+            }
+
+            heroSection.padding(.top, 14)
+            #endif
+"""), "the shipped route keeps the static pill, and its hero inset, exactly")
+    }
+
+    /// The pick is the same write the `.paths` step makes (`RedesignSetupFlow.swift:49`), plus the
+    /// re-seed the path change forces: the stake slider's curve is per-path — $10-$200 for money,
+    /// that unit's floor and cap for a Fitness unit — so a path swapped underneath a fraction
+    /// seeded on the OTHER curve leaves the hero stating a figure the member never chose.
+    /// `loadStateOnAppear` seeds it on first render; dismissing a cover does not re-run `onAppear`.
+    ///
+    /// *** NAMED MUTANT (t3-pick-no-write) — drop the method write from the pick: dies here. ***
+    func test_thePathPickWritesTheMembersMethodAndReSeedsTheStake() throws {
+        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
+        guard let pick = setup.range(of: "pickAction: { path in") else { return XCTFail("no pickAction") }
+        let body = String(setup[pick.upperBound...].prefix(400))
+
+        XCTAssertTrue(body.contains("onboardingState.selectedMethod = RedesignPathMapping.method(for: path)"),
+                      "the pick writes the member's method, the same write the `.paths` step makes")
+        XCTAssertTrue(body.contains("TitheHaptics.selection()"), "the act is acknowledged, quietly")
+        XCTAssertTrue(body.contains("seedStakeForCurrentPath()"), "and the stake is re-seeded onto the new path's curve")
+        XCTAssertTrue(body.contains("showPathChooser = false"), "the cover closes on the pick")
+        XCTAssertFalse(body.contains("sessionService."), "a path change starts nothing and settles nothing")
+
+        // The re-seed is the SAME two lines `loadStateOnAppear` already ran, folded onto one
+        // helper rather than copied — the shipped first render still goes through it.
+        XCTAssertTrue(setup.contains("private func seedStakeForCurrentPath()"))
+        XCTAssertEqual(setup.components(separatedBy: "stakeFraction = initialStakeFraction()").count - 1, 1,
+                       "one seed of the fraction in the file, not a second copy")
+        XCTAssertEqual(setup.components(separatedBy: "seedStakeForCurrentPath()").count - 1, 3,
+                       "the declaration, `loadStateOnAppear`'s call, and the pick's")
+
+        // The write itself: the three paths map to the three shipped methods, no fourth.
+        XCTAssertEqual(RedesignPathMapping.method(for: .future), .future)
+        XCTAssertEqual(RedesignPathMapping.method(for: .fitness), .wellbeing)
+        XCTAssertEqual(RedesignPathMapping.method(for: .philanthropy), .cause)
+    }
+
+    /// The other half of what the founder hit on hardware: the pill sat too close to the exit
+    /// icon to tap. The drawn row is the measurement below — well under the 44pt minimum — and
+    /// the exit control's own 44pt frame ends exactly where the pill row begins (the header
+    /// `VStack` has `spacing: 0`), so there is no room above. The growth is therefore DOWNWARD
+    /// only: Close keeps every one of its 44 points, and the pill gains a real target.
+    ///
+    /// *** NAMED MUTANT (t3-hit-growth) — take the growth back to 0: dies here. ***
+    func test_thePathPillsTapTargetClearsFortyFourPointsWithoutReachingTheExitControl() throws {
+        // The real row, measured — not a number quoted from the node.
+        let host = UIHostingController(rootView: SessionSetupView.pathPillRow(label: "Philanthropy"))
+        let drawn = host.sizeThatFits(in: CGSize(width: 354, height: 400))
+        print("F-16 pill row measured: \(drawn.width) x \(drawn.height)pt")
+        XCTAssertGreaterThan(drawn.height, 0, "sweep guard: the row measured at nothing")
+        XCTAssertLessThan(drawn.height, 44, "sweep guard: if the drawn row already cleared 44pt there would be nothing to grow")
+        XCTAssertGreaterThanOrEqual(drawn.height + SessionSetupView.pathPillHitGrowth, 44,
+                                    "the pill's tap target clears the 44pt minimum")
+
+        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
+        // The growth is REAL padding the content shape reads — SwiftUI clips hit testing to the
+        // layout frame, so a shape drawn outside it buys nothing (measured on the simulator:
+        // `padding(g) -> contentShape -> padding(-g)` left a tap 34pt below the pill dead).
+        XCTAssertTrue(setup.contains("""
+                        .padding(.bottom, Self.pathPillHitGrowth)
+                        .contentShape(Rectangle())
+"""), "the growth is a real bottom padding the content shape reads")
+        XCTAssertFalse(setup.contains(".padding(.bottom, -Self.pathPillHitGrowth)"),
+                       "and is NOT handed straight back, which would clip the hit area away again")
+        XCTAssertFalse(setup.contains(".padding(.top, Self.pathPillHitGrowth)"), "nothing grows upward, into Close")
+        XCTAssertFalse(setup.contains(".padding(.vertical, Self.pathPillHitGrowth)"), "nothing grows upward, into Close")
+        // Nothing MOVES, either: the destination line beside the pill takes the same padding (so
+        // the row's centring is unchanged), and the hero takes it straight back off its top inset
+        // (so the row is 32pt taller and every glyph below it is where it was).
+        XCTAssertTrue(setup.contains("""
+                pathDestinationLine
+                    .padding(.bottom, Self.pathPillHitGrowth)
+"""), "the destination line grows by the same amount, so the row's centring does not shift")
+        XCTAssertTrue(setup.contains("heroSection.padding(.top, 14 - Self.pathPillHitGrowth)"),
+                      "and the hero gives the 32pt straight back, so nothing below the pill moves")
+        // Giving it back means the two frames OVERLAP, and the hero is drawn on top. The figure
+        // takes no taps, so it declines them and the pill keeps its full target. Without this
+        // the bottom third of the target is dead — measured, not reasoned: before it, a tap at
+        // y=150pt opened nothing and one at y=135pt opened the chooser.
+        guard let hero = setup.range(of: "private var heroSection: some View {"),
+              let slider = setup.range(of: "stakeSliderTrack.padding(.top, 10)", range: hero.upperBound..<setup.endIndex) else {
+            return XCTFail("heroSection not found")
+        }
+        XCTAssertTrue(setup[hero.upperBound..<slider.lowerBound].contains(".allowsHitTesting(false)"),
+                      "and it is the FIGURE row that declines them — never the slider, which must keep its drag")
+        // The exit control is untouched: its own 44pt frame, its own 12pt lead, above the pill.
+        XCTAssertTrue(setup.contains(".frame(width: 44, height: 44)\n                        .contentShape(Rectangle())"),
+                      "Close keeps its 44pt frame")
+        XCTAssertTrue(setup.contains(".padding(.leading, 12)"), "and its shipped lead-in")
     }
 
     // MARK: - Seeds (ruling L12)
