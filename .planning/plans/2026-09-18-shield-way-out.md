@@ -370,6 +370,8 @@ defaults.set(cal.component(.hour, from: schedule.startTime) * 60 + cal.component
 defaults.set(cal.component(.hour, from: schedule.endTime) * 60 + cal.component(.minute, from: schedule.endTime), forKey: "\(prefix)\(uuid).endMinutes")
 ```
 
+**CORRECTED 2026-09-18 (Task 2 review, ruling R-SH6): the code block below omits two conjuncts this plan's own Global Constraints require, and as written it can clear a LIVE session's shield** (a session started on top of a schedule window leaves the owner key naming the schedule; disabling that schedule then empties the shared store). The lift additionally requires `tithe.session.isActive == false` AND an injected `liveSessionHoldsShields: () -> Bool` (default `{ true }`, wired in `TitheApp` to `ShieldOrphanPolicy.phaseHoldsShields(sessionService.phase)`; the earn-back lock holds shields with the flag false) to return false. The block is kept as written for the record; the shipped code is the corrected one.
+
 In `unregister`, FIRST (before the keys it reads are removed):
 
 ```swift
