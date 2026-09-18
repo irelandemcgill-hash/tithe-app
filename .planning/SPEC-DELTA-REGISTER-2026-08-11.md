@@ -738,3 +738,7 @@ Ruled from the sixteen-board canvas https://claude.ai/artifact/Cm74xiD5CiF59sxz9
 Principle: "Home should answer three questions in order — what have I reclaimed, what is happening next, and what can I do now? Every element that doesn't make one of those answers clearer should have to justify being there."
 
 Scope of the grant: the behaviour and the strings above. It is not a grant to edit `SessionService.swift` or the schedule engine; the absorb change is staged as a proposal in the plan and converted separately. Whether two ink tiers becomes app-wide law is not ruled; this applies to Home.
+
+## S · Token document rulings — 2026-09-18
+
+Founder, on the rewritten `02-TOKENS.md` (installed the same day, `.planning/design/02-TOKENS.md`): "proceed with a token-migration plan", then, verbatim, "bone = #F1F1EB, drop ivory, ground #1E1515, bodyLarge 20pt". These close four of the token document's §10 open decisions and FD-116 (a), (b) in part. They are value changes on live surfaces: every redesign reference capture moves, and each re-baselines on the founder's picture judgement (the FD-87 precedent). Where a changed token is also read by a shipped, non-redesign screen, the change reaches Release builds; the plan names each such token and treats it as its own decision rather than a side effect.
