@@ -71,7 +71,7 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 
 ## Brand Voice Rules (redesign, Sept 2026)
 
-- Binding law: `design_handoff_tithe_app/design-law.md`. Read it before touching any string.
+- Binding law: `design_handoff_tithe_app/design-law.md`. Read it before touching any string. *(2026-09-18: the founder replaced the law with a fourteen-section text, "Canonical working draft, last updated September 18, 2026". A tracked copy now lives at `.planning/design/design-law.md`; the prior text is `.planning/design/design-law-2026-08-superseded.md`. The new law moves screen-level and component-level rules out to specifications and tokens (its §14), so the rules in this file that the old law also carried (no middle dots, capsule buttons, no shadows, type and palette) stand here as the implementation specification. Where this file and the new law differ in vocabulary, see FD-115 before writing a string.)*
 - Member-facing copy is FINAL once it is in the copy register
   (`.planning/audits/2026-09-14-copy-and-docs-audit/copy-register.csv`) with status `final`. The
   prototype is the register's first source, not its only one. A string the prototype does not
