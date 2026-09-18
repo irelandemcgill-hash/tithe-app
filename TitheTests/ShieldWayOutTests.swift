@@ -317,12 +317,23 @@ final class ShieldWayOutTests: XCTestCase {
     /// And the wiring itself, source-scanned: the default keeps, so an app that never assigns the
     /// closure ships a fix that can never fire. `TitheApp` is a `View` with no reachable seam from
     /// this target, so this is the same source pin the extension prefixes use.
+    ///
+    /// *(Updated 2026-09-18, scheduled-blocks Task 3, ruling B-8: the assignment MOVED from
+    /// `.onAppear` into `init()`, beside the `startScheduledSession` wiring, because a process iOS
+    /// launches in the BACKGROUND may never appear a scene and would otherwise run this whole file's
+    /// fix unwired. The anchor lost its `scheduleService.` receiver prefix — the service is now an
+    /// `init()`-created local — and the pin GAINED the location assertion below, which the old one
+    /// could not make. Nothing was weakened: the assignment must still exist and must still answer
+    /// from `phaseHoldsShields`.)*
     func testTheAppWiresTheLiveSessionQuestionIntoScheduleService() throws {
         let source = try Self.code("Tithe/TitheApp.swift")
-        let assignment = "scheduleService.liveSessionHoldsShields = {"
+        let assignment = ".liveSessionHoldsShields = {"
         guard let range = source.range(of: assignment) else {
             return XCTFail("TitheApp never assigns liveSessionHoldsShields — the default keeps, so the lift never fires")
         }
+        XCTAssertLessThan(source.distance(from: source.startIndex, to: range.lowerBound),
+                          try Self.offset(of: "var body: some Scene", in: source),
+                          "the assignment lives in init(): a background launch may never appear a scene")
         let body = source[range.upperBound...].prefix(400)
         XCTAssertTrue(body.contains("ShieldOrphanPolicy.phaseHoldsShields("),
                       "the assignment must answer from the session PHASE — the flag alone misses the Fitness earn-back lock")
@@ -642,7 +653,12 @@ final class ShieldWayOutTests: XCTestCase {
     func testTheAppSweepsAfterReconcileAndReRegistersSchedulesOnAColdLaunch() throws {
         let source = try Self.code("Tithe/TitheApp.swift")
 
-        let onAppear = try Self.slice(source, from: "scheduleService.liveSessionHoldsShields = {", to: ".alert(")
+        // *(Anchor updated 2026-09-18, scheduled-blocks Task 3, ruling B-8: the old `from:` anchor
+        // was the `liveSessionHoldsShields` assignment, which moved into `init()` — leaving it
+        // would have silently widened this slice from `.onAppear` to most of the file. The new
+        // anchor is the last statement of the `.task` modifier immediately above `.onAppear`, which
+        // occurs exactly once; `to:` is unchanged. The block sliced is the same block.)*
+        let onAppear = try Self.slice(source, from: "await subscriptionService.setup()", to: ".alert(")
         XCTAssertLessThan(try Self.offset(of: "sessionService.reconcile()", in: onAppear),
                           try Self.offset(of: "reRegisterAll(", in: onAppear),
                           ".onAppear: schedules are re-registered only after the session engine has reconciled")

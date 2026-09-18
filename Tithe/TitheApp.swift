@@ -19,7 +19,10 @@ struct TitheApp: App {
     // ConsequenceService, FitnessConsequenceService, and SessionService are initialized together
     // so they can be injected and cross-observe each other at construction time.
     @StateObject private var subscriptionService = SubscriptionService()
-    @StateObject private var scheduleService = ScheduleService()
+    // Built in `init()` like its siblings, no longer at the property (ruling B-8): the background
+    // refresh handler registered in `init()` must be able to capture it, and a process iOS launches
+    // in the BACKGROUND may never appear a scene for `.onAppear` to wire anything in.
+    @StateObject private var scheduleService: ScheduleService
     @StateObject private var calendarService: CalendarService
     @StateObject private var consequenceService: ConsequenceService
     @StateObject private var donationService: DonationService
@@ -205,6 +208,58 @@ struct TitheApp: App {
         calSvc.configure(sessionService: sessionSvc)
         _calendarService = StateObject(wrappedValue: calSvc)
 
+        // SCHEDULES. Both of this service's injected questions are answered HERE, in `init()`,
+        // rather than in `.onAppear` (ruling B-8). `.onAppear` runs when a scene appears, and a
+        // process iOS launches in the background to run the refresh task below may never appear
+        // one — so wiring there would leave the background path holding both defaults, and the
+        // defaults are the refusing ones by design. `init()` is the only place that is true for
+        // every launch, and it is where `sessionSvc` exists.
+        //
+        // Both closures capture the engine WEAKLY and answer conservatively when it is gone:
+        // "a session holds the shields" (keep), and "no, do not start" (adopt nothing). Unknown is
+        // never the permissive answer on either side.
+        let scheduleSvc = ScheduleService()
+
+        // Ruling R-SH6 (shield-way-out). `ScheduleService.unregister` lifts a shield only when no
+        // live session holds it, and the `tithe.session.isActive` flag alone does not answer that
+        // (the Fitness earn-back lock holds shields with the flag false). The closure defaults to
+        // "a session holds them" — unwired KEEPS — so this is the one assignment that lets the
+        // F-26 lift ever fire. *(Moved here from `.onAppear` 2026-09-18 under ruling B-8; the
+        // body is unchanged.)*
+        scheduleSvc.liveSessionHoldsShields = { [weak sessionSvc] in
+            // `SessionService` is @MainActor; every `unregister` call site is on the main thread
+            // (ScheduleListView's toggle and delete, and `reRegisterAll` from `.onAppear` and the
+            // scene-active handler). A released service is unknown, and unknown holds.
+            MainActor.assumeIsolated {
+                sessionSvc.map { ShieldOrphanPolicy.phaseHoldsShields($0.phase) } ?? true
+            }
+        }
+
+        // FD-119: a scheduled block IS a session, on the member's STANDING terms. This closure is
+        // the whole of adoption's reach into the engine, and it is deliberately one statement:
+        // `startSession` — the same chokepoint the dashboard, the presets, the watch and the
+        // calendar all funnel through, whose own `canStartSession` refuses while any session
+        // lifecycle is in progress and while an obligation is outstanding (ruling B-10 (1), (3)).
+        // `TitheApp` adds no gate of its own; a second gate here would be a copy of that judgement
+        // that could drift from it.
+        //
+        // It passes a duration and a selection and NOTHING ELSE: the engine writes the member's
+        // standing method and amount itself, so adoption never decides what an early exit costs.
+        // Never `startSessionWithoutShields` — a scheduled block carries a real consequence, and
+        // that entry point would run one with no app blocked.
+        //
+        // `MainActor.assumeIsolated` for the same reason as the closure above: the only caller is
+        // `ScheduleService.ingest`, which is `@MainActor`, so this body only ever runs on the main
+        // actor — but the stored closure's type cannot say so.
+        scheduleSvc.startScheduledSession = { [weak sessionSvc] minutes, selection in
+            MainActor.assumeIsolated {
+                sessionSvc?.startSession(durationMinutes: minutes,
+                                         activitySelection: selection,
+                                         source: .scheduled) ?? false
+            }
+        }
+        _scheduleService = StateObject(wrappedValue: scheduleSvc)
+
         foreignShield = ForeignShieldService()
 
         // Kill-switch mirror: fetch the launch flags once at start so
@@ -306,7 +361,31 @@ struct TitheApp: App {
             }
             task.expirationHandler = { completeOnce(false) }
             Task { @MainActor in
-                // Re-chain the next rescan first — the 15-minute cadence must
+                // RECONCILE FIRST (ruling B-7). This pass can start a session with money attached
+                // to it, and the engine's start gate reads the PHASE — but a process iOS launched
+                // in the BACKGROUND has `phase == .idle` and has reconciled nothing, while a
+                // session may be persisted as running. Without this line the gate answers "idle,
+                // go ahead" over a live session. That was already true of the calendar rescan
+                // below, which has run this path unreconciled since it shipped (logged as F-27);
+                // the same statement closes it for both. Calling the engine's own public method is
+                // not editing it — it is the order `.onAppear` and the scene-active handler have
+                // always used.
+                sessionSvc.reconcile()
+
+                // FD-119 adoption, before the calendar's. Either read failing means we do not know
+                // whether the member paid to leave inside a block that is running right now, and a
+                // consequenced session is never started on an unknown — so a throw from either
+                // fetch adopts NOTHING this pass (ruling B-9) and leaves the calendar path below
+                // untouched.
+                do {
+                    let refreshSchedules = try loadedContainer.mainContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())
+                    scheduleSvc.ingest(schedules: refreshSchedules,
+                                       lastEarlyExit: try EarlyExitLookup.mostRecent(in: loadedContainer.mainContext))
+                } catch {
+                    TitheLog.schedule.error("Background refresh adopted no scheduled block — the schedule or early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
+                }
+
+                // Re-chain the next rescan — the 15-minute cadence must
                 // survive even if this pass is cut short by expiration.
                 calSvc.scheduleNextRescan()
                 await calSvc.rescanIfEnabled()
@@ -959,24 +1038,10 @@ struct TitheApp: App {
                 await subscriptionService.setup()
             }
             .onAppear {
-                // Ruling R-SH6. `ScheduleService.unregister` lifts a shield only when no live
-                // session holds it, and the `tithe.session.isActive` flag alone does not answer
-                // that (the Fitness earn-back lock holds shields with the flag false). The
-                // closure defaults to "a session holds them" — unwired KEEPS — so this is the one
-                // assignment that lets the F-26 lift ever fire. It is the FIRST statement in this
-                // block, before either `reRegisterAll` call site — the cold-launch one added
-                // below, and the scene-active one further down. *(Corrected 2026-09-18, Task 3:
-                // the prior line named the scene-active call site as the only one.)*
-                let live = sessionService
-                scheduleService.liveSessionHoldsShields = { [weak live] in
-                    // `SessionService` is @MainActor; `unregister`'s three call sites are all on
-                    // the main thread (ScheduleListView's toggle and delete, and `reRegisterAll`
-                    // from this file's `.onAppear` and scene-active handlers). A released service
-                    // is unknown, and unknown holds.
-                    MainActor.assumeIsolated {
-                        live.map { ShieldOrphanPolicy.phaseHoldsShields($0.phase) } ?? true
-                    }
-                }
+                // `scheduleService.liveSessionHoldsShields` used to be assigned here, as the first
+                // statement of this block. It moved into `init()` on 2026-09-18 under ruling B-8,
+                // beside the `startScheduledSession` wiring it now shares a rationale with: a
+                // process iOS launches in the background never reaches this modifier at all.
                 sessionService.reconcile()
                 // COLD LAUNCH (Gap Audit S6). Until this, `reRegisterAll` and the calendar rescan
                 // ran ONLY from `.onChange(of: scenePhase)`, which has no `initial:` — so a launch
@@ -994,6 +1059,24 @@ struct TitheApp: App {
                     launchSchedules = []
                 }
                 scheduleService.reRegisterAll(schedules: launchSchedules)
+                // FD-119. A block that is running right now becomes a REAL session, for the
+                // minutes left to its end, on the member's standing terms — the state a member who
+                // opens Tithe mid-block should have been seeing all along instead of idle Home
+                // over their own closed apps. After `reRegisterAll` has finished with every
+                // schedule (ruling B-10 (4)) and before the sweep below, which would otherwise ask
+                // "who owns this shield" about a block that is one statement away from being a
+                // session. `ingest` does nothing when no block is in progress.
+                //
+                // A failed early-exit read adopts NOTHING rather than guessing (ruling B-9): not
+                // knowing whether the member paid to leave inside this block is not a reason to
+                // shield them again. The schedule fetch above degrades to `[]` on its own throw,
+                // which `ingest` reads as "no blocks" — the same refusal by a different door.
+                do {
+                    scheduleService.ingest(schedules: launchSchedules,
+                                           lastEarlyExit: try EarlyExitLookup.mostRecent(in: container.mainContext))
+                } catch {
+                    TitheLog.schedule.error("Cold launch adopted no scheduled block — the early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
+                }
                 // The sweep is LAST, and after `reconcile()` above, on purpose (ruling R-SH9): a
                 // relaunch mid-session presents as phase `.idle` over a live shield until
                 // `reconcile()` has resumed it, and the rescan may adopt a calendar-owned shield
@@ -1132,6 +1215,16 @@ struct TitheApp: App {
                         schedules = []
                     }
                     scheduleService.reRegisterAll(schedules: schedules)
+                    // FD-119, the same adoption as the cold-launch block above and for the same
+                    // reasons: after every schedule is registered, before the sweep, nothing
+                    // adopted when the early-exit read fails. This is the path that catches a
+                    // block which STARTED while the member had Tithe open or backgrounded.
+                    do {
+                        scheduleService.ingest(schedules: schedules,
+                                               lastEarlyExit: try EarlyExitLookup.mostRecent(in: container.mainContext))
+                    } catch {
+                        TitheLog.schedule.error("Foreground adopted no scheduled block — the early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
+                    }
                     NotificationService.shared.refreshScheduledNotifications()
                     Task {
                         await calendarService.rescanIfEnabled()
@@ -1262,5 +1355,41 @@ struct TitheApp: App {
             }
         }
         .modelContainer(container)
+    }
+}
+
+// MARK: - EarlyExitLookup
+
+/// The member's most recent PAID exit (ruling B-9, serving ruling B-6): the `endedAt` of the
+/// latest `FocusSession` recorded with outcome `earlyExit`.
+///
+/// `ScheduleService.ingest` needs it to answer one question — did the member buy their way out of
+/// a session inside a block that is running right now? If they did, that block is not adopted, and
+/// it is spent for the day. Re-shielding somebody who has just paid to leave is the one thing this
+/// whole feature must never do.
+///
+/// THROWS rather than returning `nil` on a read failure, and the distinction is the point: "no row"
+/// means the member has never paid to leave and adoption proceeds; "could not read" means we do not
+/// know, and every caller skips adoption entirely. A consequenced session is never started on an
+/// unknown. Collapsing the two into one optional is exactly the silent failure this shape prevents.
+///
+/// A free type rather than a method on `TitheApp` so it can be tested against a real in-memory
+/// `ModelContainer` without instantiating an `App`. `SessionService` is not edited (Global
+/// Constraints), so the read lives here, on the app's side of the seam.
+enum EarlyExitLookup {
+
+    /// `@MainActor` because every caller is — `ingest` is `@MainActor`, and the context handed in
+    /// is `container.mainContext`. An off-main call is then a compile error, not a data race.
+    @MainActor
+    static func mostRecent(in context: ModelContext) throws -> Date? {
+        // Bound first: `#Predicate` builds an expression tree and cannot evaluate
+        // `SessionOutcome.earlyExit.rawValue` inside its body — a captured `let` it can.
+        let early = SessionOutcome.earlyExit.rawValue
+        var descriptor = FetchDescriptor<SchemaV4.FocusSession>(
+            predicate: #Predicate { $0.outcome == early },
+            sortBy: [SortDescriptor(\.endedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first?.endedAt
     }
 }

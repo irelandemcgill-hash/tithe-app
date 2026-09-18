@@ -1,5 +1,6 @@
 import XCTest
 import FamilyControls
+import SwiftData
 @testable import Tithe
 
 // MARK: - ScheduleAdoptionTests
@@ -387,5 +388,290 @@ final class ScheduleIngestTests: XCTestCase {
             throw NSError(domain: "ScheduleIngestTests", code: 3, userInfo: [NSLocalizedDescriptionKey: "block end not found after the start: \(to)"])
         }
         return String(source[start.lowerBound..<end.lowerBound])
+    }
+}
+
+// MARK: - ScheduleWiringTests
+//
+// Scheduled blocks are sessions (FD-119), Task 3: the WIRING in `TitheApp.swift`. Adoption can now
+// start a session with money attached to it, so what this file pins is not "does the function
+// work" — Task 2 proved that — but three facts that live only in the app's lifecycle and that no
+// unit test of a service can reach:
+//
+//   1. THE ORDER. `reconcile()` before anything adopts, `reRegisterAll` complete before `ingest`,
+//      and `ingest` before the orphan sweep. A sweep above adoption tears down the very shield
+//      about to become a session; an `ingest` above `reconcile()` starts a second session over a
+//      persisted first one, because the engine's start gate reads the PHASE and a process iOS
+//      launched in the background has `phase == .idle` until reconcile says otherwise (ruling B-7).
+//   2. THE CHOKEPOINT. The injected closure calls `startSession(…, source: .scheduled)` and
+//      nothing else — never `startSessionWithoutShields`, which would run a real consequence with
+//      no apps blocked.
+//   3. THE PAID EXIT. `lastEarlyExit:` is passed at EVERY call site. The parameter is defaulted,
+//      so a site that forgets it compiles in silence and turns ruling B-6 off for that path — a
+//      member who has just paid to leave is put straight back inside the block (ruling B-10 (2)).
+//
+// Source pins, because `TitheApp` is a `struct App` with no seam this target can drive, and
+// because the defect in every case is an ORDER or an ARGUMENT, not a value any double could
+// observe. Comments are stripped first: a pin a doc comment can satisfy proves nothing.
+//
+// `EarlyExitLookup` is the one piece with real behaviour, and it is tested against a real
+// in-memory `ModelContainer`, not source-scanned.
+
+final class ScheduleWiringTests: XCTestCase {
+
+    // MARK: - (a) The order, in all three blocks
+
+    /// COLD LAUNCH. *** NAMED MUTANT (b3-ingest-after-sweep) — move the `ingest` call below the
+    /// sweep's `Task`: dies here. ***
+    func testColdLaunchAdoptsAfterReconcileAndReRegistrationAndBeforeTheSweep() throws {
+        let onAppear = try Self.onAppearBlock()
+        XCTAssertLessThan(try Self.offset(of: "sessionService.reconcile()", in: onAppear),
+                          try Self.offset(of: "reRegisterAll(", in: onAppear),
+                          "cold launch: schedules are re-registered only after the engine has reconciled")
+        XCTAssertLessThan(try Self.offset(of: "reRegisterAll(", in: onAppear),
+                          try Self.offset(of: "ingest(", in: onAppear),
+                          "cold launch: every schedule is registered BEFORE any block is adopted (ruling B-10 (4))")
+        XCTAssertLessThan(try Self.offset(of: "ingest(", in: onAppear),
+                          try Self.offset(of: "sweep(", in: onAppear),
+                          "cold launch: adoption runs before the orphan sweep, or the sweep tears down the shield that was about to become a session")
+    }
+
+    /// EVERY FOREGROUND. Same order, same reasons — and it is a separate block of the file, so a
+    /// fix applied to one and not the other is exactly the defect this catches.
+    func testEveryForegroundAdoptsAfterReconcileAndReRegistrationAndBeforeTheSweep() throws {
+        let sceneActive = try Self.sceneActiveBlock()
+        XCTAssertLessThan(try Self.offset(of: "sessionService.reconcile()", in: sceneActive),
+                          try Self.offset(of: "reRegisterAll(", in: sceneActive),
+                          "foreground: schedules are re-registered only after the engine has reconciled")
+        XCTAssertLessThan(try Self.offset(of: "reRegisterAll(", in: sceneActive),
+                          try Self.offset(of: "ingest(", in: sceneActive),
+                          "foreground: every schedule is registered BEFORE any block is adopted (ruling B-10 (4))")
+        XCTAssertLessThan(try Self.offset(of: "ingest(", in: sceneActive),
+                          try Self.offset(of: "sweep(", in: sceneActive),
+                          "foreground: adoption runs before the orphan sweep")
+    }
+
+    /// BACKGROUND REFRESH (ruling B-7). The pre-existing defect this closes: a process iOS launched
+    /// in the background has `phase == .idle` and never reconciled, while a session may be
+    /// persisted as running — and `canStartSession` gates on the phase. Without the reconcile,
+    /// this path can start a second session over a live first one. It was already true for the
+    /// calendar rescan below it; adoption must not be added above the fix.
+    ///
+    /// *** NAMED MUTANT (b3-bg-no-reconcile) — delete the reconcile: dies here. ***
+    func testTheBackgroundRefreshReconcilesBeforeItAdoptsOrRescansAnything() throws {
+        let bg = try Self.backgroundRefreshBlock()
+        XCTAssertLessThan(try Self.offset(of: "reconcile()", in: bg),
+                          try Self.offset(of: "ingest(", in: bg),
+                          "background refresh: the engine must know its own state before a block can become a session with money attached")
+        XCTAssertLessThan(try Self.offset(of: "ingest(", in: bg),
+                          try Self.offset(of: "scheduleNextRescan()", in: bg),
+                          "background refresh: the two calendar statements keep their existing order, after adoption")
+        XCTAssertLessThan(try Self.offset(of: "scheduleNextRescan()", in: bg),
+                          try Self.offset(of: "rescanIfEnabled()", in: bg),
+                          "background refresh: re-chaining still precedes the rescan, unchanged")
+    }
+
+    // MARK: - (b) The chokepoint
+
+    /// The wiring itself. `startScheduledSession` defaults to REFUSING, so an app that never
+    /// assigns it adopts nothing at all — and it is assigned in `init()`, not in `.onAppear`,
+    /// because a process iOS launches in the BACKGROUND may never appear a scene (ruling B-8).
+    ///
+    /// *** NAMED MUTANTS (b3-unwired) — delete the assignment; (b3-wrong-source) — `.adHoc`:
+    /// both die here. ***
+    func testTheAppWiresTheSessionEngineIntoAdoptionInsideInit() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+        guard let range = source.range(of: ".startScheduledSession = {") else {
+            return XCTFail("TitheApp never assigns startScheduledSession — the default refuses, so no block is ever adopted")
+        }
+        XCTAssertLessThan(source.distance(from: source.startIndex, to: range.lowerBound),
+                          try Self.offset(of: "var body: some Scene", in: source),
+                          "the assignment lives in init(): a background launch may never appear a scene, and .onAppear would leave the background path unwired")
+        let body = String(source[range.upperBound...].prefix(400))
+        XCTAssertTrue(body.contains("startSession("),
+                      "adoption runs through the engine's ONE public chokepoint")
+        XCTAssertTrue(body.contains("source: .scheduled"),
+                      "the session must be recorded as what it is — a scheduled block, not an ad-hoc start")
+    }
+
+    /// *** NAMED MUTANT (b3-shieldless-start) — `startSessionWithoutShields`: dies here. ***
+    ///
+    /// The shieldless entry point exists for tests and DEBUG seeds. Reached from here it would run
+    /// a real clock against a real stake with not one app blocked — the exact defect build 27
+    /// removed from the watch path (`TitheApp.swift`, `onStartRequest`'s own note).
+    func testAdoptionNeverStartsASessionWithoutShields() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+        guard let range = source.range(of: ".startScheduledSession = {") else {
+            return XCTFail("TitheApp never assigns startScheduledSession")
+        }
+        XCTAssertFalse(String(source[range.upperBound...].prefix(400)).contains("startSessionWithoutShields"),
+                       "a scheduled block carries the member's standing terms; it may never run without shields")
+    }
+
+    // MARK: - (c) The paid exit reaches every call site
+
+    /// Ruling B-10 (2). `lastEarlyExit:` is DEFAULTED on `ingest`, so a call site that omits it
+    /// compiles, runs, and silently turns ruling B-6 off for that path.
+    ///
+    /// *** NAMED MUTANT (b3-drops-early-exit) — drop the argument at ONE site: dies here. ***
+    func testEveryAdoptionCallSitePassesTheMembersLastPaidExit() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+        let calls = Self.argumentLists(of: "ingest(", in: source)
+        XCTAssertEqual(calls.count, 3,
+                       "three call sites and no more: cold launch, every foreground, background refresh")
+        for (index, arguments) in calls.enumerated() {
+            XCTAssertTrue(arguments.contains("lastEarlyExit:"),
+                          "ingest call site #\(index + 1) forgot lastEarlyExit: — a member who just paid to leave is put straight back inside the block")
+        }
+    }
+
+    // MARK: - (d) No second gate
+
+    /// Ruling B-10 (3). `SessionService.canStartSession` is the ONE gate, and it is the only place
+    /// that knows the whole truth (the phase, and the outstanding obligation). A second gate in
+    /// `TitheApp` — reading `tithe.session.isActive`, or the phase — would be a copy that drifts,
+    /// and the flag in particular is already known to lie: the Fitness earn-back lock holds shields
+    /// with it false.
+    func testTitheAppAddsNoGateOfItsOwnBetweenReRegistrationAndAdoption() throws {
+        for (label, block) in [("cold launch", try Self.onAppearBlock()), ("foreground", try Self.sceneActiveBlock())] {
+            let between = try Self.text(in: block, from: "reRegisterAll(", to: "ingest(")
+            XCTAssertFalse(between.contains("sessionIsActive"),
+                           "\(label): the engine's gate is the only gate — the isActive flag misses the Fitness earn-back lock")
+            XCTAssertFalse(between.contains(".phase"),
+                           "\(label): no phase read stands between re-registration and adoption; canStartSession asks that question once, for everyone")
+        }
+    }
+
+    // MARK: - (e) `EarlyExitLookup`, behaviourally
+
+    private func makeContext() throws -> ModelContext {
+        let container = try ModelContainer(for: Schema(versionedSchema: SchemaV4.self),
+                                           configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+        return ModelContext(container)
+    }
+
+    private func insertSession(_ context: ModelContext, outcome: SessionOutcome, endedAt: Date) {
+        context.insert(SchemaV4.FocusSession(
+            startedAt: endedAt.addingTimeInterval(-600), endedAt: endedAt,
+            durationSeconds: 600, targetDurationSeconds: 1800,
+            selectedAppNames: [], outcome: outcome.rawValue))
+    }
+
+    private let noon = Date(timeIntervalSince1970: 1_789_000_000)
+
+    /// No history at all is NOT an error, and it is not an early exit: `nil` means "the member has
+    /// never paid to leave", and adoption proceeds.
+    @MainActor
+    func testAMemberWithNoHistoryHasNoLastPaidExit() throws {
+        XCTAssertNil(try EarlyExitLookup.mostRecent(in: try makeContext()))
+    }
+
+    /// *** NAMED MUTANT (b3-early-exit-includes-completed) — the predicate matches any outcome:
+    /// dies here. ***
+    ///
+    /// A completed session is the opposite of a paid exit. Counting one would spend a block the
+    /// member never left — they would open Tithe inside their own scheduled time and find it idle.
+    @MainActor
+    func testACompletedSessionIsNotAPaidExit() throws {
+        let context = try makeContext()
+        insertSession(context, outcome: .completed, endedAt: noon)
+        insertSession(context, outcome: .completed, endedAt: noon.addingTimeInterval(3600))
+        XCTAssertNil(try EarlyExitLookup.mostRecent(in: context),
+                     "only outcome == earlyExit is a paid exit")
+    }
+
+    /// An interrupted session is not a paid exit either — nothing was charged.
+    @MainActor
+    func testAnInterruptedSessionIsNotAPaidExit() throws {
+        let context = try makeContext()
+        insertSession(context, outcome: .interrupted, endedAt: noon)
+        XCTAssertNil(try EarlyExitLookup.mostRecent(in: context))
+    }
+
+    /// The MOST RECENT one, by `endedAt` — the question ruling B-6 asks is "did the member pay to
+    /// leave inside this block", and only the latest exit can be inside a block running now.
+    @MainActor
+    func testTheLastPaidExitIsTheMostRecentOne() throws {
+        let context = try makeContext()
+        let later = noon.addingTimeInterval(7200)
+        insertSession(context, outcome: .earlyExit, endedAt: noon)
+        insertSession(context, outcome: .earlyExit, endedAt: later)
+        insertSession(context, outcome: .completed, endedAt: later.addingTimeInterval(3600))
+        XCTAssertEqual(try EarlyExitLookup.mostRecent(in: context), later,
+                       "sorted by endedAt descending, limit 1 — an older exit must never mask a newer one")
+    }
+
+    // MARK: - Source scanning
+
+    /// The three blocks, sliced by anchors that cannot be confused with each other. `TitheApp` has
+    /// three `.onAppear` modifiers and two `reconcile()` call sites, so a pin that read the whole
+    /// file would pass on the wrong one.
+    private static func onAppearBlock() throws -> String {
+        try slice(code("Tithe/TitheApp.swift"), from: "await subscriptionService.setup()", to: ".alert(")
+    }
+    private static func sceneActiveBlock() throws -> String {
+        try slice(code("Tithe/TitheApp.swift"), from: "if newPhase == .active {", to: "if newPhase == .background {")
+    }
+    private static func backgroundRefreshBlock() throws -> String {
+        try slice(code("Tithe/TitheApp.swift"), from: "task.expirationHandler = { completeOnce(false) }", to: "private var bootIsReady")
+    }
+
+    /// Every argument list of a call to `needle`, by BALANCED parentheses — `contains("lastEarlyExit:")`
+    /// over the whole file would be satisfied by one call site carrying it for all three.
+    private static func argumentLists(of needle: String, in source: String) -> [String] {
+        var out: [String] = []
+        var search = source.startIndex..<source.endIndex
+        while let found = source.range(of: needle, range: search) {
+            var depth = 1
+            var index = found.upperBound
+            while index < source.endIndex, depth > 0 {
+                if source[index] == "(" { depth += 1 }
+                if source[index] == ")" { depth -= 1 }
+                if depth > 0 { index = source.index(after: index) }
+            }
+            out.append(String(source[found.upperBound..<index]))
+            search = found.upperBound..<source.endIndex
+        }
+        return out
+    }
+
+    private static func text(in block: String, from: String, to: String) throws -> String {
+        try slice(block, from: from, to: to)
+    }
+
+    /// Deliberately a local copy of the same helpers `ScheduleIngestTests` and `ShieldWayOutTests`
+    /// carry, rather than a widening of either file's `private`.
+    private static func code(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                let raw = try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+                return raw.split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { line -> Substring in
+                        if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                        return line
+                    }
+                    .joined(separator: "\n")
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw fault("repo root not found")
+    }
+
+    private static func slice(_ source: String, from: String, to: String) throws -> String {
+        guard let start = source.range(of: from) else { throw fault("block start not found: \(from)") }
+        guard let end = source.range(of: to, range: start.upperBound..<source.endIndex) else {
+            throw fault("block end not found after the start: \(to)")
+        }
+        return String(source[start.upperBound..<end.lowerBound])
+    }
+
+    private static func offset(of needle: String, in block: String) throws -> Int {
+        guard let found = block.range(of: needle) else { throw fault("not in this block: \(needle)") }
+        return block.distance(from: block.startIndex, to: found.lowerBound)
+    }
+
+    private static func fault(_ message: String) -> NSError {
+        NSError(domain: "ScheduleWiringTests", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
     }
 }
