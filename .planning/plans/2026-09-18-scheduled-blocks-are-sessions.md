@@ -116,6 +116,8 @@ visibly and dated, never edited in place).
   reads the LATER of the SwiftData mirror and the canonical App Group `SessionStore`'s own early-exit
   history, not the mirror alone — the mirror can lag the canonical record during the Fitness
   earn-back lock.
+- **Fix wave `d3395b7`/`f30a28e` (2026-09-18):** B-14 — minimum 15 minutes to adopt; standing read
+  removed; lookup throws on an unreadable canonical record.
 
 ---
 

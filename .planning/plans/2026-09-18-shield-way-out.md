@@ -135,6 +135,11 @@ It needs **no edit to `SessionService.swift`** if the session takes the member's
 - **Essential apps (S8):** decision D-S4.
 - **The shipped (non-redesign) Home** gets Tasks 2–4 (services and the OS shield are route-independent) but not Task 5's section (D-S5).
 - **`ShieldEnforcementService` builds its own `DeviceActivityCenter()`** rather than taking the protocol: untouched here.
+- **Fix wave `d3395b7`/`f30a28e` (2026-09-18):** B-14 — minimum 15 minutes to adopt; standing read
+  removed; lookup throws on an unreadable canonical record. (The adoption and lookup code lives in
+  the scheduled-blocks plan; noted here too because B-15 of the same wave deleted
+  `ForeignShieldService.standing(phase:now:)`/`struct Standing` — Task 5's own read, left with zero
+  callers after the Home line it served was reverted under FD-119.)
 
 ---
 

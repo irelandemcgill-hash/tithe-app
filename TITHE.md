@@ -143,21 +143,59 @@ becomes the shield's owner
 ([ScheduleService.swift:286](Tithe/Services/ScheduleService.swift#L286)): the block's own
 `intervalDidEnd` then clears nothing, and only the session's own end clears the shield.
 
-**Adopted at most once per local calendar day.** `ScheduleAdoption.candidate`
-([ScheduleAdoption.swift](Tithe/Models/ScheduleAdoption.swift)) excludes a block already marked
-consumed for today's `dayStamp`; a member who ends a session early is never re-shielded by the same
-block later the same day. **The paid-to-leave rule has two sources**, because the App Group and the
-SwiftData mirror of session history can disagree during the Fitness earn-back lock:
+**Adopted at most once per local calendar day, and never with under 15 minutes left.**
+`ScheduleAdoption.candidate` ([ScheduleAdoption.swift](Tithe/Models/ScheduleAdoption.swift))
+excludes a block already marked consumed for today's `dayStamp`; a member who ends a session early
+is never re-shielded by the same block later the same day. It also excludes a block with fewer
+than `ScheduleAdoption.minimumAdoptableMinutes` (15) whole minutes left to its end
+([ScheduleAdoption.swift:15-22](Tithe/Models/ScheduleAdoption.swift#L15), ruling B-14, fix wave
+2026-09-18): DeviceActivity refuses to monitor an interval shorter than that
+(`CalendarService.minimumIntervalSeconds`,
+[CalendarService.swift:326](Tithe/Services/CalendarService.swift#L326)), and an adopted session
+registers a raw now…now+N interval with the platform
+(`ShieldEnforcementService.startMonitoring`) — a shorter remainder would hand shield ownership to
+a session whose interval the OS never creates, and the block's own `intervalDidEnd` would then
+clear nothing. A member who opens Tithe with under 15 minutes left to a block sees a bare shield
+that the block's own extension-owned interval lifts on its own at the block's end, with no session
+record — the same shape F-26 was about, but time-bounded by the OS rather than open-ended.
+
+**The paid-to-leave rule has two sources, and now both can fail loudly.** Because the App Group and
+the SwiftData mirror of session history can disagree during the Fitness earn-back lock,
 `EarlyExitLookup.mostRecent`
-([TitheApp.swift:1404](Tithe/TitheApp.swift#L1404)) returns the LATER of the SwiftData mirror's most
-recent early exit and the canonical App Group `SessionStore`'s own early-exit history; if either
-read throws, adoption treats the block as unknown and adopts nothing rather than guess.
+([TitheApp.swift:1438](Tithe/TitheApp.swift#L1438)) returns the LATER of the SwiftData mirror's most
+recent early exit and the canonical App Group `SessionStore`'s own early-exit history.
+> **Corrected 2026-09-18, fix wave commit `d3395b7` (ruling B-16 / parked w1).** This paragraph
+> previously read: "if either read throws, adoption treats the block as unknown and adopts nothing
+> rather than guess" — true of the mirror, but not of the canonical side: `SessionStore.load()`
+> swallows a decode failure and returns `[]` behind a private flag this file may not read, so an
+> unreadable canonical record was indistinguishable from an empty one and read as "never paid to
+> leave" (the exact gap the whole-plan review's parked item w1 named). As of this fix wave: the
+> SwiftData mirror fetch still throws on a read failure
+> ([TitheApp.swift:1458](Tithe/TitheApp.swift#L1458), a propagating `try`, pinned). The canonical
+> read now ALSO throws — `EarlyExitLookup.canonicalReadIsSuspect`
+> ([TitheApp.swift:1417-1425](Tithe/TitheApp.swift#L1417)) flags the one externally visible shape a
+> decode failure leaves: the App Group's raw `tithe.session.history` blob is present and non-empty,
+> but decoded to zero sessions. Either throw makes adoption treat the block as unknown and adopt
+> nothing (all three call sites already sat in do/catch for this; now pinned that none of them
+> spells the read `try?`, which would compile and silently turn this rule back off). What remains
+> undetected: a blob that decodes PARTIALLY — some sessions read back, some silently dropped —
+> leaves no signature `canonicalReadIsSuspect` can see. Recorded as a known gap, not this wave's to
+> close.
 
 **The orphan sweep and the one `mayLift` rule.** A shield that nothing currently owns — a schedule
 whose interval has ended, a stale calendar owner, or no owner at all — is cleared by
-`ForeignShieldService.sweep`, on the same launch/foreground path, after adoption and after
-`reconcile()`. Every clear anywhere in the app, whether the sweep's or a schedule's own removal,
-answers to exactly one pure rule, `ShieldOrphanPolicy.mayLift(sessionIsActiveFlag:phaseHoldsShields:)`
+`ForeignShieldService.sweep`, on cold launch
+([TitheApp.swift:1092](Tithe/TitheApp.swift#L1092)) and on scene-active foreground
+([TitheApp.swift:1240](Tithe/TitheApp.swift#L1240)), always after adoption and after
+`reconcile()`.
+> **Added 2026-09-18, fix wave (Task 5 review item 3).** The background-refresh `BGAppRefreshTask`
+> handler ([TitheApp.swift:360-399](Tithe/TitheApp.swift#L360)) does NOT sweep at all — only cold
+> launch and scene-active foreground call `sweep`, confirmed by `grep -n "sweep(" Tithe/TitheApp.swift`
+> returning exactly those two lines. A shield an in-progress background-refresh pass finds orphaned
+> is left up until the member's next launch or foreground, not cleared within that pass.
+
+Every clear anywhere in the app, whether the sweep's or a schedule's own removal, answers to
+exactly one pure rule, `ShieldOrphanPolicy.mayLift(sessionIsActiveFlag:phaseHoldsShields:)`
 ([ShieldOrphanPolicy.swift:67-69](Tithe/Models/ShieldOrphanPolicy.swift#L67)): a shield may be
 lifted only when the engine's own `tithe.session.isActive` flag is false AND no live `SessionPhase`
 holds shields (the Fitness earn-back lock holds them with the flag false, so the phase check is not
@@ -166,12 +204,16 @@ disabled or deleted schedule owns
 ([ScheduleService.swift:203-211](Tithe/Services/ScheduleService.swift#L203)) — a live session's
 shield is never touched by either path.
 
-**The OS shield's copy rule.** `ShieldConfigurationProvider` shows the no-session copy ("Reclaiming"
-/ "Until \<time\>. Open Tithe to end early.", `ShieldCopy.title(isActive:ownerIsForeign:)` /
-`.foreignSubtitle(endsAt:)`) ONLY when `tithe.session.isActive` is false AND the shield's owner key
-has the schedule or calendar prefix. An absent owner, or a session-owned shield with the flag false
-(the earn-back lock's exact shape), keeps today's "In session" copy unchanged — the shield never
-states more than the App Group can support.
+**The OS shield's copy rule.** `ShieldConfigurationProvider.makeShieldConfiguration`
+([ShieldConfigurationProvider.swift:157-181](ShieldConfigExtension/ShieldConfigurationProvider.swift#L157))
+builds the title and subtitle from `ShieldCopy.title(isActive:ownerIsForeign:)` and
+`ShieldCopy.subtitle(...)`, both keyed off `ShieldCopy.showsForeignCopy(isActive:ownerIsForeign:)`
+([ShieldCopy.swift:65-79](Tithe/ShieldCopy.swift#L65)). The no-session copy ("Reclaiming" / "Until
+\<time\>. Open Tithe to end early.") shows ONLY when `tithe.session.isActive` is false AND the
+shield's owner key has the schedule or calendar prefix (`ShieldCopy.ownerIsForeign`, an absent
+owner is deliberately false — R-SH12). An absent owner, or a session-owned shield with the flag
+false (the earn-back lock's exact shape), keeps today's "In session" copy unchanged — the shield
+never states more than the App Group can support.
 
 **The calendar auto-start is the older sibling of this path.** `CalendarService.ingest` →
 `triggerIfAllowed`

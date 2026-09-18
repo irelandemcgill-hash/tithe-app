@@ -48,6 +48,16 @@ task-by-task account.
    block — the lookup would answer nil and the block would be adopted again, thirty minutes after the
    member paid to leave it. Ruling B-12 amended the source: the lookup now returns the LATER of the
    mirror and the canonical store, still throwing (and adopting nothing) if either read fails.
+   > **Corrected 2026-09-18, fix wave commit `d3395b7` (ruling B-16 / parked w1).** "If either read
+   > fails" overstated the canonical side as it shipped at `10dd7dc`: `SessionStore.load()` swallows
+   > a decode failure and returns `[]` behind a private flag `EarlyExitLookup` may not read, so an
+   > unreadable canonical record read as "never paid to leave", not as a failure. As of this fix
+   > wave the injected `canonicalSessions` closure is `() throws -> [FocusSession]`, and the default
+   > throws (`EarlyExitLookup.canonicalReadIsSuspect`) when the App Group's raw session-history blob
+   > is present and non-empty but decoded to no sessions — the one externally visible shape a decode
+   > failure leaves. The mirror fetch still throws on its own read failure, unchanged. What remains
+   > undetected: a blob that decodes PARTIALLY (some sessions read back, some silently dropped)
+   > leaves no signature this check can see.
 2. **The background-handler order needed a second correction after the first.** Ruling B-7 first
    put `reconcile()` ahead of the calendar rescan to close F-27 (below), but the review's Important 2
    found the fix had also moved `scheduleNextRescan()` out of its deliberately-first position — a

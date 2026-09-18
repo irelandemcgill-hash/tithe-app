@@ -86,8 +86,31 @@ Family Controls, and whether the app actually opens itself from the background.
    - ✅ The session's own shield HOLDS — an unrelated schedule's removal never touches a live
      session's shield.
 
+**Steps 8–10 added 2026-09-18, whole-plan review + fix wave (FD-121 b, e).** Not checkable on
+the simulator: whether iOS actually redelivers `intervalDidStart` on a re-registration, whether
+the OS actually lifts a shield unattended, and what the OS shield's copy reads when nobody has
+ever opened Tithe during the block.
+
+8. Pay to leave mid-block (as in step 3), then background and foreground Tithe TWICE before the
+   block ends.
+   - ✅ The app you paid to leave from STAYS OPEN — it must not re-shield. (FD-121 b: every
+     foreground re-registers every enabled schedule's `DeviceActivity` monitoring, including one
+     whose block is still running; if iOS redelivers a start callback for that re-registration,
+     a member who already paid to leave would be shielded again.)
+9. Schedule a block, and open Tithe for the first time only in its LAST 10 minutes (under the
+   15-minute floor, ruling B-14).
+   - ✅ You land on **idle Home**, not the active session screen — no session starts. Force-quit
+     Tithe. ✅ At the block's own end, the shielded app opens on its own (the OS lifts the shield
+     it raised; nothing in Tithe has to run for this to happen).
+10. Schedule a block and never open Tithe at all while it runs. Open the shielded app during the
+    block and read the shield's text only.
+    - ✅ Matches step 1's text exactly: **"Reclaiming"** / **"Until \<time\>. Open Tithe to end
+      early."** — record the exact wording seen, since FD-121 (a) flags that this promised exit
+      now costs a Tithe once opening Tithe adopts the block as a session, and promises an exit
+      that does not exist at all inside the last 15 minutes.
+
 **What to send back:** pass or fail per step, and for a fail, what you saw, the shield's exact
-text if it differs from what is written above, and whether the app opened itself (step 4) or
+text if it differs from what is written above, and whether the app opened itself (step 4, 9) or
 needed you to open it.
 
 ---
