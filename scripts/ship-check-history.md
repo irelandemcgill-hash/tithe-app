@@ -2146,3 +2146,54 @@ skipped and 0 failures (0 unexpected)`,
 `.superpowers/sdd/2026-09-17-setup-flow-truth-fixes/fixwave-logs/full.log:8508`, run on an erased
 `21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`. The floor stays the
 measured **executed** number (2416), not the 2412 passed, per the convention above.
+
+---
+
+## 2026-09-18 — iOS floor 2416 → 2499 (shield way out + scheduled blocks are sessions, measured; both plans' Task 5 close-out)
+
+Branch `redesign-2026-09`. Closes two plans at once: `.planning/plans/2026-09-18-shield-way-out.md`
+(Tasks 1–4; Task 5 was built, rejected by the founder under FD-119, and reverted) and
+`.planning/plans/2026-09-18-scheduled-blocks-are-sessions.md` (Tasks 0–4). No test was deleted in
+either plan.
+
+**Shield way out** (base 2416):
+
+| change | commit(s) | tests | what it holds |
+|---|---|---|---|
+| Task 1 — the three pure policies (ownership, interval, orphan verdict) | `f77ae74` | **+8** | `ScheduleInterval`, `ShieldOrphanPolicy`, `ShieldIntervalArbitration.unregisterClears` |
+| Task 2 — unregister lifts an owned shield | `56e50d1` | **+6** | `ForeignShieldService`'s `ShieldStore` seam, `ScheduleService.unregister`'s lift path |
+| Task 2 fix round 1 (R-SH6, the plan's own Critical: unregister could clear a live session's shield) | `fe7d6f8` | **+3** | `mayLift`'s flag/phase guard, wired in `TitheApp` |
+| Task 3 — the sweep, cold-launch re-registration | `5d5f18d` | **+13** | `ForeignShieldService.standing/lift/sweep`, the launch and foreground sweep calls |
+| Task 4 — the shield says why it is up and where to end it (P-44, P-45) | `7cddf02` + `bdcf75e` | **+6** | `ShieldCopy.title(isActive:ownerIsForeign:)`, `.foreignSubtitle(endsAt:)`, the provider wiring |
+| Task 5 (Home's foreign-shield section) | `b3f5a05` + `cbdbfee` | **+6** | rejected under FD-119 (wrong logic, not wrong layout) and **reverted** by the scheduled-blocks-are-sessions plan's Task 0 |
+
+Shield subtotal: 2416 + 8 + 6 + 3 + 13 + 6 + 6 = 2458, then **−6** on revert = **2452**
+(`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/task-0-report.md`: "Full 2452 executed
+/ 0 failed / 4 skipped").
+
+**Scheduled blocks are sessions** (base 2452, after Task 0's revert):
+
+| change | commit(s) | tests | what it holds |
+|---|---|---|---|
+| Task 1 — `ScheduleAdoption`, the pure policy | `ed389d6` | **+10** | candidate selection, `minutesToEnd`, `dayStamp`, the consumed-today key |
+| Task 2 — `ScheduleService.ingest`, the engine chokepoint | `d7d6e78` | **+16** | the injected `startScheduledSession` closure, ownership hand-off, B-6's `leftEarly` |
+| Task 3 — wiring: launch, foreground, background refresh, in order | `25a8f1f` | **+11** | source-order pins (`reconcile()` → `reRegisterAll` → `ingest` → sweep), the B-7/B-8 wiring |
+| Task 3 fix round 1 (B-12, B-13, from the review) | `10dd7dc` | **+4** | `EarlyExitLookup` reads the later of the SwiftData mirror and the canonical `SessionStore`; the BG handler's order flipped |
+| Task 4 — simulator evidence with a seeded block | `ff63cb2` | **+6** | `ScheduleSeedTests`, the `-titheSeedScheduleBlockNow` seam |
+
+Blocks subtotal: 2452 + 10 + 16 + 11 + 4 + 6 = **2499**.
+
+**2416 + 83 = 2499**, matching the measured total exactly (shield: 8 + 6 + 3 + 13 + 6 + 6 − 6 = 36;
+blocks: 10 + 16 + 11 + 4 + 6 = 47; 36 + 47 = 83) —
+`Executed 2499 tests, with 4 tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`;
+`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/task-5-logs/full.log:8215`, run on an
+erased `21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`. The floor is the
+measured **executed** number (2499), not the 2495 passed, per the convention above. Ship check
+re-ran the same count on an erased default `iPhone 17`
+(`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/task-5-logs/ship-check.log:3-4`) and
+returned **VERDICT: PASS**.
+
+Carried in its OWN `chore(gate):` commit — the file's header records either as acceptable; this
+number and the arithmetic behind it are large enough (two plans, eleven contributing changes) that
+splitting it out keeps the gate change reviewable on its own, same as the 2026-09-16 Health
+disclosure entry above.
