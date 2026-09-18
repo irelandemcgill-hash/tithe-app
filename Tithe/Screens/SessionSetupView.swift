@@ -422,9 +422,14 @@ struct SessionSetupView: View {
                         ),
                         backAction: { showPathChooser = false },
                         pickAction: { path in
+                            // Ruling S-9: the re-seed answers a CHANGE of curve, so it runs only
+                            // on one. Re-picking the path the member is already on would
+                            // otherwise throw away a stake they had dragged and not yet
+                            // committed — they opened the pill to look, not to reset.
+                            let wasOn = onboardingState.selectedMethod
                             onboardingState.selectedMethod = RedesignPathMapping.method(for: path)
                             TitheHaptics.selection()
-                            seedStakeForCurrentPath()
+                            if wasOn != onboardingState.selectedMethod { seedStakeForCurrentPath() }
                             showPathChooser = false
                         }
                     )
@@ -470,12 +475,19 @@ struct SessionSetupView: View {
                         .foregroundColor(TitheDark.ink62)
                 }
             }
-            // F-16: the hero figure states a value, it never takes a tap — and under the flag the
-            // path pill's 45.33pt target reaches 16pt into this row's frame (the row above is
-            // 32pt taller and this section gives the 32pt back, so nothing MOVES, but the two
-            // frames do overlap). Without this the figure would swallow the bottom third of that
-            // target, which is measurable: a tap at y=150pt opened nothing, one at y=135 did.
+            // F-16 (ruling S-8): DO NOT REMOVE — this is what keeps the header path pill's
+            // 45.33pt tap target whole. The pill's row is `pathPillHitGrowth` (32pt) taller and
+            // this section takes the same 32pt off its own top inset, so nothing moves and the
+            // two frames overlap by a CONSTANT 32 - 14 = 18pt at every Dynamic Type size (both
+            // numbers are fixed point values, neither scales). The figure is drawn on top of
+            // that 18pt and states a value; it never takes a tap, so it declines them and the
+            // pill keeps them. Measured: without this, a tap at y=150pt opened nothing while one
+            // at y=135pt opened the chooser. Flag-gated because Release does not grow the pill
+            // and so has no overlap to protect.
+            #if REDESIGN_ENABLED
             .allowsHitTesting(false)
+            #else
+            #endif
 
             Text(CopyBank.SetTerms.heroBodyLine)
                 .font(TitheType.body17)

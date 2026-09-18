@@ -472,11 +472,13 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             let lastEnd = before.range(of: "#endif", options: .backwards)?.lowerBound ?? before.startIndex
             XCTAssertTrue(lastIf > lastEnd, "\(needle) sits inside a REDESIGN_ENABLED block")
         }
-        // ARITHMETIC: this screen carried ZERO flag sites; F-16 adds exactly two — the state the
-        // cover is bound to, and the pill itself with its cover. 0 + 2 = 2, each with a bare
-        // `#else` (RedesignFlagPinTests).
-        XCTAssertEqual(setup.components(separatedBy: "#if REDESIGN_ENABLED").count - 1, 2,
-                       "SessionSetupView carries exactly two flag sites: the chooser's state, and the pill")
+        // ARITHMETIC: this screen carried ZERO flag sites. F-16 adds two — the state the cover is
+        // bound to, and the pill itself with its cover — and fix round 1 (ruling S-8) adds the
+        // third: the hero figure's `allowsHitTesting`, which protects the pill's grown target and
+        // therefore has no work to do on Release. 0 + 2 + 1 = 3, each with a bare `#else`
+        // (RedesignFlagPinTests).
+        XCTAssertEqual(setup.components(separatedBy: "#if REDESIGN_ENABLED").count - 1, 3,
+                       "SessionSetupView carries exactly three flag sites: the chooser's state, the pill, and the hero figure's hit-testing")
         // The Release branch keeps today's row and today's hero inset, unwrapped.
         XCTAssertTrue(setup.contains("""
             #else
@@ -496,12 +498,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// that unit's floor and cap for a Fitness unit — so a path swapped underneath a fraction
     /// seeded on the OTHER curve leaves the hero stating a figure the member never chose.
     /// `loadStateOnAppear` seeds it on first render; dismissing a cover does not re-run `onAppear`.
+    /// WHEN it re-seeds is the sibling pin's concern (ruling S-9,
+    /// `test_thePathPickReSeedsTheStakeOnlyWhenTheMethodActuallyChanged`).
     ///
     /// *** NAMED MUTANT (t3-pick-no-write) — drop the method write from the pick: dies here. ***
     func test_thePathPickWritesTheMembersMethodAndReSeedsTheStake() throws {
         let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
         guard let pick = setup.range(of: "pickAction: { path in") else { return XCTFail("no pickAction") }
-        let body = String(setup[pick.upperBound...].prefix(400))
+        let body = String(setup[pick.upperBound...].prefix(700))
 
         XCTAssertTrue(body.contains("onboardingState.selectedMethod = RedesignPathMapping.method(for: path)"),
                       "the pick writes the member's method, the same write the `.paths` step makes")
@@ -522,6 +526,46 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignPathMapping.method(for: .future), .future)
         XCTAssertEqual(RedesignPathMapping.method(for: .fitness), .wellbeing)
         XCTAssertEqual(RedesignPathMapping.method(for: .philanthropy), .cause)
+    }
+
+    /// Ruling S-9, fix round 1. The re-seed exists because the stake curve is per-path; it has no
+    /// business running when the path did not change. A member who drags $25 to $120, opens the
+    /// pill to look, and picks the path they are ALREADY on would otherwise land back on the
+    /// terms screen with $25 — an uncommitted value they chose, thrown away by a no-op.
+    ///
+    /// The guard is on the METHOD, not the path argument, because that is the value the curve
+    /// reads. Future -> Fitness -> Future still re-seeds twice and still loses the drag; that one
+    /// is a real path change and re-seeding is the correct answer to it.
+    ///
+    /// *** NAMED MUTANT (t3-reseed-unguarded) — drop the `if`: dies here. ***
+    func test_thePathPickReSeedsTheStakeOnlyWhenTheMethodActuallyChanged() throws {
+        let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
+        guard let pick = setup.range(of: "pickAction: { path in") else { return XCTFail("no pickAction") }
+        let body = String(setup[pick.upperBound...].prefix(500))
+
+        XCTAssertTrue(body.contains("let wasOn = onboardingState.selectedMethod"),
+                      "the method is captured BEFORE the write, or there is nothing to compare against")
+        XCTAssertTrue(body.contains("if wasOn != onboardingState.selectedMethod { seedStakeForCurrentPath() }"),
+                      "the re-seed runs only when the method actually changed (ruling S-9)")
+        // Order: capture, write, acknowledge, guarded re-seed, close.
+        let capture = body.range(of: "let wasOn = onboardingState.selectedMethod")
+        let write = body.range(of: "onboardingState.selectedMethod = RedesignPathMapping.method(for: path)")
+        let guarded = body.range(of: "if wasOn != onboardingState.selectedMethod")
+        XCTAssertNotNil(capture); XCTAssertNotNil(write); XCTAssertNotNil(guarded)
+        if let capture, let write, let guarded {
+            XCTAssertTrue(capture.lowerBound < write.lowerBound, "captured before the write")
+            XCTAssertTrue(write.lowerBound < guarded.lowerBound, "compared after the write")
+        }
+        // Still ONE seed of the fraction in the file, and still three uses of the one helper.
+        XCTAssertEqual(setup.components(separatedBy: "stakeFraction = initialStakeFraction()").count - 1, 1)
+        XCTAssertEqual(setup.components(separatedBy: "seedStakeForCurrentPath()").count - 1, 3,
+                       "the declaration, `loadStateOnAppear`'s call, and the pick's guarded one")
+        // The rule the guard encodes, through the shipped mapping: same panel, same method.
+        for path in RedesignOnboardingPath.allCases {
+            XCTAssertEqual(RedesignPathMapping.method(for: path),
+                           RedesignPathMapping.method(for: RedesignPathMapping.path(for: RedesignPathMapping.method(for: path))),
+                           "\(path): re-picking the path the member is on cannot change the method")
+        }
     }
 
     /// The other half of what the founder hit on hardware: the pill sat too close to the exit
@@ -572,6 +616,17 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
         XCTAssertTrue(setup[hero.upperBound..<slider.lowerBound].contains(".allowsHitTesting(false)"),
                       "and it is the FIGURE row that declines them — never the slider, which must keep its drag")
+        // Ruling S-8: on the Release route the pill does not grow, so there is no overlap to
+        // protect and nothing to change. The modifier is flag-gated like the rest of F-16.
+        guard let declines = setup.range(of: ".allowsHitTesting(false)", range: hero.upperBound..<slider.lowerBound) else {
+            return XCTFail("unreachable")
+        }
+        let before = setup[..<declines.lowerBound]
+        guard let lastIf = before.range(of: "#if REDESIGN_ENABLED", options: .backwards)?.lowerBound else {
+            return XCTFail("missing: #if REDESIGN_ENABLED before the hero figure's allowsHitTesting")
+        }
+        let lastEnd = before.range(of: "#endif", options: .backwards)?.lowerBound ?? before.startIndex
+        XCTAssertTrue(lastIf > lastEnd, "the hero figure's allowsHitTesting sits inside a REDESIGN_ENABLED block")
         // The exit control is untouched: its own 44pt frame, its own 12pt lead, above the pill.
         XCTAssertTrue(setup.contains(".frame(width: 44, height: 44)\n                        .contentShape(Rectangle())"),
                       "Close keeps its 44pt frame")
