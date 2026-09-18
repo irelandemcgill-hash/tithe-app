@@ -1,0 +1,3 @@
+# One DebugScreenRouter node name per line — nodes that DIFFER between two sweeps of the
+# SAME binary (self-unstable: live clock, animation not settled, etc). Populated by Task 0
+# (2026-09-18); see task-0-report.md for the a-vs-b run this came from and the per-node cause.
