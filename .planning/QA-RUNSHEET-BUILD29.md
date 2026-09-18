@@ -49,6 +49,49 @@ single promise the product makes has been verified only as code paths and screen
 
 ---
 
+## Leg A2 — A scheduled block is a session, and you can always end it (10 min) · added 2026-09-18, closes F-26
+
+**Build 29 is no longer on your phone** — you deleted it the day this leg exists to answer (F-26:
+Messages was shielded with no way out, and deleting the app was the only exit). **Start from a
+fresh install of whatever build carries this fix.** **Choose a HARMLESS app for every step below,
+never Messages or Phone** — one you can live without seeing for a few minutes if something does
+not behave as described.
+
+**What the simulator answered already:** the logic, and a seeded block on the lane simulator
+(`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/task-4-logs/shots/`). **What only your
+phone can answer:** whether the shield actually holds and actually explains itself under real
+Family Controls, and whether the app actually opens itself from the background.
+
+1. Schedule a weekly block five minutes out, on your harmless app. At its start, before opening
+   Tithe: open that app.
+   - ✅ The shield reads **"Reclaiming"** / **"Until \<time\>. Open Tithe to end early."**
+2. Open Tithe.
+   - ✅ You land on **the active session screen** — time left to the block's own end, your standing
+     terms, not idle Home with "Start reclaiming". Open the shielded app again.
+   - ✅ The shield now reads **"In session"** (a real session owns it now).
+3. End early.
+   - ✅ The consequence is your standing terms (sandbox only — do not move real money). The app you
+     were shielded from opens. Reopen Tithe.
+   - ✅ Idle, not re-shielded — the block is spent for today even though it is still running.
+4. Schedule a second block. Do **not** open Tithe at all during it.
+   - ✅ At the block's end, Tithe opens itself (the `BGAppRefreshTask` path, best-effort — if it
+     does not fire within a few minutes of the block's end, that is expected on iOS and not a
+     failure; note whether it happened).
+5. Schedule a third block, open Tithe during it, and let it run out without ending early.
+   - ✅ It completes on its own and **"Reclaimed this month"** moves by the block's length.
+6. Schedule a fourth block; while it is running, disable that schedule from Schedule → the toggle,
+   BEFORE opening Tithe.
+   - ✅ The shielded app opens (shield plan Task 2: disabling the owning schedule lifts its shield).
+7. Start a manual session by hand, then disable an UNRELATED schedule while it runs.
+   - ✅ The session's own shield HOLDS — an unrelated schedule's removal never touches a live
+     session's shield.
+
+**What to send back:** pass or fail per step, and for a fail, what you saw, the shield's exact
+text if it differs from what is written above, and whether the app opened itself (step 4) or
+needed you to open it.
+
+---
+
 ## Leg B — Earn-back on real steps (10 min, plus a walk)
 
 **What the simulator cannot answer:** HealthKit on a simulator returns synthetic data you inject.

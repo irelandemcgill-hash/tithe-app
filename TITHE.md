@@ -111,6 +111,85 @@ These get misremembered repeatedly. All four are verified false in the shipped c
 
 ---
 
+## Weekly scheduled blocks (added 2026-09-18, verified against `HEAD` at commit `10dd7dc` plus this
+session's close-out; the rest of this file is still dated 2026-07-31 above)
+
+A member can set a recurring weekly time block (`ScheduleEditorView`, `SchemaV4.FocusSchedule`,
+[SchemaV4.swift:170-192](Tithe/Models/SchemaV4.swift#L170)) instead of, or alongside, starting a
+session by hand. The block itself is enforced by an app extension, not by the main app:
+`DeviceActivityMonitorExtension.intervalDidStart`
+([DeviceActivityMonitorExtension.swift:34-88](DeviceActivityMonitorExtension/DeviceActivityMonitorExtension.swift#L34))
+applies the block's Family Controls shield directly to the chosen apps and writes the shield's
+**ownership key**, `tithe.shield.ownerActivity`
+([AppGroup.swift:234](Tithe/AppGroup.swift#L234)), to the schedule's own activity name
+([DeviceActivityMonitorExtension.swift:86](DeviceActivityMonitorExtension/DeviceActivityMonitorExtension.swift#L86)) — an
+extension cannot launch its own app, so at this instant nothing in the main app has run at all.
+
+**An in-progress block becomes a real session (FD-119, ruled 2026-09-18).** When Tithe is opened,
+foregrounded, or background-refreshed while an enabled block is running and has not already been
+adopted today, `ScheduleService.ingest`
+([ScheduleService.swift:258](Tithe/Services/ScheduleService.swift#L258)) starts one through the
+engine's one public chokepoint — `SessionService.startSession(durationMinutes:activitySelection:source: .scheduled)`,
+wired as an injected closure in `TitheApp.init()`
+([TitheApp.swift:254-259](Tithe/TitheApp.swift#L254)) — for the minutes remaining to the block's
+end. Adoption passes no method and no amount, so the session runs on the member's own **standing
+terms**, exactly as a hand-started session does; nothing about what an early exit costs is decided
+by the schedule. This runs, in order, on cold launch
+([TitheApp.swift:1067,1081](Tithe/TitheApp.swift#L1067)), on scene-active foreground
+([TitheApp.swift:1223,1229](Tithe/TitheApp.swift#L1223)), and in the 15-minute `BGAppRefreshTask`
+handler ([TitheApp.swift:382,391](Tithe/TitheApp.swift#L382)) — always after `SessionService.reconcile()`
+has run and before the orphan sweep below. Once adoption succeeds, the session's own activity name
+becomes the shield's owner
+([ScheduleService.swift:286](Tithe/Services/ScheduleService.swift#L286)): the block's own
+`intervalDidEnd` then clears nothing, and only the session's own end clears the shield.
+
+**Adopted at most once per local calendar day.** `ScheduleAdoption.candidate`
+([ScheduleAdoption.swift](Tithe/Models/ScheduleAdoption.swift)) excludes a block already marked
+consumed for today's `dayStamp`; a member who ends a session early is never re-shielded by the same
+block later the same day. **The paid-to-leave rule has two sources**, because the App Group and the
+SwiftData mirror of session history can disagree during the Fitness earn-back lock:
+`EarlyExitLookup.mostRecent`
+([TitheApp.swift:1404](Tithe/TitheApp.swift#L1404)) returns the LATER of the SwiftData mirror's most
+recent early exit and the canonical App Group `SessionStore`'s own early-exit history; if either
+read throws, adoption treats the block as unknown and adopts nothing rather than guess.
+
+**The orphan sweep and the one `mayLift` rule.** A shield that nothing currently owns — a schedule
+whose interval has ended, a stale calendar owner, or no owner at all — is cleared by
+`ForeignShieldService.sweep`, on the same launch/foreground path, after adoption and after
+`reconcile()`. Every clear anywhere in the app, whether the sweep's or a schedule's own removal,
+answers to exactly one pure rule, `ShieldOrphanPolicy.mayLift(sessionIsActiveFlag:phaseHoldsShields:)`
+([ShieldOrphanPolicy.swift:67-69](Tithe/Models/ShieldOrphanPolicy.swift#L67)): a shield may be
+lifted only when the engine's own `tithe.session.isActive` flag is false AND no live `SessionPhase`
+holds shields (the Fitness earn-back lock holds them with the flag false, so the phase check is not
+redundant). `ScheduleService.unregister` calls this same rule before it will lift a shield a
+disabled or deleted schedule owns
+([ScheduleService.swift:203-211](Tithe/Services/ScheduleService.swift#L203)) — a live session's
+shield is never touched by either path.
+
+**The OS shield's copy rule.** `ShieldConfigurationProvider` shows the no-session copy ("Reclaiming"
+/ "Until \<time\>. Open Tithe to end early.", `ShieldCopy.title(isActive:ownerIsForeign:)` /
+`.foreignSubtitle(endsAt:)`) ONLY when `tithe.session.isActive` is false AND the shield's owner key
+has the schedule or calendar prefix. An absent owner, or a session-owned shield with the flag false
+(the earn-back lock's exact shape), keeps today's "In session" copy unchanged — the shield never
+states more than the App Group can support.
+
+**The calendar auto-start is the older sibling of this path.** `CalendarService.ingest` →
+`triggerIfAllowed`
+([CalendarService.swift:459](Tithe/Services/CalendarService.swift#L459)) already starts a session
+through the same `SessionService.startSession(... source: .calendar)` chokepoint when a synced
+calendar event begins; `SessionSource`
+([ScheduleService.swift:8-12](Tithe/Services/ScheduleService.swift#L8)) is the one enum both paths
+share, and scheduled-block adoption was built to the calendar path's own shape.
+
+**Not yet true on hardware.** Every claim above is verified in code and walked on the lane
+simulator with a seeded block (`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/task-4-logs/shots/`).
+No build carrying this code has run on a physical phone: build 29, the last one on the founder's
+device, was deleted the day the shield-with-no-way-out defect this section fixes was found (F-26,
+`.planning/QA-FINDINGS-BUILD29.md`). Hardware verification is Leg A2 in
+`.planning/QA-RUNSHEET-BUILD29.md`, pending a fresh install.
+
+---
+
 ## Precedence
 
 1. **This file** — what the app does.

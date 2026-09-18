@@ -345,7 +345,7 @@ Checking,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:115,
 something interrupted,Tithe/Screens/Redesign/Integration/RedesignPaywallFlow.swift:52,RedesignPaywallFlow.Copy.alertTitle,none,Tithe/Screens/Screen13_Paywall.swift:126,divergent (shipped alert title carried; no node),pass,shipped Screen13_Paywall.swift:126 alert title reused; FD-30 says an inline draw is a screen change
 OK,Tithe/Screens/Redesign/Integration/RedesignPaywallFlow.swift:53,RedesignPaywallFlow.Copy.alertDismiss,none,none,divergent (shipped alert button; no node),pass,system alert dismiss; FD-30
 (schedule.dayOfWeek)-(schedule.startHour)-(schedule.startMinute)-(schedule.endHour)-(schedule.endMinute),Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:137,RedesignScheduleMapping,none,none,derived,pass,
-Shielded,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:161,RedesignScheduleMapping,SetTermsA.dc.html:180,Tithe/ShieldCopy.swift:40,final,pass,
+Shielded,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:161,RedesignScheduleMapping,SetTermsA.dc.html:180,Tithe/ShieldCopy.swift:110,final,pass,
 Calendar,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:175,RedesignScheduleMapping,Tithe Tabs.dc.html:788,Tithe/AppGroup.swift:362,proposed (P-13),pass,"P-13: the live board renders 'Calendar' where the node reads 'Google Calendar' (ScheduleScreen.swift:394); ruling T3, never routed"
 "(name) (cal.component(.day, from: date))",Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:210,RedesignScheduleMapping.agendaLabel,none,none,proposed (P-10),pass,P-10 'Wednesday 12': full weekday name and day number
 (rows.filter(.isShielded).count) of (rows.count) shielded,Tithe/Screens/Redesign/Integration/RedesignScheduleMapping.swift:215,RedesignScheduleMapping.agendaCount,none,none,derived,pass,
@@ -365,7 +365,7 @@ PM,Tithe/Screens/Redesign/Integration/RedesignScheduleRowMapping.swift:102,Redes
 %d apps,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:27,RedesignSessionLoopMapping.Copy.appsFormat,none,none,derived,pass,"count noun, plural"
 %d app,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:28,RedesignSessionLoopMapping.Copy.appFormat,none,none,derived,pass,"count noun, singular; the node never draws one app"
 Time,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:29,RedesignSessionLoopMapping.Copy.reviewKeyTime,Tithe Commit Flow.dc.html:568,Tithe/Design/TitheDesignSystem.swift:1372,final,pass,
-Shielded,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:30,RedesignSessionLoopMapping.Copy.reviewKeyShielded,SetTermsA.dc.html:180,Tithe/ShieldCopy.swift:40,final,pass,
+Shielded,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:30,RedesignSessionLoopMapping.Copy.reviewKeyShielded,SetTermsA.dc.html:180,Tithe/ShieldCopy.swift:110,final,pass,
 Tithe,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:31,RedesignSessionLoopMapping.Copy.reviewKeyTithe,Tithe Commit Flow.dc.html:210,Tithe/TitheApp.swift:247,final,pass,
 Redirects to,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:32,RedesignSessionLoopMapping.Copy.reviewKeyRedirects,Tithe Commit Flow.dc.html:571,none,final,pass,
 Redirecting to %@,Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift:34,RedesignSessionLoopMapping.Copy.pathLineFormat,Tithe Commit Flow.dc.html,none,derived,pass,node 'Redirecting to Future'; doc cites §shield
@@ -615,7 +615,7 @@ Long walk,Tithe/Screens/Redesign/ScheduleScreen.swift:483,RedesignScheduleScreen
 (hour - 12)p,Tithe/Screens/Redesign/ScheduleScreen.swift:496,RedesignScheduleScreen.Fixture,none,none,derived,pass,
 (hour)a,Tithe/Screens/Redesign/ScheduleScreen.swift:496,RedesignScheduleScreen.Fixture,none,none,derived,pass,
 (fmt(event.start)) – (fmt(event.end)),Tithe/Screens/Redesign/ScheduleScreen.swift:515,RedesignScheduleScreen.Fixture,none,none,derived,pass,
-Shielded,Tithe/Screens/Redesign/ScheduleScreen.swift:516,RedesignScheduleScreen.Fixture,Tithe Tabs.dc.html:861,Tithe/ShieldCopy.swift:40,final,pass,
+Shielded,Tithe/Screens/Redesign/ScheduleScreen.swift:516,RedesignScheduleScreen.Fixture,Tithe Tabs.dc.html:861,Tithe/ShieldCopy.swift:110,final,pass,
 Shield this,Tithe/Screens/Redesign/ScheduleScreen.swift:516,RedesignScheduleScreen.Fixture,Tithe Tabs.dc.html:1234,none,final,pass,
 Wednesday 12,Tithe/Screens/Redesign/ScheduleScreen.swift:521,RedesignScheduleScreen.Fixture.agendaLabel,Tithe Tabs.dc.html:1421,none,final,pass,doc cites :1421
 (day.filter(.isShielded).count) of (day.count) shielded,Tithe/Screens/Redesign/ScheduleScreen.swift:527,RedesignScheduleScreen.Fixture,none,none,derived,pass,

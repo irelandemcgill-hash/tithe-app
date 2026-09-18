@@ -27,8 +27,9 @@ The flow audited: **a scheduled time arrives → the member's apps close → the
 | B9 | The record | `startSession` stamps `startedAt = now` (`:339`, `:384`) | A block adopted when the member opens Tithe at 1:20 records 40 minutes of a 60-minute block; the first 20 were shielded but unwitnessed | degrades (honest numbers) | **D-B4**, founder |
 | B10 | The member never opens Tithe | iOS: an extension cannot launch the app; `BGAppRefreshTask` is best-effort | Such a block stays a bare shield and leaves no record | accepted limit | documented, Task 5 |
 | B11 | What was built the wrong way | Shield plan Task 5 (`b3f5a05`, `cbdbfee`): a line and "End now" on idle Home | Wrong logic (FD-119) | — | Task 0 reverts it |
+| B12 | **ADDED 2026-09-18 (Task 3's recon, ruling B-7): the background-launch hazard, F-27.** A process iOS launches in the BACKGROUND starts with `phase == .idle` and nothing reconciled, while a session may be persisted as running. `canStartSession` gates on phase and the outstanding obligation only (`SessionService.swift:250-259`) | The pre-existing `BGAppRefreshTask` handler ran the calendar rescan unreconciled since it shipped, so it could already call `startSession` over a live persisted session; adding scheduled-block adoption to the same path would have inherited the same hole | blocks the plan | Task 3 (`reconcile()` first, ruling B-7) |
 
-**Happy-path gaps:** B1, B2. **Error states:** B8. **Branch recovery:** B7 (leave early, come back), B10 (never opened).
+**Happy-path gaps:** B1, B2. **Error states:** B8, B12. **Branch recovery:** B7 (leave early, come back), B10 (never opened).
 
 ## 2 · Interaction model
 
@@ -92,6 +93,29 @@ stateDiagram-v2
 - FD-111's "Start early" (absorb the imminent block) uses this plan's consumed-today mark and duration rule; it is the Home plan's, not this one's.
 - A block's OWN terms (D-B2's alternative) and a backdated start (D-B4's alternative) are `SessionService` edits: founder-gated, separate.
 - Shield plan carry list (its ledger, "TASK 6 CARRY LIST") closes here in Task 5.
+
+## What execution changed (added 2026-09-18, Task 5 close-out)
+
+Four rulings moved the shipped behaviour from what this plan's steps show verbatim. Kept here
+rather than silently folded into the steps above, per the sourcing rule (a document is corrected
+visibly and dated, never edited in place).
+
+- **B-6** (a gap in the plan, found by the controller before Task 1 landed): a member who starts a
+  MANUAL session before a block and ends it EARLY while the block is running is not re-adopted
+  into the rest of that block on the next foreground — they already paid to leave. `ScheduleAdoption.candidate`/`ScheduleService.ingest` gained a `lastEarlyExit: Date?` parameter for this.
+- **B-7 / B-13**: the background refresh handler's call order is `scheduleNextRescan()` →
+  `reconcile()` → `ingest` → `rescanIfEnabled()` (`Tithe/TitheApp.swift:371,382,391,397`), not the
+  plan's Task 3 text as written. `reconcile()` had to move ahead of adoption to close the
+  pre-existing F-27 hazard (B12 above), and `scheduleNextRescan()` stayed first because it only
+  submits the next wake request and reads no session state, so it can survive the pass being cut
+  short by expiration without cost.
+- **B-8**: `startScheduledSession` and `liveSessionHoldsShields` are wired in `TitheApp.init()`
+  (`Tithe/TitheApp.swift:229-259`), not in `.onAppear` as the plan's Task 3 step said, because a
+  background launch may never reach `.onAppear` at all.
+- **B-12** (amends B-9, a controller error in the original source choice): `EarlyExitLookup.mostRecent`
+  reads the LATER of the SwiftData mirror and the canonical App Group `SessionStore`'s own early-exit
+  history, not the mirror alone — the mirror can lag the canonical record during the Fitness
+  earn-back lock.
 
 ---
 

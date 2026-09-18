@@ -23,6 +23,8 @@ The flow audited: **a shield goes up on a member's phone → the member meets it
 | S5 | The member disables or deletes the schedule | `ScheduleListView.swift:96-98` (toggle), `:130-136` (delete) → `ScheduleService.unregister` (`:107-122`): `stopMonitoring`, key removal, reminder cancel. No `ManagedSettingsStore` call; `stopMonitoring` delivers no `intervalDidEnd` | The shield outlives the schedule that raised it. The member's one intuitive fix does nothing | blocks launch | Task 2 |
 | S6 | The app launches or returns | `TitheApp.swift:954-977` (`.onAppear`): `sessionService.reconcile()` only. `:1053-1092` (scene active): reconcile … `scheduleService.reRegisterAll` (`:1083`) … `calendarService.rescanIfEnabled()` (`:1084`). `reconcile()` (`SessionService.swift:655-740`) resumes or completes a session `startSession` already wrote; it adopts nothing | No sweep for a shield nobody owns. And on a COLD launch `reRegisterAll` and the calendar rescan do not run at all (`.onChange` has no `initial:`), only `reconcile()` | blocks launch | Task 3 |
 | S7 | A calendar start fires and the app declines | The extension shields on `tithe.calendar.session.*` (`:68-75`); `CalendarService.triggerIfAllowed` (`:459-494`) can return false (no apps data, `durationMinutes <= 0`, priority lock) | Shield up, no session, until a later rescan succeeds or the padded interval ends | degrades | Task 3 (sweep covers it) |
+
+> **CORRECTED 2026-09-18 (Task 3 review, ruling R-SH10).** This row's "Owner: Task 3 (sweep covers it)" overstates what shipped: `CalendarService` keeps no stored scanned-event set, so `calendarEventInProgress` is passed `true` at both `TitheApp` call sites, which means a calendar-owned shield is ALWAYS kept by the sweep and clears only at its own padded `intervalDidEnd`. S7 is CARRIED, not closed. Accepted under the plan's own bias-to-keep rule; closing it needs a small read API on `CalendarService`, which is its own change.
 | S8 | The member chose Messages | `FamilyActivitySelection` tokens are opaque (`BlockedApps.swift`); the app never sees a bundle identifier. Only the shield extension receives `Application` | No selection-time warning is possible by app identity | degrades | D-S4 |
 | S9 | The Next row's Move and Remove (FD-114) | `SchemaV4.FocusSchedule` (`SchemaV4.swift:170-192`) is a weekly row; `ScheduledOccurrence*` is retrospective and immutable (`OccurrenceMerge.merged`, `:15-25`) | No per-occurrence skip exists | polish | Carried |
 | S10 | Tests | `ScheduleServiceTests.testDisabledScheduleStopsMonitoring` asserts `stopMonitoringCallCount` only; the mock has no store | Nothing can fail when a shield is stranded | blocks the plan | Tasks 1–3 |
@@ -107,6 +109,13 @@ It needs **no edit to `SessionService.swift`** if the session takes the member's
 | `tithe.schedule.{uuid}` | false | **P-44 (proposed)** | **P-45 (proposed)**, with the block's end time | unchanged |
 | `tithe.calendar.session.*` | false | P-44 | P-45 without a time (the end is not in the App Group) | unchanged |
 | absent | false | "In session" → **P-44** | P-45 without a time | unchanged |
+
+> **CORRECTED 2026-09-18 (Task 4, ruling R-SH12): the last row is wrong as written.** The no-session
+> shield copy (P-44, P-45) is shown ONLY when `tithe.session.isActive` is false AND the owner key has
+> the SCHEDULE or CALENDAR prefix. An ABSENT owner, or a session-owned shield with the flag false
+> (the Fitness earn-back lock's exact shape — flag false by design, session-owned or stale owner,
+> consequence still running), renders TODAY'S copy unchanged, never P-44/P-45 — because "Open Tithe
+> to end early." would misdescribe a shield the app cannot explain. As shipped: `ShieldCopy.title(isActive:ownerIsForeign:)` / `.foreignSubtitle(endsAt:)`, `ShieldConfigExtension/ShieldConfigurationProvider.swift:181`.
 
 **State matrix — Home's foreign-shield standing** (redesign route; a page section like the carried-Fitness standing, never a `HomeState`, so `HomeStateResolver`'s pinned precedence is untouched):
 
@@ -465,6 +474,13 @@ Provider: `let owner = sharedDefaults?.string(forKey: AppGroup.Keys.shieldOwnerA
 
 ### Task 5: Home sees a shield it did not start, and can end it  *(waits on P-46, P-47; redesign route)*
 
+> **SUPERSEDED 2026-09-18 (FD-119).** This task was built (`b3f5a05`, `cbdbfee`), shown to the
+> founder and REJECTED as wrong logic, not wrong layout: "a schedule is on" is never the state a
+> member who opens Tithe mid-block should see — a scheduled block IS a session, and the member
+> should see the active-session state on their standing terms. Task 5's commits are reverted as
+> Task 0 of `.planning/plans/2026-09-18-scheduled-blocks-are-sessions.md`; D-S1, P-46 and P-47 are
+> withdrawn; R-SH13, R-SH14, R-SH15 are VOID. Left below verbatim for the record; do not build it.
+
 **Files:** Modify `Tithe/Screens/Home/HomeView.swift` (`makeInputs` neighbourhood `:445-466`, `redesignLiveSurface` `:331`), `Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift`, `RedesignHomeFlow.swift`, `Tithe/Screens/Redesign/HomeScreen.swift`, `HomeIdleScreen.swift`; Tests `ShieldWayOutTests`, `HomeCopyPinTests` (the pin table grows by the two strings, floor 44 → 46).
 
 - [ ] **Step 1: failing tests:** `RedesignHomeMapping.foreignShieldLine(endsAt:)` returns P-46 with the formatted time and P-46's timeless form for nil; a source pin that `HomeView` builds `foreignShield.standing(phase:now:)` inside the `TimelineView` closure and passes it to `RedesignHomeFlow`; a source pin that the section's act calls `foreignShield.lift(reason: "member ended it from Home")`; `testPhase5ScreensNeverReferenceTheShippedHomeStateMachine` stays green (the screens receive a plain `String?` and a closure, never the service).
@@ -473,6 +489,14 @@ Provider: `let owner = sharedDefaults?.string(forKey: AppGroup.Keys.shieldOwnerA
 - [ ] **Step 4: mutants** `s5-section-during-session`, `s5-act-does-nothing`. Focused classes incl. `HomeCopyPinTests`, `HomeScreensPinTests`, `RedesignHomeFlowPinTests`; full suite. Commit `fix(home): Home shows a shield it did not start and ends it (F-26; P-46, P-47)`.
 
 ### Task 6: gates, truth documents, the Part Two proposal, the hardware leg
+
+> **SUPERSEDED 2026-09-18 (FD-119).** This task is folded into
+> `.planning/plans/2026-09-18-scheduled-blocks-are-sessions.md` Task 5, which closes both plans
+> together: the gates, `/TITHE.md`, the founder-decisions register pass, the copy register's
+> `ShieldCopy.swift` line-number fix, and the hardware leg (as "Leg A2" in
+> `.planning/QA-RUNSHEET-BUILD29.md`, amended for adoption — a scheduled block is now the active
+> session state, not a Home line with "End now"). This task's own text below is left for the
+> record; do not run it separately.
 
 - [ ] Full suite on an erased lane simulator; floor arithmetic in `scripts/ship-check.sh` with the history entry in the same commit; `bash scripts/ship-check.sh` PASS.
 - [ ] `/TITHE.md`: a new dated section, every sentence cited, describing scheduled blocks (shield-only today), the monitor extension's ownership key, the calendar auto-start, and what this plan changed. `.planning/FOUNDER-OPEN-DECISIONS.md`: FD-117 items (2), (3), (4) closed with commits; (1) points at the Part Two proposal; FD-113 updated. `STATUS.md`, `.continue-here.md` stamped.

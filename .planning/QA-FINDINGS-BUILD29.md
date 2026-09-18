@@ -267,4 +267,50 @@ Founder, on device, 2026-09-17 12:43: on Home showing "You start reclaiming in 1
 
 **The member's only guaranteed exits today:** delete Tithe, or Settings → Screen Time → Apps with Screen Time Access → Tithe → off.
 
+**CORRECTED 2026-09-18 (the shield-way-out plan and the scheduled-blocks-are-sessions plan close
+out together).** Fixed in logic and verified on a seeded simulator, NOT yet seen on hardware.
+Shield plan Tasks 1–4 (`f77ae74`, `fe7d6f8`, `5d5f18d`, `7cddf02`+`bdcf75e`) make a foreign shield
+lift on schedule removal (`ScheduleService.unregister`, `mayLift`) and add a launch/foreground
+sweep for an orphaned one (`ForeignShieldService.sweep`). The scheduled-blocks-are-sessions plan
+(FD-119) then closed the actual gap the founder hit: a block in progress is now adopted as a real
+session — `ScheduleService.ingest` → `SessionService.startSession(... source: .scheduled)` — on
+launch, foreground and background refresh, before the orphan sweep runs
+(`Tithe/TitheApp.swift:1067-1092`, `:1223-1240`, `:371-397`), so Home shows the active session
+screen with "End early" on the member's standing terms instead of a bare, unexplained shield.
+Verified on the lane simulator with a seeded block (`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/task-4-logs/shots/`,
+commits `ed389d6`, `d7d6e78`, `25a8f1f`, `10dd7dc`, `ff63cb2`). **Not yet true on hardware:** build
+29 was deleted from the founder's phone the day this was found (F-26 itself); Leg A2 in
+`QA-RUNSHEET-BUILD29.md` walks it on a fresh install, harmless app only, once one is cut.
+
+## F-27 · The background refresh path never reconciled, so it could start a session over a live one (2026-09-18, found while closing F-26) — verified-in-code by two agents, not reproduced
+
+**What happened.** While building the scheduled-blocks-are-sessions plan, both the implementer and
+the reviewer of its Task 3 independently found the same pre-existing hole: `TitheApp`'s
+`BGAppRefreshTask` handler ran the calendar rescan (`calSvc.rescanIfEnabled()`) without ever
+calling `sessionSvc.reconcile()` first. A process iOS launches in the BACKGROUND starts with
+`SessionService.phase == .idle` and nothing reconciled, while a `FocusSession` may be persisted as
+running (a crash, a kill, an earn-back lock left overnight). `canStartSession`
+(`Tithe/Services/SessionService.swift:249-268`) gates a new start on the phase and the outstanding
+obligation only — it does not read what is persisted — so a background-launched process could read
+"idle, go ahead" over a live session and let the PRE-EXISTING calendar auto-start
+(`CalendarService.triggerIfAllowed`) begin a second session on top of the first.
+
+**Status: not reproduced.** No true background launch was produced on the simulator during this
+plan (Task 3's own report says so). This is verified-in-code by two agents — the implementer's
+recon and the reviewer's Important 2 finding on the same commit — not verified by running it.
+
+**Closed for the background path (2026-09-18, ruling B-7/B-13, commits `25a8f1f` + `10dd7dc`).**
+The handler's call order is now `calSvc.scheduleNextRescan()` (`Tithe/TitheApp.swift:371`) →
+`sessionSvc.reconcile()` (`:382`) → the scheduled-block adoption fetch and `scheduleSvc.ingest`
+(`:391`) → `await calSvc.rescanIfEnabled()` (`:397`). Calling the engine's own public `reconcile()`
+method is not an edit to `SessionService.swift`; it is the order `.onAppear` and the scene-active
+handler already used. `scheduleNextRescan()` stays first because it only submits a
+`BGAppRefreshTaskRequest` and reads no session state, so the 15-minute wake cadence survives even
+if the pass is cut short by the task's expiration handler.
+
+**Side effect recorded, no money moves.** `reconcile()`'s housekeeping (Fitness debt lapse/settle,
+`autoComplete`) now also runs in the background path, for the first time, wherever it previously
+ran only on `.onAppear` or the scene-active foreground. Every one of those effects would otherwise
+have happened at the next foreground; nothing here initiates or changes a money transfer.
+
 **Cost to the device pass:** the install, its linked sandbox account and its Health grant context are gone; Legs C (last two steps), D (restore), E, F and G need a reinstall and re-setup.
