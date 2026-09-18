@@ -53,4 +53,15 @@ enum ShieldIntervalArbitration {
         guard let owner = ownerActivity else { return true }
         return owner == endingActivity
     }
+
+    /// Deleting or disabling a schedule lifts the shield only when THAT schedule's interval raised it
+    /// (F-26: `stopMonitoring` delivers no `intervalDidEnd`, so nothing else ever would).
+    ///
+    /// Stricter than `intervalEndClears` in exactly one place, deliberately: a MISSING owner does
+    /// not clear here. An unregister is a member editing a schedule, not an interval ending, so
+    /// "nobody owns the shield" is the launch sweep's case (`ShieldOrphanPolicy`), which can also
+    /// see the session phase — this predicate cannot.
+    static func unregisterClears(ownerActivity: String?, unregisteringActivity: String) -> Bool {
+        ownerActivity == unregisteringActivity
+    }
 }
