@@ -46,13 +46,6 @@ struct ObPendingScreen: View {
     /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
     /// that had not been drawn. No-op by default, which is every fixture capture.
     var onNoticeShown: () -> Void = {}
-    /// F-26, shield way out Task 5 (P-46, P-47; ruling R-SH13). The standing line for a shield up
-    /// that no live session owns, and its act. This node has NO date row — it is the Commit Flow
-    /// `isMoved` variant, a bare column — so the section takes the top of that column, which is
-    /// the same place the date row occupies on every other Home surface. NIL draws no section, so
-    /// `obPending`'s fixture capture does not move by a byte.
-    var foreignShieldLine: String? = nil
-    var endForeignShield: () -> Void = {}
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -60,11 +53,6 @@ struct ObPendingScreen: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Spacer().frame(height: Metrics.topPadding)
-
-                if let foreignShieldLine {
-                    HomeForeignShieldSection(line: foreignShieldLine, endForeignShield: endForeignShield)
-                    Spacer().frame(height: Metrics.noticeGap)
-                }
 
                 // 2026-09-03 (Phase 6 carry-in). `Tithe Commit Flow.dc.html:274`
                 // sets this eyebrow `color:#E3C87E` FLAT — no alpha. It shipped

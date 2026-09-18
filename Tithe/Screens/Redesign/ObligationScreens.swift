@@ -64,12 +64,6 @@ struct ObLapsedScreen: View {
     /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
     /// that had not been drawn. No-op by default, which is every fixture capture.
     var onNoticeShown: () -> Void = {}
-    /// F-26, shield way out Task 5 (P-46, P-47; ruling R-SH13). The standing line for a shield up
-    /// that no live session owns, and its act. This node has NO date row — it is a bottom-anchored
-    /// statement screen — so the section takes the top of its column, above the headline. NIL draws
-    /// no section, so the `obLapsed` fixture capture does not move by a byte.
-    var foreignShieldLine: String? = nil
-    var endForeignShield: () -> Void = {}
 
     var body: some View {
         ZStack {
@@ -81,11 +75,6 @@ struct ObLapsedScreen: View {
                 respectsBottomInset: respectsBottomInset
             ) {
                 VStack(alignment: .leading, spacing: 0) {
-                    if let foreignShieldLine {
-                        HomeForeignShieldSection(line: foreignShieldLine, endForeignShield: endForeignShield)
-                        Spacer().frame(height: Metrics.gap)
-                    }
-
                     Text(Copy.headline)
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)

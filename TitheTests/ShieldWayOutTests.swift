@@ -441,7 +441,7 @@ final class ShieldWayOutTests: XCTestCase {
         let now = date("2026-09-18T13:20:00-04:00")   // Friday, inside 13:00–14:00
 
         XCTAssertEqual(service.standing(phase: .idle, now: now),
-                       ForeignShieldService.Standing(endsAt: date("2026-09-18T14:00:00-04:00"), kind: .schedule),
+                       ForeignShieldService.Standing(endsAt: date("2026-09-18T14:00:00-04:00")),
                        "the member is owed the time their apps come back, not just the fact that they are gone")
         XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: true, now: now), .keep)
         XCTAssertEqual(store.clears, 0, "a block that is still running is not an orphan")
@@ -506,8 +506,8 @@ final class ShieldWayOutTests: XCTestCase {
         let service = makeForeignShield(store)
         let now = date("2026-09-18T14:30:00-04:00")
 
-        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil, kind: .unowned),
-                       "no owner means no end time to show — and, under R-SH13, no line either: Home names only a shield it can name")
+        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil),
+                       "no owner means no end time to show — the line is shown without one, not withheld")
         guard case .clear = service.sweep(phase: .idle, calendarEventInProgress: false, now: now) else {
             return XCTFail("shields up, no owner, no live session")
         }
@@ -584,7 +584,7 @@ final class ShieldWayOutTests: XCTestCase {
         XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep,
                        "an unknown interval reads as in-interval; only a KNOWN interval that has ended is an orphan")
         XCTAssertEqual(store.clears, 0)
-        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil, kind: .schedule),
+        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil),
                        "Home still shows the line and the way out, without a time it does not have")
     }
 
@@ -672,160 +672,6 @@ final class ShieldWayOutTests: XCTestCase {
         let source = try Self.code("Tithe/Services/ForeignShieldService.swift")
         XCTAssertTrue(source.contains("calendar: Calendar = .autoupdatingCurrent"),
                       "the service's default calendar must follow the device: it is built once and outlives a zone change")
-    }
-
-    // MARK: - Home sees the shield and ends it (Task 5; rulings R-SH13, R-SH14, D-S1)
-
-    /// RULING R-SH13, the half the service owns: WHICH owner raised the shield, derived from the
-    /// owner key's prefix and nowhere else. The view layer receives a `String?` and decides
-    /// nothing, so this is the only place the three shapes are told apart.
-    ///
-    /// *** NAMED MUTANT `s5-unowned-kind` — answer `.schedule` for the session engine's own owner:
-    /// dies here. ***
-    @MainActor
-    func testTheStandingNamesWhichOwnerRaisedTheShield() {
-        let now = date("2026-09-18T13:20:00-04:00")
-        let cases: [(owner: String?, kind: ForeignShieldService.Standing.Kind)] = [
-            (Self.scheduleOwner, .schedule),
-            ("\(ShieldIntervalArbitration.calendarPrefix)ABCD", .calendar),
-            (nil, .unowned),
-            // `ShieldEnforcementService` never writes an owner, but `SessionService.startSession`'s
-            // own monitoring does — and a session whose teardown did not land leaves it behind.
-            // It is NOT a shield Home may call "your schedule".
-            ("tithe.focus.session", .unowned),
-        ]
-        for (owner, kind) in cases {
-            let store = MockShieldStore()
-            let service = makeForeignShield(store)
-            if let owner { suite.set(owner, forKey: AppGroup.Keys.shieldOwnerActivity) }
-            XCTAssertEqual(service.standing(phase: .idle, now: now)?.kind, kind,
-                           "owner \(owner ?? "nil") must read as \(kind)")
-            suite.removePersistentDomain(forName: suiteName)
-        }
-    }
-
-    /// The line itself, at the boundary: P-46's two forms, and the silence R-SH13 requires. The
-    /// time comes from `ShieldCopy.endsAtText` — the ONE formatter the OS shield's own P-45 uses —
-    /// so the two surfaces can never name the same block at two different times. The expectation
-    /// is built from that formatter's REAL output rather than a typed literal: en_US puts a NARROW
-    /// NO-BREAK SPACE (U+202F) before the meridiem, and a test with a plain space would pin a
-    /// string the app never produces (Task 4's finding).
-    ///
-    /// *** NAMED MUTANT `s5-calendar-timed` — let `.calendar` take the timed form: dies here. ***
-    func testTheForeignShieldLineNamesTheEndOnlyForAScheduleThatHasOne() {
-        let zone = TimeZone(identifier: "America/New_York")!
-        let locale = Locale(identifier: "en_US")
-        let ends = date("2026-09-18T14:00:00-04:00")
-        let clock = ShieldCopy.endsAtText(ends, locale: locale, timeZone: zone)
-        XCTAssertEqual(clock, "2:00\u{202F}PM", "the formatter's own output is the expectation, not a typed space")
-
-        XCTAssertEqual(RedesignHomeMapping.foreignShieldLine(kind: .schedule, endsAt: ends, locale: locale, timeZone: zone),
-                       "Your schedule is on until \(clock).",
-                       "P-46 with the block's end, in the member's own clock")
-        XCTAssertEqual(RedesignHomeMapping.foreignShieldLine(kind: .schedule, endsAt: nil, locale: locale, timeZone: zone),
-                       "Your schedule is on.",
-                       "a schedule registered by a build older than the interval keys has no end to name — "
-                       + "the line is shown without one, never withheld")
-        XCTAssertEqual(RedesignHomeMapping.foreignShieldLine(kind: .calendar, endsAt: ends, locale: locale, timeZone: zone),
-                       "Your schedule is on.",
-                       "a calendar start's end is not in the App Group at all; naming one would be inventing it")
-        XCTAssertEqual(RedesignHomeMapping.foreignShieldLine(kind: .calendar, endsAt: nil, locale: locale, timeZone: zone),
-                       "Your schedule is on.")
-    }
-
-    /// RULING R-SH13's silence. An ownerless shield — or one the session engine left behind — gets
-    /// NO line, because "Your schedule is on." would be a claim about a schedule that did not raise
-    /// it. That member is not stranded: it is exactly the shape `sweep` clears at the same launch
-    /// or foreground (`testAShieldNobodyOwnsIsStandingAndIsSwept` above).
-    ///
-    /// *** NAMED MUTANT `s5-section-when-unowned` — return the timeless line for `.unowned`:
-    /// dies here. ***
-    func testHomeSaysNothingAboutAShieldItCannotName() {
-        XCTAssertNil(RedesignHomeMapping.foreignShieldLine(kind: .unowned, endsAt: nil),
-                     "an ownerless shield gets no line: the sweep is its way out, not a false sentence")
-        XCTAssertNil(RedesignHomeMapping.foreignShieldLine(kind: .unowned,
-                                                           endsAt: date("2026-09-18T14:00:00-04:00")),
-                     "and an end time does not buy it one")
-    }
-
-    /// The wiring, source-scanned: `HomeView` reads the shield on the redesign route and hands the
-    /// composed line to the flow, and the act calls `lift` with the reason the breadcrumb records.
-    /// None of it is reachable from a unit test — the read happens inside a SwiftUI body.
-    ///
-    /// *** NAMED MUTANT `s5-act-does-nothing` — drop the `lift` call from the act: dies here. ***
-    func testHomeReadsTheShieldOnTheMinuteTickAndItsActLiftsIt() throws {
-        let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
-
-        // The read sits inside the flag's own region (this whole neighbourhood compiles only under
-        // REDESIGN_ENABLED) and inside `redesignLiveSurface`, which `redesignSurface(state:now:)`
-        // calls and which the `TimelineView(.everyMinute)` closure calls with its own `now` — the
-        // tick that keeps the stated end honest. Both halves are pinned, since a call moved out of
-        // that chain would still compile.
-        XCTAssertNotNil(source.range(of: "foreignShield.standing(phase:"),
-                        "HomeView must read the standing itself; the screens never see the service")
-        let liveSurface = try Self.slice(source, from: "private func redesignLiveSurface(", to: "private func redesignActions(")
-        XCTAssertNotNil(liveSurface.range(of: "foreignShield.standing(phase: sessionService.phase, now: now)"),
-                        "the read must take the TICK's `now`, not `Date()` — the stated end is a live claim")
-        XCTAssertNotNil(liveSurface.range(of: "RedesignHomeMapping.foreignShieldLine(kind:"),
-                        "the KIND decision belongs to the mapping (R-SH13), not to a screen")
-        XCTAssertNotNil(liveSurface.range(of: "foreignShieldLine: foreignShieldLine"),
-                        "the composed line must reach RedesignHomeFlow")
-        let timeline = try Self.slice(source, from: "TimelineView(.everyMinute) { context in", to: "private func heroContent(")
-        XCTAssertNotNil(timeline.range(of: "redesignSurface(state: state, now: now)"),
-                        "the redesign surface — and so the standing read below it — is driven by the minute tick")
-
-        let actions = try Self.slice(source, from: "private func redesignActions(", to: "static let pendingLedgerRouteKey")
-        XCTAssertNotNil(actions.range(of: #"foreignShield.lift(reason: "member ended it from Home")"#),
-                        "P-47's act must lift the shield, with the reason the App Group breadcrumb records")
-        XCTAssertNotNil(actions.range(of: "TitheHaptics.selection()"),
-                        "the act is acknowledged at once and quietly (FD-67); the pill opts out so it is not felt twice")
-        XCTAssertNotNil(actions.range(of: "foreignShieldLifts += 1"),
-                        "and the render the tap causes is what makes the section leave now rather than at the next tick")
-        XCTAssertNotNil(actions.range(of: "TitheAnimation.motion("),
-                        "the fade is Reduce Motion aware")
-    }
-
-    /// The two surfaces that must NOT carry the section, pinned where the exclusion is written.
-    /// `.sessionActive` is a live session's own shield — `standing` already answers nil there, so
-    /// this is a second lock rather than the first — and `.shieldFailure` is the opposite condition
-    /// entirely: nothing is shielded, so there is nothing to end.
-    ///
-    /// *** NAMED MUTANT `s5-section-during-session` — drop `state != .sessionActive` from
-    /// `showsForeignShield`: dies here. ***
-    func testHomeNeverOffersToEndAShieldALiveSessionOwns() throws {
-        let screen = try Self.code("Tithe/Screens/Redesign/HomeScreen.swift")
-        let gate = try Self.slice(screen, from: "private var showsForeignShield: Bool {", to: "}")
-        XCTAssertNotNil(gate.range(of: "state != .sessionActive"),
-                        "a live session owns its shield and states its own end; Home must not offer a free way out of it")
-        XCTAssertNotNil(gate.range(of: "state != .shieldFailure"),
-                        "nothing is shielded in the failure state; a way out of nothing is a lie")
-        XCTAssertNotNil(screen.range(of: "if let foreignShieldLine, showsForeignShield {"),
-                        "the section is gated on BOTH the line and the state")
-    }
-
-    /// RULING R-SH14. The capture seam, and the fact that it is compiled out of Release: Family
-    /// Controls enforces nothing on a simulator, so `ManagedShieldStore.shieldsUp` can never answer
-    /// true there and the state Home explains could not otherwise be photographed at all.
-    func testTheForeignShieldSeedIsDebugOnlyAndSeedsABlockThatContainsNow() throws {
-        let raw = try String(contentsOf: URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Tithe/Debug/HomeSeed.swift"), encoding: .utf8)
-        XCTAssertTrue(raw.hasPrefix("#if DEBUG"), "the whole seed file is DEBUG-fenced; Release compiles none of it")
-        XCTAssertTrue(raw.contains("-titheSeedForeignShield"), "the argument lives beside the -titheSeedHome* family")
-
-        // The interval it writes must CONTAIN the moment it was written at, or the sweep would read
-        // the seeded block as an orphan and clear it before a capture could be taken.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "America/New_York")!
-        let now = date("2026-09-18T13:20:00-04:00")
-        let interval = ForeignShieldSeed.scheduleInterval(minutes: 40, now: now, calendar: calendar)
-        XCTAssertTrue(interval.contains(now, calendar: calendar))
-        XCTAssertEqual(interval.endDate(onOrAfter: now, calendar: calendar), date("2026-09-18T14:00:00-04:00"),
-                       "40 minutes from 13:20 is the 14:00 the capture is meant to show")
-        // And a seed that would cross midnight clamps rather than wrapping: `ScheduleInterval`
-        // carries no overnight form (its own doc comment says why).
-        let late = ForeignShieldSeed.scheduleInterval(minutes: 600, now: date("2026-09-18T23:30:00-04:00"), calendar: calendar)
-        XCTAssertEqual(late.endMinutes, 23 * 60 + 59)
     }
 
     // MARK: - Source scanning (house convention, no ViewInspector)
