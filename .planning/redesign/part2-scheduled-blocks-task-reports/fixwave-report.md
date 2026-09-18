@@ -214,8 +214,9 @@ the tree-clean check compares against it, not against empty, per the harness's o
 2. `f30a28e` — `refactor(shield): remove the standing read left without a caller by the Home
    revert (B-15)`. Files: `Tithe/Services/ForeignShieldService.swift`,
    `TitheTests/ShieldWayOutTests.swift`.
-3. (docs commit hash recorded in `STATUS.md`/`.continue-here.md`/git log at this close-out)
-4. (gate commit hash, same)
+3. `94a1706` — `docs: whole-plan review fix wave — /TITHE.md corrected, FD-121 filed, Leg A2
+   widened, ledger re-copied`.
+4. `ae2c623` — `chore(gate): floor 2499 → 2506 (whole-plan review fix wave, measured)`.
 
 ## Document fixes (all dated 2026-09-18, old text kept where a claim is corrected)
 
