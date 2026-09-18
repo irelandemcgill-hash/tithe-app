@@ -60,11 +60,6 @@ struct ManagedShieldStore: ShieldStore {
 @MainActor
 final class ForeignShieldService {
 
-    /// What Home shows, and what "End now" ends. `endsAt` is nil when there is no end to name —
-    /// no owner, a calendar owner (whose end is not in the App Group), or a schedule registered
-    /// by a build older than the interval keys. The line is shown without a time, never withheld.
-    struct Standing: Equatable { let endsAt: Date? }
-
     private let store: ShieldStore
     private let defaults: UserDefaults
     private let calendar: Calendar
@@ -108,16 +103,6 @@ final class ForeignShieldService {
         guard let owner, owner.hasPrefix(AppGroup.Keys.schedulePrefix) else { return false }
         guard let interval = ownerInterval() else { return true }
         return interval.contains(now, calendar: calendar)
-    }
-
-    /// Non-nil when a shield is up that no live session accounts for — the state Home explains and
-    /// offers a way out of. Nil is "not my business": no shields, or the session engine owns them.
-    func standing(phase: SessionPhase, now: Date) -> Standing? {
-        guard store.shieldsUp,
-              ShieldOrphanPolicy.mayLift(
-                sessionIsActiveFlag: defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
-                phaseHoldsShields: ShieldOrphanPolicy.phaseHoldsShields(phase)) else { return nil }
-        return Standing(endsAt: ownerInterval()?.endDate(onOrAfter: now, calendar: calendar))
     }
 
     /// Tears the shield down and records that it did. UNCONDITIONAL — every caller decides first

@@ -451,9 +451,6 @@ final class ShieldWayOutTests: XCTestCase {
         seedScheduleOwner()
         let now = date("2026-09-18T13:20:00-04:00")   // Friday, inside 13:00–14:00
 
-        XCTAssertEqual(service.standing(phase: .idle, now: now),
-                       ForeignShieldService.Standing(endsAt: date("2026-09-18T14:00:00-04:00")),
-                       "the member is owed the time their apps come back, not just the fact that they are gone")
         XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: true, now: now), .keep)
         XCTAssertEqual(store.clears, 0, "a block that is still running is not an orphan")
     }
@@ -475,8 +472,6 @@ final class ShieldWayOutTests: XCTestCase {
                      "an owner key outliving the shield makes the NEXT sweep read a stranded owner")
         XCTAssertNotNil(suite.string(forKey: AppGroup.Keys.shieldLastForeignClear),
                         "every clear leaves a breadcrumb (plan Global Constraints)")
-        XCTAssertNil(service.standing(phase: .idle, now: now),
-                     "nothing is standing once it has been lifted")
     }
 
     /// (c) A running session. Nothing about a shield under a live session is this service's
@@ -489,7 +484,6 @@ final class ShieldWayOutTests: XCTestCase {
         let now = date("2026-09-18T14:30:00-04:00")   // outside the block, so only the PHASE keeps
         let phase = SessionPhase.active(scheduledEnd: now.addingTimeInterval(600))
 
-        XCTAssertNil(service.standing(phase: phase, now: now))
         XCTAssertEqual(service.sweep(phase: phase, calendarEventInProgress: false, now: now), .keep)
         XCTAssertEqual(store.clears, 0)
     }
@@ -503,7 +497,6 @@ final class ShieldWayOutTests: XCTestCase {
         seedScheduleOwner()
         let now = date("2026-09-18T14:30:00-04:00")
 
-        XCTAssertNil(service.standing(phase: .idle, now: now))
         XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep)
         XCTAssertEqual(store.clears, 0, "clearing a store that is already empty is still a teardown call we never make")
     }
@@ -517,8 +510,6 @@ final class ShieldWayOutTests: XCTestCase {
         let service = makeForeignShield(store)
         let now = date("2026-09-18T14:30:00-04:00")
 
-        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil),
-                       "no owner means no end time to show — the line is shown without one, not withheld")
         guard case .clear = service.sweep(phase: .idle, calendarEventInProgress: false, now: now) else {
             return XCTFail("shields up, no owner, no live session")
         }
@@ -560,8 +551,6 @@ final class ShieldWayOutTests: XCTestCase {
 
         XCTAssertEqual(service.sweep(phase: phase, calendarEventInProgress: false, now: now), .keep)
         XCTAssertEqual(store.clears, 0, "a member earning their way out of a consequence keeps their shield")
-        XCTAssertNil(service.standing(phase: phase, now: now),
-                     "and Home must not offer to end a lock the session engine owns")
     }
 
     /// THE RELAUNCH SHAPE, and the reason the flag is a SECOND guard rather than a redundant one.
@@ -578,7 +567,6 @@ final class ShieldWayOutTests: XCTestCase {
 
         XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep)
         XCTAssertEqual(store.clears, 0, "the phase has not been reconciled yet; the flag is all there is")
-        XCTAssertNil(service.standing(phase: .idle, now: now))
     }
 
     /// RULING R-SH4: a schedule registered by an older build carries NO interval keys (Task 2 is
@@ -595,8 +583,6 @@ final class ShieldWayOutTests: XCTestCase {
         XCTAssertEqual(service.sweep(phase: .idle, calendarEventInProgress: false, now: now), .keep,
                        "an unknown interval reads as in-interval; only a KNOWN interval that has ended is an orphan")
         XCTAssertEqual(store.clears, 0)
-        XCTAssertEqual(service.standing(phase: .idle, now: now), ForeignShieldService.Standing(endsAt: nil),
-                       "Home still shows the line and the way out, without a time it does not have")
     }
 
     /// And one partial write is as unknown as none: any ONE of the three keys missing keeps.
