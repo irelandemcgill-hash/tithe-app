@@ -2099,3 +2099,31 @@ Logs: `.superpowers/sdd/2026-09-16-health-disclosure/logs/mutant-*.log`.
 Carried in its OWN `chore(gate):` commit rather than the plan's docs commit — the file's header
 records either as acceptable; this plan's docs commit is the code commit, so the number is split out
 to keep the gate change reviewable on its own.
+
+---
+
+## 2026-09-18 — iOS floor 2402 → 2414 (setup-flow truth-fixes, `.planning/plans/2026-09-17-setup-flow-truth-fixes.md`)
+
+Branch `redesign-2026-09`. Task 4 (gates and registers). No test was deleted in any of the four
+contributing changes.
+
+| change | commit | tests | what it holds |
+|---|---|---|---|
+| `test_theShieldLogoImagesetIsNotEmpty` | `41e682a` | **+1** | pre-existing pin, landed before this plan and never bumped the floor for it (F-14, the shield's imageset) |
+| Task 1 — the review's goal fallback (S-4) | `71725c2` + `fdf3dea` | **+3** | `test_theReviewFallsBackToTheMembersOwnStoredGoalAndNeverToTheSessionRecord` plus its supporting pins on `RedesignSetupFlow.storedGoal`/`chosenElseStoredGoal`, walking the store-vs-session-record route named in F-20 |
+| Task 2 — the path panels' real destinations | `be1718d` | **+4** | four pins in the session-loop pin class (ruling S-2), one named mutant each, covering the linked-account/goal/charity fallback chain `pathDestinations` now reads |
+| Task 3 — the pill opens the chooser (incl. fix round 1) | `14d59b1` + `67883b5` | **+4** | the pill's tap route into `CommitPathsScreen`, the flag-gated hero hit-testing, and the re-seed-on-real-change guard (ruling S-8/S-9) |
+
+**2402 + 1 + 3 + 4 + 4 = 2414**, matching the measured total exactly
+(`xcrun xcresulttool get test-results summary` equivalent read from the raw log —
+`Executed 2414 tests, with 4 tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`;
+`.superpowers/sdd/2026-09-17-setup-flow-truth-fixes/task-4-logs/measure-full-suite.log:7996`,
+run on an erased `21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`). The
+floor is the measured **executed** number (2414), not the 2410 passed — the convention every
+prior entry in this file states, because `xctest` counts the four XCTSkips in the "Executed N
+tests" line the gate reads (`scripts/ship-check.sh:95`).
+
+Carried in its own `chore(gate):` commit per Task 1's and Task 2's reports, which both flagged the
+committed floor as falling behind (2402, then "4 behind", then "8 behind", then "12 behind" after
+Task 3) with no `chore(gate):` commit landing mid-plan; this is that commit, closing the gap in one
+step rather than four.
