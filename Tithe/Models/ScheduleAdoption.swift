@@ -12,13 +12,27 @@ struct ScheduleBlock: Equatable {
 /// Which scheduled block, if any, should become a real session right now (FD-119: a scheduled
 /// block IS a session). Pure: every input is passed in.
 enum ScheduleAdoption {
-    /// Enabled, its interval contains `now`, it names apps, and it has not already been adopted
-    /// today. Of several, the one that started earliest; a tie in start minute is broken by
-    /// `id.uuidString` ascending so the choice does not depend on array order.
-    static func candidate(in blocks: [ScheduleBlock], now: Date, consumedOn: (UUID) -> String?, calendar: Calendar) -> ScheduleBlock? {
+    /// Whether the member ended a session EARLY inside THIS occurrence of the block (ruling B-6).
+    ///
+    /// The consumed mark alone does not cover it: a manual session started before the block and
+    /// ended early once the block was running was never adopted, so the block was never marked —
+    /// and it is still in progress. Adopting it there would re-shield a member who has just paid
+    /// to leave. Same local day AND inside the interval, so last week's exit through the same
+    /// weekly interval, and this morning's exit before the block began, both leave it adoptable.
+    static func leftEarly(during block: ScheduleBlock, lastEarlyExit: Date?, now: Date, calendar: Calendar) -> Bool {
+        guard let exit = lastEarlyExit, dayStamp(exit, calendar: calendar) == dayStamp(now, calendar: calendar) else { return false }
+        return block.interval.contains(exit, calendar: calendar)
+    }
+
+    /// Enabled, its interval contains `now`, it names apps, it has not already been adopted today,
+    /// and the member did not pay to leave inside it today. Of several, the one that started
+    /// earliest; a tie in start minute is broken by `id.uuidString` ascending so the choice does
+    /// not depend on array order.
+    static func candidate(in blocks: [ScheduleBlock], now: Date, consumedOn: (UUID) -> String?, calendar: Calendar, lastEarlyExit: Date? = nil) -> ScheduleBlock? {
         let today = dayStamp(now, calendar: calendar)
         return blocks
-            .filter { $0.isEnabled && $0.appSelectionData != nil && $0.interval.contains(now, calendar: calendar) && consumedOn($0.id) != today }
+            .filter { $0.isEnabled && $0.appSelectionData != nil && $0.interval.contains(now, calendar: calendar) && consumedOn($0.id) != today
+                      && !leftEarly(during: $0, lastEarlyExit: lastEarlyExit, now: now, calendar: calendar) }
             .min { a, b in
                 if a.interval.startMinutes != b.interval.startMinutes {
                     return a.interval.startMinutes < b.interval.startMinutes

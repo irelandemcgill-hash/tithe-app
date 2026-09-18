@@ -57,6 +57,24 @@ final class ScheduleService: ObservableObject {
     /// that can tear down a live session's shield. `TitheApp` assigns the real question once.
     var liveSessionHoldsShields: () -> Bool = { true }
 
+    /// Starts the adopted block through the session engine's ONE public chokepoint (FD-119).
+    ///
+    /// Injected, so this service never imports the engine and no test needs Family Controls. It
+    /// takes a duration and a selection and NOTHING ELSE: the engine writes the member's standing
+    /// method and amount itself, and adoption never chooses what an early exit costs.
+    ///
+    /// DEFAULTS TO FALSE, which means "start nothing" — the mirror image of
+    /// `liveSessionHoldsShields` defaulting to "keep". A session has money attached to it, so
+    /// unwired must never be the permissive answer: no preview, test or future construction that
+    /// forgot to assign the engine may start one. `TitheApp` assigns the real start (Task 3).
+    var startScheduledSession: (_ durationMinutes: Int, _ selection: FamilyActivitySelection) -> Bool = { _, _ in false }
+
+    /// The DeviceActivity name the SESSION monitors — a mirror of the `private static let` in
+    /// `ShieldEnforcementService` (`:37`), which this service cannot reference and this plan may
+    /// not edit. Pinned by source scan in `ScheduleIngestTests`; a drift writes an owner nothing
+    /// recognises and puts the Gap Audit B6 race back.
+    static let sessionActivityName = "tithe.focus.session"
+
     // MARK: - Init
 
     init(center: DeviceActivityCenterProtocol = DeviceActivityCenter(),
@@ -204,9 +222,71 @@ final class ScheduleService: ObservableObject {
         defaults.removeObject(forKey: "\(prefix)\(uuid).weekday")
         defaults.removeObject(forKey: "\(prefix)\(uuid).startMinutes")
         defaults.removeObject(forKey: "\(prefix)\(uuid).endMinutes")
+        // The once-a-day adoption mark (FD-119). A schedule the member deleted or turned off
+        // leaves no mark behind for whatever block takes its id's place.
+        defaults.removeObject(forKey: "\(prefix)\(uuid)\(AppGroup.Keys.scheduleConsumedOnSuffix)")
 
         // Cancel the associated reminder notification.
         NotificationService.shared.cancelScheduleReminder(scheduleId: schedule.id)
+    }
+
+    // MARK: - Adoption (FD-119: a scheduled block IS a session)
+
+    /// The weekly row as the pure policy sees it. Hour and minute are read in the PASSED calendar,
+    /// the same one the policy compares against, so which process runs this never shifts a block.
+    static func block(from schedule: SchemaV4.FocusSchedule, calendar: Calendar) -> ScheduleBlock {
+        ScheduleBlock(
+            id: schedule.id, isEnabled: schedule.isEnabled,
+            interval: ScheduleInterval(
+                weekday: schedule.dayOfWeek,
+                startMinutes: calendar.component(.hour, from: schedule.startTime) * 60 + calendar.component(.minute, from: schedule.startTime),
+                endMinutes: calendar.component(.hour, from: schedule.endTime) * 60 + calendar.component(.minute, from: schedule.endTime)),
+            appSelectionData: schedule.appSelectionData)
+    }
+
+    /// If an enabled block is in progress and has not been adopted today, start a REAL session for
+    /// the minutes left to its end, on the member's STANDING terms — this passes none; the engine
+    /// reads them. Silent: no sheet, no confirmation. Returns the adopted block's id, or nil.
+    ///
+    /// `lastEarlyExit` is the member's most recent paid exit (ruling B-6). A block whose own
+    /// occupancy of today they bought their way out of is skipped AND marked spent, so the answer
+    /// cannot change later in the block as other records land.
+    ///
+    /// `@MainActor` because the session engine is, and because `startScheduledSession` reaches it:
+    /// an off-main call is then a compile error rather than a trap at runtime.
+    @MainActor @discardableResult
+    func ingest(schedules: [SchemaV4.FocusSchedule], now: Date = Date(), calendar: Calendar = .autoupdatingCurrent, lastEarlyExit: Date? = nil) -> UUID? {
+        let defaults = AppGroup.defaults
+        let key: (UUID) -> String = { "\(AppGroup.Keys.schedulePrefix)\($0.uuidString)\(AppGroup.Keys.scheduleConsumedOnSuffix)" }
+        let today = ScheduleAdoption.dayStamp(now, calendar: calendar)
+        let blocks = schedules.map { Self.block(from: $0, calendar: calendar) }
+
+        // Spend a block the member paid to leave, before anything else reads the marks. Without
+        // this the skip would depend on that exit still being the most recent record an hour later.
+        for skipped in blocks where skipped.isEnabled
+            && skipped.interval.contains(now, calendar: calendar)
+            && ScheduleAdoption.leftEarly(during: skipped, lastEarlyExit: lastEarlyExit, now: now, calendar: calendar) {
+            defaults.set(today, forKey: key(skipped.id))
+            TitheLog.schedule.notice("Scheduled block \(skipped.id) spent unstarted: the member ended a session early inside it today")
+        }
+
+        guard let block = ScheduleAdoption.candidate(in: blocks, now: now, consumedOn: { defaults.string(forKey: key($0)) },
+                                                     calendar: calendar, lastEarlyExit: lastEarlyExit),
+              let minutes = ScheduleAdoption.minutesToEnd(of: block, now: now, calendar: calendar),
+              let data = block.appSelectionData,
+              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
+        else { return nil }
+
+        guard startScheduledSession(minutes, selection) else {
+            TitheLog.schedule.notice("Scheduled block \(block.id) not adopted: the session engine refused the start")
+            return nil
+        }
+        // The session owns the shield from here: the block's intervalDidEnd must clear nothing, and
+        // the session's own end clears everything (ShieldEnforcementService.clearShields removes this key).
+        defaults.set(Self.sessionActivityName, forKey: AppGroup.Keys.shieldOwnerActivity)
+        defaults.set(today, forKey: key(block.id))
+        TitheLog.schedule.notice("Scheduled block \(block.id) adopted as a session for \(minutes)m")
+        return block.id
     }
 
     /// Builds a recurring DeviceActivitySchedule using only weekday + hour + minute DateComponents.
