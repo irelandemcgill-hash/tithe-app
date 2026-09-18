@@ -98,6 +98,14 @@ struct RedesignHomeScreen: View {
     /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
     /// that had not been drawn. No-op by default, which is every fixture capture.
     var onNoticeShown: () -> Void = {}
+    /// F-26, shield way out Task 5 (P-46; ruling R-SH13). The standing line for a shield up that no
+    /// live session owns, already composed by `RedesignHomeMapping.foreignShieldLine`. NIL by
+    /// default — nil draws no section at all, so every fixture capture stays byte-identical, the
+    /// same shape `notice: String = ""` already uses.
+    var foreignShieldLine: String? = nil
+    /// P-47's act. Default no-op (the fixture route); the flow passes `HomeView`'s own closure,
+    /// which plays the haptic and calls `ForeignShieldService.lift`.
+    var endForeignShield: () -> Void = {}
 
     /// `05-home.md:30` — "The state block ... entering with a 380ms rise." Fix plan A Task 2
     /// (row A9): Home's one entrance, and the only motion this screen has. True on the live
@@ -251,6 +259,29 @@ struct RedesignHomeScreen: View {
     /// `reference/homeUnreadable.png`, both of which show the photo).
     private var showsPhoto: Bool { state != .shieldFailure }
 
+    /// F-26, Task 5. The two states this screen draws that must NOT carry the foreign-shield
+    /// section: `.sessionActive`, where a live session owns the shield and Home's own active card
+    /// already states its end and offers "End early" (and where `ForeignShieldService.standing`
+    /// answers nil anyway — this is the second lock, not the first), and `.shieldFailure`, which is
+    /// the opposite condition entirely: nothing is shielded, so there is nothing to end.
+    ///
+    /// *** NAMED MUTANT `s5-section-during-session` — drop `state != .sessionActive`: dies in
+    /// `ShieldWayOutTests.testHomeNeverOffersToEndAShieldALiveSessionOwns`. ***
+    private var showsForeignShield: Bool {
+        state != .sessionActive && state != .shieldFailure
+    }
+
+    /// The standing section, directly under the date row and above the hero (plan §3). Absent
+    /// unless there is a line to draw, so no fixture node moves.
+    @ViewBuilder
+    private var foreignShieldSection: some View {
+        if let foreignShieldLine, showsForeignShield {
+            HomeForeignShieldSection(line: foreignShieldLine, endForeignShield: endForeignShield)
+                .padding(.top, HomeForeignShieldSection.Metrics.topGap)
+                .padding(.horizontal, Metrics.gutter)
+        }
+    }
+
     /// "`showRecord: hs !== 'shield failure' && hs !== 'empty' && hs !== 'unreadable'`".
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
@@ -270,6 +301,8 @@ struct RedesignHomeScreen: View {
                 headerRow
                     .padding(.top, Metrics.headerTop)
                     .padding(.horizontal, Metrics.gutter)
+
+                foreignShieldSection
 
                 // "`min-height:472px;display:flex;flex-direction:column;
                 // justify-content:flex-end`" — a FIXED 472pt region with the
@@ -1261,6 +1294,78 @@ struct HomeCarriedStandingCard: View {
         static let fillOpacity: Double = 0.66
         static let deliveredOpacity: Double = 0.72
         static let windowOpacity: Double = 0.62
+    }
+}
+
+// MARK: - HomeForeignShieldSection (F-26, shield way out Task 5; P-46, P-47)
+
+/// ONE line and ONE act for a shield that is up which no live session owns.
+///
+/// F-26: the founder's Messages app was shielded by a weekly block, Home showed idle with "Start
+/// reclaiming", and the only remedy anything on the device offered was deleting the app. This is
+/// the way out. It is drawn on every Home surface a member can reach while such a shield stands
+/// (every surface except the active-session one, where a live session owns the shield, and the
+/// shield-authorisation failure, which is the opposite condition).
+///
+/// ONE type, six hosts — the `HomeCarriedStandingCard` precedent: the drawing lives once so the
+/// standard variant and the five bespoke variants cannot drift. Every host gates it on
+/// `foreignShieldLine != nil` and applies its own gutter and top gap, exactly as each host already
+/// places its own `noticeLine`.
+///
+/// NOT a card, no icon, no eyebrow, no rouge (plan §3): this is a standing, not a failure. The act
+/// is a plain TAP, not a hold — D-S1 (founder, 2026-09-18): ending a schedule's shield from Home is
+/// free, because there is no session and no terms, so nothing is being forfeited.
+///
+/// `haptic: .none` because the acknowledgement is played by the closure the flow hands in
+/// (`HomeView.redesignActions`'s `endForeignShield`, `TitheHaptics.selection()`), beside the lift
+/// itself — the same shape `startReclaiming` takes (ruling R-Y). Without the opt-out the tap would
+/// buzz twice.
+struct HomeForeignShieldSection: View {
+    /// P-46, composed by `RedesignHomeMapping.foreignShieldLine(kind:endsAt:)`. The screen mints
+    /// no string but its own act's label, and decides nothing about which shields are named.
+    let line: String
+    var endForeignShield: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            Text(line)
+                .font(TitheTypography.subLarge)
+                .tracking(TitheTypography.RedesignTracking.subLarge)
+                .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.subLarge)
+                // `Tithe Prototype.dc.html:869` — the shell gives every 19pt Roman sub a measure,
+                // and `RedesignShellMeasurePinTests` sweeps for one. The STANDARD branch (33ch):
+                // this is not a statement screen's sub and not a centered flow's, so it takes the
+                // shell's default. On a 402pt frame inside a 26pt gutter the available 350pt is
+                // narrower than 33ch anyway, so the cap never bites here — it is the rule being
+                // followed, not a width being chosen.
+                .frame(maxWidth: TitheSubMeasure.standard.points, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            TithePillButton(Copy.endNow, style: .outlineDark, haptic: .none, action: endForeignShield)
+        }
+        // Plan §3's VoiceOver rule: the line and the act are ONE container whose label is the line
+        // itself, with the act still reachable as a button inside it. No hint is minted — the
+        // button's own label says what it does.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(line)
+        // The section leaves with a fade when the member ends it; the host's state change carries
+        // the animation (`TitheAnimation.motion`, Reduce Motion aware, at the call site).
+        .transition(.opacity)
+    }
+
+    /// P-47, FINAL 2026-09-18 (founder, verbatim: "strings approved as proposed").
+    enum Copy {
+        static let endNow = "End now"
+    }
+
+    enum Metrics {
+        /// The line-to-act rung. `topGap` is the host's to apply — the six hosts place the section
+        /// in six different columns, exactly as `HomeCarriedStandingCard.Metrics.topGap` is.
+        static let gap: CGFloat = 14
+        static let topGap: CGFloat = 18
+        /// The fade the section leaves with — inside the house 140–420ms band (CLAUDE.md,
+        /// Animation Rules). Named here, next to the drawing, and used by the hosts' callers.
+        static let fadeDuration: Double = 0.28
     }
 }
 

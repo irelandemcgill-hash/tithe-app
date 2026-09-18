@@ -120,6 +120,10 @@ enum HomeSeed {
         return Fixture(content: content, variants: variants, dateLabel: date, monogram: ScreenFixtures.homeMonogram, habitsBound: habitsBound)
     }
 
+    // (the foreign-shield seam lives in `ForeignShieldSeed` below — it seeds the App Group and a
+    // store rather than a fixture, so it is its own type beside this family rather than a member
+    // of it.)
+
     private static func withReclaimedMonth(_ c: RedesignHomeContent, _ label: String) -> RedesignHomeContent {
         RedesignHomeContent(
             outstandingReclaimedLabel: c.outstandingReclaimedLabel, outstandingAmountLabel: c.outstandingAmountLabel,
@@ -129,6 +133,81 @@ enum HomeSeed {
             carriedWindowLabel: c.carriedWindowLabel,
             reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel
         )
+    }
+}
+
+// MARK: - ForeignShieldSeed (F-26, shield way out Task 5; ruling R-SH14)
+
+/// `-titheSeedForeignShield <minutesToEnd|calendar>` — the capture seam for a shield that is up
+/// which no live session owns, beside the `-titheSeedHome*` family above.
+///
+/// It exists because **a simulator cannot raise a real shield**: Family Controls accepts writes to
+/// `ManagedSettingsStore` there and enforces nothing, so `ManagedShieldStore.shieldsUp` can never
+/// answer true on the lane's device. The seed therefore supplies BOTH halves of the state the
+/// member is in — the App Group keys the monitor extension writes when a block starts, and a store
+/// that reports shields up until something clears it — so Home's line, its act and the act's own
+/// effect can all be photographed. A REAL shield has never been on this screen; that is hardware's
+/// leg, not this one's.
+///
+/// `#if DEBUG` in its entirety (this whole file is), so Release compiles none of it.
+enum ForeignShieldSeed {
+
+    /// A store that reports shields up until `clearAll()` — the simulator's stand-in for a raised
+    /// shield. A `final class` because `ShieldStore.clearAll()` is non-mutating: the flag has to
+    /// live in reference storage for the tap's effect to survive the next render.
+    final class SeededShieldStore: ShieldStore {
+        private var up = true
+        var shieldsUp: Bool { up }
+        func clearAll() { up = false }
+    }
+
+    /// A fixed UUID so the owner key and its three interval keys are the same on every launch and
+    /// a stale seed can be recognised by eye in the container's plist.
+    static let scheduleOwner = "\(AppGroup.Keys.schedulePrefix)F26DEBUG-0000-0000-0000-00000000F26D"
+    static let calendarOwner = "\(ShieldIntervalArbitration.calendarPrefix)f26debug"
+
+    private static let shared = SeededShieldStore()
+    private static var hasSeeded = false
+
+    /// The seeded store, or nil when the argument is absent — in which case `HomeView` builds the
+    /// real `ManagedShieldStore` and nothing about this file is reachable.
+    ///
+    /// The App Group write happens ONCE per process (`hasSeeded`), not once per call: `HomeView` is
+    /// re-initialised many times per second, and a seed that re-wrote the interval on every one
+    /// would walk the block's end forward under the member's own line.
+    static func store(arguments: [String]) -> ShieldStore? {
+        guard let raw = arguments.value(after: "-titheSeedForeignShield") else { return nil }
+        seedOnce(raw, now: Date())
+        return shared
+    }
+
+    /// Pure enough to read: the three interval values for a block that CONTAINS `now` and ends
+    /// `minutes` from it. Minute-of-day arithmetic, clamped to the day — `ScheduleInterval` carries
+    /// no overnight wrap (its own doc comment says why), so a seed that would cross midnight ends
+    /// at 23:59 instead.
+    static func scheduleInterval(minutes: Int, now: Date, calendar: Calendar = .current) -> ScheduleInterval {
+        let c = calendar.dateComponents([.weekday, .hour, .minute], from: now)
+        let minuteOfDay = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return ScheduleInterval(weekday: c.weekday ?? 1,
+                                startMinutes: max(0, minuteOfDay - 1),
+                                endMinutes: min(23 * 60 + 59, minuteOfDay + max(1, minutes)))
+    }
+
+    private static func seedOnce(_ raw: String, now: Date) {
+        guard !hasSeeded else { return }
+        hasSeeded = true
+        let defaults = AppGroup.defaults
+        guard raw != "calendar" else {
+            // A calendar start the app never adopted (gap-audit S7). Its end is not in the App
+            // Group at all, which is exactly why P-46's timeless form exists.
+            defaults.set(calendarOwner, forKey: AppGroup.Keys.shieldOwnerActivity)
+            return
+        }
+        let interval = scheduleInterval(minutes: Int(raw) ?? 60, now: now)
+        defaults.set(scheduleOwner, forKey: AppGroup.Keys.shieldOwnerActivity)
+        defaults.set(interval.weekday, forKey: "\(scheduleOwner).weekday")
+        defaults.set(interval.startMinutes, forKey: "\(scheduleOwner).startMinutes")
+        defaults.set(interval.endMinutes, forKey: "\(scheduleOwner).endMinutes")
     }
 }
 #endif

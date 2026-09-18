@@ -194,6 +194,39 @@ struct HomeView: View {
     /// record's trigger, or absent).
     @State private var redesignSessionStamps: [RedesignHomeMapping.SessionStamp] = []
 
+    // MARK: F-26 — a shield Home did not start (shield way out, Task 5)
+    //
+    // The founder's Messages app was shielded by a weekly block and this screen showed idle with
+    // "Start reclaiming" over it; nothing in the app explained the shield or ended it, and the
+    // remedy left was deleting the app. Home now reads the shield it did not start and offers the
+    // one act that ends it.
+
+    /// Home's own `ForeignShieldService`. NOT the `TitheApp` instance (that one exists for the
+    /// launch/foreground sweep and is not in this view's environment): the service publishes
+    /// nothing and holds no state of its own — it is a reader over the App Group and the
+    /// ManagedSettings store — so a second one is a second window onto the same two facts, not a
+    /// second source of truth. `@State` so the instance survives this struct's re-initialisation,
+    /// which is what lets the DEBUG seeded store below remember that it has been cleared.
+    @State private var foreignShield = HomeView.makeForeignShieldService()
+    /// Bumped by "End now". `lift` clears the store, so `standing` answers nil from the next
+    /// render on — this is what MAKES that next render. Without it the section would sit on screen
+    /// until the `TimelineView`'s minute tick, after the shield it names is already down.
+    @State private var foreignShieldLifts = 0
+    @Environment(\.accessibilityReduceMotion) private var homeReduceMotion
+
+    /// DEBUG only (ruling R-SH14): `-titheSeedForeignShield` installs a store that reports shields
+    /// up, because Family Controls enforces nothing on a simulator and no real shield can be
+    /// raised there. Release — and any Debug launch without the argument — gets the real
+    /// `ManagedShieldStore`.
+    private static func makeForeignShieldService() -> ForeignShieldService {
+        #if DEBUG
+        if let store = ForeignShieldSeed.store(arguments: ProcessInfo.processInfo.arguments) {
+            return ForeignShieldService(store: store)
+        }
+        #endif
+        return ForeignShieldService()
+    }
+
     @ViewBuilder
     private func redesignSurface(state: HomeState, now: Date) -> some View {
         let surface = obligationSurface(now: now)
@@ -328,6 +361,17 @@ struct HomeView: View {
         #else
         #endif
         let givenName = authService.currentUser?.displayName?.split(separator: " ").first.map(String.init)
+        // F-26, Task 5 (ruling R-SH13). Read on the `TimelineView`'s own tick — this function is
+        // called only from `redesignSurface(state:now:)`, which the minute timeline calls with its
+        // `now` (`homeSurface`, the flag's own arm) — so the line re-reads the shield
+        // and re-states its end once a minute, and the member's own tap re-reads it at once.
+        //
+        // `foreignShieldLifts` is read for its DEPENDENCY, not its value: mutating a `@State`
+        // invalidates this view, and that invalidation is the whole mechanism by which the section
+        // leaves on the tap instead of at the next tick.
+        _ = foreignShieldLifts
+        let foreignShieldLine = foreignShield.standing(phase: sessionService.phase, now: now)
+            .flatMap { RedesignHomeMapping.foreignShieldLine(kind: $0.kind, endsAt: $0.endsAt) }
         return RedesignHomeFlow(
             state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
             dateLabel: RedesignHomeMapping.dateLabel(now: now), monogram: RedesignHomeMapping.monogram(givenName: givenName),
@@ -341,7 +385,10 @@ struct HomeView: View {
             // `refresh()` retire it. Without this hop the retirement counted refreshes, and the
             // fulfill pop's own refresh (`RedesignFulfillFlow.claim` dismisses BEFORE it calls
             // `onResult`) retired the notice before a member could read it.
-            onNoticeShown: { obligationNoticeHasRendered = true }
+            onNoticeShown: { obligationNoticeHasRendered = true },
+            // F-26, Task 5 (P-46). nil on every surface until a shield Tithe can name is up with
+            // no live session behind it.
+            foreignShieldLine: foreignShieldLine
         )
     }
 
@@ -370,7 +417,20 @@ struct HomeView: View {
             settledDone: { if case .settledRecede(let record, _) = surface { dismissRecede(record) } },
             pendingDone: { showLedgerFromLine = true },
             tryAgain: refresh,
-            carriedAlertTap: { isPresentingDebtSettle = true }
+            carriedAlertTap: { isPresentingDebtSettle = true },
+            // F-26, Task 5 (P-47; D-S1 — ending it is free: there is no session and no terms, so
+            // there is nothing to charge). A plain tap: acknowledge, lift, and re-render so the
+            // section goes at once, with the fade inside the house 140–420ms band and Reduce
+            // Motion honoured through `TitheAnimation.motion`.
+            endForeignShield: {
+                TitheHaptics.selection()
+                foreignShield.lift(reason: "member ended it from Home")
+                withAnimation(TitheAnimation.motion(
+                    .easeOut(duration: HomeForeignShieldSection.Metrics.fadeDuration),
+                    reduceMotion: homeReduceMotion)) {
+                    foreignShieldLifts += 1
+                }
+            }
         )
     }
     #else

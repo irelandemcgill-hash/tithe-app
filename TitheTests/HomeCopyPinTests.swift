@@ -34,10 +34,13 @@ import XCTest
 // 2. The scan runs over `codeOnly(...)` output, so a string that survives only
 //    in a comment does not satisfy its pin.
 //
-// THREE STRINGS ARE TEMPLATE-DERIVED and are marked as such (dated correction,
+// FOUR STRINGS ARE TEMPLATE-DERIVED and are marked as such (dated correction,
 // 2026-09-07, LOW-4: this header said FOUR while the table and
 // `testTemplateDerivedStringsAreLabelledAsTemplates` both say three; the tests
-// were right): the prototype
+// were right. DATED CORRECTION 2026-09-18, shield way out Task 5: it is four
+// again, and this time the test says so too — P-46's timed form is a template
+// over the member's own clock. The first three are the prototype's; the fourth
+// is the founder's, see the table's `homeForeignShield` block): the prototype
 // builds them at runtime rather than carrying them as literals, exactly the
 // class the review's own copy audit identified and cleared. Their citations
 // point at the template, not at a literal.
@@ -67,6 +70,10 @@ final class HomeCopyPinTests: XCTestCase {
     /// a literal in a screen file: it NAMES `CopyBank.Obligation.refusalNotice` and takes that
     /// notice's second clause, so the file that must carry the words is CopyBank's.
     private static let copyBank = "Tithe/Utilities/CopyBank.swift"
+    /// Shield way out, Task 5 (F-26). P-46 is composed by the mapping — the one boundary between
+    /// the shipped Home types and the redesign screens — so the file that must carry its two forms
+    /// is the mapping's, not a screen's.
+    private static let mapping = "Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift"
 
     /// The eleven Phase 5 nodes and every member-facing string each renders.
     private static let pins: [Pin] = [
@@ -168,6 +175,23 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeIdle+homeFailure+homeEmpty", text: "Your time is still yours.", source: "Tabs:1367", file: home),
         .init(node: "homeActive", text: "reclaimed this month", source: "Tabs:270", file: home),
         .init(node: "homeActiveBound", text: "habits to mark before the shield lifts", source: "Tabs:102", file: home),
+
+        // MARK: homeForeignShield (F-26, shield way out Task 5)
+        //
+        // THE THIRD PROVENANCE, and the first rows in this table that are not the prototype's and
+        // not CopyBank's. P-46 and P-47 did not exist in any prototype: the state they describe —
+        // a shield up that no live session owns, with no way out of it inside Tithe — is the state
+        // the prototypes never imagined and the founder's own phone landed in. They were PROPOSED
+        // in `.planning/plans/2026-09-18-shield-way-out.md` and marked FINAL by the founder on
+        // 2026-09-18, verbatim: "strings approved as proposed". P-46 has two forms, one template
+        // and one literal, because the App Group does not always know the block's end.
+        .init(node: "homeForeignShield", text: "Your schedule is on until %@.",
+              source: "template P-46 (founder final 2026-09-18) — 'Your schedule is on until ' + endsAtText + '.'",
+              file: mapping),
+        .init(node: "homeForeignShield", text: "Your schedule is on.",
+              source: "P-46 (founder final 2026-09-18), the timeless form", file: mapping),
+        .init(node: "homeForeignShield", text: "End now",
+              source: "P-47 (founder final 2026-09-18)", file: home),
     ]
 
     /// The eleven the review named.
@@ -233,8 +257,11 @@ final class HomeCopyPinTests: XCTestCase {
         // on purpose, so the number moves 46 -> 44 AND this message is rewritten to say what it
         // now guards. Moving the number without the message would leave a pin that no longer
         // names what it protects.
+        // SHIELD WAY OUT, Task 5 (2026-09-18): the table gains THREE rows — P-46's two forms and
+        // P-47 — and the floor moves 44 -> 47 with them, keeping the zero slack this pin is built
+        // on. ARITHMETIC: 44 (the post-FD-85 floor) + 2 (P-46 timed, P-46 timeless) + 1 (P-47) = 47.
         XCTAssertGreaterThanOrEqual(
-            Self.pins.count, 44,
+            Self.pins.count, 47,
             "the Home copy table shrank below the TWO deletions sanctioned on 2026-09-16 under "
             + "FD-85 (copy test, Task 3), which are the only two rows ever removed from it: "
             + "homeFailure's \"Tithe can\u{27}t shield anything without it.\" (Tabs:200 — the "
@@ -272,6 +299,10 @@ final class HomeCopyPinTests: XCTestCase {
             "14 apps will be shielded until 22:00.",
             "On its way to Vanguard brokerage.",
             "moved to Future \u{2014} pending",
+            // Shield way out, Task 5: P-46's timed form is a template over the member's own clock
+            // (`ShieldCopy.endsAtText`, the same formatter the OS shield's P-45 uses), not a
+            // literal — a member on a 24-hour clock reads "Your schedule is on until 14:00."
+            "Your schedule is on until %@.",
         ].sorted(),
         "the set of template-derived Home strings changed — a literal that became a template, or the reverse, "
         + "is a copy-provenance change and needs its citation re-checked against the prototype")
@@ -280,11 +311,22 @@ final class HomeCopyPinTests: XCTestCase {
         // from the prototype, because the copy test's own finding was that the prototype's
         // line restated the screen's button. The prefix is admitted here AND fenced two lines
         // below, so "CopyBank:" cannot become a way to land an uncited string.
+        // Dated addition, 2026-09-18 (shield way out, Task 5). A FOURTH provenance: a string the
+        // founder approved directly, with a P-number and a copy-register row, because the state it
+        // names exists in no prototype. Fenced the same way `CopyBank:` is — the exact set of
+        // P-numbered rows is asserted below, so "P-" cannot become a way to land an uncited string.
         for pin in Self.pins where !pin.isTemplate {
             XCTAssertTrue(pin.source.hasPrefix("Tabs:") || pin.source.hasPrefix("Commit:")
-                          || pin.source.hasPrefix("CopyBank:"),
-                          "\(pin.node): \"\(pin.text)\" carries no prototype or CopyBank citation")
+                          || pin.source.hasPrefix("CopyBank:") || pin.source.hasPrefix("P-"),
+                          "\(pin.node): \"\(pin.text)\" carries no prototype, CopyBank or founder-final citation")
         }
+        let founderFinal = Self.pins.filter { $0.source.hasPrefix("P-") || $0.source.hasPrefix("template P-") }
+        XCTAssertEqual(founderFinal.map(\.text).sorted(),
+                       ["End now", "Your schedule is on until %@.", "Your schedule is on."].sorted(),
+                       "exactly three Home rows are founder-final strings rather than the prototype's — "
+                       + "P-46's two forms and P-47, approved 2026-09-18 for the state F-26 exposed. "
+                       + "Another one here means a string reached a Home surface without a prototype, "
+                       + "without CopyBank and without its own founder word")
         let fromCopyBank = Self.pins.filter { $0.source.hasPrefix("CopyBank:") }
         XCTAssertEqual(fromCopyBank.map(\.text), ["Reclaiming starts again once you move it."],
                        "exactly one Home row is sourced from CopyBank rather than the prototype — "

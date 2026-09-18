@@ -61,6 +61,11 @@ struct HomeIdleScreen: View {
     /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
     /// that had not been drawn. No-op by default, which is every fixture capture.
     var onNoticeShown: () -> Void = {}
+    /// F-26, shield way out Task 5 (P-46, P-47; ruling R-SH13). The standing line for a shield up
+    /// that no live session owns, and its act. NIL draws no section, so `homeIdle`'s fixture
+    /// capture does not move by a byte.
+    var foreignShieldLine: String? = nil
+    var endForeignShield: () -> Void = {}
     /// Fix plan A Task 2, fix round 1 (row A4, ruling R-AA). The carried Fitness standing, in the
     /// record sheet where `05-home.md:44-46` puts it. ABSENT BY DEFAULT — an empty
     /// `carriedProgressLabel` draws no card, no track and no section, exactly the shape
@@ -115,8 +120,19 @@ struct HomeIdleScreen: View {
                 .containerRelativeFrame(.horizontal)
                 .allowsHitTesting(false)
 
-            dateLabelView
-                .offset(x: Metrics.dateLeft, y: Metrics.dateTop)
+            // F-26, Task 5. The date row and, directly under it, the foreign-shield standing
+            // (plan §3). This variant positions its date ABSOLUTELY over the photo rather than in
+            // a layout column, so the two are one offset column — the same
+            // `padding + containerRelativeFrame + offset` idiom `heroBlock` below already uses,
+            // which is what gives the section the frame width its pill needs. With no line the
+            // column holds the date alone and nothing moves (`cmp`-verified against BASE).
+            VStack(alignment: .leading, spacing: 0) {
+                dateLabelView
+                foreignShieldSection
+            }
+            .padding(.horizontal, Metrics.dateLeft)
+            .containerRelativeFrame(.horizontal, alignment: .topLeading)
+            .offset(y: Metrics.dateTop)
 
             heroBlock
         }
@@ -154,6 +170,15 @@ struct HomeIdleScreen: View {
             .tracking(TitheTypography.RedesignTracking.homeDateLabel)
             .foregroundStyle(TitheColors.statementInk.opacity(Metrics.dateInkOpacity))
             .titheLineBox(.homeDateLabel)
+    }
+
+    /// F-26, Task 5. Absent unless there is a line to draw (Do-NOT #8: an empty module disappears).
+    @ViewBuilder
+    private var foreignShieldSection: some View {
+        if let foreignShieldLine {
+            HomeForeignShieldSection(line: foreignShieldLine, endForeignShield: endForeignShield)
+                .padding(.top, HomeForeignShieldSection.Metrics.topGap)
+        }
     }
 
     private var heroBlock: some View {

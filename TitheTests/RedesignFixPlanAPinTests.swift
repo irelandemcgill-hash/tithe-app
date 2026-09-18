@@ -310,9 +310,20 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         // + 1 `RedesignHomeScreen.startReclaiming`'s SECOND pill (`idleBlock` and `emptyBlock`
         //   both draw one from the same parameter)
         // = 7.
-        XCTAssertEqual(optedOutCount, detected.count + 2,
+        //
+        // DATED ADDITION 2026-09-18 (shield way out, Task 5; F-26). + 1
+        // `HomeForeignShieldSection.endForeignShield` — "End now", the act that ends a shield no
+        // live session owns. Its supplier IS `HomeView` (`RedesignHomeActions.endForeignShield`
+        // plays `TitheHaptics.selection()` beside the lift), so the opt-out is required and
+        // present; the resolver cannot SEE it because the section is constructed by the six Home
+        // SCREENS rather than by an integration file, which puts it three hops out instead of one
+        // or two. Named here for exactly the reason `StartingScheduleScreen.primaryAction` is: the
+        // gap is the scan's reach, and it is stated rather than hidden.
+        // = 8.
+        XCTAssertEqual(optedOutCount, detected.count + 3,
                        "opted-out pill sites == resolved consumers + the named two-hop "
-                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's second startReclaiming pill")
+                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's second startReclaiming pill "
+                       + "+ the named three-hop HomeForeignShieldSection.endForeignShield")
     }
 
     /// Ruling R-Y's second hop. `RedesignHomeFlow` passes `actions.startReclaiming` into a

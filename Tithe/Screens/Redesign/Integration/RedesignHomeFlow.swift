@@ -26,6 +26,10 @@ struct RedesignHomeActions {
     var pendingDone: () -> Void = {}
     var tryAgain: () -> Void = {}
     var carriedAlertTap: () -> Void = {}
+    /// F-26, shield way out Task 5 (P-47; D-S1). "End now" — the member ending a shield no live
+    /// session owns. `HomeView` supplies it: the haptic, `ForeignShieldService.lift`, and the
+    /// state bump that makes the section leave on the tap rather than at the next minute tick.
+    var endForeignShield: () -> Void = {}
 }
 
 /// The values the three bespoke variants render beyond `RedesignHomeContent`.
@@ -111,6 +115,17 @@ struct RedesignHomeFlow: View {
     /// row A3 silent on the live route. No-op by default (every fixture capture).
     var onNoticeShown: () -> Void = {}
 
+    /// F-26, shield way out Task 5 (P-46; ruling R-SH13). Home's ONE line for a shield that is up
+    /// which no live session owns, already composed by `RedesignHomeMapping.foreignShieldLine`
+    /// from the owner's KIND and the owning block's end. The screens receive this `String?` and
+    /// the closure above — never the service, never `SessionPhase`, never `Standing` — so
+    /// `HomeScreensPinTests.testPhase5ScreensNeverReferenceTheShippedHomeStateMachine` still holds.
+    ///
+    /// nil (the default) draws nothing, which is every fixture capture. `RedesignHomeScreen` is
+    /// the one host that gates it further: it draws the six standard states but not
+    /// `.sessionActive` or `.shieldFailure` (see `showsForeignShield` there).
+    var foreignShieldLine: String? = nil
+
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
     /// outstanding card, and `obLapsed` when the gating record's own state is `.lapsed`. Pure so
     /// the branch is assertable without a render pass (`RedesignObligationFlowPinTests`).
@@ -134,7 +149,9 @@ struct RedesignHomeFlow: View {
                         // resolves to, so the notice can land here; round 0 passed it to the two
                         // other screens and left this one silent.
                         notice: notice ?? "",
-                        onNoticeShown: onNoticeShown
+                        onNoticeShown: onNoticeShown,
+                        foreignShieldLine: foreignShieldLine,
+                        endForeignShield: actions.endForeignShield
                     )
                 } else {
                     standard
@@ -167,6 +184,8 @@ struct RedesignHomeFlow: View {
                         respectsBottomInset: !showsTabBar,
                         notice: notice ?? "",
                         onNoticeShown: onNoticeShown,
+                        foreignShieldLine: foreignShieldLine,
+                        endForeignShield: actions.endForeignShield,
                         carriedProgressLabel: content.carriedProgressLabel,
                         carriedDeliveredLabel: content.carriedDeliveredLabel,
                         carriedProgressFraction: content.carriedProgressFraction,
@@ -187,7 +206,9 @@ struct RedesignHomeFlow: View {
                     // Fix round 2 (ruling R-AD). Round 1 reached three of the six redesign Home
                     // surfaces; these three were the silent ones. Same shape as R-W's.
                     notice: notice ?? "",
-                    onNoticeShown: onNoticeShown
+                    onNoticeShown: onNoticeShown,
+                    foreignShieldLine: foreignShieldLine,
+                    endForeignShield: actions.endForeignShield
                 )
             case .justReclaimed:
                 HomeReclaimedScreen(
@@ -205,7 +226,9 @@ struct RedesignHomeFlow: View {
                     showsTabBar: showsTabBar,
                     respectsBottomInset: !showsTabBar,
                     notice: notice ?? "",
-                    onNoticeShown: onNoticeShown
+                    onNoticeShown: onNoticeShown,
+                    foreignShieldLine: foreignShieldLine,
+                    endForeignShield: actions.endForeignShield
                 )
             case .transferPending:
                 ObPendingScreen(
@@ -215,7 +238,9 @@ struct RedesignHomeFlow: View {
                     done: actions.pendingDone,
                     respectsBottomInset: !showsTabBar,
                     notice: notice ?? "",
-                    onNoticeShown: onNoticeShown
+                    onNoticeShown: onNoticeShown,
+                    foreignShieldLine: foreignShieldLine,
+                    endForeignShield: actions.endForeignShield
                 )
             }
         }
@@ -245,6 +270,8 @@ struct RedesignHomeFlow: View {
             respectsBottomInset: !showsTabBar,
             notice: notice ?? "",
             onNoticeShown: onNoticeShown,
+            foreignShieldLine: foreignShieldLine,
+            endForeignShield: actions.endForeignShield,
             // Fix plan A Task 2 (row A9): the live route is where `05-home.md:30`'s 380ms rise
             // belongs — the fixture route holds a reference PNG and keeps the settled render.
             entranceRise: true

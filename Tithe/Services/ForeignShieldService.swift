@@ -63,7 +63,19 @@ final class ForeignShieldService {
     /// What Home shows, and what "End now" ends. `endsAt` is nil when there is no end to name —
     /// no owner, a calendar owner (whose end is not in the App Group), or a schedule registered
     /// by a build older than the interval keys. The line is shown without a time, never withheld.
-    struct Standing: Equatable { let endsAt: Date? }
+    ///
+    /// RULING R-SH13 (Task 5). `kind` is the OWNER, derived here from the owner key's prefix so
+    /// the view layer decides nothing: Home draws its line only for a shield Tithe can name — a
+    /// weekly block or a calendar start. `.unowned` covers both an absent owner and an owner the
+    /// session engine wrote (`tithe.focus.session`), and draws NOTHING: "Your schedule is on."
+    /// is a claim, and for a shield no schedule raised it would be false. That shape is also
+    /// exactly what `sweep` clears at the same launch or foreground, so saying nothing does not
+    /// leave the member without a way out.
+    struct Standing: Equatable {
+        enum Kind { case schedule, calendar, unowned }
+        let endsAt: Date?
+        let kind: Kind
+    }
 
     private let store: ShieldStore
     private let defaults: UserDefaults
@@ -110,6 +122,17 @@ final class ForeignShieldService {
         return interval.contains(now, calendar: calendar)
     }
 
+    /// Which of the three owners raised the shield (ruling R-SH13). The prefixes are the two the
+    /// monitor extension writes; `ShieldIntervalArbitration` already owns both spellings, so this
+    /// mints neither. Anything else — absent, or `tithe.focus.session` left behind by a session
+    /// whose teardown did not land — is `.unowned`.
+    private func ownerKind() -> Standing.Kind {
+        guard let owner else { return .unowned }
+        if owner.hasPrefix(AppGroup.Keys.schedulePrefix) { return .schedule }
+        if owner.hasPrefix(ShieldIntervalArbitration.calendarPrefix) { return .calendar }
+        return .unowned
+    }
+
     /// Non-nil when a shield is up that no live session accounts for — the state Home explains and
     /// offers a way out of. Nil is "not my business": no shields, or the session engine owns them.
     func standing(phase: SessionPhase, now: Date) -> Standing? {
@@ -117,7 +140,8 @@ final class ForeignShieldService {
               ShieldOrphanPolicy.mayLift(
                 sessionIsActiveFlag: defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
                 phaseHoldsShields: ShieldOrphanPolicy.phaseHoldsShields(phase)) else { return nil }
-        return Standing(endsAt: ownerInterval()?.endDate(onOrAfter: now, calendar: calendar))
+        return Standing(endsAt: ownerInterval()?.endDate(onOrAfter: now, calendar: calendar),
+                        kind: ownerKind())
     }
 
     /// Tears the shield down and records that it did. UNCONDITIONAL — every caller decides first

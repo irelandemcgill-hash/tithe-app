@@ -294,6 +294,34 @@ enum RedesignHomeMapping {
         return String(format: Copy.reclaimedSubFormat, clock)
     }
 
+    // MARK: - the foreign-shield standing (F-26, Task 5; rulings R-SH13, D-S1)
+
+    /// P-46, FINAL 2026-09-18 (founder, verbatim: "strings approved as proposed"). Home's ONE line
+    /// for a shield that is up which no live session owns — the state F-26 is about, where the
+    /// founder's Messages app was shielded and Home said "Start reclaiming" over it.
+    ///
+    /// The ONE decision about WHICH shields Home speaks for lives here, not in a screen (ruling
+    /// R-SH13): a schedule names its end when the App Group knows one, a calendar start is always
+    /// timeless (its end is not in the App Group at all), and `.unowned` — an absent owner, or the
+    /// session engine's own `tithe.focus.session` left behind — draws NOTHING. The screens receive
+    /// this `String?` and a closure; they never see the service, the phase, or `Standing`.
+    ///
+    /// The time is the member's own clock, through the ONE formatter that already renders it on
+    /// the OS shield (`ShieldCopy.endsAtText`, P-45). Two surfaces, one time.
+    static func foreignShieldLine(kind: ForeignShieldService.Standing.Kind, endsAt: Date?,
+                                  locale: Locale = .current, timeZone: TimeZone = .current) -> String? {
+        switch kind {
+        case .unowned:
+            return nil
+        case .calendar:
+            return Copy.foreignShieldLine
+        case .schedule:
+            guard let endsAt else { return Copy.foreignShieldLine }
+            return String(format: Copy.foreignShieldTimedFormat,
+                          ShieldCopy.endsAtText(endsAt, locale: locale, timeZone: timeZone))
+        }
+    }
+
     /// The reclaimed variant's "$25 / moved to Future, pending" widget renders only for an early
     /// exit whose transfer is pending (the frame's `isMoved` variant); after a completed session
     /// there is nothing moved and the widget is absent.
@@ -361,6 +389,11 @@ enum RedesignHomeMapping {
         /// every member; it exists nowhere in the app now.
         static let reclaimedSubFormat = "Finished at %@."
         static let reclaimedWidgetLabel = "moved to Future \u{2014} pending"
+        /// P-46, FINAL 2026-09-18. Two forms of ONE line: with the owning block's end when the
+        /// App Group knows it, without when it does not. Not a prototype string — a founder
+        /// decision recorded in the copy register (shield way out, Task 5).
+        static let foreignShieldTimedFormat = "Your schedule is on until %@."
+        static let foreignShieldLine = "Your schedule is on."
         static let pendingHeadlineFormat = "On its way to %@."
         static let attestedTodayFormat = "Today %@"
         /// `Tithe Commit Flow.dc.html:534` — `money + ' to ' + path + ' if it ends early'`. The
