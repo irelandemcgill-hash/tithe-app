@@ -190,16 +190,123 @@ final class ShieldCopyTests: XCTestCase {
                       "the primary target figure reaches ShieldCopy.subtitle as an optional")
     }
 
-    /// R-P. The title is unchanged by this task: no string exists for the schedule-window case
-    /// (P-25 is proposed, not final), so inventing one is out of bounds and the shipped state
-    /// label stands.
+    // MARK: - 1b · The shield a no session owns (P-44, P-45 — shield way out, Task 4)
+    //
+    // REWRITTEN 2026-09-18. This test used to be `testTheShieldTitleIsUnchanged`, and it pinned
+    // the defect: the shield said "In session" over a schedule window with no session, because
+    // R-P had no final string to offer instead. P-44 and P-45 are now final (founder, 2026-09-18,
+    // "strings approved as proposed"), so the pin is the RULE that chooses between the two titles.
+
+    /// Both titles, and the rule. A shield nobody is in session for says what it is, and today's
+    /// copy stands everywhere else (ruling R-SH12).
     ///
-    /// Mutant: change `ShieldCopy.title` — this fails.
-    func testTheShieldTitleIsUnchanged() throws {
+    /// *** NAMED MUTANTS (s4-title-always-session, s4-foreign-during-session) — die here. ***
+    func testTheShieldTitlePinsBothStatesAndTheRuleThatChoosesThem() throws {
         XCTAssertEqual(ShieldCopy.title, "In session")
+        XCTAssertEqual(ShieldCopy.foreignTitle, "Reclaiming", "P-44, final 2026-09-18")
+
+        XCTAssertEqual(ShieldCopy.title(isActive: false, ownerIsForeign: true), ShieldCopy.foreignTitle,
+                       "no live session and a schedule or calendar owner is the one state P-44 describes")
+        XCTAssertEqual(ShieldCopy.title(isActive: true, ownerIsForeign: true), ShieldCopy.title,
+                       "a live session on top of a schedule's shield keeps today's copy — the flag decides first")
+        XCTAssertEqual(ShieldCopy.title(isActive: false, ownerIsForeign: false), ShieldCopy.title,
+                       "an absent or session-owned owner is the Fitness earn-back lock's shape; it is not reclaiming")
+        XCTAssertEqual(ShieldCopy.title(isActive: true, ownerIsForeign: false), ShieldCopy.title)
+
         let source = try code(Self.provider)
-        XCTAssertTrue(source.contains("text: ShieldCopy.title"),
-                      "the provider still draws ShieldCopy.title (R-P — the schedule-window title is not this task's to invent)")
+        XCTAssertTrue(source.contains("text: ShieldCopy.title(isActive:"),
+                      "the provider draws the title through the pure rule — it composes no title of its own")
+        XCTAssertFalse(source.contains("\"In session\"") || source.contains("\"Reclaiming\""),
+                       "no title literal may live in the extension: the copy register's rows point at ShieldCopy")
+    }
+
+    /// P-45, both forms. The tail is the whole point of the string: iOS gives a shield no way to
+    /// open its app (`ShieldActionResponse` is `.none` / `.close` / `.defer`), so naming Tithe in
+    /// words is the only exit this surface can offer.
+    ///
+    /// *** NAMED MUTANT (s4-no-way-out) — drop the "Open Tithe to end early." tail: dies here. ***
+    func testTheForeignSubtitleNamesTheEndAndTheWayOut() {
+        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: "2:00 PM"), "Until 2:00 PM. Open Tithe to end early.")
+        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: nil), "Open Tithe to end early.",
+                       "a calendar owner, or a schedule registered before the interval keys existed, has no end to name")
+    }
+
+    /// Ruling R-SH12, the narrow gate. Only an owner the OS shield can actually speak for gets the
+    /// new copy. An ABSENT owner is the Fitness earn-back lock's own shape — the flag is false by
+    /// design and the shield is a consequence in progress — and "Open Tithe to end early." would
+    /// misdescribe it.
+    ///
+    /// *** NAMED MUTANT (s4-foreign-when-ownerless) — treat a nil owner as foreign: dies here. ***
+    func testOnlyAScheduleOrCalendarOwnerGetsTheNoSessionCopy() {
+        XCTAssertTrue(ShieldCopy.ownerIsForeign("\(AppGroup.Keys.schedulePrefix)7F1E-AAAA"))
+        XCTAssertTrue(ShieldCopy.ownerIsForeign("\(ShieldCopy.calendarOwnerPrefix)1790000000.EVENT"))
+        XCTAssertFalse(ShieldCopy.ownerIsForeign(nil), "no owner is not a foreign owner — it is unknown")
+        XCTAssertFalse(ShieldCopy.ownerIsForeign("tithe.focus.session"), "the session's own shield keeps today's copy")
+
+        // …and the subtitle follows the same gate: an ownerless shield with the flag down still
+        // reads the shipped line, not the way out.
+        XCTAssertEqual(
+            ShieldCopy.subtitle(isActive: false, ownerIsForeign: ShieldCopy.ownerIsForeign(nil), endsAt: nil,
+                                isFitness: false, progress: nil, target: nil, unit: "steps", secondary: nil),
+            ShieldCopy.standardSubtitle)
+        XCTAssertEqual(
+            ShieldCopy.subtitle(isActive: false, ownerIsForeign: true, endsAt: "2:00 PM",
+                                isFitness: false, progress: nil, target: nil, unit: "steps", secondary: nil),
+            "Until 2:00 PM. Open Tithe to end early.")
+        XCTAssertEqual(
+            ShieldCopy.subtitle(isActive: true, ownerIsForeign: true, endsAt: "2:00 PM",
+                                isFitness: true, progress: 120, target: 200, unit: "steps", secondary: nil),
+            "120 / 200 steps. \(ShieldCopy.standardSubtitle)",
+            "a live session's shield is described by the session, whoever raised it first")
+    }
+
+    /// The time is the member's own: their locale's clock, their zone. The 12/24-hour split is the
+    /// formatter's, never ours — P-45's "2:00 PM" is the template, and what a 24-hour member reads
+    /// is "Until 14:00.".
+    func testTheEndTimeIsWrittenInTheMembersOwnClock() {
+        var calendar = Calendar(identifier: .gregorian)
+        let zone = TimeZone(identifier: "America/New_York")!
+        calendar.timeZone = zone
+        let twoPM = calendar.date(from: DateComponents(year: 2026, month: 9, day: 18, hour: 14, minute: 0))!
+
+        let us = ShieldCopy.endsAtText(twoPM, locale: Locale(identifier: "en_US"), timeZone: zone)
+        XCTAssertEqual(us, "2:00\u{202F}PM",
+                       "en_US: iOS separates the time from the day period with a NARROW NO-BREAK SPACE (U+202F)")
+        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: us), "Until 2:00\u{202F}PM. Open Tithe to end early.")
+
+        XCTAssertEqual(ShieldCopy.endsAtText(twoPM, locale: Locale(identifier: "en_GB"), timeZone: zone), "14:00",
+                       "a 24-hour member is never shown a 12-hour clock")
+    }
+
+    /// The calendar owner prefix is a LITERAL in `ShieldCopy` because the extension compiles
+    /// neither `CalendarService` (app-target-only, and a whole service in a 5MB-budget extension)
+    /// nor `ManagedSettingsStore+Tithe.swift` (the monitor extension's file). Both other spellings
+    /// are pinned to it here: a drift on any side makes a calendar shield read as session-owned
+    /// and the member loses the way out again.
+    func testTheCalendarOwnerPrefixStillSpellsTheSharedString() {
+        XCTAssertEqual(ShieldCopy.calendarOwnerPrefix, CalendarService.startActivityPrefix)
+        XCTAssertEqual(ShieldCopy.calendarOwnerPrefix, ShieldIntervalArbitration.calendarPrefix)
+        XCTAssertEqual(AppGroup.Keys.schedulePrefix, "tithe.schedule.",
+                       "the other half of the same gate, shared through AppGroup.swift")
+    }
+
+    /// The provider's side of Task 4: it READS the owner key and hands both lines to the pure
+    /// functions. Pinned at the factory body, because a file-level token would be satisfied by the
+    /// reader property alone.
+    ///
+    /// Mutant: compose the title in the extension, or stop reading the owner — this fails.
+    func testProviderReadsTheOwnerAndComposesBothLinesThroughShieldCopy() throws {
+        let source = try code(Self.provider)
+        XCTAssertTrue(source.contains("AppGroup.Keys.shieldOwnerActivity"),
+                      "the provider must read the owner key the monitor extension writes")
+
+        let factory = try body(of: source, from: "private func makeShieldConfiguration()", to: "return ShieldConfiguration(")
+        XCTAssertTrue(factory.contains("ShieldCopy.ownerIsForeign("),
+                      "the owner classification is the pure rule's, not the extension's")
+        XCTAssertTrue(factory.contains("ownerIsForeign: ownerIsForeign") && factory.contains("endsAt:"),
+                      "the subtitle is composed through ShieldCopy with the owner and the end time")
+        XCTAssertTrue(source.contains("ShieldCopy.endsAtText("),
+                      "the end time is formatted by the pure, tested formatter")
     }
 
     // MARK: - 2 · A15 — the action extension does what its comments now say

@@ -69,9 +69,17 @@ final class ForeignShieldService {
     private let defaults: UserDefaults
     private let calendar: Calendar
 
+    /// `calendar` is `.autoupdatingCurrent`, not `.current` (ruling R-SH11 a, from the Task 3
+    /// review). This service is built once and lives as long as the process, while
+    /// `ScheduleService.register` reads a fresh `Calendar.current` every time it writes a block's
+    /// interval keys. A frozen snapshot taken at launch would disagree with those keys about what
+    /// wall-clock minute it is after a time-zone change or a DST transition, and the sweep's
+    /// `contains(now)` would misjudge a block in progress. Pinned by source scan in
+    /// `ShieldWayOutTests` — every test here injects its own calendar, so only the source can show
+    /// which default ships.
     init(store: ShieldStore = ManagedShieldStore(),
          defaults: UserDefaults = AppGroup.defaults,
-         calendar: Calendar = .current) {
+         calendar: Calendar = .autoupdatingCurrent) {
         self.store = store
         self.defaults = defaults
         self.calendar = calendar

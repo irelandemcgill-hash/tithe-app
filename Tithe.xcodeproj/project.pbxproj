@@ -252,6 +252,7 @@
 		AAA20007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBB20007 /* Assets.xcassets */; };
 		AAA20050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA20099 /* ShieldCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00099 /* ShieldCopy.swift */; };
+		AAA20098 /* ScheduleInterval.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17628176E1ADFF31049737CE /* ScheduleInterval.swift */; };
 		AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB30001 /* DeviceActivityMonitorExtension.swift */; };
 		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003 /* DeviceActivity.framework */; };
 		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -2720,6 +2721,7 @@
 				AAA20001 /* ShieldConfigurationProvider.swift in Sources */,
 				AAA20050 /* AppGroup.swift in Sources */,
 				AAA20099 /* ShieldCopy.swift in Sources */,
+				AAA20098 /* ScheduleInterval.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

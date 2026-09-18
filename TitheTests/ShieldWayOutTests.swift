@@ -658,6 +658,22 @@ final class ShieldWayOutTests: XCTestCase {
                           "scene active: same order, same reason")
     }
 
+    /// RULING R-SH11 (a), from the Task 3 review. `ForeignShieldService` is built once per process
+    /// and outlives a time-zone change or a DST transition; `Calendar.current` is a VALUE snapshot
+    /// taken at init, while `ScheduleService.register` reads a fresh one every time it writes the
+    /// interval keys. The two then disagree about what wall-clock minute it is, and the sweep's
+    /// `contains(now)` misjudges a block in progress. `.autoupdatingCurrent` tracks the change.
+    ///
+    /// Source-scanned because the defect is the DEFAULT ARGUMENT: every test here injects its own
+    /// calendar, so no behavioural test in this file can ever see which default ships.
+    ///
+    /// *** NAMED MUTANT (s4-frozen-calendar) — revert the default to `.current`: dies here. ***
+    func testTheSweepsOwnCalendarFollowsTheDeviceAcrossAZoneOrDSTChange() throws {
+        let source = try Self.code("Tithe/Services/ForeignShieldService.swift")
+        XCTAssertTrue(source.contains("calendar: Calendar = .autoupdatingCurrent"),
+                      "the service's default calendar must follow the device: it is built once and outlives a zone change")
+    }
+
     // MARK: - Source scanning (house convention, no ViewInspector)
 
     private static func code(_ relativePath: String, from filePath: String = #filePath) throws -> String {

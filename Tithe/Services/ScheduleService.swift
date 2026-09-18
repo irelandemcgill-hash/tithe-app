@@ -116,6 +116,15 @@ final class ScheduleService: ObservableObject {
         // and an interval nothing is monitoring reads as in-interval, which keeps. The opposite —
         // skipping the write on a throw — would leave a shield raised by an earlier successful
         // registration with no interval to justify it, and the sweep would clear it.
+        //
+        // AND A SECOND DECISION, beside it (ruling R-SH11 b, from the Task 3 review). After a
+        // time-zone change or a DST transition, `reRegisterAll` rewrites these keys from the new
+        // wall clock WHILE a block is in progress, and `startMonitoring` replaces the running
+        // activity — so that interval's `intervalDidEnd` will never arrive and nothing will ever
+        // lift the shield it raised. The launch sweep then reads the block as outside its (newly
+        // written) interval and clears it. That clear is INTENDED: the alternative is a shield with
+        // no end and no owner left to end it, which is F-26 again. The member loses the tail of one
+        // block on the day the clocks move; they do not lose their phone.
         let cal = Calendar.current
         let startHour   = cal.component(.hour,   from: schedule.startTime)
         let startMinute = cal.component(.minute, from: schedule.startTime)

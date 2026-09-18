@@ -35,6 +35,76 @@ enum ShieldCopy {
     /// shield surfaces (native + in-app) read as one voice.
     static let title = "In session"
 
+    /// P-44, FINAL 2026-09-18 (founder, verbatim: "strings approved as proposed"). The title when a
+    /// shield is up that no live session owns — a scheduled block, or a calendar start the app has
+    /// not adopted. Until this string existed the shield said "In session" over exactly that state
+    /// (F-26: the founder's Messages app, shielded, with nothing to explain or end it).
+    static let foreignTitle = "Reclaiming"
+
+    // MARK: - Which copy a render gets (ruling R-SH12)
+
+    /// The calendar owner prefix `DeviceActivityMonitorExtension` writes into
+    /// `tithe.shield.ownerActivity` for a registered event start.
+    ///
+    /// A LITERAL here, unlike the schedule prefix, because this extension compiles only
+    /// `AppGroup.swift`, `ShieldCopy.swift` and the provider: `CalendarService` is an app-target
+    /// service (and this extension carries a 5MB Jetsam-light budget), and
+    /// `ManagedSettingsStore+Tithe.swift` belongs to the monitor extension. Pinned equal to
+    /// `CalendarService.startActivityPrefix` and `ShieldIntervalArbitration.calendarPrefix` in
+    /// `ShieldCopyTests` — the same posture the arbitration's own mirrors already take.
+    static let calendarOwnerPrefix = "tithe.calendar.session."
+
+    /// Whether the owner of the shield being drawn is one this surface can speak for: a weekly
+    /// block or a calendar start. Both are things the member can end from Tithe.
+    ///
+    /// An ABSENT owner is false, deliberately (ruling R-SH12). `ShieldEnforcementService.applyShields`
+    /// never writes the owner key, so an app-applied shield — including the Fitness earn-back lock,
+    /// which is a consequence in progress with `tithe.session.isActive` FALSE by design — has no
+    /// owner at all. Telling that member to "open Tithe to end early" would describe a way out that
+    /// does not exist.
+    static func ownerIsForeign(_ owner: String?) -> Bool {
+        guard let owner else { return false }
+        return owner.hasPrefix(AppGroup.Keys.schedulePrefix) || owner.hasPrefix(calendarOwnerPrefix)
+    }
+
+    /// The one decision, so title and subtitle can never disagree about which state they are in.
+    /// The live flag is read FIRST: a member can start a real session on top of a schedule's shield
+    /// (the owner key is not rewritten when the app applies its own shields), and that session's
+    /// clock and consequence are what the shield must describe.
+    static func showsForeignCopy(isActive: Bool, ownerIsForeign: Bool) -> Bool {
+        !isActive && ownerIsForeign
+    }
+
+    static func title(isActive: Bool, ownerIsForeign: Bool) -> String {
+        showsForeignCopy(isActive: isActive, ownerIsForeign: ownerIsForeign) ? foreignTitle : title
+    }
+
+    /// P-45, FINAL 2026-09-18. Two sentences: when it lifts, and where to end it early.
+    ///
+    /// The second sentence is the whole reason this string exists. `ShieldActionResponse` is
+    /// `.none` / `.close` / `.defer` — iOS gives a shield no way to open its own app — so naming
+    /// Tithe in words is the only exit this surface can offer.
+    ///
+    /// - Parameter endsAt: the owning block's end in the member's own clock (`endsAtText`), or nil
+    ///   when there is no end to name: a calendar owner (its end is not in the App Group), or a
+    ///   schedule registered by a build older than the interval keys. The line is shown WITHOUT the
+    ///   time, never withheld.
+    static func foreignSubtitle(endsAt: String?) -> String {
+        let way = "Open Tithe to end early."
+        guard let endsAt else { return way }
+        return "Until \(endsAt). \(way)"
+    }
+
+    /// The member's own clock: their locale decides 12- or 24-hour, their zone decides the hour.
+    /// P-45's "2:00 PM" is the template for the SENTENCE; the time inside it is whatever the
+    /// formatter gives that member (a 24-hour member reads "Until 14:00.").
+    static func endsAtText(_ date: Date, locale: Locale, timeZone: TimeZone) -> String {
+        var style = Date.FormatStyle.dateTime.hour().minute()
+        style.locale = locale
+        style.timeZone = timeZone
+        return date.formatted(style)
+    }
+
     // MARK: - Subtitle — standard (non-fitness) variant
 
     static let standardSubtitle = "Shielded until it is back on."
@@ -92,6 +162,31 @@ enum ShieldCopy {
             return standardSubtitle
         }
         return fitnessSubtitle(primaryProgress: primary, secondaryProgress: secondary)
+    }
+
+    /// The whole subtitle for one render, INCLUDING the choice of which state is being described
+    /// (shield way out, Task 4). Added as an overload rather than folded into the composition above
+    /// so the five guards that composition already carries stay exactly as they are and keep their
+    /// own pins; this one answers a question that comes first.
+    ///
+    /// - Parameters:
+    ///   - ownerIsForeign: `ownerIsForeign(_:)` over `tithe.shield.ownerActivity` as the extension
+    ///     read it.
+    ///   - endsAt: the owning block's end, already formatted; nil when none is known.
+    static func subtitle(
+        isActive: Bool,
+        ownerIsForeign: Bool,
+        endsAt: String?,
+        isFitness: Bool,
+        progress: Double?,
+        target: Double?,
+        unit: String,
+        secondary: String?
+    ) -> String {
+        if showsForeignCopy(isActive: isActive, ownerIsForeign: ownerIsForeign) {
+            return foreignSubtitle(endsAt: endsAt)
+        }
+        return subtitle(isActive: isActive, isFitness: isFitness, progress: progress, target: target, unit: unit, secondary: secondary)
     }
 
     /// One "current / target unit" figure, or `nil` when the App Group cannot supply an honest

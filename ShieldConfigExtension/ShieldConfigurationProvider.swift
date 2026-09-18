@@ -87,6 +87,32 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         sharedDefaults?.bool(forKey: AppGroup.Keys.sessionIsActive) ?? false
     }
 
+    // MARK: - Who raised this shield (F-26, ruling R-SH12)
+    //
+    // `DeviceActivityMonitorExtension.intervalDidStart` writes this key when a weekly block or a
+    // registered calendar start raises the shield; `SessionService` writes it for a session's own.
+    // It is the only thing on the device that can tell this surface whether the member is in a
+    // session at all — before Task 4 the shield said "In session" over a block nobody was in
+    // session for, which is the state F-26 was reported from.
+
+    private var shieldOwner: String? {
+        sharedDefaults?.string(forKey: AppGroup.Keys.shieldOwnerActivity)
+    }
+
+    /// The owning block's end, in the member's own locale and clock, or nil when there is none to
+    /// name: a calendar owner (its end is not in the App Group at all), a schedule registered
+    /// before `ScheduleService` wrote these keys, or a moment outside the block's own interval
+    /// (`endDate(onOrAfter:)` returns nil, and a time this shield cannot stand behind is not shown).
+    private func ownerEndsAtText(now: Date = Date()) -> String? {
+        guard let owner = shieldOwner, owner.hasPrefix(AppGroup.Keys.schedulePrefix),
+              let weekday = sharedDefaults?.object(forKey: "\(owner).weekday") as? Int,
+              let startMinutes = sharedDefaults?.object(forKey: "\(owner).startMinutes") as? Int,
+              let endMinutes = sharedDefaults?.object(forKey: "\(owner).endMinutes") as? Int,
+              let end = ScheduleInterval(weekday: weekday, startMinutes: startMinutes, endMinutes: endMinutes)
+                .endDate(onOrAfter: now) else { return nil }
+        return ShieldCopy.endsAtText(end, locale: .current, timeZone: .current)
+    }
+
     // MARK: - Fitness Detection
 
     /// Returns true if the current/last session is a .wellbeing (fitness) session.
@@ -128,8 +154,11 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
     // MARK: - Factory
 
     private func makeShieldConfiguration() -> ShieldConfiguration {
+        let ownerIsForeign = ShieldCopy.ownerIsForeign(shieldOwner)
         let subtitleText = ShieldCopy.subtitle(
             isActive: isSessionActive,
+            ownerIsForeign: ownerIsForeign,
+            endsAt: ownerEndsAtText(),
             isFitness: isFitness,
             progress: fitnessValue(AppGroup.Keys.fitnessGoalCurrent),
             target: fitnessValue(AppGroup.Keys.fitnessGoalTarget),
@@ -138,15 +167,18 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         )
 
         // Shield is informational only — early exit is handled in the main app.
-        // Both variants share the same title, colors, and primary action; only
-        // the subtitle differs (spec §4.9). The title stays "In session" even
-        // when the subtitle falls back to the standard line: no string exists for
-        // the schedule-window case, and P-25 is proposed, not final (ruling R-P).
+        // Colors, icon, blur, button and the empty secondary slot are unchanged
+        // (spec §4.9); what Task 4 changed is which STATE the two lines describe.
+        // Both come from `ShieldCopy`, which owns the rule (R-SH12): a shield with
+        // no live session that a weekly block or a calendar start raised says so and
+        // names Tithe as the way out; every other case renders exactly as before,
+        // including the Fitness earn-back lock, whose flag is false BY DESIGN and
+        // which no member can end early at all.
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
             backgroundColor: Self.ground,
             icon: UIImage(named: "TitheLogo"),
-            title: ShieldConfiguration.Label(text: ShieldCopy.title, color: Self.ink),
+            title: ShieldConfiguration.Label(text: ShieldCopy.title(isActive: isSessionActive, ownerIsForeign: ownerIsForeign), color: Self.ink),
             subtitle: ShieldConfiguration.Label(text: subtitleText, color: Self.ink70),
             primaryButtonLabel: ShieldConfiguration.Label(text: ShieldCopy.primaryButtonLabel, color: Self.inkOnBlue),
             primaryButtonBackgroundColor: Self.blue,
