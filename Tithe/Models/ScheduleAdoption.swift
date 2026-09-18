@@ -12,6 +12,15 @@ struct ScheduleBlock: Equatable {
 /// Which scheduled block, if any, should become a real session right now (FD-119: a scheduled
 /// block IS a session). Pure: every input is passed in.
 enum ScheduleAdoption {
+    /// DeviceActivity refuses to monitor an interval shorter than 15 minutes
+    /// (`CalendarService.minimumIntervalSeconds`). An adopted session registers a raw
+    /// now…now+N interval with the platform (`ShieldEnforcementService.startMonitoring`), so a
+    /// remainder under this floor would hand shield ownership to a session whose interval never
+    /// exists — the block's own `intervalDidEnd` then clears nothing, and the shield stays up
+    /// until the member relaunches (ruling B-14). The OS-guaranteed lift at the block's own end
+    /// beats a session record for the last quarter hour.
+    static let minimumAdoptableMinutes = 15
+
     /// Whether the member ended a session EARLY inside THIS occurrence of the block (ruling B-6).
     ///
     /// The consumed mark alone does not cover it: a manual session started before the block and
@@ -32,7 +41,8 @@ enum ScheduleAdoption {
         let today = dayStamp(now, calendar: calendar)
         return blocks
             .filter { $0.isEnabled && $0.appSelectionData != nil && $0.interval.contains(now, calendar: calendar) && consumedOn($0.id) != today
-                      && !leftEarly(during: $0, lastEarlyExit: lastEarlyExit, now: now, calendar: calendar) }
+                      && !leftEarly(during: $0, lastEarlyExit: lastEarlyExit, now: now, calendar: calendar)
+                      && (minutesToEnd(of: $0, now: now, calendar: calendar) ?? 0) >= minimumAdoptableMinutes }
             .min { a, b in
                 if a.interval.startMinutes != b.interval.startMinutes {
                     return a.interval.startMinutes < b.interval.startMinutes

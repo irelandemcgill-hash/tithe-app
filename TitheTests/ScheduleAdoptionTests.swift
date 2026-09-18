@@ -102,6 +102,24 @@ final class ScheduleAdoptionTests: XCTestCase {
                                                   lastEarlyExit: nil), b)
     }
 
+    // MARK: - The 15-minute adoption floor (ruling B-14)
+    //
+    // DeviceActivity refuses an interval under 15 minutes (`CalendarService.minimumIntervalSeconds`).
+    // An adopted session registers a raw now…now+N interval, so a remainder shorter than that hands
+    // shield ownership to a session whose interval the platform never creates — the block's own
+    // `intervalDidEnd` then clears nothing, because the session, not the block, now owns the shield.
+
+    func testABlockWithFewerThan15MinutesLeftIsNotACandidate() {
+        let b = block()
+        XCTAssertNil(ScheduleAdoption.candidate(in: [b], now: date("2026-09-18T13:46:00-04:00"), consumedOn: { _ in nil }, calendar: cal),
+                     "14 whole minutes left is under DeviceActivity's 15-minute floor: the block keeps its own OS-owned interval instead of being handed to a session")
+    }
+    func testABlockWithExactly15MinutesLeftIsACandidate() {
+        let b = block()
+        XCTAssertEqual(ScheduleAdoption.candidate(in: [b], now: date("2026-09-18T13:45:00-04:00"), consumedOn: { _ in nil }, calendar: cal), b,
+                       "15 whole minutes left meets the floor exactly")
+    }
+
     func testTheDayStampIsTheLocalCalendarDay() {
         XCTAssertEqual(ScheduleAdoption.dayStamp(date("2026-09-18T23:59:00-04:00"), calendar: cal), "2026-09-18")
     }
@@ -324,6 +342,34 @@ final class ScheduleIngestTests: XCTestCase {
         XCTAssertEqual(calls, 1)
     }
 
+    // MARK: - The 15-minute adoption floor (ruling B-14)
+
+    @MainActor
+    func testABlockWithFewerThan15MinutesLeftIsNotAdopted() {
+        let s = schedule()
+        var calls = 0
+        service.startScheduledSession = { _, _ in calls += 1; return true }
+        let ownerBefore = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity)
+
+        XCTAssertNil(service.ingest(schedules: [s], now: date("2026-09-18T13:46:00-04:00"), calendar: cal),
+                     "14 minutes left is under DeviceActivity's 15-minute floor")
+        XCTAssertEqual(calls, 0, "the engine is never even asked to start a session that short")
+        XCTAssertNil(AppGroup.defaults.string(forKey: consumedKey(s.id)),
+                     "not consumed: the block keeps its own OS-owned interval, which the platform ends on its own")
+        XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.shieldOwnerActivity), ownerBefore,
+                       "owner key untouched — the block's own intervalDidEnd is still the one that will fire")
+    }
+
+    @MainActor
+    func testABlockWithExactly15MinutesLeftIsAdopted() {
+        let s = schedule()
+        var calls = 0
+        service.startScheduledSession = { _, _ in calls += 1; return true }
+
+        XCTAssertEqual(service.ingest(schedules: [s], now: date("2026-09-18T13:45:00-04:00"), calendar: cal), s.id)
+        XCTAssertEqual(calls, 1)
+    }
+
     // MARK: - (f) unregister
 
     func testUnregisterAlsoRemovesTheConsumedMark() {
@@ -491,6 +537,9 @@ final class ScheduleWiringTests: XCTestCase {
     ///
     /// *** NAMED MUTANTS (b3-unwired) — delete the assignment; (b3-wrong-source) — `.adHoc`:
     /// both die here. ***
+    /// *(F7, this fix wave: was a fixed `prefix(400)` scan, which can go vacuous — a body that
+    /// grows past 400 characters would silently stop being checked. Now a brace-matched slice to
+    /// the closure's own end, whatever its length.)*
     func testTheAppWiresTheSessionEngineIntoAdoptionInsideInit() throws {
         let source = try Self.code("Tithe/TitheApp.swift")
         guard let range = source.range(of: ".startScheduledSession = {") else {
@@ -499,7 +548,7 @@ final class ScheduleWiringTests: XCTestCase {
         XCTAssertLessThan(source.distance(from: source.startIndex, to: range.lowerBound),
                           try Self.offset(of: "var body: some Scene", in: source),
                           "the assignment lives in init(): a background launch may never appear a scene, and .onAppear would leave the background path unwired")
-        let body = String(source[range.upperBound...].prefix(400))
+        let body = try Self.closureBody(after: ".startScheduledSession = {", in: source)
         XCTAssertTrue(body.contains("startSession("),
                       "adoption runs through the engine's ONE public chokepoint")
         XCTAssertTrue(body.contains("source: .scheduled"),
@@ -511,12 +560,12 @@ final class ScheduleWiringTests: XCTestCase {
     /// The shieldless entry point exists for tests and DEBUG seeds. Reached from here it would run
     /// a real clock against a real stake with not one app blocked — the exact defect build 27
     /// removed from the watch path (`TitheApp.swift`, `onStartRequest`'s own note).
+    ///
+    /// *(F7, this fix wave: same brace-matched slice as the test above, replacing its own
+    /// `prefix(400)`.)*
     func testAdoptionNeverStartsASessionWithoutShields() throws {
         let source = try Self.code("Tithe/TitheApp.swift")
-        guard let range = source.range(of: ".startScheduledSession = {") else {
-            return XCTFail("TitheApp never assigns startScheduledSession")
-        }
-        XCTAssertFalse(String(source[range.upperBound...].prefix(400)).contains("startSessionWithoutShields"),
+        XCTAssertFalse(try Self.closureBody(after: ".startScheduledSession = {", in: source).contains("startSessionWithoutShields"),
                        "a scheduled block carries the member's standing terms; it may never run without shields")
     }
 
@@ -526,6 +575,11 @@ final class ScheduleWiringTests: XCTestCase {
     /// compiles, runs, and silently turns ruling B-6 off for that path.
     ///
     /// *** NAMED MUTANT (b3-drops-early-exit) — drop the argument at ONE site: dies here. ***
+    ///
+    /// *(w2, this fix wave: each site's argument list is also checked for `try?` — a call site
+    /// could carry `lastEarlyExit:` and still silently turn ruling B-6 off by spelling it
+    /// `lastEarlyExit: try? EarlyExitLookup.mostRecent(…)`, which compiles, never throws, and folds
+    /// an unreadable record into "never paid to leave" instead of skipping adoption for the pass.)*
     func testEveryAdoptionCallSitePassesTheMembersLastPaidExit() throws {
         let source = try Self.code("Tithe/TitheApp.swift")
         let calls = Self.argumentLists(of: "ingest(", in: source)
@@ -534,7 +588,23 @@ final class ScheduleWiringTests: XCTestCase {
         for (index, arguments) in calls.enumerated() {
             XCTAssertTrue(arguments.contains("lastEarlyExit:"),
                           "ingest call site #\(index + 1) forgot lastEarlyExit: — a member who just paid to leave is put straight back inside the block")
+            XCTAssertFalse(arguments.contains("try?"),
+                           "ingest call site #\(index + 1) uses try? on the early-exit read — that silently turns 'we could not read' into 'never paid to leave' and re-shields somebody who has")
         }
+    }
+
+    /// w3 (parked, whole-plan review; closed this fix wave). A `do { … } catch { … return nil … }`
+    /// written INSIDE `EarlyExitLookup.mostRecent`'s own body would fold a read failure into the
+    /// one answer that re-shields somebody who paid to leave — the same defect a `try?` is, spelled
+    /// with a keyword the w2 pin above cannot see (that pin reads the three CALL SITES in
+    /// `TitheApp`, not the lookup's own body). Sliced from the function's opening brace to its
+    /// matching closing brace, brace-depth counted — not a fixed prefix (F7). The function needs no
+    /// catch at all today, so the assertion is simply that none exists.
+    func testEarlyExitLookupsBodyHasNoCatchThatReturnsNil() throws {
+        let source = try Self.code("Tithe/TitheApp.swift")
+        let body = try Self.closureBody(after: "}) throws -> Date? {", in: source)
+        XCTAssertFalse(body.contains("catch"),
+                       "mostRecent's own body catches nothing — every read propagates, and the three call sites' own do/catch is the only place a failure becomes 'adopt nothing this pass'")
     }
 
     // MARK: - (d) No second gate
@@ -706,14 +776,45 @@ final class ScheduleWiringTests: XCTestCase {
     /// *** NAMED MUTANT (b3f-swallows-mirror-error) — `try?` on the mirror fetch: dies here. ***
     func testAnUnreadableMirrorIsNotSwallowedByTheCanonicalMerge() throws {
         let source = try Self.code("Tithe/TitheApp.swift")
-        XCTAssertTrue(source.contains("canonicalSessions: () -> [FocusSession] = { SessionStore().sessions }) throws -> Date?"),
-                      "the lookup still THROWS: a read failure is never folded into nil")
+        XCTAssertTrue(source.contains("canonicalSessions: () throws -> [FocusSession]"),
+                      "the injected canonical source can now fail too (ruling B-16, this fix wave) — mostRecent still THROWS: a read failure is never folded into nil")
         let mirrorRead = try Self.slice(source, from: "static func mostRecent(",
                                         to: ".filter { $0.outcome == .earlyExit }")
         XCTAssertTrue(mirrorRead.contains("try context.fetch("),
                       "the mirror is fetched with a propagating try, above the canonical read")
         XCTAssertFalse(mirrorRead.contains("try?"),
                        "a try? here turns 'we could not read' into 'the member never paid to leave' — the one answer that re-shields somebody who did")
+    }
+
+    // MARK: - (g) An unreadable CANONICAL source throws too (parked w1, this fix wave)
+    //
+    // `SessionStore.load()` returns `[]` on a decode failure, behind a PRIVATE flag this file may
+    // not read (Global Constraints: `SessionStore.swift` is not edited). An unreadable canonical
+    // record was therefore indistinguishable from "never paid to leave" — the one answer that
+    // re-shields somebody who did. The injected closure now THROWS, and the default implementation
+    // throws when the App Group's raw blob is present and non-empty but decoded to nothing.
+
+    /// The seam itself: whatever the injected closure does, `mostRecent` propagates it.
+    @MainActor
+    func testAThrowingCanonicalSourceMakesMostRecentThrow() throws {
+        struct Boom: Error {}
+        XCTAssertThrowsError(try EarlyExitLookup.mostRecent(in: try makeContext(), canonicalSessions: { throw Boom() }))
+    }
+
+    /// The default closure's rule, pure and testable without the real App Group (ruling B-2): a
+    /// blob that is there and has bytes, but decoded to zero sessions, is the one shape
+    /// `SessionStore.load()`'s silent fallback cannot be told apart from "no history yet" without
+    /// this check. Does NOT catch a blob that decodes PARTIALLY (some sessions, not all) — recorded
+    /// as a known gap, not fixed here.
+    func testCanonicalReadIsSuspectOnlyWhenABlobExistsHasBytesAndDecodedToNothing() {
+        XCTAssertTrue(EarlyExitLookup.canonicalReadIsSuspect(blob: Data([1, 2, 3]), decodedCount: 0),
+                      "bytes are there; nothing came out of them — the shape a decode failure leaves")
+        XCTAssertFalse(EarlyExitLookup.canonicalReadIsSuspect(blob: Data([1, 2, 3]), decodedCount: 2),
+                       "bytes are there and decoded fine")
+        XCTAssertFalse(EarlyExitLookup.canonicalReadIsSuspect(blob: nil, decodedCount: 0),
+                       "no blob at all is the ordinary first-launch case, not a failure")
+        XCTAssertFalse(EarlyExitLookup.canonicalReadIsSuspect(blob: Data(), decodedCount: 0),
+                       "zero-length data decodes to nothing legitimately; it is not a failure signature")
     }
 
     // MARK: - Source scanning
@@ -748,6 +849,22 @@ final class ScheduleWiringTests: XCTestCase {
             search = found.upperBound..<source.endIndex
         }
         return out
+    }
+
+    /// The body of a brace block, from just after `needle`'s own trailing `{` to its MATCHING
+    /// closing `}` — brace-depth counted, not a fixed-length guess that can run past the block's
+    /// end into unrelated code, or (F7) go vacuous if the body outgrows a fixed prefix. `needle`
+    /// must itself end in the opening `{` whose body is wanted.
+    private static func closureBody(after needle: String, in source: String) throws -> String {
+        guard let found = source.range(of: needle) else { throw fault("not in source: \(needle)") }
+        var depth = 1
+        var index = found.upperBound
+        while index < source.endIndex, depth > 0 {
+            if source[index] == "{" { depth += 1 }
+            if source[index] == "}" { depth -= 1 }
+            if depth > 0 { index = source.index(after: index) }
+        }
+        return String(source[found.upperBound..<index])
     }
 
     /// The block from its START through the CLOSING parenthesis of the first call to `needle` —

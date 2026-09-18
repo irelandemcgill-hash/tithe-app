@@ -27,6 +27,12 @@ import SwiftData
 /// carved out for exactly this case. On a device it is not, and this seed cannot drive a real
 /// adoption there — that walk needs a real picker selection.
 ///
+/// `minutesLeft` below `ScheduleAdoption.minimumAdoptableMinutes` (15, ruling B-14) still seeds a
+/// block — the window arithmetic below does not know about the adoption floor — but the real
+/// `ingest` will not adopt it: the capture that results is a bare shield the block's own
+/// `intervalDidEnd` lifts, not an adopted session. Not clamped here: a clamped `minutesLeft` would
+/// silently show a different remainder than the one asked for.
+///
 /// DEBUG only; the whole file compiles out of Release.
 enum ScheduleSeed {
 

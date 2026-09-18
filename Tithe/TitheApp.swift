@@ -1403,16 +1403,47 @@ struct TitheApp: App {
 /// never edited (Global Constraints), so the read lives here, on the app's side of the seam.
 enum EarlyExitLookup {
 
+    /// Thrown by the DEFAULT `canonicalSessions` closure — never by an injected one, which throws
+    /// whatever it throws. `SessionStore.load()` returns `[]` on a decode failure, behind a
+    /// PRIVATE flag this file may not read (Global Constraints: `SessionStore.swift` is not
+    /// edited), so a genuinely empty history and an unreadable one decode to the same `[]`. The
+    /// only externally visible difference is the raw bytes: a blob that EXISTS and has LENGTH but
+    /// decoded to nothing is the shape a decode failure leaves (parked w1, whole-plan review).
+    ///
+    /// Does NOT catch a blob that decodes PARTIALLY — some sessions read back, some silently
+    /// dropped. `JSONDecoder` does not leave that signature behind for `[FocusSession]`, and
+    /// closing it would mean parsing the blob a second way here. Recorded as a known gap, not
+    /// fixed by this wave.
+    struct CanonicalRecordUnreadable: Error {}
+
+    /// Pure, and testable without the real App Group (ruling B-2): `blob` is the raw persisted
+    /// bytes for `AppGroup.Keys.sessionHistory` (nil when the key was never written — the ordinary
+    /// first-launch case); `decodedCount` is how many sessions the SAME read decoded.
+    static func canonicalReadIsSuspect(blob: Data?, decodedCount: Int) -> Bool {
+        guard let blob, !blob.isEmpty else { return false }
+        return decodedCount == 0
+    }
+
     /// `@MainActor` because every caller is — `ingest` is `@MainActor`, and the context handed in
     /// is `container.mainContext`. An off-main call is then a compile error, not a data race.
     ///
-    /// `canonicalSessions` is injected so a test can supply a canonical record without touching the
-    /// shared App Group (ruling B-2). The default builds the real store, which loads and decodes
-    /// the history on init — the same cost `TitheApp`'s dual-write already pays per terminal phase,
-    /// borne here at most once per launch, foreground or background refresh.
+    /// `canonicalSessions` is injected so a test can supply a canonical record — readable or
+    /// throwing — without touching the shared App Group (ruling B-2). The default builds the real
+    /// store, which loads and decodes the history on init (the same cost `TitheApp`'s dual-write
+    /// already pays per terminal phase, borne here at most once per launch, foreground or
+    /// background refresh), reads the raw blob itself to run `canonicalReadIsSuspect`, and throws
+    /// rather than silently answering "never paid to leave" for a canonical record it could not
+    /// actually read (ruling B-16, this fix wave).
     @MainActor
     static func mostRecent(in context: ModelContext,
-                           canonicalSessions: () -> [FocusSession] = { SessionStore().sessions }) throws -> Date? {
+                           canonicalSessions: () throws -> [FocusSession] = {
+        let blob = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionHistory)
+        let store = SessionStore()
+        guard !canonicalReadIsSuspect(blob: blob, decodedCount: store.sessions.count) else {
+            throw CanonicalRecordUnreadable()
+        }
+        return store.sessions
+    }) throws -> Date? {
         // THE MIRROR, first and with `try`: an unreadable mirror is "we do not know", and that
         // answer must escape before anything below can turn it into a date.
         //
@@ -1428,7 +1459,7 @@ enum EarlyExitLookup {
 
         // THE CANONICAL RECORD. No sort available and none needed: the history is a plain array and
         // `max()` over the matching ends is the same question the descriptor above asks.
-        let recorded = canonicalSessions()
+        let recorded = try canonicalSessions()
             .filter { $0.outcome == .earlyExit }
             .map(\.endedAt)
             .max()
