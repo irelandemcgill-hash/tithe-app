@@ -4,7 +4,7 @@
 
 **Founder rulings, 2026-09-18, verbatim.** On the Home options drawn for "a schedule is on": "all of these are wrong. If the state your showing is reflecting what a user would see when they open the app mid-session, this is incorrect logic". On what ending a scheduled block early costs: "This depends on what they set up when determining their Tithe in the first place aka their standing terms".
 
-**Status: WRITTEN, NOT APPROVED.** No code changes, including the Task 0 revert, until the founder has read this.
+**Status: APPROVED 2026-09-18, founder verbatim: "approved, run the scheduled-blocks plan".** The grant covers Tasks 0 to 5 as written. D-B2 (the editor's per-schedule Method and amount), D-B3 (what happens when the engine refuses the start) and D-B4 (the record starts at adoption) were NOT answered by it: Tasks 2 and 3 build a refusal as "adopt nothing, clear nothing", the record starts at adoption because that is what `startSession` does, and the editor is not touched. ~~WRITTEN, NOT APPROVED.~~
 
 ---
 
