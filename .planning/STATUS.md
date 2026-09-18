@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-09-18, setup-flow truth fixes CLOSED.** Report `.planning/redesign/part2-setup-flow-fixes-report.md`. Floor 2416, ship check PASS. Running next by the founder's word: shield plan Tasks 1–3 (`plans/2026-09-18-shield-way-out.md`), then the token migration (`plans/2026-09-18-token-migration.md`). Launch-blocking and open: F-26 / FD-117 (a shield with no way out), FD-113 (scheduled blocks are shield timers).
+
 > **The single source of truth for "where are we."** Read this first; everything else in
 > `.planning/` is either detail (checklists, the counsel pack) or dated history (`archive/`).
 > This file replaces the old sprawl of per-session overview docs and the stale GSD phase
