@@ -2197,3 +2197,31 @@ Carried in its OWN `chore(gate):` commit — the file's header records either as
 number and the arithmetic behind it are large enough (two plans, eleven contributing changes) that
 splitting it out keeps the gate change reviewable on its own, same as the 2026-09-16 Health
 disclosure entry above.
+
+## 2026-09-18 — `MIN_IOS_TESTS` 2499 → 2506 (whole-plan review fix wave, shield + scheduled blocks)
+
+Fix wave closing the whole-plan review of both 2026-09-18 plans (rulings B-14 through B-17).
+Tests added, none deleted — B-15 deleted PRODUCTION code
+(`ForeignShieldService.standing(phase:now:)`, `struct Standing`) but kept every `ShieldWayOutTests`
+test that also exercised `sweep`, stripping only the now-uncompilable `standing()`/`Standing`
+assertions from eight call sites across six tests. No whole test function was removed.
+
+| What | Commit | Delta | Notes |
+|---|---|---|---|
+| B-14 — 15-minute adoption floor | `d3395b7` | **+4** | `ScheduleAdoptionTests` (policy-level 14/15-min candidacy) + `ScheduleIngestTests` (ingest-level 14/15-min adoption) |
+| B-16 / w1 — the canonical early-exit read throws | `d3395b7` | **+2** | `testAThrowingCanonicalSourceMakesMostRecentThrow`, `testCanonicalReadIsSuspectOnlyWhenABlobExistsHasBytesAndDecodedToNothing` |
+| w3 — no catch inside `EarlyExitLookup.mostRecent` | `d3395b7` | **+1** | `testEarlyExitLookupsBodyHasNoCatchThatReturnsNil` |
+| w2 / F7 | `d3395b7` | **+0** | widened two existing pins (`testEveryAdoptionCallSitePassesTheMembersLastPaidExit`'s `try?` check; the two `prefix(400)` scans replaced by a brace-matched slice) — no new test function |
+| B-15 — dead `standing`/`Standing` removed | `f30a28e` | **+0** | deletion in production only; six existing `ShieldWayOutTests` kept, stripped of eight now-uncompilable assertions |
+
+Subtotal: 2499 + 4 + 2 + 1 = **2506**, matching the measured total exactly —
+`Executed 2506 tests, with 4 tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`;
+`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/fixwave-logs/full.log`, run on an erased
+`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`. Ship check re-ran the same
+count on an erased default `iPhone 17` (`EA1F7DA0-EAC3-40C8-B3C0-CEEEEFA70EEC`)
+(`.superpowers/sdd/2026-09-18-scheduled-blocks-are-sessions/fixwave-logs/ship-check.log`).
+
+Three named mutants killed: m1 (`minimumAdoptableMinutes` 15→1) by
+`testABlockWithFewerThan15MinutesLeftIsNotACandidate`; m2 (`canonicalReadIsSuspect` always false)
+by `testCanonicalReadIsSuspectOnlyWhenABlobExistsHasBytesAndDecodedToNothing`; m3 (`try?` at one
+ingest call site) by `testEveryAdoptionCallSitePassesTheMembersLastPaidExit`.
