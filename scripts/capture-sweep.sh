@@ -30,9 +30,16 @@ COUNT=$(echo "$NODES" | wc -l | tr -d ' ')
 xcrun simctl boot $UDID 2>/dev/null
 xcrun simctl status_bar $UDID override --time 9:41 --cellularBars 4 --batteryState charged --batteryLevel 100
 xcrun simctl terminate $UDID $BUNDLE 2>/dev/null; xcrun simctl uninstall $UDID $BUNDLE 2>/dev/null
-xcrun simctl install $UDID "$APP"
+xcrun simctl install $UDID "$APP" || { echo "install failed: $APP"; exit 3; }
+# A sweep is only a gate if every node really rendered: a failed launch would otherwise
+# screenshot whatever was on screen, identically in two sweeps (Task 0 review, 2026-09-18).
+rm -f "$OUT/.sweep-ok"; failed=0
 for n in $NODES; do
-  SIMCTL_CHILD_TITHE_SESSION_PHASE=idle xcrun simctl launch --terminate-running-process $UDID $BUNDLE --args -titheScreen "$n" >/dev/null
+  if ! SIMCTL_CHILD_TITHE_SESSION_PHASE=idle xcrun simctl launch --terminate-running-process $UDID $BUNDLE --args -titheScreen "$n" >/dev/null; then
+    echo "FAILED $n (launch)"; rm -f "$OUT/$n.png"; failed=$((failed+1)); continue
+  fi
   sleep 5
-  xcrun simctl io $UDID screenshot --type=png "$OUT/$n.png" >/dev/null 2>&1 && echo "captured $n" || echo "FAILED $n"
+  if xcrun simctl io $UDID screenshot --type=png "$OUT/$n.png" >/dev/null 2>&1; then echo "captured $n"; else echo "FAILED $n (screenshot)"; failed=$((failed+1)); fi
 done
+[ $failed -eq 0 ] || { echo "$failed node(s) FAILED — this sweep is not a gate"; exit 1; }
+echo "$COUNT" > "$OUT/.sweep-ok"   # cmp-sweep.sh refuses a directory without this marker
