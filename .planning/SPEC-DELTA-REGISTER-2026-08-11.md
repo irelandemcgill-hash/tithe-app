@@ -723,3 +723,18 @@ interaction rules per missing screen or state). Recorded verbatim in
 `.planning/plans/_GAP-AUDIT-TEMPLATE.md`; bound in `CLAUDE.md` (Plan-first) and
 `ENGINEERING-METHOD.md`. Applies from the must-fix-before-C7 screen-fix plan onward. Each plan's
 audit is delivered to the founder with the plan, rendered, before execution.
+
+## R · Home around a session (FD-111), founder ruling — 2026-09-18
+
+Ruled from the sixteen-board canvas https://claude.ai/artifact/Cm74xiD5CiF59sxz9Do2Jt. Verbatim:
+
+1. **Threshold.** "I would make 15 minutes before a scheduled block the point at which Home enters an "imminent" state. Before 15 minutes, nothing materially changes. The NEXT row can still say `1:00 in 1h`, but it stays visually secondary and the main CTA remains Start reclaiming." At T-15: "The time becomes accent blue. The display switches to a countdown: `1:00 in 13m`. The persistent CTA changes from `Start reclaiming` → `Start early`." Why: "having both Start early in the row and Start reclaiming at the bottom creates two apparently different doors into almost the same behavior."
+2. **Absorb.** "tapping the CTA should simply mean: Start this block now. Internally, Tithe absorbs the scheduled block into the session. The scheduled end time remains unchanged." `1:00–2:00 PM` started at `12:48 PM` becomes `12:48–2:00 PM`. "There should be no confirmation sheet asking whether they want to merge the sessions. No collision warning. No two-session handoff at 1:00." "ABSORBED feels like an implementation concept rather than member-facing language." Edge: "if a member starts an unrelated manual reclaim session before the 15-minute threshold and chooses a duration that overlaps a scheduled block, resolve that during setup. Don't silently absorb two different sets of terms. The automatic absorption rule should apply specifically to the imminent scheduled block being started early."
+3. **Rows.** "I would absolutely keep completed reclaim rows visible for the rest of that calendar day." "At local midnight, clear the individual completion rows and begin the new day cleanly. The monthly total persists." "after three completed blocks, stop adding vertical rows indefinitely. Collapse them into something like: `TODAY` `2h 35m reclaimed across 4 blocks`".
+4. **Empty.** "I would not use the headline state for an established member." "The headline should appear only in a true zero-state": "DECIDE WHERE YOUR ATTENTION GOES. And what it's worth." then "Start reclaiming". "I would not add another explanatory sentence underneath it."
+5. **Ink.** "two neutral tiers + one state accent." "Tithe blue is not a third hierarchy tier. It is a state signal." "set the secondary token based on actual contrast rather than simply lowering opacity until it "looks subtle.""
+6. **Rule.** "I'd cut it from Home." "I'd reserve timeline rules for a screen where chronology itself matters — Schedule or History — rather than Home."
+
+Principle: "Home should answer three questions in order — what have I reclaimed, what is happening next, and what can I do now? Every element that doesn't make one of those answers clearer should have to justify being there."
+
+Scope of the grant: the behaviour and the strings above. It is not a grant to edit `SessionService.swift` or the schedule engine; the absorb change is staged as a proposal in the plan and converted separately. Whether two ink tiers becomes app-wide law is not ruled; this applies to Home.
