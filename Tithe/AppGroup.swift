@@ -366,6 +366,12 @@ enum AppGroup {
         /// Build these dynamically in ScheduleService — no static constants needed for per-UUID keys.
         static let schedulePrefix = "tithe.schedule."
 
+        /// Suffix for the per-schedule "consumed today" mark (FD-119): the local calendar day on
+        /// which this schedule's block was last adopted as a real session, keyed
+        /// "tithe.schedule.{uuid}.consumedOn". A member who ends that session early is not
+        /// re-shielded by the same block again today.
+        static let scheduleConsumedOnSuffix = ".consumedOn"
+
         /// String (UUID) — set by extension when a scheduled session is active, so the app can identify which schedule triggered it.
         static let scheduleDeferredID = "tithe.schedule.deferredScheduleID"
 

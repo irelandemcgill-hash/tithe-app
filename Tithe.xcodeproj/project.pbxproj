@@ -106,6 +106,7 @@
 		6901CD615974F9DF07D96D33 /* CommunityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6294A07D518CADFC361285 /* CommunityModels.swift */; };
 		D9B00F0A4B7580065B112C46 /* ShieldOrphanPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AFE371B5F3B16AA68CE9880 /* ShieldOrphanPolicy.swift */; };
 		B0FA295ABB275AB99CC72EA9 /* ScheduleInterval.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17628176E1ADFF31049737CE /* ScheduleInterval.swift */; };
+		4540394142C245338272FDC8 /* ScheduleAdoption.swift in Sources */ = {isa = PBXBuildFile; fileRef = F565E811F3354CC9A47CD3CA /* ScheduleAdoption.swift */; };
 		SM100002 /* SharedMoment.swift in Sources */ = {isa = PBXBuildFile; fileRef = SM100001 /* SharedMoment.swift */; };
 		SM200002 /* SharedMomentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SM200001 /* SharedMomentTests.swift */; };
 		698EA8876BCC33754687EA1E /* ActivationAndReviewGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A964D454ABD74E1FEC746B60 /* ActivationAndReviewGateTests.swift */; };
@@ -347,6 +348,7 @@
 		B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */; };
 		9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */; };
 		E4DC84007F9CD798D4593045 /* ShieldWayOutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2071E5D70030E33B8B25047C /* ShieldWayOutTests.swift */; };
+		C2817B8B7416431F8548A32E /* ScheduleAdoptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FA53BB50A84D678CC8C4B0 /* ScheduleAdoptionTests.swift */; };
 		D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */; };
 		D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */; };
 		BB0011AA22CC33DD44EE5562 /* RedesignDesignLinterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5561 /* RedesignDesignLinterTests.swift */; };
@@ -737,6 +739,7 @@
 		9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrandFontTests.swift; path = BrandFontTests.swift; sourceTree = "<group>"; };
 		43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignTokenPinTests.swift; path = RedesignTokenPinTests.swift; sourceTree = "<group>"; };
 		2071E5D70030E33B8B25047C /* ShieldWayOutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShieldWayOutTests.swift; path = ShieldWayOutTests.swift; sourceTree = "<group>"; };
+		99FA53BB50A84D678CC8C4B0 /* ScheduleAdoptionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleAdoptionTests.swift; path = ScheduleAdoptionTests.swift; sourceTree = "<group>"; };
 		C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheTabsThemeTests.swift; path = TitheTabsThemeTests.swift; sourceTree = "<group>"; };
 		C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TabShellAccessibilityTests.swift; path = TabShellAccessibilityTests.swift; sourceTree = "<group>"; };
 		BB0011AA22CC33DD44EE5561 /* RedesignDesignLinterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignDesignLinterTests.swift; path = RedesignDesignLinterTests.swift; sourceTree = "<group>"; };
@@ -763,6 +766,7 @@
 		AB6294A07D518CADFC361285 /* CommunityModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityModels.swift; path = Tithe/Models/CommunityModels.swift; sourceTree = SOURCE_ROOT; };
 		6AFE371B5F3B16AA68CE9880 /* ShieldOrphanPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShieldOrphanPolicy.swift; path = Tithe/Models/ShieldOrphanPolicy.swift; sourceTree = SOURCE_ROOT; };
 		17628176E1ADFF31049737CE /* ScheduleInterval.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleInterval.swift; path = Tithe/Models/ScheduleInterval.swift; sourceTree = SOURCE_ROOT; };
+		F565E811F3354CC9A47CD3CA /* ScheduleAdoption.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleAdoption.swift; path = Tithe/Models/ScheduleAdoption.swift; sourceTree = SOURCE_ROOT; };
 		SM100001 /* SharedMoment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedMoment.swift; sourceTree = "<group>"; };
 		SM200001 /* SharedMomentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedMomentTests.swift; sourceTree = "<group>"; };
 		AC9249788542742218521ABA /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1667,6 +1671,7 @@
 				AB6294A07D518CADFC361285 /* CommunityModels.swift */,
 				6AFE371B5F3B16AA68CE9880 /* ShieldOrphanPolicy.swift */,
 				17628176E1ADFF31049737CE /* ScheduleInterval.swift */,
+				F565E811F3354CC9A47CD3CA /* ScheduleAdoption.swift */,
 				SM100001 /* SharedMoment.swift */,
 				19945A3A4D37D080E6AFD044 /* Goal.swift */,
 				8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */,
@@ -1887,6 +1892,7 @@
 				9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */,
 				43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */,
 				2071E5D70030E33B8B25047C /* ShieldWayOutTests.swift */,
+				99FA53BB50A84D678CC8C4B0 /* ScheduleAdoptionTests.swift */,
 				RDSNPTFR /* TithePrimitivesPinTests.swift */,
 				P8OTPFR /* OtherTabsPinTests.swift */,
 				DBGTFR01 /* DebugScreenRouterPinTests.swift */,
@@ -2522,6 +2528,7 @@
 				6901CD615974F9DF07D96D33 /* CommunityModels.swift in Sources */,
 				D9B00F0A4B7580065B112C46 /* ShieldOrphanPolicy.swift in Sources */,
 				B0FA295ABB275AB99CC72EA9 /* ScheduleInterval.swift in Sources */,
+				4540394142C245338272FDC8 /* ScheduleAdoption.swift in Sources */,
 				SM100002 /* SharedMoment.swift in Sources */,
 				440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50004 /* AuditQuestionBank.swift in Sources */,
@@ -2860,6 +2867,7 @@
 				B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */,
 				9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */,
 				E4DC84007F9CD798D4593045 /* ShieldWayOutTests.swift in Sources */,
+				C2817B8B7416431F8548A32E /* ScheduleAdoptionTests.swift in Sources */,
 				RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */,
 				P8OTPBF /* OtherTabsPinTests.swift in Sources */,
 				DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */,
