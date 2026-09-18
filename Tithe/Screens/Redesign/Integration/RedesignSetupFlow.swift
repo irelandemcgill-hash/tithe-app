@@ -42,6 +42,7 @@ struct RedesignSetupFlow: View {
             case .paths:
                 CommitPathsScreen(
                     selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future),
+                    destinations: pathDestinations,
                     backAction: { flow.goBack() },
                     pickAction: { path in
                         // The shipped `CommitPathsView.select`: write the method, haptic, advance.
@@ -76,6 +77,27 @@ struct RedesignSetupFlow: View {
     /// The same read `SetupFlowView.commitAndStartSession` makes for the duration it starts.
     private var durationMinutes: Int {
         SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
+    }
+
+    /// The three panels' destination lines (F-12, device pass: the chooser drew the prototype's
+    /// `pathData` to every member). Every value is a shipped one, through
+    /// `RedesignSessionLoopMapping.pathDestinations` (ruling S-3).
+    ///
+    /// The Fitness line rides the REVIEW's own goal chain (ruling S-6) — the goal the member just
+    /// chose on the terms step, else their durable `OnboardingStore` goal, else the shipped
+    /// "Apple Health" — so the chooser and the review can never name different goals. Unlike
+    /// `reviewGoal`, it is not gated on the current method: a panel names its own path's
+    /// destination whichever path is selected, which is the whole point of a chooser.
+    private var pathDestinations: [RedesignOnboardingPath: String] {
+        let goal: (type: FitnessGoalType?, target: Double)
+        if let chosen = flow.chosenGoal { goal = (chosen.type, chosen.target) } else { goal = Self.storedGoal() }
+        return RedesignSessionLoopMapping.pathDestinations(
+            linkedDestinationName: onboardingState.linkedDestinationAccount?.displayName,
+            destinationLabel: onboardingState.destinationType.accountLabel,
+            goalType: goal.type,
+            goalTarget: goal.target,
+            charityName: onboardingState.selectedCharity?.name
+        )
     }
 
     private var reviewCells: [TermsCell] {

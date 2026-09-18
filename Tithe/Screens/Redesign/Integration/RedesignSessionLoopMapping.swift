@@ -49,6 +49,10 @@ enum RedesignSessionLoopMapping {
         static let afternoon = "Afternoon"
         static let evening = "Evening"
         static let night = "Night"
+        /// F-12: the two fallbacks the SHIPPED terms screen's own destination line already
+        /// draws (`SessionSetupView.swift:146`, `:144`). Named here, not minted here.
+        static let fitnessDestinationFallback = "Apple Health"
+        static let causeDestinationFallback = "your chosen cause"
         /// P-1: whole hours in words for the review headline; anything else falls back to the
         /// `fmtDur` figure ("2h 30m").
         static let hourWords: [Int: String] = [
@@ -105,6 +109,37 @@ enum RedesignSessionLoopMapping {
             .init(key: Copy.reviewKeyShielded, value: shieldedLabel(count: shieldedCount)),
             .init(key: Copy.reviewKeyTithe, value: titheLabel(method: method, amount: amount, fitnessTarget: fitnessTarget, goalType: goalType)),
             .init(key: Copy.reviewKeyRedirects, value: redirectLabel(method: method)),
+        ]
+    }
+
+    // MARK: - commitPaths (F-12)
+
+    /// The three panels on the `.paths` chooser name the member's OWN destinations, not the
+    /// node's `pathData` literals ("Vanguard brokerage" / "10,000 steps" / "Direct Relief"),
+    /// which the build-29 device pass saw drawn to every member whoever they were.
+    ///
+    /// Every value and every fallback is a shipped one, out of the pair the terms screen's own
+    /// destination line already reads (`SessionSetupView.swift:141-147`): the linked destination
+    /// account's display name else the destination type's account label, the goal in native units
+    /// through `LedgerNarrative.movementPhrase`, the chosen charity's name else "your chosen
+    /// cause". No member-facing string is minted (ruling S-3), and no money rail is touched —
+    /// the linked account is READ for its display name, nothing more.
+    ///
+    /// A nil `goalType` is NO goal, not a zero goal (ruling S-6): the Fitness panel takes the
+    /// shipped "Apple Health" fallback the terms screen draws, never `movementPhrase(goalType:
+    /// nil, amount: 0)`'s "0 goal". The caller composes the goal from the review's own chain —
+    /// what the member just chose, else their durable `OnboardingStore` goal — so the chooser
+    /// and the review can never name different goals.
+    static func pathDestinations(linkedDestinationName: String?,
+                                 destinationLabel: String,
+                                 goalType: FitnessGoalType?,
+                                 goalTarget: Double,
+                                 charityName: String?) -> [RedesignOnboardingPath: String] {
+        [
+            .future: linkedDestinationName ?? destinationLabel,
+            .fitness: goalType.map { LedgerNarrative.movementPhrase(goalType: $0, amount: goalTarget) }
+                ?? Copy.fitnessDestinationFallback,
+            .philanthropy: charityName ?? Copy.causeDestinationFallback,
         ]
     }
 

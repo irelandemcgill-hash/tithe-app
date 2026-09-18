@@ -44,8 +44,19 @@ import SwiftUI
 /// FUTURE - FITNESS - PHILANTHROPY.
 struct CommitPathsScreen: View {
     let selected: RedesignOnboardingPath
+    /// F-12: the member's OWN destinations, keyed by path, from the live mount
+    /// (`RedesignSetupFlow.swift`). nil — the debug router's fixture route and
+    /// the preview — keeps the node's own `pathData` lines, so the `commitPaths`
+    /// capture is byte-unchanged.
+    var destinations: [RedesignOnboardingPath: String]? = nil
     var backAction: () -> Void = {}
     var pickAction: (RedesignOnboardingPath) -> Void = { _ in }
+
+    /// A panel's second line: the member's own destination where the live mount
+    /// named one, else the node literal.
+    func destination(for path: RedesignOnboardingPath) -> String {
+        destinations?[path] ?? Copy.destination(for: path)
+    }
 
     var body: some View {
         ZStack {
@@ -87,7 +98,7 @@ struct CommitPathsScreen: View {
                 ForEach(RedesignOnboardingPath.allCases, id: \.self) { path in
                     TithePathPanel(
                         name: path.name,
-                        destination: Copy.destination(for: path),
+                        destination: destination(for: path),
                         photo: Metrics.photoAsset(for: path),
                         photoAnchor: Metrics.photoAnchor(for: path),
                         isSelected: path == selected,

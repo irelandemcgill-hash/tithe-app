@@ -324,6 +324,99 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
 """
 
+    // MARK: - F-12: the panels name the member's own destinations
+
+    /// The build-29 device pass: the `.paths` chooser drew the prototype's own `pathData` lines
+    /// ("Vanguard brokerage" / "10,000 steps" / "Direct Relief") to every member, whoever they
+    /// were. The panels now name the member's OWN destinations, out of the same shipped sources
+    /// the terms screen's destination line already reads (`SessionSetupView.swift:141-147`).
+    func test_thePathPanelsNameTheMembersOwnDestinations() {
+        let mine = RedesignSessionLoopMapping.pathDestinations(
+            linkedDestinationName: "Ally savings 4021",
+            destinationLabel: "Savings account",
+            goalType: .steps,
+            goalTarget: 11_627,
+            charityName: "American Red Cross"
+        )
+        XCTAssertEqual(mine[.future], "Ally savings 4021", "the linked account the member actually linked")
+        XCTAssertEqual(mine[.fitness], "11,627 steps", "the goal in native units, through the shipped phrase")
+        XCTAssertEqual(mine[.fitness], LedgerNarrative.movementPhrase(goalType: .steps, amount: 11_627))
+        XCTAssertEqual(mine[.philanthropy], "American Red Cross", "the cause the member chose")
+        XCTAssertEqual(Set(mine.keys), Set(RedesignOnboardingPath.allCases), "all three panels, no fourth")
+        for path in RedesignOnboardingPath.allCases {
+            XCTAssertNotEqual(mine[path], CommitPathsScreen.Copy.destination(for: path),
+                              "\(path) still draws the prototype's line")
+        }
+    }
+
+    /// Ruling S-3: no string is minted. Every fallback is one the shipped terms screen already
+    /// draws — the destination type's account label (`SessionSetupView.swift:148`), "Apple Health"
+    /// (`:146`), "your chosen cause" (`:144`). Ruling S-6: a nil goal type is NO goal, so the
+    /// Fitness panel takes the fallback rather than `movementPhrase(nil, 0)`'s "0 goal".
+    func test_thePathDestinationsFallBackOnlyToTheShippedFallbacks() {
+        let empty = RedesignSessionLoopMapping.pathDestinations(
+            linkedDestinationName: nil,
+            destinationLabel: "Savings account",
+            goalType: nil,
+            goalTarget: 0,
+            charityName: nil
+        )
+        XCTAssertEqual(empty[.future], "Savings account", "the shipped account label, not a new string")
+        XCTAssertEqual(empty[.fitness], "Apple Health", "the shipped fitness fallback")
+        XCTAssertNotEqual(empty[.fitness], LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
+                          "no goal is not a zero goal (ruling S-6)")
+        XCTAssertEqual(empty[.philanthropy], "your chosen cause", "the shipped cause fallback")
+        // An investment member gets that label instead; both are `DestinationType.accountLabel`.
+        let investments = RedesignSessionLoopMapping.pathDestinations(
+            linkedDestinationName: nil, destinationLabel: DestinationType.investments.accountLabel,
+            goalType: nil, goalTarget: 0, charityName: nil
+        )
+        XCTAssertEqual(investments[.future], "Investment account")
+        // The two fallbacks are the terms screen's own literals, not a second copy of them.
+        XCTAssertEqual(RedesignSessionLoopMapping.Copy.fitnessDestinationFallback, "Apple Health")
+        XCTAssertEqual(RedesignSessionLoopMapping.Copy.causeDestinationFallback, "your chosen cause")
+    }
+
+    /// Call site (R-3-F3): the LIVE `.paths` mount passes the mapping; the fixture route does not,
+    /// so the router keeps drawing the node. Ruling S-6: the Fitness line is composed from the
+    /// review's own goal chain, so the chooser and the review can never name different goals.
+    func test_theLivePathsMountPassesTheMembersOwnDestinationsAndTheFixtureRouteDoesNot() throws {
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains("destinations: pathDestinations"), "the live mount passes the member's own destinations")
+        XCTAssertTrue(flow.contains("RedesignSessionLoopMapping.pathDestinations("), "through the mapping, not an inline switch")
+        XCTAssertTrue(flow.contains("linkedDestinationName: onboardingState.linkedDestinationAccount?.displayName"))
+        XCTAssertTrue(flow.contains("destinationLabel: onboardingState.destinationType.accountLabel"))
+        XCTAssertTrue(flow.contains("charityName: onboardingState.selectedCharity?.name"))
+        // Ruling S-6, the one goal chain: chosen on the terms step, else the member's own store.
+        XCTAssertTrue(flow.contains("if let chosen = flow.chosenGoal { goal = (chosen.type, chosen.target) } else { goal = Self.storedGoal() }"),
+                      "the panels read the review's own source chain")
+        // The debug router's fixture route passes nothing: the node keeps `pathData`.
+        let router = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(router.contains("CommitPathsScreen(selected: ScreenFixtures.redesignPath)"), "the fixture mount is unchanged")
+        XCTAssertFalse(router.contains("destinations:"), "no fixture route passes destinations")
+    }
+
+    /// The screen never draws a `Copy.destination` literal for a path the live mount named.
+    func test_theChooserDrawsTheNodeLiteralOnlyWhereTheMemberHasNoDestination() {
+        let live = CommitPathsScreen(selected: .future,
+                                     destinations: [.future: "Ally savings 4021",
+                                                    .fitness: "11,627 steps",
+                                                    .philanthropy: "American Red Cross"])
+        XCTAssertEqual(live.destination(for: .future), "Ally savings 4021")
+        XCTAssertEqual(live.destination(for: .fitness), "11,627 steps")
+        XCTAssertEqual(live.destination(for: .philanthropy), "American Red Cross")
+        for path in RedesignOnboardingPath.allCases {
+            XCTAssertNotEqual(live.destination(for: path), CommitPathsScreen.Copy.destination(for: path), "\(path)")
+        }
+        // The fixture route passes nothing: every panel keeps the node's own line, so the
+        // `commitPaths` capture is byte-unchanged.
+        let fixture = CommitPathsScreen(selected: ScreenFixtures.redesignPath)
+        for path in RedesignOnboardingPath.allCases {
+            XCTAssertEqual(fixture.destination(for: path), CommitPathsScreen.Copy.destination(for: path), "\(path)")
+        }
+        XCTAssertEqual(fixture.destination(for: .future), "Vanguard brokerage")
+    }
+
     // MARK: - Seeds (ruling L12)
 
     func test_everySeedNodeResolvesToAPhaseTheSeamKnowsAndTheThreeSetupSteps() throws {
