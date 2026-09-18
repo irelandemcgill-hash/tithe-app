@@ -2127,3 +2127,22 @@ Carried in its own `chore(gate):` commit per Task 1's and Task 2's reports, whic
 committed floor as falling behind (2402, then "4 behind", then "8 behind", then "12 behind" after
 Task 3) with no `chore(gate):` commit landing mid-plan; this is that commit, closing the gap in one
 step rather than four.
+
+## 2026-09-18 — floor 2414 → 2416 (setup-flow truth-fixes, the plan's final fix wave)
+
+| change | commit | tests | what it holds |
+|---|---|---|---|
+| item 6 — the review's fallback agrees with the goal the session arms (S-10) | `d300842` | **+1** | `test_theStoredGoalAgreesWithTheGoalTheSessionWillArm`: `storedGoal()` == `CompoundFitnessGoal.fromOnboarding()`'s primary for a seeded member AND for one with no benchmark key (the policy floor), and the rendered cell is the floor in native units, never "0 goal". Mutant `fw-stored-nil`. |
+| item 1/5 — the pick compares against the path the chooser displayed | `d300842` | **+1** | `test_thePathPickComparesAgainstThePathTheChooserDisplayed`: the pick captures `selectedMethod ?? .future` — the chooser's own default — and defers to `SessionSetupView.shouldReSeedStake(from:to:)`. Mutant `fw-wason-raw`. |
+
+No test was removed. `test_thePathPickReSeedsTheStakeOnlyWhenTheMethodActuallyChanged` was
+REWRITTEN in place (source-text pin → an exhaustive statement of the rule over every ordered pair
+of `TitheMethod`, mutant `fw-reseed-always`), so it counts once before and once after; the same is
+true of `test_theReviewFallsBackToTheMembersOwnStoredGoalAndNeverToTheSessionRecord`, which kept
+its name and lost only the implementation pins item 6 replaced.
+
+**2414 + 1 + 1 = 2416**, matching the measured total exactly — `Executed 2416 tests, with 4 tests
+skipped and 0 failures (0 unexpected)`,
+`.superpowers/sdd/2026-09-17-setup-flow-truth-fixes/fixwave-logs/full.log:8508`, run on an erased
+`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`. The floor stays the
+measured **executed** number (2416), not the 2412 passed, per the convention above.
