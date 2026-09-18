@@ -120,6 +120,22 @@ enum ModelContainerLoader {
                 for: schema,
                 migrationPlan: TitheMigrationPlan.self
             )
+            #if DEBUG
+            // FD-119 Task 4. `-titheSeedScheduleBlockNow <minutesLeft>` puts one in-progress
+            // weekly block in the store so the shipping adoption chain can be photographed
+            // running on it. HERE and not in `TitheApp` because the seed has to be on file
+            // BEFORE `.onAppear`'s `fetch(FetchDescriptor<SchemaV4.FocusSchedule>())`, which is
+            // what `reRegisterAll` and `ingest` are handed — and this is the first moment in the
+            // process at which a context exists at all. It returns immediately without the
+            // argument, writes nothing else, and compiles out of Release with the seed itself.
+            //
+            // Its own `ModelContext`, not `container.mainContext`: this function is nonisolated
+            // (it is called from `TitheApp.init()`), `mainContext` is `@MainActor`, and the seed
+            // has no business forcing an isolation assumption on the store loader. A second
+            // context on the SAME container saves to the same store, which is what `.onAppear`'s
+            // fetch reads a moment later.
+            ScheduleSeed.apply(to: ModelContext(container), arguments: ProcessInfo.processInfo.arguments)
+            #endif
             return (container, .normal)
         } catch {
             // 2

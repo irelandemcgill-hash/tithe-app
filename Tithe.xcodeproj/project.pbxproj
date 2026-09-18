@@ -349,6 +349,7 @@
 		9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */; };
 		E4DC84007F9CD798D4593045 /* ShieldWayOutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2071E5D70030E33B8B25047C /* ShieldWayOutTests.swift */; };
 		C2817B8B7416431F8548A32E /* ScheduleAdoptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FA53BB50A84D678CC8C4B0 /* ScheduleAdoptionTests.swift */; };
+		240A9B993C867AFB24F2CDCC /* ScheduleSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E66809849767C41FCF901E5 /* ScheduleSeedTests.swift */; };
 		D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */; };
 		D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */; };
 		BB0011AA22CC33DD44EE5562 /* RedesignDesignLinterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0011AA22CC33DD44EE5561 /* RedesignDesignLinterTests.swift */; };
@@ -484,6 +485,7 @@
 		68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */; };
 		2252AE25A21C4AA188D8B58D /* RedesignCharityFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */; };
 		5BDB973993C5D685316648E4 /* HomeSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1368BFCE070EF1206E1C63 /* HomeSeed.swift */; };
+		40FBF06BAA3F46450A4874E8 /* ScheduleSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF1FC5DCDFB47E194AFEE831 /* ScheduleSeed.swift */; };
 		70072442D88C585FC2018082 /* SessionSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72FAB01681B6D0653491E5FE /* SessionSeed.swift */; };
 		EB4D369A97BAE4ADF6201F23 /* ObligationSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC299ACD9BC6F3BCA1AC7644 /* ObligationSeed.swift */; };
 		70B9B41A36FF16587766F8D3 /* TabSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA546CD0D32E9069C8517B1E /* TabSeed.swift */; };
@@ -740,6 +742,7 @@
 		43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignTokenPinTests.swift; path = RedesignTokenPinTests.swift; sourceTree = "<group>"; };
 		2071E5D70030E33B8B25047C /* ShieldWayOutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShieldWayOutTests.swift; path = ShieldWayOutTests.swift; sourceTree = "<group>"; };
 		99FA53BB50A84D678CC8C4B0 /* ScheduleAdoptionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleAdoptionTests.swift; path = ScheduleAdoptionTests.swift; sourceTree = "<group>"; };
+		3E66809849767C41FCF901E5 /* ScheduleSeedTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleSeedTests.swift; path = ScheduleSeedTests.swift; sourceTree = "<group>"; };
 		C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheTabsThemeTests.swift; path = TitheTabsThemeTests.swift; sourceTree = "<group>"; };
 		C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TabShellAccessibilityTests.swift; path = TabShellAccessibilityTests.swift; sourceTree = "<group>"; };
 		BB0011AA22CC33DD44EE5561 /* RedesignDesignLinterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RedesignDesignLinterTests.swift; path = RedesignDesignLinterTests.swift; sourceTree = "<group>"; };
@@ -1112,6 +1115,7 @@
 		E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFitnessFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignFitnessFlow.swift; sourceTree = SOURCE_ROOT; };
 		AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignCharityFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignCharityFlow.swift; sourceTree = SOURCE_ROOT; };
 		9B1368BFCE070EF1206E1C63 /* HomeSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeSeed.swift; path = Tithe/Debug/HomeSeed.swift; sourceTree = SOURCE_ROOT; };
+		EF1FC5DCDFB47E194AFEE831 /* ScheduleSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleSeed.swift; path = Tithe/Debug/ScheduleSeed.swift; sourceTree = SOURCE_ROOT; };
 		72FAB01681B6D0653491E5FE /* SessionSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSeed.swift; path = Tithe/Debug/SessionSeed.swift; sourceTree = SOURCE_ROOT; };
 		DC299ACD9BC6F3BCA1AC7644 /* ObligationSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationSeed.swift; path = Tithe/Debug/ObligationSeed.swift; sourceTree = SOURCE_ROOT; };
 		AA546CD0D32E9069C8517B1E /* TabSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TabSeed.swift; path = Tithe/Debug/TabSeed.swift; sourceTree = SOURCE_ROOT; };
@@ -1552,6 +1556,7 @@
 				E0D934EA1B8047E6692643A7 /* RedesignFitnessFlow.swift */,
 				AB882DC0562045DFB3929AFD /* RedesignCharityFlow.swift */,
 				9B1368BFCE070EF1206E1C63 /* HomeSeed.swift */,
+				EF1FC5DCDFB47E194AFEE831 /* ScheduleSeed.swift */,
 				72FAB01681B6D0653491E5FE /* SessionSeed.swift */,
 				DC299ACD9BC6F3BCA1AC7644 /* ObligationSeed.swift */,
 				AA546CD0D32E9069C8517B1E /* TabSeed.swift */,
@@ -1893,6 +1898,7 @@
 				43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */,
 				2071E5D70030E33B8B25047C /* ShieldWayOutTests.swift */,
 				99FA53BB50A84D678CC8C4B0 /* ScheduleAdoptionTests.swift */,
+				3E66809849767C41FCF901E5 /* ScheduleSeedTests.swift */,
 				RDSNPTFR /* TithePrimitivesPinTests.swift */,
 				P8OTPFR /* OtherTabsPinTests.swift */,
 				DBGTFR01 /* DebugScreenRouterPinTests.swift */,
@@ -2679,6 +2685,7 @@
 				68407947B7BE1E64E80A5C79 /* RedesignFitnessFlow.swift in Sources */,
 				2252AE25A21C4AA188D8B58D /* RedesignCharityFlow.swift in Sources */,
 				5BDB973993C5D685316648E4 /* HomeSeed.swift in Sources */,
+				40FBF06BAA3F46450A4874E8 /* ScheduleSeed.swift in Sources */,
 				70072442D88C585FC2018082 /* SessionSeed.swift in Sources */,
 				EB4D369A97BAE4ADF6201F23 /* ObligationSeed.swift in Sources */,
 				70B9B41A36FF16587766F8D3 /* TabSeed.swift in Sources */,
@@ -2868,6 +2875,7 @@
 				9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */,
 				E4DC84007F9CD798D4593045 /* ShieldWayOutTests.swift in Sources */,
 				C2817B8B7416431F8548A32E /* ScheduleAdoptionTests.swift in Sources */,
+				240A9B993C867AFB24F2CDCC /* ScheduleSeedTests.swift in Sources */,
 				RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */,
 				P8OTPBF /* OtherTabsPinTests.swift in Sources */,
 				DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */,
