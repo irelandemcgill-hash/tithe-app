@@ -126,7 +126,17 @@ enum RedesignObligationMapping {
     /// Citation corrected 2026-09-13 (plan 6 final review): this previously cited
     /// `HomeView.swift:924`, which lands inside the unrelated `.repair` hero case — not the
     /// attest rule at all. Verified against the file at `5a675ea`.
-    static func attestVisible(capability: WitnessCapability?) -> Bool {
+    ///
+    /// FD-123(b), PROPOSED 2026-09-19. `windowHasPassed` is the second door:
+    /// past `ObligationPolicy.windowCloses(for:)` no transfer can be witnessed,
+    /// so `ObligationPolicy.attest` now allows the word whatever the capability
+    /// — and the control has to be on screen for the member to reach it,
+    /// including on the ordinary first render where no check has run yet this
+    /// foreground and `capability` is nil. The label is `FulfillScreen.Copy
+    /// .secondary` ("Confirm on my word"), already `final` in the copy register
+    /// and already drawn by this screen; no string is added.
+    static func attestVisible(capability: WitnessCapability?, windowHasPassed: Bool) -> Bool {
+        if windowHasPassed { return true }
         guard let capability else { return false }
         return capability != .available
     }

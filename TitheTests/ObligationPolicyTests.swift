@@ -202,4 +202,70 @@ final class ObligationPolicyTransitionTests: XCTestCase {
         XCTAssertNil(attested?.witnessedTransactionID, "an attestation is not a witness")
         XCTAssertEqual(ObligationPolicy.state(of: attested!, now: S.t0), .attested)
     }
+
+    // MARK: - FD-123(b): once the window has passed, the member's word is the only route
+    //
+    // Founder ruling 2026-09-19 ("FD-123 a yes, b yes, c yes"): "Once the 7-day
+    // window has passed, the member may confirm on their word (the existing
+    // attest path)." PROPOSED here, NOT APPLIED.
+    //
+    // The boundary is the SAME one `state(of:)` uses, and the same one the
+    // matching rule uses (`witnessRule.js` deadline `incurredAt + WINDOW_DAYS`).
+    // Past it no transfer can ever be witnessed, so refusing the word leaves a
+    // member with a working bank permanently locked out of their own app.
+
+    private var pastWindow: Date { S.t0.addingTimeInterval(Double(WitnessRule.windowDays) * S.day + 1) }
+
+    func testTheWindowBoundaryIsExactlyTheOneTheStateUses() {
+        let r = owed()
+        let closes = ObligationPolicy.windowCloses(for: r)
+        XCTAssertFalse(ObligationPolicy.windowHasPassed(for: r, now: closes),
+                       "day 7 inclusive is still open, as state(of:) reads it")
+        XCTAssertTrue(ObligationPolicy.windowHasPassed(for: r, now: closes.addingTimeInterval(1)))
+    }
+
+    func testAttestIsAllowedOnceTheWindowHasPassedEvenWhereTheWitnessCanOperate() throws {
+        // *** NAMED MUTANT (b1) — restore `guard canAttest(capability)` alone:
+        // this returns nil and the member is locked out forever. Dies here.
+        // XCTUnwrap, never a force unwrap: a mutant must fail this test, not
+        // crash the runner out from under the rest of the suite.
+        let r = ObligationPolicy.claim(owed(), now: S.t0)
+        XCTAssertEqual(ObligationPolicy.state(of: r, now: pastWindow), .lapsed)
+        let attested = try XCTUnwrap(ObligationPolicy.attest(r, capability: .available, now: pastWindow),
+                                     "past the window the word is the only route left; it must not be refused")
+        XCTAssertEqual(attested.attestedAt, pastWindow)
+        XCTAssertEqual(attested.settledAt, pastWindow)
+        XCTAssertNil(attested.witnessedTransactionID, "an attestation is still not a witness")
+        XCTAssertEqual(ObligationPolicy.state(of: attested, now: pastWindow), .attested)
+        XCTAssertFalse(ObligationPolicy.gatesNextSession(records: [attested], now: pastWindow),
+                       "and the gate lifts — that is the whole point of the ruling")
+    }
+
+    func testAnUnclaimedObligationPastTheWindowCanAlsoBeAttested() {
+        // The ruling is about the WINDOW, not about having claimed. A member who
+        // never tapped "I've made the transfer" is `.outstanding`, not `.lapsed`,
+        // and is just as unable to be witnessed on day 8.
+        //
+        // *** NAMED MUTANT (b2) — gate on `state(of:) == .lapsed` instead of on
+        // the window: this returns nil for the never-claimed member. Dies here.
+        let r = owed()
+        XCTAssertEqual(ObligationPolicy.state(of: r, now: pastWindow), .outstanding)
+        XCTAssertNotNil(ObligationPolicy.attest(r, capability: .available, now: pastWindow))
+    }
+
+    func testAttestIsStillRefusedInsideTheWindowWhereTheWitnessCanOperate() {
+        // Ruling C is untouched for the window's own seven days: while the
+        // witness can still see the transfer, the word is not offered.
+        let r = owed()
+        let insideWindow = S.t0.addingTimeInterval(6 * S.day)
+        XCTAssertNil(ObligationPolicy.attest(r, capability: .available, now: insideWindow))
+        XCTAssertFalse(ObligationPolicy.windowHasPassed(for: r, now: insideWindow))
+    }
+
+    func testCanAttestStillAnswersForCapabilityAlone() {
+        // The capability rule itself is unchanged — nothing downstream that
+        // asks only about capability has shifted under it.
+        XCTAssertFalse(ObligationPolicy.canAttest(.available))
+        XCTAssertTrue(ObligationPolicy.canAttest(.itemDisconnected))
+    }
 }
