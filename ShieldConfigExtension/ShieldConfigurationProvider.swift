@@ -171,7 +171,7 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         // (spec §4.9); what Task 4 changed is which STATE the two lines describe.
         // Both come from `ShieldCopy`, which owns the rule (R-SH12): a shield with
         // no live session that a weekly block or a calendar start raised says so and
-        // names Tithe as the way out; every other case renders exactly as before,
+        // says when it lifts (P-48); every other case renders exactly as before,
         // including the Fitness earn-back lock, whose flag is false BY DESIGN and
         // which no member can end early at all.
         return ShieldConfiguration(
@@ -179,7 +179,7 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
             backgroundColor: Self.ground,
             icon: UIImage(named: "TitheLogo"),
             title: ShieldConfiguration.Label(text: ShieldCopy.title(isActive: isSessionActive, ownerIsForeign: ownerIsForeign), color: Self.ink),
-            subtitle: ShieldConfiguration.Label(text: subtitleText, color: Self.ink70),
+            subtitle: subtitleText.map { ShieldConfiguration.Label(text: $0, color: Self.ink70) },
             primaryButtonLabel: ShieldConfiguration.Label(text: ShieldCopy.primaryButtonLabel, color: Self.inkOnBlue),
             primaryButtonBackgroundColor: Self.blue,
             secondaryButtonLabel: nil

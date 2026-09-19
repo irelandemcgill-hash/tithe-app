@@ -79,20 +79,18 @@ enum ShieldCopy {
         showsForeignCopy(isActive: isActive, ownerIsForeign: ownerIsForeign) ? foreignTitle : title
     }
 
-    /// P-45, FINAL 2026-09-18. Two sentences: when it lifts, and where to end it early.
+    /// P-48, FINAL 2026-09-19 (supersedes P-45's second sentence). When it lifts, and nothing else.
     ///
-    /// The second sentence is the whole reason this string exists. `ShieldActionResponse` is
-    /// `.none` / `.close` / `.defer` — iOS gives a shield no way to open its own app — so naming
-    /// Tithe in words is the only exit this surface can offer.
+    /// P-45 ended "Open Tithe to end early." That stopped being true the day a scheduled block
+    /// became a session (FD-119): opening Tithe adopts the block on the member's standing terms, so
+    /// ending early costs their Tithe; with under fifteen minutes left it adopts nothing at all
+    /// (`ScheduleAdoption.minimumAdoptableMinutes`). The one statement true in every case is the end.
     ///
-    /// - Parameter endsAt: the owning block's end in the member's own clock (`endsAtText`), or nil
-    ///   when there is no end to name: a calendar owner (its end is not in the App Group), or a
-    ///   schedule registered by a build older than the interval keys. The line is shown WITHOUT the
-    ///   time, never withheld.
-    static func foreignSubtitle(endsAt: String?) -> String {
-        let way = "Open Tithe to end early."
-        guard let endsAt else { return way }
-        return "Until \(endsAt). \(way)"
+    /// - Parameter endsAt: the owning block's end in the member's own clock, or nil when there is no
+    ///   end to name (a calendar owner, or a schedule registered before the interval keys existed).
+    /// - Returns: nil when there is nothing true to add; the shield then shows its title alone.
+    static func foreignSubtitle(endsAt: String?) -> String? {
+        endsAt.map { "Until \($0)." }
     }
 
     /// The member's own clock: their locale decides 12- or 24-hour, their zone decides the hour.
@@ -182,7 +180,7 @@ enum ShieldCopy {
         target: Double?,
         unit: String,
         secondary: String?
-    ) -> String {
+    ) -> String? {
         if showsForeignCopy(isActive: isActive, ownerIsForeign: ownerIsForeign) {
             return foreignSubtitle(endsAt: endsAt)
         }

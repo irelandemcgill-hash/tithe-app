@@ -220,15 +220,24 @@ final class ShieldCopyTests: XCTestCase {
                        "no title literal may live in the extension: the copy register's rows point at ShieldCopy")
     }
 
-    /// P-45, both forms. The tail is the whole point of the string: iOS gives a shield no way to
-    /// open its app (`ShieldActionResponse` is `.none` / `.close` / `.defer`), so naming Tithe in
-    /// words is the only exit this surface can offer.
-    ///
-    /// *** NAMED MUTANT (s4-no-way-out) — drop the "Open Tithe to end early." tail: dies here. ***
-    func testTheForeignSubtitleNamesTheEndAndTheWayOut() {
-        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: "2:00 PM"), "Until 2:00 PM. Open Tithe to end early.")
-        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: nil), "Open Tithe to end early.",
-                       "a calendar owner, or a schedule registered before the interval keys existed, has no end to name")
+    /// P-48, FINAL 2026-09-19 (founder: "P-48 yes"). The line says when the shield lifts and nothing
+    /// else: since FD-119 "end early" costs the member's Tithe, and under fifteen minutes it does
+    /// not exist, so no sentence naming Tithe as the way out is true in every case.
+    /// Replaces `testTheForeignSubtitleNamesTheEndAndTheWayOut` in this slot; that test's
+    /// `s4-no-way-out` mutant (the tail it pinned no longer exists) retires with it.
+    /// *** NAMED MUTANT (p48-promise-returns) — restore the "Open Tithe to end early." tail: dies here. ***
+    func test_theForeignLineNamesOnlyWhenItLifts() {
+        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: "2:00 PM"), "Until 2:00 PM.")
+        XCTAssertNil(ShieldCopy.foreignSubtitle(endsAt: nil), "with no end to name there is nothing true to add; the title stands alone")
+    }
+
+    /// *** NAMED MUTANT (p48-tithe-named) — any foreign line that mentions Tithe or ending: dies here. ***
+    func test_noForeignLinePromisesAnExit() {
+        for endsAt in ["2:00 PM", "14:00", nil] as [String?] {
+            let line = ShieldCopy.foreignSubtitle(endsAt: endsAt) ?? ""
+            XCTAssertFalse(line.localizedCaseInsensitiveContains("open tithe"), line)
+            XCTAssertFalse(line.localizedCaseInsensitiveContains("end early"), line)
+        }
     }
 
     /// Ruling R-SH12, the narrow gate. Only an owner the OS shield can actually speak for gets the
@@ -252,7 +261,7 @@ final class ShieldCopyTests: XCTestCase {
         XCTAssertEqual(
             ShieldCopy.subtitle(isActive: false, ownerIsForeign: true, endsAt: "2:00 PM",
                                 isFitness: false, progress: nil, target: nil, unit: "steps", secondary: nil),
-            "Until 2:00 PM. Open Tithe to end early.")
+            "Until 2:00 PM.")
         XCTAssertEqual(
             ShieldCopy.subtitle(isActive: true, ownerIsForeign: true, endsAt: "2:00 PM",
                                 isFitness: true, progress: 120, target: 200, unit: "steps", secondary: nil),
@@ -272,7 +281,7 @@ final class ShieldCopyTests: XCTestCase {
         let us = ShieldCopy.endsAtText(twoPM, locale: Locale(identifier: "en_US"), timeZone: zone)
         XCTAssertEqual(us, "2:00\u{202F}PM",
                        "en_US: iOS separates the time from the day period with a NARROW NO-BREAK SPACE (U+202F)")
-        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: us), "Until 2:00\u{202F}PM. Open Tithe to end early.")
+        XCTAssertEqual(ShieldCopy.foreignSubtitle(endsAt: us), "Until 2:00\u{202F}PM.")
 
         XCTAssertEqual(ShieldCopy.endsAtText(twoPM, locale: Locale(identifier: "en_GB"), timeZone: zone), "14:00",
                        "a 24-hour member is never shown a 12-hour clock")
