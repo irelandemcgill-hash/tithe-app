@@ -215,6 +215,17 @@ owner is deliberately false — R-SH12). An absent owner, or a session-owned shi
 false (the earn-back lock's exact shape), keeps today's "In session" copy unchanged — the shield
 never states more than the App Group can support.
 
+> **Corrected 2026-09-19 (P-48, FD-121(a)):** the no-session subtitle no longer names Tithe as a
+> way out. `ShieldCopy.foreignSubtitle(endsAt:)` ([ShieldCopy.swift:92-94](Tithe/ShieldCopy.swift#L92))
+> now returns `"Until \<time\>."` when the owning block's end is known, and `nil` (no subtitle at
+> all; the title "Reclaiming" stands alone) when it is not. The sentence above ("Open Tithe to end
+> early.") was accurate when this section was written but stopped being true once FD-119 made a
+> scheduled block a session: opening Tithe during one now ADOPTS it on the member's standing
+> terms, so ending early costs the member their Tithe, and under `ScheduleAdoption.minimumAdoptableMinutes`
+> (15) it ends nothing at all. `ShieldCopy.subtitle(...)` ([ShieldCopy.swift:174-188](Tithe/ShieldCopy.swift#L174))
+> is now `String?`; the provider passes it through `ShieldConfiguration.Label?` via `.map`
+> ([ShieldConfigurationProvider.swift:182](ShieldConfigExtension/ShieldConfigurationProvider.swift#L182)).
+
 **The calendar auto-start is the older sibling of this path.** `CalendarService.ingest` →
 `triggerIfAllowed`
 ([CalendarService.swift:459](Tithe/Services/CalendarService.swift#L459)) already starts a session
