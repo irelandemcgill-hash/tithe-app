@@ -54,6 +54,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
         // for fallback-parity comparison.
         "charityPicker",
+        // 2026-09-12 (Part 2 plan 3, Task 2 CONVERTED, ruling C1): `paywall` now renders
+        // `RedesignPaywallFlow` over `PaywallLiveBridge` on every launch, not the shipped
+        // `Screen13_Paywall()`: no longer eligible for fallback-parity comparison.
+        "paywall",
         // 2026-09-12 (Part 2 plan 3, Task 3, G8 to G12, rulings C2/C3): `startingSchedule` now
         // renders `RedesignStartingScheduleFlow` (the OB-1 hybrid) on every launch, not the bare
         // shipped `StartingScheduleFlowView(...)`: no longer eligible for fallback-parity comparison.
@@ -62,10 +66,6 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `CelebrationScreen` over the accepted draft's hour, not the shipped
         // `Screen14_Celebration()`: no longer eligible for fallback-parity comparison.
         "celebration",
-        // NOTE, not an addition (Part 2 plan 3, Task 1, ruling C1): `.paywall` is DELIBERATELY
-        // absent from this set for the same reason as `.linkAccounts` below — its default path
-        // (no `-titheSeedPaywall` seed, and every Release build) is still the shipped
-        // `Screen13_Paywall()`; the live StoreKit bridge is Task 2's staged proposal.
         // 2026-09-10 (Part 2 plan 2, Task 6, staged proposal on
         // `proposal/link-accounts-live-bridge`, this branch only): `.linkAccounts` now renders
         // `RedesignLinkFlow` with the live bridge on every non-seeded launch (Release included),
@@ -173,11 +173,18 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // `proposal/link-accounts-live-bridge`, THIS BRANCH ONLY): the proposal's own round moved
         // the floor 8 -> 7 as `linkAccounts` joined `wiredCases` above.
         //
-        // 2026-09-19 REBASE ARITHMETIC (v3, rebased onto lane head `abda1d4`): the two decrements
-        // above are independent and compose — the lane's 6 (startingSchedule, celebration) minus
-        // this proposal's one further wired case (`linkAccounts`) = 5. Not a lane change: on the
-        // lane itself `linkAccounts` is still unwired and this guard stays at 6 there.
-        XCTAssertGreaterThanOrEqual(unwired.count, 5, "sweep guard: expected at least 5 unwired cases to compare")
+        // 2026-09-12 DATED CORRECTION (Part 2 plan 3, Task 2, staged proposal on
+        // `proposal/paywall-live-bridge`): that proposal's own round moved the floor 6 -> 5 as
+        // `paywall` joined `wiredCases` above.
+        //
+        // 2026-09-19 REBASE ARITHMETIC (link v3 + paywall v2, both rebased onto lane head
+        // `abda1d4`): the decrements above are independent and compose — the lane's 6
+        // (startingSchedule, celebration) minus this stack's two further wired cases
+        // (`linkAccounts`, `paywall`) = 4. NOTE both proposals independently wrote 5 for their
+        // own single-proposal case, so a textual merge silently keeps 5; 5 is wrong once BOTH
+        // are applied. Not a lane change: on the lane itself both cases are still unwired and
+        // this guard stays at 6 there.
+        XCTAssertGreaterThanOrEqual(unwired.count, 4, "sweep guard: expected at least 4 unwired cases to compare")
 
         for name in unwired.sorted() {
             guard let shipped = shippedBodies[name] else {
