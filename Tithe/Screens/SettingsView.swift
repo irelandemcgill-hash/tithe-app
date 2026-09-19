@@ -873,66 +873,75 @@ struct SettingsView: View {
 
         switch bankService.linkingPurpose {
         case .source:
-            // Recreate the Dwolla SOURCE funding source from the new processor token.
-            // handleSuccess only exchanges the token; without recreating the funding
-            // source, dwollaSourceFundingUrl stays pointed at the OLD checking account
-            // and debits pull from a stale/wrong account. Mirrors the destination
-            // re-link (#65) + the onboarding source path. Show the new account
-            // optimistically; REVERT on failure so the displayed account always matches
-            // the rail. isSourceLinking blocks a concurrent re-link race.
+            // Witness model (founder rulings 2026-09-11, converted for onboarding by the link
+            // bridge): a re-link succeeds when Plaid returns the account and the public-token
+            // exchange succeeds. No funding source, no ACH origination. The retired Dwolla
+            // gate this arm used to await had been a hard `return false` since 2026-08-06, so
+            // in a Release build every Settings re-link reverted and errored while the
+            // onboarding screen on the same account succeeded — two shipped surfaces
+            // disagreeing about one bank account.
+            //
+            // `LinkAccountsHandoff.linkSource` is THE SAME function `Screen9B_LinkAccounts`
+            // awaits; the success rule is not restated here. Show the new account
+            // optimistically and REVERT on `.failed`, exactly as before, so the displayed
+            // account never claims a link the backend holds no token for.
+            // isSourceLinking blocks a concurrent re-link race.
             let previousSource = onboardingState.linkedAccount
             onboardingState.linkedAccount = account
             sourceRelinkError = nil
-            bankService.handleSuccess(
-                publicToken: publicToken,
-                institutionName: institutionName,
-                accountName: accountName,
-                accountMask: accountMask,
-                accountType: accountType,
-                accountId: accountId
-            )
             if bankService.mode == .live {
+                // Live: `recordLinkedAccount` is the local bookkeeping half of
+                // `handleSuccess` WITHOUT its detached exchange `Task` — `linkSource` below
+                // awaits the ONE exchange itself, so `handleSuccess` here would exchange the
+                // same public token twice. Mock mode keeps `handleSuccess`, unchanged.
+                bankService.recordLinkedAccount(account)
                 isSourceLinking = true
                 Task {
-                    let ok = await bankService.createDwollaFundingSource(
-                        purpose: .source,
-                        accountName: "\(institutionName) \(accountName)"
-                    )
+                    let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
                     await MainActor.run {
                         isSourceLinking = false
-                        if !ok {
+                        switch outcome {
+                        case .linked:
+                            break
+                        case .failed, .exited:
                             onboardingState.linkedAccount = previousSource
-                            sourceRelinkError = "We couldn't set up transfers from that account. Make sure it's a checking account that supports transfers, then try again."
+                            sourceRelinkError = linkFailureLine(purpose: .source)
                         }
                     }
                 }
+            } else {
+                bankService.handleSuccess(
+                    publicToken: publicToken,
+                    institutionName: institutionName,
+                    accountName: accountName,
+                    accountMask: accountMask,
+                    accountType: accountType,
+                    accountId: accountId
+                )
             }
         case .destination:
             if bankService.mode == .live {
-                // Recreate the Dwolla destination funding source from the new
-                // processor token. Without this, dwollaDestFundingUrl stays pointed
-                // at the OLD account, so transfers credit a stale/wrong account.
-                // Show the new account optimistically, but REVERT to the prior one
-                // if the funding source can't be created (e.g. a non-ACH-routable
-                // brokerage account) so the displayed account always matches the rail.
-                // isDestinationLinking disables the Change control for the duration so
-                // a second concurrent re-link can't race this one and leave the shown
-                // account out of sync with dwollaDestFundingUrl.
+                // Same witness sequence as the onboarding destination step
+                // (`LinkAccountsHandoff.linkDestination`): the exchange is what links the
+                // account, and it is awaited here rather than fired off. Show the new account
+                // optimistically, REVERT to the prior one on `.failed` so the displayed
+                // account always matches what the backend can actually honour.
+                // isDestinationLinking disables the Change control for the duration so a
+                // second concurrent re-link can't race this one.
                 let previous = onboardingState.linkedDestinationAccount
                 onboardingState.linkedDestinationAccount = account
                 destinationRelinkError = nil
                 isDestinationLinking = true
                 Task {
-                    await bankService.exchangePublicToken(publicToken, accountId: accountId)
-                    let ok = await bankService.createDwollaFundingSource(
-                        purpose: .destination,
-                        accountName: "\(institutionName) \(accountName)"
-                    )
+                    let outcome = await LinkAccountsHandoff.linkDestination(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
                     await MainActor.run {
                         isDestinationLinking = false
-                        if !ok {
+                        switch outcome {
+                        case .linked:
+                            break
+                        case .failed, .exited:
                             onboardingState.linkedDestinationAccount = previous
-                            destinationRelinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
+                            destinationRelinkError = linkFailureLine(purpose: .destination)
                         }
                     }
                 }
@@ -942,6 +951,20 @@ struct SettingsView: View {
             bankService.activeHandler = nil
         }
         bankService.reset()
+    }
+
+    /// The member-facing line for a `.failed` outcome from `LinkAccountsHandoff.linkSource`/
+    /// `linkDestination`. Byte-identical in behaviour to `Screen9B_LinkAccounts.linkFailureLine`
+    /// — the same mapper, the same `PlaidLinkError` fallback, the same resulting strings
+    /// (`CopyBank.LinkFailure`). Kept local rather than shared for the same reason Screen9B's is
+    /// local: it is four lines of view-local glue over `BankConnectionService.memberLine`, which
+    /// IS the shared copy. No new member-facing string is introduced by this arm; the two
+    /// Dwolla-era literals it replaces named a transfer rail that no longer exists.
+    private func linkFailureLine(purpose: BankConnectionService.LinkingPurpose) -> String {
+        if case .error(let linkError) = bankService.linkState {
+            return BankConnectionService.memberLine(for: linkError, purpose: purpose)
+        }
+        return BankConnectionService.memberLine(for: .linkError(""), purpose: purpose)
     }
 
     private func settingsMockLinkSuccess() {
