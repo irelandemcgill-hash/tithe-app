@@ -1,0 +1,409 @@
+diff --git a/backend/functions/__tests__/linkTokenRequest.test.js b/backend/functions/__tests__/linkTokenRequest.test.js
+index fc3414c..861a7d1 100644
+--- a/backend/functions/__tests__/linkTokenRequest.test.js
++++ b/backend/functions/__tests__/linkTokenRequest.test.js
+@@ -30,9 +30,28 @@ describe("buildLinkTokenRequest", () => {
+     expect(req.products).not.toContain("transactions");
+   });
+ 
+-  test("identity stays required-if-supported alongside transactions", () => {
++  test("identity is not requested — Identity is not enabled on the Production dashboard", () => {
++    // Founder ruling 2026-09-19 ("D-B2 yes, drop Identity", register §T addendum 4;
++    // FD-122(b)). Sandbox offers every product, so an `identity` that Production
++    // does not carry was never exercised: Plaid either rejects the token — which
++    // would break ALL linking — or silently drops it. The ruling removes the
++    // question by not asking. Mutant that must die: put "identity" back.
+     const req = buildLinkTokenRequest(UID, {});
+-    expect(req.required_if_supported_products).toContain("identity");
++    expect(req.required_if_supported_products).toEqual(["transactions"]);
++  });
++
++  test("no builder names identity anywhere in its request shape", () => {
++    // The invariant the ruling actually states: `identity` leaves EVERY link-token
++    // request, not just the one that carried it. Pins the two update-mode builders
++    // against a future re-introduction.
++    const shapes = [
++      buildLinkTokenRequest(UID, {}),
++      buildRelinkTokenRequest(UID, ACCESS, {}),
++      buildTransactionsConsentTokenRequest(UID, ACCESS, {}),
++    ];
++    for (const req of shapes) {
++      expect(JSON.stringify(req)).not.toMatch(/identity/i);
++    }
+   });
+ 
+   test("asks for exactly 30 days of history — the privacy floor, not Plaid's 90 default", () => {
+@@ -195,9 +214,7 @@ describe("createLinkToken (callable, wired to the builder)", () => {
+     const sent = plaidMocks.linkTokenCreate.mock.calls[0][0];
+     expect(sent.products).toContain("auth");
+     expect(sent.products).not.toContain("transactions");
+-    expect(sent.required_if_supported_products).toEqual(
+-      expect.arrayContaining(["identity", "transactions"])
+-    );
++    expect(sent.required_if_supported_products).toEqual(["transactions"]);
+     expect(sent.transactions).toEqual({ days_requested: 30 });
+     expect(sent.user).toEqual({ client_user_id: UID });
+   });
+diff --git a/backend/functions/__tests__/mocks/plaid.js b/backend/functions/__tests__/mocks/plaid.js
+index 8d15a3e..4e36a9a 100644
+--- a/backend/functions/__tests__/mocks/plaid.js
++++ b/backend/functions/__tests__/mocks/plaid.js
+@@ -14,6 +14,9 @@ const __plaidApiMocks = {
+   accountsBalanceGet: jest.fn(async () => ({ data: { accounts: [] } })),
+   accountsGet: jest.fn(async () => ({ data: { accounts: [] } })),
+   identityGet: jest.fn(async () => ({ data: { accounts: [] } })),
++  // Retained only so "Plaid Identity is never called" is an assertion about a
++  // real method rather than about an undefined one (verifyAccountOwnership.test.js).
++  identityMatch: jest.fn(async () => ({ data: { accounts: [] } })),
+   processorTokenCreate: jest.fn(async () => ({ data: { processor_token: "mock-processor-token" } })),
+   itemRemove: jest.fn(async () => ({ data: {} })),
+   sandboxPublicTokenCreate: jest.fn(async () => ({ data: { public_token: "mock-public-token" } })),
+diff --git a/backend/functions/__tests__/verifyAccountOwnership.test.js b/backend/functions/__tests__/verifyAccountOwnership.test.js
+new file mode 100644
+index 0000000..5939393
+--- /dev/null
++++ b/backend/functions/__tests__/verifyAccountOwnership.test.js
+@@ -0,0 +1,104 @@
++"use strict";
++
++// verifyAccountOwnership — after the founder's 2026-09-19 ruling ("D-B2 yes,
++// drop Identity"; register §T addendum 4, FD-122(b)), this callable no longer
++// performs an ownership check. Plaid Identity / Identity Match are not enabled
++// for Tithe's Production account, so the check could never have run there.
++//
++// The callable stays exported and stays honest: an installed build calls it
++// on every source link (LinkAccountsHandoff.swift:50), so removing the export
++// would turn a harmless no-op into a client error. It reports that nothing was
++// performed rather than reporting a pass.
++
++const admin = require("firebase-admin");
++const plaid = require("plaid");
++const fns = require("../index.js");
++
++const db = admin.__fakeDb;
++const plaidMocks = plaid.__plaidApiMocks;
++const UID = "user-identity-1";
++
++function call(data = {}, auth = { uid: UID }) {
++  return fns.verifyAccountOwnership.run({ data, auth, rawRequest: { ip: "203.0.113.4", headers: {} } });
++}
++
++beforeEach(() => {
++  db.__reset();
++  Object.values(plaidMocks).forEach((m) => m.mockClear());
++});
++
++describe("verifyAccountOwnership — Identity dropped", () => {
++  test("Plaid is never called — no identityMatch, no call of any kind", async () => {
++    await call();
++
++    // The point of the whole change. Mutant that must die: restore the
++    // plaidClient.identityMatch call.
++    expect(plaidMocks.identityMatch).not.toHaveBeenCalled();
++    for (const [name, mock] of Object.entries(plaidMocks)) {
++      expect([name, mock.mock.calls.length]).toEqual([name, 0]);
++    }
++  });
++
++  test("reports that no check was performed — never a pass", async () => {
++    // Mutant that must die: isMatch: true, or any score. A dropped check must
++    // not read as a cleared one, here or in the counsel pack.
++    expect(await call()).toEqual({
++      success: true,
++      performed: false,
++      isMatch: null,
++      scores: null,
++    });
++  });
++
++  test("success: true keeps the iOS caller quiet — it logs an error on success: false", async () => {
++    // BankConnectionService.verifyAccountOwnership:352-355 treats a falsy
++    // `success` as a failure and logs at .error level. Every source link would
++    // emit one. The shape below takes the non-error branch and yields
++    // IdentityMatchResult(isMatch: nil, ...), which the one call site discards.
++    const res = await call();
++    expect(res.success).toBe(true);
++    expect(res.error).toBeUndefined();
++    expect(res.sandbox).toBeUndefined(); // claiming sandbox in production would be a lie
++  });
++
++  test("writes nothing — no identityVerified, no scores, no timestamp", async () => {
++    db.__setDoc(`users/${UID}`, { displayName: "Alex" });
++    db.__setDoc(`users/${UID}/plaidItems/item-1`, {
++      accessToken: "access-1",
++      accountId: "acct-1",
++      purpose: "source",
++    });
++
++    await call({ purpose: "source" });
++
++    // Mutant that must die: write identityCheck/identityVerified markers.
++    // Nothing in the backend, the app, or the tests reads these fields; the
++    // only mention outside this function is firestore.rules' client-write
++    // deny-list, which guards legacy documents and needs no new writer.
++    expect(db.__getDoc(`users/${UID}`)).toEqual({ displayName: "Alex" });
++    expect(db.__getDoc(`users/${UID}/plaidItems/item-1`)).toEqual({
++      accessToken: "access-1",
++      accountId: "acct-1",
++      purpose: "source",
++    });
++  });
++
++  test("a member with no linked item gets the same answer, not an error", async () => {
++    // No Firestore read happens at all now, so the old `plaidItemNotFound`
++    // branch is gone. The result must still be the quiet one.
++    expect(await call()).toEqual({
++      success: true,
++      performed: false,
++      isMatch: null,
++      scores: null,
++    });
++  });
++
++  test("sign-in is still required", async () => {
++    await expect(call({}, null)).rejects.toMatchObject({ code: "unauthenticated" });
++  });
++
++  test("the callable is still exported — an installed build calls it", async () => {
++    expect(fns.verifyAccountOwnership).toBeDefined();
++  });
++});
+diff --git a/backend/functions/index.js b/backend/functions/index.js
+index 19bbd17..d135d40 100644
+--- a/backend/functions/index.js
++++ b/backend/functions/index.js
+@@ -119,8 +119,9 @@ const {
+  * Create a Plaid Link token for the iOS app.
+  *
+  * The request shape lives in linkTokenRequest.js (pure, table-tested):
+- * auth required; identity + transactions required-if-supported; transactions
+- * capped at the 30-day privacy floor. Witness Slice 2, Task 1.
++ * auth required; transactions required-if-supported; transactions capped at
++ * the 30-day privacy floor. Witness Slice 2, Task 1. `identity` was dropped
++ * 2026-09-19 (register §T addendum 4) — see linkTokenRequest.js.
+  *
+  * Callable — Firebase Auth verified automatically.
+  * Response: { linkToken: string }
+@@ -394,8 +395,10 @@ exports.exchangePublicToken = onCall(
+       // Store securely in Firestore — access_token never sent to client.
+       // purpose: "source" (checking) or "destination" (savings) — used by Dwolla funding source creation.
+       // accountId: the Plaid account_id the user selected in Link. REQUIRED downstream —
+-      // processorTokenCreate (Dwolla funding source) and identityMatch both target this
+-      // specific account. itemPublicTokenExchange does NOT return it, so the client must
++      // processorTokenCreate (Dwolla funding source) targets this specific account, and
++      // witnessCheck needs it to know which account to watch. (identityMatch used to
++      // target it too; Identity was dropped 2026-09-19, register §T addendum 4.)
++      // itemPublicTokenExchange does NOT return it, so the client must
+       // send it from Link's onSuccess metadata. A missing accountId breaks funding-source
+       // creation in production (sandbox masks it via mock-token fallbacks).
+       const itemData = {
+@@ -426,19 +429,34 @@ exports.exchangePublicToken = onCall(
+ );
+ 
+ /**
+- * verifyAccountOwnership — Verifies the authenticated user's identity against their
+- * linked bank account using Plaid Identity Match.
++ * verifyAccountOwnership — no longer performs an ownership check. Retained as a
++ * no-op so installed builds keep working.
+  *
+- * Compares the user's Firebase Auth profile (name, email) against the account
+- * holder information on file at the bank. Returns match scores (0–100) for
+- * each field. A score >= 70 is considered a match.
++ * Founder ruling 2026-09-19, verbatim: "D-B2 yes, drop Identity" (register §T
++ * addendum 4; FD-122(b)). Tithe's Plaid Production account has Auth and
++ * Transactions enabled; Identity and Identity Match are not enabled, so the
++ * Identity Match call this function used to make could never have succeeded
++ * there. Sandbox offers every product, which is why it looked healthy.
+  *
+- * Called after Plaid Link + token exchange during onboarding.
+- * Non-blocking — low scores are logged and stored but don't prevent account usage.
++ * Why it stays exported: an installed app build calls it on every source link
++ * (Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift:50). Removing
++ * the export would turn a harmless no-op into a client-visible error on the
++ * first screen of the money path.
++ *
++ * Why the shape is this one: the iOS caller
++ * (BankConnectionService.swift:351-356) logs at .error level on a falsy
++ * `success`, so `success: true` is what keeps a dropped check quiet; `sandbox`
++ * is deliberately NOT reused because claiming sandbox in Production would be a
++ * lie. `performed: false` states the truth for anyone reading a log or a
++ * response by hand. Nothing is written to Firestore: no reader of
++ * `identityVerified` / `identityMatchScores` exists anywhere in backend/, Tithe/
++ * or TitheTests/ — firestore.rules only names them on its client-write
++ * deny-list, which guards legacy documents and needs no writer. A dropped check
++ * must never be recorded as a cleared one.
+  *
+  * Callable — Firebase Auth verified automatically.
+- * Data: { purpose?: "source" | "destination" } — defaults to "source"
+- * Response: { success: boolean, scores?: object, isMatch?: boolean, error?: string }
++ * Data: { purpose?: "source" | "destination" } — accepted and ignored.
++ * Response: { success: true, performed: false, isMatch: null, scores: null }
+  */
+ exports.verifyAccountOwnership = onCall(
+   { region: "us-central1" },
+@@ -447,111 +465,7 @@ exports.verifyAccountOwnership = onCall(
+       throw new HttpsError("unauthenticated", "Sign-in required");
+     }
+ 
+-    const uid = request.auth.uid;
+-    const purpose = request.data?.purpose || "source";
+-
+-    try {
+-      // 1. Get user profile from Firebase Auth
+-      const userRecord = await admin.auth().getUser(uid);
+-      const displayName = userRecord.displayName || "";
+-      const email = userRecord.email || "";
+-
+-      if (!displayName && !email) {
+-        console.warn(`[Tithe] verifyAccountOwnership: no name or email for user ${uid}`);
+-        return { success: false, error: "noProfileData" };
+-      }
+-
+-      // 2. Load Plaid access token for the specified purpose (newest item —
+-      //    re-links append, they don't replace; see newestPlaidItem)
+-      const itemsSnap = await db
+-        .collection("users")
+-        .doc(uid)
+-        .collection("plaidItems")
+-        .where("purpose", "==", purpose)
+-        .get();
+-
+-      const plaidItem = newestPlaidItem(itemsSnap);
+-      if (!plaidItem) {
+-        return { success: false, error: "plaidItemNotFound" };
+-      }
+-      const accessToken = plaidItem.data().accessToken;
+-      const accountId = plaidItem.data().accountId;
+-
+-      // 3. Parse display name into first/last
+-      const nameParts = displayName.trim().split(/\s+/);
+-      const firstName = nameParts[0] || "";
+-      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
+-
+-      // 4. Call Plaid Identity Match
+-      const matchRequest = {
+-        access_token: accessToken,
+-        user: {
+-          legal_name: {
+-            value: displayName,
+-          },
+-          email_address: {
+-            value: email,
+-          },
+-        },
+-      };
+-
+-      const matchResponse = await plaidClient.identityMatch(matchRequest);
+-
+-      // 5. Extract scores from the response
+-      const accounts = matchResponse.data.accounts || [];
+-      const matchedAccount = accountId
+-        ? accounts.find((a) => a.account_id === accountId) || accounts[0]
+-        : accounts[0];
+-
+-      if (!matchedAccount || !matchedAccount.legal_name) {
+-        console.warn(`[Tithe] verifyAccountOwnership: no match data returned for user ${uid}`);
+-        return { success: false, error: "noMatchData" };
+-      }
+-
+-      const nameScore = matchedAccount.legal_name?.score ?? null;
+-      const emailScore = matchedAccount.email_address?.score ?? null;
+-
+-      // A score >= 70 is a strong match per Plaid documentation
+-      const MATCH_THRESHOLD = 70;
+-      const nameMatch = nameScore !== null && nameScore >= MATCH_THRESHOLD;
+-      const emailMatch = emailScore !== null && emailScore >= MATCH_THRESHOLD;
+-      const isMatch = nameMatch || emailMatch; // At least one strong signal
+-
+-      const scores = {
+-        legalName: nameScore,
+-        email: emailScore,
+-        isNameMatch: nameMatch,
+-        isEmailMatch: emailMatch,
+-      };
+-
+-      // 6. Store match results on the plaidItem doc
+-      await plaidItem.ref.update({
+-        identityMatch: scores,
+-        identityMatchAt: admin.firestore.FieldValue.serverTimestamp(),
+-      });
+-
+-      // Also flag on user doc for quick access
+-      await db.collection("users").doc(uid).update({
+-        identityVerified: isMatch,
+-        identityMatchScores: scores,
+-      });
+-
+-      console.log(
+-        `[Tithe] Identity match for user ${uid}: name=${nameScore}, email=${emailScore}, isMatch=${isMatch}`
+-      );
+-
+-      return { success: true, scores, isMatch };
+-    } catch (error) {
+-      console.error(`[Tithe] verifyAccountOwnership error for user ${uid}:`, error.message);
+-
+-      // In sandbox, identity/match may not be available — don't fail hard
+-      if (process.env.PLAID_ENV === "sandbox") {
+-        console.warn("[Tithe] Identity match unavailable in sandbox — skipping");
+-        return { success: true, scores: null, isMatch: null, sandbox: true };
+-      }
+-
+-      return { success: false, error: "requestFailed" };
+-    }
++    return { success: true, performed: false, isMatch: null, scores: null };
+   }
+ );
+ 
+diff --git a/backend/functions/linkTokenRequest.js b/backend/functions/linkTokenRequest.js
+index b8e75fb..bbd4580 100644
+--- a/backend/functions/linkTokenRequest.js
++++ b/backend/functions/linkTokenRequest.js
+@@ -15,6 +15,14 @@
+  *  · days_requested is 30 — the privacy floor. Production elevates anything
+  *    lower to 30, and the consent copy says "30 days" because this says 30.
+  *    Plaid's default (90) would triple what the copy promises.
++ *
++ *  · `identity` is NOT requested (founder ruling 2026-09-19, "D-B2 yes, drop
++ *    Identity"; register §T addendum 4, FD-122(b)). Tithe's Plaid Production
++ *    account carries Auth and Transactions as enabled products; Identity and
++ *    Identity Match are not enabled. Sandbox offers every product, so an
++ *    `identity` Production does not carry was never exercised there — Plaid
++ *    would either reject the link token, breaking ALL linking, or silently
++ *    drop the product. Not asking removes the question.
+  */
+ 
+ /**
+@@ -30,7 +38,7 @@ function buildLinkTokenRequest(userId, env) {
+     user: { client_user_id: userId },
+     client_name: "Tithe",
+     products: ["auth"],
+-    required_if_supported_products: ["identity", "transactions"],
++    required_if_supported_products: ["transactions"],
+     transactions: { days_requested: 30 },
+     country_codes: ["US"],
+     language: "en",
+diff --git a/backend/functions/test-pipeline.js b/backend/functions/test-pipeline.js
+index af606d8..070ae36 100644
+--- a/backend/functions/test-pipeline.js
++++ b/backend/functions/test-pipeline.js
+@@ -179,14 +179,16 @@ async function run() {
+     failed++;
+   }
+ 
+-  // ── Step 6: verifyAccountOwnership (should fail — no plaid items) ──
+-  console.log("\nStep 6: verifyAccountOwnership (expect: plaidItemNotFound)");
++  // ── Step 6: verifyAccountOwnership (no-op since Identity was dropped) ──
++  // Register §T addendum 4 / FD-122(b): the callable performs no check and
++  // reports so. It used to answer `plaidItemNotFound` here.
++  console.log("\nStep 6: verifyAccountOwnership (expect: performed=false)");
+   try {
+     const r = await callFunction("verifyAccountOwnership", idToken, {
+       purpose: "source",
+     });
+-    const ok = r.error === "plaidItemNotFound";
+-    log("Identity match guard", { error: r.error, expected: "plaidItemNotFound" }, ok);
++    const ok = r.success === true && r.performed === false && r.isMatch === null;
++    log("Identity dropped — no check performed", { result: r, expected: "performed=false" }, ok);
+     ok ? passed++ : failed++;
+   } catch (e) {
+     log("verifyAccountOwnership", { error: e.message }, false);
