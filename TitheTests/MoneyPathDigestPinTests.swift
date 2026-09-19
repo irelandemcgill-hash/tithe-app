@@ -30,7 +30,7 @@ final class MoneyPathDigestPinTests: XCTestCase {
         "Tithe/Models/ConsequenceRecord.swift": "6c6f50e7cb34e42d6607f61929aeb3b74a5da24a7736e4cc42c4cb7742fbaa6a",
         // Added 2026-09-18 on the founder's word ("add BankConnectionService to the digest pin"): the
         // link-bridge rebase showed a money-path service could change without this tripwire firing.
-        "Tithe/Services/BankConnectionService.swift": "4480845d96e6f4adbf721087900aaa8c8d444272ec9d46a5ebe2e3079a591e48",
+        "Tithe/Services/BankConnectionService.swift": "bda34be7980cedf70510f7d8699f64d7650fb67b324c8c945cbfa8e551c100eb",
     ]
 
     func test_everyMoneyPathFileMatchesItsPinnedDigest() throws {

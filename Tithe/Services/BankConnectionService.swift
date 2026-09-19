@@ -123,10 +123,7 @@ class BankConnectionService: ObservableObject {
             accountType: accountType
         )
 
-        store.save(account)
-        linkedAccount = account
-        linkState = .success(account)
-        activeHandler = nil
+        recordLinkedAccount(account)
 
         // In live mode, exchange the public token on the backend.
         // accountId is the Plaid account_id the user selected — the backend
@@ -139,6 +136,19 @@ class BankConnectionService: ObservableObject {
                 await exchangePublicToken(publicToken, accountId: accountId)
             }
         }
+    }
+
+    /// The local bookkeeping `handleSuccess` performs before its own detached exchange:
+    /// saves the account, publishes it, and clears the active Plaid handler. Extracted
+    /// (Part 2 plan 2, Task 6 v2, witness model) so a caller that awaits its own exchange
+    /// through `LinkAccountsHandoff.linkSource`, rather than letting `handleSuccess` spawn
+    /// a second, untracked one, can still perform this same bookkeeping. One copy of the
+    /// four lines; `handleSuccess` above is the other caller.
+    func recordLinkedAccount(_ account: LinkedAccount) {
+        store.save(account)
+        linkedAccount = account
+        linkState = .success(account)
+        activeHandler = nil
     }
 
     /// Called when the user exits Plaid Link without connecting.
@@ -261,7 +271,15 @@ class BankConnectionService: ObservableObject {
     /// Exchanges a Plaid public token for an access token on the backend.
     /// Passes the current `linkingPurpose` so the backend knows which account role this is.
     /// Internal visibility so Screen9B_LinkAccounts can call it for the destination account.
-    func exchangePublicToken(_ publicToken: String, accountId: String = "") async {
+    ///
+    /// Returns whether the callable succeeded: `true` on success, `false` on the caught
+    /// error below (with `linkState` already set to `.error` in that case, as before). Part 2
+    /// plan 2, Task 6 v2 (witness model): the return value lets `LinkAccountsHandoff.linkSource`/
+    /// `linkDestination` await the outcome directly instead of firing this off detached and
+    /// hoping `linkState` changed by the time anything looks at it. `@discardableResult` keeps
+    /// `handleSuccess`'s own detached-`Task` call site, which never reads the result, unchanged.
+    @discardableResult
+    func exchangePublicToken(_ publicToken: String, accountId: String = "") async -> Bool {
         let purposeString: String
         switch linkingPurpose {
         case .source: purposeString = "source"
@@ -286,6 +304,7 @@ class BankConnectionService: ObservableObject {
             let _ = try await callable.call(payload)
 
             TitheLog.bank.info("Public token exchanged successfully (purpose: \(purposeString), accountId: \(accountId.isEmpty ? "none" : "set"))")
+            return true
 
         } catch {
             // The backend has no access token — the link is NOT complete even
@@ -294,6 +313,7 @@ class BankConnectionService: ObservableObject {
             // a retry instead of showing a linked bank that can never be debited.
             TitheLog.bank.error("Public token exchange error: \(error.localizedDescription)")
             linkState = .error(.linkError(error.localizedDescription))
+            return false
         }
     }
 

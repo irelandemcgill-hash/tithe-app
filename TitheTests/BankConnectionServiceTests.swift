@@ -87,4 +87,52 @@ final class BankConnectionServiceTests: XCTestCase {
         service.linkingPurpose = .source
         XCTAssertEqual(service.mockLinkedAccount.institutionName, "Chase")
     }
+
+    // MARK: - exchangePublicToken returns Bool (Part 2 plan 2, Task 6 v2, witness model)
+    //
+    // `exchangePublicToken` calls a real Firebase Functions callable: there is no seam here to
+    // fake the network call itself (the two edits this task's brief permits on this file are
+    // the `Bool` return and `recordLinkedAccount`; a testable callable seam is a larger change,
+    // out of scope). This is a source-scan pin instead, per the brief's own fallback: it proves
+    // the catch branch actually returns `false` (and the success branch actually returns `true`),
+    // rather than a network-driven behavioral test.
+    func test_exchangePublicToken_catchBranchReturnsFalse_sourceScanPin() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Services/BankConnectionService.swift"))
+        guard let funcRange = source.range(of: "func exchangePublicToken(_ publicToken: String, accountId: String = \"\") async -> Bool {"),
+              let catchRange = source.range(of: "} catch {", range: funcRange.upperBound..<source.endIndex) else {
+            return XCTFail("could not locate exchangePublicToken's catch branch")
+        }
+        let catchBody = source[catchRange.upperBound...]
+        guard let closingBraceRange = catchBody.range(of: "\n    }") else {
+            return XCTFail("could not locate the end of exchangePublicToken's catch branch")
+        }
+        let catchBlock = catchBody[catchBody.startIndex..<closingBraceRange.lowerBound]
+        XCTAssertTrue(catchBlock.contains("return false"), "the catch branch must return false")
+        XCTAssertTrue(catchBlock.contains("linkState = .error(.linkError(error.localizedDescription))"),
+                      "the catch branch must still set the .error state, exactly as shipped")
+
+        let beforeCatch = source[funcRange.upperBound..<catchRange.lowerBound]
+        XCTAssertTrue(beforeCatch.contains("return true"), "the success path must return true")
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        struct RootNotFound: Error {}
+        throw RootNotFound()
+    }
+
+    private static func codeOnly(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+    }
 }

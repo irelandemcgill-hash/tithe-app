@@ -66,14 +66,15 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // absent from this set for the same reason as `.linkAccounts` below — its default path
         // (no `-titheSeedPaywall` seed, and every Release build) is still the shipped
         // `Screen13_Paywall()`; the live StoreKit bridge is Task 2's staged proposal.
-        // NOTE, not an addition (Part 2 plan 2, Task 5, ruling B2): `.linkAccounts` is
-        // DELIBERATELY absent from this set. The default path (no `-titheSeedLink` seed, and
-        // every Release build) is still the shipped `Screen9B_LinkAccounts()` — the live bridge
-        // that would make `RedesignLinkFlow` the real path is Task 6's staged proposal, not
-        // landed here. `caseBodies(in:)`'s `normalizeCaseBody` helper below reads past the
-        // case's `#if DEBUG` seed check to its `#else` branch, which IS
-        // `Screen9B_LinkAccounts()`, so `.linkAccounts` still passes the comparison below
-        // without joining this set.
+        // 2026-09-10 (Part 2 plan 2, Task 6, staged proposal on
+        // `proposal/link-accounts-live-bridge`, this branch only): `.linkAccounts` now renders
+        // `RedesignLinkFlow` with the live bridge on every non-seeded launch (Release included),
+        // not the shipped `Screen9B_LinkAccounts()` fallback: no longer eligible for
+        // fallback-parity comparison. THIS DIFFERS FROM THE LANE, where `.linkAccounts` is
+        // deliberately absent from this set (the lane's `#else` branch is still the bare shipped
+        // call): this branch's own container flip is the money-path conversion this task
+        // proposes, not something the lane itself does.
+        "linkAccounts",
     ]
 
     /// Parses `switch state.currentScreen { case .name: <body> case .name2: ... }` into a
@@ -167,7 +168,16 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
         // 2026-09-12 DATED CORRECTION (Part 2 plan 3, Tasks 3 and 4): the floor moved 8 -> 6 as
         // `startingSchedule` and `celebration` joined `wiredCases` above. Same reasoning as the
         // plan 2 correction: this guard tracks the count down as nodes are wired.
-        XCTAssertGreaterThanOrEqual(unwired.count, 6, "sweep guard: expected at least 6 unwired cases to compare")
+        //
+        // 2026-09-10 DATED CORRECTION (Part 2 plan 2, Task 6, staged proposal on
+        // `proposal/link-accounts-live-bridge`, THIS BRANCH ONLY): the proposal's own round moved
+        // the floor 8 -> 7 as `linkAccounts` joined `wiredCases` above.
+        //
+        // 2026-09-19 REBASE ARITHMETIC (v3, rebased onto lane head `abda1d4`): the two decrements
+        // above are independent and compose — the lane's 6 (startingSchedule, celebration) minus
+        // this proposal's one further wired case (`linkAccounts`) = 5. Not a lane change: on the
+        // lane itself `linkAccounts` is still unwired and this guard stays at 6 there.
+        XCTAssertGreaterThanOrEqual(unwired.count, 5, "sweep guard: expected at least 5 unwired cases to compare")
 
         for name in unwired.sorted() {
             guard let shipped = shippedBodies[name] else {
