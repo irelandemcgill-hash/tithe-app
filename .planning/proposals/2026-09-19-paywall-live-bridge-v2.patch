@@ -1,0 +1,336 @@
+diff --git a/Tithe.xcodeproj/project.pbxproj b/Tithe.xcodeproj/project.pbxproj
+index 45c079a..44d0457 100644
+--- a/Tithe.xcodeproj/project.pbxproj
++++ b/Tithe.xcodeproj/project.pbxproj
+@@ -315,6 +315,7 @@
+ 		F694E1F4BC194B131F8974CF /* RedesignSessionLoopFlowPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */; };
+ 		E0AC6EF15C5BC73C3A3929B6 /* RedesignHomeMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */; };
+ 		EE19FA127DD143506F164E5B /* RedesignSessionLoopMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */; };
++		23C75E39AE333C4DAFF8E51F /* PaywallLiveBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D43C142F6F06B156BED069B /* PaywallLiveBridgeTests.swift */; };
+ 		88B5EDF49462ED25D8FAF87A /* RedesignCelebrationMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */; };
+ 		99AFD46D6AA80FE2008FE697 /* RedesignStartingScheduleFlowModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */; };
+ 		E95FF4CAB071605AD6BF2FD6 /* RedesignScheduleRowMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */; };
+@@ -513,6 +514,7 @@
+ 		39E74AAAB8825BA153BCE2C7 /* RedesignDebtSettleFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C592A8091C2AC88044FE215F /* RedesignDebtSettleFlow.swift */; };
+ 		3DEF2A3E3B21FCE6567462D5 /* RedesignLedgerFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3BDA78806EE4560BCBC12F /* RedesignLedgerFlow.swift */; };
+ 		3B6FD64BFAC7BE6BE5E0ECEB /* RedesignFulfillFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D862FB754C943C0D987119 /* RedesignFulfillFlow.swift */; };
++		5C8CE8074578F60EE01EE690 /* PaywallLiveBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CC9EAFCDDDEF31434316A1 /* PaywallLiveBridge.swift */; };
+ 		904A25195AEF856C3A0B2184 /* RedesignCelebrationMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */; };
+ 		045653BC1EE189362CF3DBD0 /* RedesignStartingScheduleFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */; };
+ 		84C0D41A8636E5847559C9BA /* RedesignStartingScheduleFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */; };
+@@ -987,6 +989,7 @@
+ 		3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSessionLoopFlowPinTests.swift; sourceTree = "<group>"; };
+ 		66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignHomeMappingTests.swift; sourceTree = "<group>"; };
+ 		9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSessionLoopMappingTests.swift; sourceTree = "<group>"; };
++		2D43C142F6F06B156BED069B /* PaywallLiveBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallLiveBridgeTests.swift; sourceTree = "<group>"; };
+ 		D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignCelebrationMappingTests.swift; sourceTree = "<group>"; };
+ 		571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignStartingScheduleFlowModelTests.swift; sourceTree = "<group>"; };
+ 		F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignScheduleRowMappingTests.swift; sourceTree = "<group>"; };
+@@ -1149,6 +1152,7 @@
+ 		C592A8091C2AC88044FE215F /* RedesignDebtSettleFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignDebtSettleFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignDebtSettleFlow.swift; sourceTree = SOURCE_ROOT; };
+ 		AA3BDA78806EE4560BCBC12F /* RedesignLedgerFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignLedgerFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift; sourceTree = SOURCE_ROOT; };
+ 		B5D862FB754C943C0D987119 /* RedesignFulfillFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFulfillFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift; sourceTree = SOURCE_ROOT; };
++		43CC9EAFCDDDEF31434316A1 /* PaywallLiveBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallLiveBridge.swift; path = Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift; sourceTree = SOURCE_ROOT; };
+ 		1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignCelebrationMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignCelebrationMapping.swift; sourceTree = SOURCE_ROOT; };
+ 		1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignStartingScheduleFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignStartingScheduleFlow.swift; sourceTree = SOURCE_ROOT; };
+ 		89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignStartingScheduleFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignStartingScheduleFlowModel.swift; sourceTree = SOURCE_ROOT; };
+@@ -1594,6 +1598,7 @@
+ 				C592A8091C2AC88044FE215F /* RedesignDebtSettleFlow.swift */,
+ 				AA3BDA78806EE4560BCBC12F /* RedesignLedgerFlow.swift */,
+ 				B5D862FB754C943C0D987119 /* RedesignFulfillFlow.swift */,
++				43CC9EAFCDDDEF31434316A1 /* PaywallLiveBridge.swift */,
+ 				1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */,
+ 				1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */,
+ 				89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */,
+@@ -1996,6 +2001,7 @@
+ 				3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */,
+ 				66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */,
+ 				9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */,
++				2D43C142F6F06B156BED069B /* PaywallLiveBridgeTests.swift */,
+ 				D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */,
+ 				571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */,
+ 				F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */,
+@@ -2729,6 +2735,7 @@
+ 				39E74AAAB8825BA153BCE2C7 /* RedesignDebtSettleFlow.swift in Sources */,
+ 				3DEF2A3E3B21FCE6567462D5 /* RedesignLedgerFlow.swift in Sources */,
+ 				3B6FD64BFAC7BE6BE5E0ECEB /* RedesignFulfillFlow.swift in Sources */,
++				5C8CE8074578F60EE01EE690 /* PaywallLiveBridge.swift in Sources */,
+ 				904A25195AEF856C3A0B2184 /* RedesignCelebrationMapping.swift in Sources */,
+ 				045653BC1EE189362CF3DBD0 /* RedesignStartingScheduleFlow.swift in Sources */,
+ 				84C0D41A8636E5847559C9BA /* RedesignStartingScheduleFlowModel.swift in Sources */,
+@@ -2936,6 +2943,7 @@
+ 				F694E1F4BC194B131F8974CF /* RedesignSessionLoopFlowPinTests.swift in Sources */,
+ 				E0AC6EF15C5BC73C3A3929B6 /* RedesignHomeMappingTests.swift in Sources */,
+ 				EE19FA127DD143506F164E5B /* RedesignSessionLoopMappingTests.swift in Sources */,
++				23C75E39AE333C4DAFF8E51F /* PaywallLiveBridgeTests.swift in Sources */,
+ 				88B5EDF49462ED25D8FAF87A /* RedesignCelebrationMappingTests.swift in Sources */,
+ 				99AFD46D6AA80FE2008FE697 /* RedesignStartingScheduleFlowModelTests.swift in Sources */,
+ 				E95FF4CAB071605AD6BF2FD6 /* RedesignScheduleRowMappingTests.swift in Sources */,
+diff --git a/Tithe/Debug/ScreenFixtures.swift b/Tithe/Debug/ScreenFixtures.swift
+index f080e54..5eb027c 100644
+--- a/Tithe/Debug/ScreenFixtures.swift
++++ b/Tithe/Debug/ScreenFixtures.swift
+@@ -108,7 +108,7 @@ enum ScreenFixtures {
+     /// Plan 3, Task 1. The seeded paywall bridge's `.pending` message: the SHIPPED approval
+     /// string (`Screen13_Paywall.swift:346`), verbatim, so a seeded pending capture shows the
+     /// copy a real member reads.
+-    static let paywallPendingMessage = "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again."
++    static let paywallPendingMessage = PaywallLiveBridge.Copy.pendingApproval
+ 
+     /// The seeded `.failed` message. On the live route this text is StoreKit's own upstream
+     /// error (`purchaseError ?? error.localizedDescription`, `Screen13_Paywall.swift:357`),
+diff --git a/Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift b/Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift
+new file mode 100644
+index 0000000..949f950
+--- /dev/null
++++ b/Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift
+@@ -0,0 +1,85 @@
++import Foundation
++import StoreKit
++
++// MARK: - PaywallLiveBridge
++//
++// PROPOSAL — Part 2 plan 3, Task 2 (money path; the founder converts). The live `PaywallBridge`
++// conformer: `Screen13_Paywall`'s private entry, purchase and restore handling reproduced over
++// `SubscriptionService`, case for case, so `RedesignPaywallFlow` can render on every launch.
++// Nothing in `SubscriptionService.swift` or `Screen13_Paywall.swift` changes; this file calls the
++// service's existing public surface exactly as the shipped screen does. The three mappings are
++// pure statics so `PaywallLiveBridgeTests` pins them without StoreKit.
++//
++// Sources, line for line:
++//   prepare   `Screen13_Paywall.swift:79-119` (DEBUG forward bypass `:81-86`; `setup()` when
++//             products are empty else `refreshSubscriptionStatus()` `:87-97`; already-entitled
++//             forward-only advance `:98-113`; cards disabled on `productsUnavailable` `:180-181`,
++//             CTA disabled with no selectable product `:227-231`).
++//   purchase  `Screen13_Paywall.swift:336-362` (`.subscribed` advances; `.pending` shows the
++//             approval message; `.cancelled` stays; a thrown error shows
++//             `purchaseError ?? error.localizedDescription`).
++//   restore   `Screen13_Paywall.swift:238-256` (`restore()`, then advance iff `isSubscribed`,
++//             else surface `purchaseError` when set).
++@MainActor
++struct PaywallLiveBridge: PaywallBridge {
++    let service: SubscriptionService
++
++    func prepare(forwardArrival: Bool) async -> PaywallEntry {
++        #if DEBUG
++        // DEBUG bypass, `Screen13_Paywall.swift:81-86` verbatim in effect: the scheme's StoreKit
++        // test configuration is not set on the simulator, so sandbox purchases hang; forward
++        // arrivals clear the paywall in Debug so local development and demo recordings can. Back
++        // navigation still shows it. Compiled out of Release; production members always see it.
++        if forwardArrival { return .entitled }
++        #endif
++        if service.products.isEmpty {
++            await service.setup()
++        } else {
++            await service.refreshSubscriptionStatus()
++        }
++        return Self.entry(isSubscribed: service.isSubscribed, forwardArrival: forwardArrival,
++                          productsUnavailable: service.productsUnavailable, productsEmpty: service.products.isEmpty)
++    }
++
++    func purchase(_ plan: RedesignPlan) async -> PaywallPurchaseOutcome {
++        // Shipped `:337`: with no product to buy the tap is a no-op; the flow's own pill is already
++        // disabled in that state (G4), so this stays silent the same way.
++        guard let product = service.products.first(where: { $0.id == plan.productID }) else { return .cancelled }
++        do {
++            return Self.outcome(for: try await service.purchase(product))
++        } catch {
++            return .failed(message: service.purchaseError ?? error.localizedDescription)
++        }
++    }
++
++    func restore() async -> PaywallRestoreOutcome {
++        await service.restore()
++        return Self.restoreOutcome(isSubscribed: service.isSubscribed, purchaseError: service.purchaseError)
++    }
++
++    // MARK: - pure mappings (pinned)
++
++    static func entry(isSubscribed: Bool, forwardArrival: Bool, productsUnavailable: Bool, productsEmpty: Bool) -> PaywallEntry {
++        if isSubscribed && forwardArrival { return .entitled }
++        return .ready(productsAvailable: !productsUnavailable && !productsEmpty)
++    }
++
++    static func outcome(for serviceOutcome: SubscriptionService.PurchaseOutcome) -> PaywallPurchaseOutcome {
++        switch serviceOutcome {
++        case .subscribed: return .subscribed
++        case .pending: return .pending(message: Copy.pendingApproval)
++        case .cancelled: return .cancelled
++        }
++    }
++
++    static func restoreOutcome(isSubscribed: Bool, purchaseError: String?) -> PaywallRestoreOutcome {
++        if isSubscribed { return .entitled }
++        if let purchaseError { return .failed(message: purchaseError) }
++        return .notEntitled
++    }
++
++    /// The shipped approval message, `Screen13_Paywall.swift:346`, verbatim. Existing copy.
++    enum Copy {
++        static let pendingApproval = "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again."
++    }
++}
+diff --git a/Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift b/Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift
+index 4986aee..ced743c 100644
+--- a/Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift
++++ b/Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift
+@@ -19,6 +19,10 @@ struct RedesignOnboardingContainerView: View {
+     // Consumed by the `.charityPicker` case below, to perform the shipped screen's second
+     // write (`donationService.selectCharity(charity)`) alongside `state.selectedCharity`.
+     @EnvironmentObject var donationService: DonationService
++    // PROPOSAL (plan 3, Task 2): Gate 1's modifier chain already carries this
++    // (`TitheApp.swift` `.environmentObject(subscriptionService)`; the shipped `Screen13_Paywall`
++    // reads it the same way). Consumed by the `.paywall` case below through `PaywallLiveBridge`.
++    @EnvironmentObject var subscriptionService: SubscriptionService
+     // Plan 3, Task 3 (G10; ruling C2). The shipped `StartingScheduleFlowView.acceptAll`
+     // (`:207-226`) writes through the SwiftData context and `ScheduleService`, and builds its
+     // signal from `AuditService`; Gate 1's modifier chain already injects both services
+@@ -165,14 +169,11 @@ struct RedesignOnboardingContainerView: View {
+                 RedesignFitnessFlow(onComplete: { state.advance() }, onBack: { state.goBack() }, store: OnboardingStore())
+             case .notifications: Color.clear.onAppear { state.advance() }
+             case .paywall:
+-                // Plan 3, Task 1 (G1, G2, G3, G6; ruling C1). The live bridge that would let
+-                // `RedesignPaywallFlow` render on every launch is Task 2's staged proposal
+-                // (money-path, founder converts); until then this DEBUG-only branch renders it
+-                // ONLY on a `-titheSeedPaywall` launch, and Release keeps the bare shipped call,
+-                // the exact shape of `.linkAccounts` below. `RedesignOnboardingContainerPinTests
+-                // .wiredCases` deliberately does NOT carry "paywall": the fallback-parity pin
+-                // reads past this `#if DEBUG` region to the `#else` branch, byte-identical to
+-                // the shipped case body.
++                // Plan 3, Task 1 (G1, G2, G3, G6; ruling C1), CONVERTED by Task 2's proposal: the
++                // live bridge renders `RedesignPaywallFlow` on every launch over
++                // `PaywallLiveBridge` (the shipped `Screen13_Paywall` handlers over
++                // `SubscriptionService`, case for case); the DEBUG seeded branch stays so the
++                // diff loop's `-titheSeedPaywall` captures keep their seeded outcomes.
+                 #if DEBUG
+                 if let seed = OnboardingSeed.paywall(arguments: ProcessInfo.processInfo.arguments) {
+                     RedesignPaywallFlow(
+@@ -183,10 +184,10 @@ struct RedesignOnboardingContainerView: View {
+                         onBack: { state.goBack() }
+                     )
+                 } else {
+-                    Screen13_Paywall()
++                    livePaywall
+                 }
+                 #else
+-                Screen13_Paywall()
++                livePaywall
+                 #endif
+             case .startingSchedule:
+                 // Plan 3, Task 3 (G8 to G12; rulings C2, C3). The OB-1 hybrid: the shipped intake
+@@ -258,6 +259,18 @@ struct RedesignOnboardingContainerView: View {
+         }
+     }
+ 
++    /// PROPOSAL (plan 3, Task 2). Annual preselected: the shipped default (`Screen13_Paywall
++    /// .swift:114-119`, "annual preferred is house law") and the node's own acceptance line.
++    private var livePaywall: some View {
++        RedesignPaywallFlow(
++            bridge: PaywallLiveBridge(service: subscriptionService),
++            forwardArrival: !state.lastNavigationWasBack,
++            initialSelection: .annual,
++            onAdvance: { state.advance() },
++            onBack: { state.goBack() }
++        )
++    }
++
+     // MARK: - Live link accounts (Part 2 plan 2, Task 6; staged proposal, this branch only)
+ 
+     /// The initial `LinkFlowState` for the live route: the shipped restore-from-facts rule
+diff --git a/TitheTests/PaywallLiveBridgeTests.swift b/TitheTests/PaywallLiveBridgeTests.swift
+new file mode 100644
+index 0000000..e4be306
+--- /dev/null
++++ b/TitheTests/PaywallLiveBridgeTests.swift
+@@ -0,0 +1,41 @@
++import XCTest
++@testable import Tithe
++
++/// PROPOSAL — Part 2 plan 3, Task 2. Pins `PaywallLiveBridge`'s three pure mappings against the
++/// shipped rules they reproduce, without touching StoreKit.
++@MainActor
++final class PaywallLiveBridgeTests: XCTestCase {
++
++    // `Screen13_Paywall.swift:98-113`: entitled advances on a forward arrival only.
++    func test_entryIsEntitledOnlyOnAForwardArrival() {
++        XCTAssertEqual(PaywallLiveBridge.entry(isSubscribed: true, forwardArrival: true, productsUnavailable: false, productsEmpty: false), .entitled)
++        XCTAssertEqual(PaywallLiveBridge.entry(isSubscribed: true, forwardArrival: false, productsUnavailable: false, productsEmpty: false), .ready(productsAvailable: true))
++    }
++
++    // `:180-181`, `:227-231`: no selectable product, no live CTA.
++    func test_entryReportsProductsUnavailableWhenTheStoreCameBackEmpty() {
++        XCTAssertEqual(PaywallLiveBridge.entry(isSubscribed: false, forwardArrival: true, productsUnavailable: true, productsEmpty: true), .ready(productsAvailable: false))
++        XCTAssertEqual(PaywallLiveBridge.entry(isSubscribed: false, forwardArrival: true, productsUnavailable: false, productsEmpty: true), .ready(productsAvailable: false))
++        XCTAssertEqual(PaywallLiveBridge.entry(isSubscribed: false, forwardArrival: true, productsUnavailable: false, productsEmpty: false), .ready(productsAvailable: true))
++    }
++
++    // `:339-348`
++    func test_purchaseOutcomeMapsCaseForCase() {
++        XCTAssertEqual(PaywallLiveBridge.outcome(for: .subscribed), .subscribed)
++        XCTAssertEqual(PaywallLiveBridge.outcome(for: .pending), .pending(message: PaywallLiveBridge.Copy.pendingApproval))
++        XCTAssertEqual(PaywallLiveBridge.outcome(for: .cancelled), .cancelled)
++    }
++
++    func test_pendingApprovalIsTheShippedStringVerbatim() {
++        XCTAssertEqual(PaywallLiveBridge.Copy.pendingApproval,
++                       "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again.")
++        XCTAssertEqual(ScreenFixtures.paywallPendingMessage, PaywallLiveBridge.Copy.pendingApproval, "one source for the string")
++    }
++
++    // `:240-255`
++    func test_restoreOutcomeMapsEntitledThenErrorThenNothing() {
++        XCTAssertEqual(PaywallLiveBridge.restoreOutcome(isSubscribed: true, purchaseError: "ignored"), .entitled)
++        XCTAssertEqual(PaywallLiveBridge.restoreOutcome(isSubscribed: false, purchaseError: "sync interrupted"), .failed(message: "sync interrupted"))
++        XCTAssertEqual(PaywallLiveBridge.restoreOutcome(isSubscribed: false, purchaseError: nil), .notEntitled)
++    }
++}
+diff --git a/TitheTests/RedesignOnboardingContainerPinTests.swift b/TitheTests/RedesignOnboardingContainerPinTests.swift
+index d70faed..b7afa06 100644
+--- a/TitheTests/RedesignOnboardingContainerPinTests.swift
++++ b/TitheTests/RedesignOnboardingContainerPinTests.swift
+@@ -54,6 +54,10 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
+         // `RedesignCharityFlow`, not the shipped `Screen9C_CharityPicker()`: no longer eligible
+         // for fallback-parity comparison.
+         "charityPicker",
++        // 2026-09-12 (Part 2 plan 3, Task 2 CONVERTED, ruling C1): `paywall` now renders
++        // `RedesignPaywallFlow` over `PaywallLiveBridge` on every launch, not the shipped
++        // `Screen13_Paywall()`: no longer eligible for fallback-parity comparison.
++        "paywall",
+         // 2026-09-12 (Part 2 plan 3, Task 3, G8 to G12, rulings C2/C3): `startingSchedule` now
+         // renders `RedesignStartingScheduleFlow` (the OB-1 hybrid) on every launch, not the bare
+         // shipped `StartingScheduleFlowView(...)`: no longer eligible for fallback-parity comparison.
+@@ -62,10 +66,6 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
+         // `CelebrationScreen` over the accepted draft's hour, not the shipped
+         // `Screen14_Celebration()`: no longer eligible for fallback-parity comparison.
+         "celebration",
+-        // NOTE, not an addition (Part 2 plan 3, Task 1, ruling C1): `.paywall` is DELIBERATELY
+-        // absent from this set for the same reason as `.linkAccounts` below — its default path
+-        // (no `-titheSeedPaywall` seed, and every Release build) is still the shipped
+-        // `Screen13_Paywall()`; the live StoreKit bridge is Task 2's staged proposal.
+         // 2026-09-10 (Part 2 plan 2, Task 6, staged proposal on
+         // `proposal/link-accounts-live-bridge`, this branch only): `.linkAccounts` now renders
+         // `RedesignLinkFlow` with the live bridge on every non-seeded launch (Release included),
+@@ -173,11 +173,18 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
+         // `proposal/link-accounts-live-bridge`, THIS BRANCH ONLY): the proposal's own round moved
+         // the floor 8 -> 7 as `linkAccounts` joined `wiredCases` above.
+         //
+-        // 2026-09-19 REBASE ARITHMETIC (v3, rebased onto lane head `abda1d4`): the two decrements
+-        // above are independent and compose — the lane's 6 (startingSchedule, celebration) minus
+-        // this proposal's one further wired case (`linkAccounts`) = 5. Not a lane change: on the
+-        // lane itself `linkAccounts` is still unwired and this guard stays at 6 there.
+-        XCTAssertGreaterThanOrEqual(unwired.count, 5, "sweep guard: expected at least 5 unwired cases to compare")
++        // 2026-09-12 DATED CORRECTION (Part 2 plan 3, Task 2, staged proposal on
++        // `proposal/paywall-live-bridge`): that proposal's own round moved the floor 6 -> 5 as
++        // `paywall` joined `wiredCases` above.
++        //
++        // 2026-09-19 REBASE ARITHMETIC (link v3 + paywall v2, both rebased onto lane head
++        // `abda1d4`): the decrements above are independent and compose — the lane's 6
++        // (startingSchedule, celebration) minus this stack's two further wired cases
++        // (`linkAccounts`, `paywall`) = 4. NOTE both proposals independently wrote 5 for their
++        // own single-proposal case, so a textual merge silently keeps 5; 5 is wrong once BOTH
++        // are applied. Not a lane change: on the lane itself both cases are still unwired and
++        // this guard stays at 6 there.
++        XCTAssertGreaterThanOrEqual(unwired.count, 4, "sweep guard: expected at least 4 unwired cases to compare")
+ 
+         for name in unwired.sorted() {
+             guard let shipped = shippedBodies[name] else {
