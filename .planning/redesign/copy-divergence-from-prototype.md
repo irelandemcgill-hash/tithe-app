@@ -53,6 +53,20 @@ citations are the copy register's own `prototype source` column
 | `Tithe Tabs.dc.html:200` | Tithe can't shield anything without it. | `RedesignHomeScreen.Copy.failureSub` | 3 / `f4dff71` | states the consequence the headline above it has just stated |
 | `Tithe Prototype.dc.html:1477` | Tithe watches for it to arrive. | `FulfillScreen.Copy.sub(for: .linked)` | 3 / `f4dff71` | describes a check the member cannot observe. **No capture route draws it** — the `fulfill` debug node hard-codes `.notLinked` |
 | `Tithe Commit Flow.dc.html:526` | Finished at 21:22. | `HomeReclaimedScreen.subLine` (the parameter DEFAULT) | 3 / `f4dff71` | **defect D-1, not a copy judgement.** A fixture literal was the default and the flow passed no argument, so a fabricated clock reached live members. The words survive as the mapping's format string (`"Finished at %@."`); only the fabricated value is gone |
+| `Tithe Sign In.dc.html:61` | Or use your email | `SignInScreen.Copy.orEmail` | FD-124(a) / `aa9e7ac` | **defect, not a copy judgement (FD-124(a)).** The divider introduced a form with no working control behind it |
+| `Tithe Sign In.dc.html:62` | Email | `SignInScreen.Copy.emailPlaceholder` | FD-124(a) / `aa9e7ac` | same defect — there is no email authentication in the app |
+| `Tithe Sign In.dc.html:64` | Password | `SignInScreen.Copy.passwordPlaceholder` | FD-124(a) / `aa9e7ac` | same defect |
+| `Tithe Sign In.dc.html:65` | Show password | `SignInScreen` (VoiceOver label on the reveal button) | FD-124(a) / `aa9e7ac` | same defect — the reveal control it labelled is gone with the password field |
+| `Tithe Sign In.dc.html:114` | Create account | `SignInScreen.Copy.createAccountCTA` | FD-124(a) / `aa9e7ac` | **BLOCKS SUBMISSION (FD-124, controller finding (a)).** `primaryPanelCTA` was `Button(action: {})` — the app's first interactive screen for App Review offered a CTA that did nothing |
+| `Tithe Sign In.dc.html:109` | Sign in | `SignInScreen.Copy.signInCTA` | FD-124(a) / `aa9e7ac` | same defect, the "Sign in" state's copy of the dead primary CTA |
+
+**2026-09-19, FD-124(a), founder verbatim "FD-124 a yes":** unlike every other row in this table,
+these six are not a copy judgement — the founder ruled on a BLOCKING DEFECT (a button and two
+fields that did nothing, App Review's first interactive screen) and the fix happened to be a cut.
+`Copy.createAccount`/`Copy.signIn` (the kicker), `Copy.createWithApple`/`Copy.continueWithApple`,
+and `Copy.back` are untouched — the panel still draws its kicker, the working Apple control, and
+Back. See `Tithe/Screens/Redesign/SignInScreen.swift`'s own FD-124(a) header note for the full
+trace and `.planning/redesign/signin-apple-only/REPORT.md` for the before/after captures.
 
 ### 1b · Truncated — the app keeps clause 1 and drops the rest
 
