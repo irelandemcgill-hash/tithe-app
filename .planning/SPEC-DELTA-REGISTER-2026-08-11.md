@@ -742,3 +742,18 @@ Scope of the grant: the behaviour and the strings above. It is not a grant to ed
 ## S · Token document rulings — 2026-09-18
 
 Founder, on the rewritten `02-TOKENS.md` (installed the same day, `.planning/design/02-TOKENS.md`): "proceed with a token-migration plan", then, verbatim, "bone = #F1F1EB, drop ivory, ground #1E1515, bodyLarge 20pt". These close four of the token document's §10 open decisions and FD-116 (a), (b) in part. They are value changes on live surfaces: every redesign reference capture moves, and each re-baselines on the founder's picture judgement (the FD-87 precedent). Where a changed token is also read by a shipped, non-redesign screen, the change reaches Release builds; the plan names each such token and treats it as its own decision rather than a side effect.
+
+## T · Launch fork, founder ruling — 2026-09-18
+
+Context: the founder set the date the same day, verbatim: "We must get Tithe app store ready within the next 10 days." (target **2026-09-28**). The critical-path audit (`.planning/audits/2026-09-18-launch-critical-path.md`) laid out fork A (ship the pre-redesign Release UI), fork B (every screen redesigned) and B-reduced.
+
+**Ruling, verbatim:** "B-reduced, freeze new asks, pause token plan after A1"
+
+What that means, as the audit defined B-reduced (the audit's words, not the founder's):
+- `REDESIGN_ENABLED` goes on in Release. These shipped screens stay as they are for launch: `SettingsView` (plan 9 is cut), the session terms builder, the fitness-exit variants, the revoked-member gate, and the shipped link and paywall screens wherever the live bridges are not converted.
+- Deferred past launch: the FD-104 / FD-110 / FD-111 redesigns (FD-111 reduced to one start control on `homeSoon`), FD-89 to FD-99, the seven fixture-only habits nodes, the FD-36 draws.
+- **Freeze:** no new design asks until submission. A new ask that arrives is recorded in `FOUNDER-OPEN-DECISIONS.md` under a "post-launch" heading and not planned.
+- The token-migration plan pauses after Task A1 (A2 onward, and every Phase C picture gate, resume after submission).
+- This supersedes, for launch, the 2026-08-31 embargo's "every screen carries the redesign" as far as the named fallbacks go.
+
+Still hard gates, unchanged by this ruling: money-path changes are proposals until the founder converts each one; deploys are the founder's; member-facing copy goes through the register.

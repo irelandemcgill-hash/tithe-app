@@ -1,0 +1,2 @@
+- [Launch deadline 2026-09-28](project_launch_deadline_2026-09-28.md) — 2026-09-18 critical-path verdict NOT READY, fork analysis, three longest poles with owners
+- [Release-config gaps hidden by Debug](feedback_release_config_gaps.md) — read Release arms, dry-run staged patches, distrust "fixed at cutover" claims
