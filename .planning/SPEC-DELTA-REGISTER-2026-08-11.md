@@ -757,3 +757,5 @@ What that means, as the audit defined B-reduced (the audit's words, not the foun
 - This supersedes, for launch, the 2026-08-31 embargo's "every screen carries the redesign" as far as the named fallbacks go.
 
 Still hard gates, unchanged by this ruling: money-path changes are proposals until the founder converts each one; deploys are the founder's; member-facing copy goes through the register.
+
+**§T addendum, 2026-09-18. Ruling, verbatim:** "fix Settings, add BankConnectionService to the digest pin". (1) Settings' two bank re-link paths are fixed by routing them through the witness-model success rule (a staged proposal, third in the conversion order), not hidden. This chooses the approach; it is not the conversion of any patch. (2) `BankConnectionService.swift` joins the money-path digest pin as the tenth file, landed the same day; the link conversion re-pins it.

@@ -14,6 +14,8 @@ recorded them, not a new grant.
 **Base hash:** `abda1d47bdb41ac0555679f68380b8b4f36efa5b` (`abda1d4`), the `redesign-2026-09`
 lane head at the time of this rebase.
 
+> **Added 2026-09-18, after the rebase, on the founder's word (verbatim: "fix Settings, add BankConnectionService to the digest pin").** `TitheTests/MoneyPathDigestPinTests.swift` now pins `Tithe/Services/BankConnectionService.swift` at the lane's digest `4480845d…591e48`. This document's "no digest moved, nothing to re-pin" finding below is therefore superseded: **applying link v3 now FAILS that test by design**, and the conversion commit must re-pin the file to the v3 digest `bda34be7980cedf70510f7d8699f64d7650fb67b324c8c945cbfa8e551c100eb` (computed from `proposal/link-accounts-live-bridge-v3`; re-compute with `shasum -a 256` after applying, and again after the Settings proposal if it edits the file). The Settings fix is the third patch in the order: `2026-09-19-settings-relink-witness.{md,patch}`.
+
 ## Why this rebase exists
 
 A Release build cannot link a bank account today. `BankConnectionService` runs `.live` in

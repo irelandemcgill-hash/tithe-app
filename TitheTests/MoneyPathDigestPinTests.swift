@@ -6,9 +6,9 @@ import CryptoKit
 //
 // Plan 7 Task 0 (must-fix 23, carried from plan 6's final review). The Engineering Method's
 // money-path gate ("Dwolla / Plaid / StoreKit / settlement / consequence-execution logic is
-// NEVER changed autonomously") had no tripwire — nothing failed the suite when one of these nine
+// NEVER changed autonomously") had no tripwire — nothing failed the suite when one of these ten (nine until 2026-09-18)
 // files changed. This test pins each file's SHA-256 digest at the lane head that last changed it
-// with the founder's word; any later edit to any of the nine — intentional or not — fails this
+// with the founder's word; any later edit to any of the ten — intentional or not — fails this
 // test until the pin is updated in the SAME commit, which forces the diff to carry its own
 // justification rather than sliding through unnoticed inside an unrelated batch.
 //
@@ -28,6 +28,9 @@ final class MoneyPathDigestPinTests: XCTestCase {
         "Tithe/Services/LinkedAccountStore.swift": "59c1e3eae09d169d38e6ce80e3df8874fd37ad0251783bddcb1163ab62cfb6e1",
         "Tithe/Views/FitnessExitDecisionView.swift": "9b164b1a6782df49cbbb23ab973a75ea7a9784be5314a6b60b3f5e0d2846f004",
         "Tithe/Models/ConsequenceRecord.swift": "6c6f50e7cb34e42d6607f61929aeb3b74a5da24a7736e4cc42c4cb7742fbaa6a",
+        // Added 2026-09-18 on the founder's word ("add BankConnectionService to the digest pin"): the
+        // link-bridge rebase showed a money-path service could change without this tripwire firing.
+        "Tithe/Services/BankConnectionService.swift": "4480845d96e6f4adbf721087900aaa8c8d444272ec9d46a5ebe2e3079a591e48",
     ]
 
     func test_everyMoneyPathFileMatchesItsPinnedDigest() throws {
