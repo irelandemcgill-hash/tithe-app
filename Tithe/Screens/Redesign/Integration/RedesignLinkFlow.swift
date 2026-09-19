@@ -15,20 +15,66 @@ import SwiftUI
 /// Task 6's live bridge does not pass it either (its patch has no `RedesignLinkFlow` call site
 /// adding it): populating it from a real linked source account is a Designer/Founder item
 /// (carried), not work a later task has already picked up.
+///
+/// Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this branch
+/// only, now re-based on the witness model: see `LinkAccountsHandoff.swift`): the optional
+/// `liveBridge` parameter lets this view attach the `.sheet` that presents `PlaidLinkView` the
+/// way `Screen9B_LinkAccounts` does (`:95-114`), forwarding Plaid's own `onSuccess`/`onExit` to
+/// `LinkAccountsLiveBridge.resolvePresentation(_:)`. `nil` (the default, and the lane's own
+/// DEBUG-seeded route) attaches no sheet: `SeededLinkAccountsBridge` never sets a pending token,
+/// so there is nothing to present.
 struct RedesignLinkFlow: View {
     @StateObject private var model: RedesignLinkFlowModel
+    private let liveBridge: LinkAccountsLiveBridge?
 
-    init(bridge: LinkAccountsBridge, initial: LinkFlowState, saveDestination: @escaping (DestinationType) -> Void,
+    init(bridge: LinkAccountsBridge, liveBridge: LinkAccountsLiveBridge? = nil, initial: LinkFlowState, saveDestination: @escaping (DestinationType) -> Void,
          setLinked: @escaping (LinkPurpose, LinkedAccount) -> Void, onComplete: @escaping () -> Void, onBack: @escaping () -> Void) {
         _model = StateObject(wrappedValue: RedesignLinkFlowModel(bridge: bridge, initial: initial, saveDestination: saveDestination,
                                                                   setLinked: setLinked, onComplete: onComplete, onBack: onBack))
+        self.liveBridge = liveBridge
     }
 
     var body: some View {
+        Group {
+            if let liveBridge {
+                content.modifier(LinkAccountsPlaidSheetModifier(bridge: liveBridge))
+            } else {
+                content
+            }
+        }
+    }
+
+    /// The `LinkChooseScreen` options for this route: the fixture and DEBUG-seeded routes
+    /// (`liveBridge == nil`) keep every case, matching the reference capture; the live route
+    /// narrows to `LinkAccountsPolicy.destinations` (founder ruling 2026-09-11, savings-only
+    /// at V1).
+    private var chooseOptions: [RedesignLinkDestination] {
+        liveBridge != nil ? LinkAccountsPolicy.destinations : RedesignLinkDestination.allCases
+    }
+
+    /// Task 6 fix round 2 (review I1). `model.state.destination` can be `.investments` on the
+    /// live route for a member whose stored `destinationType` predates this ruling (or came
+    /// from a flip and un-flip): passing that value straight through as `initialSelection` while
+    /// `options` has narrowed to `[.savings]` left the weighted-choice block with nothing
+    /// highlighted, and an enabled Continue that saved `.investments` anyway. Clamping here means
+    /// `LinkChooseScreen` never sees a selection outside its own `options`, so a member always
+    /// sees a selected card and Continue always saves what is shown. `static` (not `private`) so
+    /// `RedesignLinkFlowModelTests` can pin the clamp directly, without hosting the view.
+    static func clampedInitialSelection(stored: RedesignLinkDestination?, options: [RedesignLinkDestination]) -> RedesignLinkDestination? {
+        if let stored, options.contains(stored) { return stored }
+        return options.first
+    }
+
+    private var chooseInitialSelection: RedesignLinkDestination? {
+        Self.clampedInitialSelection(stored: model.state.destination, options: chooseOptions)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch model.state.step {
         case .choose:
             LinkChooseScreen(
-                initialSelection: model.state.destination,
+                initialSelection: chooseInitialSelection,
                 primaryAction: { destination in
                     guard let destination else { return }
                     model.chooseDestination(destination)
@@ -36,7 +82,13 @@ struct RedesignLinkFlow: View {
                 secondaryAction: { model.skip() },
                 backAction: { model.back() },
                 isPrimaryEnabled: !model.state.isRequesting,
-                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
+                // Founder ruling 2026-09-11 (savings-only at V1). `liveBridge` is non-nil only
+                // on the live route (the DEBUG-seeded route always passes `nil`, its own
+                // default): the same signal this file already uses to decide whether to
+                // attach the Plaid sheet, reused here so the seeded capture stays byte-identical
+                // to the fixture while the live route actually narrows to the policy.
+                options: chooseOptions
             )
         case .checking:
             LinkCheckingScreen(
@@ -62,4 +114,53 @@ struct RedesignLinkFlow: View {
             )
         }
     }
+}
+
+// MARK: - LinkAccountsPlaidSheetModifier
+//
+// Part 2 plan 2, Task 6 (staged proposal, this branch only). `@ObservedObject` needs a
+// non-Optional wrapped value, so this modifier (applied only when `RedesignLinkFlow` was handed
+// a live bridge) is the seam that observes `bridge.pendingLinkToken` and presents `PlaidLinkView`
+// exactly as `Screen9B_LinkAccounts` does (`:95-114`), routing `onSuccess`/`onExit` back through
+// `resolvePresentation(_:)`.
+//
+// Task 6 fix round 1 (review I1): `.onDisappear` calls `bridge.abandonPresentation()`. The
+// bridge outlives this modifier (cached on the container for its lifetime), but the flow this
+// modifier is attached to does not: without this, a request left in flight when the flow is torn
+// down (a member navigating back mid-fetch) can present Plaid unbidden on the NEXT visit to
+// `.linkAccounts`, driven by a bridge nobody is watching for that purpose anymore.
+private struct LinkAccountsPlaidSheetModifier: ViewModifier {
+    @ObservedObject var bridge: LinkAccountsLiveBridge
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: Binding(
+                get: { bridge.pendingLinkToken != nil },
+                set: { isPresented in
+                    if !isPresented { bridge.resolvePresentation(.exited) }
+                }
+            )) {
+                if let token = bridge.pendingLinkToken {
+                    PlaidLinkView(
+                        linkToken: token,
+                        bankService: bankServiceForSheet,
+                        onSuccess: { publicToken, institution, accountName, mask, type, accountId in
+                            bridge.resolvePresentation(.success(
+                                publicToken: publicToken, institutionName: institution, accountName: accountName,
+                                accountMask: mask, accountType: type, accountId: accountId
+                            ))
+                        },
+                        onExit: { bridge.resolvePresentation(.exited) }
+                    )
+                }
+            }
+            .onDisappear { bridge.abandonPresentation() }
+    }
+
+    /// `PlaidLinkView` needs a `BankConnectionService` to stash its active handler
+    /// (`activeHandler`, shipped `PlaidLinkView.swift:52`) for the OAuth-redirect resume path.
+    /// The live bridge already owns the one the flow is driving; this reaches it the same way
+    /// `Screen9B_LinkAccounts` reaches its own `@EnvironmentObject var bankService`, through the
+    /// environment, since the bridge itself does not expose its private `bankService` reference.
+    @EnvironmentObject private var bankServiceForSheet: BankConnectionService
 }

@@ -170,17 +170,35 @@ final class LinkFailureMapperTests: XCTestCase {
     /// SwiftUI's onChange body isn't unit-observable, so this reads the
     /// source the way the compiler does (MiddleDotBanTests' posture) and
     /// asserts both call sites actually consult the mapper.
+    ///
+    /// DATED CORRECTION (2026-09-11, Part 2 plan 2 Task 6 v2, witness model): the count moves
+    /// from 2 to 4. The two onChange handlers below are unchanged (the token-fetch-failure
+    /// path, `.error` reached directly from `bankService.linkState`). Two NEW call sites were
+    /// added inside `linkFailureLine(purpose:)`, the helper that replaced the two Dwolla-era
+    /// hardcoded strings for a `.failed` outcome from `LinkAccountsHandoff.linkSource`/
+    /// `linkDestination` (the witness-exchange-failure path, a different failure moment from
+    /// the token-fetch one the onChange handlers cover). Both moments now consult the same
+    /// mapper; neither introduces a new user-facing string.
     func testScreen9BWiresBothOnChangeSitesToTheMapper() throws {
         let source = try LinkFailureCopySupport.sourceFile("Tithe/Screens/Screen9B_LinkAccounts.swift")
         let mapperCallCount = source.components(separatedBy: "BankConnectionService.memberLine(for:").count - 1
         XCTAssertEqual(
-            mapperCallCount, 2,
-            "expected exactly two call sites (source step + destination step) to consult the mapper on .error"
+            mapperCallCount, 4,
+            "expected two onChange call sites (source step + destination step, token-fetch failure) "
+            + "plus two inside linkFailureLine (source step + destination step, witness-exchange failure)"
         )
-        XCTAssertTrue(source.contains("sourceLinkError = BankConnectionService.memberLine(for:"),
+        XCTAssertTrue(source.contains("sourceLinkError = BankConnectionService.memberLine(for: linkError, purpose: .source)"),
                      "the source step's onChange must set sourceLinkError from the mapper")
-        XCTAssertTrue(source.contains("destinationLinkError = BankConnectionService.memberLine(for:"),
+        XCTAssertTrue(source.contains("destinationLinkError = BankConnectionService.memberLine(for: linkError, purpose: .destination)"),
                      "the destination step's onChange must set destinationLinkError from the mapper")
+        XCTAssertTrue(source.contains("sourceLinkError = linkFailureLine(purpose: .source)"),
+                     "the source step's witness-exchange failure must set sourceLinkError from linkFailureLine")
+        XCTAssertTrue(source.contains("destinationLinkError = linkFailureLine(purpose: .destination)"),
+                     "the destination step's witness-exchange failure must set destinationLinkError from linkFailureLine")
+        XCTAssertTrue(source.contains("return BankConnectionService.memberLine(for: linkError, purpose: purpose)"),
+                     "linkFailureLine must derive from a real .error linkState when one is present")
+        XCTAssertTrue(source.contains("return BankConnectionService.memberLine(for: .linkError(\"\"), purpose: purpose)"),
+                     "linkFailureLine must fall back to the generic exchange-failed line via an EXISTING PlaidLinkError case, never a new string")
     }
 }
 
