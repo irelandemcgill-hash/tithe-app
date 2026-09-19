@@ -335,3 +335,180 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
     expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-1");
   });
 });
+
+// ---------------------------------------------------------------------------
+// FD-123(c) — one call checks ALL of the member's outstanding obligations
+// before the cursor advances. PROPOSED; see
+// .planning/proposals/2026-09-19-witness-all-obligations.md.
+//
+// The defect these pins exist for: candidates live only in this function's
+// memory (transactionsSync.js:96-112) while the cursor is persisted on EVERY
+// outcome (index.js noMatch path). Checking obligation A therefore drains and
+// discards the credit that would have settled obligation B — permanently,
+// because /transactions/sync never re-delivers a row it has already reported.
+// ---------------------------------------------------------------------------
+describe("FD-123(c) — all outstanding obligations, one drain", () => {
+  /** The whole-list form of a request: the legacy triple names the PRIMARY. */
+  function callAll(primary, obligations, extra = {}) {
+    return fns.witnessCheck.run({
+      data: { ...primary, obligations, ...extra },
+      auth: { uid: UID },
+      rawRequest: {},
+    });
+  }
+
+  const A = { obligationID: "ob-A", amount: 25, incurredAt: INCURRED };
+  const B = { obligationID: "ob-B", amount: 40, incurredAt: INCURRED + 86_400 };
+
+  test("the credit that settles the OTHER obligation is not discarded by this call", async () => {
+    // The two-obligation scenario, verbatim from FD-123(c): A=$25, B=$40, and
+    // the member moved $40 for B. Checking A must not throw B's evidence away.
+    //
+    // *** NAMED MUTANT (c1) — advance the cursor after matching only the
+    // primary obligation (i.e. drop the loop and keep firstMatch for one):
+    // B's result becomes noMatch here and stays noMatch forever. Dies.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "the-40", amount: -40 })] });
+
+    const res = await callAll(A, [A, B]);
+
+    expect(res.outcome).toBe("noMatch");                    // A, the primary, is unpaid
+    expect(res.results["ob-A"].outcome).toBe("noMatch");
+    expect(res.results["ob-B"].outcome).toBe("match");      // B's credit was seen
+    expect(res.results["ob-B"].match.transactionID).toBe("the-40");
+    expect((await db.doc(`users/${UID}/witness/ob-B`).get()).data().transactionID).toBe("the-40");
+    // The cursor moved exactly once, after every obligation was considered.
+    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-next");
+  });
+
+  test("a match recorded for another obligation is returned on ITS own later check", async () => {
+    // The durable half. The cursor has moved past the transaction, so a fresh
+    // drain can never see it again — the stored match must answer for it.
+    //
+    // *** NAMED MUTANT (c2) — delete the stored-match replay (fall through to
+    // firstMatch): B's second check returns noMatch although the server
+    // witnessed and recorded the transfer. Dies here.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "the-40", amount: -40 })] });
+    await callAll(A, [A, B]);
+
+    onePage();  // a later drain: nothing new at all
+    const res = await callAll(B, [B, A]);
+    expect(res.outcome).toBe("match");
+    expect(res.match).toEqual({ obligationID: "ob-B", transactionID: "the-40",
+                                amount: 40, wasPending: false });
+  });
+
+  test("same-amount twins: one credit settles exactly one, the earlier-incurred", async () => {
+    // Deterministic order is the rule, not luck: earliest incurredAt first.
+    await seedConsentedItem();
+    const early = { obligationID: "ob-late-id", amount: 25, incurredAt: INCURRED };
+    const late = { obligationID: "ob-aaa-id", amount: 25, incurredAt: INCURRED + 86_400 };
+    onePage({ added: [settlingTxn({ transaction_id: "one-25" })] });
+
+    const res = await callAll(late, [late, early]);
+    expect(res.results["ob-late-id"].outcome).toBe("match");   // incurred first
+    expect(res.results["ob-aaa-id"].outcome).toBe("noMatch");
+    expect(res.outcome).toBe("noMatch");                       // the primary is `late`
+    expect(db.docs.has(`users/${UID}/witness/ob-aaa-id`)).toBe(false);
+  });
+
+  test("§3.3 holds across the whole list: the only new documents are matches", async () => {
+    // The privacy property, re-enumerated for the multi-obligation shape.
+    // Mutant that must die: stash the drained candidates "so the next call can
+    // use them".
+    await seedConsentedItem();
+    const before = new Set(db.docs.keys());
+    onePage({ added: [
+      settlingTxn({ transaction_id: "the-25" }),
+      settlingTxn({ transaction_id: "the-40", amount: -40 }),
+      settlingTxn({ transaction_id: "bystander-3", amount: -999 }),
+    ]});
+
+    await callAll(A, [A, B]);
+
+    const newPaths = [...db.docs.keys()].filter((p) => !before.has(p)).sort();
+    expect(newPaths).toEqual([`users/${UID}/witness/ob-A`, `users/${UID}/witness/ob-B`]);
+    expect(JSON.stringify([...db.docs.entries()])).not.toContain("bystander-3");
+  });
+
+  test("a legacy single-obligation request behaves exactly as it does today", async () => {
+    // An installed build that knows nothing about `obligations` must be
+    // untouched — same outcome, same match, same cursor.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "the-one" })] });
+    const res = await call();
+    expect(res.outcome).toBe("match");
+    expect(res.match).toEqual({ obligationID: "ob-1", transactionID: "the-one",
+                                amount: 25, wasPending: false });
+    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-next");
+    expect([...db.docs.keys()].filter((p) => p.includes("/witness/")))
+      .toEqual([`users/${UID}/witness/ob-1`]);
+  });
+
+  test("pending -> posted reconcile still works with the list present", async () => {
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
+    expect((await callAll(A, [A, B])).results["ob-A"].outcome).toBe("match");
+
+    onePage({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
+                                    pending: false })] });
+    const res = await callAll(A, [A, B]);
+    expect(res.outcome).toBe("updated");
+    expect(res.match.transactionID).toBe("post-1");
+    const doc = (await db.doc(`users/${UID}/witness/ob-A`).get()).data();
+    expect(doc.wasPending).toBe(false);
+  });
+
+  test("a withdrawal inside the list still REMOVES a document and never adds one", async () => {
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
+    await callAll(A, [A, B]);
+    const before = new Set(db.docs.keys());
+
+    onePage({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
+                                    amount: -19, pending: false })] });
+    const res = await callAll(A, [A, B]);
+    expect(res.outcome).toBe("withdrawn");
+    expect(res.match).toBeUndefined();
+    expect(db.docs.has(`users/${UID}/witness/ob-A`)).toBe(false);
+    expect([...db.docs.keys()].filter((p) => !before.has(p))).toEqual([]);
+  });
+
+  test("one transfer still settles one obligation, across calls as well as within one", async () => {
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "the-one" })] });
+    const twin = { obligationID: "ob-twin", amount: 25, incurredAt: INCURRED + 86_400 };
+    expect((await callAll(A, [A, twin])).results["ob-A"].outcome).toBe("match");
+
+    onePage({ added: [settlingTxn({ transaction_id: "the-one" })] });
+    expect((await callAll(twin, [twin])).outcome).toBe("noMatch");
+  });
+
+  test("a malformed obligations list is refused at the boundary, before Plaid", async () => {
+    // Trust boundary: the client supplies WHAT to check and nothing else. A
+    // list is member data, so it is validated exactly as the triple is.
+    await seedConsentedItem();
+    const bad = [
+      "not-an-array",
+      [{ obligationID: "", amount: 25, incurredAt: INCURRED }],
+      [{ obligationID: "ob-x", amount: 0, incurredAt: INCURRED }],
+      [{ obligationID: "ob-x", amount: 25, incurredAt: "soon" }],
+      [{ obligationID: "ob-x", amount: 25 }],
+      new Array(26).fill(A),
+    ];
+    for (const obligations of bad) {
+      await expect(callAll(A, obligations)).rejects.toMatchObject({ code: "invalid-argument" });
+    }
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  test("the list cannot widen the server's window, and cannot name another member's obligation shape", async () => {
+    // The list is WHAT, never HOW: a windowDays riding along is ignored as
+    // before, and an entry outside the window simply does not match.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ date: "1970-02-01", amount: -40 })] });
+    const res = await callAll(A, [A, B], { windowDays: 3650 });
+    expect(res.results["ob-B"].outcome).toBe("noMatch");
+  });
+});

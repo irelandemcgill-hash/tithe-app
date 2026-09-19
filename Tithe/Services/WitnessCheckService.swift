@@ -110,18 +110,66 @@ import FirebaseFunctions
 /// The callable wrapper. Thin: builds the payload (pinned) and decodes the
 /// answer (pinned). No UI, no persistence — SettlementService owns those.
 struct WitnessCheckService {
-    static func payload(for record: ConsequenceRecord, refresh: Bool) -> [String: Any] {
+
+    /// FD-123(c), PROPOSED 2026-09-19 — NOT YET RULED BY THE FOUNDER.
+    ///
+    /// The server's own cap (`MAX_OBLIGATIONS_PER_CALL`, `backend/functions/
+    /// index.js`). The client never builds a request the server will refuse
+    /// outright; a member past this many unsettled money obligations is far
+    /// outside the product's shape either way.
+    static let maxObligationsPerCall = 25
+
+    /// The member's OTHER unsettled money obligations, oldest first.
+    ///
+    /// Obligations live on the device (`ConsequenceStore`, a UserDefaults
+    /// blob), so the server cannot enumerate them — this is how it learns the
+    /// list it must resolve against one drain before the sync cursor advances.
+    /// Still WHAT to check and never HOW: the window stays the server's law.
+    ///
+    /// Pure. The grandfather filter is `ObligationSurface`'s own
+    /// (`triggeredAt >= witnessLaunchDate`): a record that never gates is not
+    /// worth a server loop either.
+    static func others(besides record: ConsequenceRecord,
+                       in records: [ConsequenceRecord],
+                       now: Date) -> [ConsequenceRecord] {
+        records
+            .filter { other in
+                guard other.id != record.id,
+                      other.method == .future,
+                      other.triggeredAt >= ObligationPolicy.witnessLaunchDate else { return false }
+                switch ObligationPolicy.state(of: other, now: now) {
+                case .outstanding, .pendingWitness, .lapsed: return true
+                case .notAnObligation, .verified, .attested: return false
+                }
+            }
+            .sorted { $0.triggeredAt < $1.triggeredAt }
+    }
+
+    private static func entry(_ record: ConsequenceRecord) -> [String: Any] {
         [
             "obligationID": record.id.uuidString,
             "amount": record.amountOrGoal,
             "incurredAt": record.triggeredAt.timeIntervalSince1970,
-            "refresh": refresh,
         ]
     }
 
-    func check(obligation record: ConsequenceRecord, refresh: Bool) async throws -> WitnessCheckResponse {
+    /// The legacy triple is unchanged and still names the PRIMARY obligation,
+    /// so a server that has never heard of `obligations` answers exactly what
+    /// it answers today. `obligations` is additive, primary first.
+    static func payload(for record: ConsequenceRecord, refresh: Bool,
+                        others: [ConsequenceRecord] = []) -> [String: Any] {
+        var payload = entry(record)
+        payload["refresh"] = refresh
+        payload["obligations"] = ([record] + others)
+            .prefix(maxObligationsPerCall)
+            .map(entry)
+        return payload
+    }
+
+    func check(obligation record: ConsequenceRecord, refresh: Bool,
+               others: [ConsequenceRecord] = []) async throws -> WitnessCheckResponse {
         let callable = Functions.functions().httpsCallable("witnessCheck")
-        let result = try await callable.call(Self.payload(for: record, refresh: refresh))
+        let result = try await callable.call(Self.payload(for: record, refresh: refresh, others: others))
         return WitnessCheckResponse.decode(result.data)
     }
 }

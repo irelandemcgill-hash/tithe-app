@@ -110,8 +110,19 @@ final class SettlementService: ObservableObject {
         self.appGroupDefaults = appGroupDefaults
         self.now = now
         self.hasLinkedAccount = hasLinkedAccount
+        // FD-123(c), PROPOSED 2026-09-19 — NOT YET RULED BY THE FOUNDER. The
+        // call carries EVERY unsettled money obligation, not just the one in
+        // hand: candidates live only inside the callable and the sync cursor
+        // advances on every outcome, so a check for one obligation used to
+        // drain and discard the credit that settles another, permanently. The
+        // store is the only place that list exists (obligations are on-device).
         self.onWitnessCheck = onWitnessCheck ?? { record, refresh in
-            try await WitnessCheckService().check(obligation: record, refresh: refresh)
+            try await WitnessCheckService().check(
+                obligation: record,
+                refresh: refresh,
+                others: WitnessCheckService.others(besides: record,
+                                                  in: consequenceStore.loadAll(),
+                                                  now: now()))
         }
         self.onOpenDonationFlow = onOpenDonationFlow
     }

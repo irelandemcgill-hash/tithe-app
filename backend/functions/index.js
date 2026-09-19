@@ -176,12 +176,48 @@ const { syncCandidates } = require("./transactionsSync.js");
  * `capability` is computed here, from facts the function already has, and
  * carried on EVERY response — the client must never infer it.
  *
+ * FD-123(c), PROPOSED 2026-09-19 — NOT YET RULED BY THE FOUNDER.
+ * `obligations` (optional) is the member's WHOLE outstanding list, and every
+ * entry is matched against ONE drain before the cursor advances. The defect it
+ * closes: candidates live only in this function's memory
+ * (transactionsSync.js:96-112) while the cursor is persisted on every outcome,
+ * so checking obligation A used to discard obligation B's credit for good —
+ * /transactions/sync never re-delivers a row it has already reported.
+ * Obligations live on the DEVICE (ConsequenceStore, a UserDefaults blob), so
+ * the server cannot enumerate them itself; the client supplies the list, which
+ * is still WHAT to check and never HOW.
+ *
  * Response: { outcome: "match"|"noMatch"|"notConsented"|"updated"|"withdrawn",
  *             refreshUnsupported: bool,
  *             capability: "available"|"notConsented"|"refreshUnsupported"|
  *                         "noDestination"|"itemDisconnected",
- *             match? }
+ *             match?,
+ *             results?: { [obligationID]: { outcome, match? } } }
+ * The top-level `outcome`/`match` are the PRIMARY obligation's — the legacy
+ * triple — so an installed build that has never heard of `obligations` reads
+ * exactly the response it reads today.
  */
+
+/**
+ * How many obligations one call may carry. A member with more than this many
+ * unsettled money obligations is already far outside the product's shape; the
+ * cap is here because the list is client-supplied and the loop is billed.
+ */
+const MAX_OBLIGATIONS_PER_CALL = 25;
+
+/** The one validator, used for the legacy triple and for every list entry. */
+function validateObligation(ob, where) {
+  if (typeof ob?.obligationID !== "string" || ob.obligationID.length === 0) {
+    throw new HttpsError("invalid-argument", `obligationID is required (${where})`);
+  }
+  if (typeof ob.amount !== "number" || !Number.isFinite(ob.amount) || ob.amount <= 0) {
+    throw new HttpsError("invalid-argument", `amount must be a positive number (${where})`);
+  }
+  if (typeof ob.incurredAt !== "number" || !Number.isFinite(ob.incurredAt)) {
+    throw new HttpsError("invalid-argument", `incurredAt must be an epoch-seconds number (${where})`);
+  }
+  return { obligationID: ob.obligationID, amount: ob.amount, incurredAt: ob.incurredAt };
+}
 exports.witnessCheck = onCall(
   { region: "us-central1" },
   async (request) => {
@@ -190,17 +226,25 @@ exports.witnessCheck = onCall(
     }
     const userId = request.auth.uid;
 
-    const { obligationID, amount, incurredAt, refresh = true } = request.data ?? {};
-    if (typeof obligationID !== "string" || obligationID.length === 0) {
-      throw new HttpsError("invalid-argument", "obligationID is required");
-    }
-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
-      throw new HttpsError("invalid-argument", "amount must be a positive number");
-    }
-    if (typeof incurredAt !== "number" || !Number.isFinite(incurredAt)) {
-      throw new HttpsError("invalid-argument", "incurredAt must be an epoch-seconds number");
-    }
+    const { obligationID, amount, incurredAt, obligations, refresh = true } = request.data ?? {};
+    const primary = validateObligation({ obligationID, amount, incurredAt }, "primary");
     // Deliberately NOT read: request.data.windowDays. See trust boundary above.
+
+    // FD-123(c): the whole list, primary first, deduped by id, then ordered
+    // EARLIEST INCURRED FIRST so a same-amount pair settles deterministically
+    // (the obligation that has been open longest wins the transfer).
+    if (obligations !== undefined &&
+        (!Array.isArray(obligations) || obligations.length > MAX_OBLIGATIONS_PER_CALL)) {
+      throw new HttpsError("invalid-argument",
+        `obligations must be an array of at most ${MAX_OBLIGATIONS_PER_CALL} entries`);
+    }
+    const byID = new Map([[primary.obligationID, primary]]);
+    for (const entry of obligations ?? []) {
+      const ob = validateObligation(entry, "obligations[]");
+      if (!byID.has(ob.obligationID)) byID.set(ob.obligationID, ob);
+    }
+    const toCheck = [...byID.values()].sort((a, b) =>
+      a.incurredAt - b.incurredAt || (a.obligationID < b.obligationID ? -1 : 1));
 
     try {
       let capability = "available";
@@ -261,92 +305,111 @@ exports.witnessCheck = onCall(
       const { candidates, nextCursor } = await syncCandidates(
         plaidClient, item.accessToken, item.transactionsCursor ?? null, item.accountId);
 
-      // Reconcile, BEFORE firstMatch: a stored match made while pending may
-      // have its posted form arrive in this same drain. Resolve it first —
-      // the posted row must never also be treated as a fresh candidate.
-      const witnessRef = db.collection("users").doc(userId).collection("witness").doc(obligationID);
-      const existingSnap = await witnessRef.get();
-      if (existingSnap.exists && existingSnap.data().wasPending) {
-        const existing = existingSnap.data();
-        const posted = candidates.find((c) => c.pendingTransactionID === existing.transactionID);
-        if (posted) {
-          const verdict = reconcile(
-            { obligationID, transactionID: existing.transactionID, amount: existing.amount, wasPending: true },
-            posted);
-          // The witness-doc mutation lands FIRST, the cursor LAST — always
-          // persisted after the drain, regardless of outcome, but only once
-          // the doc write has actually landed. A failure between the two
-          // then leaves the cursor un-advanced, so the batch simply
-          // re-drains next check; the doc writes below are idempotent on
-          // retry. Reversed, a doc-write failure AFTER the cursor moved
-          // would strand a wasPending doc forever — its posted form is
-          // gone from the next drain.
-          if (verdict.kind === "withdrawn") {
-            // §3.3 still holds: this REMOVES a document, it never adds one.
-            await witnessRef.delete();
-            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
-            return { outcome: "withdrawn", refreshUnsupported, capability };
-          }
-          if (verdict.kind === "updated") {
-            await witnessRef.set({
-              transactionID: verdict.match.transactionID,
-              pendingTransactionID: posted.pendingTransactionID ?? null,
-              amount: verdict.match.amount,
-              wasPending: false,
-              matchedAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
-            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
-            return { outcome: "updated", refreshUnsupported, capability, match: verdict.match };
-          }
-          // kind === "unchanged" is unreachable here: `posted` was found by
-          // matching pendingTransactionID === existing.transactionID, which
-          // is the exact condition reconcile() checks before ever returning
-          // "unchanged". Falls through to the normal path below regardless.
-        }
-      }
-
       // One transfer settles one obligation — the spent-set is PERSISTED.
-      const witnessSnap = await db
-        .collection("users").doc(userId).collection("witness").get();
+      // Read ONCE for the whole list, and kept current inside the loop so a
+      // credit consumed by the first obligation cannot also settle the second.
+      const witnessCol = db.collection("users").doc(userId).collection("witness");
+      const witnessSnap = await witnessCol.get();
       const alreadySpent = new Set();
+      const existingByID = new Map();
       witnessSnap.forEach((d) => {
         const w = d.data();
+        existingByID.set(d.id, w);
         if (w.transactionID) alreadySpent.add(w.transactionID);
         if (w.pendingTransactionID) alreadySpent.add(w.pendingTransactionID);
       });
 
-      const match = firstMatch(
-        candidates, item.accountId, obligationID, amount, incurredAt, alreadySpent);
+      // EVERY obligation is resolved against this ONE drain before the cursor
+      // moves. The witness-doc mutations land FIRST and the cursor LAST —
+      // always persisted after the drain, regardless of outcome, but only once
+      // the doc writes have actually landed. A failure between the two leaves
+      // the cursor un-advanced, so the batch simply re-drains next check and
+      // the writes are idempotent on retry. Reversed, a doc-write failure
+      // AFTER the cursor moved would strand the row forever — the next drain
+      // no longer carries it. That ordering is what FD-123(c) is about.
+      const results = {};
+      for (const ob of toCheck) {
+        const existing = existingByID.get(ob.obligationID);
 
-      if (!match) {
-        // No witness-doc write on this path — the cursor persists
-        // immediately (Plaid's own rule: only after the full drain, but
-        // regardless of outcome — progress is not conditional on a match).
-        if (nextCursor) {
-          await itemDoc.ref.update({ transactionsCursor: nextCursor });
+        // Reconcile, BEFORE firstMatch: a stored match made while pending may
+        // have its posted form arrive in this same drain. Resolve it first —
+        // the posted row must never also be treated as a fresh candidate.
+        if (existing && existing.wasPending) {
+          const posted = candidates.find((c) => c.pendingTransactionID === existing.transactionID);
+          if (posted) {
+            const verdict = reconcile(
+              { obligationID: ob.obligationID, transactionID: existing.transactionID,
+                amount: existing.amount, wasPending: true }, posted);
+            if (verdict.kind === "withdrawn") {
+              // §3.3 still holds: this REMOVES a document, it never adds one.
+              await witnessCol.doc(ob.obligationID).delete();
+              results[ob.obligationID] = { outcome: "withdrawn" };
+              continue;
+            }
+            if (verdict.kind === "updated") {
+              await witnessCol.doc(ob.obligationID).set({
+                transactionID: verdict.match.transactionID,
+                pendingTransactionID: posted.pendingTransactionID ?? null,
+                amount: verdict.match.amount,
+                wasPending: false,
+                matchedAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+              alreadySpent.add(verdict.match.transactionID);
+              results[ob.obligationID] = { outcome: "updated", match: verdict.match };
+              continue;
+            }
+            // "unchanged" is unreachable here, for the pre-patch reason:
+            // `posted` was found by matching pendingTransactionID ===
+            // existing.transactionID, which is the exact condition reconcile()
+            // checks before ever returning it.
+          }
+          // No posted form in this drain: fall through to firstMatch, exactly
+          // as the pre-patch code did. Deliberately NOT short-circuited to
+          // noMatch — that would be a second, unasked-for behaviour change on
+          // a money path, and this proposal carries one change only.
+        } else if (existing && existing.transactionID) {
+          // The stored match REPLAY. Without it FD-123(c) is only half closed:
+          // a match recorded for an obligation the client did not ask about is
+          // unreachable afterwards, because the cursor has moved past the
+          // transaction and no drain will ever carry it again. It also makes
+          // every match recoverable when a response is lost in flight.
+          results[ob.obligationID] = {
+            outcome: "match",
+            match: { obligationID: ob.obligationID, transactionID: existing.transactionID,
+                     amount: existing.amount, wasPending: false },
+          };
+          continue;
         }
-        return { outcome: "noMatch", refreshUnsupported, capability };
-      }
 
-      const matched = candidates.find((c) => c.transactionID === match.transactionID);
-      await db.collection("users").doc(userId).collection("witness")
-        .doc(obligationID).set({
+        const match = firstMatch(
+          candidates, item.accountId, ob.obligationID, ob.amount, ob.incurredAt, alreadySpent);
+        if (!match) {
+          results[ob.obligationID] = { outcome: "noMatch" };
+          continue;
+        }
+
+        const matched = candidates.find((c) => c.transactionID === match.transactionID);
+        await witnessCol.doc(ob.obligationID).set({
           transactionID: match.transactionID,
           pendingTransactionID: matched?.pendingTransactionID ?? null,
           amount: match.amount,
           wasPending: match.wasPending,
           matchedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
+        alreadySpent.add(match.transactionID);
+        if (matched?.pendingTransactionID) alreadySpent.add(matched.pendingTransactionID);
+        results[ob.obligationID] = { outcome: "match", match };
+      }
 
-      // Witness-doc mutation FIRST, cursor LAST — see the reconcile branch
-      // above for why: a failed cursor persist here just means the batch
-      // re-drains next check, while a failed witness write AFTER the
-      // cursor moved would silently lose the match forever.
       if (nextCursor) {
         await itemDoc.ref.update({ transactionsCursor: nextCursor });
       }
 
-      return { outcome: "match", refreshUnsupported, capability, match };
+      // The legacy shape is the PRIMARY obligation's, unchanged.
+      const head = results[primary.obligationID];
+      const response = { outcome: head.outcome, refreshUnsupported, capability, results };
+      if (head.match) response.match = head.match;
+      return response;
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       console.error("[witnessCheck] error:", error.message);
