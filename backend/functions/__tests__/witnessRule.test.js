@@ -3,7 +3,7 @@
 // witnessRule — PARITY SUITE with the Swift original.
 //
 //   Swift rule:  Tithe/Services/WitnessRule.swift      (Slice 1, merged 6b1fdc3)
-//   Swift pins:  TitheTests/WitnessRuleTests.swift     (21 pins)
+//   Swift pins:  TitheTests/WitnessRuleTests.swift     (28 pins)
 //   This port:   backend/functions/witnessRule.js      (Slice 3, Task 1)
 //
 // THE PARITY CONTRACT: every pin below mirrors a Swift pin one-for-one — same
@@ -14,7 +14,7 @@
 // Why a port exists at all: matching runs server-side (raw transaction
 // history never leaves the function — parent spec), but the rule was born in
 // Swift for exhaustive pure testing. Two implementations, one behavior,
-// twenty-one shared pins.
+// twenty-eight shared pins (21 until FD-123(a) added the wall-clock member stories).
 //
 // Units: `date` and `incurredAt` are epoch SECONDS (Plaid dates are parsed to
 // epoch by the sync layer; Swift uses Date(timeIntervalSince1970:) — same
@@ -22,6 +22,8 @@
 
 const {
   WINDOW_DAYS,
+  GRACE_DAYS,
+  startOfUTCDay,
   isMoneyIn,
   magnitude,
   settles,
@@ -107,8 +109,24 @@ describe("matching one candidate (Swift pins 6-13)", () => {
     expect(matches(fixture({ amount: -30, date: INCURRED + 3_600 }))).toBe(false);
   });
 
-  test("a credit before the obligation existed never settles", () => {
-    expect(matches(fixture({ amount: -25, date: INCURRED - 60 }))).toBe(false);
+  // AMENDED 2026-09-19 under FD-123(a) (PROPOSED — the founder has not ruled).
+  // This pin used to read "a credit before the obligation existed never
+  // settles" with `INCURRED - 60`. That minute was exactly the defect: Plaid
+  // dates are UTC midnight, so EVERY same-day transfer is "before" its exit.
+  // The floor is now the calendar day before the exit's UTC day; the pin
+  // therefore moves to a credit outside that floor. Its Swift twin moves with
+  // it (WitnessRuleTests.swift).
+  test("a credit dated before the grace floor never settles", () => {
+    const beforeFloor = INCURRED - 2 * 86_400;
+    expect(matches(fixture({ amount: -25, date: beforeFloor }))).toBe(false);
+  });
+
+  test("the grace floor is one calendar day before the exit's UTC day", () => {
+    // FOUNDER-TUNABLE, in BOTH languages or neither.
+    expect(GRACE_DAYS).toBe(1);
+    const floor = startOfUTCDay(INCURRED) - GRACE_DAYS * 86_400;
+    expect(matches(fixture({ amount: -25, date: floor }))).toBe(true);
+    expect(matches(fixture({ amount: -25, date: floor - 1 }))).toBe(false);
   });
 
   test("a credit beyond the window never settles", () => {
@@ -197,5 +215,84 @@ describe("pending becomes posted — one sighting, not two (Swift pins 19-21)", 
                                 pendingTransactionID: "pending-9",
                                 amount: -25, isPending: false });
     expect(reconcile(existing, unrelated)).toEqual({ kind: "unchanged" });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FD-123(a) — the member stories, in real wall-clock time.
+//
+// The 1970-epoch fixtures above cannot see this defect: they compare two bare
+// numbers. The defect lives in the UNITS. `candidate.date` is UTC MIDNIGHT of
+// Plaid's date-only field (transactionsSync.js:39-41,50); `incurredAt` is the
+// exit's full timestamp (WitnessCheckService.swift:117 sends
+// record.triggeredAt). So every same-day transfer is dated BEFORE the exit
+// that caused it, and an evening exit in US time zones is already the next
+// UTC day, which loses the member's own local day too.
+//
+// These stories are named for what the member did, not for the arithmetic.
+// PROPOSED RULE, founder has not ruled: compare by calendar day with
+// GRACE_DAYS of grace before the exit.
+// ---------------------------------------------------------------------------
+
+/** Plaid's date-only field, parsed exactly as transactionsSync does. */
+const plaidDate = (yyyymmdd) => Date.parse(yyyymmdd) / 1000;
+/** A wall-clock instant, the shape WitnessCheckService sends as incurredAt. */
+const instant = (iso) => Date.parse(iso) / 1000;
+
+describe("FD-123(a): the transfer the member made the same day", () => {
+  const transfer = (date, overrides = {}) =>
+    fixture({ amount: -25, date: plaidDate(date), ...overrides });
+
+  test("exit 3 PM Eastern, transfer the same afternoon, settles", () => {
+    // 2026-09-19 15:00 EDT = 19:00 UTC the same day. The transfer posts with
+    // date 2026-09-19, which parses to 00:00 UTC — nineteen hours "before"
+    // the exit under the old comparison.
+    const exit = instant("2026-09-19T19:00:00Z");
+    expect(settles(transfer("2026-09-19"), "acct-1", OBLIGATION, exit)).toBe(true);
+  });
+
+  test("exit 9 PM Eastern, transfer that same evening, settles", () => {
+    // 2026-09-19 21:00 EDT = 2026-09-20 01:00 UTC. The exit has already
+    // crossed into the next UTC day, so flooring `incurredAt` to its own UTC
+    // day is NOT enough — the member's local date is a day earlier. This is
+    // the case the grace day exists for.
+    const exit = instant("2026-09-20T01:00:00Z");
+    expect(settles(transfer("2026-09-19"), "acct-1", OBLIGATION, exit)).toBe(true);
+  });
+
+  test("exit 11:30 PM Pacific, transfer that same night, settles", () => {
+    // 2026-09-19 23:30 PDT = 2026-09-20 06:30 UTC. The widest US offset; one
+    // day of grace covers it with room to spare.
+    const exit = instant("2026-09-20T06:30:00Z");
+    expect(settles(transfer("2026-09-19"), "acct-1", OBLIGATION, exit)).toBe(true);
+  });
+
+  test("a transfer dated two days before the exit never settles", () => {
+    // The floor is one day, not "any earlier credit of the right amount".
+    const exit = instant("2026-09-19T19:00:00Z");
+    expect(settles(transfer("2026-09-17"), "acct-1", OBLIGATION, exit)).toBe(false);
+  });
+
+  test("a transfer on the member's seventh day still settles", () => {
+    // Exit 2026-09-19, seventh day 2026-09-26. The deadline needs no flooring:
+    // the date-only field discards the hour, so an evening transfer on day
+    // seven carries the same epoch as a morning one.
+    const exit = instant("2026-09-19T19:00:00Z");
+    expect(settles(transfer("2026-09-26"), "acct-1", OBLIGATION, exit)).toBe(true);
+  });
+
+  test("a transfer on the ninth day never settles", () => {
+    const exit = instant("2026-09-19T19:00:00Z");
+    expect(settles(transfer("2026-09-28"), "acct-1", OBLIGATION, exit)).toBe(false);
+  });
+
+  test("the grace day does not loosen account, amount or direction", () => {
+    const exit = instant("2026-09-20T01:00:00Z");
+    expect(settles(transfer("2026-09-19", { accountID: "checking" }),
+                   "acct-1", OBLIGATION, exit)).toBe(false);
+    expect(settles(transfer("2026-09-19", { amount: -24.99 }),
+                   "acct-1", OBLIGATION, exit)).toBe(false);
+    expect(settles(transfer("2026-09-19", { amount: 25 }),
+                   "acct-1", OBLIGATION, exit)).toBe(false);
   });
 });
