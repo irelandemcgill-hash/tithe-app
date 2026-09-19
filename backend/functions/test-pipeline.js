@@ -179,14 +179,16 @@ async function run() {
     failed++;
   }
 
-  // ── Step 6: verifyAccountOwnership (should fail — no plaid items) ──
-  console.log("\nStep 6: verifyAccountOwnership (expect: plaidItemNotFound)");
+  // ── Step 6: verifyAccountOwnership (no-op since Identity was dropped) ──
+  // Register §T addendum 4 / FD-122(b): the callable performs no check and
+  // reports so. It used to answer `plaidItemNotFound` here.
+  console.log("\nStep 6: verifyAccountOwnership (expect: performed=false)");
   try {
     const r = await callFunction("verifyAccountOwnership", idToken, {
       purpose: "source",
     });
-    const ok = r.error === "plaidItemNotFound";
-    log("Identity match guard", { error: r.error, expected: "plaidItemNotFound" }, ok);
+    const ok = r.success === true && r.performed === false && r.isMatch === null;
+    log("Identity dropped — no check performed", { result: r, expected: "performed=false" }, ok);
     ok ? passed++ : failed++;
   } catch (e) {
     log("verifyAccountOwnership", { error: e.message }, false);

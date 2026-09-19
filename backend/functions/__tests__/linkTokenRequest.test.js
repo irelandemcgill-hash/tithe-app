@@ -30,9 +30,28 @@ describe("buildLinkTokenRequest", () => {
     expect(req.products).not.toContain("transactions");
   });
 
-  test("identity stays required-if-supported alongside transactions", () => {
+  test("identity is not requested — Identity is not enabled on the Production dashboard", () => {
+    // Founder ruling 2026-09-19 ("D-B2 yes, drop Identity", register §T addendum 4;
+    // FD-122(b)). Sandbox offers every product, so an `identity` that Production
+    // does not carry was never exercised: Plaid either rejects the token — which
+    // would break ALL linking — or silently drops it. The ruling removes the
+    // question by not asking. Mutant that must die: put "identity" back.
     const req = buildLinkTokenRequest(UID, {});
-    expect(req.required_if_supported_products).toContain("identity");
+    expect(req.required_if_supported_products).toEqual(["transactions"]);
+  });
+
+  test("no builder names identity anywhere in its request shape", () => {
+    // The invariant the ruling actually states: `identity` leaves EVERY link-token
+    // request, not just the one that carried it. Pins the two update-mode builders
+    // against a future re-introduction.
+    const shapes = [
+      buildLinkTokenRequest(UID, {}),
+      buildRelinkTokenRequest(UID, ACCESS, {}),
+      buildTransactionsConsentTokenRequest(UID, ACCESS, {}),
+    ];
+    for (const req of shapes) {
+      expect(JSON.stringify(req)).not.toMatch(/identity/i);
+    }
   });
 
   test("asks for exactly 30 days of history — the privacy floor, not Plaid's 90 default", () => {
@@ -195,9 +214,7 @@ describe("createLinkToken (callable, wired to the builder)", () => {
     const sent = plaidMocks.linkTokenCreate.mock.calls[0][0];
     expect(sent.products).toContain("auth");
     expect(sent.products).not.toContain("transactions");
-    expect(sent.required_if_supported_products).toEqual(
-      expect.arrayContaining(["identity", "transactions"])
-    );
+    expect(sent.required_if_supported_products).toEqual(["transactions"]);
     expect(sent.transactions).toEqual({ days_requested: 30 });
     expect(sent.user).toEqual({ client_user_id: UID });
   });
