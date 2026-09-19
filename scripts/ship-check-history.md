@@ -2334,9 +2334,11 @@ counts and today's measured run.
 skipped and 0 failures`, `TEST SUCCEEDED`, run once on an ERASED lane simulator
 (`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`) at `83c032b` by the D-B2
 verifier (`.planning/redesign/d-b2-schedule-terms/VERIFICATION.md`, commit `3ec93fe`). The per-commit
-deltas are the fix wave's own measured counts on its branch (2568 → 2571 → 2579 → 2581 with the restore
-control, which has NOT landed and is excluded here: 2581 − 2 − its +… see the wave's REPORT) and are
-confirmed by the sum. The restore-purchases control (`3433151`, +2) waits on the founder (FD-29); when it
+deltas are the fix wave's own counts on its branch, which was cut from a base of 2568: +3 (W-1) → 2571,
++8 (W-2) → 2579, +2 (the restore control) → 2581 measured there, +2 (W-2 round 2) → 2583. The restore
+control has NOT landed, so its +2 is excluded here; the lane's base was 2565 after D-B2, hence
+2565 + 3 + 8 + 2 = 2578, which is what the erased-simulator run measured. *(Sentence corrected the same
+day: the first wording of this entry garbled the branch arithmetic.)* The restore-purchases control (`3433151`, +2) waits on the founder (FD-29); when it
 lands the floor moves again with its own entry. Ship check not re-run for this entry: no production
 behaviour outside the redesign link screens changed since the last PASS (`7afd056`); the next plan's
 gate re-runs it.
