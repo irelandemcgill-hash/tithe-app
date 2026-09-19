@@ -406,6 +406,23 @@ final class ScheduleIngestTests: XCTestCase {
         XCTAssertFalse(body.contains("redirectAmount"), "adoption passes no amount: early exit reads the standing one")
     }
 
+    /// D-B2, ruled 2026-09-19 (founder: "D-B2 yes"; register §T addendum 4). The editor is the
+    /// only schedule editor, and it no longer asks for terms it cannot honour: a block is adopted
+    /// on the member's STANDING method and amount (`testIngestReadsNoPerBlockTerms` above), so a
+    /// per-block Method picker or amount field is a price statement the system never charges.
+    /// Source-scanned because the controls were `private var`s on a `View`, unreachable from here.
+    /// *** NAMED MUTANT (db2-editor-terms-return) — restore the picker, the amount field, or
+    /// either save assignment: dies here. ***
+    func testTheScheduleEditorWritesNoPerBlockTerms() throws {
+        let source = try Self.code("Tithe/Screens/Schedules/ScheduleEditorView.swift")
+        XCTAssertFalse(source.contains("redirectMethod"),
+                       "the editor states no per-block method: adoption uses the standing one")
+        XCTAssertFalse(source.contains("redirectAmount"),
+                       "the editor states no per-block amount: early exit costs the standing one")
+        XCTAssertFalse(source.contains("REDIRECT"),
+                       "the section goes with its controls — empty modules disappear, they are not emptied")
+    }
+
     /// Reads a source file with `//` comments stripped — a pin a doc comment could satisfy proves
     /// nothing. Deliberately a local copy of `ShieldWayOutTests`' helper rather than a widening of
     /// that file's `private`, so every existing shield-way-out test stays byte-identical.

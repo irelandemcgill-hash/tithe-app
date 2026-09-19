@@ -84,40 +84,4 @@ final class RedirectOrderTests: XCTestCase {
         XCTAssertEqual(MethodSwitcherSheet.methods, TitheMethod.allCases)
     }
 
-    // MARK: - Schedules
-
-    /// TAUTOLOGICAL TODAY, for the same reason as the switcher test above, and kept
-    /// for the same reason: both sides of this comparison are built by mapping
-    /// `redirectLabel` over `allCases`, so it passes against any enum order and
-    /// cannot fail while the derivation holds.
-    ///
-    /// What it guards is the picker going back to hand-written segments. It carried a
-    /// THIRD vocabulary ("Savings / Charity / Fitness") in its own order until R3, and
-    /// a reviewer restoring literals — reordered but still saying "Savings" — is the
-    /// regression that would make this test go red. The ORDER claim is
-    /// `testTitheMethodDeclarationOrderIsTheRuling`'s; the LABEL claim is only as
-    /// strong as `redirectLabel` itself, which is founder-owned copy.
-    func testScheduleEditorRedirectPickerDerivesItsLabelsFromTheFounderBank() {
-        XCTAssertEqual(ScheduleEditorView.redirectOptions.map(\.label),
-                       TitheMethod.allCases.map { CopyBank.Redesign.Onboarding.redirectLabel(for: $0) },
-                       "one label vocabulary, in the ruling's order")
-    }
-
-    /// The half of that picker the ruling must NOT rename. A schedule the EDITOR
-    /// wrote stores the lowercase case name in `redirectMethod`, and
-    /// `ScheduleEditorView` branches on the literal "wellbeing" to decide whether to
-    /// show the amount field. Deriving the tag from `TitheMethod.rawValue` would write
-    /// "Your Future" into every schedule a member edits and silently orphan the ones
-    /// already stored.
-    ///
-    /// Unlike the two tests above this one is NOT tautological — the expectation is a
-    /// literal, so it pins both the spellings and their order, and it fails against a
-    /// reversed enum. That is deliberate: reordering the segments is a visible product
-    /// change that should be made on purpose, and this is the test that makes someone
-    /// look at the persisted strings while they do it.
-    func testScheduleEditorPickerTagsStayThePersistedCaseNames() {
-        XCTAssertEqual(ScheduleEditorView.redirectOptions.map(\.tag),
-                       ["future", "wellbeing", "cause"],
-                       "these strings are persisted schedule data, not display text — nothing may rename them, and reordering them is a change to be made deliberately rather than inherited")
-    }
 }

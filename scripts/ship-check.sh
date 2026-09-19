@@ -145,9 +145,16 @@ if [ "$build_status" -ne 0 ] || grep -qE "error: " "$LOG_RELEASE"; then
   fail "release build has errors"
 fi
 
-# Amount-clamp literal guard (F2a review, Minor 7). The editor's clamps are
-# unit-tested through named helpers, but a literal written back INLINE in the
-# view body would bypass those helpers and go uncaught. This closes that hole.
+# Amount-clamp literal guard (F2a review, Minor 7). A literal written back
+# INLINE in a view body would bypass the policy helpers and go uncaught.
+#
+# `ScheduleEditorView.swift` NO LONGER CARRIES AN AMOUNT (D-B2, ruled
+# 2026-09-19: the Method picker and amount field were removed because a
+# scheduled block is adopted on the member's standing terms). Its F2a clamps
+# and their tests went with them. The path stays in this sweep deliberately,
+# now as a RE-INTRODUCTION tripwire: if an amount ever returns to the schedule
+# editor with an inline literal, this fails before it ships.
+#
 # `^[^/]*` skips comment lines, which quote the retired literal deliberately.
 #
 # Widened (redesign Part 2 plan 2, Task 2, G4): the redesign amount screens
