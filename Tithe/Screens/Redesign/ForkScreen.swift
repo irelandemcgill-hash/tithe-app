@@ -54,6 +54,13 @@ struct ForkScreen: View {
 
     @State private var selection: RedesignOnboardingPath?
 
+    /// The kill-switch seam (founder ruling 2026-09-19). OBSERVED, not read off the
+    /// singleton: in Release `LaunchConfigService` seeds `false` and fetches once per launch
+    /// (`LaunchConfigService.swift:36-39, 65-85`), so a member standing here at cold start
+    /// must see Future APPEAR when the `true` lands. Same property, same wrapper, as the
+    /// shipped chooser this mirrors (`Screen6_Redirect.swift:18`).
+    @ObservedObject private var launchConfig = LaunchConfigService.shared
+
     init(
         initialSelection: RedesignOnboardingPath? = nil,
         primaryAction: @escaping (RedesignOnboardingPath) -> Void = { _ in }
@@ -94,7 +101,9 @@ struct ForkScreen: View {
                             .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
                     }
                     pathCells
-                    TithePillButton(Copy.cta, enabled: selection != nil) {
+                    TithePillButton(Copy.cta,
+                                    enabled: Self.canContinue(selection: selection,
+                                                              savingsEnabled: launchConfig.savingsEnabled)) {
                         if let selection { primaryAction(selection) }
                     }
                 }
@@ -106,10 +115,35 @@ struct ForkScreen: View {
         }
     }
 
+    /// Whether the CTA may commit what is currently selected.
+    ///
+    /// FOUND BY LOOKING AT THE SWITCH-OFF CAPTURE, not by reading the code. This screen is
+    /// seeded with `initialSelection` — the member's stored method
+    /// (`RedesignOnboardingContainerView.swift:70`) — and that seed survives the list filter,
+    /// so a member whose stored method is `.future` arriving here while savings is dark saw
+    /// NO cell marked and a LIVE Continue that would have committed `.future` anyway. An
+    /// invisible selection is not a choice, and that is the one route by which the filter
+    /// could still have put someone on the withdrawn path.
+    ///
+    /// This does NOT disturb a stored `.future` member's method: nothing here writes or
+    /// clears it, and `primaryAction` only ever runs on a path the member tapped in the list
+    /// this screen actually drew. It is also not the Settings switcher's case — that sheet
+    /// keeps Future VISIBLE while dark (`Screen6_Redirect.swift:266-281`), so its preselected
+    /// Future is something the member can see and re-save. Here it is not drawn at all.
+    static func canContinue(selection: RedesignOnboardingPath?, savingsEnabled: Bool) -> Bool {
+        guard let selection else { return false }
+        return RedesignPathMapping.offeredPaths(savingsEnabled: savingsEnabled).contains(selection)
+    }
+
     // MARK: - pathCells — "in this order and never another": Future, Fitness, Philanthropy.
+    //
+    // The list is the kill-switch's, not `allCases` (founder ruling 2026-09-19). The order
+    // is unchanged — `offeredPaths` filters and never reorders — and with savings dark the
+    // member sees Fitness and Philanthropy as equal peers, with no placeholder cell and no
+    // line explaining the absence.
     private var pathCells: some View {
         VStack(spacing: TithePathCell.Metrics.gap) {
-            ForEach(RedesignOnboardingPath.allCases, id: \.self) { path in
+            ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
                 TithePathCell(
                     name: path.name,
                     line: path.line,

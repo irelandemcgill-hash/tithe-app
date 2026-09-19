@@ -88,6 +88,10 @@ final class RedirectRecommendationEngine {
         var calendarEventTitle: String?
         /// Local hour of day (0-23) for the fallback context line.
         var hourOfDay: Int
+        /// The launch kill-switch (`config/launch.savingsEnabled`), founder ruling
+        /// 2026-09-19. Defaulted `true` so every existing construction reads as today's
+        /// behaviour and only the shell, which knows the live flag, can withdraw savings.
+        var savingsEnabled: Bool = true
     }
 
     // MARK: - Dependencies
@@ -155,12 +159,20 @@ final class RedirectRecommendationEngine {
         return nil
     }
 
-    /// Configuration guard + same-method suppression.
+    /// Configuration guard + same-method suppression + the launch kill-switch.
+    ///
+    /// The switch is checked HERE rather than in `mappedCandidate` because Future has two
+    /// doors — the mapped dopamine/away rule and the fingerprint fallback — and both land
+    /// here. This card's CTA writes `OnboardingState.selectedMethod`
+    /// (`SessionSetupPeripherals.swift:244`), which is the App Group key `SessionService`
+    /// reads to route a consequence, so an ungated card is a way onto the savings rail while
+    /// it is dark. The same mirror as the two choosers: `!= .future || savingsEnabled`.
     private static func validated(
         _ candidate: RedirectRecommendation,
         _ signals: Signals
     ) -> RedirectRecommendation? {
-        guard signals.configuredMethods.contains(candidate.method),
+        guard candidate.method != .future || signals.savingsEnabled,
+              signals.configuredMethods.contains(candidate.method),
               candidate.method != signals.currentMethod else { return nil }
         return candidate
     }
@@ -212,7 +224,8 @@ final class RedirectRecommendationEngine {
             currentMethod: currentMethod,
             configuredMethods: configuredMethods(),
             calendarEventTitle: stagedCalendarEventTitle(now: now),
-            hourOfDay: Calendar.current.component(.hour, from: now)
+            hourOfDay: Calendar.current.component(.hour, from: now),
+            savingsEnabled: LaunchConfigService.shared.savingsEnabled
         )
     }
 
