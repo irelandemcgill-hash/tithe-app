@@ -190,6 +190,13 @@ becomes the shield's owner
 ([ScheduleService.swift:286](Tithe/Services/ScheduleService.swift#L286)): the block's own
 `intervalDidEnd` then clears nothing, and only the session's own end clears the shield.
 
+**Dated correction, 2026-09-19 (D-B2, founder verbatim "D-B2 yes"; commit `f93db7a`).** The editor
+([ScheduleEditorView.swift:25-28](Tithe/Screens/Schedules/ScheduleEditorView.swift#L25)) sets a
+block's **day, time and apps only**. It formerly carried a Method picker and an Amount field per
+block, but nothing ever read them — adoption above already reads no method and no amount from the
+block — so those controls stated a per-block price the system never charged; they are deleted, and
+a block runs on the member's standing terms exactly as stated in the paragraph above.
+
 **Adopted at most once per local calendar day, and never with under 15 minutes left.**
 `ScheduleAdoption.candidate` ([ScheduleAdoption.swift](Tithe/Models/ScheduleAdoption.swift))
 excludes a block already marked consumed for today's `dayStamp`; a member who ends a session early
