@@ -97,4 +97,82 @@ final class WitnessCheckServiceTests: XCTestCase {
         XCTAssertEqual(payload["refresh"] as? Bool, false)
         XCTAssertNil(payload["windowDays"], "the window is the server's law; the client never sends one")
     }
+
+    // MARK: - FD-123(c): the whole outstanding list rides one call
+    //
+    // PROPOSED 2026-09-19, NOT YET RULED. Obligations live on the device
+    // (`ConsequenceStore`), so the server cannot enumerate them — the client
+    // names every one it still owes, and the server resolves them all against
+    // ONE drain before the sync cursor advances.
+
+    private func record(_ id: UUID = UUID(), at seconds: TimeInterval, amount: Double = 25,
+                        method: TitheMethod = .future,
+                        outcome: ConsequenceOutcome = .owed,
+                        claimedAt: Date? = nil, settledAt: Date? = nil) -> ConsequenceRecord {
+        ConsequenceRecord(id: id, triggeredAt: Date(timeIntervalSince1970: seconds),
+                          method: method, amountOrGoal: amount, goalType: nil,
+                          outcome: outcome, settledAt: settledAt, claimedAt: claimedAt)
+    }
+
+    /// Anchored past `ObligationPolicy.witnessLaunchDate` so the grandfather
+    /// filter is not what these pins are measuring.
+    private var base: TimeInterval { 1_800_000_000 }
+
+    func testThePayloadCarriesEveryOutstandingObligationWithThePrimaryFirst() {
+        // *** NAMED MUTANT (c3) — send only the primary (drop `others` from the
+        // payload): the list has one entry and the server is back to discarding
+        // the other obligation's credit. Dies on the count and the order.
+        let primary = record(at: base, amount: 25)
+        let other = record(at: base + 86_400, amount: 40)
+        let payload = WitnessCheckService.payload(for: primary, refresh: true, others: [other])
+
+        let list = payload["obligations"] as? [[String: Any]]
+        XCTAssertEqual(list?.count, 2)
+        XCTAssertEqual(list?.first?["obligationID"] as? String, primary.id.uuidString,
+                       "the primary leads the list — it is the one the legacy response answers for")
+        XCTAssertEqual(list?.last?["obligationID"] as? String, other.id.uuidString)
+        XCTAssertEqual(list?.last?["amount"] as? Double, 40)
+        XCTAssertEqual(list?.last?["incurredAt"] as? Double, base + 86_400)
+        // The legacy triple is still there, unchanged, so an installed build's
+        // server (which has never heard of `obligations`) answers exactly as today.
+        XCTAssertEqual(payload["obligationID"] as? String, primary.id.uuidString)
+        XCTAssertEqual(payload["amount"] as? Double, 25)
+    }
+
+    func testWithNoOtherObligationsTheListIsJustThePrimary() {
+        let primary = record(at: base)
+        let list = WitnessCheckService.payload(for: primary, refresh: false)["obligations"] as? [[String: Any]]
+        XCTAssertEqual(list?.count, 1)
+        XCTAssertEqual(list?.first?["obligationID"] as? String, primary.id.uuidString)
+    }
+
+    func testOthersSelectsOnlyTheMemberOwnUnsettledMoneyObligationsOldestFirst() {
+        // *** NAMED MUTANT (c4) — drop the `id != record.id` exclusion: the
+        // primary appears twice in the list. Dies on the count.
+        let now = Date(timeIntervalSince1970: base + 10 * 86_400)
+        let primary = record(at: base + 5 * 86_400)
+        let newer = record(at: base + 3 * 86_400)              // outstanding
+        let older = record(at: base + 86_400, claimedAt: Date(timeIntervalSince1970: base + 86_400))
+        let fitness = record(at: base + 2 * 86_400, method: .wellbeing)
+        let settled = record(at: base + 2 * 86_400, outcome: .completed,
+                             settledAt: Date(timeIntervalSince1970: base + 3 * 86_400))
+        let grandfathered = record(at: 1_700_000_000)          // before the witness shipped
+
+        let others = WitnessCheckService.others(
+            besides: primary,
+            in: [primary, newer, older, fitness, settled, grandfathered],
+            now: now)
+
+        XCTAssertEqual(others.map(\.id), [older.id, newer.id],
+                       "oldest first, money only, unsettled only, never the primary itself")
+    }
+
+    func testTheListIsBoundedSoOneCallCannotGrowWithoutLimit() {
+        // The server refuses more than 25 entries (its own boundary check); the
+        // client must never build a request the server will reject outright.
+        let primary = record(at: base)
+        let many = (0..<40).map { record(at: base + Double($0)) }
+        let list = WitnessCheckService.payload(for: primary, refresh: false, others: many)["obligations"] as? [[String: Any]]
+        XCTAssertEqual(list?.count, 25)
+    }
 }

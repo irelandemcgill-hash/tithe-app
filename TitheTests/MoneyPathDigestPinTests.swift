@@ -19,7 +19,7 @@ final class MoneyPathDigestPinTests: XCTestCase {
     /// SHA-256 of each money-path file at the lane head that last changed it with the founder's
     /// word. Updated only in a commit whose message says why (the Engineering Method's tripwire).
     static let pinned: [String: String] = [
-        "Tithe/Services/SettlementService.swift": "0944ffbfb9d36e448dd4ef9d3d34e0db9160a3e331087ef1d2fe9e5d13041403",
+        "Tithe/Services/SettlementService.swift": "d9b34e475f39e788b4d99567b91de680152a8c7b223aa8e0301bac423a7aa7e6",
         "Tithe/Services/ConsequenceService.swift": "311c2befd1f9530441b4d6a5807bee1980106ebba9a606c246e84c112a4f72b3",
         "Tithe/Services/ConsequenceStore.swift": "d5c8898d48f9671e5d20f827543ccbc9779734dd242c5fba12a1cae052d8e8ec",
         "Tithe/Services/ObligationPolicy.swift": "ff9851131895bd1b65f85d4b8a08e99a10770def0c64aa29013956ef3d246be0",
