@@ -109,14 +109,14 @@ struct TitheSuedeCTA: View {
             case .cream: return TitheColors.cream
             case .denim: return TitheColors.denim
             case .red: return TitheColors.rouge
-            case .bone: return TitheColors.bone
+            case .bone: return TitheColors.suedeBone
             case .espresso: return TitheColors.espressoDeep
             }
         }
         var label: Color {
             switch self {
             case .cream, .bone: return TitheColors.espressoDeep
-            case .denim, .red, .espresso: return TitheColors.bone
+            case .denim, .red, .espresso: return TitheColors.suedeBone
             }
         }
     }
@@ -210,7 +210,7 @@ struct TitheGlassCTA: View {
                 .font(TitheTypography.suedeCTA)
                 .tracking(2.3)
                 .textCase(.uppercase)
-                .foregroundColor(TitheColors.bone)
+                .foregroundColor(TitheColors.suedeBone)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 58)
                 .background(
@@ -218,12 +218,12 @@ struct TitheGlassCTA: View {
                         .fill(.ultraThinMaterial)
                         .overlay(
                             RoundedRectangle(cornerRadius: TitheRadius.ctaRect)
-                                .fill(TitheColors.bone.opacity(0.08))
+                                .fill(TitheColors.suedeBone.opacity(0.08))
                         )
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: TitheRadius.ctaRect)
-                        .strokeBorder(TitheColors.bone.opacity(0.28), lineWidth: 1)
+                        .strokeBorder(TitheColors.suedeBone.opacity(0.28), lineWidth: 1)
                 )
         }
         .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaRect))

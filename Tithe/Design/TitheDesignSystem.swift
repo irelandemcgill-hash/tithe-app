@@ -33,7 +33,7 @@ enum TitheColors {
     static let rougeWarm = Color(hex: "D5847A")      // light — dark-mode destructive
 
     // Cream — warmth, light backgrounds, body.
-    static let cream = Color(hex: "FFF6D0")
+    static let cream = butter                        // alias — token migration Phase A, 2026-09-18. Same value (FFF6D0).
     static let warmWhite = Color(hex: "FFFAF5")      // lightest — dark mode text
 
     // Espresso — dark backgrounds, light mode text.
@@ -45,7 +45,7 @@ enum TitheColors {
     static let parchment = Color(hex: "D8D0C4")      // light borders
 
     // Extended Palette (derived, documented for semantic token backing)
-    static let creamDark = Color(hex: "F1F1EB")      // cream variant — light mode surface
+    static let creamDark = bone                      // alias — token migration Phase A, 2026-09-18. Same value (F1F1EB).
     static let espressoMid = Color(hex: "2D2824")     // espresso variant — dark mode surface
     static let espressoDeepest = Color(hex: "151210") // deepest — immersive session bg
 
@@ -429,7 +429,7 @@ enum TitheColors {
     /// 14.5pt CTA text); darkened ×0.85 to 4.76:1 while staying in family.
     static let denim = Color(hex: "4E6E8D")
     /// Near-white bone. Label color on denim/rouge CTAs; CTA fill on the stake screen.
-    static let bone = Color(hex: "F4F2EC")
+    static let suedeBone = Color(hex: "F4F2EC")  // pre-2026-09-18 "bone"; the shipped suede CTA label. Retires into bone in Phase D.
     /// Cream-tinted selected surface (audit pills, app rows).
     static let selectionCream = Color(hex: "FBF3D6")
     /// Card face for unselected options on suede grounds (white at varying alpha in views).
@@ -514,15 +514,63 @@ enum TitheColors {
     // though those reference the constant rather than re-declaring the literal;
     // this block matches 02-TOKENS' literal form instead, per the verbatim
     // instruction.
-    static let ground       = Color(hex: "1E1515")  // app default dark ground (== espressoDeep)
-    static let groundTile   = Color(hex: "241A18")  // unselected path tile, used at 0.92 alpha
+    // MARK: - Canonical primitives (02-TOKENS.md §3.1, 2026-09-18)
+    static let butter       = Color(hex: "FFF6D0")
+    static let bone         = Color(hex: "F1F1EB")  // founder ruling 2026-09-18
+    static let espressoTile = Color(hex: "241A18")
+    static let espressoInk  = Color(hex: "2B1F14")
+
+    // MARK: - Deprecated aliases — same value, old name. Removed when uses outside this file reach zero (§9).
+    //
+    // NOT marked `@available(*, deprecated, renamed:)` (contra the task brief's default):
+    // these four names have 644 call sites combined (325 creamInk, 279 ground, 36
+    // inkLightMode, 4 groundTile per `grep -c "is deprecated"` on a trial build with the
+    // attribute applied) — well into the brief's own "hundreds" threshold for dropping the
+    // attribute in favour of a plain doc comment. The project does not treat warnings as
+    // errors (no `SWIFT_TREAT_WARNINGS_AS_ERRORS`/`GCC_TREAT_WARNINGS_AS_ERRORS` in
+    // `Tithe.xcodeproj/project.pbxproj`), so nothing would have failed the build, but a
+    // 644-warning jump is its own build-hygiene defect. `TokenMigrationPinTests` (Task B1)
+    // carries the migration-tracking role instead.
+    /// Deprecated. Use `bone` instead. Same value (F1F1EB).
+    static let creamInk     = bone
+    /// Deprecated. Use `espressoTile` instead. Same value (241A18).
+    static let groundTile   = espressoTile
+    /// Deprecated. Use `espressoInk` instead. Same value (2B1F14).
+    static let inkLightMode = espressoInk
+    /// Deprecated. Use `espressoDeep` instead. Same value (1E1515).
+    static let ground       = espressoDeep
+
+    // MARK: - Redesign grounds (Sept 2026) — 02-TOKENS §2, untouched by Phase A
     static let scrimBase    = Color(hex: "140E0C")  // photo scrim gradient base
     static let paper        = Color(hex: "FAF8F0")  // warm paper ground (light screens)
-    static let creamInk     = Color(hex: "F1F1EB")  // primary text on dark grounds
     static let statementInk = Color(hex: "F5F1EA")  // statement headlines and block titles
-    static let inkLightMode = Color(hex: "2B1F14")  // primary text on paper/bone
     static let insightSlate = Color(hex: "1F2A31")  // Clarity insight surface
     static let pendingGold  = Color(hex: "E3C87E")  // transfer pending eyebrow / value
+
+    // MARK: - Semantic colours (02-TOKENS.md §3.2) — what a colour DOES
+    static let backgroundPrimary        = espressoDeep
+    static let backgroundImmersive      = espressoDeepest
+    static let backgroundPaper          = paper
+    static let backgroundUtility        = bone
+    static let surfaceSubtleDark        = espressoTile
+    static let textPrimaryOnDark        = bone
+    static let textSecondaryOnDark      = bone.opacity(TitheOpacity.soft)          // 0.66
+    static let textTertiaryOnDark       = bone.opacity(TitheOpacity.faint)         // 0.58
+    static let textStatementSubOnDark   = bone.opacity(TitheOpacity.statementSub)  // 0.76
+    static let textPrimaryOnLight       = espressoInk
+    static let textSecondaryOnLight     = espressoInk.opacity(TitheOpacity.softLight)   // 0.70
+    static let textTertiaryOnLight      = espressoInk.opacity(TitheOpacity.faintLight)  // 0.68
+    static let dividerSubtleOnDark      = bone.opacity(TitheOpacity.hairline)           // 0.14
+    static let dividerSubtleOnLight     = espressoInk.opacity(0.12)
+    static let borderStrongOnDark       = bone.opacity(TitheOpacity.hairlineStrong)     // 0.30
+    static let borderStrongOnLight      = espressoInk.opacity(0.24)
+    static let actionPrimaryFill        = skye
+    static let actionPrimaryInk         = espressoDeep
+    static let actionCritical           = rouge
+    static let stateCritical            = rouge   // a critical state and a financial moment share a colour, not a meaning
+    static let financialAccent          = rouge
+    static let stateCarriedSurface      = butter
+    static let stateSettlementSurface   = butter
 }
 
 // MARK: - Typography Tokens
@@ -2235,20 +2283,38 @@ enum TitheRadius {
     /// Ledger groups, Upsell modal, non-recommended paywall plan). The
     /// design-system drift audit found these used interchangeably; this
     /// token standardizes them at 16.
-    static let card: CGFloat = 16
+    static let card: CGFloat = recordCell
     /// Emphasized card radius for the recommended/selected card in a set
     /// (e.g. the recommended paywall plan). Replaces raw `18`.
     static let cardEmphasis: CGFloat = 18
 
-    // MARK: Redesign (Sept 2026) — 02-TOKENS §4. `card` (16) and `circle`
-    // (9999, used as the CTA radius) already match the table — verified
-    // 2026-09-02, no change needed there.
-    /// Block / path cell radius.
-    static let block: CGFloat = 18
+    // MARK: - Radius primitives (02-TOKENS.md §5.3, 2026-09-18)
+    static let radius16: CGFloat = 16
+    static let radius18: CGFloat = 18
+    static let radius22: CGFloat = 22
+    static let radius24: CGFloat = 24
+    static let radiusCapsule: CGFloat = 9999
+
+    // MARK: - Component aliases
+    /// Record cell radius.
+    static let recordCell = radius16
+    /// Choice / block cell radius.
+    static let choiceBlock = radius18
     /// Plan card radius.
-    static let cardLarge: CGFloat = 22
+    static let planCard = radius22
     /// Exit deck card radius.
-    static let deck: CGFloat = 24
+    static let exitDeck = radius24
+    /// CTA radius (fully rounded capsule).
+    static let cta = radiusCapsule
+
+    // MARK: Redesign (Sept 2026) — 02-TOKENS §4. Old flat names now alias
+    // the component tokens above — same value, no pixel change.
+    /// Block / path cell radius.
+    static let block: CGFloat = choiceBlock
+    /// Plan card radius.
+    static let cardLarge: CGFloat = planCard
+    /// Exit deck card radius.
+    static let deck: CGFloat = exitDeck
 
     // MARK: Suede CTA generations (design reference 2026-06)
     /// Act-1 / photo-screen CTA: rectangular, h58.
@@ -2619,6 +2685,10 @@ enum TitheLayout {
     /// Community surfaces already draw inline; new code uses this token
     /// (existing 0.5 call sites migrate opportunistically, not in bulk).
     static let hairline: CGFloat = 0.5
+
+    /// Standard hairline width (02-TOKENS.md §5.4, 2026-09-18) — the border/
+    /// divider width primitive.
+    static let hairlineWidth: CGFloat = 1
 
     // MARK: - Redesign layout constants (Sept 2026) — 02-TOKENS §4
 

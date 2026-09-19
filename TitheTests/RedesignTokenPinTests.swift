@@ -30,6 +30,16 @@ final class RedesignTokenPinTests: XCTestCase {
         return String(format: "#%02X%02X%02X", c(r), c(g), c(b))
     }
 
+    /// Test-only, Task A1: the resolved alpha component. `CoreLoopDesignTokenTests.swift`
+    /// carries an equivalent `Color.alphaComponent` but it is `private` to that file, so this
+    /// class gets its own copy rather than a shared production helper (brief's fallback rule).
+    private func alpha(_ color: Color) -> Double {
+        let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return Double(a)
+    }
+
     func testRedesignGroundAndInkColorsPinTheirHex() {
         XCTAssertEqual(hex(TitheColors.ground), "#1E1515")
         XCTAssertEqual(hex(TitheColors.groundTile), "#241A18")
@@ -590,5 +600,63 @@ final class RedesignTokenPinTests: XCTestCase {
                        "the 38pt statement headline must occupy 38 x 1.02 = 38.76pt")
         XCTAssertGreaterThan(boxedHeight, plainHeight,
                              "on Neue Haas the 1.02 box is TALLER than the face's own line")
+    }
+
+    // MARK: - Token migration Task A1 pins (02-TOKENS.md §3, §5 — 2026-09-18)
+    //
+    // `hexString`/`alphaComponent` per the task brief do not exist as accessible helpers —
+    // `CoreLoopDesignTokenTests.swift`'s equivalents are `private` to that file — so these
+    // pins use this class's own `hex`/`alpha` helpers instead (brief's documented fallback).
+
+    func testCanonicalPrimitivesPinTheRuledHexes() {
+        XCTAssertEqual(hex(TitheColors.butter), "#FFF6D0")
+        XCTAssertEqual(hex(TitheColors.bone), "#F1F1EB", "founder ruling 2026-09-18: bone = #F1F1EB")
+        XCTAssertEqual(hex(TitheColors.suedeBone), "#F4F2EC", "the pre-ruling bone, kept for the shipped suede CTAs until Phase D")
+        XCTAssertEqual(hex(TitheColors.espressoTile), "#241A18")
+        XCTAssertEqual(hex(TitheColors.espressoInk), "#2B1F14")
+    }
+
+    func testSemanticColoursResolveToTheirPrimitives() {
+        XCTAssertEqual(hex(TitheColors.backgroundPrimary), "#1E1515", "founder ruling 2026-09-18: ground #1E1515")
+        XCTAssertEqual(hex(TitheColors.backgroundImmersive), "#151210")
+        XCTAssertEqual(hex(TitheColors.backgroundPaper), "#FAF8F0")
+        XCTAssertEqual(hex(TitheColors.backgroundUtility), "#F1F1EB")
+        XCTAssertEqual(hex(TitheColors.surfaceSubtleDark), "#241A18")
+        XCTAssertEqual(hex(TitheColors.actionPrimaryFill), "#A8C8E6")
+        XCTAssertEqual(hex(TitheColors.actionPrimaryInk), "#1E1515")
+        for c in [TitheColors.actionCritical, TitheColors.stateCritical, TitheColors.financialAccent] {
+            XCTAssertEqual(hex(c), "#D32929")
+        }
+        for c in [TitheColors.stateCarriedSurface, TitheColors.stateSettlementSurface] {
+            XCTAssertEqual(hex(c), "#FFF6D0")
+        }
+    }
+
+    func testTextTiersPinTheAsymmetricLadder() {
+        let dark: [(Color, Double)] = [(TitheColors.textPrimaryOnDark, 1.00), (TitheColors.textSecondaryOnDark, 0.66),
+                                       (TitheColors.textTertiaryOnDark, 0.58), (TitheColors.textStatementSubOnDark, 0.76)]
+        for (c, a) in dark { XCTAssertEqual(hex(c), "#F1F1EB"); XCTAssertEqual(alpha(c), a, accuracy: 0.001) }
+        let light: [(Color, Double)] = [(TitheColors.textPrimaryOnLight, 1.00), (TitheColors.textSecondaryOnLight, 0.70),
+                                        (TitheColors.textTertiaryOnLight, 0.68)]
+        for (c, a) in light { XCTAssertEqual(hex(c), "#2B1F14"); XCTAssertEqual(alpha(c), a, accuracy: 0.001) }
+    }
+
+    func testOldColourNamesAreSameValuedAliases() {
+        XCTAssertEqual(hex(TitheColors.cream), hex(TitheColors.butter))
+        XCTAssertEqual(hex(TitheColors.creamDark), hex(TitheColors.bone))
+        XCTAssertEqual(hex(TitheColors.creamInk), hex(TitheColors.bone))
+        XCTAssertEqual(hex(TitheColors.groundTile), hex(TitheColors.espressoTile))
+        XCTAssertEqual(hex(TitheColors.inkLightMode), hex(TitheColors.espressoInk))
+        XCTAssertEqual(hex(TitheColors.ground), hex(TitheColors.espressoDeep))
+    }
+
+    func testRadiusPrimitivesAndComponentAliases() {
+        XCTAssertEqual(TitheRadius.radius16, 16); XCTAssertEqual(TitheRadius.radius18, 18)
+        XCTAssertEqual(TitheRadius.radius22, 22); XCTAssertEqual(TitheRadius.radius24, 24)
+        XCTAssertEqual(TitheRadius.recordCell, TitheRadius.radius16); XCTAssertEqual(TitheRadius.choiceBlock, TitheRadius.radius18)
+        XCTAssertEqual(TitheRadius.planCard, TitheRadius.radius22);   XCTAssertEqual(TitheRadius.exitDeck, TitheRadius.radius24)
+        XCTAssertEqual(TitheRadius.card, TitheRadius.recordCell);     XCTAssertEqual(TitheRadius.block, TitheRadius.choiceBlock)
+        XCTAssertEqual(TitheRadius.cardLarge, TitheRadius.planCard);  XCTAssertEqual(TitheRadius.deck, TitheRadius.exitDeck)
+        XCTAssertEqual(TitheLayout.hairlineWidth, 1)
     }
 }
