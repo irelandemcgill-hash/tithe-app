@@ -1,0 +1,218 @@
+diff --git a/Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift b/Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift
+index 85d5180..5d9cc36 100644
+--- a/Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift
++++ b/Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift
+@@ -82,7 +82,13 @@ struct RedesignFulfillFlow: View {
+         #if DEBUG
+         if ObligationSeed.forcesAttestVisible(arguments: ProcessInfo.processInfo.arguments) { return true }
+         #endif
+-        return RedesignObligationMapping.attestVisible(capability: settlementService.lastWitnessCapability)
++        // FD-123(b), PROPOSED 2026-09-19: past the obligation's own window no
++        // transfer can be witnessed, so the word is the only route left and the
++        // policy allows it (`ObligationPolicy.attest`). Read at render time from
++        // the record's own `triggeredAt`; no clock of this view's own.
++        return RedesignObligationMapping.attestVisible(
++            capability: settlementService.lastWitnessCapability,
++            windowHasPassed: ObligationPolicy.windowHasPassed(for: record, now: Date()))
+     }
+ 
+     /// "I've made the transfer" — the member's claim, never a settlement (Ruling H). Latched
+diff --git a/Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift b/Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift
+index fef21b4..1d2e96e 100644
+--- a/Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift
++++ b/Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift
+@@ -126,7 +126,17 @@ enum RedesignObligationMapping {
+     /// Citation corrected 2026-09-13 (plan 6 final review): this previously cited
+     /// `HomeView.swift:924`, which lands inside the unrelated `.repair` hero case — not the
+     /// attest rule at all. Verified against the file at `5a675ea`.
+-    static func attestVisible(capability: WitnessCapability?) -> Bool {
++    ///
++    /// FD-123(b), PROPOSED 2026-09-19. `windowHasPassed` is the second door:
++    /// past `ObligationPolicy.windowCloses(for:)` no transfer can be witnessed,
++    /// so `ObligationPolicy.attest` now allows the word whatever the capability
++    /// — and the control has to be on screen for the member to reach it,
++    /// including on the ordinary first render where no check has run yet this
++    /// foreground and `capability` is nil. The label is `FulfillScreen.Copy
++    /// .secondary` ("Confirm on my word"), already `final` in the copy register
++    /// and already drawn by this screen; no string is added.
++    static func attestVisible(capability: WitnessCapability?, windowHasPassed: Bool) -> Bool {
++        if windowHasPassed { return true }
+         guard let capability else { return false }
+         return capability != .available
+     }
+diff --git a/Tithe/Services/ObligationPolicy.swift b/Tithe/Services/ObligationPolicy.swift
+index 3b91e6f..0c25f91 100644
+--- a/Tithe/Services/ObligationPolicy.swift
++++ b/Tithe/Services/ObligationPolicy.swift
+@@ -64,6 +64,18 @@ enum ObligationPolicy {
+         record.triggeredAt.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400)
+     }
+ 
++    /// Whether the witness can no longer see a settling transfer for this
++    /// record, at any bank, ever. The backend rule's deadline is the same
++    /// arithmetic (`backend/functions/witnessRule.js:95-96`, `incurredAt +
++    /// WINDOW_DAYS`), so past this moment a later transfer is refused however
++    /// many times the member retries.
++    ///
++    /// FD-123(b), PROPOSED 2026-09-19 — NOT YET RULED IN CODE BY THE FOUNDER.
++    /// Day 7 inclusive is still open, exactly as `state(of:)` reads it.
++    static func windowHasPassed(for record: ConsequenceRecord, now: Date) -> Bool {
++        now > windowCloses(for: record)
++    }
++
+     static func state(of record: ConsequenceRecord, now: Date) -> ObligationState {
+         // Fitness never owes money; expired and fresh-completed owe nothing.
+         guard record.method != .wellbeing, record.outcome != .expired else { return .notAnObligation }
+@@ -150,9 +162,19 @@ enum ObligationPolicy {
+              witnessedTransactionID: .some(nil), witnessWasPending: .some(nil))
+     }
+ 
+-    /// Ruling C. Returns nil — refused — where the witness can operate.
++    /// Ruling C. Returns nil — refused — where the witness can operate AND can
++    /// still see a transfer.
++    ///
++    /// FD-123(b), founder 2026-09-19: "Once the 7-day window has passed, the
++    /// member may confirm on their word (the existing attest path)." Ruling C
++    /// assumed the witness would eventually see the transfer; past the window
++    /// it cannot, at any bank, so the word is the only route left and refusing
++    /// it locks a paying member out of their own app with no expiry. The
++    /// window, not the claim: a member who never tapped "I've made the
++    /// transfer" is `.outstanding` rather than `.lapsed` and is just as unable
++    /// to be witnessed on day 8.
+     static func attest(_ record: ConsequenceRecord, capability: WitnessCapability, now: Date) -> ConsequenceRecord? {
+-        guard canAttest(capability) else { return nil }
++        guard canAttest(capability) || windowHasPassed(for: record, now: now) else { return nil }
+         return copy(record, outcome: .completed, settledAt: .some(now), attestedAt: .some(now))
+     }
+ }
+diff --git a/TitheTests/ObligationPolicyTests.swift b/TitheTests/ObligationPolicyTests.swift
+index 56ac3d7..7bd4ada 100644
+--- a/TitheTests/ObligationPolicyTests.swift
++++ b/TitheTests/ObligationPolicyTests.swift
+@@ -202,4 +202,70 @@ final class ObligationPolicyTransitionTests: XCTestCase {
+         XCTAssertNil(attested?.witnessedTransactionID, "an attestation is not a witness")
+         XCTAssertEqual(ObligationPolicy.state(of: attested!, now: S.t0), .attested)
+     }
++
++    // MARK: - FD-123(b): once the window has passed, the member's word is the only route
++    //
++    // Founder ruling 2026-09-19 ("FD-123 a yes, b yes, c yes"): "Once the 7-day
++    // window has passed, the member may confirm on their word (the existing
++    // attest path)." PROPOSED here, NOT APPLIED.
++    //
++    // The boundary is the SAME one `state(of:)` uses, and the same one the
++    // matching rule uses (`witnessRule.js` deadline `incurredAt + WINDOW_DAYS`).
++    // Past it no transfer can ever be witnessed, so refusing the word leaves a
++    // member with a working bank permanently locked out of their own app.
++
++    private var pastWindow: Date { S.t0.addingTimeInterval(Double(WitnessRule.windowDays) * S.day + 1) }
++
++    func testTheWindowBoundaryIsExactlyTheOneTheStateUses() {
++        let r = owed()
++        let closes = ObligationPolicy.windowCloses(for: r)
++        XCTAssertFalse(ObligationPolicy.windowHasPassed(for: r, now: closes),
++                       "day 7 inclusive is still open, as state(of:) reads it")
++        XCTAssertTrue(ObligationPolicy.windowHasPassed(for: r, now: closes.addingTimeInterval(1)))
++    }
++
++    func testAttestIsAllowedOnceTheWindowHasPassedEvenWhereTheWitnessCanOperate() throws {
++        // *** NAMED MUTANT (b1) — restore `guard canAttest(capability)` alone:
++        // this returns nil and the member is locked out forever. Dies here.
++        // XCTUnwrap, never a force unwrap: a mutant must fail this test, not
++        // crash the runner out from under the rest of the suite.
++        let r = ObligationPolicy.claim(owed(), now: S.t0)
++        XCTAssertEqual(ObligationPolicy.state(of: r, now: pastWindow), .lapsed)
++        let attested = try XCTUnwrap(ObligationPolicy.attest(r, capability: .available, now: pastWindow),
++                                     "past the window the word is the only route left; it must not be refused")
++        XCTAssertEqual(attested.attestedAt, pastWindow)
++        XCTAssertEqual(attested.settledAt, pastWindow)
++        XCTAssertNil(attested.witnessedTransactionID, "an attestation is still not a witness")
++        XCTAssertEqual(ObligationPolicy.state(of: attested, now: pastWindow), .attested)
++        XCTAssertFalse(ObligationPolicy.gatesNextSession(records: [attested], now: pastWindow),
++                       "and the gate lifts — that is the whole point of the ruling")
++    }
++
++    func testAnUnclaimedObligationPastTheWindowCanAlsoBeAttested() {
++        // The ruling is about the WINDOW, not about having claimed. A member who
++        // never tapped "I've made the transfer" is `.outstanding`, not `.lapsed`,
++        // and is just as unable to be witnessed on day 8.
++        //
++        // *** NAMED MUTANT (b2) — gate on `state(of:) == .lapsed` instead of on
++        // the window: this returns nil for the never-claimed member. Dies here.
++        let r = owed()
++        XCTAssertEqual(ObligationPolicy.state(of: r, now: pastWindow), .outstanding)
++        XCTAssertNotNil(ObligationPolicy.attest(r, capability: .available, now: pastWindow))
++    }
++
++    func testAttestIsStillRefusedInsideTheWindowWhereTheWitnessCanOperate() {
++        // Ruling C is untouched for the window's own seven days: while the
++        // witness can still see the transfer, the word is not offered.
++        let r = owed()
++        let insideWindow = S.t0.addingTimeInterval(6 * S.day)
++        XCTAssertNil(ObligationPolicy.attest(r, capability: .available, now: insideWindow))
++        XCTAssertFalse(ObligationPolicy.windowHasPassed(for: r, now: insideWindow))
++    }
++
++    func testCanAttestStillAnswersForCapabilityAlone() {
++        // The capability rule itself is unchanged — nothing downstream that
++        // asks only about capability has shifted under it.
++        XCTAssertFalse(ObligationPolicy.canAttest(.available))
++        XCTAssertTrue(ObligationPolicy.canAttest(.itemDisconnected))
++    }
+ }
+diff --git a/TitheTests/RedesignObligationMappingTests.swift b/TitheTests/RedesignObligationMappingTests.swift
+index e1ce326..4327f70 100644
+--- a/TitheTests/RedesignObligationMappingTests.swift
++++ b/TitheTests/RedesignObligationMappingTests.swift
+@@ -90,9 +90,22 @@ final class RedesignObligationMappingTests: XCTestCase {
+     }
+ 
+     func test_attestIsVisibleOnlyWhereTheWitnessCannotOperate() {
+-        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: nil))
+-        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: .available))
+-        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .noDestination))
++        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: nil, windowHasPassed: false))
++        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: .available, windowHasPassed: false))
++        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .noDestination, windowHasPassed: false))
++    }
++
++    /// FD-123(b), PROPOSED 2026-09-19. Past the window no transfer can be
++    /// witnessed, so the control the policy now allows must also be on screen —
++    /// including when no check has run yet this foreground (`capability == nil`),
++    /// which is the lapsed member's ordinary first render.
++    ///
++    /// *** NAMED MUTANT (b3) — ignore `windowHasPassed` here (keep the old
++    /// capability-only rule): the policy would allow the word and the member
++    /// would have nothing to tap. Dies on the two assertions below.
++    func test_attestIsVisibleOnceTheWindowHasPassedWhateverTheCapability() {
++        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .available, windowHasPassed: true))
++        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: nil, windowHasPassed: true))
+     }
+ 
+     func test_carriedLabelsGeneraliseTheFixtureTen() {                                // P-5
+diff --git a/TitheTests/SettlementWitnessTests.swift b/TitheTests/SettlementWitnessTests.swift
+index de7f4a3..86f1ab7 100644
+--- a/TitheTests/SettlementWitnessTests.swift
++++ b/TitheTests/SettlementWitnessTests.swift
+@@ -106,6 +106,21 @@ final class SettlementWitnessTests: XCTestCase {
+         XCTAssertNil(store.loadAll()[0].settledAt)
+     }
+ 
++    /// FD-123(b), PROPOSED 2026-09-19. The service asks the policy and treats a
++    /// nil as THE refusal — so the window rule reaches the rail with no change
++    /// to `SettlementService` at all. Pinned here because that is the claim.
++    func testAttestIsAllowedOnceTheWindowHasPassedEvenWithAWorkingWitness() {
++        let r = owed()
++        let past = t0.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400 + 1)
++        let s = service(now: past) { _, _ in fatalError("not called") }
++        guard case .attested(let a) = s.attest(record: r, capability: .available) else {
++            return XCTFail("the member with a working bank is still locked out past the window")
++        }
++        XCTAssertEqual(a.attestedAt, past)
++        XCTAssertNotNil(store.loadAll()[0].settledAt, "the store carries it, not just the return value")
++        XCTAssertFalse(ObligationPolicy.gatesNextSession(records: store.loadAll(), now: past))
++    }
++
+     func testAttestSettlesUnverifiedWhereItCannot() {
+         let r = owed()
+         let s = service { _, _ in fatalError("not called") }
