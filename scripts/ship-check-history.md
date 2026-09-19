@@ -2254,3 +2254,35 @@ re-base), not removed.
 `ReleaseFixtureBoundaryPinTests`, `RedesignTabsFlowPinTests`, `RedesignTokenPinTests`): 111
 executed, 0 failures. The floor stays the measured **executed** number (2548), not a passed count
 that excludes skips, per the convention above.
+
+## 2026-09-19 — `MIN_IOS_TESTS` 2548 → 2568 (Release flip, shield line, witness rule fixes, text ceiling, sign-in; measured)
+
+Task 4 close-out of the "redesign flag goes on in Release" plan
+(`.superpowers/sdd/2026-09-19-redesign-flag-release/task-4-brief.md`). Base for this measurement is
+`d4ed3f8` (2548, the conversion gates' floor). Every delta below is a **`func test` count** taken
+with `git grep -c "func test" <rev> -- TitheTests`, summed across the whole directory at each
+commit and diffed against the previous commit — the measure the brief asked for, not an estimate.
+`d4ed3f8` reads 2554 by this measure (the grep over-counts relative to the executed floor of 2548
+because it also matches non-`XCTestCase` helper methods named `testX`; the two numbers are not
+expected to agree in absolute terms, only in their deltas, which is all this table uses).
+
+| change | commit | tests | what it holds |
+|---|---|---|---|
+| Release flag flip (register §T) | `e5e2b66` | **+1** | `RedesignFlagPinTests`, rewritten for the project-level Release configuration |
+| P-48 — shield line says when it lifts and nothing else (FD-121(a)) | `48d2a89` | **+1** | `ShieldCopy.foreignSubtitle(endsAt:)` |
+| FD-123(a) — same-day transfer recognised, one day of grace | `b82c614` | **+7** net | `TitheTests/WitnessRuleTests.swift`: 21 → 28 `func test` (`git show --stat` shows 78 insertions / 3 deletions in that one file). **8 added** (`testACreditDatedBeforeTheGraceFloorNeverSettles`, `testTheGraceFloorIsOneCalendarDayBeforeTheExitsUTCDay`, `testExitThreePMEasternTransferTheSameAfternoonSettles`, `testExitNinePMEasternTransferThatSameEveningSettles`, `testExitElevenThirtyPMPacificTransferThatSameNightSettles`, `testATransferDatedTwoDaysBeforeTheExitNeverSettles`, `testATransferOnTheMembersSeventhDayStillSettles`, `testATransferOnTheNinthDayNeverSettles`), **1 replaced** (`testACreditBeforeTheObligationExistedNeverSettles` removed, superseded by the new-rule form above) |
+| Text ceiling — the app-wide Dynamic Type ceiling is the default size | `e826538` | **+1** | `AccessibilitySizeFallbackPinTests` |
+| FD-123(c) — one witness call resolves every outstanding obligation before the cursor advances | `ef24b7c` | **+4** | `WitnessCheckServiceTests`: `testThePayloadCarriesEveryOutstandingObligationWithThePrimaryFirst`, `testWithNoOtherObligationsTheListIsJustThePrimary`, `testOthersSelectsOnlyTheMemberOwnUnsettledMoneyObligationsOldestFirst`, `testTheListIsBoundedSoOneCallCannotGrowWithoutLimit` |
+| FD-123(b) — confirm on your word once the witness window has passed | `47f6f83` | **+7** | `ObligationPolicyTests`: `testTheWindowBoundaryIsExactlyTheOneTheStateUses`, `testAttestIsAllowedOnceTheWindowHasPassedEvenWhereTheWitnessCanOperate`, `testAnUnclaimedObligationPastTheWindowCanAlsoBeAttested`, `testAttestIsStillRefusedInsideTheWindowWhereTheWitnessCanOperate`, `testCanAttestStillAnswersForCapabilityAlone`, `test_attestIsVisibleOnceTheWindowHasPassedWhateverTheCapability`, `testAttestIsAllowedOnceTheWindowHasPassedEvenWithAWorkingWitness` |
+| P-49 — the lapsed line names both ways out | `819dda5` | **+0** | `ObligationScreensPinTests`: one existing assertion's expected string changed in place; no `func test` line added or removed |
+| Sign-in — the panel draws only the control that works (FD-124(a)) | `4093eaf` | **−1** net | Two went: `testSignInPanelPrimaryCTAIsStillANoOp` (`OnboardingFinalScreensPinTests.swift`, the dead-CTA pin the removed controls made moot) and `testTheOnlySub44InteractiveControlCarriesAnExpandedHitRegion` (`RedesignDesignLinterTests.swift`, Rule 6's tap-target lint — its only subject, the password-reveal hit region, no longer exists, so the corpus now carries no automated tap-target coverage). One came: `test_theSignInPanelDrawsNoControlThatDoesNothing` (`OnboardingFinalScreensPinTests.swift`), the direct replacement for the first. Net 2 removed, 1 added = **−1**. |
+
+2548 + 1 + 1 + 7 + 1 + 4 + 7 + 0 − 1 = **2568**, matching the measured total exactly —
+`Executed 2568 tests, with 4 tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`;
+`.superpowers/sdd/2026-09-19-redesign-flag-release/task-4-logs/full.log:9105-9106`, run on an
+erased `21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`. The arithmetic
+matched the measured total on the first computation and needed no reconciliation — the ledger's
+own running estimate (`progress.md`: "Task 4 MEASURES", 2568) agreed. The floor is the measured
+**executed** number (2568), not a passed count that excludes skips, per the convention above.
+Backend: `122 passed, 122 total` (`cd backend/functions && npm test`), against the unmoved floor
+of 104 — this plan raised no backend floor.
