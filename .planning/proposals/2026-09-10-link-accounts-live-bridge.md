@@ -1,3 +1,12 @@
+> **SUPERSEDED BY THE 2026-09-19 REBASE.** This document and its patch
+> (`2026-09-10-link-accounts-live-bridge.patch`) no longer apply to the lane head: the
+> patch fails `git apply --check` at `abda1d4` in `Tithe.xcodeproj/project.pbxproj`,
+> `RedesignOnboardingContainerView.swift` and `RedesignOnboardingContainerPinTests.swift`.
+> The rebased proposal is `.planning/proposals/2026-09-19-live-bridges-rebased.md` with
+> patch `2026-09-19-link-accounts-live-bridge-v3.patch`. The text below is kept unchanged
+> as history: its founder rulings, its design and its carried items all still stand, and
+> the rebase changed nothing but conflict context.
+
 # Proposal: live link bridge for the redesign link flow (Part 2 plan 2, Task 6), v2
 
 **Status: NOT APPLIED.** Staged as a proposal only, per the money-path hard gate

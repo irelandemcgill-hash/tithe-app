@@ -1,3 +1,11 @@
+> **SUPERSEDED BY THE 2026-09-19 REBASE.** This document and its patch
+> (`2026-09-12-paywall-live-bridge.patch`) no longer apply to the lane head: the patch
+> fails `git apply --check` at `abda1d4` in `Tithe.xcodeproj/project.pbxproj`. The rebased
+> proposal is `.planning/proposals/2026-09-19-live-bridges-rebased.md`, with
+> `2026-09-19-paywall-live-bridge-v2.patch` (on top of the link v3 patch, the documented
+> order) and `2026-09-19-paywall-live-bridge-v2-standalone.patch` (lane head alone). The
+> text below is kept unchanged as history: the rebase changed nothing but conflict context.
+
 # Proposal: live paywall bridge for the redesign paywall (Part 2 plan 3, Task 2)
 
 **Status: NOT APPLIED.** Staged as a proposal only, per the money-path hard gate
