@@ -239,3 +239,7 @@ originals are still on disk to diff against.
 - If the founder picks **(b)**, D-2's hole is the next thing to close: eight shipped strings have
   no register row at all, so the register cannot be the authority until a pin fails when a redesign
   `Copy` literal has none.
+
+## Founder rulings that diverge from the prototype, 2026-09-19
+
+- **`obLapsed` sub line (P-49).** Prototype (`Tithe Prototype.dc.html:1466`): "It stays open until you move it. Reclaiming cannot start again until it does." App: "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does." Founder, verbatim: "convert c and b, P-b-1, accept, yes to both defaults". Reason: FD-123(b) gives a lapsed obligation a second way out, so the prototype line became incomplete. The node's reference PNG now differs by this text; captures in `.planning/redesign/p49-lapsed-line/` (simulator iPhone 17, Debug, text 100%, fixture route `obLapsed`).

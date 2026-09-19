@@ -177,7 +177,7 @@ final class ObligationScreensPinTests: XCTestCase {
         )
         XCTAssertEqual(
             ObLapsedScreen.Copy.sub,
-            "It stays open until you move it. Reclaiming cannot start again until it does."
+            "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does."
         )
         XCTAssertEqual(ObLapsedScreen.Copy.cta, "I've made the transfer")
         XCTAssertEqual(ObLapsedScreen.Copy.secondary, "View details")

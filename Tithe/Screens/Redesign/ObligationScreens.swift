@@ -7,7 +7,7 @@ import SwiftUI
 // `'NEW'`); node definitions at `:1429-1483`.
 //
 // VOICE. Nothing here scolds and nothing here is a fine. `obLapsed` states the
-// consequence as a fact ("It stays open until you move it. Reclaiming cannot
+// consequence as a fact (the prototype line "It stays open until you move it. Reclaiming cannot
 // start again until it does.") — no eyebrow, no red, no "overdue". `ledger`
 // carries status in the WORD, never in colour: lapsed is not red, settled is
 // not green, and only PENDING is tinted, because pending is the only status
@@ -153,7 +153,10 @@ struct ObLapsedScreen: View {
         /// line. THE WORDS ARE BYTE-IDENTICAL to the prototype; only the
         /// line breaks are placed.
         static let headline = "The 7 days passed.\nThe transfer\nhasn\u{2019}t moved."
-        static let sub = "It stays open until you move it. Reclaiming cannot start again until it does."
+        /// P-49, FINAL 2026-09-19 (founder: "P-b-1"). Since FD-123(b) a lapsed obligation has two ways
+        /// out, and the line names both. Supersedes "It stays open until you move it. Reclaiming
+        /// cannot start again until it does." (prototype `Tithe Prototype.dc.html:1466`).
+        static let sub = "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does."
         static let cta = "I've made the transfer"
         static let secondary = "View details"
     }
