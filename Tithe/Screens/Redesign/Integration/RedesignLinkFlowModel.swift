@@ -165,7 +165,17 @@ final class RedesignLinkFlowModel: ObservableObject {
     /// (mermaid `choose --> appSelection : Back (state.goBack)`, plan section 2.1). Callable
     /// regardless of `isRequesting` — a stale in-flight outcome that lands after a `back()` is
     /// what the stale-step guards above discard, not something `back()` itself must prevent.
+    ///
+    /// Wave re-review (2026-09-19). `failureLine` was cleared at the start of every ATTEMPT,
+    /// which covers a retry on the same step and nothing else. This is the ONE place the step
+    /// changes with no attempt behind it, so without the clear a destination failure on `consent`
+    /// followed by Back drew the DESTINATION line on `checking` — the source step, explaining in
+    /// the wrong words something that never happened there — and a Back-then-forward redrew it
+    /// under a live pill. `chooseDestination()` needs no clear of its own: it is reachable only
+    /// from `choose`, a step no attempt can fail on, and any line that existed downstream passed
+    /// through here first. `skip()` and `complete()` leave the section entirely.
     func back() {
+        failureLine = nil
         switch state.step {
         case .choose: onBack()
         case .checking: state.step = .choose

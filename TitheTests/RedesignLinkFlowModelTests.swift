@@ -529,6 +529,52 @@ final class RedesignLinkFlowModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .consent)
     }
 
+    // MARK: - Wave re-review: a line never follows the member to another step
+    //
+    // `failureLine` was cleared at the start of every ATTEMPT, which covers a retry on the same
+    // step and nothing else. `back()` changes the step with no attempt at all, so a destination
+    // failure on `consent` survived a Back and was drawn on `checking` — the SOURCE step,
+    // explaining something that did not happen there, in the destination's words. The same
+    // staleness reappears on a Back-then-forward with no attempt in between.
+
+    func test_aFailureOnConsentDoesNotFollowTheMemberBackToChecking() async {
+        let recorder = Recorder()
+        let bridge = SequenceBridge([(.failed, CopyBank.LinkFailure.tokenFetchDestination)])
+        let model = makeModel(
+            bridge: bridge,
+            initial: LinkFlowState(step: .consent, destination: .savings, sourceAccount: fixtureAccount(),
+                                   destinationAccount: nil, isRequesting: false),
+            recorder: recorder)
+
+        await model.linkDestination()
+        XCTAssertEqual(model.failureLine, CopyBank.LinkFailure.tokenFetchDestination)
+
+        model.back()
+
+        XCTAssertEqual(model.state.step, .checking)
+        XCTAssertNil(model.failureLine,
+                     "the destination step's line must not be drawn on the source step: it would explain, in the destination's words, something that never happened there")
+    }
+
+    func test_aFailureOnCheckingSurvivesNeitherBackNorTheWayForwardAgain() async {
+        let recorder = Recorder()
+        let bridge = SequenceBridge([(.failed, CopyBank.LinkFailure.tokenFetchSource)])
+        let model = makeModel(bridge: bridge, initial: checkingState(), recorder: recorder)
+
+        await model.linkSource()
+        XCTAssertEqual(model.failureLine, CopyBank.LinkFailure.tokenFetchSource)
+
+        model.back()
+        XCTAssertEqual(model.state.step, .choose)
+        XCTAssertNil(model.failureLine, "a step the member stepped away from takes its line with it")
+
+        // Forward again with NO attempt: the line must not reappear under a live pill.
+        model.chooseDestination(.savings)
+        XCTAssertEqual(model.state.step, .checking)
+        XCTAssertNil(model.failureLine,
+                     "arriving on a step afresh, having attempted nothing, must say nothing")
+    }
+
     /// The render half. A model that sets `failureLine` and two screens that never draw it is
     /// the same silent failure with more state, so both screens are pinned to take it and pass
     /// it to their own notice caption.

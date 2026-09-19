@@ -187,7 +187,11 @@ final class WitnessCheckServiceTests: XCTestCase {
     // here first, so the number is read out of the JS file rather than restated.
 
     func testTheObligationsCapIsTheSameNumberInBothLanguages() throws {
-        let js = try RedesignSourceScan.sourceFile("backend/functions/index.js")
+        // Comment-stripped (wave re-review): read raw, this pin was satisfiable by a
+        // COMMENTED-OUT declaration while the live one said something else, or was gone.
+        // `codeOnly` handles `//` and `/* … */`, which is every comment form in this file.
+        let js = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("backend/functions/index.js"))
         let declaration = "const MAX_OBLIGATIONS_PER_CALL = "
         guard let start = js.range(of: declaration),
               let end = js.range(of: ";", range: start.upperBound..<js.endIndex),

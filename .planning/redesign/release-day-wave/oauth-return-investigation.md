@@ -42,7 +42,7 @@ member meets here any more.
 |---|---|---|
 | 1 | Member taps Continue on `linkChecking` | `RedesignLinkFlow.swift:93-100` → `RedesignLinkFlowModel.linkSource()` |
 | 2 | Bridge sets purpose, fetches a link token | `LinkAccountsLiveBridge.swift:83-93` → `BankConnectionService.fetchLinkToken()` (`:105-114`) → `liveFetchLinkToken()` (`:252-269`), the `createLinkToken` callable |
-| 3 | Backend builds the request; `redirect_uri` is attached only if the deployed env has it | `backend/functions/index.js:128-148` → `linkTokenRequest.js:39-42` (`if (env.PLAID_REDIRECT_URI)`) |
+| 3 | Backend builds the request; `redirect_uri` is attached only if the deployed env has it | `backend/functions/index.js:128-148` → `linkTokenRequest.js:48-49` (`if (env.PLAID_REDIRECT_URI)`) |
 | 4 | Bridge suspends on a continuation and publishes the token | `LinkAccountsLiveBridge.swift:164-177` (`presentPlaidLink`) |
 | 5 | The flow's sheet presents `PlaidLinkView` | `RedesignLinkFlow.swift:134-160` (`LinkAccountsPlaidSheetModifier`) |
 | 6 | `Plaid.create` succeeds; the handler is stored for the return trip | `PlaidLinkView.swift:48-56`, `bankService.activeHandler = handler` at `:52` |
@@ -85,8 +85,11 @@ Two consequences, both independent of anything in the app:
   HTTPS universal link. *Not-yet-checked:* whether the Dashboard has it registered, and
   whether the deployed function's `PLAID_REDIRECT_URI` is set at all — the repo only carries
   `backend/functions/.env.example:10`, which is not the deployed value. If it is unset,
-  `linkTokenRequest.js:39-42` omits `redirect_uri` entirely and OAuth institutions fail
-  inside Link rather than on the return.
+  `linkTokenRequest.js:48-49` omits `redirect_uri` entirely and OAuth institutions fail
+  inside Link rather than on the return. *(Citation refreshed at the wave re-review: `redesign-2026-09` moved after `8d864fc` — the
+  guard and its assignment now sit at `:48-49` for the link token and `:82-83` for the relink
+  token. This branch's base `b739ad6` has the same two lines at `:39-42`; the code is
+  unchanged, only its position.)*
 
 **This is not a redesign-route defect.** The shipped `Screen9B_LinkAccounts` uses the same
 host, the same entitlement, the same `continueFromOAuth`, and the same in-memory
