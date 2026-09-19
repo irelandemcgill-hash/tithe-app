@@ -200,6 +200,55 @@ final class LinkFailureMapperTests: XCTestCase {
         XCTAssertTrue(source.contains("return BankConnectionService.memberLine(for: .linkError(\"\"), purpose: purpose)"),
                      "linkFailureLine must fall back to the generic exchange-failed line via an EXISTING PlaidLinkError case, never a new string")
     }
+
+    /// 2026-09-19, `proposal/settings-relink-witness`. The defect this pins shut:
+    /// `SettingsView`'s two re-link paths gated on the retired Dwolla funding-source call, a
+    /// hard `return false` since 2026-08-06, so in a Release build (`mode == .live`) BOTH paths
+    /// reverted the member's displayed account and showed Dwolla-era copy — while the converted
+    /// onboarding screen succeeded on the same account. Two shipped surfaces disagreeing about
+    /// one bank account.
+    ///
+    /// Settings' logic is reachable only through the view, so this reads the source the way the
+    /// compiler does — the same posture as `testScreen9BWiresBothOnChangeSitesToTheMapper`
+    /// above and `RedesignOnboardingContainerPinTests` — and asserts three things: the retired
+    /// gate is gone, the SAME witness functions the onboarding screen calls are called here,
+    /// and the failure line comes from the SAME mapper (no new member-facing string).
+    ///
+    /// The mutants this kills: (a) the funding-source gate reintroduced in either path;
+    /// (b) either Dwolla-era literal typed back in; (c) a re-link "succeeding" without the
+    /// public-token exchange, i.e. the handoff call dropped while the revert stays.
+    func testSettingsRelinkRunsTheSameWitnessSequenceAsOnboarding() throws {
+        let source = try LinkFailureCopySupport.sourceFile("Tithe/Screens/SettingsView.swift")
+
+        XCTAssertFalse(
+            source.contains("createDwollaFundingSource"),
+            "SettingsView must not gate a re-link on the retired Dwolla funding-source call — it has returned false unconditionally since 2026-08-06"
+        )
+        XCTAssertTrue(
+            source.contains("LinkAccountsHandoff.linkSource(bankService: bankService"),
+            "the Settings source re-link must await the same witness sequence Screen9B_LinkAccounts awaits"
+        )
+        XCTAssertTrue(
+            source.contains("LinkAccountsHandoff.linkDestination(bankService: bankService"),
+            "the Settings destination re-link must await the same witness sequence Screen9B_LinkAccounts awaits"
+        )
+        XCTAssertTrue(
+            source.contains("bankService.recordLinkedAccount(account)"),
+            "the live source re-link must do its local bookkeeping through recordLinkedAccount, not handleSuccess, whose detached Task would exchange the same public token a second time"
+        )
+        XCTAssertTrue(
+            source.contains("sourceRelinkError = linkFailureLine(purpose: .source)"),
+            "a failed source re-link must show the mapper's line, not a hand-typed string"
+        )
+        XCTAssertTrue(
+            source.contains("destinationRelinkError = linkFailureLine(purpose: .destination)"),
+            "a failed destination re-link must show the mapper's line, not a hand-typed string"
+        )
+        XCTAssertFalse(
+            source.contains("We couldn't set up transfers"),
+            "both Dwolla-era re-link literals must be gone — they name a rail that no longer exists"
+        )
+    }
 }
 
 // MARK: - Shared test-file plumbing

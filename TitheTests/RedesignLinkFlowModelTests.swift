@@ -372,6 +372,13 @@ final class RedesignLinkFlowModelTests: XCTestCase {
     /// calls the honest-refusal stub and is a product follow-up outside this task's scope (see
     /// the proposal doc on the lane).
     ///
+    /// DATED CORRECTION (2026-09-19, `proposal/settings-relink-witness`): the carried exception
+    /// is gone. `SettingsView`'s two re-link paths now run the same witness sequence the
+    /// converted onboarding screen runs (`LinkAccountsHandoff.linkSource`/`linkDestination`), so
+    /// the offenders list is EMPTY. The two surfaces can no longer disagree about whether the
+    /// same bank account linked. The service method itself is deliberately NOT deleted in that
+    /// proposal (one kind of change per proposal); it simply has no caller under either root.
+    ///
     /// Dated correction (M3, 2026-09-11): the v1 sweep enumerated both `Tithe/Screens` and
     /// `Tithe/Components/Redesign`; this v2 version had narrowed to `Tithe/Screens` only. A
     /// component calling the service directly would be odd, but the old scope existed for a
@@ -388,9 +395,9 @@ final class RedesignLinkFlowModelTests: XCTestCase {
                 if code.contains("createDwollaFundingSource") { offenders.append(fileURL.lastPathComponent) }
             }
         }
-        XCTAssertEqual(offenders, ["SettingsView.swift"], "expected the witness model to have removed every "
-                       + "createDwollaFundingSource call from Tithe/Screens/ and Tithe/Components/Redesign/ except "
-                       + "SettingsView.swift's carried, disclosed one: \(offenders)")
+        XCTAssertEqual(offenders, [], "expected the witness model to have removed every "
+                       + "createDwollaFundingSource call from Tithe/Screens/ and Tithe/Components/Redesign/, "
+                       + "SettingsView.swift's two re-link paths included: \(offenders)")
     }
 
     // MARK: - I1 (fix round 2): a stored Investments choice clamps to the savings-only policy
