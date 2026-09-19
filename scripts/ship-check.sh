@@ -81,8 +81,8 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # docs commit of the plan that measured it, and either way the
 # ship-check-history.md entry lands in the SAME commit as the number. Nothing
 # else changed; a bump still needs a measurement, never an estimate.
-MIN_IOS_TESTS=2568
-MIN_BACKEND_TESTS=104
+MIN_IOS_TESTS=2565
+MIN_BACKEND_TESTS=130
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }

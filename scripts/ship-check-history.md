@@ -2286,3 +2286,38 @@ own running estimate (`progress.md`: "Task 4 MEASURES", 2568) agreed. The floor 
 **executed** number (2568), not a passed count that excludes skips, per the convention above.
 Backend: `122 passed, 122 total` (`cd backend/functions && npm test`), against the unmoved floor
 of 104 — this plan raised no backend floor.
+
+## 2026-09-19 — `MIN_IOS_TESTS` 2568 → 2565; `MIN_BACKEND_TESTS` 104 → 130 (D-B2; three backend conversions; measured)
+
+Founder rulings, verbatim: "D-B2 yes, drop Identity" (Task 1) and "approved D-B2, FD-D-B2-a yes,
+convert drop Identity" (Task 2 unblocked; register §T addenda 4 and 10).
+`.superpowers/sdd/2026-09-19-schedule-terms-d-b2/`. Base for this measurement is `4bf8949` (2568,
+unmoved by that commit's one added digest-pin row).
+
+**iOS.** Task 1 (`f93db7a`) removed the schedule editor's Method picker and Amount field —
+never read since FD-119 made a scheduled block adopt on the member's standing terms — and retired
+the five tests whose subject went with them, replacing them with one source-scan pin:
+
+| change | commit | tests | what it holds |
+|---|---|---|---|
+| Task 1 — editor loses its per-block terms | `f93db7a` | **−4** | `TitheTests/OnboardingStoreTests.swift` **−3** (`test_scheduleEditor_typedAmount_admitsTwoHundred_raisesNineToFloor`, `test_scheduleEditor_prefill_preservesStoredFiveAndZero_clampsCapOnly`, `test_scheduleEditor_typedEdit_isIdempotent_soAFieldRewriteIsNotConsent` — pinned the deleted `clampTypedAmount`/`clampPrefilledAmount`/`amountAfterTypedEdit` helpers); `TitheTests/RedirectOrderTests.swift` **−2** (`testScheduleEditorRedirectPickerDerivesItsLabelsFromTheFounderBank`, `testScheduleEditorPickerTagsStayThePersistedCaseNames` — pinned the deleted `redirectOptions` table); `TitheTests/ScheduleAdoptionTests.swift` (class `ScheduleIngestTests`) **+1** (`testTheScheduleEditorWritesNoPerBlockTerms`, mutant `db2-editor-terms-return` — a source-scan pin that the editor's file text contains neither `redirectMethod`, `redirectAmount` nor `REDIRECT`) |
+| Task 2 — redesign Home upcoming cell quotes no per-block price | `5960ede` | **+1** | `TitheTests/RedesignHomeMappingTests.swift` **+1** (`test_theUpcomingCellQuotesNoPerBlockPrice`, mutant `db2-upcoming-note-returns` — pins both that `RedesignHomeMapping.content` renders an empty `upcomingNote` when `Sources.upcoming` carries a nil amount/path, and that `HomeView.swift`'s redesign arm no longer contains the literal `amount: $0.stake`) |
+
+2568 − 4 + 1 = **2565**, matching the measured total exactly —
+`Executed 2565 tests, with 4 tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`;
+`.superpowers/sdd/2026-09-19-schedule-terms-d-b2/logs/gate-full-suite.log`, run on lane simulator
+`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3` (not yet erased for this
+intermediate run; the erased-simulator run is the session's final gate, below). Focused suites
+`OnboardingStoreTests`, `RedirectOrderTests`, `ScheduleIngestTests` and `RedesignHomeMappingTests`
+all passed inside that same run. The floor stays the measured **executed** number (2565), not a
+passed count that excludes skips, per the convention above.
+
+**Backend.** No file this plan touched changes a backend test — the 104 → 130 climb happened
+earlier the same day, in three FD-123/FD-122 conversions this plan's floor had not yet caught up
+to: `b82c614` (FD-123(a), same-day transfer recognised) states "Backend 112/0" in its own commit
+message (104 + 8); `ef24b7c` (FD-123(c), one witness check resolves every obligation) states
+"Backend 122/0" (112 + 10); `8d864fc` (FD-122(b)/D-B2's Identity drop) states "Backend 130/0"
+(122 + 8). Verified against `git show --stat` for each commit and against a live
+`cd backend/functions && npm test` run this session: `Test Suites: 10 passed, 10 total. Tests:
+130 passed, 130 total.` 104 + 8 + 10 + 8 = **130**, matching both the three commits' self-reported
+counts and today's measured run.
