@@ -179,9 +179,19 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
     /// `HabitsSeed.swift:1`, `HomeSeed.swift:1`, `ObligationSeed.swift:1`, `OnboardingSeed.swift:1`,
     /// `ScheduleSeed.swift:1`, `SessionSeed.swift:1`, `TabSeed.swift:1`,
     /// `ScreenFixtures.swift:17`, `DebugScreenRouter.swift:20`.
+    ///
+    /// Fix round 2 (review, Important 2): `.value(after:` closes the same class of gap for a
+    /// HELPER, not a type — `Array<String>.value(after:)` is an `extension` defined at
+    /// `Tithe/Debug/DebugScreenRouter.swift:824-836`, itself inside that file's whole-file
+    /// `#if DEBUG` (`:20`...`:838`), so it does not exist outside a DEBUG build either. Grepped
+    /// `Tithe/Debug/*.swift` for any OTHER `extension` of a non-Debug type: this is the only one.
+    /// Grepped every `.value(after:` call site in `Tithe/`: every caller lives in `Tithe/Debug/`
+    /// except `Tithe/TitheApp.swift:1012`, which is already inside that file's `#if DEBUG`
+    /// (`:1001`...`#else`:1034...`:1036`) — confirmed clean, not a real hit.
     static let debugOnlyTokens = [
         "ScreenFixtures.", "OnboardingSeed.", "HomeSeed.", "SessionSeed.",
         "ObligationSeed.", "TabSeed.", "HabitsSeed.", "ScheduleSeed.", "DebugScreenRouter",
+        ".value(after:",
     ]
 
     /// The three files that carry all 32 `#if REDESIGN_ENABLED` sites (8 / 21 / 3 as of 2026-09-19).
@@ -195,10 +205,30 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         "Tithe/Screens/SessionSetupView.swift",
     ]
 
+    /// Fix round 2 (review, Important 1): four more production files name a `debugOnlyTokens`
+    /// token today, each inside a plain `#if DEBUG` (grepped 2026-09-19; none carries
+    /// `#if REDESIGN_ENABLED`, so this list is kept SEPARATE from `flagSiteFiles` rather than
+    /// merged into it). READ by this pin only — never edited. `Tithe/Services/SessionService.swift`
+    /// is one of the ten money-path digest-pinned files (`MoneyPathDigestPinTests.swift:21-34`);
+    /// it is swept here exactly like the other three, never mutated.
+    static let otherDebugSeedFiles = [
+        "Tithe/OnboardingState.swift",
+        "Tithe/Services/FocusAuthorizationService.swift",
+        "Tithe/Services/ModelContainerLoader.swift",
+        "Tithe/Services/SessionService.swift",
+    ]
+
     func test_noDebugOnlySeedIsNamedOutsideADebugFenceAnywhereTheFlagReaches() throws {
         var files = try swiftFiles(under: "Tithe/Screens/Redesign") + swiftFiles(under: "Tithe/Components/Redesign")
         files += Self.flagSiteFiles.map { repoRoot.appendingPathComponent($0) }
-        XCTAssertGreaterThan(files.count, 43, "sweep guard: the redesign dirs plus the three flag-site files")
+        files += Self.otherDebugSeedFiles.map { repoRoot.appendingPathComponent($0) }
+        // Re-measured 2026-09-19 (fix round 2, review Important 3 — corrects the original
+        // report's "45/48", which was never actually counted): `find Tithe/Screens/Redesign
+        // Tithe/Components/Redesign -name '*.swift' | wc -l` is 90 + 25 = 115; + 3 flag-site files
+        // + 4 other-debug-seed files = 122 today. The guard stays a loose floor (its job is
+        // catching a path typo collapsing the sweep to near-zero, not pinning the exact count).
+        XCTAssertGreaterThan(files.count, 100, "sweep guard: the redesign dirs (115) + 3 flag-site "
+                              + "files + 4 other-debug-seed files = 122 today")
         var report: [String] = []
         for f in files.sorted(by: { $0.path < $1.path }) {
             for token in Self.debugOnlyTokens {
@@ -223,6 +253,38 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
             total += sites
         }
         XCTAssertEqual(total, 32, "the three flag-site files carry 32 #if REDESIGN_ENABLED directives (8 + 21 + 3)")
+    }
+
+    /// Fix round 2 (review, Important 1): the same "a path typo would leave this green forever"
+    /// guard as `test_everyFlagSiteFileExistsAndCarriesFlagSites`, for `otherDebugSeedFiles`. These
+    /// four are not flag sites, so the assertion is presence of a token, not a site count.
+    func test_everyOtherDebugSeedFileExistsAndNamesAToken() throws {
+        for path in Self.otherDebugSeedFiles {
+            let source = try String(contentsOf: repoRoot.appendingPathComponent(path), encoding: .utf8)
+            XCTAssertTrue(Self.debugOnlyTokens.contains(where: source.contains),
+                          "\(path) should name at least one DEBUG-only token")
+        }
+    }
+
+    /// Fix round 2 (review, Important 1, the "better than a hand list" option): makes the scope
+    /// self-maintaining. Any production file outside `Tithe/Debug/` that names a `debugOnlyTokens`
+    /// token anywhere (comment or code — this is a COVERAGE check, not a fence check) must already
+    /// be inside one of the three swept sets, or a reference moved to a new file would silently
+    /// shrink the sweep instead of failing loudly.
+    func test_everyFileNamingADebugOnlySeedIsInASweptSet() throws {
+        let swept = Set(try (swiftFiles(under: "Tithe/Screens/Redesign") + swiftFiles(under: "Tithe/Components/Redesign")
+            + Self.flagSiteFiles.map { repoRoot.appendingPathComponent($0) }
+            + Self.otherDebugSeedFiles.map { repoRoot.appendingPathComponent($0) }).map(\.path))
+        let root = repoRoot.appendingPathComponent("Tithe")
+        let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)!
+        var missed: [String] = []
+        for case let url as URL in e where url.pathExtension == "swift" && !url.path.contains("/Tithe/Debug/") {
+            let source = try String(contentsOf: url, encoding: .utf8)
+            if Self.debugOnlyTokens.contains(where: source.contains) && !swept.contains(url.path) {
+                missed.append(url.lastPathComponent)
+            }
+        }
+        XCTAssertEqual(missed, [], "files naming a DEBUG-only token outside every swept set: \(missed)")
     }
 
     /// The walker must find a seed named inside a flag arm that has no DEBUG fence around it — the
