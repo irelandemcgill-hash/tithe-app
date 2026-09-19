@@ -14,6 +14,9 @@ const __plaidApiMocks = {
   accountsBalanceGet: jest.fn(async () => ({ data: { accounts: [] } })),
   accountsGet: jest.fn(async () => ({ data: { accounts: [] } })),
   identityGet: jest.fn(async () => ({ data: { accounts: [] } })),
+  // Retained only so "Plaid Identity is never called" is an assertion about a
+  // real method rather than about an undefined one (verifyAccountOwnership.test.js).
+  identityMatch: jest.fn(async () => ({ data: { accounts: [] } })),
   processorTokenCreate: jest.fn(async () => ({ data: { processor_token: "mock-processor-token" } })),
   itemRemove: jest.fn(async () => ({ data: {} })),
   sandboxPublicTokenCreate: jest.fn(async () => ({ data: { public_token: "mock-public-token" } })),

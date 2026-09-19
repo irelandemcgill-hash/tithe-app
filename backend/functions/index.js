@@ -119,8 +119,9 @@ const {
  * Create a Plaid Link token for the iOS app.
  *
  * The request shape lives in linkTokenRequest.js (pure, table-tested):
- * auth required; identity + transactions required-if-supported; transactions
- * capped at the 30-day privacy floor. Witness Slice 2, Task 1.
+ * auth required; transactions required-if-supported; transactions capped at
+ * the 30-day privacy floor. Witness Slice 2, Task 1. `identity` was dropped
+ * 2026-09-19 (register §T addendum 4) — see linkTokenRequest.js.
  *
  * Callable — Firebase Auth verified automatically.
  * Response: { linkToken: string }
@@ -457,8 +458,10 @@ exports.exchangePublicToken = onCall(
       // Store securely in Firestore — access_token never sent to client.
       // purpose: "source" (checking) or "destination" (savings) — used by Dwolla funding source creation.
       // accountId: the Plaid account_id the user selected in Link. REQUIRED downstream —
-      // processorTokenCreate (Dwolla funding source) and identityMatch both target this
-      // specific account. itemPublicTokenExchange does NOT return it, so the client must
+      // processorTokenCreate (Dwolla funding source) targets this specific account, and
+      // witnessCheck needs it to know which account to watch. (identityMatch used to
+      // target it too; Identity was dropped 2026-09-19, register §T addendum 4.)
+      // itemPublicTokenExchange does NOT return it, so the client must
       // send it from Link's onSuccess metadata. A missing accountId breaks funding-source
       // creation in production (sandbox masks it via mock-token fallbacks).
       const itemData = {
@@ -489,19 +492,34 @@ exports.exchangePublicToken = onCall(
 );
 
 /**
- * verifyAccountOwnership — Verifies the authenticated user's identity against their
- * linked bank account using Plaid Identity Match.
+ * verifyAccountOwnership — no longer performs an ownership check. Retained as a
+ * no-op so installed builds keep working.
  *
- * Compares the user's Firebase Auth profile (name, email) against the account
- * holder information on file at the bank. Returns match scores (0–100) for
- * each field. A score >= 70 is considered a match.
+ * Founder ruling 2026-09-19, verbatim: "D-B2 yes, drop Identity" (register §T
+ * addendum 4; FD-122(b)). Tithe's Plaid Production account has Auth and
+ * Transactions enabled; Identity and Identity Match are not enabled, so the
+ * Identity Match call this function used to make could never have succeeded
+ * there. Sandbox offers every product, which is why it looked healthy.
  *
- * Called after Plaid Link + token exchange during onboarding.
- * Non-blocking — low scores are logged and stored but don't prevent account usage.
+ * Why it stays exported: an installed app build calls it on every source link
+ * (Tithe/Screens/Redesign/Integration/LinkAccountsHandoff.swift:50). Removing
+ * the export would turn a harmless no-op into a client-visible error on the
+ * first screen of the money path.
+ *
+ * Why the shape is this one: the iOS caller
+ * (BankConnectionService.swift:351-356) logs at .error level on a falsy
+ * `success`, so `success: true` is what keeps a dropped check quiet; `sandbox`
+ * is deliberately NOT reused because claiming sandbox in Production would be a
+ * lie. `performed: false` states the truth for anyone reading a log or a
+ * response by hand. Nothing is written to Firestore: no reader of
+ * `identityVerified` / `identityMatchScores` exists anywhere in backend/, Tithe/
+ * or TitheTests/ — firestore.rules only names them on its client-write
+ * deny-list, which guards legacy documents and needs no writer. A dropped check
+ * must never be recorded as a cleared one.
  *
  * Callable — Firebase Auth verified automatically.
- * Data: { purpose?: "source" | "destination" } — defaults to "source"
- * Response: { success: boolean, scores?: object, isMatch?: boolean, error?: string }
+ * Data: { purpose?: "source" | "destination" } — accepted and ignored.
+ * Response: { success: true, performed: false, isMatch: null, scores: null }
  */
 exports.verifyAccountOwnership = onCall(
   { region: "us-central1" },
@@ -510,111 +528,7 @@ exports.verifyAccountOwnership = onCall(
       throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
-    const uid = request.auth.uid;
-    const purpose = request.data?.purpose || "source";
-
-    try {
-      // 1. Get user profile from Firebase Auth
-      const userRecord = await admin.auth().getUser(uid);
-      const displayName = userRecord.displayName || "";
-      const email = userRecord.email || "";
-
-      if (!displayName && !email) {
-        console.warn(`[Tithe] verifyAccountOwnership: no name or email for user ${uid}`);
-        return { success: false, error: "noProfileData" };
-      }
-
-      // 2. Load Plaid access token for the specified purpose (newest item —
-      //    re-links append, they don't replace; see newestPlaidItem)
-      const itemsSnap = await db
-        .collection("users")
-        .doc(uid)
-        .collection("plaidItems")
-        .where("purpose", "==", purpose)
-        .get();
-
-      const plaidItem = newestPlaidItem(itemsSnap);
-      if (!plaidItem) {
-        return { success: false, error: "plaidItemNotFound" };
-      }
-      const accessToken = plaidItem.data().accessToken;
-      const accountId = plaidItem.data().accountId;
-
-      // 3. Parse display name into first/last
-      const nameParts = displayName.trim().split(/\s+/);
-      const firstName = nameParts[0] || "";
-      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
-
-      // 4. Call Plaid Identity Match
-      const matchRequest = {
-        access_token: accessToken,
-        user: {
-          legal_name: {
-            value: displayName,
-          },
-          email_address: {
-            value: email,
-          },
-        },
-      };
-
-      const matchResponse = await plaidClient.identityMatch(matchRequest);
-
-      // 5. Extract scores from the response
-      const accounts = matchResponse.data.accounts || [];
-      const matchedAccount = accountId
-        ? accounts.find((a) => a.account_id === accountId) || accounts[0]
-        : accounts[0];
-
-      if (!matchedAccount || !matchedAccount.legal_name) {
-        console.warn(`[Tithe] verifyAccountOwnership: no match data returned for user ${uid}`);
-        return { success: false, error: "noMatchData" };
-      }
-
-      const nameScore = matchedAccount.legal_name?.score ?? null;
-      const emailScore = matchedAccount.email_address?.score ?? null;
-
-      // A score >= 70 is a strong match per Plaid documentation
-      const MATCH_THRESHOLD = 70;
-      const nameMatch = nameScore !== null && nameScore >= MATCH_THRESHOLD;
-      const emailMatch = emailScore !== null && emailScore >= MATCH_THRESHOLD;
-      const isMatch = nameMatch || emailMatch; // At least one strong signal
-
-      const scores = {
-        legalName: nameScore,
-        email: emailScore,
-        isNameMatch: nameMatch,
-        isEmailMatch: emailMatch,
-      };
-
-      // 6. Store match results on the plaidItem doc
-      await plaidItem.ref.update({
-        identityMatch: scores,
-        identityMatchAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
-      // Also flag on user doc for quick access
-      await db.collection("users").doc(uid).update({
-        identityVerified: isMatch,
-        identityMatchScores: scores,
-      });
-
-      console.log(
-        `[Tithe] Identity match for user ${uid}: name=${nameScore}, email=${emailScore}, isMatch=${isMatch}`
-      );
-
-      return { success: true, scores, isMatch };
-    } catch (error) {
-      console.error(`[Tithe] verifyAccountOwnership error for user ${uid}:`, error.message);
-
-      // In sandbox, identity/match may not be available — don't fail hard
-      if (process.env.PLAID_ENV === "sandbox") {
-        console.warn("[Tithe] Identity match unavailable in sandbox — skipping");
-        return { success: true, scores: null, isMatch: null, sandbox: true };
-      }
-
-      return { success: false, error: "requestFailed" };
-    }
+    return { success: true, performed: false, isMatch: null, scores: null };
   }
 );
 

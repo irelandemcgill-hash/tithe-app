@@ -15,6 +15,14 @@
  *  · days_requested is 30 — the privacy floor. Production elevates anything
  *    lower to 30, and the consent copy says "30 days" because this says 30.
  *    Plaid's default (90) would triple what the copy promises.
+ *
+ *  · `identity` is NOT requested (founder ruling 2026-09-19, "D-B2 yes, drop
+ *    Identity"; register §T addendum 4, FD-122(b)). Tithe's Plaid Production
+ *    account carries Auth and Transactions as enabled products; Identity and
+ *    Identity Match are not enabled. Sandbox offers every product, so an
+ *    `identity` Production does not carry was never exercised there — Plaid
+ *    would either reject the link token, breaking ALL linking, or silently
+ *    drop the product. Not asking removes the question.
  */
 
 /**
@@ -30,7 +38,7 @@ function buildLinkTokenRequest(userId, env) {
     user: { client_user_id: userId },
     client_name: "Tithe",
     products: ["auth"],
-    required_if_supported_products: ["identity", "transactions"],
+    required_if_supported_products: ["transactions"],
     transactions: { days_requested: 30 },
     country_codes: ["US"],
     language: "en",
