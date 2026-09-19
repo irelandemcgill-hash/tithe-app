@@ -107,6 +107,49 @@ final class ConvergencePinTests: XCTestCase {
         XCTAssertTrue(code.contains("subscriptionService.products"), "must read the real product-loading seam for live prices")
     }
 
+    // MARK: - 2b · W-3 / F1 (whole-plan review, 2026-09-19) — restore purchases
+    //
+    // App Review Guideline 3.1.1 requires a restore control wherever a non-consumable or
+    // auto-renewing purchase is sold, and since the Release flip this screen IS the App Store
+    // paywall. `RedesignPaywallFlowModel.restore()` has existed with all three outcomes handled
+    // since plan 3 Task 1; nothing called it, and `SettingsView` has no restore either, so a
+    // member who reinstalls had no way back to a subscription they are already paying for.
+    //
+    // FD-29 is the founder's: this pin travels with the control, and both land on their word.
+
+    func testThePaywallDrawsExactlyOneRestoreControlAndItIsInEveryBuild() throws {
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift"))
+
+        XCTAssertTrue(screen.contains("var restoreAction: () -> Void = {}"),
+                      "the screen must take the restore action, defaulted to a no-op so the fixture route needs no bridge")
+        XCTAssertEqual(screen.components(separatedBy: "action: restoreAction").count - 1, 1,
+                       "exactly ONE control invokes it — a second would let a member start two restores at once")
+        XCTAssertFalse(screen.contains("#if"),
+                       "Guideline 3.1.1 applies to the shipping build: the control must not be behind any compilation condition")
+
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignPaywallFlow.swift"))
+        XCTAssertEqual(flow.components(separatedBy: "model.restore()").count - 1, 1,
+                       "the flow wires the screen's one control to the model's one restore intent")
+        XCTAssertTrue(flow.contains("restoreAction: { Task { await model.restore() } }"),
+                      "the control must call the model's restore, not a second StoreKit path of its own")
+        XCTAssertFalse(flow.contains("#if"),
+                       "the wiring must not be behind a compilation condition either")
+    }
+
+    /// The label and the three outcomes are the SHIPPED paywall's, not new writing: the label is
+    /// `Screen13_Paywall.swift:280`, an entitled restore advances exactly as a purchase does
+    /// (`:284-286`), and a failed one shows its message in the section's existing alert
+    /// (`:287-292` reuses the purchase alert the same way). `.notEntitled` shows nothing on both
+    /// surfaces. Register row P-50, status `proposed`.
+    func testTheRestoreLabelIsTheShippedOne() throws {
+        let screen = try Self.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift")
+        let shipped = try Self.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertTrue(shipped.contains(#"QuietAction(title: "Restore purchases""#),
+                      "the shipped source of this label moved; the redesign label must follow it, not diverge")
+        XCTAssertTrue(screen.contains(#"static let restore = "Restore purchases""#),
+                      "the redesign draws the shipped words verbatim — no second phrasing for one action")
+    }
+
     // MARK: - 3 · startingSchedule — byte-verbatim copy + the frame's 3 rows
 
     func testStartingScheduleCopyIsByteVerbatim() throws {

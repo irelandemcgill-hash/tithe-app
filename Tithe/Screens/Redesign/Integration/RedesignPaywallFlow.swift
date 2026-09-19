@@ -30,7 +30,14 @@ struct RedesignPaywallFlow: View {
             initialSelection: initialSelection,
             primaryAction: { plan in Task { await model.startTrial(plan) } },
             backAction: { model.back() },
-            isPrimaryEnabled: model.isPrimaryEnabled
+            isPrimaryEnabled: model.isPrimaryEnabled,
+            // W-3 / F1 (FD-29; Guideline 3.1.1). The model's `restore()` already handles all
+            // three outcomes the shipped screen handles (`Screen13_Paywall.swift:256-292`):
+            // entitled advances through the same once-only gate a purchase uses, failed shows
+            // its message in the alert below, not-entitled shows nothing. This is the control
+            // that reaches it.
+            restoreAction: { Task { await model.restore() } },
+            isRestoreEnabled: model.isRestoreEnabled
         )
         .task { await model.prepare() }
         .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in

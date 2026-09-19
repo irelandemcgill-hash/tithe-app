@@ -32,6 +32,19 @@ struct PaywallScreen: View {
     /// reference capture is unchanged. Same additive shape as `LinkCheckingScreen`'s own
     /// `isPrimaryEnabled`.
     var isPrimaryEnabled: Bool = true
+    /// W-3 / F1 (whole-plan review, 2026-09-19; FD-29). App Review Guideline 3.1.1 requires a
+    /// restore control wherever an auto-renewing subscription is sold, and since the Release flip
+    /// this screen IS the App Store paywall. `RedesignPaywallFlowModel.restore()` has handled all
+    /// three outcomes since plan 3 Task 1 and nothing called it; `SettingsView` has no restore
+    /// either, so a member who reinstalled had no way back to a subscription they already pay
+    /// for. A no-op by default, so the fixture route needs no bridge.
+    var restoreAction: () -> Void = {}
+    /// False while a request is in flight (and before `prepare()` returns) — the model's own
+    /// `restore()` guard, drawn. Deliberately NOT `isPrimaryEnabled`: that also goes false when
+    /// no product is available, which is exactly the state a returning subscriber most needs the
+    /// control in (the shipped screen keeps its own restore reachable there too,
+    /// `Screen13_Paywall.swift:225-240`).
+    var isRestoreEnabled: Bool = true
 
     @State private var selection: RedesignPlan
 
@@ -39,12 +52,16 @@ struct PaywallScreen: View {
         initialSelection: RedesignPlan = .annual,
         primaryAction: @escaping (RedesignPlan) -> Void = { _ in },
         backAction: @escaping () -> Void = {},
-        isPrimaryEnabled: Bool = true
+        isPrimaryEnabled: Bool = true,
+        restoreAction: @escaping () -> Void = {},
+        isRestoreEnabled: Bool = true
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
         self.backAction = backAction
         self.isPrimaryEnabled = isPrimaryEnabled
+        self.restoreAction = restoreAction
+        self.isRestoreEnabled = isRestoreEnabled
         _selection = State(initialValue: initialSelection)
     }
 
@@ -104,22 +121,38 @@ struct PaywallScreen: View {
     }
 
     private var bottomCTA: some View {
-        TithePillButton(Copy.cta, enabled: isPrimaryEnabled) { primaryAction(selection) }
-            .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
-            .padding(.bottom, TitheSpacing.contentBottom)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .ignoresSafeArea()
+        VStack(spacing: Metrics.restoreGap) {
+            TithePillButton(Copy.cta, enabled: isPrimaryEnabled) { primaryAction(selection) }
+            // W-3 / F1. ONE quiet text action under the primary, the shipped paywall's own
+            // placement (`Screen13_Paywall.swift:280`, a `QuietAction` under the CTA and the
+            // fine print) drawn with the redesign's existing text-button primitive rather than
+            // a hand-rolled button: 44pt tall, `bodySmall` at the soft ink rung, no capsule and
+            // no fill, so the CTA keeps the screen's one committed action.
+            TitheQuietTextButton(title: Copy.restore, action: restoreAction)
+                .disabled(!isRestoreEnabled)
+        }
+        .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
+        .padding(.bottom, TitheSpacing.contentBottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea()
     }
 
     private enum Copy {
         static let headline = "Fourteen days, then you decide."
         static let cta = "Start the trial"
+        /// Verbatim from the shipped paywall's own control (`Screen13_Paywall.swift:280`).
+        /// Register row P-50, status `proposed` — the founder finalises it on this surface.
+        static let restore = "Restore purchases"
     }
 
     private enum Metrics {
         /// `Tithe Prototype.dc.html:339` — `margin-top:8px` on the plans
         /// wrapper, which the row gap below does not include.
         static let plansMarginTop: CGFloat = 8
+        /// W-3. The gap between the pill and the quiet restore action — the same 8pt
+        /// `LinkCheckingScreen.Metrics.ctaGap` puts between its own pill and "I'll do this
+        /// later", which is the redesign's existing pill-over-quiet-action pairing.
+        static let restoreGap: CGFloat = 8
         static let gap: CGFloat = 20 // row override — matches CharityPickerScreen's own
         // "headline-to-block" gap precedent for a `04-*.md` row that names "gap 20"
         // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing

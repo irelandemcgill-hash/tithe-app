@@ -56,6 +56,15 @@ final class RedesignPaywallFlowModel: ObservableObject {
         state.isPrepared && state.productsAvailable && !state.isRequesting && !state.hasAdvanced
     }
 
+    /// W-3 / F1 (whole-plan review, 2026-09-19). `restore()`'s own guard, drawn: prepared, and
+    /// nothing in flight. `productsAvailable` is deliberately NOT part of it — a returning
+    /// subscriber needs restore most when the store could not list products, and the shipped
+    /// screen keeps its own restore reachable in that state too (`Screen13_Paywall.swift:225-240`
+    /// draws the unavailable notice and the restore control on the same screen).
+    var isRestoreEnabled: Bool {
+        state.isPrepared && !state.isRequesting && !state.hasAdvanced
+    }
+
     // MARK: - intents
 
     /// The shipped `.task` (`Screen13_Paywall.swift:79-119`) through the bridge. Runs once.
