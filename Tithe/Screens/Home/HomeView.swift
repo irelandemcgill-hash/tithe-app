@@ -288,13 +288,13 @@ struct HomeView: View {
                                                     goalType: $0.goalType)
             },
             carriedDaysRemaining: storedDebt.map { Self.carriedDaysRemaining(endDate: $0.endDate, now: now) },
-            // Row A5. The same `upcoming` the shipped route's own card reads; the note's two
-            // halves are the slot's dollar stake and its path. `nextUpcoming` sets `stake` ONLY
-            // for a Future slot with a positive redirect amount, so a Fitness slot arrives with
-            // no amount and the cell draws its title alone — native units, never dollars.
+            // FD-D-B2-a (D-B2's sibling, ruled 2026-09-19). The cell states WHEN, never what it
+            // costs: the slot's stored `redirectAmount` is not what ending the adopted session
+            // charges — the member's standing amount is (FD-119; `ScheduleService.ingest` reads
+            // no per-block terms). With no amount and no path the mapping's note is absent and
+            // the cell draws its title alone.
             upcoming: upcoming.map {
-                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end, amount: $0.stake,
-                                             pathName: $0.stake == nil ? nil : RedesignPathMapping.path(for: .future).name)
+                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end, amount: nil, pathName: nil)
             }
         )
         var variants = RedesignHomeVariants()

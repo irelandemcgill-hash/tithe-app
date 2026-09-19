@@ -389,4 +389,43 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(c.upcomingNote, "")
         XCTAssertFalse(c.hasUpcoming)
     }
+
+    /// FD-D-B2-a. The note read "$25 to Your Future if it ends early" from the SLOT'S OWN stored
+    /// amount (`HomeView.swift:296-297` → `HomeScheduleSlot.redirectAmount`). Since FD-119 ending
+    /// an adopted block early costs the member's STANDING amount, so the cell was naming a figure
+    /// the early exit does not charge. The mapping keeps its "empty means absent" rule: with no
+    /// amount the cell draws its title alone.
+    /// *** NAMED MUTANT (db2-upcoming-note-returns) — pass an amount and a path again: dies here. ***
+    func test_theUpcomingCellQuotesNoPerBlockPrice() throws {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let s = RedesignHomeMapping.Sources(
+            upcoming: .init(start: start, end: start.addingTimeInterval(3_600), amount: nil, pathName: nil)
+        )
+        XCTAssertEqual(RedesignHomeMapping.content(s).upcomingNote, "",
+                       "no amount, no path, no note — the cell draws its title alone")
+
+        let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
+        XCTAssertFalse(source.contains("amount: $0.stake"),
+                       "the redesign arm passes no slot stake into the upcoming cell")
+    }
+
+    /// Reads a source file with `//` comments stripped — a pin a doc comment could satisfy proves
+    /// nothing. Deliberately a local copy of `ScheduleAdoptionTests`' helper (`:409-411`) rather
+    /// than a widening of that file's `private`, so every existing test there stays byte-identical.
+    private static func code(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                let raw = try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+                return raw.split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { line -> Substring in
+                        if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                        return line
+                    }
+                    .joined(separator: "\n")
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw NSError(domain: "RedesignHomeMappingTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "repo root not found"])
+    }
 }
