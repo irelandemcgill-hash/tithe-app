@@ -235,6 +235,57 @@ final class SettlementWitnessTests: XCTestCase {
         XCTAssertNil(stored.settledAt)
         XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
     }
+
+    // MARK: - F3 (whole-plan review W-1, 2026-09-19) — the PRODUCTION closure
+    //
+    // Every test above injects `onWitnessCheck`, so all of them pass with the DEFAULT closure
+    // deleted outright. That default (`SettlementService.swift:119-126`) is the only place the
+    // shipping app builds `others:` from the store, and it is what makes FD-123(c) true in
+    // production: without it every call carries one obligation and the sync cursor discards the
+    // credit that settles the rest. Nothing pinned it. This does.
+    //
+    // A source pin rather than a behavioural one because the default closure calls
+    // `WitnessCheckService().check(...)`, which calls a Firebase callable — the whole reason the
+    // seam is injectable. The body is sliced by BRACE MATCHING, not a fixed-length prefix, so it
+    // cannot pass vacuously on an empty closure or stop reading before the argument it is about.
+
+    func testTheDefaultWitnessClosureCarriesTheOtherObligationsFromTheStore() throws {
+        let source = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Services/SettlementService.swift"))
+        let body = try Self.braceBody(after: "self.onWitnessCheck = onWitnessCheck ?? { record, refresh in",
+                                      in: source)
+
+        XCTAssertFalse(body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                       "the default witness closure has no body — the shipping app would send no check at all")
+        XCTAssertTrue(body.contains("WitnessCheckService().check("),
+                      "the default closure must reach the witness callable; anything else is a different rail")
+        XCTAssertTrue(body.contains("others:"),
+                      "the default closure must pass `others:` — without it production sends ONE obligation per call and the sync cursor drains the credit that settles the others (FD-123(c))")
+        XCTAssertTrue(body.contains("consequenceStore.loadAll()"),
+                      "`others:` must be built from the STORE: obligations live only on the device, so a list built from anything else is empty in production")
+        XCTAssertTrue(body.contains("WitnessCheckService.others(besides: record"),
+                      "the list must come from the pure filter that excludes the primary obligation, not a hand-rolled one at the call site")
+    }
+
+    /// The body of a brace block, from just after `needle`'s own opening `{` to its MATCHING
+    /// closing `}`. A fixed-length prefix would either run past the block into unrelated code or
+    /// go vacuous the moment the body outgrows it; `needle` must itself end inside the opening
+    /// brace whose body is wanted. Deliberately a local copy of the same helper
+    /// `ScheduleAdoptionTests` carries (no test-utilities target in this project).
+    private static func braceBody(after needle: String, in source: String) throws -> String {
+        guard let found = source.range(of: needle) else {
+            throw NSError(domain: "SettlementWitnessTests", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "not in source: \(needle)"])
+        }
+        var depth = 1
+        var index = found.upperBound
+        while index < source.endIndex, depth > 0 {
+            if source[index] == "{" { depth += 1 }
+            if source[index] == "}" { depth -= 1 }
+            if depth > 0 { index = source.index(after: index) }
+        }
+        return String(source[found.upperBound..<index])
+    }
 }
 
 /// Slice 5, Task 3: attest only off a live capability; billed checks stamped.

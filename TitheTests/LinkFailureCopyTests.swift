@@ -249,6 +249,108 @@ final class LinkFailureMapperTests: XCTestCase {
             "both Dwolla-era re-link literals must be gone — they name a rail that no longer exists"
         )
     }
+
+    /// F8 (whole-plan review W-1, 2026-09-19). The pin above proves the handoff call is TYPED
+    /// into the file. It passes unchanged if the awaited `outcome` is then thrown away and the
+    /// optimistic account write is simply kept — which is the shipped defect class this whole
+    /// arm exists to prevent (a displayed account the backend holds no access token for). This
+    /// pin proves the RESULT gates the state: for each purpose, the revert and the mapper line
+    /// live INSIDE a `switch` on the awaited outcome, in its non-`.linked` arm, and neither runs
+    /// before that switch.
+    ///
+    /// Mutants this kills: (a) the revert hoisted above `switch outcome`, so it runs on every
+    /// outcome including a successful link; (b) the failure arm emptied to `break`, so a failed
+    /// exchange leaves the new account displayed and says nothing; (c) `switch outcome` replaced
+    /// by an unconditional revert.
+    func testSettingsRelinkLetsTheAwaitedOutcomeGateTheStateChange() throws {
+        let source = RedesignSourceScan.codeOnly(
+            try LinkFailureCopySupport.sourceFile("Tithe/Screens/SettingsView.swift"))
+
+        let arms: [(purpose: String, call: String, revert: String, line: String)] = [
+            ("source",
+             "let outcome = await LinkAccountsHandoff.linkSource(",
+             "onboardingState.linkedAccount = previousSource",
+             "sourceRelinkError = linkFailureLine(purpose: .source)"),
+            ("destination",
+             "let outcome = await LinkAccountsHandoff.linkDestination(",
+             "onboardingState.linkedDestinationAccount = previous",
+             "destinationRelinkError = linkFailureLine(purpose: .destination)"),
+        ]
+
+        for arm in arms {
+            guard let call = source.range(of: arm.call) else {
+                return XCTFail("the \(arm.purpose) re-link no longer awaits LinkAccountsHandoff at all")
+            }
+            // Everything the arm runs AFTER the await returns. The revert cannot legitimately
+            // appear before this point: `previous`/`previousSource` is captured before the call,
+            // but the write back to `onboardingState` is the thing under test.
+            let afterTheAwait = String(source[call.upperBound...])
+
+            guard let switchStart = afterTheAwait.range(of: "switch outcome {") else {
+                return XCTFail("the \(arm.purpose) re-link does not examine the outcome it awaited")
+            }
+            guard let revert = afterTheAwait.range(of: arm.revert) else {
+                return XCTFail("the \(arm.purpose) re-link never reverts the optimistic account write")
+            }
+            XCTAssertLessThan(
+                switchStart.lowerBound, revert.lowerBound,
+                "the \(arm.purpose) revert runs BEFORE the outcome is examined — it would undo a successful link too"
+            )
+
+            let switchBody = try Self.braceBody(after: "switch outcome {", in: afterTheAwait)
+            // `.failed, .exited` is the last arm, so its body runs to the end of the switch.
+            let failureArm = try Self.suffix(of: switchBody, after: "case .failed, .exited:")
+            XCTAssertTrue(
+                failureArm.contains(arm.revert),
+                "the \(arm.purpose) revert must live in the non-linked arm: without it a failed exchange leaves an account displayed that the backend holds no token for"
+            )
+            XCTAssertTrue(
+                failureArm.contains(arm.line),
+                "the \(arm.purpose) failure arm must show the mapper's line — a silent revert is the original defect with the account put back"
+            )
+            let linkedArm = try Self.slice(switchBody, from: "case .linked:", to: "case .failed, .exited:")
+            XCTAssertFalse(
+                linkedArm.contains(arm.revert),
+                "a successful \(arm.purpose) link must not revert the account it just linked"
+            )
+        }
+    }
+
+    /// The body of a brace block, brace-depth counted from just after `needle`'s opening `{` to
+    /// its matching `}` — never a fixed-length prefix, which would run past the block or go
+    /// vacuous as the body grows. Local copy for the same reason `LinkFailureCopySupport
+    /// .sourceFile` is one: this project has no test-utilities target.
+    private static func braceBody(after needle: String, in source: String) throws -> String {
+        guard let found = source.range(of: needle) else { throw Fault.notFound(needle) }
+        var depth = 1
+        var index = found.upperBound
+        while index < source.endIndex, depth > 0 {
+            if source[index] == "{" { depth += 1 }
+            if source[index] == "}" { depth -= 1 }
+            if depth > 0 { index = source.index(after: index) }
+        }
+        return String(source[found.upperBound..<index])
+    }
+
+    private static func slice(_ source: String, from: String, to: String) throws -> String {
+        guard let start = source.range(of: from) else { throw Fault.notFound(from) }
+        guard let end = source.range(of: to, range: start.upperBound..<source.endIndex) else {
+            throw Fault.notFound(to)
+        }
+        return String(source[start.upperBound..<end.lowerBound])
+    }
+
+    private static func suffix(of source: String, after needle: String) throws -> String {
+        guard let found = source.range(of: needle) else { throw Fault.notFound(needle) }
+        return String(source[found.upperBound...])
+    }
+
+    private enum Fault: Error, CustomStringConvertible {
+        case notFound(String)
+        var description: String {
+            switch self { case .notFound(let needle): return "not in source: \(needle)" }
+        }
+    }
 }
 
 // MARK: - Shared test-file plumbing

@@ -175,4 +175,27 @@ final class WitnessCheckServiceTests: XCTestCase {
         let list = WitnessCheckService.payload(for: primary, refresh: false, others: many)["obligations"] as? [[String: Any]]
         XCTAssertEqual(list?.count, 25)
     }
+
+    // MARK: - F9 (whole-plan review W-1, 2026-09-19) — the twin constant
+    //
+    // The cap above is asserted against a hand-typed 25 on the Swift side only. The number that
+    // actually decides the outcome lives TWICE: `WitnessCheckService.maxObligationsPerCall` and
+    // `MAX_OBLIGATIONS_PER_CALL` in `backend/functions/index.js`, whose `onCall` handler throws
+    // `invalid-argument` on a longer list. Founder-tunable in BOTH languages or neither — the
+    // same discipline `WitnessRuleTests` states for `windowDays`/`graceDays`. Lowering the JS
+    // cap alone would turn every over-cap member's check into a hard error with nothing failing
+    // here first, so the number is read out of the JS file rather than restated.
+
+    func testTheObligationsCapIsTheSameNumberInBothLanguages() throws {
+        let js = try RedesignSourceScan.sourceFile("backend/functions/index.js")
+        let declaration = "const MAX_OBLIGATIONS_PER_CALL = "
+        guard let start = js.range(of: declaration),
+              let end = js.range(of: ";", range: start.upperBound..<js.endIndex),
+              let serverCap = Int(js[start.upperBound..<end.lowerBound].trimmingCharacters(in: .whitespaces))
+        else {
+            return XCTFail("`\(declaration)<n>;` is no longer declared in backend/functions/index.js — the client's cap now has no twin to agree with")
+        }
+        XCTAssertEqual(serverCap, WitnessCheckService.maxObligationsPerCall,
+                       "the obligations cap is founder-tunable in BOTH languages or neither: the client would build a list the callable rejects with invalid-argument")
+    }
 }
