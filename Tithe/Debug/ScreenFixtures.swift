@@ -108,7 +108,7 @@ enum ScreenFixtures {
     /// Plan 3, Task 1. The seeded paywall bridge's `.pending` message: the SHIPPED approval
     /// string (`Screen13_Paywall.swift:346`), verbatim, so a seeded pending capture shows the
     /// copy a real member reads.
-    static let paywallPendingMessage = "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again."
+    static let paywallPendingMessage = PaywallLiveBridge.Copy.pendingApproval
 
     /// The seeded `.failed` message. On the live route this text is StoreKit's own upstream
     /// error (`purchaseError ?? error.localizedDescription`, `Screen13_Paywall.swift:357`),

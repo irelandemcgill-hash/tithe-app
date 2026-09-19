@@ -315,6 +315,7 @@
 		F694E1F4BC194B131F8974CF /* RedesignSessionLoopFlowPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */; };
 		E0AC6EF15C5BC73C3A3929B6 /* RedesignHomeMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */; };
 		EE19FA127DD143506F164E5B /* RedesignSessionLoopMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */; };
+		23C75E39AE333C4DAFF8E51F /* PaywallLiveBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D43C142F6F06B156BED069B /* PaywallLiveBridgeTests.swift */; };
 		88B5EDF49462ED25D8FAF87A /* RedesignCelebrationMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */; };
 		99AFD46D6AA80FE2008FE697 /* RedesignStartingScheduleFlowModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */; };
 		E95FF4CAB071605AD6BF2FD6 /* RedesignScheduleRowMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */; };
@@ -513,6 +514,7 @@
 		39E74AAAB8825BA153BCE2C7 /* RedesignDebtSettleFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C592A8091C2AC88044FE215F /* RedesignDebtSettleFlow.swift */; };
 		3DEF2A3E3B21FCE6567462D5 /* RedesignLedgerFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3BDA78806EE4560BCBC12F /* RedesignLedgerFlow.swift */; };
 		3B6FD64BFAC7BE6BE5E0ECEB /* RedesignFulfillFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D862FB754C943C0D987119 /* RedesignFulfillFlow.swift */; };
+		5C8CE8074578F60EE01EE690 /* PaywallLiveBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CC9EAFCDDDEF31434316A1 /* PaywallLiveBridge.swift */; };
 		904A25195AEF856C3A0B2184 /* RedesignCelebrationMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */; };
 		045653BC1EE189362CF3DBD0 /* RedesignStartingScheduleFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */; };
 		84C0D41A8636E5847559C9BA /* RedesignStartingScheduleFlowModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */; };
@@ -987,6 +989,7 @@
 		3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSessionLoopFlowPinTests.swift; sourceTree = "<group>"; };
 		66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignHomeMappingTests.swift; sourceTree = "<group>"; };
 		9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSessionLoopMappingTests.swift; sourceTree = "<group>"; };
+		2D43C142F6F06B156BED069B /* PaywallLiveBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallLiveBridgeTests.swift; sourceTree = "<group>"; };
 		D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignCelebrationMappingTests.swift; sourceTree = "<group>"; };
 		571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignStartingScheduleFlowModelTests.swift; sourceTree = "<group>"; };
 		F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignScheduleRowMappingTests.swift; sourceTree = "<group>"; };
@@ -1149,6 +1152,7 @@
 		C592A8091C2AC88044FE215F /* RedesignDebtSettleFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignDebtSettleFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignDebtSettleFlow.swift; sourceTree = SOURCE_ROOT; };
 		AA3BDA78806EE4560BCBC12F /* RedesignLedgerFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignLedgerFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift; sourceTree = SOURCE_ROOT; };
 		B5D862FB754C943C0D987119 /* RedesignFulfillFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignFulfillFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift; sourceTree = SOURCE_ROOT; };
+		43CC9EAFCDDDEF31434316A1 /* PaywallLiveBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallLiveBridge.swift; path = Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift; sourceTree = SOURCE_ROOT; };
 		1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignCelebrationMapping.swift; path = Tithe/Screens/Redesign/Integration/RedesignCelebrationMapping.swift; sourceTree = SOURCE_ROOT; };
 		1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignStartingScheduleFlow.swift; path = Tithe/Screens/Redesign/Integration/RedesignStartingScheduleFlow.swift; sourceTree = SOURCE_ROOT; };
 		89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignStartingScheduleFlowModel.swift; path = Tithe/Screens/Redesign/Integration/RedesignStartingScheduleFlowModel.swift; sourceTree = SOURCE_ROOT; };
@@ -1594,6 +1598,7 @@
 				C592A8091C2AC88044FE215F /* RedesignDebtSettleFlow.swift */,
 				AA3BDA78806EE4560BCBC12F /* RedesignLedgerFlow.swift */,
 				B5D862FB754C943C0D987119 /* RedesignFulfillFlow.swift */,
+				43CC9EAFCDDDEF31434316A1 /* PaywallLiveBridge.swift */,
 				1C0090BDC87FBF44BA18B3B3 /* RedesignCelebrationMapping.swift */,
 				1821FD328C829F78F57AA1E8 /* RedesignStartingScheduleFlow.swift */,
 				89C5AC1D8B78E391C2C8914E /* RedesignStartingScheduleFlowModel.swift */,
@@ -1996,6 +2001,7 @@
 				3CAD1A54591AF8BD2CD21541 /* RedesignSessionLoopFlowPinTests.swift */,
 				66E38FEF17211AD9DC15416E /* RedesignHomeMappingTests.swift */,
 				9AA83979944FC1395645C850 /* RedesignSessionLoopMappingTests.swift */,
+				2D43C142F6F06B156BED069B /* PaywallLiveBridgeTests.swift */,
 				D818D503A0216A097310A825 /* RedesignCelebrationMappingTests.swift */,
 				571C48AF52ADB11099D5FE58 /* RedesignStartingScheduleFlowModelTests.swift */,
 				F5D9343638D58CDA766F5AE7 /* RedesignScheduleRowMappingTests.swift */,
@@ -2729,6 +2735,7 @@
 				39E74AAAB8825BA153BCE2C7 /* RedesignDebtSettleFlow.swift in Sources */,
 				3DEF2A3E3B21FCE6567462D5 /* RedesignLedgerFlow.swift in Sources */,
 				3B6FD64BFAC7BE6BE5E0ECEB /* RedesignFulfillFlow.swift in Sources */,
+				5C8CE8074578F60EE01EE690 /* PaywallLiveBridge.swift in Sources */,
 				904A25195AEF856C3A0B2184 /* RedesignCelebrationMapping.swift in Sources */,
 				045653BC1EE189362CF3DBD0 /* RedesignStartingScheduleFlow.swift in Sources */,
 				84C0D41A8636E5847559C9BA /* RedesignStartingScheduleFlowModel.swift in Sources */,
@@ -2936,6 +2943,7 @@
 				F694E1F4BC194B131F8974CF /* RedesignSessionLoopFlowPinTests.swift in Sources */,
 				E0AC6EF15C5BC73C3A3929B6 /* RedesignHomeMappingTests.swift in Sources */,
 				EE19FA127DD143506F164E5B /* RedesignSessionLoopMappingTests.swift in Sources */,
+				23C75E39AE333C4DAFF8E51F /* PaywallLiveBridgeTests.swift in Sources */,
 				88B5EDF49462ED25D8FAF87A /* RedesignCelebrationMappingTests.swift in Sources */,
 				99AFD46D6AA80FE2008FE697 /* RedesignStartingScheduleFlowModelTests.swift in Sources */,
 				E95FF4CAB071605AD6BF2FD6 /* RedesignScheduleRowMappingTests.swift in Sources */,
