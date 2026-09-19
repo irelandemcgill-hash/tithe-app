@@ -18,6 +18,34 @@ enum WitnessRule {
     /// and every extra day admits more of them.
     static let windowDays = 7
 
+    /// How far BEFORE the obligation a candidate may be dated and still settle
+    /// it. FOUNDER-TUNABLE — change this one number, IN BOTH LANGUAGES.
+    ///
+    /// PROPOSED (FD-123(a), 2026-09-19) — NOT YET RULED BY THE FOUNDER.
+    ///
+    /// Why a whole day rather than flooring `incurredAt` to its own UTC day:
+    /// Plaid's `date` is the BANK's local posting date, and an exit at 9 PM
+    /// Eastern is already the NEXT UTC day, so flooring alone still rejects the
+    /// transfer the member made that same evening. One day covers every US zone.
+    ///
+    /// THE COST, stated plainly: a credit of the identical amount into the
+    /// destination account dated the day BEFORE the exit can now settle it.
+    /// What still holds it down — exact-amount match in $5 steps,
+    /// destination-account match, and the persisted `alreadySpent` set so one
+    /// transfer settles one obligation.
+    static let graceDays = 1
+
+    /// UTC midnight of the day containing `date`.
+    ///
+    /// Plaid candidates are ALREADY on this grid (their `date` is a date-only
+    /// string parsed to UTC midnight). `incurredAt` is a full timestamp.
+    /// Putting both on one grid is the whole fix: without it the comparison is
+    /// a timestamp against a midnight and every same-day transfer loses.
+    static func startOfUTCDay(_ date: Date) -> Date {
+        Date(timeIntervalSince1970:
+                (date.timeIntervalSince1970 / 86_400).rounded(.down) * 86_400)
+    }
+
     /// Whether one candidate settles one obligation.
     ///
     /// Deliberately NOT matched on merchant name, category or description:
@@ -37,7 +65,14 @@ enum WitnessRule {
         guard candidate.accountID == destinationAccountID else { return false }
         guard candidate.isMoneyIn else { return false }
         guard abs(candidate.magnitude - obligationAmount) < 0.005 else { return false }
-        guard candidate.date >= incurredAt else { return false }
+        // By CALENDAR DAY, with grace — not by timestamp. See `graceDays`.
+        let earliestAllowed = startOfUTCDay(incurredAt)
+            .addingTimeInterval(-Double(graceDays) * 86_400)
+        guard candidate.date >= earliestAllowed else { return false }
+        // The deadline is deliberately NOT floored: candidates arrive at UTC
+        // midnight, so `incurredAt + 7d` already admits exactly the seventh UTC
+        // day whatever hour the exit happened, and flooring it would change no
+        // real candidate's verdict.
         let deadline = incurredAt.addingTimeInterval(Double(windowDays) * 86_400)
         return candidate.date <= deadline
     }

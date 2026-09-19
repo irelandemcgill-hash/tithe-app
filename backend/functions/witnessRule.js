@@ -28,6 +28,37 @@
  */
 const WINDOW_DAYS = 7;
 
+/**
+ * How far BEFORE the obligation a candidate may be dated and still settle it.
+ * FOUNDER-TUNABLE — change this one number, IN BOTH LANGUAGES.
+ *
+ * PROPOSED (FD-123(a), 2026-09-19) — NOT YET RULED BY THE FOUNDER.
+ *
+ * Why a whole day rather than flooring `incurredAt` to its own UTC day:
+ * Plaid's `date` is the BANK's local posting date, and an exit at 9 PM
+ * Eastern is already the NEXT UTC day, so flooring alone still rejects the
+ * transfer the member made that same evening. One day covers every US zone.
+ *
+ * THE COST, stated plainly: a credit of the identical amount into the
+ * destination account dated the day BEFORE the exit can now settle it. What
+ * still holds it down — exact-amount match in $5 steps, destination-account
+ * match, and the persisted `alreadySpent` set (index.js:309-317) so one
+ * transfer settles one obligation.
+ */
+const GRACE_DAYS = 1;
+
+/**
+ * UTC midnight of the day containing `epochSeconds`.
+ *
+ * Plaid candidates are ALREADY on this grid (transactionsSync.js:39-41 parses
+ * a date-only string). `incurredAt` is a full timestamp. Putting both on one
+ * grid is the whole fix: without it the comparison is a timestamp against a
+ * midnight and every same-day transfer loses.
+ */
+function startOfUTCDay(epochSeconds) {
+  return Math.floor(epochSeconds / 86_400) * 86_400;
+}
+
 /** A negative amount is money arriving — Plaid's convention, not intuition's. */
 function isMoneyIn(candidate) {
   return candidate.amount < 0;
@@ -54,7 +85,13 @@ function settles(candidate, destinationAccountID, obligationAmount, incurredAt) 
   if (candidate.accountID !== destinationAccountID) return false;
   if (!isMoneyIn(candidate)) return false;
   if (Math.abs(magnitude(candidate) - obligationAmount) >= 0.005) return false;
-  if (candidate.date < incurredAt) return false;
+  // By CALENDAR DAY, with grace — not by timestamp. See GRACE_DAYS.
+  const earliestAllowed = startOfUTCDay(incurredAt) - GRACE_DAYS * 86_400;
+  if (candidate.date < earliestAllowed) return false;
+  // The deadline is deliberately NOT floored: candidates arrive at UTC
+  // midnight, so `incurredAt + 7d` already admits exactly the seventh UTC day
+  // whatever hour the exit happened, and flooring it would change no real
+  // candidate's verdict. Smallest diff wins.
   const deadline = incurredAt + WINDOW_DAYS * 86_400;
   return candidate.date <= deadline;
 }
@@ -121,4 +158,5 @@ function reconcile(existing, posted) {
   };
 }
 
-module.exports = { WINDOW_DAYS, isMoneyIn, magnitude, settles, firstMatch, reconcile };
+module.exports = { WINDOW_DAYS, GRACE_DAYS, startOfUTCDay, isMoneyIn, magnitude,
+                   settles, firstMatch, reconcile };

@@ -80,10 +80,85 @@ final class WitnessRuleTests: XCTestCase {
                                         date: Self.incurred.addingTimeInterval(3_600))))
     }
 
-    func testACreditBeforeTheObligationExistedNeverSettles() {
+    // AMENDED 2026-09-19 under FD-123(a) (PROPOSED — the founder has not ruled).
+    // This pin used to read `incurred - 60`. That minute was exactly the defect:
+    // Plaid dates are UTC midnight, so EVERY same-day transfer is "before" its
+    // exit. The floor is now the calendar day before the exit's UTC day. Its
+    // JS twin moves with it (backend/functions/__tests__/witnessRule.test.js).
+    func testACreditDatedBeforeTheGraceFloorNeverSettles() {
         XCTAssertFalse(matches(.fixture(amount: -25,
-                                        date: Self.incurred.addingTimeInterval(-60))),
-                       "a transfer made before the stake was incurred cannot be payment for it")
+                                        date: Self.incurred.addingTimeInterval(-2 * 86_400))),
+                       "two days before the stake was incurred is not payment for it")
+    }
+
+    func testTheGraceFloorIsOneCalendarDayBeforeTheExitsUTCDay() {
+        // FOUNDER-TUNABLE, in BOTH languages or neither.
+        XCTAssertEqual(WitnessRule.graceDays, 1)
+        let floor = WitnessRule.startOfUTCDay(Self.incurred)
+            .addingTimeInterval(-Double(WitnessRule.graceDays) * 86_400)
+        XCTAssertTrue(matches(.fixture(amount: -25, date: floor)))
+        XCTAssertFalse(matches(.fixture(amount: -25, date: floor.addingTimeInterval(-1))))
+    }
+
+    // MARK: FD-123(a) — the member stories, in real wall-clock time
+    //
+    // The 1970-epoch pins above cannot see this defect: they compare two bare
+    // instants. The defect lives in the UNITS — `candidate.date` is UTC
+    // MIDNIGHT of Plaid's date-only field; `incurredAt` is the exit's full
+    // timestamp (WitnessCheckService.payload sends `record.triggeredAt`).
+
+    /// Plaid's date-only field, on the grid the sync layer puts it on.
+    private static func plaidDate(_ yyyymmdd: String) -> Date {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withFullDate]
+        f.timeZone = TimeZone(identifier: "UTC")
+        return f.date(from: yyyymmdd)!
+    }
+
+    /// A wall-clock instant, the shape the callable receives as `incurredAt`.
+    private static func instant(_ iso: String) -> Date {
+        ISO8601DateFormatter().date(from: iso)!
+    }
+
+    private func settles(transferDated date: String, exit: String) -> Bool {
+        WitnessRule.settles(candidate: .fixture(amount: -25, date: Self.plaidDate(date)),
+                            destinationAccountID: "acct-1",
+                            obligationAmount: Self.obligation,
+                            incurredAt: Self.instant(exit))
+    }
+
+    func testExitThreePMEasternTransferTheSameAfternoonSettles() {
+        // 15:00 EDT = 19:00 UTC the same day. The transfer posts with date
+        // 2026-09-19, which is 00:00 UTC — nineteen hours "before" the exit
+        // under the old comparison.
+        XCTAssertTrue(settles(transferDated: "2026-09-19", exit: "2026-09-19T19:00:00Z"))
+    }
+
+    func testExitNinePMEasternTransferThatSameEveningSettles() {
+        // 21:00 EDT = 2026-09-20 01:00 UTC. The exit has already crossed into
+        // the next UTC day, so flooring `incurredAt` to its own UTC day is NOT
+        // enough. This is the case the grace day exists for.
+        XCTAssertTrue(settles(transferDated: "2026-09-19", exit: "2026-09-20T01:00:00Z"))
+    }
+
+    func testExitElevenThirtyPMPacificTransferThatSameNightSettles() {
+        // 23:30 PDT = 2026-09-20 06:30 UTC. The widest US offset.
+        XCTAssertTrue(settles(transferDated: "2026-09-19", exit: "2026-09-20T06:30:00Z"))
+    }
+
+    func testATransferDatedTwoDaysBeforeTheExitNeverSettles() {
+        XCTAssertFalse(settles(transferDated: "2026-09-17", exit: "2026-09-19T19:00:00Z"))
+    }
+
+    func testATransferOnTheMembersSeventhDayStillSettles() {
+        // The deadline needs no flooring: the date-only field discards the
+        // hour, so an evening transfer on day seven carries the same epoch as
+        // a morning one.
+        XCTAssertTrue(settles(transferDated: "2026-09-26", exit: "2026-09-19T19:00:00Z"))
+    }
+
+    func testATransferOnTheNinthDayNeverSettles() {
+        XCTAssertFalse(settles(transferDated: "2026-09-28", exit: "2026-09-19T19:00:00Z"))
     }
 
     func testACreditBeyondTheWindowNeverSettles() {
