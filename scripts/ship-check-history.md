@@ -2225,3 +2225,32 @@ Three named mutants killed: m1 (`minimumAdoptableMinutes` 15→1) by
 `testABlockWithFewerThan15MinutesLeftIsNotACandidate`; m2 (`canonicalReadIsSuspect` always false)
 by `testCanonicalReadIsSuspectOnlyWhenABlobExistsHasBytesAndDecodedToNothing`; m3 (`try?` at one
 ingest call site) by `testEveryAdoptionCallSitePassesTheMembersLastPaidExit`.
+
+## 2026-09-19 — `MIN_IOS_TESTS` 2506 → 2548 (three money-path conversions, measured)
+
+Founder grant (verbatim, register §T addendum 2, 2026-09-19): "D-R1 a, convert link v3, paywall
+v2, settings re-link". The controller applied three staged proposals unmodified on top of
+`2b45527`: `8957178` (link v3), `63e8232` (paywall v2), `dd37e17` (Settings re-link). No test was
+deleted by any of the three commits — `RedesignLinkFlowModelTests`'s
+`test_bridgeProtocolHasNoLiveConformerOnTheLane` was renamed to
+`test_noOnboardingSurfaceCallsCreateDwollaFundingSource` and widened in place (witness-model
+re-base), not removed.
+
+| change | commit | tests | what it holds |
+|---|---|---|---|
+| token-migration A1 | `34ca24f` | **+5** | already landed pre-baseline; measured baseline at `8c1d30a` was 2511 (2506 + 5) |
+| flag plan Task 1 | `189c6db` + `f4a5642` | **+6** | `189c6db` +4 (`ReleaseFixtureBoundaryPinTests` first pass, DEBUG-fence sweep); `f4a5642` +2 (fix round 2: `otherDebugSeedFiles` folded into the sweep + the `.value(after:` token) |
+| link v3 | `8957178` | **+25** | `BankConnectionServiceTests` +1 (digest re-pin to `bda34be7…c100eb`); `LinkAccountsLiveBridgeTests.swift` +17 across its two classes (`LinkAccountsHandoffTests` +8, `LinkAccountsLiveBridgeTests` +9 — mock-mode and live-mode source/destination linking, Plaid presentation, concurrent-call refusal); `LinkAccountsPolicyTests` +5; `RedesignLinkFlowModelTests` +2 net (the Dwolla-funding-source sweep widened to the witness model, see rename above) |
+| paywall v2 | `63e8232` | **+5** | `PaywallLiveBridgeTests` +5 (StoreKit through the shipped subscription service); `RedesignOnboardingContainerPinTests` rewritten in place, net 0 |
+| Settings re-link | `dd37e17` | **+1** | `LinkFailureCopyTests` +1 (the onboarding witness sequence on both bank re-link paths, Dwolla-era failure lines removed); `RedesignLinkFlowModelTests` net 0 |
+
+2506 + 5 + 6 + 25 + 5 + 1 = **2548**, matching the measured total exactly —
+`Executed 2548 tests, with 4 tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`;
+`.superpowers/sdd/2026-09-19-redesign-flag-release/conversion-logs/full.log`, run on an erased
+`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`. Focused classes ran first
+(`MoneyPathDigestPinTests`, `BankConnectionServiceTests`, `LinkAccountsLiveBridgeTests`,
+`LinkAccountsPolicyTests`, `LinkFailureMapperTests`, `SignInErrorCopyTests`,
+`RedesignLinkFlowModelTests`, `RedesignOnboardingContainerPinTests`, `PaywallLiveBridgeTests`,
+`ReleaseFixtureBoundaryPinTests`, `RedesignTabsFlowPinTests`, `RedesignTokenPinTests`): 111
+executed, 0 failures. The floor stays the measured **executed** number (2548), not a passed count
+that excludes skips, per the convention above.
