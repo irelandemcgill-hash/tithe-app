@@ -40,6 +40,18 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
     /// sets this true, matching the shipped screen's own mode-gated `isVerifyingDestination`.
     @Published private(set) var isVerifyingDestination = false
 
+    /// W-2 / F2 (whole-plan review, 2026-09-19). The member-facing line for the outcome
+    /// `requestLink` is about to return. It was already being computed on the token-fetch arm
+    /// below and handed to `TitheLog` alone: the redesign route swallowed every failure while
+    /// the two shipped surfaces on the same rail showed it. Published now so
+    /// `RedesignLinkFlowModel` can carry it to the step that failed.
+    ///
+    /// Every value comes from `BankConnectionService.memberLine(for:purpose:)`, the same mapper
+    /// `Screen9B_LinkAccounts.linkFailureLine` (`:651-656`) and `SettingsView.linkFailureLine`
+    /// (`:964-969`) use — no string is written here. Cleared at the start of every attempt, so a
+    /// stale line can never explain a new outcome, and left nil for `.linked` and for `.exited`.
+    @Published private(set) var failureLine: String?
+
     private var pendingContinuation: CheckedContinuation<PlaidPresentationResult, Never>?
 
     /// Task 6 fix round 1 (review I2): true while `requestLink` is between its
@@ -72,6 +84,9 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
         guard !isRequestInFlight else { return .failed }
         isRequestInFlight = true
         defer { isRequestInFlight = false }
+        // W-2: this attempt answers for itself. A line left over from the previous one would
+        // explain the wrong outcome on the screen the member is looking at now.
+        failureLine = nil
 
         let requestGeneration = generation
         bankService.linkingPurpose = bankLinkingPurpose(for: purpose)
@@ -87,11 +102,14 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
         case .error(let linkError):
             let memberLine = BankConnectionService.memberLine(for: linkError, purpose: bankLinkingPurpose(for: purpose))
             TitheLog.plaid.error("LinkAccountsLiveBridge.requestLink: \(memberLine)")
+            failureLine = memberLine
             return .failed
         case .idle, .loading, .success:
             // fetchLinkToken() always resolves to .ready or .error before returning; these
             // three are unreachable in practice, kept only for exhaustiveness over
-            // PlaidLinkState.
+            // PlaidLinkState. W-2: unreachable is not the same as silent — if one ever does
+            // land, the member gets the mapper's generic line rather than a dead tap.
+            failureLine = linkFailureLine(purpose: bankLinkingPurpose(for: purpose))
             return .failed
         }
     }
@@ -179,7 +197,34 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
 
     // MARK: - Shared resolution
 
+    /// W-2 / F2. The one seam where the public-token exchange's own failure becomes a line the
+    /// member reads. `LinkAccountsHandoff.linkSource`/`linkDestination` answer `.failed` without
+    /// a line (they are shared with two shipped screens, which each map it themselves), so the
+    /// mapping happens here, identically: `Screen9B_LinkAccounts.linkFailureLine` (`:651-656`)
+    /// and `SettingsView.linkFailureLine` (`:964-969`) are the precedent this copies.
     private func resolve(purpose: LinkPurpose, publicToken: String, institutionName: String, accountName: String,
+                          accountMask: String, accountType: String, accountId: String) async -> LinkOutcome {
+        let outcome = await exchange(purpose: purpose, publicToken: publicToken, institutionName: institutionName,
+                                     accountName: accountName, accountMask: accountMask, accountType: accountType,
+                                     accountId: accountId)
+        if case .failed = outcome {
+            failureLine = linkFailureLine(purpose: bankLinkingPurpose(for: purpose))
+        }
+        return outcome
+    }
+
+    /// The member-facing line for a `.failed` outcome, byte-identical in behaviour to the two
+    /// shipped copies named above: the live `linkState` error where there is one, falling back
+    /// to `.linkError`'s own generic mapping (which ignores its payload) where the handoff has
+    /// already reset the state. No string is written here; every value is `CopyBank.LinkFailure`.
+    private func linkFailureLine(purpose: BankConnectionService.LinkingPurpose) -> String {
+        if case .error(let linkError) = bankService.linkState {
+            return BankConnectionService.memberLine(for: linkError, purpose: purpose)
+        }
+        return BankConnectionService.memberLine(for: .linkError(""), purpose: purpose)
+    }
+
+    private func exchange(purpose: LinkPurpose, publicToken: String, institutionName: String, accountName: String,
                           accountMask: String, accountType: String, accountId: String) async -> LinkOutcome {
         let account = LinkedAccount(institutionName: institutionName, accountName: accountName, accountMask: accountMask, accountType: accountType)
 

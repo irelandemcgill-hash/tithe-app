@@ -27,6 +27,11 @@ struct LinkCheckingScreen: View {
     /// (`Screen9B_LinkAccounts.swift:470-474`): while requesting or while a destination link is
     /// still verifying. Default keeps every fixture-route render pixel-identical.
     var showsLater: Bool = true
+    /// W-2 / F2 (whole-plan review, 2026-09-19). The member-facing line for a link that did not
+    /// go through, from `RedesignLinkFlowModel.failureLine` — one of `CopyBank.LinkFailure`'s
+    /// three, the same strings the shipped `Screen9B_LinkAccounts` draws at `:228`/`:316`. Absent
+    /// by default, so every fixture and reference capture of this node is unchanged.
+    var failureLine: String? = nil
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -67,6 +72,7 @@ struct LinkCheckingScreen: View {
 
     private var bottomCTAs: some View {
         VStack(spacing: Metrics.ctaGap) {
+            noticeLine
             TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
             if showsLater {
                 TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
@@ -76,6 +82,28 @@ struct LinkCheckingScreen: View {
         .padding(.bottom, TitheSpacing.contentBottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea()
+    }
+
+    /// W-2 / F2. ONE caption line, the house notice recipe verbatim (`subtitleSmall` at the
+    /// faint ink rung, its own line box, `fixedSize` so a two-line mapper string wraps instead of
+    /// clipping) — the same view `RedesignHomeScreen.noticeLine` and `HomeIdleScreen.noticeLine`
+    /// draw, inlined per screen exactly as those two are. Never a modal, never a control, and
+    /// NOT the permissions denial's rouge alert: no failure colour (`CLAUDE.md` Do-NOT 7). The
+    /// line is announced because a caption nobody can see is the silent failure again
+    /// (`SignInView.swift:74-79` is the shipped precedent for announcing an inline error line).
+    @ViewBuilder
+    private var noticeLine: some View {
+        if let failureLine {
+            Text(failureLine)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(failureLine)
+                .onAppear { TitheAccessibility.announce(failureLine) }
+        }
     }
 
     private enum Copy {

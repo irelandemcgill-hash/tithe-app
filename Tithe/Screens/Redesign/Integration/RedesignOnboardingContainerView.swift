@@ -141,7 +141,7 @@ struct RedesignOnboardingContainerView: View {
                 #if DEBUG
                 if let seed = OnboardingSeed.link(arguments: ProcessInfo.processInfo.arguments) {
                     RedesignLinkFlow(
-                        bridge: SeededLinkAccountsBridge(outcomeLinked: seed.outcomeLinked, account: ScreenFixtures.linkedSourceAccount),
+                        bridge: SeededLinkAccountsBridge(outcomeLinked: seed.outcomeLinked, account: ScreenFixtures.linkedSourceAccount, failureLine: seed.failureLine),
                         initial: RedesignLinkFlowModel.seededState(
                             step: seed.step,
                             destination: RedesignLinkMapping.destination(for: state.destinationType),

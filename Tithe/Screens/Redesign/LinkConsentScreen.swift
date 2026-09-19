@@ -68,6 +68,11 @@ struct LinkConsentScreen: View {
     /// (`Screen9B_LinkAccounts.swift:470-474`): while requesting or while a destination link is
     /// still verifying. Default keeps every fixture-route render pixel-identical.
     var showsLater: Bool = true
+    /// W-2 / F2 (whole-plan review, 2026-09-19). The member-facing line for a destination link
+    /// that did not go through, from `RedesignLinkFlowModel.failureLine` — one of
+    /// `CopyBank.LinkFailure`'s three, the same strings the shipped `Screen9B_LinkAccounts`
+    /// draws at `:316`. Absent by default, so this node's reference capture is unchanged.
+    var failureLine: String? = nil
 
     struct Account {
         let name: String
@@ -302,6 +307,7 @@ struct LinkConsentScreen: View {
 
     private var bottomBlock: some View {
         VStack(spacing: 2) {
+            noticeLine
             TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
             if showsLater {
                 TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
@@ -318,6 +324,27 @@ struct LinkConsentScreen: View {
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea()
+    }
+
+    /// W-2 / F2. ONE caption line above the CTA — the house notice recipe, in this screen's own
+    /// `TitheDark` palette (`bodySmall` / `ink62`, the rung its own subtitle and row bodies use
+    /// at `:198` and `:243`), centred to match this screen's centred head. Never the permissions
+    /// denial's rouge alert: no failure colour (`CLAUDE.md` Do-NOT 7). Announced for the same
+    /// reason `SignInView.swift:74-79` announces its inline error line.
+    @ViewBuilder
+    private var noticeLine: some View {
+        if let failureLine {
+            Text(failureLine)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.bodySmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 10)
+                .accessibilityLabel(failureLine)
+                .onAppear { TitheAccessibility.announce(failureLine) }
+        }
     }
 
     private var homeIndicator: some View {

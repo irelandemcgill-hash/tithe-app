@@ -39,10 +39,22 @@ protocol LinkAccountsBridge {
     /// `Screen9B_LinkAccounts`'s own `isVerifyingDestination`. Always false on the seeded
     /// conformer, which never holds an intermediate verifying state.
     var isVerifyingDestination: Bool { get }
+    /// W-2 / F2 (whole-plan review, 2026-09-19). The member-facing line for the outcome
+    /// `requestLink` JUST returned, read by `RedesignLinkFlowModel` immediately after the await
+    /// and only for a `.failed`. Always one of `CopyBank.LinkFailure`'s three lines, through
+    /// `BankConnectionService.memberLine(for:purpose:)` — the same mapper the shipped
+    /// `Screen9B_LinkAccounts` (`:222`, `:310`, `:577`, `:621`) and `SettingsView` (`:908`,
+    /// `:944`) already draw, so this route introduces no new string.
+    ///
+    /// nil for `.linked` and for `.exited`: a member who closed Plaid Link chose to, and the
+    /// shipped screen's own `onExit` shows nothing either (`Screen9B_LinkAccounts.swift:113-116`
+    /// calls `handleExit()` and dismisses, and its `.failed, .exited` arm is inside
+    /// `handleLinkSuccess`, which a cancel never reaches).
+    var failureLine: String? { get }
 }
 
 #if DEBUG
-/// `-titheSeedLinkOutcome linked|exited` (default `linked`, `OnboardingSeed.link(arguments:)`).
+/// `-titheSeedLinkOutcome linked|exited|failed` (default `linked`, `OnboardingSeed.link(arguments:)`).
 /// `requestLink` returns the seeded outcome for either purpose — this task seeds one outcome per
 /// launch, not one per purpose, matching the seed's own shape. `account` is the fixture the
 /// caller supplies (`ScreenFixtures.linkedSourceAccount`); this type does not read
@@ -50,9 +62,15 @@ protocol LinkAccountsBridge {
 struct SeededLinkAccountsBridge: LinkAccountsBridge {
     let outcomeLinked: Bool
     let account: LinkedAccount
+    /// W-2 (`-titheSeedLinkOutcome failed`). Non-nil makes every `requestLink` answer `.failed`
+    /// carrying this line, so the failed state of both link steps is capturable through the real
+    /// route without a production hook. `OnboardingSeed.link` only ever puts one of
+    /// `CopyBank.LinkFailure`'s own lines here.
+    var failureLine: String? = nil
 
     func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
-        outcomeLinked ? .linked(account) : .exited
+        if failureLine != nil { return .failed }
+        return outcomeLinked ? .linked(account) : .exited
     }
     func recordCommitment() async {}
     var isVerifyingDestination: Bool { false }

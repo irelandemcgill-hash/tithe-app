@@ -96,7 +96,8 @@ struct RedesignLinkFlow: View {
                 secondaryAction: { model.skip() },
                 backAction: { model.back() },
                 isPrimaryEnabled: !model.state.isRequesting,
-                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
+                failureLine: model.failureLine
             )
         case .consent:
             LinkConsentScreen(
@@ -104,7 +105,8 @@ struct RedesignLinkFlow: View {
                 secondaryAction: { model.skip() },
                 backAction: { model.back() },
                 isPrimaryEnabled: !model.state.isRequesting,
-                showsLater: !(model.state.isRequesting || model.isVerifyingDestination)
+                showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
+                failureLine: model.failureLine
             )
         case .complete:
             LinkCompleteScreen(

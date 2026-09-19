@@ -168,7 +168,7 @@ enum OnboardingSeed {
 
     // MARK: - Task 5 (plan 2): link node seeding
     //
-    // `-titheSeedLink <choose|checking|consent|complete> [-titheSeedLinkOutcome linked|exited]`.
+    // `-titheSeedLink <choose|checking|consent|complete> [-titheSeedLinkOutcome linked|exited|failed]`.
     // Read by the container's `.linkAccounts` case directly (not by `apply(to:arguments:)`
     // above, which only sets the top-level `OnboardingScreen`): lets the diff loop capture any
     // of the four link-flow steps through the real route. `outcomeLinked` (default true, i.e.
@@ -178,7 +178,14 @@ enum OnboardingSeed {
     // by `RedesignLinkFlowModel.seededState(step:destination:account:)`. An unrecognized step
     // name is simply not applied, the same "no crash on a bad seed" discipline `screen(named:)`
     // establishes above.
-    static func link(arguments: [String]) -> (step: LinkStep, outcomeLinked: Bool)? {
+    //
+    // W-2 (whole-plan review, 2026-09-19): `failed` is the third outcome, so the FAILED state of
+    // `linkChecking`/`linkConsent` is capturable through the real route. It answers `.failed`
+    // carrying `CopyBank.LinkFailure.exchangeFailed` — the shipped exchange-failure line, the
+    // one a member most often meets (Plaid Link itself succeeded, the token exchange did not).
+    // DEBUG-only, in the seed layer: the live route reaches the same state through the live
+    // bridge's real mapper, with no hook of its own.
+    static func link(arguments: [String]) -> (step: LinkStep, outcomeLinked: Bool, failureLine: String?)? {
         guard let name = arguments.value(after: "-titheSeedLink") else { return nil }
         let step: LinkStep
         switch name {
@@ -188,8 +195,10 @@ enum OnboardingSeed {
         case "complete": step = .complete
         default: return nil
         }
-        let outcomeLinked = arguments.value(after: "-titheSeedLinkOutcome") != "exited"
-        return (step, outcomeLinked)
+        let seededOutcome = arguments.value(after: "-titheSeedLinkOutcome")
+        let outcomeLinked = seededOutcome != "exited"
+        let failureLine = seededOutcome == "failed" ? CopyBank.LinkFailure.exchangeFailed : nil
+        return (step, outcomeLinked, failureLine)
     }
     // MARK: - Task 1 (plan 3): paywall node seeding
     //

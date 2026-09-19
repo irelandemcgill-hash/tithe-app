@@ -146,11 +146,13 @@ final class RedesignLinkFlowPinTests: XCTestCase {
     func testModelExposesIsVerifyingDestinationFromTheBridge() {
         struct IdleBridge: LinkAccountsBridge {
             var isVerifyingDestination: Bool { false }
+            var failureLine: String? { nil }
             func requestLink(purpose: LinkPurpose) async -> LinkOutcome { .exited }
             func recordCommitment() async {}
         }
         struct VerifyingBridge: LinkAccountsBridge {
             var isVerifyingDestination: Bool { true }
+            var failureLine: String? { nil }
             func requestLink(purpose: LinkPurpose) async -> LinkOutcome { .exited }
             func recordCommitment() async {}
         }

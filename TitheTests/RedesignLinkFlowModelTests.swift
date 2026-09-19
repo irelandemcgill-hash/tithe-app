@@ -16,6 +16,7 @@ final class RedesignLinkFlowModelTests: XCTestCase {
     private struct StubBridge: LinkAccountsBridge {
         var outcome: LinkOutcome
         var isVerifyingDestination: Bool = false
+        var failureLine: String? = nil
         var onRecordCommitment: (() -> Void)?
         func requestLink(purpose: LinkPurpose) async -> LinkOutcome { outcome }
         func recordCommitment() async { onRecordCommitment?() }
@@ -32,6 +33,7 @@ final class RedesignLinkFlowModelTests: XCTestCase {
         let stream: AsyncStream<LinkOutcome>
         var commitmentGate: AsyncStream<Void>? = nil
         var isVerifyingDestination: Bool = false
+        var failureLine: String? = nil
         func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
             for await outcome in stream { return outcome }
             return .exited
@@ -217,6 +219,7 @@ final class RedesignLinkFlowModelTests: XCTestCase {
         var completed = false
         struct VerifyingBridge: LinkAccountsBridge {
             var isVerifyingDestination: Bool { true }
+            var failureLine: String? { nil }
             func requestLink(purpose: LinkPurpose) async -> LinkOutcome { .exited }
             func recordCommitment() async {}
         }
@@ -398,6 +401,165 @@ final class RedesignLinkFlowModelTests: XCTestCase {
         XCTAssertEqual(offenders, [], "expected the witness model to have removed every "
                        + "createDwollaFundingSource call from Tithe/Screens/ and Tithe/Components/Redesign/, "
                        + "SettingsView.swift's two re-link paths included: \(offenders)")
+    }
+
+    // MARK: - W-2 / F2 (whole-plan review, 2026-09-19): the step says WHY a link failed
+    //
+    // Until this round the redesign link route swallowed every failure: the live bridge computed
+    // `BankConnectionService.memberLine(...)` and only logged it (`LinkAccountsLiveBridge.swift`
+    // `:88-90`), the model acted on `.linked` alone, and neither screen took an error. A member
+    // whose token fetch or public-token exchange failed tapped Continue, the pill came back, and
+    // nothing on the screen said anything — the exact silent-failure class the SHIPPED screen
+    // fixed for itself (`Screen9B_LinkAccounts.swift:222,310,577,621`) and Settings fixed again
+    // (`SettingsView.swift:908,944`). No new string: the model carries the bridge's line, which
+    // is the same `CopyBank.LinkFailure` mapper output both shipped surfaces already draw.
+
+    /// A bridge that answers a different outcome per call, and publishes its member line the way
+    /// `LinkAccountsLiveBridge` does: set immediately before a `.failed` return, nil otherwise.
+    private final class SequenceBridge: LinkAccountsBridge {
+        private let answers: [(LinkOutcome, String?)]
+        private(set) var calls = 0
+        private(set) var failureLine: String?
+        var isVerifyingDestination: Bool = false
+
+        init(_ answers: [(LinkOutcome, String?)]) { self.answers = answers }
+
+        func requestLink(purpose: LinkPurpose) async -> LinkOutcome {
+            let answer = answers[min(calls, answers.count - 1)]
+            calls += 1
+            failureLine = answer.1
+            return answer.0
+        }
+        func recordCommitment() async {}
+    }
+
+    private func checkingState() -> LinkFlowState {
+        LinkFlowState(step: .checking, destination: .savings, sourceAccount: nil, destinationAccount: nil, isRequesting: false)
+    }
+
+    func test_aFailedSourceLinkPutsTheBridgesLineOnTheStepAndStaysOnTheStep() async {
+        let recorder = Recorder()
+        let bridge = SequenceBridge([(.failed, CopyBank.LinkFailure.tokenFetchSource)])
+        let model = makeModel(bridge: bridge, initial: checkingState(), recorder: recorder)
+
+        await model.linkSource()
+
+        XCTAssertEqual(model.failureLine, CopyBank.LinkFailure.tokenFetchSource,
+                       "a failed source link must say what the shipped screen says; logging it is not telling the member")
+        XCTAssertEqual(model.state.step, .checking, "a failed link does not advance")
+        XCTAssertFalse(model.state.isRequesting, "the pill comes back so the member can retry")
+    }
+
+    func test_aFailedDestinationLinkPutsTheBridgesLineOnTheStep() async {
+        let recorder = Recorder()
+        let bridge = SequenceBridge([(.failed, CopyBank.LinkFailure.tokenFetchDestination)])
+        let model = makeModel(
+            bridge: bridge,
+            initial: LinkFlowState(step: .consent, destination: .savings, sourceAccount: fixtureAccount(),
+                                   destinationAccount: nil, isRequesting: false),
+            recorder: recorder)
+
+        await model.linkDestination()
+
+        XCTAssertEqual(model.failureLine, CopyBank.LinkFailure.tokenFetchDestination)
+        XCTAssertEqual(model.state.step, .consent)
+    }
+
+    func test_aRetryClearsTheLineBeforeTheNextOutcomeLands() async {
+        let recorder = Recorder()
+        // Second answer is a plain Plaid cancel, which carries no line of its own: if the model
+        // did not clear at the START of each attempt, the first attempt's line would survive it.
+        let bridge = SequenceBridge([(.failed, CopyBank.LinkFailure.exchangeFailed), (.exited, nil)])
+        let model = makeModel(bridge: bridge, initial: checkingState(), recorder: recorder)
+
+        await model.linkSource()
+        XCTAssertEqual(model.failureLine, CopyBank.LinkFailure.exchangeFailed)
+
+        await model.linkSource()
+        XCTAssertNil(model.failureLine, "the retry's own outcome is what the member reads, never the previous attempt's")
+    }
+
+    /// The bridge here answers `.exited` WITH a line sitting on it — a hostile shape the live
+    /// bridge does not produce today (it clears at the start of each attempt), used deliberately
+    /// so the rule is pinned on the MODEL rather than on the bridge happening to be nil. A cancel
+    /// is never explained: the member closed Plaid Link on purpose, and the shipped screen's own
+    /// `onExit` calls `handleExit()` and shows nothing (`Screen9B_LinkAccounts.swift:113-116`).
+    ///
+    /// Named mutant: widening the model's `else if case .failed` to a bare `else` puts that line
+    /// on the screen after a deliberate cancel, which is the app scolding a member for a choice.
+    func test_aCancelledPlaidLinkSaysNothing() async {
+        let recorder = Recorder()
+        let bridge = SequenceBridge([(.exited, CopyBank.LinkFailure.exchangeFailed)])
+        let model = makeModel(bridge: bridge, initial: checkingState(), recorder: recorder)
+
+        await model.linkSource()
+
+        XCTAssertNil(model.failureLine,
+                     "a member who closed Plaid Link chose to; only a .failed outcome earns a line")
+        XCTAssertEqual(model.state.step, .checking)
+    }
+
+    /// The destination step's own cancel, same rule — the two intents are separate code paths.
+    func test_aCancelledDestinationLinkSaysNothing() async {
+        let recorder = Recorder()
+        let bridge = SequenceBridge([(.exited, CopyBank.LinkFailure.tokenFetchDestination)])
+        let model = makeModel(
+            bridge: bridge,
+            initial: LinkFlowState(step: .consent, destination: .savings, sourceAccount: fixtureAccount(),
+                                   destinationAccount: nil, isRequesting: false),
+            recorder: recorder)
+
+        await model.linkDestination()
+
+        XCTAssertNil(model.failureLine)
+        XCTAssertEqual(model.state.step, .consent)
+    }
+
+    func test_aSuccessfulLinkClearsTheLineAndAdvances() async {
+        let recorder = Recorder()
+        let account = fixtureAccount()
+        let bridge = SequenceBridge([(.failed, CopyBank.LinkFailure.exchangeFailed), (.linked(account), nil)])
+        let model = makeModel(bridge: bridge, initial: checkingState(), recorder: recorder)
+
+        await model.linkSource()
+        XCTAssertEqual(model.failureLine, CopyBank.LinkFailure.exchangeFailed)
+
+        await model.linkSource()
+        XCTAssertNil(model.failureLine, "the line must not follow the member onto the step they just reached")
+        XCTAssertEqual(model.state.step, .consent)
+    }
+
+    /// The render half. A model that sets `failureLine` and two screens that never draw it is
+    /// the same silent failure with more state, so both screens are pinned to take it and pass
+    /// it to their own notice caption.
+    func test_bothLinkStepsDrawTheModelsFailureLine() throws {
+        let flow = Self.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift"))
+        XCTAssertEqual(flow.components(separatedBy: "failureLine: model.failureLine").count - 1, 2,
+                       "both the checking step and the consent step must be handed the model's line")
+
+        for screen in ["LinkCheckingScreen", "LinkConsentScreen"] {
+            let code = Self.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/\(screen).swift"))
+            XCTAssertTrue(code.contains("var failureLine: String? = nil"),
+                          "\(screen) must take the line, defaulted to absent so every fixture capture is unchanged")
+            XCTAssertTrue(code.contains("if let failureLine {"),
+                          "\(screen) must draw the line only when there is one — an empty notice is a layout shift with nothing in it")
+            XCTAssertTrue(code.contains("TitheAccessibility.announce(failureLine)"),
+                          "\(screen) must announce the line: a caption a member cannot see is the silent failure again")
+        }
+    }
+
+    /// The bridge half. The live bridge already computed the member line and threw it away; this
+    /// pins that it PUBLISHES it on every failing return, and clears it when an attempt starts.
+    func test_theLiveBridgePublishesTheMemberLineItUsedToOnlyLog() throws {
+        let code = Self.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift"))
+        XCTAssertTrue(code.contains("@Published private(set) var failureLine: String?"),
+                      "the line must be published state, not a log argument")
+        XCTAssertTrue(code.contains("failureLine = nil"),
+                      "each attempt must start with no line, so a stale one never explains a new outcome")
+        XCTAssertTrue(code.contains("failureLine = memberLine"),
+                      "the token-fetch arm must keep the mapper's line rather than only logging it")
+        XCTAssertTrue(code.contains("BankConnectionService.memberLine(for:"),
+                      "every line on this route comes from the shipped mapper — no string is written here")
     }
 
     // MARK: - I1 (fix round 2): a stored Investments choice clamps to the savings-only policy

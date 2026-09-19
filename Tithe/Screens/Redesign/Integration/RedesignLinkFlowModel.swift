@@ -51,6 +51,14 @@ enum RedesignLinkMapping {
 final class RedesignLinkFlowModel: ObservableObject {
     @Published private(set) var state: LinkFlowState
 
+    /// W-2 / F2 (whole-plan review, 2026-09-19). The line the step that failed shows, taken from
+    /// the bridge's own `failureLine` and never written here. Cleared at the start of every
+    /// attempt and left nil for `.linked` and `.exited`, so the member reads the outcome in front
+    /// of them: a cancel says nothing (the shipped screen's `onExit` shows nothing either,
+    /// `Screen9B_LinkAccounts.swift:113-116`) and a link that succeeds does not carry a stale
+    /// explanation onto the next step.
+    @Published private(set) var failureLine: String?
+
     private let bridge: LinkAccountsBridge
     private let saveDestination: (DestinationType) -> Void
     private let setLinked: (LinkPurpose, LinkedAccount) -> Void
@@ -94,6 +102,7 @@ final class RedesignLinkFlowModel: ObservableObject {
     func linkSource() async {
         guard !state.isRequesting else { return }
         state.isRequesting = true
+        failureLine = nil
         let stepAtRequest = state.step
         let outcome = await bridge.requestLink(purpose: .source)
         state.isRequesting = false
@@ -102,6 +111,8 @@ final class RedesignLinkFlowModel: ObservableObject {
             state.sourceAccount = account
             setLinked(.source, account)
             state.step = .consent
+        } else if case .failed = outcome {
+            failureLine = bridge.failureLine
         }
     }
 
@@ -110,6 +121,7 @@ final class RedesignLinkFlowModel: ObservableObject {
     func linkDestination() async {
         guard !state.isRequesting else { return }
         state.isRequesting = true
+        failureLine = nil
         let stepAtRequest = state.step
         let outcome = await bridge.requestLink(purpose: .destination)
         state.isRequesting = false
@@ -118,6 +130,8 @@ final class RedesignLinkFlowModel: ObservableObject {
             state.destinationAccount = account
             setLinked(.destination, account)
             state.step = .complete
+        } else if case .failed = outcome {
+            failureLine = bridge.failureLine
         }
     }
 
