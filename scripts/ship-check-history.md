@@ -2321,3 +2321,22 @@ message (104 + 8); `ef24b7c` (FD-123(c), one witness check resolves every obliga
 `cd backend/functions && npm test` run this session: `Test Suites: 10 passed, 10 total. Tests:
 130 passed, 130 total.` 104 + 8 + 10 + 8 = **130**, matching both the three commits' self-reported
 counts and today's measured run.
+
+## 2026-09-19 — floor 2565 → 2578 (the whole-plan review's fix wave, measured)
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| W-1 — the production witness closure, the Settings outcome gate and the obligations cap are pinned | `0eb5d97` | **+3** | `SettlementWitnessTests`, `LinkFailureCopyTests` (tightened in place), `WitnessCheckServiceTests` |
+| W-2 — the redesign link steps state why a link failed | `f2e5450` | **+8** | `RedesignLinkFlowModelTests` and the two screens' source pins |
+| W-2 round 2 — a failure line never follows the member to another step | `83c032b` | **+2** | `RedesignLinkFlowModelTests` |
+
+2565 + 3 + 8 + 2 = **2578**, matching the measured total exactly — `Executed 2578 tests, with 4 tests
+skipped and 0 failures`, `TEST SUCCEEDED`, run once on an ERASED lane simulator
+(`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`) at `83c032b` by the D-B2
+verifier (`.planning/redesign/d-b2-schedule-terms/VERIFICATION.md`, commit `3ec93fe`). The per-commit
+deltas are the fix wave's own measured counts on its branch (2568 → 2571 → 2579 → 2581 with the restore
+control, which has NOT landed and is excluded here: 2581 − 2 − its +… see the wave's REPORT) and are
+confirmed by the sum. The restore-purchases control (`3433151`, +2) waits on the founder (FD-29); when it
+lands the floor moves again with its own entry. Ship check not re-run for this entry: no production
+behaviour outside the redesign link screens changed since the last PASS (`7afd056`); the next plan's
+gate re-runs it.
