@@ -7,6 +7,21 @@ finding, the file that owns the fix, and whether the fix is a screen change or a
 change. Full context for each is in `.planning/redesign/part2-plan1-founder-questions.md` and
 `.planning/redesign/part2-plan1-report.md`.
 
+> **DATED NOTE, 2026-09-19 (Release-flag plan Task 4 close-out).** **C7 (flag removal) is
+> deferred past submission**, by register §T's ruling ("B-reduced, freeze new asks, pause token
+> plan after A1"): B-reduced ships the redesign with the flag ON in Release
+> (`e5e2b66`, `Tithe.xcodeproj/project.pbxproj:3238,3294`), not by deleting the flag and its 32
+> `#else` arms. Those 32 arms (`HomeView.swift` 21, `TitheApp.swift` 8, `SessionSetupView.swift` 3
+> — corrected from "33 in `TitheApp.swift` 9" the same day, see
+> `.planning/audits/2026-09-18-launch-critical-path.md`'s own dated correction) stay in place as
+> the entire rollback surface: `git revert <flip sha>` restores the pre-redesign Release UI in one
+> commit only because every `#else` arm is still there to revert onto (plan ruling D-R6). This
+> note changes nothing about C7's scope when it eventually runs — it only records that it does not
+> run before submission. **The list's other 12 open items below are unchanged by this plan** (this
+> Task was scoped to gates and registers only; it did not re-walk or re-verify items 4, 6-9,
+> 12-16, 21-22, some of which the same day's other conversions may have partly addressed — see
+> `.planning/redesign/part2-release-flag-report.md` for what this session actually touched).
+
 1. **DONE (commits `c22c647`, `ca8a31b`, final review M-1). LW-2, the permissions Done checklist is static.** It
    shows Screen Time ON, Notifications SHIELD ONLY, and Apple Health ON regardless of the
    member's real outcomes; the shipped sequence re-reads the three services and reflects what

@@ -603,6 +603,26 @@ commit. The sha is recorded in `.planning/STATUS.md`.
 | **D-R5** | **Everything else already open.** FD-121(a), FD-26, FD-27, D-B2, FD-103, FD-108, FD-29, FD-53, P-23 (`launch-critical-path.md:75-84`). | **No** | They block the **submission**, not the flip. Recommend explicitly de-coupling them: the flip is the mechanical core and should land on 09-22 whatever their state, because every later fix wants to be verified against the build that actually ships. |
 | **D-R6** | **The 32 `#else` arms.** C7 would delete them and the flag with them. | No | **Keep them until after submission.** They are the entire rollback mechanism (R18). Deleting them turns a one-commit revert into a rewrite, ten days before a date. |
 
+> **CORRECTED 2026-09-19, Task 4 close-out.** D-R1(a)'s recommendation text above reads: "the
+> founder sets `config/launch.savingsEnabled = true` **and** converts the link bridge v3, and no
+> code changes — the two choosers become correct by the value they were always meant to read."
+> **The last clause is false in code.** `savingsEnabled` is read in exactly one place in the whole
+> app: `Screen6_Redirect.swift:35` (the shipped path-card filter) and `:280` (the shipped method
+> switcher's `isSelectable`) — both confirmed again by `grep -rn "savingsEnabled" Tithe/` at this
+> close-out, which returns only `LaunchConfigService.swift` (the flag's own storage) and those two
+> lines. `ForkScreen.swift`'s `pathCells` (`:109-121`) iterates `RedesignOnboardingPath.allCases`
+> unconditionally and `RedesignSetupFlow.swift`'s in-session chooser hands `CommitPathsScreen` all
+> three paths, exactly as this table's own D-R1 evidence column already said — the two redesign
+> choosers were never wired to read `savingsEnabled` at all, so there is no "value they were always
+> meant to read" for them to become correct by. Setting the flag true makes the *shipped* chooser's
+> filter pass (correct, per D-R1(a) as ruled), but it has zero effect on the redesign choosers,
+> which already offered Future unconditionally before this plan and still do after it. This was
+> relayed to the founder with the plan's own wording (i.e., with this error) when D-R1 was put to
+> them for a ruling — the ruling itself ("D-R1 a") stands (Future ships), but the reasoning given
+> for why no code change was needed was wrong. The kill-switch's filter reaching the redesign
+> choosers remains open, carried in `FOUNDER-OPEN-DECISIONS.md`'s new "Carried from the Release-flag
+> plan" row.
+
 ## Deferred — not planned, by §T
 
 Plan 9 (`SettingsView`, 6 nodes) · the FD-104 / FD-110 / FD-111 redesigns · FD-89 to FD-99 · the

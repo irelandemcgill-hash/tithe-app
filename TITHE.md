@@ -31,7 +31,7 @@ Tithe different from every other commitment-device app, and it is the thing to l
 
 | Method | Member-facing | Consequence | Launch status |
 |---|---|---|---|
-| `.future` | "Your Future" | Moves to the member's **own** savings account | **Dark at launch** — rail blocked, see below |
+| `.future` | "Your Future" | Moves to the member's **own** savings account | **Dark at launch** — rail blocked, see below *(CORRECTED 2026-09-19, see below)* |
 | `.cause` | "A Worthy Cause" | Donation to a charity they chose, via Every.org | **Live** |
 | `.wellbeing` | "Your Wellbeing" | **No money moves.** The unmet fitness goal carries forward | **Live** |
 
@@ -40,6 +40,53 @@ Dwolla was acquired by NMI in May 2026 and onboarding was disrupted (task #92). 
 replacement is member-executed self-transfer with Plaid verification: the member moves
 their own money and Tithe verifies it happened. That UI does not exist yet, so any copy
 describing how savings settles is currently unwritten by design.
+
+> **CORRECTED 2026-09-19 (Release-flag plan Task 4 close-out).** The two paragraphs above are
+> **false against code as of today** and are kept, not deleted, so the correction is visible.
+> Since the register §T addenda of 2026-09-18/19, all three of the following independently make
+> Future a live, built, member-executed money path, not a "does not exist yet" UI:
+> 1. **The redesign — which offers Future as one of three equal paths — is now what Release
+>    ships.** `REDESIGN_ENABLED` is defined at the project level in BOTH the Debug and Release
+>    configurations (`Tithe.xcodeproj/project.pbxproj:3238,3294`), landed `e5e2b66` (register §T
+>    addendum 2/3). `ForkScreen.swift`'s `pathCells` (`:109-121`) iterates
+>    `RedesignOnboardingPath.allCases` and offers Future, Fitness, Philanthropy in that order,
+>    unconditionally — there is no `savingsEnabled` read anywhere in `ForkScreen.swift` or
+>    `RedesignSetupFlow.swift` (verified by `grep -rn "savingsEnabled" Tithe/`, which returns only
+>    `LaunchConfigService.swift` and `Screen6_Redirect.swift:35,280`).
+> 2. **The self-transfer UI this section said "does not exist yet" is built and wired live.**
+>    `Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift`'s `.linkAccounts`
+>    and `.paywall` cases render their live bridges (`liveLinkAccountsFlow`, `livePaywall`)
+>    unconditionally outside `#if DEBUG` (`:141-162`, `:177-191`) — the link v3 (`8957178`) and
+>    paywall v2 (`63e8232`) proposals were converted same-day, founder verbatim "D-R1 a, convert
+>    link v3, paywall v2, settings re-link" (register §T addendum 2). A member who exits early on
+>    Future sees `RedesignFulfillFlow`'s "I've made the transfer" claim
+>    (`RedesignFulfillFlow.swift:94-111`) and an `.owed` `ConsequenceRecord`
+>    (`ConsequenceService.swift:191-207`), then `WitnessCheckService` (`Tithe/Services/WitnessCheckService.swift`)
+>    checks it against the member's own linked-account transactions.
+> 3. **The witness rule this money path depends on has changed since it was last verified.**
+>    `backend/functions/witnessRule.js` now matches by CALENDAR DAY with one day of grace before
+>    the exit (`GRACE_DAYS = 1`, `:48`; `WINDOW_DAYS = 7`, `:29`; the calendar-day comparison at
+>    `:88-89`) — converted from the founder's verbatim "FD-123 a yes, b yes, c yes" (register §T
+>    addendum 5), commit `b82c614`. Once the 7-day window has passed, `ObligationPolicy.canAttest`
+>    (`Tithe/Services/ObligationPolicy.swift:104`) lets the member confirm on their word instead of
+>    being permanently stuck (`47f6f83`, FD-123(b)).
+>
+> **Also new in Release as of this flip:** the app-wide Dynamic Type ceiling is the system default
+> size, not an enlarged one. `TitheApp.swift:1321` reads `.dynamicTypeSize(...DynamicTypeSize.large)`
+> — founder ruling 2026-09-19, verbatim "i want to cap text at 100%. this is way too large"
+> (`TitheApp.swift:1314-1316`), superseding the 2026-07-19 `.accessibility1` (~135%) ceiling after
+> the redesign's path screen headline was found overprinting the status bar at that size
+> (FD-124(b)). A member who relies on iOS's larger text sizes gets default-size text in Tithe;
+> VoiceOver, contrast and motion accommodations are unaffected.
+>
+> **What is still true, stated plainly:** `savingsEnabled` still gates the SHIPPED (pre-redesign)
+> chooser only (`Screen6_Redirect.swift:35,280`) — it has no effect on the redesign choosers, which
+> is a still-open item (see `FOUNDER-OPEN-DECISIONS.md`'s new "Carried from the Release-flag plan"
+> row). Plaid is still sandbox in the backend deploy that is live today; the witness-rule fixes
+> above are in source but **NOT DEPLOYED** (§T addendum 5/8) — until the founder's deploy, a
+> same-day transfer is still expected to answer no match on the deployed server, though the app
+> itself works against either server. And the App Store build has never been walked past sign-in
+> (`.planning/redesign/release-flag-walk/`), so none of this has been seen end to end on hardware.
 
 **Charity resolves during the session**, not over days. The deep link opens
 `every.org/{slug}` ([DonationService.swift:81](Tithe/Services/DonationService.swift#L81)) and

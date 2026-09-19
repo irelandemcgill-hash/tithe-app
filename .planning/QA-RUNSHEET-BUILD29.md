@@ -239,6 +239,109 @@ feels at arm's length.
 - Six Home surfaces draw money-failure notices under the flag; the shipped route draws fewer.
 - Anything reached only by `-titheScreen` is a fixture and not a member path.
 
+## Leg I — the Release build is the redesign (30-40 min) · added 2026-09-19, the flag flip; widened
+same day past sign-in once the money-path fixes and the sign-in fix landed
+
+**What the simulator cannot answer:** whether an App Store-signed, Release-configuration build
+carries the redesign at all, and — past sign-in — Family Controls enforcement, HealthKit, and real
+Plaid/StoreKit. Every walk to date, including Legs A-H and the lane-simulator Release walk
+(`.planning/redesign/release-flag-walk/MANIFEST.md`), stopped at Sign in with Apple: a simulator
+cannot mint Apple ID credentials. **Nothing past sign-in has been seen running in this build, by
+anyone, before this leg.**
+
+### Preconditions — check every box before you start
+
+- [ ] **Fresh install of a RELEASE build via the new `Tithe (Release)` scheme**
+      (`Tithe.xcodeproj/xcshareddata/xcschemes/Tithe (Release).xcscheme`), not a Debug install and
+      not Xcode Run on the default scheme.
+- [ ] **`config/launch.savingsEnabled = true` is set by you** (a founder deploy step, not done by
+      an agent — D-R1(a), register §T addendum 2). Until this is set, the shipped (pre-redesign)
+      chooser withdraws Future (`Screen6_Redirect.swift:35,280`); the redesign's fork and in-session
+      chooser do not read this flag at all and will offer Future either way (a carried finding, see
+      `FOUNDER-OPEN-DECISIONS.md`'s "Carried from the Release-flag plan" row) — so this box is about
+      the shipped surfaces staying consistent, not about whether Future appears on the walk below.
+- [ ] **The backend is DEPLOYED with the witness fixes** — `b82c614` (same-day calendar-match rule,
+      one day of grace) and `ef24b7c` (one witness call resolves every outstanding obligation, not
+      just the one being checked). **Until that deploy:** step 11 below (a same-day transfer) is
+      EXPECTED to answer "no match" against the currently-deployed server, because the deployed
+      `witnessRule.js` still compares Plaid's date-only field against the exit's full timestamp
+      (FD-123(a), not yet live). The APP itself works against either server — nothing in the client
+      needs this deploy — only the server-side answer to "did this transfer match" changes.
+- [ ] **A harmless app is chosen to shield — never Messages or Phone.** The shield blocks the
+      chosen apps for the walk's duration; do not select anything you need mid-walk.
+- [ ] **Plaid is PRODUCTION in a Release build** (`PlaidConfiguration.isSandbox` is false,
+      `PlaidConfiguration.swift:11-17`, confirmed in the lane-simulator walk). Use **real bank
+      credentials, your own account only.** Do not test with a stranger's or a test account.
+
+### Steps — each with what success looks like
+
+1. **Sign in with Apple.** Tap the threshold's "Create an account", then the panel. **Success: the
+   panel shows only the kicker, the Apple control, and Back** — no email field, no password field,
+   no "Or use your email" divider (removed under FD-124(a), commit `4093eaf`; the dead form the
+   lane-simulator walk found at `23-signIn-create-panel.png` no longer exists). Apple's sheet
+   appears, and on success the app moves on by itself.
+2. **Screen Time permission.** Success: the system Screen Time prompt appears; after Allow the row
+   reads as done. Also try denying once and confirm the screen says so and offers a way forward.
+3. **App selection.** Success: the system picker shows your real installed apps; pick the one
+   harmless app from the precondition above; the screen names the count.
+4. **The path screen offers Future → Fitness → Philanthropy, in that order and no other.** This is
+   the D-R1 evidence from the lane walk (`10-fork.png`) — record whether the order and the set of
+   three hold.
+5. **Future: amount, then link a real account.** The amount screen: success is the hero figure
+   showing your typed number. The link screen: success is Plaid Link opening, walking your source
+   account (`LinkAccountsHandoff.swift:50`, `purpose: .source`) then your savings destination —
+   **only a Savings card is offered** (`LinkAccountsPolicy.swift:21-22`, brokerage hidden at V1) —
+   and the screen reaching its complete state and advancing on its own. If it does not advance,
+   write down exactly what the screen says.
+6. **Paywall renders real products.** Success: real prices load and the screen does not strand you
+   (there is no skip in Release). **Do NOT buy unless you intend to** — if you do not intend to
+   purchase, stop here, record what the screen showed, and resume at a later session once you are
+   ready to complete a real purchase (steps 7 onward need an active subscription).
+7. **Starting schedule.** Check each row's timing label against the hours actually in it (a known
+   residual, D-R4 in the plan: an afternoon block can be labelled "Mornings").
+8. **Celebration, then Home.** Success: Home shows only modules with something in them — no zeros,
+   no placeholders.
+9. **Start a session.** Success: the shield appears on the app you chose, with truthful copy — the
+   no-live-session line under a shield you are not in reads **"Until \<time\>." and nothing else**
+   when an owning block's end is known, or the title "Reclaiming" alone with no subtitle when it is
+   not (P-48, FD-121(a), commit `48d2a89` — the old "Open Tithe to end early." promise is gone; it
+   was false once opening Tithe during a block became a paid adoption).
+10. **End early on Future.** Hold to confirm (about one second). Success: the exit chain ends on the
+    obligation screen reading **"Transfer pending"** (`CopyBank.swift:423`,
+    `ObPendingScreen.swift:147`). **Do not settle it unless you mean to move real money — MONEY.**
+11. **Make a same-bank transfer of the exact amount, the SAME DAY as the exit.** This is the FD-123(a)
+    fix under test (commit `b82c614`, one day of grace, calendar-day match — see the precondition
+    above on whether it is deployed yet).
+12. **Tap "I've made the transfer."** Success: it settles. **Note bank posting latency separately
+    from a match failure** — a real transfer can take hours, or until the next business day, to
+    appear in Plaid's feed; seeing "no match yet" right away is NOT by itself a failure of this fix.
+    What the member sees meanwhile: the obligation stays in "Transfer pending" with the same
+    "Tithe is watching for it" language, and can be tapped again later without any limit
+    (`ObligationPolicy.swift`, FD-123(b), commit `47f6f83` — once 7 days pass with still no match,
+    the same screen additionally offers confirming on your word, P-49's lapsed line, commit
+    `819dda5`).
+13. **Settings → change linked account.** Success: it works with no Dwolla-era error (Settings
+    re-link, converted same day as the link/paywall bridges, register §T addendum 2).
+14. **A scheduled block with at least 15 minutes left becomes a session when Tithe opens** (cross-
+    reference Leg A2 above, which is the same mechanism, walked on Debug — this step confirms it
+    holds in Release too). Success: the shield line reads **"Until \<time\>." and nothing else**, as
+    in step 9.
+15. **Text size.** Turn iOS's Larger Text up (Settings → Accessibility → Display & Text Size →
+    Larger Text). Success: **Tithe's own text stays at the default size** — the app-wide ceiling is
+    now `.large`, the system default (`TitheApp.swift:1321`, founder ruling 2026-09-19 "i want to
+    cap text at 100%", commit `e826538`), so nothing in Tithe should visibly grow past what you see
+    with the OS setting off. This replaces the older instruction to repeat screens AT 135%: that
+    ceiling no longer exists on this build.
+
+**If step 2 shows the pre-redesign UI at all:** `git revert <flip sha>` restores the pre-redesign
+Release UI in one commit. The sha is recorded in `.planning/STATUS.md`.
+
+**Send back for this leg specifically:** which numbered step, what you saw, a screenshot. If a step
+cannot be reached (the paywall stop, for instance), say which steps after it you could not test and
+resume the walk once you can.
+
+---
+
 ## What to send back
 
 Per leg: pass or fail, and for a fail, what you saw and where. Screenshots for anything visual.
