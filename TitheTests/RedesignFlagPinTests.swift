@@ -1,14 +1,84 @@
 import XCTest
 
-/// Part 2 plan 1, Task 1. `REDESIGN_ENABLED` is a compile-time flag that exists ONLY in the
-/// project's Debug configuration, so Release ships the untouched path. Two pins:
-/// (1) the pbxproj carries the flag in every `name = Debug;` build-settings block that sets
-///     `SWIFT_ACTIVE_COMPILATION_CONDITIONS`, and in NO Release block;
+/// Part 2 plan 1, Task 1. Originally: `REDESIGN_ENABLED` existed ONLY in the project's Debug
+/// configuration, so Release shipped the untouched path.
+///
+/// REWRITTEN 2026-09-19 (register §T; landed `e5e2b66`). B-reduced ships the redesign: the
+/// project's Release configuration now carries the flag too, so the App Store build IS the
+/// redesign. The 32 `#if REDESIGN_ENABLED` sites and their `#else` arms are untouched — they are
+/// the rollback surface, and `git revert e5e2b66` (one commit) restores the pre-redesign Release
+/// UI exactly. Two pins:
+/// (1) the pbxproj's PROJECT-level configuration list (`GGG00001`, "Build configuration list for
+///     PBXProject \"Tithe\"") names exactly two `XCBuildConfiguration` blocks, and both carry
+///     `REDESIGN_ENABLED`; no TARGET-level block may set `SWIFT_ACTIVE_COMPILATION_CONDITIONS` at
+///     all, since a target-level override would silently shadow the project-level value and only
+///     that one target would ship the redesign;
 /// (2) every `#if REDESIGN_ENABLED` in `Tithe/` is paired with an `#else` before its `#endif`,
 ///     so the shipped branch always compiles.
 final class RedesignFlagPinTests: XCTestCase {
     private var repoRoot: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// A parsed `XCBuildConfiguration` block: `id` is the object id preceding `/* Name */ = {`,
+    /// `name` is its own `name = Debug;`/`name = Release;` line, `hasConditions`/`hasFlag` read
+    /// its `SWIFT_ACTIVE_COMPILATION_CONDITIONS` line if any. Brace-depth tracked (not a plain
+    /// string split) so a block's own close (`};`) is never confused with `buildSettings`'s.
+    private struct XCBuildConfigBlock { let id: String; let name: String; let hasConditions: Bool; let hasFlag: Bool }
+
+    private func parseXCBuildConfigurationBlocks(_ pbx: String) -> [XCBuildConfigBlock] {
+        let lines = pbx.components(separatedBy: "\n")
+        var blocks: [XCBuildConfigBlock] = []
+        var i = 0
+        while i < lines.count {
+            let header = lines[i].trimmingCharacters(in: .whitespaces)
+            if header.hasSuffix("*/ = {"), let sep = header.range(of: " /* "),
+               i + 1 < lines.count, lines[i + 1].trimmingCharacters(in: .whitespaces) == "isa = XCBuildConfiguration;" {
+                let id = String(header[header.startIndex..<sep.lowerBound])
+                var depth = 0, name = "", hasConditions = false, hasFlag = false
+                var j = i
+                repeat {
+                    let l = lines[j].trimmingCharacters(in: .whitespaces)
+                    depth += l.filter { $0 == "{" }.count
+                    depth -= l.filter { $0 == "}" }.count
+                    if l.hasPrefix("name = ") { name = l }
+                    if l.contains("SWIFT_ACTIVE_COMPILATION_CONDITIONS") {
+                        hasConditions = true
+                        if l.contains("REDESIGN_ENABLED") { hasFlag = true }
+                    }
+                    j += 1
+                } while depth > 0 && j < lines.count
+                blocks.append(XCBuildConfigBlock(id: id, name: name, hasConditions: hasConditions, hasFlag: hasFlag))
+                i = j
+                continue
+            }
+            i += 1
+        }
+        return blocks
+    }
+
+    /// The two ids the project's OWN configuration list names — read from
+    /// `GGG00001 /* Build configuration list for PBXProject "Tithe" */`'s `buildConfigurations`
+    /// list, parsed (not hard-coded: it is six lines, cheap to parse, and parsing survives an id
+    /// ever being renumbered).
+    private func projectLevelConfigurationIDs(in pbx: String) throws -> [String] {
+        guard let marker = pbx.range(of: "/* Build configuration list for PBXProject \"Tithe\" */ = {") else {
+            throw NSError(domain: "RedesignFlagPinTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "project's own XCConfigurationList not found"])
+        }
+        let afterMarker = pbx[marker.upperBound...]
+        guard let open = afterMarker.range(of: "buildConfigurations = (") else {
+            throw NSError(domain: "RedesignFlagPinTests", code: 2, userInfo: [NSLocalizedDescriptionKey: "buildConfigurations list not found"])
+        }
+        let afterOpen = afterMarker[open.upperBound...]
+        guard let close = afterOpen.range(of: ");") else {
+            throw NSError(domain: "RedesignFlagPinTests", code: 3, userInfo: [NSLocalizedDescriptionKey: "buildConfigurations list has no close"])
+        }
+        let body = afterOpen[afterOpen.startIndex..<close.lowerBound]
+        return body.components(separatedBy: "\n").compactMap { line -> String? in
+            let t = line.trimmingCharacters(in: .whitespaces)
+            guard !t.isEmpty else { return nil }
+            return t.components(separatedBy: " ").first
+        }
     }
 
     /// CHANGED 2026-09-19 (register §T, founder verbatim: "B-reduced, freeze new asks, pause token
@@ -18,32 +88,41 @@ final class RedesignFlagPinTests: XCTestCase {
     /// the project's Release configuration too. The tripwire is not removed; it is re-pointed, and
     /// it now fails if the flag is dropped from EITHER configuration.
     ///
-    /// Project-level, deliberately. `project.pbxproj` sets
-    /// `SWIFT_ACTIVE_COMPILATION_CONDITIONS` in exactly two blocks — the project's own Debug
-    /// (`GGG00004`) and Release (`GGG00005`) — and every target inherits through `$(inherited)`.
-    /// The five non-app targets carry no flag site (verified 2026-09-19: the token appears in
-    /// `Tithe/TitheApp.swift`, `Tithe/Screens/Home/HomeView.swift` and
-    /// `Tithe/Screens/SessionSetupView.swift` and nowhere else in any source phase), so the reach
-    /// is inert for them.
+    /// TIGHTENED 2026-09-19 (fix round 1, review "Flip: SOUND", Minor). The first version matched
+    /// ANY `name = Debug;`/`name = Release;` block by name alone — it would have stayed green if
+    /// the flag moved from the PROJECT's Release block into the `Tithe` TARGET's Release block
+    /// instead, which is not "the App Store build IS the redesign" (every other target would keep
+    /// shipping the pre-redesign path, silently). Now the two ids under test come from the
+    /// project's own `XCConfigurationList` (`GGG00001`), not from matching `name = Release;`
+    /// anywhere in the file, and a target-level block setting
+    /// `SWIFT_ACTIVE_COMPILATION_CONDITIONS` at all — even correctly — is itself a failure, since
+    /// today's reach is project-level-only and a target-level override would silently shadow it.
     ///
-    /// *** NAMED MUTANT — deleting the Release line, or the Debug one, dies here. ***
+    /// *** NAMED MUTANT — deleting the Release line, the Debug one, or moving the Release line to
+    /// the `Tithe` target's Release block, dies here. ***
     func test_theFlagIsDefinedInBothProjectConfigurations() throws {
         let pbx = try String(contentsOf: repoRoot.appendingPathComponent("Tithe.xcodeproj/project.pbxproj"), encoding: .utf8)
-        let blocks = pbx.components(separatedBy: "isa = XCBuildConfiguration;").dropFirst()
-        var debugWithConditions = 0, debugWithFlag = 0
-        var releaseWithConditions = 0, releaseWithFlag = 0
-        for b in blocks {
-            let isDebug = b.contains("name = Debug;"), isRelease = b.contains("name = Release;")
-            let hasConditions = b.contains("SWIFT_ACTIVE_COMPILATION_CONDITIONS")
-            let hasFlag = b.contains("REDESIGN_ENABLED")
-            if isDebug && hasConditions { debugWithConditions += 1; if hasFlag { debugWithFlag += 1 } }
-            if isRelease && hasConditions { releaseWithConditions += 1; if hasFlag { releaseWithFlag += 1 } }
+
+        let projectIDs = try projectLevelConfigurationIDs(in: pbx)
+        XCTAssertEqual(projectIDs.count, 2,
+                       "sweep guard: the project's own configuration list should carry exactly 2 configs, found \(projectIDs)")
+
+        let allBlocks = parseXCBuildConfigurationBlocks(pbx)
+        XCTAssertGreaterThan(allBlocks.count, projectIDs.count, "sweep guard: expected target-level configuration blocks to exist too")
+
+        let projectBlocks = allBlocks.filter { projectIDs.contains($0.id) }
+        XCTAssertEqual(projectBlocks.count, 2,
+                       "expected exactly the project's own 2 configuration blocks, found \(projectBlocks.map { "\($0.id) \($0.name)" })")
+        for b in projectBlocks {
+            XCTAssertTrue(b.hasConditions, "the project-level \(b.name) block (\(b.id)) should set compilation conditions")
+            XCTAssertTrue(b.hasFlag,
+                          "B-reduced (register §T): the project-level \(b.name) block (\(b.id)) must carry REDESIGN_ENABLED — the App Store build IS the redesign")
         }
-        XCTAssertGreaterThan(debugWithConditions, 0, "sweep guard: at least one Debug block sets compilation conditions")
-        XCTAssertEqual(debugWithFlag, debugWithConditions, "every Debug block that sets conditions must carry REDESIGN_ENABLED")
-        XCTAssertGreaterThan(releaseWithConditions, 0, "sweep guard: at least one Release block sets compilation conditions")
-        XCTAssertEqual(releaseWithFlag, releaseWithConditions,
-                       "B-reduced (register §T): every Release block that sets conditions must carry REDESIGN_ENABLED — the App Store build IS the redesign")
+
+        let targetBlocksWithConditions = allBlocks.filter { !projectIDs.contains($0.id) && $0.hasConditions }
+        XCTAssertEqual(targetBlocksWithConditions.count, 0,
+                       "a target-level XCBuildConfiguration must not set SWIFT_ACTIVE_COMPILATION_CONDITIONS at all — "
+                       + "it would silently shadow the project-level value: \(targetBlocksWithConditions.map { "\($0.id) \($0.name)" })")
     }
 
     /// The Release configuration must NOT gain `DEBUG` along with the flag. Nothing in the diff
