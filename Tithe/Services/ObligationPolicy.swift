@@ -64,6 +64,18 @@ enum ObligationPolicy {
         record.triggeredAt.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400)
     }
 
+    /// Whether the witness can no longer see a settling transfer for this
+    /// record, at any bank, ever. The backend rule's deadline is the same
+    /// arithmetic (`backend/functions/witnessRule.js:95-96`, `incurredAt +
+    /// WINDOW_DAYS`), so past this moment a later transfer is refused however
+    /// many times the member retries.
+    ///
+    /// FD-123(b), PROPOSED 2026-09-19 — NOT YET RULED IN CODE BY THE FOUNDER.
+    /// Day 7 inclusive is still open, exactly as `state(of:)` reads it.
+    static func windowHasPassed(for record: ConsequenceRecord, now: Date) -> Bool {
+        now > windowCloses(for: record)
+    }
+
     static func state(of record: ConsequenceRecord, now: Date) -> ObligationState {
         // Fitness never owes money; expired and fresh-completed owe nothing.
         guard record.method != .wellbeing, record.outcome != .expired else { return .notAnObligation }
@@ -150,9 +162,19 @@ enum ObligationPolicy {
              witnessedTransactionID: .some(nil), witnessWasPending: .some(nil))
     }
 
-    /// Ruling C. Returns nil — refused — where the witness can operate.
+    /// Ruling C. Returns nil — refused — where the witness can operate AND can
+    /// still see a transfer.
+    ///
+    /// FD-123(b), founder 2026-09-19: "Once the 7-day window has passed, the
+    /// member may confirm on their word (the existing attest path)." Ruling C
+    /// assumed the witness would eventually see the transfer; past the window
+    /// it cannot, at any bank, so the word is the only route left and refusing
+    /// it locks a paying member out of their own app with no expiry. The
+    /// window, not the claim: a member who never tapped "I've made the
+    /// transfer" is `.outstanding` rather than `.lapsed` and is just as unable
+    /// to be witnessed on day 8.
     static func attest(_ record: ConsequenceRecord, capability: WitnessCapability, now: Date) -> ConsequenceRecord? {
-        guard canAttest(capability) else { return nil }
+        guard canAttest(capability) || windowHasPassed(for: record, now: now) else { return nil }
         return copy(record, outcome: .completed, settledAt: .some(now), attestedAt: .some(now))
     }
 }

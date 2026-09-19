@@ -82,7 +82,13 @@ struct RedesignFulfillFlow: View {
         #if DEBUG
         if ObligationSeed.forcesAttestVisible(arguments: ProcessInfo.processInfo.arguments) { return true }
         #endif
-        return RedesignObligationMapping.attestVisible(capability: settlementService.lastWitnessCapability)
+        // FD-123(b), PROPOSED 2026-09-19: past the obligation's own window no
+        // transfer can be witnessed, so the word is the only route left and the
+        // policy allows it (`ObligationPolicy.attest`). Read at render time from
+        // the record's own `triggeredAt`; no clock of this view's own.
+        return RedesignObligationMapping.attestVisible(
+            capability: settlementService.lastWitnessCapability,
+            windowHasPassed: ObligationPolicy.windowHasPassed(for: record, now: Date()))
     }
 
     /// "I've made the transfer" — the member's claim, never a settlement (Ruling H). Latched

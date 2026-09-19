@@ -106,6 +106,21 @@ final class SettlementWitnessTests: XCTestCase {
         XCTAssertNil(store.loadAll()[0].settledAt)
     }
 
+    /// FD-123(b), PROPOSED 2026-09-19. The service asks the policy and treats a
+    /// nil as THE refusal — so the window rule reaches the rail with no change
+    /// to `SettlementService` at all. Pinned here because that is the claim.
+    func testAttestIsAllowedOnceTheWindowHasPassedEvenWithAWorkingWitness() {
+        let r = owed()
+        let past = t0.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400 + 1)
+        let s = service(now: past) { _, _ in fatalError("not called") }
+        guard case .attested(let a) = s.attest(record: r, capability: .available) else {
+            return XCTFail("the member with a working bank is still locked out past the window")
+        }
+        XCTAssertEqual(a.attestedAt, past)
+        XCTAssertNotNil(store.loadAll()[0].settledAt, "the store carries it, not just the return value")
+        XCTAssertFalse(ObligationPolicy.gatesNextSession(records: store.loadAll(), now: past))
+    }
+
     func testAttestSettlesUnverifiedWhereItCannot() {
         let r = owed()
         let s = service { _, _ in fatalError("not called") }

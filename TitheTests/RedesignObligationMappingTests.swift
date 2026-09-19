@@ -90,9 +90,22 @@ final class RedesignObligationMappingTests: XCTestCase {
     }
 
     func test_attestIsVisibleOnlyWhereTheWitnessCannotOperate() {
-        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: nil))
-        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: .available))
-        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .noDestination))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: nil, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: .available, windowHasPassed: false))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .noDestination, windowHasPassed: false))
+    }
+
+    /// FD-123(b), PROPOSED 2026-09-19. Past the window no transfer can be
+    /// witnessed, so the control the policy now allows must also be on screen —
+    /// including when no check has run yet this foreground (`capability == nil`),
+    /// which is the lapsed member's ordinary first render.
+    ///
+    /// *** NAMED MUTANT (b3) — ignore `windowHasPassed` here (keep the old
+    /// capability-only rule): the policy would allow the word and the member
+    /// would have nothing to tap. Dies on the two assertions below.
+    func test_attestIsVisibleOnceTheWindowHasPassedWhateverTheCapability() {
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .available, windowHasPassed: true))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: nil, windowHasPassed: true))
     }
 
     func test_carriedLabelsGeneraliseTheFixtureTen() {                                // P-5
