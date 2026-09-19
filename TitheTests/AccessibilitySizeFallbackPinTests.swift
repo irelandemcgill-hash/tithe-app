@@ -125,6 +125,18 @@ final class AccessibilitySizeFallbackPinTests: XCTestCase {
     /// `.scrollBounceBehavior(.basedOnSize)` so it does not bounce like a long
     /// one — plus an `else` branch that returns the content UNTOUCHED, which is
     /// what makes the default rendering unchanged by construction.
+    /// Founder ruling 2026-09-19, verbatim: "i want to cap text at 100%. this is way too large"
+    /// (after seeing the path screen at the old 135% ceiling, FD-124(b)). The app-wide ceiling is the
+    /// system default size; smaller sizes still scale down. Supersedes the 2026-07-19 `.accessibility1`
+    /// ruling. VoiceOver, contrast and motion accommodations are untouched.
+    /// *** NAMED MUTANT (type-ceiling-135) — put `.accessibility1` back: dies here. ***
+    func testTheAppWideTextCeilingIsTheDefaultSize() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        let ceilings = code.components(separatedBy: ".dynamicTypeSize(...DynamicTypeSize.").dropFirst()
+            .map { String($0.prefix { $0 != ")" }) }
+        XCTAssertEqual(ceilings, ["large"], "exactly one app-wide ceiling, and it is the default size")
+    }
+
     func testTheFallbackIsTheHousePattern() throws {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(Self.modifierFile))
 

@@ -1311,13 +1311,14 @@ struct TitheApp: App {
                 }
             }
             .preferredColorScheme(colorSchemeOverride)
-            // Dynamic Type ceiling (founder ruling 2026-07-19): text scales
-            // for accessibility through .accessibility1 (~135% of default);
-            // the largest accessibility notches render at the ceiling
-            // instead of breaking composition. System dialogs are
-            // OS-rendered and unaffected by this. VoiceOver, contrast, and
-            // motion accommodations are untouched.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            // Dynamic Type ceiling (founder ruling 2026-09-19: "i want to cap
+            // text at 100%"; supersedes the 2026-07-19 `.accessibility1`, ~135%,
+            // ceiling after the path screen's headline overprinted the status
+            // bar at that size, FD-124(b)). Text renders at the system default
+            // size at most; smaller settings still scale down. System dialogs
+            // are OS-rendered and unaffected. VoiceOver, contrast, and motion
+            // accommodations are untouched.
+            .dynamicTypeSize(...DynamicTypeSize.large)
             // Splash (flow board "Tithe Splash", espresso instance): covers
             // the root Group from the first frame until the boot gates have
             // resolved, then crossfades out — a cut under Reduce Motion. An
