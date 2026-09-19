@@ -42,26 +42,45 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         return e.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
     }
 
-    /// Lines between `#if DEBUG` and `#endif`, or that are comments, are exempt.
-    /// Everything else that names `token` is an offender — **including a line inside an
+    /// A line is exempt iff ANY enclosing `#if` frame's CURRENT arm is debug-only, or it is a
+    /// comment. Everything else that names `token` is an offender — **including a line inside an
     /// unfenced `#Preview` block**, which is the breach class Task 1 hit for real (Release
     /// failed with ~20 errors until the previews were fenced).
     ///
     /// Final-review wave (m3): parameterized over `token` so the same walker also sweeps
     /// `OnboardingSeed.` (`Tithe/Debug/OnboardingSeed.swift` is `#if DEBUG` in its entirety,
     /// same boundary class as `ScreenFixtures.swift`) without duplicating the walker.
+    ///
+    /// Fix round 1 (ruling F-2, controller): this was a flat depth counter that only tracked
+    /// `#if DEBUG`/`#endif` and never reset on a bare `#else`, so the Release-compiled `#else` arm
+    /// of a `#if DEBUG` block was wrongly treated as exempt (`test_offendingLinesHandlesThe
+    /// FenceShapesInTheFlagSiteFiles`'s `debugElseArmIsOffending` case, first RED against that
+    /// counter — see `task-1-report.md`). Replaced with a stack of per-`#if` frames. `#else` /
+    /// `#elseif` flip a frame's debug-only status only when the ACTIVE condition in that frame is
+    /// exactly `DEBUG` or `!DEBUG`; any other condition (`REDESIGN_ENABLED`, `DEBUG || X`, …) is
+    /// conservatively never debug-only in ANY of its arms — this can only make the sweep report
+    /// MORE sites, never fewer.
+    private struct DebugFrame { var isDebug = false; var isBangDebug = false; var armIsDebugOnly = false }
+
     private func offendingLines(in file: URL, token: String = "ScreenFixtures.") throws -> [Int] {
         let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
         var offenders: [Int] = []
-        var debugDepth = 0
+        var stack: [DebugFrame] = []
         for (i, raw) in lines.enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("#if DEBUG") { debugDepth += 1 }
-            if line.hasPrefix("#endif") && debugDepth > 0 { debugDepth -= 1 }
-            // The `#if DEBUG` check comes FIRST and is the only structural exemption:
-            // a `#Preview` inside a fence is covered by the fence, and one outside a
-            // fence is covered by nothing.
-            if debugDepth > 0 { continue }
+            if line.hasPrefix("#if ") {
+                let cond = line.dropFirst(4).trimmingCharacters(in: .whitespaces)
+                stack.append(DebugFrame(isDebug: cond == "DEBUG", isBangDebug: cond == "!DEBUG", armIsDebugOnly: cond == "DEBUG"))
+            } else if line.hasPrefix("#elseif "), !stack.isEmpty {
+                let cond = line.dropFirst(8).trimmingCharacters(in: .whitespaces)
+                stack[stack.count - 1] = DebugFrame(isDebug: cond == "DEBUG", isBangDebug: cond == "!DEBUG", armIsDebugOnly: cond == "DEBUG")
+            } else if line.hasPrefix("#else"), var f = stack.last {
+                f.armIsDebugOnly = f.isDebug ? false : (f.isBangDebug ? true : f.armIsDebugOnly)
+                stack[stack.count - 1] = f
+            } else if line.hasPrefix("#endif"), !stack.isEmpty {
+                stack.removeLast()
+            }
+            if stack.contains(where: { $0.armIsDebugOnly }) { continue }
             if line.hasPrefix("//") { continue }
             if line.contains(token) { offenders.append(i + 1) }
         }
@@ -229,39 +248,47 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         XCTAssertEqual(try offendingLines(in: tmp, token: "TabSeed."), [])
     }
 
-    /// `offendingLines` is reused UNCHANGED for the three flag-site files (brief, Step 2 note), so
-    /// this pins the walker itself against every `#if` shape actually present there (grepped
-    /// 2026-09-19), not shapes that could theoretically occur. A shape not on this list — a
-    /// compound `#if DEBUG || X` / `#elseif` — was searched for and is not present in
-    /// `TitheApp.swift`, `HomeView.swift`, or `SessionSetupView.swift`, so it is not pinned here.
+    /// `offendingLines` pins every `#if` shape actually present in the flag-site files (grepped
+    /// 2026-09-19) PLUS the general frame cases ruling F-2 (fix round 1, controller) required to
+    /// prove the walker's fix: a compound `#if DEBUG || X` was searched for in `TitheApp.swift`,
+    /// `HomeView.swift`, `SessionSetupView.swift` and is not present, so it is not pinned; the
+    /// `#elseif`-after-`#if DEBUG` shape and the non-DEBUG-nested-inside-DEBUG shape (cases (e),
+    /// (f) below) are likewise not present in those three files today (checked) but are pinned
+    /// anyway because they exercise the walker's general correctness, not a specific file.
+    ///
+    /// Fix round 1 (ruling F-2): the first draft of this test found the walker's depth counter
+    /// never reset on a bare `#else`, so the Release-compiled `#else` arm of a `#if DEBUG` block
+    /// was wrongly treated as exempt (case (a) below FAILED against that walker: it expected `[4]`
+    /// and got `[]` — see `task-1-report.md`, "Fix round 1" section, for the recorded RED output).
+    /// The walker was rewritten as a stack of per-`#if` frames to fix it; every case below is
+    /// GREEN against the rewritten walker.
     func test_offendingLinesHandlesTheFenceShapesInTheFlagSiteFiles() throws {
         struct Case { let name: String; let source: String; let token: String; let expected: [Int] }
         let cases: [Case] = [
-            // `#if DEBUG` / `#else` / `#endif`. Real shape: HomeView.swift:203,225,227 (whose
-            // `#else` at 225-227 carries no debug-only token today — confirmed clean by the sweep
-            // test above). VERIFIED HERE, not assumed: the walker tracks `#if DEBUG`/`#endif`
-            // DEPTH only and never resets on a bare `#else` line, so it treats the `#else` arm as
-            // exempt exactly like the `#if DEBUG` arm — this table case first read `expected: [4]`
-            // (the `#else` arm SHOULD be flagged, since it is the Release-compiled branch) and
-            // failed on first run against the real walker; `[]` below is the walker's actual,
-            // reused-unchanged behavior, not an endorsement of it. Reported as a concern: a
-            // debug-only token placed inside the `#else` of a `#if DEBUG` block in any swept file
-            // would silently pass this pin. No such site exists in the three flag-site files today
-            // (grepped 2026-09-19), so there is no live breach — only a scanner blind spot.
-            Case(name: "debugElseArmIsActuallyStillTreatedAsExempt_knownScannerGap", source: """
+            // (b) `#if DEBUG` / `#endif` alone: the `#if DEBUG` arm itself stays exempt.
+            Case(name: "debugArmIsExempt", source: """
+                #if DEBUG
+                let a = HomeSeed.node(arguments: [])
+                #endif
+                """, token: "HomeSeed.", expected: []),
+            // (a) `#if DEBUG` / `#else` / `#endif`: the `#else` arm is the RELEASE-compiled branch
+            // and is NOT debug-only (ruling F-2). Real shape: HomeView.swift:203,225,227 (whose
+            // real `#else` carries no debug-only token today — confirmed clean by the sweep test
+            // above; this table case is what proves the walker would catch one if it did).
+            Case(name: "debugElseArmIsOffending", source: """
                 #if DEBUG
                 let a = 1
                 #else
                 let b = HomeSeed.node(arguments: [])
                 #endif
-                """, token: "HomeSeed.", expected: []),
-            // `#if !DEBUG` / `#endif`: only a literal `#if DEBUG` prefix opens the exemption, so
-            // `!DEBUG` (a Release-only arm) is never exempt. Real shape: TitheApp.swift:119,143
-            // (no debug-only token appears inside it today — this table case is what proves the
-            // walker WOULD catch one if it did).
-            Case(name: "bangDebugIsNotExempt", source: """
+                """, token: "HomeSeed.", expected: [4]),
+            // (c) `#if !DEBUG` / `#endif`: the `!DEBUG` arm is Release-only (offending); its own
+            // `#else` is exactly `DEBUG` (exempt). Real shape: TitheApp.swift:119,143 (clean today).
+            Case(name: "bangDebugArmOffendingElseExempt", source: """
                 #if !DEBUG
                 let a = HomeSeed.node(arguments: [])
+                #else
+                let b = HomeSeed.node(arguments: [])
                 #endif
                 """, token: "HomeSeed.", expected: [2]),
             // `#if REDESIGN_ENABLED` / `#else` / `#endif` alone, no DEBUG fence at all: a token in
@@ -274,10 +301,8 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
                 #endif
                 """, token: "HomeSeed.", expected: [2]),
             // `#if REDESIGN_ENABLED` containing `#if DEBUG` / `#else` / `#endif`, then the outer
-            // `#else` / `#endif`: the walker tracks `#if DEBUG`/`#endif` depth only (it does not
-            // parse `REDESIGN_ENABLED` at all), so the inner DEBUG fence still exempts its own
-            // body regardless of the outer flag arm around it. Real shape:
-            // HomeView.swift:1759,1761,1769,1771,1773,1774.
+            // `#else` / `#endif`: the inner DEBUG fence exempts its own body regardless of the
+            // outer flag arm around it. Real shape: HomeView.swift:1759,1761,1769,1771,1773,1774.
             Case(name: "debugNestedInsideFlagArmStillExempt", source: """
                 #if REDESIGN_ENABLED
                 #if DEBUG
@@ -288,6 +313,41 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
                 #else
                 #endif
                 """, token: "SessionSeed.", expected: []),
+            // (d) the SAME real nesting (HomeView.swift:1759-1774), checked from the other side:
+            // a token in the OUTER `#else` (release, not-REDESIGN_ENABLED AND not the inner DEBUG
+            // arm) is offending — the inner DEBUG fence does not reach past its own `#endif`.
+            Case(name: "outerElseOfFlagArmWithNestedDebugIsOffending", source: """
+                #if REDESIGN_ENABLED
+                #if DEBUG
+                let a = 1
+                #endif
+                #else
+                let b = HomeSeed.node(arguments: [])
+                #endif
+                """, token: "HomeSeed.", expected: [6]),
+            // (e) the reverse nesting — a non-DEBUG `#if X` / `#else` / `#endif` nested INSIDE a
+            // `#if DEBUG` arm — is not present in the three flag-site files today (checked), but
+            // both inner arms must stay exempt: they are enclosed by the outer `#if DEBUG` frame
+            // regardless of the inner condition or which inner arm is active.
+            Case(name: "nonDebugNestedInsideDebugArmBothArmsExempt", source: """
+                #if DEBUG
+                #if SOME_FLAG
+                let a = HomeSeed.node(arguments: [])
+                #else
+                let b = HomeSeed.node(arguments: [])
+                #endif
+                #endif
+                """, token: "HomeSeed.", expected: []),
+            // (f) `#elseif` after `#if DEBUG` is not present in the three flag-site files today
+            // (checked), but the `#elseif` arm is a different, non-`DEBUG` condition and so is
+            // offending, exactly like a bare `#else` would be.
+            Case(name: "elseifAfterDebugIsOffending", source: """
+                #if DEBUG
+                let a = 1
+                #elseif SOMETHING
+                let b = HomeSeed.node(arguments: [])
+                #endif
+                """, token: "HomeSeed.", expected: [4]),
             // A doc comment naming the token in prose is not an offender at any nesting depth.
             // Real shape: this very file's own header (`:21-27`) names `HomeSeed.` in a `///`
             // comment while explaining this boundary.
