@@ -1,0 +1,637 @@
+diff --git a/Tithe/Services/SettlementService.swift b/Tithe/Services/SettlementService.swift
+index c6d3c5c..705c3e5 100644
+--- a/Tithe/Services/SettlementService.swift
++++ b/Tithe/Services/SettlementService.swift
+@@ -110,8 +110,19 @@ final class SettlementService: ObservableObject {
+         self.appGroupDefaults = appGroupDefaults
+         self.now = now
+         self.hasLinkedAccount = hasLinkedAccount
++        // FD-123(c), PROPOSED 2026-09-19 — NOT YET RULED BY THE FOUNDER. The
++        // call carries EVERY unsettled money obligation, not just the one in
++        // hand: candidates live only inside the callable and the sync cursor
++        // advances on every outcome, so a check for one obligation used to
++        // drain and discard the credit that settles another, permanently. The
++        // store is the only place that list exists (obligations are on-device).
+         self.onWitnessCheck = onWitnessCheck ?? { record, refresh in
+-            try await WitnessCheckService().check(obligation: record, refresh: refresh)
++            try await WitnessCheckService().check(
++                obligation: record,
++                refresh: refresh,
++                others: WitnessCheckService.others(besides: record,
++                                                  in: consequenceStore.loadAll(),
++                                                  now: now()))
+         }
+         self.onOpenDonationFlow = onOpenDonationFlow
+     }
+diff --git a/Tithe/Services/WitnessCheckService.swift b/Tithe/Services/WitnessCheckService.swift
+index 709633a..6c53a1b 100644
+--- a/Tithe/Services/WitnessCheckService.swift
++++ b/Tithe/Services/WitnessCheckService.swift
+@@ -110,18 +110,66 @@ import FirebaseFunctions
+ /// The callable wrapper. Thin: builds the payload (pinned) and decodes the
+ /// answer (pinned). No UI, no persistence — SettlementService owns those.
+ struct WitnessCheckService {
+-    static func payload(for record: ConsequenceRecord, refresh: Bool) -> [String: Any] {
++
++    /// FD-123(c), PROPOSED 2026-09-19 — NOT YET RULED BY THE FOUNDER.
++    ///
++    /// The server's own cap (`MAX_OBLIGATIONS_PER_CALL`, `backend/functions/
++    /// index.js`). The client never builds a request the server will refuse
++    /// outright; a member past this many unsettled money obligations is far
++    /// outside the product's shape either way.
++    static let maxObligationsPerCall = 25
++
++    /// The member's OTHER unsettled money obligations, oldest first.
++    ///
++    /// Obligations live on the device (`ConsequenceStore`, a UserDefaults
++    /// blob), so the server cannot enumerate them — this is how it learns the
++    /// list it must resolve against one drain before the sync cursor advances.
++    /// Still WHAT to check and never HOW: the window stays the server's law.
++    ///
++    /// Pure. The grandfather filter is `ObligationSurface`'s own
++    /// (`triggeredAt >= witnessLaunchDate`): a record that never gates is not
++    /// worth a server loop either.
++    static func others(besides record: ConsequenceRecord,
++                       in records: [ConsequenceRecord],
++                       now: Date) -> [ConsequenceRecord] {
++        records
++            .filter { other in
++                guard other.id != record.id,
++                      other.method == .future,
++                      other.triggeredAt >= ObligationPolicy.witnessLaunchDate else { return false }
++                switch ObligationPolicy.state(of: other, now: now) {
++                case .outstanding, .pendingWitness, .lapsed: return true
++                case .notAnObligation, .verified, .attested: return false
++                }
++            }
++            .sorted { $0.triggeredAt < $1.triggeredAt }
++    }
++
++    private static func entry(_ record: ConsequenceRecord) -> [String: Any] {
+         [
+             "obligationID": record.id.uuidString,
+             "amount": record.amountOrGoal,
+             "incurredAt": record.triggeredAt.timeIntervalSince1970,
+-            "refresh": refresh,
+         ]
+     }
+ 
+-    func check(obligation record: ConsequenceRecord, refresh: Bool) async throws -> WitnessCheckResponse {
++    /// The legacy triple is unchanged and still names the PRIMARY obligation,
++    /// so a server that has never heard of `obligations` answers exactly what
++    /// it answers today. `obligations` is additive, primary first.
++    static func payload(for record: ConsequenceRecord, refresh: Bool,
++                        others: [ConsequenceRecord] = []) -> [String: Any] {
++        var payload = entry(record)
++        payload["refresh"] = refresh
++        payload["obligations"] = ([record] + others)
++            .prefix(maxObligationsPerCall)
++            .map(entry)
++        return payload
++    }
++
++    func check(obligation record: ConsequenceRecord, refresh: Bool,
++               others: [ConsequenceRecord] = []) async throws -> WitnessCheckResponse {
+         let callable = Functions.functions().httpsCallable("witnessCheck")
+-        let result = try await callable.call(Self.payload(for: record, refresh: refresh))
++        let result = try await callable.call(Self.payload(for: record, refresh: refresh, others: others))
+         return WitnessCheckResponse.decode(result.data)
+     }
+ }
+diff --git a/TitheTests/WitnessCheckServiceTests.swift b/TitheTests/WitnessCheckServiceTests.swift
+index 52969ff..1f04f8d 100644
+--- a/TitheTests/WitnessCheckServiceTests.swift
++++ b/TitheTests/WitnessCheckServiceTests.swift
+@@ -97,4 +97,82 @@ final class WitnessCheckServiceTests: XCTestCase {
+         XCTAssertEqual(payload["refresh"] as? Bool, false)
+         XCTAssertNil(payload["windowDays"], "the window is the server's law; the client never sends one")
+     }
++
++    // MARK: - FD-123(c): the whole outstanding list rides one call
++    //
++    // PROPOSED 2026-09-19, NOT YET RULED. Obligations live on the device
++    // (`ConsequenceStore`), so the server cannot enumerate them — the client
++    // names every one it still owes, and the server resolves them all against
++    // ONE drain before the sync cursor advances.
++
++    private func record(_ id: UUID = UUID(), at seconds: TimeInterval, amount: Double = 25,
++                        method: TitheMethod = .future,
++                        outcome: ConsequenceOutcome = .owed,
++                        claimedAt: Date? = nil, settledAt: Date? = nil) -> ConsequenceRecord {
++        ConsequenceRecord(id: id, triggeredAt: Date(timeIntervalSince1970: seconds),
++                          method: method, amountOrGoal: amount, goalType: nil,
++                          outcome: outcome, settledAt: settledAt, claimedAt: claimedAt)
++    }
++
++    /// Anchored past `ObligationPolicy.witnessLaunchDate` so the grandfather
++    /// filter is not what these pins are measuring.
++    private var base: TimeInterval { 1_800_000_000 }
++
++    func testThePayloadCarriesEveryOutstandingObligationWithThePrimaryFirst() {
++        // *** NAMED MUTANT (c3) — send only the primary (drop `others` from the
++        // payload): the list has one entry and the server is back to discarding
++        // the other obligation's credit. Dies on the count and the order.
++        let primary = record(at: base, amount: 25)
++        let other = record(at: base + 86_400, amount: 40)
++        let payload = WitnessCheckService.payload(for: primary, refresh: true, others: [other])
++
++        let list = payload["obligations"] as? [[String: Any]]
++        XCTAssertEqual(list?.count, 2)
++        XCTAssertEqual(list?.first?["obligationID"] as? String, primary.id.uuidString,
++                       "the primary leads the list — it is the one the legacy response answers for")
++        XCTAssertEqual(list?.last?["obligationID"] as? String, other.id.uuidString)
++        XCTAssertEqual(list?.last?["amount"] as? Double, 40)
++        XCTAssertEqual(list?.last?["incurredAt"] as? Double, base + 86_400)
++        // The legacy triple is still there, unchanged, so an installed build's
++        // server (which has never heard of `obligations`) answers exactly as today.
++        XCTAssertEqual(payload["obligationID"] as? String, primary.id.uuidString)
++        XCTAssertEqual(payload["amount"] as? Double, 25)
++    }
++
++    func testWithNoOtherObligationsTheListIsJustThePrimary() {
++        let primary = record(at: base)
++        let list = WitnessCheckService.payload(for: primary, refresh: false)["obligations"] as? [[String: Any]]
++        XCTAssertEqual(list?.count, 1)
++        XCTAssertEqual(list?.first?["obligationID"] as? String, primary.id.uuidString)
++    }
++
++    func testOthersSelectsOnlyTheMemberOwnUnsettledMoneyObligationsOldestFirst() {
++        // *** NAMED MUTANT (c4) — drop the `id != record.id` exclusion: the
++        // primary appears twice in the list. Dies on the count.
++        let now = Date(timeIntervalSince1970: base + 10 * 86_400)
++        let primary = record(at: base + 5 * 86_400)
++        let newer = record(at: base + 3 * 86_400)              // outstanding
++        let older = record(at: base + 86_400, claimedAt: Date(timeIntervalSince1970: base + 86_400))
++        let fitness = record(at: base + 2 * 86_400, method: .wellbeing)
++        let settled = record(at: base + 2 * 86_400, outcome: .completed,
++                             settledAt: Date(timeIntervalSince1970: base + 3 * 86_400))
++        let grandfathered = record(at: 1_700_000_000)          // before the witness shipped
++
++        let others = WitnessCheckService.others(
++            besides: primary,
++            in: [primary, newer, older, fitness, settled, grandfathered],
++            now: now)
++
++        XCTAssertEqual(others.map(\.id), [older.id, newer.id],
++                       "oldest first, money only, unsettled only, never the primary itself")
++    }
++
++    func testTheListIsBoundedSoOneCallCannotGrowWithoutLimit() {
++        // The server refuses more than 25 entries (its own boundary check); the
++        // client must never build a request the server will reject outright.
++        let primary = record(at: base)
++        let many = (0..<40).map { record(at: base + Double($0)) }
++        let list = WitnessCheckService.payload(for: primary, refresh: false, others: many)["obligations"] as? [[String: Any]]
++        XCTAssertEqual(list?.count, 25)
++    }
+ }
+diff --git a/backend/functions/__tests__/witnessCheck.test.js b/backend/functions/__tests__/witnessCheck.test.js
+index 35c37bb..1a3f02f 100644
+--- a/backend/functions/__tests__/witnessCheck.test.js
++++ b/backend/functions/__tests__/witnessCheck.test.js
+@@ -335,3 +335,180 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
+     expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-1");
+   });
+ });
++
++// ---------------------------------------------------------------------------
++// FD-123(c) — one call checks ALL of the member's outstanding obligations
++// before the cursor advances. PROPOSED; see
++// .planning/proposals/2026-09-19-witness-all-obligations.md.
++//
++// The defect these pins exist for: candidates live only in this function's
++// memory (transactionsSync.js:96-112) while the cursor is persisted on EVERY
++// outcome (index.js noMatch path). Checking obligation A therefore drains and
++// discards the credit that would have settled obligation B — permanently,
++// because /transactions/sync never re-delivers a row it has already reported.
++// ---------------------------------------------------------------------------
++describe("FD-123(c) — all outstanding obligations, one drain", () => {
++  /** The whole-list form of a request: the legacy triple names the PRIMARY. */
++  function callAll(primary, obligations, extra = {}) {
++    return fns.witnessCheck.run({
++      data: { ...primary, obligations, ...extra },
++      auth: { uid: UID },
++      rawRequest: {},
++    });
++  }
++
++  const A = { obligationID: "ob-A", amount: 25, incurredAt: INCURRED };
++  const B = { obligationID: "ob-B", amount: 40, incurredAt: INCURRED + 86_400 };
++
++  test("the credit that settles the OTHER obligation is not discarded by this call", async () => {
++    // The two-obligation scenario, verbatim from FD-123(c): A=$25, B=$40, and
++    // the member moved $40 for B. Checking A must not throw B's evidence away.
++    //
++    // *** NAMED MUTANT (c1) — advance the cursor after matching only the
++    // primary obligation (i.e. drop the loop and keep firstMatch for one):
++    // B's result becomes noMatch here and stays noMatch forever. Dies.
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ transaction_id: "the-40", amount: -40 })] });
++
++    const res = await callAll(A, [A, B]);
++
++    expect(res.outcome).toBe("noMatch");                    // A, the primary, is unpaid
++    expect(res.results["ob-A"].outcome).toBe("noMatch");
++    expect(res.results["ob-B"].outcome).toBe("match");      // B's credit was seen
++    expect(res.results["ob-B"].match.transactionID).toBe("the-40");
++    expect((await db.doc(`users/${UID}/witness/ob-B`).get()).data().transactionID).toBe("the-40");
++    // The cursor moved exactly once, after every obligation was considered.
++    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-next");
++  });
++
++  test("a match recorded for another obligation is returned on ITS own later check", async () => {
++    // The durable half. The cursor has moved past the transaction, so a fresh
++    // drain can never see it again — the stored match must answer for it.
++    //
++    // *** NAMED MUTANT (c2) — delete the stored-match replay (fall through to
++    // firstMatch): B's second check returns noMatch although the server
++    // witnessed and recorded the transfer. Dies here.
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ transaction_id: "the-40", amount: -40 })] });
++    await callAll(A, [A, B]);
++
++    onePage();  // a later drain: nothing new at all
++    const res = await callAll(B, [B, A]);
++    expect(res.outcome).toBe("match");
++    expect(res.match).toEqual({ obligationID: "ob-B", transactionID: "the-40",
++                                amount: 40, wasPending: false });
++  });
++
++  test("same-amount twins: one credit settles exactly one, the earlier-incurred", async () => {
++    // Deterministic order is the rule, not luck: earliest incurredAt first.
++    await seedConsentedItem();
++    const early = { obligationID: "ob-late-id", amount: 25, incurredAt: INCURRED };
++    const late = { obligationID: "ob-aaa-id", amount: 25, incurredAt: INCURRED + 86_400 };
++    onePage({ added: [settlingTxn({ transaction_id: "one-25" })] });
++
++    const res = await callAll(late, [late, early]);
++    expect(res.results["ob-late-id"].outcome).toBe("match");   // incurred first
++    expect(res.results["ob-aaa-id"].outcome).toBe("noMatch");
++    expect(res.outcome).toBe("noMatch");                       // the primary is `late`
++    expect(db.docs.has(`users/${UID}/witness/ob-aaa-id`)).toBe(false);
++  });
++
++  test("§3.3 holds across the whole list: the only new documents are matches", async () => {
++    // The privacy property, re-enumerated for the multi-obligation shape.
++    // Mutant that must die: stash the drained candidates "so the next call can
++    // use them".
++    await seedConsentedItem();
++    const before = new Set(db.docs.keys());
++    onePage({ added: [
++      settlingTxn({ transaction_id: "the-25" }),
++      settlingTxn({ transaction_id: "the-40", amount: -40 }),
++      settlingTxn({ transaction_id: "bystander-3", amount: -999 }),
++    ]});
++
++    await callAll(A, [A, B]);
++
++    const newPaths = [...db.docs.keys()].filter((p) => !before.has(p)).sort();
++    expect(newPaths).toEqual([`users/${UID}/witness/ob-A`, `users/${UID}/witness/ob-B`]);
++    expect(JSON.stringify([...db.docs.entries()])).not.toContain("bystander-3");
++  });
++
++  test("a legacy single-obligation request behaves exactly as it does today", async () => {
++    // An installed build that knows nothing about `obligations` must be
++    // untouched — same outcome, same match, same cursor.
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ transaction_id: "the-one" })] });
++    const res = await call();
++    expect(res.outcome).toBe("match");
++    expect(res.match).toEqual({ obligationID: "ob-1", transactionID: "the-one",
++                                amount: 25, wasPending: false });
++    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-next");
++    expect([...db.docs.keys()].filter((p) => p.includes("/witness/")))
++      .toEqual([`users/${UID}/witness/ob-1`]);
++  });
++
++  test("pending -> posted reconcile still works with the list present", async () => {
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
++    expect((await callAll(A, [A, B])).results["ob-A"].outcome).toBe("match");
++
++    onePage({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
++                                    pending: false })] });
++    const res = await callAll(A, [A, B]);
++    expect(res.outcome).toBe("updated");
++    expect(res.match.transactionID).toBe("post-1");
++    const doc = (await db.doc(`users/${UID}/witness/ob-A`).get()).data();
++    expect(doc.wasPending).toBe(false);
++  });
++
++  test("a withdrawal inside the list still REMOVES a document and never adds one", async () => {
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
++    await callAll(A, [A, B]);
++    const before = new Set(db.docs.keys());
++
++    onePage({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
++                                    amount: -19, pending: false })] });
++    const res = await callAll(A, [A, B]);
++    expect(res.outcome).toBe("withdrawn");
++    expect(res.match).toBeUndefined();
++    expect(db.docs.has(`users/${UID}/witness/ob-A`)).toBe(false);
++    expect([...db.docs.keys()].filter((p) => !before.has(p))).toEqual([]);
++  });
++
++  test("one transfer still settles one obligation, across calls as well as within one", async () => {
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ transaction_id: "the-one" })] });
++    const twin = { obligationID: "ob-twin", amount: 25, incurredAt: INCURRED + 86_400 };
++    expect((await callAll(A, [A, twin])).results["ob-A"].outcome).toBe("match");
++
++    onePage({ added: [settlingTxn({ transaction_id: "the-one" })] });
++    expect((await callAll(twin, [twin])).outcome).toBe("noMatch");
++  });
++
++  test("a malformed obligations list is refused at the boundary, before Plaid", async () => {
++    // Trust boundary: the client supplies WHAT to check and nothing else. A
++    // list is member data, so it is validated exactly as the triple is.
++    await seedConsentedItem();
++    const bad = [
++      "not-an-array",
++      [{ obligationID: "", amount: 25, incurredAt: INCURRED }],
++      [{ obligationID: "ob-x", amount: 0, incurredAt: INCURRED }],
++      [{ obligationID: "ob-x", amount: 25, incurredAt: "soon" }],
++      [{ obligationID: "ob-x", amount: 25 }],
++      new Array(26).fill(A),
++    ];
++    for (const obligations of bad) {
++      await expect(callAll(A, obligations)).rejects.toMatchObject({ code: "invalid-argument" });
++    }
++    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
++  });
++
++  test("the list cannot widen the server's window, and cannot name another member's obligation shape", async () => {
++    // The list is WHAT, never HOW: a windowDays riding along is ignored as
++    // before, and an entry outside the window simply does not match.
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn({ date: "1970-02-01", amount: -40 })] });
++    const res = await callAll(A, [A, B], { windowDays: 3650 });
++    expect(res.results["ob-B"].outcome).toBe("noMatch");
++  });
++});
+diff --git a/backend/functions/index.js b/backend/functions/index.js
+index 19bbd17..5868d1a 100644
+--- a/backend/functions/index.js
++++ b/backend/functions/index.js
+@@ -176,12 +176,48 @@ const { syncCandidates } = require("./transactionsSync.js");
+  * `capability` is computed here, from facts the function already has, and
+  * carried on EVERY response — the client must never infer it.
+  *
++ * FD-123(c), PROPOSED 2026-09-19 — NOT YET RULED BY THE FOUNDER.
++ * `obligations` (optional) is the member's WHOLE outstanding list, and every
++ * entry is matched against ONE drain before the cursor advances. The defect it
++ * closes: candidates live only in this function's memory
++ * (transactionsSync.js:96-112) while the cursor is persisted on every outcome,
++ * so checking obligation A used to discard obligation B's credit for good —
++ * /transactions/sync never re-delivers a row it has already reported.
++ * Obligations live on the DEVICE (ConsequenceStore, a UserDefaults blob), so
++ * the server cannot enumerate them itself; the client supplies the list, which
++ * is still WHAT to check and never HOW.
++ *
+  * Response: { outcome: "match"|"noMatch"|"notConsented"|"updated"|"withdrawn",
+  *             refreshUnsupported: bool,
+  *             capability: "available"|"notConsented"|"refreshUnsupported"|
+  *                         "noDestination"|"itemDisconnected",
+- *             match? }
++ *             match?,
++ *             results?: { [obligationID]: { outcome, match? } } }
++ * The top-level `outcome`/`match` are the PRIMARY obligation's — the legacy
++ * triple — so an installed build that has never heard of `obligations` reads
++ * exactly the response it reads today.
++ */
++
++/**
++ * How many obligations one call may carry. A member with more than this many
++ * unsettled money obligations is already far outside the product's shape; the
++ * cap is here because the list is client-supplied and the loop is billed.
+  */
++const MAX_OBLIGATIONS_PER_CALL = 25;
++
++/** The one validator, used for the legacy triple and for every list entry. */
++function validateObligation(ob, where) {
++  if (typeof ob?.obligationID !== "string" || ob.obligationID.length === 0) {
++    throw new HttpsError("invalid-argument", `obligationID is required (${where})`);
++  }
++  if (typeof ob.amount !== "number" || !Number.isFinite(ob.amount) || ob.amount <= 0) {
++    throw new HttpsError("invalid-argument", `amount must be a positive number (${where})`);
++  }
++  if (typeof ob.incurredAt !== "number" || !Number.isFinite(ob.incurredAt)) {
++    throw new HttpsError("invalid-argument", `incurredAt must be an epoch-seconds number (${where})`);
++  }
++  return { obligationID: ob.obligationID, amount: ob.amount, incurredAt: ob.incurredAt };
++}
+ exports.witnessCheck = onCall(
+   { region: "us-central1" },
+   async (request) => {
+@@ -190,17 +226,25 @@ exports.witnessCheck = onCall(
+     }
+     const userId = request.auth.uid;
+ 
+-    const { obligationID, amount, incurredAt, refresh = true } = request.data ?? {};
+-    if (typeof obligationID !== "string" || obligationID.length === 0) {
+-      throw new HttpsError("invalid-argument", "obligationID is required");
+-    }
+-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+-      throw new HttpsError("invalid-argument", "amount must be a positive number");
++    const { obligationID, amount, incurredAt, obligations, refresh = true } = request.data ?? {};
++    const primary = validateObligation({ obligationID, amount, incurredAt }, "primary");
++    // Deliberately NOT read: request.data.windowDays. See trust boundary above.
++
++    // FD-123(c): the whole list, primary first, deduped by id, then ordered
++    // EARLIEST INCURRED FIRST so a same-amount pair settles deterministically
++    // (the obligation that has been open longest wins the transfer).
++    if (obligations !== undefined &&
++        (!Array.isArray(obligations) || obligations.length > MAX_OBLIGATIONS_PER_CALL)) {
++      throw new HttpsError("invalid-argument",
++        `obligations must be an array of at most ${MAX_OBLIGATIONS_PER_CALL} entries`);
+     }
+-    if (typeof incurredAt !== "number" || !Number.isFinite(incurredAt)) {
+-      throw new HttpsError("invalid-argument", "incurredAt must be an epoch-seconds number");
++    const byID = new Map([[primary.obligationID, primary]]);
++    for (const entry of obligations ?? []) {
++      const ob = validateObligation(entry, "obligations[]");
++      if (!byID.has(ob.obligationID)) byID.set(ob.obligationID, ob);
+     }
+-    // Deliberately NOT read: request.data.windowDays. See trust boundary above.
++    const toCheck = [...byID.values()].sort((a, b) =>
++      a.incurredAt - b.incurredAt || (a.obligationID < b.obligationID ? -1 : 1));
+ 
+     try {
+       let capability = "available";
+@@ -261,92 +305,111 @@ exports.witnessCheck = onCall(
+       const { candidates, nextCursor } = await syncCandidates(
+         plaidClient, item.accessToken, item.transactionsCursor ?? null, item.accountId);
+ 
+-      // Reconcile, BEFORE firstMatch: a stored match made while pending may
+-      // have its posted form arrive in this same drain. Resolve it first —
+-      // the posted row must never also be treated as a fresh candidate.
+-      const witnessRef = db.collection("users").doc(userId).collection("witness").doc(obligationID);
+-      const existingSnap = await witnessRef.get();
+-      if (existingSnap.exists && existingSnap.data().wasPending) {
+-        const existing = existingSnap.data();
+-        const posted = candidates.find((c) => c.pendingTransactionID === existing.transactionID);
+-        if (posted) {
+-          const verdict = reconcile(
+-            { obligationID, transactionID: existing.transactionID, amount: existing.amount, wasPending: true },
+-            posted);
+-          // The witness-doc mutation lands FIRST, the cursor LAST — always
+-          // persisted after the drain, regardless of outcome, but only once
+-          // the doc write has actually landed. A failure between the two
+-          // then leaves the cursor un-advanced, so the batch simply
+-          // re-drains next check; the doc writes below are idempotent on
+-          // retry. Reversed, a doc-write failure AFTER the cursor moved
+-          // would strand a wasPending doc forever — its posted form is
+-          // gone from the next drain.
+-          if (verdict.kind === "withdrawn") {
+-            // §3.3 still holds: this REMOVES a document, it never adds one.
+-            await witnessRef.delete();
+-            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
+-            return { outcome: "withdrawn", refreshUnsupported, capability };
+-          }
+-          if (verdict.kind === "updated") {
+-            await witnessRef.set({
+-              transactionID: verdict.match.transactionID,
+-              pendingTransactionID: posted.pendingTransactionID ?? null,
+-              amount: verdict.match.amount,
+-              wasPending: false,
+-              matchedAt: admin.firestore.FieldValue.serverTimestamp(),
+-            });
+-            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
+-            return { outcome: "updated", refreshUnsupported, capability, match: verdict.match };
+-          }
+-          // kind === "unchanged" is unreachable here: `posted` was found by
+-          // matching pendingTransactionID === existing.transactionID, which
+-          // is the exact condition reconcile() checks before ever returning
+-          // "unchanged". Falls through to the normal path below regardless.
+-        }
+-      }
+-
+       // One transfer settles one obligation — the spent-set is PERSISTED.
+-      const witnessSnap = await db
+-        .collection("users").doc(userId).collection("witness").get();
++      // Read ONCE for the whole list, and kept current inside the loop so a
++      // credit consumed by the first obligation cannot also settle the second.
++      const witnessCol = db.collection("users").doc(userId).collection("witness");
++      const witnessSnap = await witnessCol.get();
+       const alreadySpent = new Set();
++      const existingByID = new Map();
+       witnessSnap.forEach((d) => {
+         const w = d.data();
++        existingByID.set(d.id, w);
+         if (w.transactionID) alreadySpent.add(w.transactionID);
+         if (w.pendingTransactionID) alreadySpent.add(w.pendingTransactionID);
+       });
+ 
+-      const match = firstMatch(
+-        candidates, item.accountId, obligationID, amount, incurredAt, alreadySpent);
++      // EVERY obligation is resolved against this ONE drain before the cursor
++      // moves. The witness-doc mutations land FIRST and the cursor LAST —
++      // always persisted after the drain, regardless of outcome, but only once
++      // the doc writes have actually landed. A failure between the two leaves
++      // the cursor un-advanced, so the batch simply re-drains next check and
++      // the writes are idempotent on retry. Reversed, a doc-write failure
++      // AFTER the cursor moved would strand the row forever — the next drain
++      // no longer carries it. That ordering is what FD-123(c) is about.
++      const results = {};
++      for (const ob of toCheck) {
++        const existing = existingByID.get(ob.obligationID);
++
++        // Reconcile, BEFORE firstMatch: a stored match made while pending may
++        // have its posted form arrive in this same drain. Resolve it first —
++        // the posted row must never also be treated as a fresh candidate.
++        if (existing && existing.wasPending) {
++          const posted = candidates.find((c) => c.pendingTransactionID === existing.transactionID);
++          if (posted) {
++            const verdict = reconcile(
++              { obligationID: ob.obligationID, transactionID: existing.transactionID,
++                amount: existing.amount, wasPending: true }, posted);
++            if (verdict.kind === "withdrawn") {
++              // §3.3 still holds: this REMOVES a document, it never adds one.
++              await witnessCol.doc(ob.obligationID).delete();
++              results[ob.obligationID] = { outcome: "withdrawn" };
++              continue;
++            }
++            if (verdict.kind === "updated") {
++              await witnessCol.doc(ob.obligationID).set({
++                transactionID: verdict.match.transactionID,
++                pendingTransactionID: posted.pendingTransactionID ?? null,
++                amount: verdict.match.amount,
++                wasPending: false,
++                matchedAt: admin.firestore.FieldValue.serverTimestamp(),
++              });
++              alreadySpent.add(verdict.match.transactionID);
++              results[ob.obligationID] = { outcome: "updated", match: verdict.match };
++              continue;
++            }
++            // "unchanged" is unreachable here, for the pre-patch reason:
++            // `posted` was found by matching pendingTransactionID ===
++            // existing.transactionID, which is the exact condition reconcile()
++            // checks before ever returning it.
++          }
++          // No posted form in this drain: fall through to firstMatch, exactly
++          // as the pre-patch code did. Deliberately NOT short-circuited to
++          // noMatch — that would be a second, unasked-for behaviour change on
++          // a money path, and this proposal carries one change only.
++        } else if (existing && existing.transactionID) {
++          // The stored match REPLAY. Without it FD-123(c) is only half closed:
++          // a match recorded for an obligation the client did not ask about is
++          // unreachable afterwards, because the cursor has moved past the
++          // transaction and no drain will ever carry it again. It also makes
++          // every match recoverable when a response is lost in flight.
++          results[ob.obligationID] = {
++            outcome: "match",
++            match: { obligationID: ob.obligationID, transactionID: existing.transactionID,
++                     amount: existing.amount, wasPending: false },
++          };
++          continue;
++        }
+ 
+-      if (!match) {
+-        // No witness-doc write on this path — the cursor persists
+-        // immediately (Plaid's own rule: only after the full drain, but
+-        // regardless of outcome — progress is not conditional on a match).
+-        if (nextCursor) {
+-          await itemDoc.ref.update({ transactionsCursor: nextCursor });
++        const match = firstMatch(
++          candidates, item.accountId, ob.obligationID, ob.amount, ob.incurredAt, alreadySpent);
++        if (!match) {
++          results[ob.obligationID] = { outcome: "noMatch" };
++          continue;
+         }
+-        return { outcome: "noMatch", refreshUnsupported, capability };
+-      }
+ 
+-      const matched = candidates.find((c) => c.transactionID === match.transactionID);
+-      await db.collection("users").doc(userId).collection("witness")
+-        .doc(obligationID).set({
++        const matched = candidates.find((c) => c.transactionID === match.transactionID);
++        await witnessCol.doc(ob.obligationID).set({
+           transactionID: match.transactionID,
+           pendingTransactionID: matched?.pendingTransactionID ?? null,
+           amount: match.amount,
+           wasPending: match.wasPending,
+           matchedAt: admin.firestore.FieldValue.serverTimestamp(),
+         });
++        alreadySpent.add(match.transactionID);
++        if (matched?.pendingTransactionID) alreadySpent.add(matched.pendingTransactionID);
++        results[ob.obligationID] = { outcome: "match", match };
++      }
+ 
+-      // Witness-doc mutation FIRST, cursor LAST — see the reconcile branch
+-      // above for why: a failed cursor persist here just means the batch
+-      // re-drains next check, while a failed witness write AFTER the
+-      // cursor moved would silently lose the match forever.
+       if (nextCursor) {
+         await itemDoc.ref.update({ transactionsCursor: nextCursor });
+       }
+ 
+-      return { outcome: "match", refreshUnsupported, capability, match };
++      // The legacy shape is the PRIMARY obligation's, unchanged.
++      const head = results[primary.obligationID];
++      const response = { outcome: head.outcome, refreshUnsupported, capability, results };
++      if (head.match) response.match = head.match;
++      return response;
+     } catch (error) {
+       if (error instanceof HttpsError) throw error;
+       console.error("[witnessCheck] error:", error.message);
