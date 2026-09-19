@@ -24,7 +24,21 @@ import SwiftUI
 // `screens/02-onboarding.md` summary alone — that doc's own prose omits the three prop
 // overrides, so the raw `.dc.html` is the actual ground truth per 07-DECISIONS §1).
 //
-// DIVERGENCE (reported, not resolved) — the imported component's OWN default `ctaBg`/`ctaInk`
+// FD-124(a) — CLOSED 2026-09-19, founder verbatim "FD-124 a yes"
+// (`.planning/FOUNDER-OPEN-DECISIONS.md` FD-124(a)). The Release build's first look
+// (`.planning/redesign/release-flag-walk/`) found the email/password panel's fields and its
+// primary CTA did nothing (`primaryPanelCTA`, a `Button(action: {})`) — the app has no email
+// authentication, `AuthService` has no email path — and this was the first interactive screen
+// App Review would meet. Ruling: the panel draws only what works (the Apple control); the dead
+// email form is deleted, no new string. `emailField`, `passwordField`, `primaryPanelCTA`, the
+// "Or use your email" divider, and their `Copy`/`Metrics` constants are gone. This SUPERSEDES
+// the DIVERGENCE note immediately below (the panel primary CTA's skye/rouge color question is
+// now moot — there is no panel primary CTA to color) and the A8/D9 COSMETIC-ONLY note further
+// down (the panel can no longer be mistaken for a working flow because it is not drawn at all).
+// Both are kept for iteration history, not because they still describe the shipping screen.
+//
+// DIVERGENCE (reported, not resolved; SUPERSEDED 2026-09-19 by FD-124(a) above — the CTA this
+// note is about no longer exists) — the imported component's OWN default `ctaBg`/`ctaInk`
 // are `#D32929`/`#FAF8F0` (rouge fill, per `screens/02-onboarding.md`: "This is one of the only
 // two places rouge is used as a fill"), but `Tithe Prototype.dc.html`'s call site OVERRIDES
 // those two props to `#A8C8E6`/`#2B1F14` (skye fill, espressoDeep ink — the standard primary
@@ -35,7 +49,9 @@ import SwiftUI
 // actually shows — not the section doc's rouge description. Flagged for prototype-source
 // reconciliation (either the call site's override is stale, or the section doc needs updating).
 //
-// A8 / D9 (`.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §A, §D) — dated 2026-09-02: A8 ruled
+// A8 / D9 (`.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §A, §D; SUPERSEDED 2026-09-19 by
+// FD-124(a) above — the panel is no longer drawn pixel-for-pixel, so it cannot read as a working
+// email flow) — dated 2026-09-02: A8 ruled
 // email/password auth PROPOSED, NOT SHIPPED ("designs may show it labeled as proposed");
 // D9 records the same finding for this exact node ("Sign In: email+password panel with
 // 'Create account' — A8 ruled email/password auth is PROPOSED, not shipped. Implementation
@@ -60,12 +76,6 @@ struct SignInScreen: View {
     }
 
     @State private var view: View_ = .threshold
-    @State private var email = ""
-    @State private var password = ""
-    @State private var revealPassword = false
-    @State private var focusedField: Field?
-
-    private enum Field { case email, password }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -249,18 +259,6 @@ struct SignInScreen: View {
                 .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.kickerOpacity))
 
             appleButton
-
-            Text(Copy.orEmail)
-                .font(Font.custom(TitheTypography.Face.medium, size: 13, relativeTo: .caption))
-                .tracking(13 * 0.16)
-                .textCase(.uppercase)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.dividerOpacity))
-
-            emailField
-            passwordField
-            primaryPanelCTA
             backTextButton
         }
         .padding(.horizontal, Metrics.panelHorizontalPadding)
@@ -305,86 +303,8 @@ struct SignInScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// "Fields: height 54, radius 999, fill rgba(237,231,211,0.10), 1.5pt border
-    /// rgba(237,231,211,0.24) -> skye on focus, text 19pt #EDE7D3, placeholder at 0.38."
-    private var emailField: some View {
-        TextField("", text: $email, prompt: placeholderText(Copy.emailPlaceholder))
-            .font(Font.custom(TitheTypography.Face.medium, size: 19, relativeTo: .body))
-            .foregroundStyle(TitheColors.flowCreamDark)
-            .padding(.horizontal, 20)
-            .frame(height: Metrics.fieldHeight)
-            .background(TitheColors.flowCreamDark.opacity(Metrics.fieldFillOpacity))
-            .overlay(fieldBorder(isFocused: focusedField == .email))
-            .clipShape(Capsule())
-            .textInputAutocapitalization(.never)
-            .keyboardType(.emailAddress)
-            .onTapGesture { focusedField = .email }
-    }
-
-    /// "Password field has a 40pt reveal button inset right 8, top 7."
-    private var passwordField: some View {
-        ZStack(alignment: .trailing) {
-            Group {
-                if revealPassword {
-                    TextField("", text: $password, prompt: placeholderText(Copy.passwordPlaceholder))
-                } else {
-                    SecureField("", text: $password, prompt: placeholderText(Copy.passwordPlaceholder))
-                }
-            }
-            .font(Font.custom(TitheTypography.Face.medium, size: 19, relativeTo: .body))
-            .foregroundStyle(TitheColors.flowCreamDark)
-            .padding(.leading, 20)
-            .padding(.trailing, 58)
-            .frame(height: Metrics.fieldHeight)
-            .onTapGesture { focusedField = .password }
-
-            Button(action: { revealPassword.toggle() }) {
-                Image(systemName: revealPassword ? "eye.slash" : "eye")
-                    .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.revealIconOpacity))
-                    .frame(width: 40, height: 40)
-                    // M-12: 44pt hit region without moving the 40pt visual box.
-                    .contentShape(Rectangle().inset(by: Metrics.revealTapTargetInset))
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, 8)
-            .accessibilityLabel("Show password")
-        }
-        .background(TitheColors.flowCreamDark.opacity(Metrics.fieldFillOpacity))
-        .overlay(fieldBorder(isFocused: focusedField == .password))
-        .clipShape(Capsule())
-    }
-
-    private func placeholderText(_ text: String) -> Text {
-        Text(text).foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.placeholderOpacity))
-    }
-
-    private func fieldBorder(isFocused: Bool) -> some View {
-        Capsule().stroke(
-            isFocused ? TitheColors.skye : TitheColors.flowCreamDark.opacity(Metrics.fieldBorderOpacity),
-            lineWidth: 1.5
-        )
-    }
-
-    /// See the type-level DIVERGENCE note: ground truth (`Tithe Prototype.dc.html:36`'s
-    /// `cta-bg="#A8C8E6" cta-ink="#2B1F14"` props) overrides the imported component's own
-    /// rouge default — this is what actually renders.
-    private var primaryPanelCTA: some View {
-        Button(action: {}) {
-            Text(view == .create ? Copy.createAccountCTA : Copy.signInCTA)
-                .font(TitheTypography.ctaLabel)
-                .tracking(TitheTypography.RedesignTracking.ctaLabel)
-                .foregroundStyle(TitheColors.espressoDeep)
-                .titheLineBox(.ctaLabel)
-                .frame(maxWidth: .infinity)
-                .frame(height: Metrics.pillHeight)
-                .background(TitheColors.skye)
-                .clipShape(Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
     private var backTextButton: some View {
-        Button(action: { view = .threshold; focusedField = nil }) {
+        Button(action: { view = .threshold }) {
             Text(Copy.back)
                 .font(TitheTypography.bodyMedium)
                 .foregroundStyle(TitheColors.flowCreamDark.opacity(0.7))
@@ -437,11 +357,6 @@ struct SignInScreen: View {
         static let signIn = "Sign in"
         static let createWithApple = "Create with Apple"
         static let continueWithApple = "Continue with Apple"
-        static let orEmail = "Or use your email"
-        static let emailPlaceholder = "Email"
-        static let passwordPlaceholder = "Password"
-        static let createAccountCTA = "Create account"
-        static let signInCTA = "Sign in"
         static let back = "Back"
         static let aboutHeadline = "The world profits from your attention. It is time you did too."
         static let aboutBody = "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay."
@@ -485,23 +400,10 @@ struct SignInScreen: View {
         static let panelTopPadding: CGFloat = 28
         static let panelBottomPadding: CGFloat = 34
         static let kickerOpacity: Double = 0.5
-        static let dividerOpacity: Double = 0.45
-        static let fieldHeight: CGFloat = 54
-        static let fieldFillOpacity: Double = 0.10
-        static let fieldBorderOpacity: Double = 0.24
-        static let placeholderOpacity: Double = 0.38
-        static let revealIconOpacity: Double = 0.55
         /// The cross-fade between the two sign-in views. Unchanged value; it
         /// is named here so M-1's `TitheAnimation.motion(_:)` wrap reads as a
         /// wrap and not as a retune.
         static let viewSwapDuration: Double = 0.22
-        /// M-12 (whole-branch review, 2026-09-07). The reveal control's VISUAL
-        /// box is 40pt, which `05-VISUAL-VERIFICATION §5` fails at ≥44. The
-        /// box is not grown — that would move the icon 2pt in its
-        /// trailing-aligned slot — the HIT REGION is, by insetting the content
-        /// shape negatively: 40 + 2 x 2 = 44. Zero layout change by
-        /// construction.
-        static let revealTapTargetInset: CGFloat = -2
     }
 }
 

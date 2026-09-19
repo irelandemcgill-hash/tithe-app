@@ -306,31 +306,12 @@ final class RedesignDesignLinterTests: XCTestCase {
     }
 
     // MARK: - Rule 6 · tap targets (M-12)
-
-    /// `05-VISUAL-VERIFICATION §5` requires ≥ 44pt. The one interactive
-    /// control that failed it was `SignInScreen`'s password reveal (40x40).
-    /// It is fixed by insetting the CONTENT SHAPE negatively rather than
-    /// growing the box, so the 40pt visual is untouched and the hit region is
-    /// 44 — and this pin holds that, because a plain frame check cannot see
-    /// the difference between a decorative 40pt icon and an interactive one.
-    func testTheOnlySub44InteractiveControlCarriesAnExpandedHitRegion() throws {
-        let signIn = try sweep().first { $0.path.hasSuffix("/SignInScreen.swift") }
-        let code = try XCTUnwrap(signIn?.code)
-        XCTAssertTrue(code.contains(".contentShape(Rectangle().inset(by: Metrics.revealTapTargetInset))"),
-                      "the password reveal's 40pt box no longer carries its expanded hit region")
-        XCTAssertEqual(SignInTapTargetProbe.revealTapTargetInset, -2,
-                       "40 + 2 x 2 = 44; a different inset no longer reaches the 44pt floor")
-    }
-}
-
-/// `SignInScreen.Metrics` is `private`; the constant is read from the screen's
-/// own source rather than by widening its access for a test.
-private enum SignInTapTargetProbe {
-    static var revealTapTargetInset: CGFloat {
-        let code = (try? RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")) ?? ""
-        let stripped = RedesignSourceScan.codeOnly(code)
-        guard let range = stripped.range(of: "static let revealTapTargetInset: CGFloat = ") else { return .nan }
-        let tail = stripped[range.upperBound...].prefix { $0.isNumber || $0 == "." || $0 == "-" }
-        return CGFloat(Double(tail) ?? .nan)
-    }
+    //
+    // REMOVED 2026-09-19 (FD-124(a), founder "FD-124 a yes"). This rule's one control —
+    // `SignInScreen`'s password reveal (40x40, M-12's expanded-hit-region fix,
+    // `Metrics.revealTapTargetInset`) — is deleted along with the rest of the dead email form
+    // (`passwordField`); the app has no email authentication. Rule 6 had exactly one subject and
+    // it no longer exists, so the rule and its `SignInTapTargetProbe` helper are removed rather
+    // than left pinning a symbol that is gone. No other sub-44 interactive control was found in
+    // the swept directories when this was checked.
 }

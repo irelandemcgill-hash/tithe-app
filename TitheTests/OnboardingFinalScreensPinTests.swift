@@ -65,13 +65,13 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#"static let signIn = "Sign in""#))
     }
 
+    /// FD-124(a), founder 2026-09-19 ("FD-124 a yes"): `orEmail`/`createAccountCTA`/`signInCTA`
+    /// were withdrawn with the dead email form (see `test_theSignInPanelDrawsNoControlThatDoesNothing`
+    /// below) — this pin no longer asserts their presence.
     func testSignInPanelCopyIsByteVerbatim() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
         XCTAssertTrue(source.contains(#"static let createWithApple = "Create with Apple""#))
         XCTAssertTrue(source.contains(#"static let continueWithApple = "Continue with Apple""#))
-        XCTAssertTrue(source.contains(#"static let orEmail = "Or use your email""#))
-        XCTAssertTrue(source.contains(#"static let createAccountCTA = "Create account""#))
-        XCTAssertTrue(source.contains(#"static let signInCTA = "Sign in""#))
         XCTAssertTrue(source.contains(#"static let back = "Back""#))
     }
 
@@ -81,13 +81,25 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#"static let aboutBody = "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay.""#))
     }
 
-    /// A8/D9 — the email/password panel must stay a no-op visual stub, never a real submit,
-    /// until A8 is superseded (see `SignInScreen.swift`'s own type-level A8/D9 note). Named
-    /// mutant target: wiring `primaryPanelCTA`'s `Button(action: {})` to a real auth call would
-    /// silently cross the A8 boundary this pin exists to hold.
-    func testSignInPanelPrimaryCTAIsStillANoOp() throws {
-        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
-        XCTAssertTrue(source.contains("private var primaryPanelCTA: some View {\n        Button(action: {}) {"))
+    /// REMOVED 2026-09-19 (FD-124(a), founder "FD-124 a yes"): this pin held `primaryPanelCTA`
+    /// as a no-op stub under A8/D9. FD-124(a) supersedes that boundary for this exact control —
+    /// a button that does nothing is now the defect, not the guarded behaviour — so
+    /// `primaryPanelCTA` (and the rest of the dead email form) is deleted rather than kept as a
+    /// stub. `test_theSignInPanelDrawsNoControlThatDoesNothing` below is the replacement pin.
+
+    /// FD-124(a), founder 2026-09-19 ("FD-124 a yes"): the panel draws only controls that work.
+    /// There is no email authentication in the app, so no email field, no password field and no
+    /// CTA with an empty action may come back.
+    /// *** NAMED MUTANT (signin-dead-cta) — restore `Button(action: {})`: dies on the first assertion. ***
+    /// *** NAMED MUTANT (signin-email-field) — restore a `TextField`: dies on the second. ***
+    func test_theSignInPanelDrawsNoControlThatDoesNothing() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift"))
+        XCTAssertFalse(code.contains("Button(action: {})"), "a button with an empty action is a control that does nothing")
+        for dead in ["TextField(", "SecureField(", "Copy.orEmail", "Copy.emailPlaceholder",
+                     "Copy.passwordPlaceholder", "Copy.createAccountCTA", "Copy.signInCTA"] {
+            XCTAssertFalse(code.contains(dead), "\(dead) belongs to the removed email form")
+        }
+        XCTAssertTrue(code.contains("Button(action: toSignInWithApple)"), "the one working way in stays")
     }
 
     /// 2026-09-02 fix — the photo crop is now derived from the prototype's own pan-tool
