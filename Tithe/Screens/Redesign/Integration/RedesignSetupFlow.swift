@@ -14,10 +14,18 @@ struct RedesignSetupFlow: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var focusAuthService: FocusAuthorizationService
+    @EnvironmentObject var healthKitService: HealthKitService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var flow: SetupFlowModel
+
+    /// C1 (controller ruling, fix round 1). The same shipped Health step `SessionSetupView`
+    /// raises, reached from Review's own commit instead — see `attemptCommit()` for why this
+    /// second gate exists.
+    @State private var healthGateShown = false
+    @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
 
     /// DEBUG capture seeds (ruling L12): the picker's tokens cannot be seeded, so the count
     /// is; the review's time range is anchored to the fixture's 20:00 start.
@@ -57,15 +65,66 @@ struct RedesignSetupFlow: View {
                     cells: reviewCells,
                     headline: RedesignSessionLoopMapping.reviewHeadline(durationMinutes: durationMinutes),
                     backAction: { flow.goBack() },
-                    commitAction: {
-                        SetupFlowView.commitAndStartSession(sessionService: sessionService)
-                        dismiss()
-                    }
+                    commitAction: { attemptCommit() }
                 )
                 .transition(stepTransition)
             }
         }
         .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: flow.step)
+        // C1, the whole of the fix's surface here. NOT a new screen: the same shipped Health
+        // step `SessionSetupView` raises, presented from this container's own commit instead.
+        .fullScreenCover(isPresented: $healthGateShown) {
+            PermissionsScreen(state: healthGateState,
+                primaryAction: { Task { await requestHealthThenCommit() } },
+                secondaryAction: { healthGateShown = false },
+                backAction: { healthGateShown = false }
+            )
+        }
+    }
+
+    /// C1 (controller ruling, fix round 1): Review's own commit site — the SECOND of the gate's
+    /// two call sites. `SessionSetupView.beginSession()` already checked Health for whatever
+    /// method was current at the terms-screen tap, but the `.paths` step above is what actually
+    /// WRITES `onboardingState.selectedMethod` (`:49` above) — a Future member who passes the
+    /// terms gate as Future and picks Fitness one screen later reaches here with a Health
+    /// precondition nobody has asked. Re-reads the method live rather than trusting the first
+    /// check (which is why this is not just `hasApps`/`screenTimeAuthorized`, though neither of
+    /// those can regress between the two gates the way the method can).
+    private func attemptCommit() {
+        switch SessionSetupView.startTapActionFromPersistedState(
+            focusAuthService: focusAuthService, onboardingState: onboardingState, healthKitService: healthKitService
+        ) {
+        case .begin:
+            SetupFlowView.commitAndStartSession(sessionService: sessionService)
+            dismiss()
+        case .connectHealth:
+            healthGateShown = true
+        case .screenTimeGate, .chooseApps:
+            // Unreachable by the time a member reaches Review — both already passed at the one
+            // gate that is the only door into `.paths` — and refusing silently here is still
+            // refusing, never starting unmeasured.
+            break
+        }
+    }
+
+    /// One request, then the service's own fact — the same shape `SessionSetupView.
+    /// requestHealthThenStart()` uses, re-entering `attemptCommit()` on a grant rather than
+    /// duplicating its body.
+    @MainActor
+    private func requestHealthThenCommit() async {
+        guard !healthGateState.isRequesting else { return }
+        healthGateState.isRequesting = true
+        await healthKitService.requestAuthorization()
+        healthGateState.isRequesting = false
+        switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
+        case .granted:
+            healthGateState.deniedLine = nil
+            healthGateShown = false
+            await Task.yield()
+            attemptCommit()
+        case .denied(let line):
+            healthGateState.deniedLine = line
+        }
     }
 
     private var stepTransition: AnyTransition {

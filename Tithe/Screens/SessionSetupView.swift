@@ -176,9 +176,46 @@ struct SessionSetupView: View {
     /// member whose grant survives from an older install (F-24, the founder's own device) sees
     /// this gate once, taps Connect, gets no system sheet because iOS already holds a decision,
     /// and the probe promotes them. That is intended, and it is the whole cost of the fix.
-    private var healthReadsVerified: Bool {
-        let probed = AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+    private var healthReadsVerified: Bool { Self.healthReadsVerified(healthKitService: healthKitService) }
+
+    /// The static form of the property above — fix round 1, C1. The two commit sites
+    /// (`RedesignSetupFlow`, `SetupFlowView`) are not `SessionSetupView` itself, so they hold no
+    /// `healthKitService`-bearing instance of this type; both read the identical verdict through
+    /// this function instead of a second definition.
+    static func healthReadsVerified(healthKitService: HealthKitService, defaults: UserDefaults = AppGroup.defaults) -> Bool {
+        let probed = defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
         return probed ?? healthKitService.hasVerifiedReadAccess
+    }
+
+    /// FD-108, C1 fix. The same `hasApps` computation, off the durable App Group value directly
+    /// — the commit sites hold no live `activitySelection` (that state belongs to THIS view,
+    /// already dismissed by the time Review is reached); they read the same value
+    /// `loadStateOnAppear()` decodes and `.onChange(of: activitySelection)` persists.
+    static func hasPersistedApps(defaults: UserDefaults = AppGroup.defaults) -> Bool {
+        guard let data = defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+              let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else { return false }
+        return BlockedApps.hasSomethingToShield(saved)
+    }
+
+    /// C1 (controller ruling, fix round 1): the whole gate, re-evaluated from durable state
+    /// rather than a value captured at the terms-screen tap. `beginSession()`'s own dispatch
+    /// reads `isFitness` and `hasApps` from THIS view's live state at the one moment it can — the
+    /// terms screen — but the method is chosen on the NEXT screen (`CommitPathsScreen` /
+    /// `CommitPathsView`), so a Future member who passes the terms gate as Future and then picks
+    /// Fitness reaches Review with a Health precondition nobody has asked. Screen Time and apps
+    /// cannot regress between the terms gate and Review (neither screen offers a way to revoke or
+    /// clear either), so re-reading them here is for correctness of definition, not because
+    /// either is expected to differ; the method is the one input this gate must re-read live.
+    static func startTapActionFromPersistedState(focusAuthService: FocusAuthorizationService,
+                                                  onboardingState: OnboardingState,
+                                                  healthKitService: HealthKitService) -> StartTapAction {
+        startTapAction(
+            screenTimeAuthorized: focusAuthService.isAuthorized,
+            hasApps: hasPersistedApps(),
+            isFitness: onboardingState.selectedMethod == .wellbeing,
+            healthVerified: healthReadsVerified(healthKitService: healthKitService),
+            isSimulator: isSimulator
+        )
     }
 
     // MARK: - Method-awareness (kept from the old cover; restyled below)
@@ -345,8 +382,14 @@ struct SessionSetupView: View {
             PermissionsScreen(state: healthGateState,
                 primaryAction: { Task { await requestHealthThenStart() } },
                 // The secondary control and the back action mean the same thing here and none of
-                // them starts a session: the member returns to the terms screen, where the path
-                // pill is one tap from Future or Philanthropy — which is what the denial line says.
+                // them starts a session: the member returns to the terms screen. I4 correction
+                // (fix round 1): under REDESIGN_ENABLED the path pill there is one tap from
+                // Future or Philanthropy, which is what the denial line says — but on the
+                // shipped (#else) arm that pill is not interactive from this screen (`:472-476`
+                // vs `:526-529`), so a Fitness member who declines here cannot switch path
+                // without leaving this modal. They can still change duration and re-request
+                // Health, or close the screen (the header X, `closeSetup()`) back to Home. No UI
+                // is added for this; it is stated in the fix-round report.
                 secondaryAction: { healthGateShown = false },
                 backAction: { healthGateShown = false }
             )
@@ -410,6 +453,20 @@ struct SessionSetupView: View {
         seedStakeForCurrentPath()
         shieldDuringCalendarEvents = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
         loadCalendarSuggestionIfNeeded()
+        // I3 (fix round 1): a member who granted Health once and revoked it in Settings since
+        // carries a stored `true` that `healthReadsVerified` would otherwise ride forever —
+        // nothing before this re-probed on anything but the §4.2 decision-entry refresh
+        // (`SessionService.swift:1142-1144`), which this screen is not. `reverifyReadAccess()`
+        // always re-probes when called (it does not itself skip on a stored `true` — only that
+        // OTHER call site's caller gates its own call on `probed != true`; reading this one
+        // unconditionally is deliberate, since a stale `true` is exactly the case a gate on
+        // `probed != true` would miss) and applies whatever it finds through the service's one
+        // write point (`HealthKitService.swift:215-221`). Best-effort: the screen does not block
+        // on this, so a member who taps Start before it completes still reads the prior verdict —
+        // the same window that existed before this fix, just no longer permanent.
+        if isFitness {
+            Task { _ = await healthKitService.reverifyReadAccess() }
+        }
     }
 
     /// Seeds the stake slider onto the CURRENT path's curve — the member's stored unit, and that
@@ -869,6 +926,12 @@ struct SessionSetupView: View {
         case .granted:
             healthGateState.deniedLine = nil
             healthGateShown = false
+            // I5 (fix round 1): one turn between dismissing this cover and presenting/starting
+            // the next thing `beginSession()` might do — without it, `healthGateShown = false`
+            // and whatever `beginSession()` does next (dismissing the PARENT cover via its own
+            // `dismiss()`) land in the same SwiftUI transaction, dismissing a cover while this
+            // one is still mid-dismissal. No repo idiom for this existed to reuse (checked).
+            await Task.yield()
             beginSession()
         case .denied(let line):
             // The shipped inline denial (plan 1b): the line replaces the footnote, the CTA stays
@@ -948,4 +1011,5 @@ private struct AuthPromptPresentation: Identifiable {
         .environmentObject(OnboardingState())
         .environmentObject(FocusAuthorizationService())
         .environmentObject(CalendarService())
+        .environmentObject(HealthKitService())
 }
