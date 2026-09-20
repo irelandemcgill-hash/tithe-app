@@ -33,7 +33,38 @@ service cloud.firestore {
       // already knew — index.js carries a comment describing this exact over-block —
       // and it shows up live as "Missing or insufficient permissions" in the test
       // logs. diff().affectedKeys() asks the right question. (audit P1)
-      allow write: if request.auth.uid == uid
+      //
+      // FD-127(5), 2026-09-20. `resource` is null on a create, so
+      // `diff(resource.data)` ERRORS and the write is denied — a single `allow
+      // write` covered create, update AND delete, and only update actually
+      // worked. The first-sign-in mirror (AuthService.swift:352-360) is a
+      // create (guarded on `doc.exists == false`), so it silently failed and
+      // invites fell back to "Tithe User" (index.js's `fromDisplayName`
+      // fallback, ~:1015). Split into `create` and `update`. The blocklist is
+      // unchanged; on a create every key IS an affected key, so evaluating it
+      // against `request.resource.data.keys()` says the same thing without
+      // touching the null `resource`. `delete` keeps today's outcome: the old
+      // `write` expression also errored on delete (no `request.resource`
+      // there either), so delete was already denied in practice — `if false`
+      // makes that explicit instead of accidental.
+      allow create: if request.auth.uid == uid
+        && !request.resource.data.keys().hasAny([
+          'isInSession',
+          'plaidNeedsRelink', 'plaidRelinkItemId', 'plaidRelinkReason', 'plaidRelinkAt',
+          'plaidPendingDisconnect', 'plaidDisconnectReason', 'plaidDisconnectTime', 'plaidDisconnectItemId',
+          // Server-managed fields — written ONLY by Cloud Functions (Admin SDK).
+          // The Dwolla entries are retained deliberately after the integration was
+          // removed: legacy documents may still carry them, and a client must not
+          // be able to write them back.
+          'dwollaCustomerUrl', 'dwollaCustomerStatus', 'dwollaCustomerType',
+          'dwollaSourceFundingUrl', 'dwollaDestFundingUrl',
+          'identityVerified', 'identityMatchScores',
+          // Amount and method become server-authoritative for verified
+          // self-transfer (plan D1) — a client-writable titheAmount would let a
+          // member set their own consequence to a penny.
+          'titheAmount', 'titheMethod'
+        ]);
+      allow update: if request.auth.uid == uid
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'isInSession',
           'plaidNeedsRelink', 'plaidRelinkItemId', 'plaidRelinkReason', 'plaidRelinkAt',
@@ -50,6 +81,7 @@ service cloud.firestore {
           // member set their own consequence to a penny.
           'titheAmount', 'titheMethod'
         ]);
+      allow delete: if false;
 
       // Session events — owner can create (Cloud Function triggers on write)
       match /sessionEvents/{eventId} {
