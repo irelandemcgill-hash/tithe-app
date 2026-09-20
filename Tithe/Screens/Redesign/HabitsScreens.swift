@@ -95,6 +95,15 @@ struct RedesignHabitsScreen: View {
     /// `screen: 'habits'` with `bound: true` and not its own case.
     var bound: Bool = false
 
+    /// U-8 (2026-09-20 UX heuristic audit, evaluator A finding 2, controller-verified): whether
+    /// the binding SCHEMA is live at all (`HabitsService.isBindingAvailable`, mirrors the
+    /// fetch-guard `isBindingSchemaLive`). Defaulted `true` so every existing call site — every
+    /// fixture/reference node in `DebugScreenRouter`, and every pin below — renders byte-
+    /// identically; only `RedesignHabitsFlow`'s live route passes the real (currently `false`)
+    /// value. Distinct from `bound`, which is the member's OWN preference: the entry point this
+    /// gates is reachable only when the feature could ever be turned on.
+    var isBindingAvailable: Bool = true
+
     /// Plan 8 Task 0 (ruling H1). nil → the screen's own fixture for this node,
     /// byte-identical. The screen never reaches for `HabitsFixture` to draw a
     /// list again: every arm reads `resolved`, and the fixture is what
@@ -583,7 +592,10 @@ struct RedesignHabitsScreen: View {
                                    cueAction: resolved.offersCue ? { cueHabit(row.id) } : nil)
                 }
             }
-            if Self.showsInviteRow(bound: bound) {
+            // U-8: the pure `showsInviteRow(bound:)` rule is unchanged (still pinned below) —
+            // `isBindingAvailable` is a SECOND gate, ANDed on here at the render site only, so a
+            // member never sees the entry point to a switch that cannot do anything yet.
+            if Self.showsInviteRow(bound: bound) && isBindingAvailable {
                 HabitsFlexSpacer(Metrics.listToInviteGap)
                 HabitsBorderedRow(title: Copy.inviteTitle, line: Copy.inviteLine, action: bindAction)
             }

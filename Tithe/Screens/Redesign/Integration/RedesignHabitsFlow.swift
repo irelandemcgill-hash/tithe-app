@@ -94,6 +94,11 @@ struct RedesignHabitsFlow: View {
                 RedesignHabitsScreen(
                     screen: node,
                     bound: habitsService.isBound(),
+                    // U-8 (2026-09-20 UX heuristic audit): hides the "Put them in the terms"
+                    // entry point on the live route while `HabitsService.isBindingAvailable` is
+                    // false — the switch it opens is drawn but dead
+                    // (`HabitsService.swift:125-142`).
+                    isBindingAvailable: habitsService.isBindingAvailable,
                     content: content,
                     backAction: back,
                     primaryAction: primary,
