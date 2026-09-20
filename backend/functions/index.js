@@ -150,6 +150,7 @@ exports.createLinkToken = onCall(
 
 const { firstMatch, reconcile } = require("./witnessRule.js");
 const { syncCandidates } = require("./transactionsSync.js");
+const { shouldSkipRefresh } = require("./refreshCooldown.js");
 
 /**
  * witnessCheck — the witness's one act. Slice 3, Task 4; extended Slice 4,
@@ -289,17 +290,35 @@ exports.witnessCheck = onCall(
 
       // Refresh — best-effort latency collapse; never a reason to fail. The
       // caller may skip it entirely (refresh:false) for the free auto-check.
+      //
+      // FD-127(4), PROPOSED 2026-09-20 — NOT YET RULED BY THE FOUNDER. The
+      // ONLY throttle on this billed call used to be on the device
+      // (SettlementService.swift, one per record per foreground) — nothing
+      // stopped a signed-in member with a linked bank from calling this
+      // callable directly, in a loop, and running up a Plaid bill. Deliberately
+      // NOT read from request.data (see validateObligation's trust boundary
+      // above): the stamp lives only on the item doc, which the client cannot
+      // write (firestore.rules:103-105). Being inside the cooldown skips ONLY
+      // the billed call — the read-only sync/match below always runs, so the
+      // member is never refused a witness check, just occasionally one that
+      // is up to REFRESH_COOLDOWN_SECONDS staler than it could have been.
       let refreshUnsupported = false;
       if (refresh) {
-        try {
-          await plaidClient.transactionsRefresh({ access_token: item.accessToken });
-        } catch (err) {
-          if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
-            refreshUnsupported = true;
-            capability = "refreshUnsupported";
-          } else {
-            console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
+        const nowSeconds = Math.floor(Date.now() / 1000);
+        if (!shouldSkipRefresh(item.lastBilledRefreshAt, nowSeconds)) {
+          try {
+            await plaidClient.transactionsRefresh({ access_token: item.accessToken });
+          } catch (err) {
+            if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
+              refreshUnsupported = true;
+              capability = "refreshUnsupported";
+            } else {
+              console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
+            }
           }
+          // Stamped whether the call succeeded or failed — a failing/rate-limited
+          // refresh must not become a reason to retry it every call either.
+          await itemDoc.ref.update({ lastBilledRefreshAt: nowSeconds });
         }
       }
 
