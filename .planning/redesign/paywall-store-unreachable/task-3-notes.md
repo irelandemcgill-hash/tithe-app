@@ -79,18 +79,21 @@ Testing failed:
   ready-but-disabled, never as unreachable — confirmed by reading the shipped precedent, not
   assumed.
 
-## What each state draws
+## What each state draws (as of fix round 1 — see below; supersedes the section as originally shipped)
 
-- **Ready** (`productsAvailable: true`): plan cards live, footnote states the live/fallback price,
-  no notice, no retry, CTA enabled (via the flow's `isPrimaryEnabled`).
-- **Unavailable** (`productsAvailable: false`, `isRetrying: false`): plan cards dimmed and
-  disabled, footnote absent (no price stated, none), notice
-  "The App Store can't be reached, so the plans can't load.", "Try again" control, restore control
-  still enabled (a returning subscriber needs it most here — `isRestoreEnabled` does not depend on
-  `productsAvailable`).
-- **Retrying** (`isRetrying: true`): same as Unavailable but the control reads "Trying…" and is
-  disabled; restore is also disabled while retrying (`isRestoreEnabled` now excludes
-  `state.isRetrying`).
+- **Ready** (`showsPlans: true`, `isPrimaryEnabled: true`): plan cards live, footnote states the
+  live/fallback price, no notice, no retry, CTA enabled.
+- **Ordinary first load** (not yet `isPrepared`): `showsPlans` is `true` (cards + footnote drawn,
+  today's appearance, unchanged), CTA already dimmed via `isPrimaryEnabled` alone (`isPrepared`
+  false) — the notice never shows here.
+- **Unavailable** (`showsPlans: false`, `isRetrying: false`): plan cards **not drawn at all**
+  (ruling T3-1 — not merely dimmed), footnote absent (no price stated, none), notice "The App
+  Store can't be reached, so the plans can't load.", "Try again" control, CTA disabled and dimmed
+  (the pill's own existing disabled style), restore control still enabled (a returning subscriber
+  needs it most here — see "Restore, offline" below).
+- **Retrying** (`showsPlans: false`, `isRetrying: true`): same as Unavailable — cards still not
+  drawn, CTA still disabled — but the control reads "Trying…" and is itself disabled; restore is
+  also disabled while retrying (`isRestoreEnabled` excludes `state.isRetrying`).
 
 ## Capture aid (DEBUG only, new)
 
@@ -100,11 +103,16 @@ inside one run-loop pass — there is no frame a screenshot can land on. Added
 `ScreenFixtures.paywallStoreState(from:)` (`Tithe/Debug/ScreenFixtures.swift`, whole-file `#if
 DEBUG`) reading a new `-titheSeedPaywallStore <ready|unavailable|retrying>` launch flag, consumed
 only inside the existing `.paywall` case of `DebugScreenRouter` (`Tithe/Debug/DebugScreenRouter.swift`,
-also whole-file `#if DEBUG`) to set `PaywallScreen`'s two new parameters directly — no bridge, no
-flow, no production hook. Absent, `paywallStoreState` returns `(true, false)`, so the fixture route
-is unchanged. No new `ScreenNode` case: `DebugScreenRouterPinTests` still measures
+also whole-file `#if DEBUG`) to set `PaywallScreen`'s parameters directly — no bridge, no flow, no
+production hook. Absent, `paywallStoreState` returns `(true, false, true)`, so the fixture route is
+unchanged. No new `ScreenNode` case: `DebugScreenRouterPinTests` still measures
 `ScreenNode.allCases.count == 104`. `ReleaseFixtureBoundaryPinTests` (11 tests) stays green — the
 new call sites live entirely inside the two files' own whole-file `#if DEBUG` fences.
+
+**Fix round 1 correction:** the first round of this capture aid returned only `(productsAvailable,
+isRetrying)` and the router call site never passed `isPrimaryEnabled` at all — `PaywallScreen`'s own
+default (`true`) rendered "Start the trial" at full brightness in `paywall-unreachable.png`. See
+"Fix round 1" below.
 
 ## Mutation testing (by hand, restored after each)
 
@@ -155,54 +163,138 @@ unchanged. `Tithe.xcodeproj/project.pbxproj` untouched (`git status` confirms no
 
 - Debug: `xcodebuild build -scheme Tithe -destination "id=E8ABAB3C-B453-4E75-99E2-B8084043B39E"
   -derivedDataPath ~/Library/Developer/Xcode/DerivedData/tithe-proposals` — **BUILD SUCCEEDED**
-  (run twice: once at the pre-change baseline for the capture, once after implementing).
-- Release: same destination/derivedDataPath, `-configuration Release` — **BUILD SUCCEEDED**.
+  (run at the pre-change baseline for the capture, after the original implementation, and again
+  after fix round 1).
+- Release: same destination/derivedDataPath, `-configuration Release` — **BUILD SUCCEEDED** (run
+  after the original implementation and again after fix round 1).
 
-## Full suite (once, at the end)
+## Full suite (once, at the end of each round)
 
-`xcodebuild test -scheme Tithe -destination "id=E8ABAB3C-B453-4E75-99E2-B8084043B39E"
--derivedDataPath ~/Library/Developer/Xcode/DerivedData/tithe-proposals -only-testing:TitheTests`:
+Original round: `Executed 2605 tests, with 4 tests skipped and 0 failures` (lane base 2601 + this
+task's first 4 tests).
+
+Fix round 1, after the runner "hung before establishing connection" once (`xcrun simctl shutdown
+E8ABAB3C-B453-4E75-99E2-B8084043B39E` then `boot`, retried clean):
 
 ```
-Test Suite 'All tests' passed at 2026-09-19 23:29:38.231.
-	 Executed 2605 tests, with 4 tests skipped and 0 failures (0 unexpected) in 40.588 (41.161) seconds
+Test Suite 'All tests' passed at 2026-09-19 23:51:14.668.
+	 Executed 2610 tests, with 4 tests skipped and 0 failures (0 unexpected) in 40.293 (40.867) seconds
 ```
 
-Lane base (per the plan's Global Constraints, measured floor before this plan): **2601**. This
-task added exactly **4** tests (`test_theRetryRefreshesProductsAndNothingElse`,
-`test_theRetryCallsRefreshProductsAndNeverCallsPrepareAgain`,
-`test_thePaywallStatesNoPriceItDoesNotHave`, `test_theRetryAddsNoSymbolToTheSubscriptionService`).
-2601 + 4 = **2605 measured — matches exactly.** 0 failures.
+2605 + 5 fix-round-1 tests (`test_showsPlansAndCTAAreSeparateQuestionsOverTheSameState`,
+`test_showsPlansAndCTAStayHiddenWhenARetryStillFindsNoProduct`,
+`test_thePaywallDrawsNoPlanCardsWithoutAProduct`,
+`test_paywallStoreStateKeepsTheCTAConsistentWithProducts`,
+`test_theRouterWiresIsPrimaryEnabledFromTheFixture`) = **2610 measured — matches exactly.** 0
+failures. Lane base 2601 + this task's 9 tests total = 2610.
 
-## Restore, offline (what the brief could not know)
+## Restore, offline — decision (what the brief could not know)
 
-`RedesignPaywallFlowModel.restore()` (unchanged by this task) calls `bridge.restore()` regardless
-of `productsAvailable` — `isRestoreEnabled` was already deliberately NOT gated on
+**Decision: Restore purchases stays enabled in the Unavailable state (disabled only while
+retrying).** `RedesignPaywallFlowModel.restore()` (unchanged by this task) calls `bridge.restore()`
+regardless of `productsAvailable` — `isRestoreEnabled` was already deliberately NOT gated on
 `productsAvailable` (a returning subscriber needs restore most exactly when the store could not
 list products, matching `Screen13_Paywall.swift:225-240`'s own placement of the restore control
-next to its unavailable notice). Offline, the live bridge's `restore()` calls
-`service.restore()` → `AppStore.sync()`, which will itself fail with no network; that failure
-surfaces through the existing `PaywallRestoreOutcome.failed(message:)` path into the screen's one
-alert (`RedesignPaywallFlow`'s `.alert`), unchanged by this task. The one behavioural change this
-task makes to Restore: it is now also disabled **while a retry is in flight**
+next to its unavailable notice — the shipped precedent this task follows, not a new call).
+Offline, the live bridge's `restore()` calls `service.restore()` → `AppStore.sync()`, which will
+itself fail with no network; that failure is not a silent hang — it surfaces through the existing
+`PaywallRestoreOutcome.failed(message:)` path into the screen's one alert (`RedesignPaywallFlow`'s
+`.alert`, unchanged by this task) with a concrete message. That is "useful" in the sense that
+matters here: the member is told the attempt failed rather than being left with a dead control, and
+a subscriber who already paid and reinstalled onto an unreachable network is exactly who needs the
+control visible even if the immediate attempt won't succeed. The one behavioural change this task
+makes to Restore: it is now also disabled **while a retry is in flight**
 (`isRestoreEnabled` excludes `state.isRetrying`), so a member cannot start a restore that races a
-product-list refresh. Coherent with "disabled while retrying; otherwise as the brief says."
+product-list refresh.
+
+## Fix round 1 (2026-09-20) — cards must not draw at all, and the CTA must actually dim
+
+The controller looked at `paywall-unreachable.png` and found two defects against the task's own
+rule and against the defect being closed:
+
+1. The plan cards still drew "$79.99" / "$6.67 a month, billed yearly" / "$9.99" — merely dimmed.
+   A dimmed price is still a stated price, and these were the fallback constants, not a loaded
+   product. **Ruling T3-1 (supersedes the plan's own state matrix, which said "cards dimmed"):**
+   with no product the plan cards are **not drawn at all** — house rule, empty modules disappear
+   (`CLAUDE.md` Do-NOT 8). `PaywallScreen.swift`: the `TithePlansBlock(...)` call is now wrapped in
+   `if productsAvailable { … }` instead of carrying `.opacity(...).disabled(...)` modifiers, which
+   are removed. No layout invention beyond removing the cards — `storeNotice` already sat directly
+   under the (now-absent) plans block in the same leading-aligned `VStack`, at the same horizontal
+   inset the footnote always had, so nothing else moved.
+2. "Start the trial" rendered at full brightness in the unreachable capture, as if enabled.
+   **Root cause:** the DEBUG single-screen fixture route (`DebugScreenRouter`'s `.paywall` case)
+   never passed `isPrimaryEnabled` at all, so `PaywallScreen`'s own default (`true`) rendered. The
+   REAL flow (`RedesignPaywallFlow` → `RedesignPaywallFlowModel`) already computed
+   `isPrimaryEnabled` correctly (`state.isPrepared && state.productsAvailable && …` — already
+   false whenever there is no product, prepared or retrying); this was a capture-fixture-only bug,
+   not a model bug. Separated the two meanings, per the controller's instruction, by giving each
+   its own named question:
+   - **"Show the unreachable notice / hide the cards"** → new `RedesignPaywallFlowModel.showsPlans:
+     Bool { !state.isPrepared || state.productsAvailable }` — true through ordinary first load
+     (today's appearance, unchanged, no flash) and once a product is confirmed; false only once
+     `prepare()` has actually returned with none. Wired to `PaywallScreen`'s `productsAvailable`
+     parameter (`RedesignPaywallFlow.swift`).
+   - **"CTA enabled"** → the model's pre-existing `isPrimaryEnabled` (unchanged), and for the DEBUG
+     fixture route, `ScreenFixtures.paywallStoreState(from:)` now ALSO returns `isPrimaryEnabled:
+     productsAvailable && !isRetrying` (one rule, computed once, so the two can't drift again), and
+     `DebugScreenRouter`'s `.paywall` case now passes it explicitly.
+   - **Ordinary first load stays exactly as before this task:** `showsPlans` is `true` (cards
+     drawn, footnote drawn from the fallback/live price, no notice) and `isPrimaryEnabled` is
+     `false` (via `isPrepared` alone) — the notice never flashes during ordinary loading, and the
+     normal before/after capture stays byte-identical (re-verified below).
+
+**Tests added first (red, for the right reason — the assertions failed against the pre-fix-round-1
+code before the fix landed):**
+- `RedesignPaywallFlowModelTests.test_showsPlansAndCTAAreSeparateQuestionsOverTheSameState` —
+  *** NAMED MUTANT (cards-drawn-without-products) — hardcode `showsPlans` to always `true`: dies on
+  the third assertion. *** *** NAMED MUTANT (cta-enabled-without-products) — drop
+  `state.productsAvailable` from `isPrimaryEnabled`: dies on the fourth assertion. ***
+- `RedesignPaywallFlowModelTests.test_showsPlansAndCTAStayHiddenWhenARetryStillFindsNoProduct` —
+  a retry that still finds nothing must not bring the cards or the CTA back.
+- `PaywallSeededBridgeTests.test_thePaywallDrawsNoPlanCardsWithoutAProduct` — source-scan: the old
+  `.opacity(productsAvailable ? 1 : TitheOpacity.heavy)` dimming is gone, and `TithePlansBlock(`
+  sits after `if productsAvailable {` in the file.
+- `PaywallSeededBridgeTests.test_paywallStoreStateKeepsTheCTAConsistentWithProducts` — the fixture's
+  own `isPrimaryEnabled` is `false` for both `unavailable` and `retrying`, `true` for absent/`ready`.
+- `PaywallSeededBridgeTests.test_theRouterWiresIsPrimaryEnabledFromTheFixture` — source-scan: the
+  router call site actually passes `isPrimaryEnabled: store.isPrimaryEnabled`, not relying on the
+  screen's own default.
+
+Mutation-verified by hand the same way as the original round (mutant applied, target test observed
+to fail, mutant reverted, `diff` confirmed clean):
+
+4. **`cards-drawn-without-products`** — `RedesignPaywallFlowModel.showsPlans` hardcoded to `true`.
+   `test_showsPlansAndCTAAreSeparateQuestionsOverTheSameState` failed (1 failure). Reverted;
+   `diff` clean.
+5. **`cta-enabled-without-products`** — dropped `state.productsAvailable` from
+   `RedesignPaywallFlowModel.isPrimaryEnabled`. Same test failed (1 failure). Reverted; `diff`
+   clean.
+6. **`cards-drawn-without-products` (screen source)** — `PaywallScreen.swift`'s `if
+   productsAvailable {` around the plans block changed to `if true {`.
+   `PaywallSeededBridgeTests.test_thePaywallDrawsNoPlanCardsWithoutAProduct` failed. Reverted;
+   `diff` clean.
+7. **`cta-enabled-without-products` (fixture)** — `ScreenFixtures.paywallStoreState` changed to
+   always return `isPrimaryEnabled: true`.
+   `PaywallSeededBridgeTests.test_paywallStoreStateKeepsTheCTAConsistentWithProducts` failed (2
+   failures). Reverted; `diff` clean.
 
 ## Captures
 
 `.planning/redesign/paywall-store-unreachable/`:
 - `paywall-normal-before.png` — pre-change (`git show HEAD:<file>` swapped into the seven touched
-  non-test files, HEAD build, `-titheScreen paywall`, no seed).
-- `paywall-normal-after.png` — post-change, same launch args. **`cmp paywall-normal-before.png
-  paywall-normal-after.png` — byte-identical, exit 0.** (The Ready state is drawn from
-  `DebugScreenRouter`'s literal `PaywallScreen(initialSelection: ScreenFixtures.
-  redesignPlanSelection)` call site with no seed, so all three new parameters take their defaults —
-  `productsAvailable: true, isRetrying: false` — identical to before this task.)
-- `paywall-unreachable.png` — `-titheScreen paywall -titheSeedPaywallStore unavailable`. Plan cards
-  dimmed, footnote absent, "The App Store can't be reached, so the plans can't load." plus
-  "Try again" drawn where the footnote sat.
-- `paywall-retrying.png` — `-titheScreen paywall -titheSeedPaywallStore retrying`. Same as
-  unreachable, control reads "Trying…".
+  non-test files, HEAD build, `-titheScreen paywall`, no seed). Unchanged by fix round 1 (still the
+  true pre-Task-3 baseline).
+- `paywall-normal-after.png` — re-captured after fix round 1, same launch args. **`cmp
+  paywall-normal-before.png paywall-normal-after.png` — byte-identical, exit 0.** (Ordinary/Ready:
+  `showsPlans` is `true` and `isPrimaryEnabled` is `true` — no seed, so the fixture route's
+  defaults render exactly as before this task.)
+- `paywall-unreachable.png` — re-captured, `-titheScreen paywall -titheSeedPaywallStore
+  unavailable`. Plan cards **absent** (not dimmed), footnote absent, notice "The App Store can't be
+  reached, so the plans can't load." plus "Try again", CTA **visibly dimmed and disabled**, restore
+  enabled.
+- `paywall-retrying.png` — re-captured, `-titheScreen paywall -titheSeedPaywallStore retrying`.
+  Same as unreachable (cards absent, CTA dimmed) but the control reads "Trying…" and restore is
+  disabled.
 
 All four looked at directly (not just diffed). Label for every capture: simulator iPhone 17 Pro
 (E8ABAB3C-B453-4E75-99E2-B8084043B39E) · Debug · text size 100% · fixture route.
