@@ -206,6 +206,18 @@ struct PaywallScreen: View {
         productsAvailable && visiblePlans.contains(selection)
     }
 
+    /// FD-129(a), review fix round 1 (2026-09-20). `isPrimaryEnabled` alone (the caller's own
+    /// "at least one product loaded, nothing in flight" flag) is not enough: correctness would
+    /// otherwise rely on `.onChange(of: visiblePlans)` having already run and moved `selection`
+    /// off a plan that just stopped being visible — a real window (SwiftUI's `onChange` fires
+    /// AFTER the body that read the old `visiblePlans` has rendered) in which a tap could still
+    /// reach `primaryAction(selection)` for a plan with no product. Enforced here instead of
+    /// relied upon: the pill reads disabled the instant `selection` is not in `visiblePlans`,
+    /// regardless of whether the fix-up has caught up yet.
+    static func primaryEnabled(isPrimaryEnabled: Bool, selection: RedesignPlan, visiblePlans: [RedesignPlan]) -> Bool {
+        isPrimaryEnabled && visiblePlans.contains(selection)
+    }
+
     /// P-55 — FINAL 2026-09-20, founder: "P-55 yes" (register §T addendum 14). Pure and
     /// `static` so it is pinned without StoreKit or a rendered view (the same shape
     /// `PaywallLiveBridge`'s own pure mappings use). A member `SubscriptionService.
@@ -272,7 +284,7 @@ struct PaywallScreen: View {
 
     private var bottomCTA: some View {
         VStack(spacing: Metrics.restoreGap) {
-            TithePillButton(Copy.cta, enabled: isPrimaryEnabled) { primaryAction(selection) }
+            TithePillButton(Copy.cta, enabled: Self.primaryEnabled(isPrimaryEnabled: isPrimaryEnabled, selection: selection, visiblePlans: visiblePlans)) { primaryAction(selection) }
             // W-3 / F1. ONE quiet text action under the primary, the shipped paywall's own
             // placement (`Screen13_Paywall.swift:280`, a `QuietAction` under the CTA and the
             // fine print) drawn with the redesign's existing text-button primitive rather than

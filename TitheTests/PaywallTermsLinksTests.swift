@@ -177,4 +177,58 @@ final class PaywallTermsLinksTests: XCTestCase {
         XCTAssertFalse(screen.contains("TithePlansBlock(plans: RedesignPlan.allCases"),
                        "must not fall back to drawing every case regardless of what loaded")
     }
+
+    // MARK: - 4 · review fix round 1 (2026-09-20) — the pill enforced, not timing-dependent
+
+    /// *** NAMED MUTANT (pill-enabled-for-missing-plan) — drop the `visiblePlans.contains`
+    ///     term (return `isPrimaryEnabled` unconditionally): dies here. *** `isPrimaryEnabled`
+    ///     alone is the caller's own "a product loaded, nothing in flight" flag — it says nothing
+    ///     about whether the SELECTED plan is one of the loaded ones. Correctness must not rely
+    ///     on `.onChange(of: visiblePlans)` having already run and moved `selection` off a plan
+    ///     that just stopped being visible; the pill enforces it directly.
+    func test_primaryEnabledRequiresTheSelectedPlanToBeVisible() {
+        XCTAssertTrue(PaywallScreen.primaryEnabled(isPrimaryEnabled: true, selection: .annual, visiblePlans: [.annual, .monthly]),
+                      "selected and visible: live")
+        XCTAssertFalse(PaywallScreen.primaryEnabled(isPrimaryEnabled: true, selection: .annual, visiblePlans: [.monthly]),
+                       "selected but not (yet) visible: disabled, never a silent cancel")
+        XCTAssertFalse(PaywallScreen.primaryEnabled(isPrimaryEnabled: true, selection: .annual, visiblePlans: []),
+                       "nothing visible: disabled")
+        XCTAssertFalse(PaywallScreen.primaryEnabled(isPrimaryEnabled: false, selection: .annual, visiblePlans: [.annual, .monthly]),
+                       "the caller's own flag still governs when the selected plan IS visible")
+    }
+
+    /// The pill reads this static, not `isPrimaryEnabled` bare — the source-level tripwire
+    /// pairing the behavioural pin above with the actual call site.
+    func test_thePillCallsPrimaryEnabled() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("enabled: Self.primaryEnabled(isPrimaryEnabled: isPrimaryEnabled, selection: selection, visiblePlans: visiblePlans)"),
+                      "the pill must be enabled through the enforced static, not the bare flag")
+    }
+
+    /// *** NAMED MUTANT (onchange-deleted) — delete the `.onChange(of: visiblePlans)` modifier
+    ///     (or stop passing `current: selection`/the new list to `resolvedSelection`): dies here.
+    ///     *** A late-arriving product list (the second subscription clearing review after this
+    ///     screen has already rendered) must still move `selection` off a plan that just
+    ///     disappeared — this is the ONLY place that re-runs the resolution after the view's
+    ///     first appearance (`@State`'s own `initialValue` is honoured once, at `init`).
+    func test_theOnChangeModifierKeepsSelectionResolvedAgainstTheLatestVisiblePlans() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        guard let onChangeRange = screen.range(of: ".onChange(of: visiblePlans)") else {
+            return XCTFail("the visiblePlans onChange modifier is missing")
+        }
+        let after = String(screen[onChangeRange.upperBound...].prefix(200))
+        XCTAssertTrue(after.contains("RedesignPlan.resolvedSelection(current: selection, visible: newVisible)"),
+                      "must re-resolve off the CURRENT selection against the NEW visible list, not recompute from initialSelection")
+    }
+
+    /// Companion to `test_resolvedSelectionMovesOffAMissingPlan`'s own "present: selection is
+    /// untouched" case, made explicit as its own assertion per the review: a current selection
+    /// that IS visible must never move, so a late-arriving second product cannot yank a member's
+    /// own choice out from under them.
+    func test_resolvedSelectionNeverMovesAChoiceThatIsStillVisible() {
+        XCTAssertEqual(RedesignPlan.resolvedSelection(current: .monthly, visible: [.annual, .monthly]), .monthly,
+                       "the member chose Monthly; Annual's product arriving late must not move them back")
+        XCTAssertEqual(RedesignPlan.resolvedSelection(current: .annual, visible: [.annual]), .annual,
+                       "already the only visible plan: untouched")
+    }
 }
