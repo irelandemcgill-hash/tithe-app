@@ -581,4 +581,44 @@ final class RedesignDesignLinterTests: XCTestCase {
         XCTAssertTrue(body[..<end].contains(".accessibilityHidden(true)"),
                       "GrainLayer draws decorative texture and must be hidden from VoiceOver")
     }
+
+    // MARK: - D11 (UX audit 2026-09-20) — quiet text buttons have no pressed look
+
+    /// `TitheQuietTextButton` (`AuditContentBlocks.swift`) and `TitheQuietLink`
+    /// (`SessionExitScreens.swift`) gave no visual feedback on press at all — the pill's own
+    /// treatment (`TithePillButton.body`) is reused verbatim rather than invented: `brightness
+    /// (0.96)` + a 1pt downward settle, 140ms ease-out, Reduce-Motion-wrapped through
+    /// `TitheAnimation.motion(_:reduceMotion:)`. Only the PRESSED frame changes — `isPressed`
+    /// starts `false`, so `.brightness(0)`/`.offset(y: 0)` are no-ops at rest and every screen
+    /// at rest stays byte-identical.
+    ///
+    /// *** NAMED MUTANT (D11-quiet-pressed-look) — drop the `.brightness`/`.offset` pair from
+    ///     `TitheQuietTextButton`'s label: dies here. ***
+    func test_bothQuietPrimitivesGetThePillsPressedTreatment() throws {
+        for (file, structName) in [
+            ("Tithe/Components/Redesign/AuditContentBlocks.swift", "struct TitheQuietTextButton"),
+            ("Tithe/Screens/Redesign/SessionExitScreens.swift", "struct TitheQuietLink"),
+        ] {
+            let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(file))
+            guard let structRange = source.range(of: structName) else {
+                XCTFail("\(structName) not found in \(file)"); continue
+            }
+            let nextStructStart = source.range(of: "\nstruct ", range: structRange.upperBound..<source.endIndex)?.lowerBound ?? source.endIndex
+            let body = source[structRange.upperBound..<nextStructStart]
+
+            XCTAssertTrue(body.contains("@Environment(\\.accessibilityReduceMotion) private var reduceMotion"),
+                          "\(structName) must read Reduce Motion")
+            XCTAssertTrue(body.contains("@State private var isPressed = false"),
+                          "\(structName) must track its own pressed state")
+            XCTAssertTrue(body.contains(".brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)"),
+                          "\(structName) must reuse the pill's exact brightness treatment")
+            XCTAssertTrue(body.contains(".offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)"),
+                          "\(structName) must reuse the pill's exact settle treatment")
+            XCTAssertTrue(body.contains("DragGesture(minimumDistance: 0)"),
+                          "\(structName) must detect press the same way the pill does")
+            XCTAssertTrue(body.contains(
+                "withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.pressDuration), reduceMotion: reduceMotion))"),
+                          "\(structName) must animate the press Reduce-Motion-wrapped")
+        }
+    }
 }

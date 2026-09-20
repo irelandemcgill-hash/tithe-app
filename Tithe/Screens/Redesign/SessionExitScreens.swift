@@ -396,6 +396,11 @@ struct TitheQuietLink: View {
     var haptic: Haptic = .tap
     var action: () -> Void
 
+    /// D11 (UX audit 2026-09-20): no pressed feedback at all — the pill's own treatment
+    /// (`TithePillButton.body`), reused verbatim.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isPressed = false
+
     init(_ title: String, font: Font = TitheTypography.bodySmall, haptic: Haptic = .tap,
          action: @escaping () -> Void = {}) {
         self.title = title
@@ -416,13 +421,29 @@ struct TitheQuietLink: View {
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                 .frame(height: Metrics.height)
                 .padding(.horizontal, Metrics.horizontalPadding)
+                // D11: brightness(0.96) + 1pt settle, 140ms ease-out — the pill's exact
+                // treatment. `isPressed` starts false, so this is a no-op at rest.
+                .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
+                .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in setPressed(true) }
+                .onEnded { _ in setPressed(false) }
+        )
+    }
+
+    private func setPressed(_ pressed: Bool) {
+        withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.pressDuration), reduceMotion: reduceMotion)) {
+            isPressed = pressed
+        }
     }
 
     enum Metrics {
         static let height: CGFloat = TitheLayout.minTapTarget   // 44
         static let horizontalPadding: CGFloat = 18
+        static let pressDuration: Double = 0.14 // "140ms ease-out", the pill's own value
     }
 }
 

@@ -46,6 +46,10 @@ struct TitheQuietTextButton: View {
     /// D12 (UX audit 2026-09-20): a `.disabled(...)` caller (`PaywallScreen`'s "Restore
     /// purchases" / "Try again") drew the exact same ink whether tappable or not.
     @Environment(\.isEnabled) private var isEnabled
+    /// D11 (UX audit 2026-09-20): no pressed feedback at all — the pill's own treatment
+    /// (`TithePillButton.body`), reused verbatim.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isPressed = false
 
     private func handleTap() {
         if haptic == .tap { TitheHaptics.tap() }
@@ -68,13 +72,29 @@ struct TitheQuietTextButton: View {
                 .contentShape(Rectangle())
                 .padding(.leading, hitInsetLeading)
                 .padding(.trailing, hitInsetTrailing)
+                // D11: brightness(0.96) + 1pt settle, 140ms ease-out — the pill's exact
+                // treatment. `isPressed` starts false, so this is a no-op at rest.
+                .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
+                .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in guard isEnabled else { return }; setPressed(true) }
+                .onEnded { _ in setPressed(false) }
+        )
+    }
+
+    private func setPressed(_ pressed: Bool) {
+        withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.pressDuration), reduceMotion: reduceMotion)) {
+            isPressed = pressed
+        }
     }
 
     enum Metrics {
         static let height: CGFloat = 44
         static let horizontalPadding: CGFloat = 18
+        static let pressDuration: Double = 0.14 // "140ms ease-out", the pill's own value
     }
 }
 
