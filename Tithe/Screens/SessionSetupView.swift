@@ -783,18 +783,40 @@ struct SessionSetupView: View {
         }
     }
 
+    /// The app picker, from both of its triggers (the "Shielded" row and — FD-103 — the CTA).
+    ///
+    /// `FamilyActivityPicker` has nothing to draw without the individual Screen Time
+    /// authorization, so the guard belongs here rather than at either call site: the row used to
+    /// present an empty picker to a member who had declined (Gap Audit A4). Same prompt, same
+    /// strings, same recovery as the start gate — one explanation for one missing grant.
+    func presentAppPicker() {
+        guard focusAuthService.isAuthorized else { presentScreenTimePrompt(); return }
+        showPicker = true
+    }
+
+    /// The shipped prompt, extracted so both gates raise the identical one. A prior failure keeps
+    /// its explanation; a first ask gets the reason the permission is needed.
+    private func presentScreenTimePrompt() {
+        authPrompt = AuthPromptPresentation(
+            FocusAuthorizationPrompt.next(
+                isAuthorized: false,
+                lastFailure: focusAuthService.lastFailure
+            ) ?? .explain
+        )
+    }
+
     private func beginSession() {
-        guard focusAuthService.isAuthorized else {
-            // A prior failure keeps its explanation; a first ask gets the
-            // reason the permission is needed.
-            authPrompt = AuthPromptPresentation(
-                FocusAuthorizationPrompt.next(
-                    isAuthorized: false,
-                    lastFailure: focusAuthService.lastFailure
-                ) ?? .explain
-            )
-            return
+        switch Self.startTapAction(screenTimeAuthorized: focusAuthService.isAuthorized,
+                                   hasApps: hasApps,
+                                   isFitness: isFitness,
+                                   healthVerified: true,   // Task 3 supplies the real read
+                                   isSimulator: Self.isSimulator) {
+        case .screenTimeGate: presentScreenTimePrompt(); return
+        case .chooseApps: presentAppPicker(); return
+        case .connectHealth: return           // Task 3
+        case .begin: break
         }
+
         TitheHaptics.commit()
         focusAuthService.resetStrikes()
         // The chosen duration becomes the saved preference — the dashboard
@@ -813,6 +835,17 @@ struct SessionSetupView: View {
             sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
             dismiss()
         }
+    }
+
+    /// The one place the simulator's Screen Time constraint is named. Apple's daemon never grants
+    /// on a simulator, so `FamilyActivityPicker` can only ever return an empty selection there and
+    /// a gate on `hasApps` would be an infinite loop back into the picker.
+    static var isSimulator: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
     }
 }
 

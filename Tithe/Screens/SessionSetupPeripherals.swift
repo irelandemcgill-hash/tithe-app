@@ -132,7 +132,7 @@ extension SessionSetupView {
     var shieldedSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionEyebrow(CopyBank.SetTerms.shieldedEyebrow)
-            Button { showPicker = true } label: {
+            Button { presentAppPicker() } label: {
                 HStack {
                     Text(shieldedCountText)
                         .font(TitheType.body17)
