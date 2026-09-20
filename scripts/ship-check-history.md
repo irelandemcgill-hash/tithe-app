@@ -2459,3 +2459,16 @@ simulator restarted). Flag sites still 32. Ship check follows this entry.
 
 **Ship check PASS at `080c44d`** (2026-09-20, erased iPhone 17): iOS 2705/0/4 skipped, backend
 130/130, Release build, amount-clamp literals.
+
+## 2026-09-20 — floor 2705 → 2713 (a paywall card only for a product that loaded; founder: "convert one-product paywall")
+
+| Contributor | Commits | Δ | Tests |
+|---|---|---|---|
+| FD-129(a) / FD-136: `visiblePlans`, selection resolved off a missing plan, no fallback price in the disclosure | `cd15dc8` | **+4** | `PaywallTermsLinksTests` (pure statics) |
+| Review fix round: the pill is enabled only when the SELECTED plan loaded; the `.onChange` wiring is pinned | `882e56d` | **+4** | `PaywallTermsLinksTests` |
+
+2705 + 4 + 4 = **2713**, matching the measured total — `Executed 2713 tests, with 4 tests skipped
+and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `882e56d`.
+The lane's code is byte-identical to the reviewed branch (`git diff HEAD staged/paywall-one-product
+-- Tithe TitheTests` is empty). Register §T addendum 15. Ship check follows the next landing (the
+notice-first / P-58a branch edits the same file and is being prepared).
