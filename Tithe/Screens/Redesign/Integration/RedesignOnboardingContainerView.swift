@@ -104,9 +104,18 @@ struct RedesignOnboardingContainerView: View {
                 // arrives here going FORWARD is advanced past the node without seeing it; a
                 // member who navigated BACK to it (`state.lastNavigationWasBack`) still sees it,
                 // exactly as the shipped screen does.
-                SignInScreen(toSignInWithApple: {
-                    if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }
-                })
+                // Hunt #6 (2026-09-20). This case read neither `authService.errorMessage` nor
+                // `authService.isLoading`, so a member with no Apple Account (or a token-exchange
+                // failure) tapped into silence — the first interactive screen in Release. The
+                // shipped `SignInView.swift:51-71` reads both of these; wired here to the same
+                // facts.
+                SignInScreen(
+                    toSignInWithApple: {
+                        if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }
+                    },
+                    errorLine: authService.errorMessage,
+                    isWorking: authService.isLoading
+                )
                 .onAppear {
                     if authService.currentUser != nil && !state.lastNavigationWasBack {
                         state.advance()

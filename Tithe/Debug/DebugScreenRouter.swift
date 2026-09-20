@@ -478,7 +478,14 @@ struct DebugScreenRouter: View {
         case .auditNoted:
             AuditNotedScreen(commitments: ScreenFixtures.auditCommitmentSelection)
         case .signIn:
-            SignInScreen()
+            // Hunt #6 (2026-09-20). `-titheSeedSignInError` / `-titheSeedSignInWorking` render the
+            // panel's Noticed/Working states directly for a capture — never by driving Apple
+            // sign-in, which this fixture route does not touch. Absent by default, so the
+            // threshold/panel-normal capture is unchanged.
+            SignInScreen(
+                errorLine: ScreenFixtures.signInErrorLine(arguments: ProcessInfo.processInfo.arguments),
+                isWorking: ScreenFixtures.signInIsWorking(arguments: ProcessInfo.processInfo.arguments)
+            )
         case .permissions:
             PermissionsScreen(state: .init(step: .screenTime))
         case .permissionsNotifications:

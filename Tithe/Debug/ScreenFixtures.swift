@@ -376,5 +376,19 @@ enum ScreenFixtures {
         .init(name: "Apple Health", state: "On", granted: true),
     ]
     static let permissionsDeniedLine = "Nothing is shielded without it. Open Settings, then Screen Time, and turn on access for Tithe."
+
+    /// Hunt #6 (2026-09-20). `-titheSeedSignInError` renders the panel's Noticed state directly —
+    /// one of the three shipped `CopyBank.SignIn` errors, never by driving Apple sign-in (that
+    /// control is never tapped in a fixture capture). Absent by default, so `signIn`'s own
+    /// calibration capture does not move.
+    static func signInErrorLine(arguments: [String]) -> String? {
+        arguments.contains("-titheSeedSignInError") ? CopyBank.SignIn.errorNoAppleAccount : nil
+    }
+
+    /// Hunt #6. `-titheSeedSignInWorking` renders the panel's Working state — Apple control
+    /// disabled, progress shown — without ever starting the real Firebase exchange.
+    static func signInIsWorking(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedSignInWorking")
+    }
 }
 #endif

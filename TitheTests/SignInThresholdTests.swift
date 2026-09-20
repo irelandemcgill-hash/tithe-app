@@ -1,4 +1,5 @@
 import XCTest
+import AuthenticationServices
 @testable import Tithe
 
 // The sign-in threshold's pure register (`SignInThreshold`, extracted from
@@ -102,5 +103,37 @@ final class SignInThresholdTests: XCTestCase {
             "D10 RULED: pricing CONFIRMED as written — founder money copy, verbatim or not at all. "
             + "It must also match the live StoreKit config before shipping (D10's own condition)."
         )
+    }
+
+    // MARK: - Hunt #6 (2026-09-20) — the redesigned sign-in draws the auth error and the wait
+
+    /// Hunt #6 (2026-09-20). The redesigned sign-in is the first interactive screen in Release and
+    /// read neither `errorMessage` nor `isLoading`, so every auth failure was a tap into silence.
+    /// The shipped `SignInView.swift:51-71` has drawn all three since launch.
+    /// *** NAMED MUTANT (signin-notice-gone) — delete `noticeLine` from `panelBlock`: dies on the
+    ///     first assertion. ***
+    func test_theRedesignedSignInDrawsTheAuthErrorAndTheWait() throws {
+        let screen = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        XCTAssertTrue(screen.contains("noticeLine"), "the panel must draw the auth error line")
+        XCTAssertTrue(screen.contains("TitheAccessibility.announce"),
+                      "a line nobody can see is the silent failure again")
+        XCTAssertTrue(screen.contains("var errorLine: String?"), "the message is injected, never invented here")
+        XCTAssertTrue(screen.contains("var isWorking: Bool"), "the wait is injected")
+        let container = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift")
+        XCTAssertTrue(container.contains("errorLine: authService.errorMessage"), "wired to the real service fact")
+        XCTAssertTrue(container.contains("isWorking: authService.isLoading"), "wired to the real service fact")
+    }
+
+    /// A cancelled sign-in is not an error and shows nothing: `AuthService.memberMessage(for:)`
+    /// returns nil for `.canceled` (`AuthService.swift:148-150`), and the screen draws nothing for
+    /// a nil line. Pinned so the new notice can never start shouting at a member who changed
+    /// their mind.
+    /// *** NAMED MUTANT (signin-cancel-speaks) — return `errorGeneric` for `.canceled`: dies here. ***
+    @MainActor func test_aCancelledSignInIsSilent() {
+        XCTAssertNil(AuthService.memberMessage(for: ASAuthorizationError(.canceled)))
+        XCTAssertEqual(AuthService.memberMessage(for: ASAuthorizationError(.unknown)),
+                       CopyBank.SignIn.errorNoAppleAccount)
+        XCTAssertEqual(AuthService.memberMessage(for: ASAuthorizationError(.failed)),
+                       CopyBank.SignIn.errorGeneric)
     }
 }

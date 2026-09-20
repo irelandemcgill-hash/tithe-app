@@ -68,6 +68,16 @@ struct SignInScreen: View {
     var toCreateAccount: () -> Void = {}
     var toSignInWithApple: () -> Void = {}
 
+    /// Hunt #6 (2026-09-20). The member-facing line for an auth failure, injected — this screen
+    /// never invents one. `nil` draws nothing, which is the cancel path
+    /// (`AuthService.memberMessage(for:)` returns nil for `.canceled`, `AuthService.swift:148-150`).
+    /// Shipped strings: `CopyBank.SignIn.errorNoAppleAccount` / `errorGeneric` /
+    /// `errorInvalidCredential`, drawn by `SignInView.swift:51-59` since launch.
+    var errorLine: String? = nil
+    /// True only while the Firebase token exchange is in flight (`AuthService.swift:175-176`) —
+    /// never during Apple's own sheet, which the app does not drive.
+    var isWorking: Bool = false
+
     /// Local view-state only — mirrors `Tithe Sign In.dc.html`'s own `state = { view:
     /// 'threshold', ... }`. Never written to `OnboardingState`/`AuthService`, same "router-only,
     /// local @State" reasoning `AuditPlatformsScreen.swift`'s own header note establishes.
@@ -259,6 +269,7 @@ struct SignInScreen: View {
                 .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.kickerOpacity))
 
             appleButton
+            noticeLine
             backTextButton
         }
         .padding(.horizontal, Metrics.panelHorizontalPadding)
@@ -281,6 +292,26 @@ struct SignInScreen: View {
 
     private var panelKicker: String { view == .create ? Copy.createAccount : Copy.signIn }
 
+    /// Hunt #6. The same one-caption recipe `LinkCheckingScreen.noticeLine` and
+    /// `RedesignHomeScreen.noticeLine` draw: `subtitleSmall` at the faint rung, its own line box,
+    /// `fixedSize` so a two-line message wraps instead of clipping. Never a modal, never a control,
+    /// no failure colour (`CLAUDE.md` Do-NOT 7). Announced, because a caption nobody can see is the
+    /// silent failure again (`SignInView.swift:74-79` is the shipped precedent).
+    @ViewBuilder
+    private var noticeLine: some View {
+        if let errorLine {
+            Text(errorLine)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheColors.flowCreamDark.opacity(TitheOpacity.faint))
+                .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(errorLine)
+                .onAppear { TitheAccessibility.announce(errorLine) }
+        }
+    }
+
     /// "Apple button 58pt pill, #EDE7D3 fill, #1E1515 ink, glyph 16×19 + label." No
     /// `TithePillButton` style matches this exact fill/ink pair — bespoke button, same
     /// divergence class as `outlinePill` above.
@@ -293,6 +324,11 @@ struct SignInScreen: View {
                     .font(TitheTypography.ctaLabel)
                     .tracking(TitheTypography.RedesignTracking.ctaLabel)
                     .titheLineBox(.ctaLabel)
+                if isWorking {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: TitheColors.espressoDeep))
+                        .accessibilityLabel(Copy.working)
+                }
             }
             .foregroundStyle(TitheColors.espressoDeep)
             .frame(maxWidth: .infinity)
@@ -301,6 +337,8 @@ struct SignInScreen: View {
             .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .disabled(isWorking)
+        .opacity(isWorking ? TitheOpacity.heavy : 1)
     }
 
     private var backTextButton: some View {
@@ -312,6 +350,7 @@ struct SignInScreen: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .center)
+        .disabled(isWorking)
     }
 
     // MARK: - About view (reachable only via internal state — the frame itself wires no
@@ -360,6 +399,8 @@ struct SignInScreen: View {
         static let back = "Back"
         static let aboutHeadline = "The world profits from your attention. It is time you did too."
         static let aboutBody = "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay."
+        /// The shipped VoiceOver label for the in-flight token exchange — `SignInView.swift:70`.
+        static let working = "Signing in"
     }
 
     private enum Metrics {
