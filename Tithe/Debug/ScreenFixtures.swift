@@ -133,14 +133,20 @@ enum ScreenFixtures {
     /// (`PaywallScreen`'s own default is `true`). One expression — `productsAvailable &&
     /// !isRetrying`, the same rule `RedesignPaywallFlowModel.isPrimaryEnabled` applies once
     /// `isPrepared` — so the two can never drift apart again at this call site.
-    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool, isPrimaryEnabled: Bool) {
+    ///
+    /// Fix round 2 (2026-09-20, review finding 4). `isRestoreEnabled` carried the same way:
+    /// `paywall-retrying.png` showed "Restore purchases" bright while the real flow
+    /// (`RedesignPaywallFlowModel.isRestoreEnabled`) dims it during a retry — the fixture route
+    /// simply never named it. `!isRetrying` alone (not `productsAvailable`), matching the model's
+    /// own rule that a returning subscriber needs restore most exactly when products can't load.
+    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool, isPrimaryEnabled: Bool, isRestoreEnabled: Bool) {
         let (productsAvailable, isRetrying): (Bool, Bool)
         switch arguments.value(after: "-titheSeedPaywallStore") {
         case "unavailable": (productsAvailable, isRetrying) = (false, false)
         case "retrying": (productsAvailable, isRetrying) = (false, true)
         default: (productsAvailable, isRetrying) = (true, false)
         }
-        return (productsAvailable, isRetrying, productsAvailable && !isRetrying)
+        return (productsAvailable, isRetrying, productsAvailable && !isRetrying, !isRetrying)
     }
 
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.

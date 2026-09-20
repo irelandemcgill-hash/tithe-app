@@ -122,8 +122,14 @@ final class RedesignPaywallFlowModel: ObservableObject {
 
     /// The shipped restore action (`:238-256`) through the bridge. No control renders it yet
     /// (FD-29); the intent exists so the control is a one-line add once drawn.
+    ///
+    /// Fix round 2 (2026-09-20, review finding 3). Missing `!state.isRetrying` let a restore
+    /// start while `retryProducts()` was already mid-flight — `retryProducts()` itself guards
+    /// against that race in the other direction, but `restore()` did not guard against it in
+    /// this one. `isRestoreEnabled` already reads disabled here; this closes the same door in
+    /// the intent itself, not just in what the control draws.
     func restore() async {
-        guard state.isPrepared, !state.isRequesting else { return }
+        guard state.isPrepared, !state.isRequesting, !state.isRetrying else { return }
         state.isRequesting = true
         let outcome = await bridge.restore()
         state.isRequesting = false

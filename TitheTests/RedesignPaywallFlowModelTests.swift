@@ -310,4 +310,50 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
         XCTAssertFalse(model.isPrimaryEnabled)
         XCTAssertFalse(model.state.isRetrying, "the in-flight flag always clears once the bridge returns")
     }
+
+    // MARK: - fix round 2 (2026-09-20)
+    //
+    // Review finding 3: `restore()` guards `!isRequesting` but not `!isRetrying`, while
+    // `retryProducts()` guards both — a member could start a restore that races a product-list
+    // refresh (the shipped screens have no such race because they have no retry-refresh intent
+    // at all). A bridge whose `refreshProducts()` suspends until the test resumes it — the same
+    // `AsyncStream` gate `GatedBridge` already uses for `purchase` — lets the test land `restore()`
+    // reliably while `isRetrying` is still `true`.
+
+    /// *** NAMED MUTANT (restore-races-retry) — drop `!state.isRetrying` from `restore()`'s
+    ///     guard: dies on the restore-call-count assertion below. ***
+    func test_restoreDuringARetryIsANoOp() async {
+        final class RestoreCountingBridge: PaywallBridge {
+            let entry: PaywallEntry
+            let stream: AsyncStream<Bool>
+            var restoreCalls = 0
+            init(entry: PaywallEntry, stream: AsyncStream<Bool>) { self.entry = entry; self.stream = stream }
+            func prepare(forwardArrival: Bool) async -> PaywallEntry { entry }
+            func purchase(_ plan: RedesignPlan) async -> PaywallPurchaseOutcome { .cancelled }
+            func restore() async -> PaywallRestoreOutcome { restoreCalls += 1; return .entitled }
+            func refreshProducts() async -> Bool {
+                for await result in stream { return result }
+                return false
+            }
+        }
+        var continuation: AsyncStream<Bool>.Continuation!
+        let stream = AsyncStream<Bool> { continuation = $0 }
+        let bridge = RestoreCountingBridge(entry: .ready(productsAvailable: false), stream: stream)
+        let recorder = Recorder()
+        let model = makeModel(bridge: bridge, recorder: recorder)
+        await model.prepare()
+
+        let retry = Task { await model.retryProducts() }
+        while !model.state.isRetrying { await Task.yield() }
+        XCTAssertFalse(model.isRestoreEnabled, "restore must already read disabled while a retry is in flight")
+
+        await model.restore() // must be ignored: a retry is already in flight
+        XCTAssertEqual(bridge.restoreCalls, 0, "restore must never call the bridge while a retry is in flight")
+        XCTAssertEqual(recorder.advances, 0)
+
+        continuation.yield(false)
+        continuation.finish()
+        await retry.value
+        XCTAssertFalse(model.state.isRetrying)
+    }
 }

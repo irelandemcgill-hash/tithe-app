@@ -40,10 +40,15 @@ final class PaywallSeededBridgeTests: XCTestCase {
 
     /// Hunt #9, the truth half. A price the app does not have is not stated. The footnote draws
     /// only when a live product backed it.
+    ///
+    /// Fix round 2 (2026-09-20, review finding 8): reads through `RedesignSourceScan.codeOnly`
+    /// now, not the raw source — a raw `.contains` scan is satisfiable by a COMMENT naming these
+    /// same tokens (this file's own header prose already does, to explain the guard), which would
+    /// let the pin stay green through a real reversion as long as a comment kept the words around.
     /// *** NAMED MUTANT (paywall-footnote-always) — drop the productsAvailable guard from
     ///     `footnote`: dies here. ***
     func test_thePaywallStatesNoPriceItDoesNotHave() throws {
-        let code = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift")
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift"))
         XCTAssertTrue(code.contains("private var footnote: String?"), "the footnote is optional now")
         XCTAssertTrue(code.contains("guard productsAvailable else { return nil }"),
                       "no live product, no price claim")
@@ -104,5 +109,27 @@ final class PaywallSeededBridgeTests: XCTestCase {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
         XCTAssertTrue(code.contains("isPrimaryEnabled: store.isPrimaryEnabled"),
                       "the paywall fixture route must wire isPrimaryEnabled explicitly")
+    }
+
+    // MARK: - hunt #9 fix round 2 (2026-09-20)
+
+    /// Review finding 4: `paywall-retrying.png` showed "Restore purchases" bright while the real
+    /// flow dims it — the fixture route never carried `isRestoreEnabled` at all. Restore is
+    /// disabled only while retrying (NOT while merely unavailable — a returning subscriber needs
+    /// it most exactly then, matching `RedesignPaywallFlowModel.isRestoreEnabled`).
+    /// *** NAMED MUTANT (restore-enabled-while-retrying) — return `true` for `isRestoreEnabled`
+    ///     regardless of `isRetrying`: dies on the third assertion below. ***
+    func test_paywallStoreStateKeepsRestoreDisabledOnlyWhileRetrying() {
+        XCTAssertEqual(ScreenFixtures.paywallStoreState(from: []).isRestoreEnabled, true)
+        XCTAssertEqual(ScreenFixtures.paywallStoreState(from: ["-titheSeedPaywallStore", "unavailable"]).isRestoreEnabled, true)
+        XCTAssertEqual(ScreenFixtures.paywallStoreState(from: ["-titheSeedPaywallStore", "retrying"]).isRestoreEnabled, false)
+    }
+
+    /// The router call site itself must pass the fixture's `isRestoreEnabled`, not silently rely
+    /// on `PaywallScreen`'s own default.
+    func test_theRouterWiresIsRestoreEnabledFromTheFixture() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(code.contains("isRestoreEnabled: store.isRestoreEnabled"),
+                      "the paywall fixture route must wire isRestoreEnabled explicitly")
     }
 }

@@ -528,13 +528,15 @@ struct DebugScreenRouter: View {
             // parameters directly, no bridge involved — including `isPrimaryEnabled`, which the
             // first round of this capture aid left wired to `PaywallScreen`'s own default `true`
             // and which is exactly what let "Start the trial" render at full brightness in
-            // `paywall-unreachable.png`. Absent, `paywallStoreState` returns `(true, false,
-            // true)` — today's shape — so this call site stays byte-identical to the reference
-            // capture.
+            // `paywall-unreachable.png`. Fix round 2: `isRestoreEnabled` too — the same gap, same
+            // shape, caught by the same review (`paywall-retrying.png` showed "Restore purchases"
+            // bright). Absent, `paywallStoreState` returns `(true, false, true, true)` — today's
+            // shape — so this call site stays byte-identical to the reference capture.
             let store = ScreenFixtures.paywallStoreState(from: ProcessInfo.processInfo.arguments)
             PaywallScreen(
                 initialSelection: ScreenFixtures.redesignPlanSelection,
                 isPrimaryEnabled: store.isPrimaryEnabled,
+                isRestoreEnabled: store.isRestoreEnabled,
                 productsAvailable: store.productsAvailable,
                 isRetrying: store.isRetrying
             )

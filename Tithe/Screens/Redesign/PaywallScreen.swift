@@ -157,14 +157,29 @@ struct PaywallScreen: View {
     @ViewBuilder
     private var storeNotice: some View {
         if !productsAvailable {
-            VStack(spacing: Metrics.noticeGap) {
+            // Fix round 2 (2026-09-20, review finding 5). `VStack`'s own default alignment is
+            // `.center`, so the notice and "Try again" rendered centered against each other and
+            // against the headline even though the OUTER `.frame(alignment: .leading)` below
+            // anchored the block itself to the leading edge — the same shape
+            // `LinkCheckingScreen.noticeLine` gets right (`.multilineTextAlignment(.leading)` on
+            // the text, `alignment: .leading` on the stack). Both are needed: this line for the
+            // stack's children, `.multilineTextAlignment` below for the text itself.
+            VStack(alignment: .leading, spacing: Metrics.noticeGap) {
                 Text(Copy.storeUnreachable)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                     .titheLineBox(.subtitleSmall)
                     .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
                     .onAppear { TitheAccessibility.announce(Copy.storeUnreachable) }
+                // `TitheQuietTextButton` wraps its label in its own `.frame(maxWidth: .infinity)`
+                // with no alignment (default `.center`) — the shape `bottomCTA` below wants, a
+                // quiet action centered under a full-width pill. Here the button is the SECOND
+                // line of a leading-aligned block, not centered under anything, so `.fixedSize`
+                // un-stretches it back to its own content width before the VStack places it —
+                // the standard way to override a child's own internal `maxWidth: .infinity`.
                 TitheQuietTextButton(title: isRetrying ? Copy.retrying : Copy.retry, action: retryAction)
+                    .fixedSize(horizontal: true, vertical: false)
                     .disabled(isRetrying)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
