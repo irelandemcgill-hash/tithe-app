@@ -31,8 +31,8 @@
 > the sign-in trap (fixed); products not purchasable in App Store Connect makes the paywall a
 > hard stop; the rules create branch is not deployed.
 >
-> **Same day, later (lane at `787d1e8`, suite 2664/0/4 skipped, floor 2664; last ship-check PASS
-> still `f239fe8`):** the grain texture is hidden from VoiceOver (`ba68296`); FD-124 leftovers
+> **Same day, later (lane at `787d1e8`, suite 2664/0/4 skipped, floor 2664; ship check re-run and **PASS at `6fe1deb`**, erased
+> simulator, iOS 2664/0, backend 130/130, Release build):** the grain texture is hidden from VoiceOver (`ba68296`); FD-124 leftovers
 > Tasks 3 and 4 landed (`3a5759d` the pre-sign-in funnel leaves a log trace, codes only; `4d3c6dc`
 > the manifesto's undrawn Previous button is not announced); Tasks 1 and 2 of that plan wait on the
 > founder. **Drawn, not landed:** the paywall Terms/Privacy links two ways plus the no-trial line

@@ -2424,3 +2424,10 @@ and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulat
 The implementer's run in its worktree read the same 2664. Tasks 1 and 2 of that plan wait on the
 founder (P-51; the resume behaviour). Ship check not re-run: log lines and one accessibility
 modifier, no pixel, no string; last PASS `f239fe8`.
+
+## 2026-09-20 — ship check PASS at `6fe1deb` (floor unchanged at 2664)
+
+Re-run because the last PASS (`f239fe8`) predated `ba68296`, `3a5759d` and `4d3c6dc`. Erased
+iPhone 17 (`EA1F7DA0-EAC3-40C8-B3C0-CEEEEFA70EEC`): iOS `Executed 2664 tests, with 4 tests skipped
+and 0 failures`, backend 130/130, Release build, amount-clamp literals. The tree it ran on was
+`6fe1deb`; `046dfb3` after it is a documents-only commit.
