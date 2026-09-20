@@ -475,6 +475,40 @@ final class OnboardingStoreTests: XCTestCase {
             "$5 to savings if you break early"
         )
     }
+
+    // MARK: - FD-124(e): the resume point is DERIVED from the stored path, never a stored index
+
+    /// A member who picked a path and relaunched before signing in opens on the path screen with
+    /// their pick, not twenty screens back at the cold open.
+    /// *** NAMED MUTANT (resume-always-manifesto) — delete the resume line in `OnboardingState
+    ///     .init()`: dies here. ***
+    func test_onboardingResumesAtThePathScreenWhenAPathIsStored() {
+        store.saveSelectedMethod(.future)
+        let state = OnboardingState()
+        XCTAssertEqual(state.currentScreen, .redirect,
+                       "a member with a stored path was returned to the cold open")
+        XCTAssertEqual(state.selectedMethod, .future,
+                       "the stored path must still be the one the path screen preselects")
+    }
+
+    /// The first-ever launch is untouched: the manifesto is the cold open (D15,
+    /// `OnboardingState.swift:178`).
+    /// *** NAMED MUTANT (resume-unconditional) — drop the `if let` guard so the resume runs with no
+    ///     stored method: dies here. ***
+    func test_aFirstLaunchStillOpensOnTheManifesto() {
+        XCTAssertNil(store.loadSelectedMethod())
+        XCTAssertEqual(OnboardingState().currentScreen, .manifesto)
+    }
+
+    /// `reset()` clears the method, so the next launch is a first launch again — the resume cannot
+    /// strand a deleted account on a path screen.
+    /// *** NAMED MUTANT (resume-survives-reset) — read the method from a cached copy taken before
+    ///     `reset()`: dies here. ***
+    func test_afterResetTheNextLaunchOpensOnTheManifesto() {
+        store.saveSelectedMethod(.cause)
+        OnboardingState().reset()
+        XCTAssertEqual(OnboardingState().currentScreen, .manifesto)
+    }
 }
 
 // MARK: - Charity-Picker Routing (build 23 — appended here, no new test file,
