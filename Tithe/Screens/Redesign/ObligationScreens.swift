@@ -380,6 +380,13 @@ struct FulfillScreen: View {
     var subVisible: Bool = true
     var footnoteVisible: Bool = true
     var ctaOverride: String? = nil
+    /// U-12 (UX audit group 3, PROPOSAL 2026-09-20). One line under the amount, from
+    /// `RedesignObligationMapping.daysLeftToMoveLabel` over `ObligationPolicy.windowCloses(for:)`
+    /// — the deadline was previously disclosed only after it had passed (`obLapsed`'s "The 7
+    /// days passed."). `nil` (every existing call site's default) omits the line entirely, not a
+    /// blank — Do-NOT #8 — which is also how a Philanthropy or Fitness record reaches this screen
+    /// unchanged: `RedesignFulfillFlow` never computes one for `.cause`/`.wellbeing`.
+    var windowLabel: String? = nil
 
     var body: some View {
         ZStack {
@@ -402,6 +409,19 @@ struct FulfillScreen: View {
                     )
                     .padding(.bottom, Metrics.figureBottomPadding)
                     .frame(maxWidth: .infinity)
+
+                    // U-12 (UX audit group 3, PROPOSAL). Directly under the amount, at the same
+                    // fine-print rung the footnote below already uses on this screen — no new
+                    // token, no re-spacing of anything but this added line.
+                    if let windowLabel, !windowLabel.isEmpty {
+                        Text(windowLabel)
+                            .font(TitheTypography.subtitleSmall)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                            .titheLineBox(.subtitleSmall)
+                            .frame(maxWidth: .infinity)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     Spacer().frame(height: Metrics.gap)
 

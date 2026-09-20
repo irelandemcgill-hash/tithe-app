@@ -207,6 +207,39 @@ enum RedesignObligationMapping {
         )
     }
 
+    // MARK: - Window disclosure (U-12, UX audit group 3, PROPOSAL 2026-09-20)
+    //
+    // `ObligationPolicy.windowCloses(for:)` (read-only; never edited here) has no render call
+    // site — the member's first word of the 7-day window was `obLapsed`'s "The 7 days passed."
+    // Fitness already states its own countdown (`CopyBank.Home.carriedWindowFormat`,
+    // `HomeCarriedStandingCard.daysRemainingLabel`); this is the Future obligation's own line,
+    // shown on `fulfill` and on Home's obligation card. FUTURE PATH ONLY — a gift has no deadline
+    // in code (FD-129(c)), so a Philanthropy caller passes nil and nothing renders (Do-NOT #8).
+    //
+    // P-60a/b/c are PROPOSED, not final — not in the copy register; this item is staged and
+    // unlanded, and the strings are queued for the register only if the founder converts it.
+    enum WindowDisclosureCopy {
+        /// P-60c.
+        static let lastDay = "Today is the last day to move it."
+        /// P-60b, the singular.
+        static let oneDayLeft = "1 day left to move it."
+        /// P-60a, generalized past the literal examples in the drawing.
+        static func daysLeft(_ n: Int) -> String { "\(n) days left to move it." }
+    }
+
+    /// Pure over `(now, windowCloses)`, table-tested at the boundaries: `remaining` is the time
+    /// left before the window closes, floored to whole days. `obLapsed` owns what happens once
+    /// the window has actually passed — this returns nil there, not a fourth sentence, so the two
+    /// screens never disagree about whose state it is (Do-NOT #9).
+    static func daysLeftToMoveLabel(now: Date, windowCloses: Date) -> String? {
+        let remaining = windowCloses.timeIntervalSince(now)
+        guard remaining > 0 else { return nil }
+        let daysLeft = Int(remaining / 86_400)
+        if daysLeft >= 2 { return WindowDisclosureCopy.daysLeft(daysLeft) }
+        if daysLeft == 1 { return WindowDisclosureCopy.oneDayLeft }
+        return WindowDisclosureCopy.lastDay
+    }
+
     // MARK: - Account labels (Task 2, controller ruling R-b)
 
     /// The shipped `LinkedAccount.displayName` carries a masked "•••4289" suffix meant for a

@@ -83,7 +83,13 @@ struct RedesignFulfillFlow: View {
             headlineOverride: copy.headline,
             subVisible: copy.sub != nil,
             footnoteVisible: copy.footnote != nil,
-            ctaOverride: copy.cta
+            ctaOverride: copy.cta,
+            // U-12 (UX audit group 3, PROPOSAL). Future path only — a gift has no deadline in
+            // code (FD-129(c)) and Fitness never reaches this screen at all
+            // (`ObligationPolicy.state`, `.wellbeing` is always `.notAnObligation`).
+            windowLabel: record.method == .future
+                ? RedesignObligationMapping.daysLeftToMoveLabel(now: Date(), windowCloses: ObligationPolicy.windowCloses(for: record))
+                : nil
         )
         .disabled(working)
         .opacity(working ? 0.5 : 1)

@@ -295,10 +295,11 @@ enum ScreenFixtures {
     /// the same table today. The parameter is the seam: Part 2's mapping layer
     /// builds a `RedesignHomeContent` from real member data, where the values
     /// very much do depend on which state resolved.
-    static func homeContent(for state: RedesignHomeState) -> RedesignHomeContent {
+    static func homeContent(for state: RedesignHomeState, windowLabel: String? = nil) -> RedesignHomeContent {
         RedesignHomeContent(
             outstandingReclaimedLabel: obOutstandingReclaimedLabel,
             outstandingAmountLabel: futureAmountLabel,
+            outstandingWindowLabel: windowLabel ?? "",
             activeHeadline: homeActiveHeadline,
             activeRemainingLabel: homeActiveRemainingLabel,
             appsShieldedLabel: "\(homeActiveAppCount) apps",
@@ -310,6 +311,25 @@ enum ScreenFixtures {
             reclaimedThisMonthLabel: reclaimedThisMonth.label,
             reclaimedComparisonLabel: reclaimedComparisonLabel
         )
+    }
+
+    /// U-12 capture aid (UX audit group 3, PROPOSAL 2026-09-20, DEBUG only). `-titheWindowLabel
+    /// <sixDays|oneDay|lastDay>` lets the founder look at all three P-60 wordings on `obOutstanding`
+    /// and `fulfill` without a real record — reads nothing, writes nothing. Absent (the default
+    /// on every other launch) leaves both nodes exactly as they were: no line.
+    static func windowLabelOverride(arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
+        guard let raw = arguments.value(after: "-titheWindowLabel") else { return nil }
+        let now = Date()
+        switch raw {
+        case "sixDays":
+            return RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(6 * 86_400 + 1))
+        case "oneDay":
+            return RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(86_400 + 1))
+        case "lastDay":
+            return RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(3_600))
+        default:
+            return nil
+        }
     }
 
     // MARK: - Phase 6 (session loop, 17 screens) — `screens/06-session-loop.md`

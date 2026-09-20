@@ -425,4 +425,42 @@ final class HomeScreensPinTests: XCTestCase {
         let effectiveHeight = 23.2 + 2 * 11
         XCTAssertGreaterThanOrEqual(effectiveHeight, 44)
     }
+
+    // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
+
+    /// The obligation card's new line is gated on `content.outstandingWindowLabel` being
+    /// non-empty and sits between "to Future" and the existing fine-print sub line, using that
+    /// sub line's own font/ink rung — no new token. The EXISTING `Spacer().frame(height: 14)`
+    /// right before `completeTransferNote` is untouched: when the label is absent the card is
+    /// byte-identical to before this item (Do-NOT #8).
+    ///
+    /// Named mutant: delete the `if !content.outstandingWindowLabel.isEmpty` guard (always
+    /// render, even empty) — dies on the "absent when empty" assertion.
+    func testActionOutstandingWindowLineIsGatedAndUsesTheCardsOwnFinePrintRung() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        guard let blockStart = source.range(of: "private var actionOutstandingBlock: some View {"),
+              let blockEnd = source.range(of: "private var sessionActiveBlock: some View {") else {
+            return XCTFail("could not isolate actionOutstandingBlock")
+        }
+        let block = String(source[blockStart.upperBound..<blockEnd.lowerBound])
+        XCTAssertTrue(block.contains("if !content.outstandingWindowLabel.isEmpty"),
+                      "the line is absent, not blank, when there is nothing to say")
+        XCTAssertTrue(block.contains("Text(content.outstandingWindowLabel)"))
+        XCTAssertTrue(block.contains(".foregroundStyle(TitheColors.statementInk.opacity(0.66))"),
+                      "the same ink rung completeTransferNote already uses on this exact card")
+        // The pre-existing spacer that sits before completeTransferNote is untouched: it still
+        // appears once verbatim, outside the new conditional (checked by counting the literal —
+        // a duplicate inside the guard would mean the ungated layout moved).
+        XCTAssertEqual(block.components(separatedBy: "Spacer().frame(height: 14)").count - 1, 2,
+                       "one 14pt gap before the new (gated) line, one unchanged before completeTransferNote")
+    }
+
+    /// `RedesignHomeMapping.content(_:)` carries the new field through from `Sources`, empty by
+    /// default so every existing call site (every fixture, every reference capture) is untouched.
+    func test_contentCarriesTheOutstandingWindowLabelThroughAndDefaultsToAbsent() {
+        var s = RedesignHomeMapping.Sources(outstandingAmount: 25)
+        XCTAssertEqual(RedesignHomeMapping.content(s).outstandingWindowLabel, "", "absent by default")
+        s.outstandingWindowLabel = "2 days left to move it."
+        XCTAssertEqual(RedesignHomeMapping.content(s).outstandingWindowLabel, "2 days left to move it.")
+    }
 }
