@@ -1,0 +1,228 @@
+diff --git a/Tithe/Models/FitnessDebt.swift b/Tithe/Models/FitnessDebt.swift
+index 132864d0..1c559aa8 100644
+--- a/Tithe/Models/FitnessDebt.swift
++++ b/Tithe/Models/FitnessDebt.swift
+@@ -325,6 +325,28 @@ extension FitnessDebt {
+     }
+ }
+ 
++// MARK: - Weekly break classification (proposal `fitness-first-break-is-not-a-repeat`, 2026-09-20)
++
++extension FitnessDebt {
++    /// Pure. Is THIS early exit a repeat one for the week?
++    ///
++    /// `countIncludingThisExit` is `FitnessDebtManager.currentWeeklyBreakCount()`
++    /// read at decision-screen-build time — i.e. AFTER `SessionService.confirmEarlyExit`'s
++    /// wellbeing arm has already incremented it for the exit being classified right
++    /// now (see that method's doc comment). So a genuine first break of the week
++    /// reads `1`, not `0`, by the time anything asks — and the threshold this
++    /// predicate uses is `> 1`, not `> 0`, for exactly that reason: `1` is the
++    /// count OF this exit, not evidence of one before it.
++    ///
++    /// `FitnessExitDecisionView.breakOrdinal`'s own `case ..<2: return "first"`
++    /// already encoded this intent (an ordinal of 1 IS "first," never a repeat) —
++    /// this predicate is that same intent, hoisted out, named, and testable on its
++    /// own rather than left implicit in a view's private computed property.
++    static func isRepeatBreak(countIncludingThisExit: Int, hasActiveDebt: Bool) -> Bool {
++        hasActiveDebt || countIncludingThisExit > 1
++    }
++}
++
+ // MARK: - History
+ 
+ /// How a closed fitness debt was resolved: earned back (or "Give instead" /
+diff --git a/Tithe/Screens/Redesign/Integration/RedesignExitChain.swift b/Tithe/Screens/Redesign/Integration/RedesignExitChain.swift
+index ae54b0ee..3141e3b1 100644
+--- a/Tithe/Screens/Redesign/Integration/RedesignExitChain.swift
++++ b/Tithe/Screens/Redesign/Integration/RedesignExitChain.swift
+@@ -72,7 +72,14 @@ enum RedesignExitChain {
+ 
+     static func fitnessExit(sessionService: SessionService) -> FitnessExitScreen? {
+         let progress = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+-        let isRepeatBreak = sessionService.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
++        // FD-137-adjacent (proposal `fitness-first-break-is-not-a-repeat`,
++        // 2026-09-20): `currentWeeklyBreakCount()` already includes THIS exit by
++        // the time this builds (the gate counts it first) — `> 1`, via the shared
++        // pure predicate, not `> 0`, or a genuine first break reads as a repeat
++        // and this node never draws for anyone.
++        let isRepeatBreak = FitnessDebt.isRepeatBreak(
++            countIncludingThisExit: FitnessDebtManager.currentWeeklyBreakCount(),
++            hasActiveDebt: sessionService.activeFitnessDebt != nil)
+         let isDischarged = SessionService.fitnessObligationIsDischarged(
+             target: progress.target, current: progress.current,
+             secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent)
+diff --git a/TitheTests/FitnessDebtThresholdTests.swift b/TitheTests/FitnessDebtThresholdTests.swift
+index 66fb761d..5ccbdc32 100644
+--- a/TitheTests/FitnessDebtThresholdTests.swift
++++ b/TitheTests/FitnessDebtThresholdTests.swift
+@@ -90,4 +90,39 @@ final class FitnessDebtThresholdTests: XCTestCase {
+     func testCeilingDaysIsFourteen() {
+         XCTAssertEqual(FitnessDebt.ceilingDays, 14)
+     }
++
++    // MARK: - Weekly break classification (proposal `fitness-first-break-is-not-a-repeat`, 2026-09-20)
++
++    /// A genuine first break of the week (the count already includes THIS exit,
++    /// per the type's own doc — so `1`, not `0`) must not classify as a repeat.
++    ///
++    /// Named mutant target: `> 1` → `> 0` (the pre-fix reading) — dies here,
++    /// since it would flip this to `true`.
++    func testFirstBreak_countOne_noActiveDebt_isNotARepeat() {
++        XCTAssertFalse(FitnessDebt.isRepeatBreak(countIncludingThisExit: 1, hasActiveDebt: false),
++                       "the count already includes this exit — 1 IS the first break, not evidence of a prior one")
++    }
++
++    /// A second break the same week (count 2, including this one) IS a repeat.
++    ///
++    /// Named mutant target: `> 1` → `> 2` — dies here (would flip this to `false`).
++    func testSecondBreak_countTwo_isARepeat() {
++        XCTAssertTrue(FitnessDebt.isRepeatBreak(countIncludingThisExit: 2, hasActiveDebt: false))
++    }
++
++    /// An active carried debt makes ANY exit a repeat, independent of the
++    /// count — a member mid-carry-forward who breaks again has not started a
++    /// fresh week regardless of what the counter reads.
++    ///
++    /// Named mutant target: deleting `hasActiveDebt ||` — dies here (a count of
++    /// 1 with an active debt would wrongly read `false`).
++    func testActiveDebt_makesEvenACountOfOneARepeat() {
++        XCTAssertTrue(FitnessDebt.isRepeatBreak(countIncludingThisExit: 1, hasActiveDebt: true))
++    }
++
++    /// Zero is defensive (should not occur once the gate has counted the
++    /// current exit — see the doc comment) but must not itself read as a repeat.
++    func testCountZero_noActiveDebt_isNotARepeat() {
++        XCTAssertFalse(FitnessDebt.isRepeatBreak(countIncludingThisExit: 0, hasActiveDebt: false))
++    }
+ }
+diff --git a/TitheTests/RedesignSessionLoopFlowPinTests.swift b/TitheTests/RedesignSessionLoopFlowPinTests.swift
+index bd146143..a6cb2bc0 100644
+--- a/TitheTests/RedesignSessionLoopFlowPinTests.swift
++++ b/TitheTests/RedesignSessionLoopFlowPinTests.swift
+@@ -199,6 +199,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
+         XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: true))
+     }
+ 
++    /// Proposal `fitness-first-break-is-not-a-repeat` (2026-09-20). `fitnessExit`
++    /// returns a View, so its `isRepeatBreak` derivation can't be driven through a
++    /// hosting harness this suite doesn't have — pinned by source scan instead,
++    /// the same technique `test_homeObservesTheConsequencePhaseUnderTheFlagOnly`
++    /// already uses for an un-instantiable call site. Catches a regression back to
++    /// the raw `currentWeeklyBreakCount() > 0` reading — that string doesn't exist
++    /// in a file using the shared predicate — and proves the routing decision goes
++    /// through `FitnessDebt.isRepeatBreak`, not a re-derived local formula.
++    func test_fitnessExitClassifiesThroughTheSharedPredicate() throws {
++        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
++        XCTAssertTrue(code.contains("FitnessDebt.isRepeatBreak("),
++                     "fitnessExit must classify through the shared, unit-tested predicate")
++        XCTAssertFalse(code.contains("currentWeeklyBreakCount() > 0"),
++                       "the pre-fix reading (count already includes this exit, so > 0 is always true) must not reappear")
++    }
++
+     func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {
+         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .owed))
+         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .completed))
+diff --git a/TitheTests/SessionServiceTests.swift b/TitheTests/SessionServiceTests.swift
+index 3b00ca30..a3f357ae 100644
+--- a/TitheTests/SessionServiceTests.swift
++++ b/TitheTests/SessionServiceTests.swift
+@@ -1631,4 +1631,99 @@ final class SessionServiceTests: XCTestCase {
+         XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                        "confirmEarlyExit refuses a phase it does not own — no double count even if called")
+     }
++
++    // MARK: - Proposal `fitness-first-break-is-not-a-repeat` (2026-09-20)
++    //
++    // The SAME formula `RedesignExitChain.fitnessExit:75` now calls, reproduced
++    // verbatim against the live SessionService so the wiring (not just the pure
++    // function in isolation) is proven, plus the combined truth table with
++    // proposal `fitness-break-count`'s reversal fix.
++
++    private func liveIsRepeatBreak(_ svc: SessionService) -> Bool {
++        FitnessDebt.isRepeatBreak(
++            countIncludingThisExit: FitnessDebtManager.currentWeeklyBreakCount(),
++            hasActiveDebt: svc.activeFitnessDebt != nil)
++    }
++
++    /// A genuine first early exit of the week must NOT classify as a repeat —
++    /// the defect this proposal fixes, reproduced end to end through the real
++    /// gate rather than asserted only on the pure function.
++    func testFirstEarlyExitOfTheWeek_isNotClassifiedARepeat() {
++        resetFitnessBreakCountKeys()
++        defer { resetFitnessBreakCountKeys() }
++        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
++
++        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
++        service.requestEarlyExit()
++        service.confirmEarlyExit()
++        XCTAssertEqual(service.phase, .fitnessExitDecision)
++
++        XCTAssertFalse(liveIsRepeatBreak(service),
++                       "a member's first early exit of the week must draw the redesign's two-card settle screen, not the repeat-break fallback")
++    }
++
++    /// Combined truth table — proposal `fitness-break-count` (the decrement on
++    /// reversal) and this proposal (the `> 1` classification) interacting on
++    /// the same real App Group state.
++    ///
++    /// | Row | Sequence | classifies as repeat? |
++    /// |---|---|---|
++    /// | 1 | first break, KEPT | false |
++    /// | 2 | first break REVERSED, then a later break the same week | false |
++    /// | 3 | second break (first was kept) | true |
++    func testCombinedTruthTable_reversalAndRepeatClassification() {
++        resetFitnessBreakCountKeys()
++        defer { resetFitnessBreakCountKeys() }
++        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
++
++        // A dedicated instance with a shield mock GUARANTEED to succeed — row 2
++        // needs the reversal to actually resume `.active` (the default `service`
++        // uses the real ShieldEnforcementService, which has no FamilyControls
++        // authorization under test and cannot be relied on to restore).
++        let svc = SessionService(store: MockSessionStore(),
++                                 notificationService: MockNotificationService(),
++                                 shieldService: MockShieldEnforcement())
++
++        // Row 1 — first break, KEPT (taken via charity — no goal setup needed,
++        // and it ends the session cleanly so the next row can start fresh).
++        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
++        svc.requestEarlyExit()
++        svc.confirmEarlyExit()
++        XCTAssertFalse(liveIsRepeatBreak(svc), "row 1: first break, kept — not a repeat")
++        svc.chooseFitnessCharity()
++        XCTAssertEqual(svc.phase, .earlyExit)
++        svc.returnToIdle()
++
++        // Row 3 — second break, same week as row 1 (first was kept, count now 1).
++        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
++        svc.requestEarlyExit()
++        svc.confirmEarlyExit()
++        XCTAssertTrue(liveIsRepeatBreak(svc), "row 3: second break this week, first was kept — a repeat")
++        svc.chooseFitnessCharity()
++        XCTAssertEqual(svc.phase, .earlyExit)
++        svc.returnToIdle()
++
++        // Row 2 is a separate week's story (a reversed first break must not
++        // count toward what follows it) — fresh state, same method.
++        resetFitnessBreakCountKeys()
++        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
++
++        // Row 2 — first break REVERSED (resumes the SAME session — reversing
++        // is "keep reclaiming," not a new session), then a later break in that
++        // same continued session.
++        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
++        svc.requestEarlyExit()
++        svc.confirmEarlyExit()
++        XCTAssertFalse(liveIsRepeatBreak(svc), "precondition: this IS a first break before it is reversed")
++        svc.reapplyShields()
++        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 0, "reversed — proposal `fitness-break-count`'s fix")
++        guard case .active = svc.phase else {
++            return XCTFail("reversing must resume the session so a later exit is reachable")
++        }
++
++        svc.requestEarlyExit()
++        svc.confirmEarlyExit()
++        XCTAssertFalse(liveIsRepeatBreak(svc),
++                       "row 2: the reversed break did not count — this later break is still this week's FIRST real one")
++    }
+ }
