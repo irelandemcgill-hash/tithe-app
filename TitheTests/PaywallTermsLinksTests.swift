@@ -387,9 +387,15 @@ final class PaywallTermsLinksTests: XCTestCase {
         XCTAssertTrue(component.contains("var hitInsetLeading: CGFloat = 0"), "must default to zero — every other call site is unaffected")
         XCTAssertTrue(component.contains("var hitInsetTrailing: CGFloat = 0"), "must default to zero — every other call site is unaffected")
         // The net-zero triple, in order: negative padding (both edges) before contentShape,
-        // the matching positive padding after.
-        guard let structRange = component.range(of: "struct TitheQuietTextButton") else {
-            return XCTFail("TitheQuietTextButton not found")
+        // the matching positive padding after. Fix round 2 (found by the task's own `cmp`
+        // check against the `paywall` fixture): this chain must be CONDITIONAL on a nonzero
+        // inset, not unconditional-at-zero — an unconditional `.contentShape` still forces
+        // SwiftUI's offscreen compositing path and measurably perturbed "Restore purchases"'s
+        // anti-aliasing even though it sets neither `hitInset*` value.
+        XCTAssertTrue(component.contains("if hitInsetLeading > 0 || hitInsetTrailing > 0 {"),
+                      "the hit-inset chain must be skipped entirely when both insets are zero")
+        guard let structRange = component.range(of: "private func hitInset(_ content: some View) -> some View {") else {
+            return XCTFail("TitheQuietTextButton.hitInset(_:) not found")
         }
         let body = component[structRange.upperBound...].prefix(1400)
         XCTAssertTrue(body.contains(".padding(.leading, -hitInsetLeading)"))

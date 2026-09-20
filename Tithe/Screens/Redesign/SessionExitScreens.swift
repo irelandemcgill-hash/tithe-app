@@ -416,15 +416,7 @@ struct TitheQuietLink: View {
 
     var body: some View {
         Button(action: handleTap) {
-            Text(title)
-                .font(font)
-                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
-                .frame(height: Metrics.height)
-                .padding(.horizontal, Metrics.horizontalPadding)
-                // D11: brightness(0.96) + 1pt settle, 140ms ease-out — the pill's exact
-                // treatment. `isPressed` starts false, so this is a no-op at rest.
-                .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
-                .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
+            label
         }
         .buttonStyle(.plain)
         .simultaneousGesture(
@@ -432,6 +424,26 @@ struct TitheQuietLink: View {
                 .onChanged { _ in setPressed(true) }
                 .onEnded { _ in setPressed(false) }
         )
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        let text = Text(title)
+            .font(font)
+            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+            .frame(height: Metrics.height)
+            .padding(.horizontal, Metrics.horizontalPadding)
+        // D11: brightness(0.96) + 1pt settle, 140ms ease-out — the pill's exact treatment.
+        // Applied ONLY while pressed — see `TitheQuietTextButton.label`'s own note: a
+        // `.brightness`/`.offset` modifier at a "no-op" value still forces offscreen
+        // compositing in SwiftUI and measurably perturbed this text's anti-aliasing at rest.
+        if isPressed {
+            text
+                .brightness(TitheButtonMotion.pressBrightness - 1)
+                .offset(y: TitheButtonMotion.pressSettle)
+        } else {
+            text
+        }
     }
 
     private func setPressed(_ pressed: Bool) {

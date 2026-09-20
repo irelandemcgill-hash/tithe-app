@@ -610,10 +610,18 @@ final class RedesignDesignLinterTests: XCTestCase {
                           "\(structName) must read Reduce Motion")
             XCTAssertTrue(body.contains("@State private var isPressed = false"),
                           "\(structName) must track its own pressed state")
-            XCTAssertTrue(body.contains(".brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)"),
+            // Applied only INSIDE an `if isPressed` branch, never as a neutral `isPressed ? … :
+            // 0` on an unconditional modifier — the neutral form still attaches a filter
+            // modifier at rest, which measurably perturbed text anti-aliasing (found by `cmp`
+            // against the `paywall` fixture; fixed by branching instead).
+            XCTAssertTrue(body.contains("if isPressed {"),
+                          "\(structName) must branch on isPressed, not pass a neutral value to an unconditional modifier")
+            XCTAssertTrue(body.contains(".brightness(TitheButtonMotion.pressBrightness - 1)"),
                           "\(structName) must reuse the pill's exact brightness treatment")
-            XCTAssertTrue(body.contains(".offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)"),
+            XCTAssertTrue(body.contains(".offset(y: TitheButtonMotion.pressSettle)"),
                           "\(structName) must reuse the pill's exact settle treatment")
+            XCTAssertFalse(body.contains("isPressed ? TitheButtonMotion.pressBrightness - 1 : 0"),
+                           "\(structName) must not attach brightness unconditionally at a neutral value")
             XCTAssertTrue(body.contains("DragGesture(minimumDistance: 0)"),
                           "\(structName) must detect press the same way the pill does")
             XCTAssertTrue(body.contains(

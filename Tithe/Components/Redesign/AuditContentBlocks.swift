@@ -58,24 +58,7 @@ struct TitheQuietTextButton: View {
 
     var body: some View {
         Button(action: handleTap) {
-            Text(title)
-                .font(TitheTypography.bodySmall) // Roman 16
-                // D12: disabled drops one rung, to the existing TitheOpacity.faint — not a
-                // new value.
-                .foregroundStyle(TitheColors.creamInk.opacity(isEnabled ? TitheOpacity.soft : TitheOpacity.faint))
-                .titheLineBox(.bodySmall)
-                .frame(height: Metrics.height)
-                .padding(.horizontal, Metrics.horizontalPadding)
-                .frame(maxWidth: .infinity)
-                .padding(.leading, -hitInsetLeading)
-                .padding(.trailing, -hitInsetTrailing)
-                .contentShape(Rectangle())
-                .padding(.leading, hitInsetLeading)
-                .padding(.trailing, hitInsetTrailing)
-                // D11: brightness(0.96) + 1pt settle, 140ms ease-out — the pill's exact
-                // treatment. `isPressed` starts false, so this is a no-op at rest.
-                .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
-                .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
+            label
         }
         .buttonStyle(.plain)
         .simultaneousGesture(
@@ -83,6 +66,57 @@ struct TitheQuietTextButton: View {
                 .onChanged { _ in guard isEnabled else { return }; setPressed(true) }
                 .onEnded { _ in setPressed(false) }
         )
+    }
+
+    // D15/D11 (UX audit 2026-09-20): both the hit-inset chain and the pressed treatment are
+    // applied through their OWN small `@ViewBuilder` branch (`hitInset(_:)`, `pressed(_:)`)
+    // rather than as an unconditional modifier fed a neutral/zero value — an attached
+    // `.contentShape`/`.brightness`/`.offset` modifier forces SwiftUI through an offscreen
+    // compositing pass EVEN at a value that should be a no-op, which measurably perturbed
+    // this text's anti-aliasing at rest for every call site (found by `cmp` against the
+    // `paywall` fixture, a few pixels' worth of channel difference on the glyph edges, on a
+    // call site — "Restore purchases" — that sets neither `hitInset*` nor is ever pressed in
+    // the capture). Branching keeps the tree IDENTICAL to before D11/D15 whenever both are at
+    // their defaults, which is every call site but `legalLinksRow`'s two.
+    private var base: some View {
+        Text(title)
+            .font(TitheTypography.bodySmall) // Roman 16
+            // D12: disabled drops one rung, to the existing TitheOpacity.faint — not a
+            // new value.
+            .foregroundStyle(TitheColors.creamInk.opacity(isEnabled ? TitheOpacity.soft : TitheOpacity.faint))
+            .titheLineBox(.bodySmall)
+            .frame(height: Metrics.height)
+            .padding(.horizontal, Metrics.horizontalPadding)
+            .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func hitInset(_ content: some View) -> some View {
+        if hitInsetLeading > 0 || hitInsetTrailing > 0 {
+            content
+                .padding(.leading, -hitInsetLeading)
+                .padding(.trailing, -hitInsetTrailing)
+                .contentShape(Rectangle())
+                .padding(.leading, hitInsetLeading)
+                .padding(.trailing, hitInsetTrailing)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder
+    private func pressed(_ content: some View) -> some View {
+        if isPressed {
+            content
+                .brightness(TitheButtonMotion.pressBrightness - 1)
+                .offset(y: TitheButtonMotion.pressSettle)
+        } else {
+            content
+        }
+    }
+
+    private var label: some View {
+        pressed(hitInset(base))
     }
 
     private func setPressed(_ pressed: Bool) {
