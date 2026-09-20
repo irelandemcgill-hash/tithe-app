@@ -111,10 +111,14 @@ struct RedesignOnboardingContainerView: View {
                 // failure) tapped into silence — the first interactive screen in Release. The
                 // shipped `SignInView.swift:51-71` reads both of these; wired here to the same
                 // facts.
+                // U-4 (2026-09-20 UX heuristic audit): `backAction` wired to `state.goBack()`,
+                // which routes `.signIn` to `.theDeal` (`OnboardingState.swift:811-818`, D14) —
+                // the same target the sequence used before sign-in moved to this position.
                 SignInScreen(
                     toSignInWithApple: {
                         if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }
                     },
+                    backAction: { state.goBack() },
                     errorLine: authService.errorMessage,
                     isWorking: authService.isLoading
                 )

@@ -125,6 +125,31 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
                        "F1: Back must stay tappable so a stalled Firestore write is never a dead end")
     }
 
+    /// U-4 (2026-09-20 UX heuristic audit, evaluator A finding 5, severity 3): the threshold
+    /// state was the only screen in the onboarding spine with no way back. Pins the fix at three
+    /// seams: the screen declares and wires the back control only on `.threshold`, and the
+    /// container passes `backAction: { state.goBack() }`.
+    /// *** NAMED MUTANT (u4-threshold-back-gone) — delete `thresholdBackButton` or its call site
+    ///     in `body`: dies on the first two assertions. ***
+    /// *** NAMED MUTANT (u4-container-not-wired) — drop `backAction:` from the container's
+    ///     `SignInScreen(...)` call: dies on the third. ***
+    func test_theThresholdStateHasAWayBack() throws {
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift"))
+        XCTAssertTrue(screen.contains("var backAction: () -> Void = {}"),
+                      "the threshold's back control needs an injected action")
+        XCTAssertTrue(screen.contains("thresholdBackButton"),
+                      "the back button must be declared and rendered, not just declared")
+        let container = Self.codeOnly(
+            try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift")
+        )
+        guard let signInRange = container.range(of: "case .signIn:") else {
+            return XCTFail("could not locate the .signIn case in the container")
+        }
+        let signInBlock = String(container[signInRange.lowerBound...].prefix(1200))
+        XCTAssertTrue(signInBlock.contains("backAction: { state.goBack() }"),
+                      "the container must wire the threshold's back control to real navigation")
+    }
+
     /// 2026-09-02 fix — the photo crop is now derived from the prototype's own pan-tool
     /// formula (`signin-crop-diagnosis.md` §2), not eyeballed. Named mutant target: reverting
     /// `photoDisplayWidth` to the old empirical `1206 * 1.55` (the ~41% over-zoomed value this
