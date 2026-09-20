@@ -2472,3 +2472,15 @@ and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulat
 The lane's code is byte-identical to the reviewed branch (`git diff HEAD staged/paywall-one-product
 -- Tithe TitheTests` is empty). Register §T addendum 15. Ship check follows the next landing (the
 notice-first / P-58a branch edits the same file and is being prepared).
+
+## 2026-09-20 — floor 2713 → 2723 (paywall: notice first, P-58a / P-59a; founder: "notice first, P-58a P-59a")
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| Store-unreachable order (notice, "Try again", then the links row); "Choose your plan." / "Subscribe" only when products have loaded and the member has no trial | `8effe89` as landed | **+10** | `PaywallTermsLinksTests` — the four-case truth table as pure statics, the order pin, the wiring pin |
+
+2713 + 10 = **2723**, matching the measured total — `Executed 2723 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator. Option (b) was
+never built. The eligible paywall is byte-identical to before (`cmp`, the implementer's captures);
+the Release configuration builds. Flag sites in `Tithe/`: 32 (the implementer's "37" included
+matches inside `TitheTests/`). Register §T addendum 15; copy register rows P-58a, P-59a.
