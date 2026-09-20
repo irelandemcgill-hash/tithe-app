@@ -167,11 +167,12 @@ struct RedesignClarityScreen: View {
                     tap: emptyAction
                 )
             case .unreadable:
+                // U-1 (2026-09-20 UX heuristic audit): `anchor` defaults to `.bottom` — the
+                // deleted `.lowTop` used to put "Try again" past the content region's own clip.
                 TitheDegradedBlock(
                     headline: Copy.unreadableHeadline,
                     sub: Copy.unreadableSub,
                     action: .outline(Copy.unreadableCta),
-                    anchor: .lowTop,
                     tap: retryAction
                 )
             }
