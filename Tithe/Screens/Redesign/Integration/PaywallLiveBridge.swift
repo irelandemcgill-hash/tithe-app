@@ -57,6 +57,14 @@ struct PaywallLiveBridge: PaywallBridge {
         return Self.restoreOutcome(isSubscribed: service.isSubscribed, purchaseError: service.purchaseError)
     }
 
+    /// Hunt #9 (2026-09-20). The same two facts `Self.entry`'s `productsAvailable` arm already
+    /// reads (`:64`), refreshed through the same call the shipped screens' own retry buttons use
+    /// (`Screen13_Paywall.swift:234`, `PaywallView.swift:229-232`).
+    func refreshProducts() async -> Bool {
+        await service.setup()
+        return !service.productsUnavailable && !service.products.isEmpty
+    }
+
     // MARK: - pure mappings (pinned)
 
     static func entry(isSubscribed: Bool, forwardArrival: Bool, productsUnavailable: Bool, productsEmpty: Bool) -> PaywallEntry {

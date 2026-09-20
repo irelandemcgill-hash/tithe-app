@@ -116,6 +116,24 @@ enum ScreenFixtures {
     /// to show. DEBUG only, never member-facing.
     static let paywallFailedMessage = "The purchase did not go through."
 
+    /// Hunt #9 capture aid (2026-09-20). The DEBUG paywall bridge resolves `refreshProducts()`
+    /// with no suspension point, so tapping "Try again" through the seeded flow flips
+    /// `isRetrying` true then false inside one run-loop pass — there is no frame in which a
+    /// screenshot can land on it. `-titheSeedPaywallStore <ready|unavailable|retrying>` sets the
+    /// `paywall` fixture route's two new `PaywallScreen` parameters directly, no bridge and no
+    /// flow, exactly like every other `-titheSeed*` fixture that seeds a screen's own state.
+    /// Absent, the route is unchanged (`ready`), so `paywall-ready-after.png` stays
+    /// byte-identical to `paywall-ready-before.png`. An unrecognized value falls back to
+    /// `ready`, the same "no crash on a bad seed" discipline `OnboardingSeed.screen(named:)`
+    /// establishes.
+    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool) {
+        switch arguments.value(after: "-titheSeedPaywallStore") {
+        case "unavailable": return (false, false)
+        case "retrying": return (false, true)
+        default: return (true, false)
+        }
+    }
+
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
     /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
     /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line

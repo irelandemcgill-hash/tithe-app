@@ -23,6 +23,9 @@ struct PaywallFlowState: Equatable {
     /// `@State hasAdvanced`). Published with the rest so the pill reads disabled on the render
     /// after an advance from any path (review M3).
     var hasAdvanced: Bool
+    /// Hunt #9 (2026-09-20). True only while a "Try again" refresh is in flight — the shipped
+    /// screens' own `isRetryingProducts` (`Screen13_Paywall.swift:230`, `PaywallView.swift:216`).
+    var isRetrying: Bool = false
 
     static let initial = PaywallFlowState(isPrepared: false, productsAvailable: false, isRequesting: false, alertMessage: nil, hasAdvanced: false)
 }
@@ -62,7 +65,7 @@ final class RedesignPaywallFlowModel: ObservableObject {
     /// screen keeps its own restore reachable in that state too (`Screen13_Paywall.swift:225-240`
     /// draws the unavailable notice and the restore control on the same screen).
     var isRestoreEnabled: Bool {
-        state.isPrepared && !state.isRequesting && !state.hasAdvanced
+        state.isPrepared && !state.isRequesting && !state.hasAdvanced && !state.isRetrying
     }
 
     // MARK: - intents
@@ -132,6 +135,17 @@ final class RedesignPaywallFlowModel: ObservableObject {
 
     func dismissAlert() {
         state.alertMessage = nil
+    }
+
+    /// Hunt #9. Refreshes the product list and nothing else: never re-runs the entry sequence,
+    /// never advances. Ignored while anything is in flight or after the member has left.
+    func retryProducts() async {
+        guard state.isPrepared, !state.isRequesting, !state.isRetrying, !state.hasAdvanced else { return }
+        state.isRetrying = true
+        let available = await bridge.refreshProducts()
+        state.isRetrying = false
+        guard !hasLeft else { return }
+        state.productsAvailable = available
     }
 
     /// Leaves the node (`state.goBack()`, routed by path in `OnboardingState.swift:825-836`).

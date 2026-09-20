@@ -53,6 +53,10 @@ protocol PaywallBridge {
     /// redesign node draws no restore control (FD-29); the seam exists so the control is a
     /// one-line add once it is drawn.
     func restore() async -> PaywallRestoreOutcome
+    /// Hunt #9 (2026-09-20). Products only. Deliberately NOT `prepare(forwardArrival:)`, whose
+    /// `.entitled` arm can advance the member: a member tapping "Try again" asked for a price
+    /// list, not a navigation. Returns whether a product is now available.
+    func refreshProducts() async -> Bool
 }
 
 #if DEBUG
@@ -69,5 +73,6 @@ struct SeededPaywallBridge: PaywallBridge {
     func prepare(forwardArrival: Bool) async -> PaywallEntry { entry }
     func purchase(_ plan: RedesignPlan) async -> PaywallPurchaseOutcome { purchaseOutcome }
     func restore() async -> PaywallRestoreOutcome { entry == .entitled ? .entitled : .notEntitled }
+    func refreshProducts() async -> Bool { entry == .ready(productsAvailable: true) }
 }
 #endif

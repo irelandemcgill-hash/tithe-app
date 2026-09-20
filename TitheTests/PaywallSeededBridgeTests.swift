@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 @testable import Tithe
 
 /// Part 2 plan 3, Task 1. Pins `SeededPaywallBridge`'s own contract: `prepare` returns the seeded
@@ -33,5 +34,32 @@ final class PaywallSeededBridgeTests: XCTestCase {
         // `Screen13_Paywall.swift:346` — the seeded pending capture shows the copy a member reads.
         XCTAssertEqual(ScreenFixtures.paywallPendingMessage,
                        "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again.")
+    }
+
+    // MARK: - hunt #9 (2026-09-20)
+
+    /// Hunt #9, the truth half. A price the app does not have is not stated. The footnote draws
+    /// only when a live product backed it.
+    /// *** NAMED MUTANT (paywall-footnote-always) — drop the productsAvailable guard from
+    ///     `footnote`: dies here. ***
+    func test_thePaywallStatesNoPriceItDoesNotHave() throws {
+        let code = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift")
+        XCTAssertTrue(code.contains("private var footnote: String?"), "the footnote is optional now")
+        XCTAssertTrue(code.contains("guard productsAvailable else { return nil }"),
+                      "no live product, no price claim")
+        XCTAssertTrue(code.contains("Copy.storeUnreachable"), "the condition is named")
+        XCTAssertTrue(code.contains("Copy.retry"), "and a way back is offered")
+    }
+
+    /// The retry must not add a symbol to the money rail. `SubscriptionService` is untouched.
+    /// *** NAMED MUTANT (paywall-new-service-method) — add any new method to SubscriptionService and
+    ///     call it: dies on the digest assertion. ***
+    func test_theRetryAddsNoSymbolToTheSubscriptionService() throws {
+        let service = try RedesignSourceScan.sourceFile("Tithe/Services/SubscriptionService.swift")
+        let digest = SHA256.hash(data: Data(service.utf8)).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(digest, "6c73616fffe0705bde2d4b79d60e1d9a461fb8799bd90fa28c00fde36adff33f",
+                       "SubscriptionService.swift changed; the paywall retry may only READ it")
+        let bridge = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift")
+        XCTAssertTrue(bridge.contains("await service.setup()"), "the retry uses the method that already exists")
     }
 }

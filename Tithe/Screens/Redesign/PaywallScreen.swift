@@ -45,6 +45,14 @@ struct PaywallScreen: View {
     /// control in (the shipped screen keeps its own restore reachable there too,
     /// `Screen13_Paywall.swift:225-240`).
     var isRestoreEnabled: Bool = true
+    /// Hunt #9 (2026-09-20). False only after a fetch attempt has come back empty — the shipped
+    /// `productsUnavailable` state (`Screen13_Paywall.swift:180-208`). Defaulted `true` so the
+    /// fixture route is byte-identical.
+    var productsAvailable: Bool = true
+    /// True only while "Try again" is refreshing — the shipped screens' own
+    /// `isRetryingProducts` (`Screen13_Paywall.swift:230`).
+    var isRetrying: Bool = false
+    var retryAction: () -> Void = {}
 
     @State private var selection: RedesignPlan
 
@@ -54,7 +62,10 @@ struct PaywallScreen: View {
         backAction: @escaping () -> Void = {},
         isPrimaryEnabled: Bool = true,
         restoreAction: @escaping () -> Void = {},
-        isRestoreEnabled: Bool = true
+        isRestoreEnabled: Bool = true,
+        productsAvailable: Bool = true,
+        isRetrying: Bool = false,
+        retryAction: @escaping () -> Void = {}
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
@@ -62,6 +73,9 @@ struct PaywallScreen: View {
         self.isPrimaryEnabled = isPrimaryEnabled
         self.restoreAction = restoreAction
         self.isRestoreEnabled = isRestoreEnabled
+        self.productsAvailable = productsAvailable
+        self.isRetrying = isRetrying
+        self.retryAction = retryAction
         _selection = State(initialValue: initialSelection)
     }
 
@@ -83,16 +97,24 @@ struct PaywallScreen: View {
                         // -0.5pt, and the first card's top edge was 219.0
                         // against the reference's 228.0.
                         .padding(.top, Metrics.plansMarginTop)
+                        // Hunt #9 (2026-09-20). With no product to buy the cards can never
+                        // select — dim them so they don't impersonate live controls, the
+                        // shipped precedent (`Screen13_Paywall.swift:216-217`).
+                        .opacity(productsAvailable ? 1 : TitheOpacity.heavy)
+                        .disabled(!productsAvailable)
                     // "footnoteTight: true" (`Tithe Prototype.dc.html:1262`) — margin-top 0,
                     // sits directly under the plans block rather than being pushed to the
                     // bottom by the footnote's own default auto-margin (`00-SHELL.md`'s
                     // Footnote row). Confirmed against `reference/paywall.png`: the footnote
                     // sits right under the cards with a large empty gap before the CTA, not
                     // hugging the bottom.
-                    Text(footnote)
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
-                        .titheLineBox(.subtitleSmall)
+                    if let footnote {
+                        Text(footnote)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                            .titheLineBox(.subtitleSmall)
+                    }
+                    storeNotice
                 }
             }
             TitheOnboardingSpineChrome(index: nil, backAction: backAction)
@@ -113,11 +135,35 @@ struct PaywallScreen: View {
 
     /// The dynamic compliance footnote — `07-DECISIONS.md` §7, verbatim except the plan-specific
     /// price/period substitution the ruling itself specifies ("with the monthly figure
-    /// substituted when Monthly is selected").
-    private var footnote: String {
+    /// substituted when Monthly is selected"). Hunt #9 (2026-09-20): a price the app does not
+    /// have is not stated — no live product, no footnote at all, never the fallback constant
+    /// dressed up as a live number.
+    private var footnote: String? {
+        guard productsAvailable else { return nil }
         let price = priceLabel(for: selection)
         let period = selection == .annual ? "a year" : "a month"
         return "Fourteen days free. Then \(price) \(period), renewing until you cancel. Cancel any time in Settings."
+    }
+
+    /// Hunt #9 (2026-09-20). Both older paywalls name the condition and hand back a retry
+    /// (`Screen13_Paywall.swift:223-240`, `PaywallView.swift:209-227`) — this one dimmed the CTA
+    /// and said nothing. Same strings, the redesign's own quiet-action primitive, no failure
+    /// colour.
+    @ViewBuilder
+    private var storeNotice: some View {
+        if !productsAvailable {
+            VStack(spacing: Metrics.noticeGap) {
+                Text(Copy.storeUnreachable)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                    .titheLineBox(.subtitleSmall)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onAppear { TitheAccessibility.announce(Copy.storeUnreachable) }
+                TitheQuietTextButton(title: isRetrying ? Copy.retrying : Copy.retry, action: retryAction)
+                    .disabled(isRetrying)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var bottomCTA: some View {
@@ -143,6 +189,13 @@ struct PaywallScreen: View {
         /// Verbatim from the shipped paywall's own control (`Screen13_Paywall.swift:280`).
         /// Register row P-50, status `proposed` — the founder finalises it on this surface.
         static let restore = "Restore purchases"
+        /// Hunt #9 (2026-09-20). Shipped verbatim, both older paywalls:
+        /// `Screen13_Paywall.swift:225`, `PaywallView.swift:212`.
+        static let storeUnreachable = "The App Store can't be reached, so the plans can't load."
+        /// Shipped verbatim: `Screen13_Paywall.swift:230`.
+        static let retry = "Try again"
+        /// Shipped verbatim: `Screen13_Paywall.swift:230`.
+        static let retrying = "Trying…"
     }
 
     private enum Metrics {
@@ -153,6 +206,9 @@ struct PaywallScreen: View {
         /// `LinkCheckingScreen.Metrics.ctaGap` puts between its own pill and "I'll do this
         /// later", which is the redesign's existing pill-over-quiet-action pairing.
         static let restoreGap: CGFloat = 8
+        /// Hunt #9 (2026-09-20). The shipped `VStack(spacing: 10)` around the notice and retry
+        /// action, `Screen13_Paywall.swift:224`.
+        static let noticeGap: CGFloat = 10
         static let gap: CGFloat = 20 // row override — matches CharityPickerScreen's own
         // "headline-to-block" gap precedent for a `04-*.md` row that names "gap 20"
         // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing

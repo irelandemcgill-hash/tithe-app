@@ -13,9 +13,11 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
         var entry: PaywallEntry = .ready(productsAvailable: true)
         var purchaseOutcome: PaywallPurchaseOutcome = .subscribed
         var restoreOutcome: PaywallRestoreOutcome = .notEntitled
+        var refreshResult: Bool = true
         func prepare(forwardArrival: Bool) async -> PaywallEntry { entry }
         func purchase(_ plan: RedesignPlan) async -> PaywallPurchaseOutcome { purchaseOutcome }
         func restore() async -> PaywallRestoreOutcome { restoreOutcome }
+        func refreshProducts() async -> Bool { refreshResult }
     }
 
     /// A bridge whose `purchase` suspends until the test resumes it — the same `AsyncStream`
@@ -28,6 +30,7 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
             return .cancelled
         }
         func restore() async -> PaywallRestoreOutcome { .notEntitled }
+        func refreshProducts() async -> Bool { true }
     }
 
     private final class Recorder {
@@ -206,5 +209,62 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
         let model = makeModel(bridge: StubBridge(restoreOutcome: .entitled), recorder: recorder)
         await model.restore()
         XCTAssertEqual(recorder.advances, 0)
+    }
+
+    // MARK: - retry (hunt #9)
+
+    /// Hunt #9 (2026-09-20). With no products the screen dimmed the CTA and said nothing, and its
+    /// footnote still quoted the fallback constant as if it were a live price. The retry is its own
+    /// intent because `prepare()` is once-only by design (its `.entitled` arm can advance).
+    /// *** NAMED MUTANT (paywall-retry-is-prepare) — make `retryProducts()` call `prepare()`: dies
+    ///     on the isPrepared/hasAdvanced assertion below. ***
+    func test_theRetryRefreshesProductsAndNothingElse() async {
+        let bridge = SeededPaywallBridge(entry: .ready(productsAvailable: false), purchaseOutcome: .cancelled)
+        let model = RedesignPaywallFlowModel(bridge: bridge, forwardArrival: true, onAdvance: {}, onBack: {})
+        await model.prepare()
+        XCTAssertFalse(model.state.productsAvailable)
+        XCTAssertFalse(model.isPrimaryEnabled)
+        XCTAssertTrue(model.isRestoreEnabled, "restore is exactly what a returning subscriber needs here")
+        await model.retryProducts()
+        XCTAssertTrue(model.state.isPrepared, "a retry never re-runs the entry sequence")
+        XCTAssertFalse(model.state.hasAdvanced, "a retry never advances the member")
+        XCTAssertFalse(model.state.isRetrying)
+    }
+
+    /// Verification note (2026-09-20): mutation-tested by hand — with `SeededPaywallBridge`'s
+    /// fixed `entry`, `test_theRetryRefreshesProductsAndNothingElse` above does NOT actually
+    /// distinguish `retryProducts() { await prepare() }` from the real implementation, because
+    /// `prepare()`'s own `guard !state.isPrepared` makes a second call a no-op regardless of
+    /// which method the retry calls — `isPrepared`/`hasAdvanced` stay exactly the same either
+    /// way, so that pin's own "dies on the isPrepared/hasAdvanced assertion" claim does not hold
+    /// for this scenario (confirmed red-then-green by hand; the mutant survived). This test
+    /// closes that gap with a call-counting bridge, the actual tripwire for that named mutant:
+    /// *** NAMED MUTANT (paywall-retry-is-prepare) — make `retryProducts()` call `bridge.prepare`
+    ///     (directly or via `self.prepare()`) instead of `bridge.refreshProducts()`: dies on the
+    ///     call-count assertions below. ***
+    func test_theRetryCallsRefreshProductsAndNeverCallsPrepareAgain() async {
+        final class CountingBridge: PaywallBridge {
+            var prepareCalls = 0
+            var refreshCalls = 0
+            func prepare(forwardArrival: Bool) async -> PaywallEntry {
+                prepareCalls += 1
+                return .ready(productsAvailable: false)
+            }
+            func purchase(_ plan: RedesignPlan) async -> PaywallPurchaseOutcome { .cancelled }
+            func restore() async -> PaywallRestoreOutcome { .notEntitled }
+            func refreshProducts() async -> Bool {
+                refreshCalls += 1
+                return true
+            }
+        }
+        let bridge = CountingBridge()
+        let recorder = Recorder()
+        let model = makeModel(bridge: bridge, recorder: recorder)
+        await model.prepare()
+        XCTAssertEqual(bridge.prepareCalls, 1)
+        await model.retryProducts()
+        XCTAssertEqual(bridge.prepareCalls, 1, "a retry must never re-run the entry sequence")
+        XCTAssertEqual(bridge.refreshCalls, 1, "a retry calls refreshProducts, not prepare")
+        XCTAssertTrue(model.state.productsAvailable, "the retry's own result reaches the state")
     }
 }
