@@ -1320,6 +1320,143 @@ final class SessionServiceTests: XCTestCase {
                                     "the restarted window must cover the remaining session, never end early")
     }
 
+    // MARK: - Proposal 2026-09-20-fitness-settle-survives-a-kill
+    //
+    // A process kill while the member is mid-decision on the Fitness settle screen
+    // (shields already down, `.fitnessExitDecision`) used to wipe `@Published phase`
+    // back to `.idle` with the STILL-PERSISTED future `scheduledEnd` confirmEarlyExit
+    // never clears from that phase left behind — so a relaunch's `reconcile()` saw
+    // `.idle` + a future `scheduledEnd` and resumed `.active`, a "running" session
+    // with no shield and a break already counted for an exit the member never took.
+    // `fitnessExitDecisionInFlight` is read before the scheduledEnd branch, so the
+    // member is returned to the decision instead. `killedAndRelaunched` below is the
+    // established pattern (`CoreLoopPhaseTests.testReconcile_afterKillDuringUnlock_resumesActive`):
+    // a fresh instance starts at .idle in memory; the AppGroup keys the first
+    // instance left behind survive the kill untouched.
+
+    func testReconcile_afterKillDuringFitnessExitDecision_restoresDecisionNotActive() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision, "precondition: on the fitness decision screen")
+        XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight),
+                     "precondition: the flag is set the instant the decision screen is reached")
+
+        let killedAndRelaunched = SessionService(store: MockSessionStore(),
+                                                 notificationService: MockNotificationService())
+        XCTAssertEqual(killedAndRelaunched.phase, .idle)
+
+        killedAndRelaunched.reconcile()
+
+        XCTAssertEqual(killedAndRelaunched.phase, .fitnessExitDecision,
+                       "a kill mid-decision must restore the decision, not resume a shieldless .active")
+    }
+
+    /// The restore must not re-apply shields or flip `sessionIsActive` back on —
+    /// that is what the decision's OWN exits do (earn-back re-locks; carry-forward/
+    /// charity clear out); the relaunch changes nothing the member had not already
+    /// been shown.
+    func testReconcile_afterKillDuringFitnessExitDecision_doesNotReapplyShieldsOrSessionActive() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                       "precondition: confirmEarlyExit already turned this off")
+
+        let shield = MockShieldEnforcement()
+        let killedAndRelaunched = SessionService(store: MockSessionStore(),
+                                                 notificationService: MockNotificationService(),
+                                                 shieldService: shield)
+
+        killedAndRelaunched.reconcile()
+
+        XCTAssertEqual(killedAndRelaunched.phase, .fitnessExitDecision, "precondition for the assertions below")
+        XCTAssertEqual(shield.reapplyCallCount, 0,
+                       "the relaunch itself must not reapply shields — the member has not chosen anything yet")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                       "sessionIsActive must stay off until the member actually resumes")
+    }
+
+    /// The break was already counted by the gate (`confirmEarlyExit`'s
+    /// `FitnessDebtManager.incrementBreakCount()`, unchanged by this proposal) — a
+    /// relaunch that restores the decision must not count a second one.
+    func testReconcile_afterKillDuringFitnessExitDecision_doesNotDoubleCountTheBreak() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1, "precondition")
+
+        let killedAndRelaunched = SessionService(store: MockSessionStore(),
+                                                 notificationService: MockNotificationService())
+        killedAndRelaunched.reconcile()
+
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                       "a relaunch mid-decision must not count a second break for the exit the gate already counted")
+    }
+
+    /// The flag's own clear half: choosing to carry forward is one of the decision's
+    /// several exits, and it must leave nothing behind for a LATER relaunch to
+    /// misread. `chooseFitnessDebt` also clears the persisted session keys
+    /// (`clearActiveSession`), so this additionally proves the two mechanisms do not
+    /// need to agree with each other to both be correct.
+    func testReconcile_afterChoosingDebt_thenKill_doesNotRestoreDecision() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        defer {
+            for key in [AppGroup.Keys.selectedMethod, AppGroup.Keys.fitnessGoalTarget,
+                        AppGroup.Keys.fitnessGoalCurrent, AppGroup.Keys.fitnessGoalType,
+                        AppGroup.Keys.fitnessExitDecisionInFlight, AppGroup.Keys.weeklyFitnessBreakCount,
+                        AppGroup.Keys.weeklyBreakCountResetDate, AppGroup.Keys.activeFitnessDebt] {
+                AppGroup.defaults.removeObject(forKey: key)
+            }
+        }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+
+        service.chooseFitnessDebt()
+        XCTAssertEqual(service.phase, .earlyExit)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight),
+                       "precondition: settling the decision must clear the flag")
+
+        // Simulate a kill AFTER the member had already settled.
+        let killedAndRelaunched = SessionService(store: MockSessionStore(),
+                                                 notificationService: MockNotificationService())
+        killedAndRelaunched.reconcile()
+
+        XCTAssertEqual(killedAndRelaunched.phase, .idle,
+                       "once settled, a later relaunch must not resurrect the decision — chooseFitnessDebt already cleared the session keys too")
+    }
+
     // MARK: - startSession's empty-selection guard (audit P0-1, third occurrence)
     //
     // `SessionService.startSession` refuses an empty `FamilyActivitySelection`

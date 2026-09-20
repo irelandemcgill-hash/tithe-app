@@ -106,6 +106,12 @@ final class HealthReadVerificationFreshnessSeamTests: XCTestCase {
             AppGroup.Keys.sessionActiveTargetSeconds,
             AppGroup.Keys.sessionIsActive,
             AppGroup.Keys.earlyExitRequested,
+            // Proposal 2026-09-20-fitness-settle-survives-a-kill: several tests below
+            // call confirmEarlyExit() and end the test AT `.fitnessExitDecision`
+            // (testing the decision-time re-probe itself, not a further exit), which
+            // now leaves this flag `true` in the real, shared App Group suite without
+            // this line — see the identical note in FitnessProgressFreshnessSeamTests.
+            AppGroup.Keys.fitnessExitDecisionInFlight,
         ] {
             AppGroup.defaults.removeObject(forKey: key)
         }

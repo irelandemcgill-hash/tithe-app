@@ -204,6 +204,20 @@ enum AppGroup {
         /// Bool — whether the user has requested early exit from the active session.
         static let earlyExitRequested = "tithe.session.earlyExitRequested"
 
+        /// Bool — true exactly while `SessionService.phase` is `.fitnessExitDecision`
+        /// (a Fitness member is mid-decision on the settle screen, shields already
+        /// down). The ONLY writer/clearer is `SessionService.phase`'s `didSet`: set
+        /// the instant the phase becomes `.fitnessExitDecision`, removed the instant
+        /// it becomes anything else — so every exit from that screen
+        /// (`chooseFitnessDebt`, `chooseFitnessCharity`, `chooseFitnessEarnBack`,
+        /// `reapplyShields`) clears it without having to remember to, and a future
+        /// exit inherits the clear for free. The sole reader is `reconcile()`: if the
+        /// app is killed while this is true, a relaunch restores `.fitnessExitDecision`
+        /// instead of wrongly resuming `.active` with no shields (proposal
+        /// 2026-09-20-fitness-settle-survives-a-kill.md). Also purged by
+        /// `purgeStaleSessionState` alongside the other session keys.
+        static let fitnessExitDecisionInFlight = "tithe.fitness.exitDecisionInFlight"
+
         /// Set when a "Stay focused" resume could not restore app blocking, so the
         /// session was ended WITHOUT a consequence rather than run unprotected.
         /// Read once by TitheApp to explain what happened, then cleared.

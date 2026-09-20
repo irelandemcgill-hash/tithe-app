@@ -39,6 +39,18 @@ final class SessionService: ObservableObject {
 
     @Published private(set) var phase: SessionPhase = .idle {
         didSet {
+            // Proposal 2026-09-20-fitness-settle-survives-a-kill: the ONE writer/
+            // clearer of `fitnessExitDecisionInFlight`. Set the instant the member
+            // reaches the Fitness settle decision; cleared the instant the phase
+            // moves to anything else, whichever of that screen's several exits
+            // (chooseFitnessDebt / chooseFitnessCharity / chooseFitnessEarnBack /
+            // reapplyShields) got them there. `reconcile()` is the sole reader.
+            if case .fitnessExitDecision = phase {
+                AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            } else if case .fitnessExitDecision = oldValue {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            }
+
             // Single seam for the platform surfaces (Live Activity + Ledger
             // widget snapshot) — every transition funnels through here so no
             // individual flow has to remember them. Never load-bearing: the
@@ -700,6 +712,21 @@ final class SessionService: ObservableObject {
             }
         }
         guard phase == .idle || phase.isRunningFocusSession else { return }
+
+        // Proposal 2026-09-20-fitness-settle-survives-a-kill: a kill while the
+        // member was mid-decision on the Fitness settle screen (shields already
+        // down, phase == .fitnessExitDecision) otherwise fell through to the
+        // scheduledEnd branch below and wrongly resumed `.active` — a "running"
+        // session with no shield, and a break already counted for an exit the
+        // member never took. Restore the decision they were making instead;
+        // nothing here re-applies shields or touches sessionIsActive — the
+        // decision's own exits (chooseFitnessDebt / chooseFitnessCharity /
+        // chooseFitnessEarnBack / reapplyShields) do that, exactly as they would
+        // have if the process had never died.
+        if phase == .idle, AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight) {
+            phase = .fitnessExitDecision
+            return
+        }
 
         guard let scheduledEnd = loadScheduledEnd() else {
             // No active session was persisted — stay idle
@@ -1622,6 +1649,7 @@ final class SessionService: ObservableObject {
             AppGroup.Keys.sessionActiveSource,
             AppGroup.Keys.sessionIsActive,
             AppGroup.Keys.earlyExitRequested,
+            AppGroup.Keys.fitnessExitDecisionInFlight,
         ] {
             defaults.removeObject(forKey: key)
         }
