@@ -7,8 +7,56 @@ worktree. Nothing here is landed — this is a drawing for the founder's pick, s
 items this branch answers).
 
 Touched: `Tithe/Screens/Redesign/PaywallScreen.swift`, `Tithe/Debug/ScreenFixtures.swift`,
-`Tithe/Debug/DebugScreenRouter.swift`, `TitheTests/PaywallTermsLinksTests.swift` (6 new tests
-appended to the existing file, per the dispatch — no project-file edit, no `xcodeproj` gem use).
+`Tithe/Debug/DebugScreenRouter.swift`, `TitheTests/PaywallTermsLinksTests.swift` (8 new tests
+total appended to the existing file across both rounds — no project-file edit, no `xcodeproj`
+gem use).
+
+## Fix round 1 (review)
+
+Three findings, addressed:
+
+**1. (High, real defect) The store-unreachable state always drew the NO-TRIAL headline/CTA, even
+for an eligible member.** `headlineText`/`ctaText` switched on `isEligibleForTrial` alone, but
+`SubscriptionService.checkTrialEligibility()` (`SubscriptionService.swift:208-219`) can only ever
+set it `true` by looping over loaded `products` — with the store unreachable that loop never
+runs and `isEligibleForTrial` sits at its `false` default (`:127`). So unreachable always read as
+`isEligibleForTrial == false`, which is UNKNOWN, not "no" — exactly the gap `footnote` above
+already guards (`guard productsAvailable else { return nil }`). Fixed: both static funcs now take
+`productsAvailable` too and only draw the proposed pair when `productsAvailable && !isEligibleForTrial`;
+otherwise the two FINAL strings, unchanged. New test
+`test_unreachableStoreKeepsTheFinalHeadlineAndCTAEvenWhenTheEligibilityFlagIsFalse`; named mutant
+(drop the `productsAvailable` condition from `headlineText`) run by hand, confirmed to fail
+(`"Choose your plan." is not equal to "Fourteen days, then you decide."` /
+`"Tithe, by the month or the year." is not equal to "..."`), then reverted.
+`unreachable-notice-first.png` was RECAPTURED through `-titheSeedPaywallStore unavailable
+-titheSeedPaywallTrial ineligible` (forcing the live-truth `isEligibleForTrial == false`, not the
+fixture's `true` default the first capture silently used) and confirmed by eye: still reads
+"Fourteen days, then you decide." / "Start the trial". *Correction: the round-1 capture of that
+file used the fixture's default `isEligibleForTrial == true`, so it never actually exercised the
+bug — noted here so nobody reads it as having proven the fix.*
+
+**2. (Weak pin) Nothing would have noticed `body`/`bottomCTA` reverting to the raw
+`Copy.headline`/`Copy.cta`.** Added `test_bodyAndCTADrawTheResolvedHeadlineAndCTANotTheRawConstants`
+(source-scan, asserts `Text(resolvedHeadline)` / `TithePillButton(resolvedCTA, ...)` are present
+and the raw-constant forms are not). Named mutant (revert `Text(resolvedHeadline)` to
+`Text(Copy.headline)`) run by hand, confirmed to fail on both assertions, then reverted.
+
+**3. (Release surface — resolved differently than proposed, see below) `debugHeadlineCandidateB`
+and `debugCandidateB(_:)` compile into Release.** The dispatch's suggested fix — `#if DEBUG var
+... #else let ... #endif` around the property, `#if DEBUG` around the method — was tried and
+**reverted**: it broke a pre-existing, unrelated pin,
+`ConvergencePinTests.testThePaywallDrawsExactlyOneRestoreControlAndItIsInEveryBuild`
+(`TitheTests/ConvergencePinTests.swift:120-129`), an App Review Guideline 3.1.1 test that asserts
+`PaywallScreen.swift` contains **no `#if` anywhere in the whole file**, so the restore control can
+never be hidden behind a build flag. Adding `#if DEBUG` anywhere in this file — even around
+something with nothing to do with restore — fails that pin. Not mine to weaken (it is not on this
+branch, guards real App Review risk, and the dispatch did not ask for it to change), so the
+property and method stay a plain, always-present `var`/`func` — exactly as originally built —
+which was never actually a Release *compilation* risk (nothing in either references a DEBUG-only
+API; the risk the dispatch named — a DEBUG-fenced symbol read from unfenced code — only exists if
+you fence the DECLARATION while something else calls it unfenced, which this code never did in
+either round). Confirmed instead by an actual Release build: `xcodebuild build -configuration
+Release` — **BUILD SUCCEEDED**.
 
 ## Decision 1 — order in the store-unreachable state
 
@@ -130,7 +178,7 @@ Store sandbox session), status bar overridden to 9:41/full signal/charging.
 | File | Shows | Launch args |
 |---|---|---|
 | `unreachable-current.png` | Decision 1, BEFORE — links row above the notice (built from HEAD `20e0c321`, before this branch's edit) | `-titheScreen paywall -titheSeedPaywallStore unavailable` |
-| `unreachable-notice-first.png` | Decision 1, AFTER — notice, then "Try again", then the links row | `-titheScreen paywall -titheSeedPaywallStore unavailable` |
+| `unreachable-notice-first.png` | Decision 1+2, AFTER — notice, then "Try again", then the links row, with the live-truth `isEligibleForTrial == false` also proving fix round 1's headline/CTA guard (still "Fourteen days, then you decide." / "Start the trial") | `-titheScreen paywall -titheSeedPaywallStore unavailable -titheSeedPaywallTrial ineligible` |
 | `eligible-before.png` | Normal state, BEFORE (HEAD `20e0c321`) | `-titheScreen paywall` |
 | `eligible-after.png` | Normal state, AFTER (this branch) — **byte-identical to `eligible-before.png`** (`cmp -s`, exit 0) | `-titheScreen paywall` |
 | `ineligible-current.png` | Decision 2, BEFORE — "Fourteen days, then you decide." / "Start the trial" still render for an ineligible member (the truth problem this branch answers) | `-titheScreen paywall -titheSeedPaywallTrial ineligible` |
@@ -139,7 +187,14 @@ Store sandbox session), status bar overridden to 9:41/full signal/charging.
 
 ## Suite
 
-Full suite, this branch: **2711 executed, 4 skipped, 0 failures** (base before this branch: 2705).
-6 new tests in `TitheTests/PaywallTermsLinksTests.swift`; three named mutants (Decision 1: 2,
-Decision 2: 2, one shared assertion) each run by hand, confirmed to fail their pin, then reverted
-before the final build/capture/commit.
+Full suite, this branch after fix round 1: **2713 executed, 4 skipped, 0 failures** (base before
+this branch: 2705; round 1 added 6 tests, round 1 fix added 2 more). 8 new tests total in
+`TitheTests/PaywallTermsLinksTests.swift`; five named mutants across both rounds each run by hand,
+confirmed to fail their pin, then reverted before the final build/capture/commit. Also confirmed:
+a Release build (`xcodebuild build -configuration Release`, this branch, same simulator
+destination) — **BUILD SUCCEEDED** — and `^\s*#if REDESIGN_ENABLED` site count unchanged at 32.
+
+One transient failure seen mid-round-1-fix on a fresh boot of the iPhone 17e simulator
+(`RedesignFixPlanAPinTests.testNoIntegrationHapticReachesAPillWithoutOptingOut`, unrelated to
+`PaywallScreen`) did not reproduce on a clean reboot-and-retry — not this branch's doing, noted for
+the record per the engineering method's verification-status discipline, not treated as a finding.
