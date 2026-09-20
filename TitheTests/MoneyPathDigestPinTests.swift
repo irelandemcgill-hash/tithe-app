@@ -26,7 +26,12 @@ final class MoneyPathDigestPinTests: XCTestCase {
         "Tithe/Services/ObligationSurface.swift": "fb35f76b37f63d2617d19cba408f419eb5d82e145504c09750b22738e8bc2ff9",
         "Tithe/Services/DonationService.swift": "f67ef71e6d377a28d4d00352d7b4d724d22a1cb942eef9f6696c8a66d7912e14",
         "Tithe/Services/LinkedAccountStore.swift": "59c1e3eae09d169d38e6ce80e3df8874fd37ad0251783bddcb1163ab62cfb6e1",
-        "Tithe/Views/FitnessExitDecisionView.swift": "9b164b1a6782df49cbbb23ab973a75ea7a9784be5314a6b60b3f5e0d2846f004",
+        // PROPOSED 2026-09-20, staged on proposal/fitness-exit-followups, NOT converted:
+        // breakRecordLine's ordinal no longer double-counts the exit being classified.
+        // See 2026-09-20-fitness-first-break-words-only.md ("convert first break words
+        // only" is the grant this pin move asks for). If this grant is withheld, revert
+        // this line to "9b164b1a6782df49cbbb23ab973a75ea7a9784be5314a6b60b3f5e0d2846f004".
+        "Tithe/Views/FitnessExitDecisionView.swift": "33e8b28edd90de76e3bb52c56dfeedf6b66e671df80f956fe713df0043d4b5c3",
         "Tithe/Models/ConsequenceRecord.swift": "6c6f50e7cb34e42d6607f61929aeb3b74a5da24a7736e4cc42c4cb7742fbaa6a",
         // Added 2026-09-18 on the founder's word ("add BankConnectionService to the digest pin"): the
         // link-bridge rebase showed a money-path service could change without this tripwire firing.

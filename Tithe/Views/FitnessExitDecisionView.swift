@@ -337,7 +337,18 @@ struct FitnessExitDecisionView: View {
     // MARK: - Repeat-Break Record Line
 
     private var breakRecordLine: some View {
-        Text(Self.breakLine(count: weeklyBreakCount + 1))
+        // `weeklyBreakCount` already counts THIS exit (`FitnessDebtManager.
+        // incrementBreakCount()` runs in `confirmEarlyExit`, before this screen is
+        // ever built) — the `+ 1` here double-counted it, so a genuine first break
+        // (count 1) read "Second early exit this week." and a genuine second read
+        // "Third". `breakOrdinal`'s own `case ..<2: return "first"` was written
+        // assuming the count it would be handed did NOT yet include the current
+        // exit; it never actually was handed that. This does not change WHETHER the
+        // line renders (still gated by `isRepeatBreak`, unchanged, elsewhere on this
+        // screen) — only the number it states. (words-only alternative to
+        // 2026-09-20-fitness-first-break-is-not-a-repeat-pinned-file.patch, which
+        // is NOT converted alongside this one — see that proposal's doc)
+        Text(Self.breakLine(count: weeklyBreakCount))
             .font(TitheTypography.bodySmall)
             .foregroundColor(TitheColors.immersiveSubtle)
             .multilineTextAlignment(.center)

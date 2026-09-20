@@ -155,6 +155,37 @@ final class FitnessExitDecisionCopyTests: XCTestCase {
                        "past 'fifth' the ordinal is numeric; naive capitalization produces '9Th'")
     }
 
+    /// `breakOrdinal`'s `case ..<2: return "first"` already produces this string —
+    /// proposal 2026-09-20-fitness-first-break-words-only fixes WHICH count
+    /// `breakRecordLine` hands the builder, not the builder itself, and needed no
+    /// new member-facing string because this one already existed, unused by any
+    /// real call site until that fix.
+    func testBreakLineHasAlwaysHadAFirstOrdinal() {
+        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 1), "First early exit this week.")
+    }
+
+    /// Source-scan pin (`isRepeatBreak`/`weeklyBreakCount` are `private` computed
+    /// properties on a View with an `@EnvironmentObject`, un-instantiable without a
+    /// hosting harness this suite doesn't have — the same technique
+    /// `MoneyPathDigestPinTests` and its siblings already use for un-instantiable
+    /// call sites). Pins that `breakRecordLine` calls the builder with the RAW
+    /// count and that the pre-fix `weeklyBreakCount + 1` double-count is gone.
+    ///
+    /// Proposal 2026-09-20-fitness-first-break-words-only, MUTUALLY EXCLUSIVE with
+    /// 2026-09-20-fitness-first-break-is-not-a-repeat-pinned-file.patch: this fix
+    /// deliberately leaves `isRepeatBreak`'s `> 0` untouched, so the line below
+    /// still always renders (every break, first or repeat, reads `weeklyBreakCount
+    /// >= 1` at this screen) — only the ORDINAL it states changes.
+    func testBreakRecordLine_routesTheRawCount_withNoDoubleCount() throws {
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Views/FitnessExitDecisionView.swift")
+        )
+        XCTAssertTrue(code.contains("Self.breakLine(count: weeklyBreakCount)"),
+                     "breakRecordLine must hand the builder the raw, already-inclusive count")
+        XCTAssertFalse(code.contains("weeklyBreakCount + 1"),
+                       "the pre-fix double-count must be gone, not merely shadowed")
+    }
+
     // MARK: - The two subhead registers
     //
     // These two assertions are the weakest in the file and are kept for one reason:
