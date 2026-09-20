@@ -65,10 +65,12 @@ struct RedesignOnboardingContainerView: View {
             case .howItWorks:
                 HowItWorksScreen(primaryAction: { state.advance() }, backAction: { state.goBack() })
             case .redirect:
-                // ForkScreen has no `backAction` parameter (`ForkScreen.swift:57-59`:
-                // `init(initialSelection:primaryAction:)` only) — called without one.
+                // U-2 (UX audit 2026-09-20): `ForkScreen`'s init now accepts `backAction`
+                // (`ForkScreen.swift`), wired here like every neighbouring case — the back
+                // arrow previously did nothing (the property's no-op default, never passed).
                 ForkScreen(initialSelection: state.selectedMethod.map(RedesignPathMapping.path(for:)),
-                           primaryAction: { path in state.selectedMethod = RedesignPathMapping.method(for: path); state.advance() })
+                           primaryAction: { path in state.selectedMethod = RedesignPathMapping.method(for: path); state.advance() },
+                           backAction: { state.goBack() })
             case .pathConcrete:
                 PathConcreteScreen(path: RedesignPathMapping.path(for: state.selectedMethod ?? .future),
                                    primaryAction: { state.advance() }, backAction: { state.goBack() })

@@ -196,4 +196,23 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
             XCTAssertEqual(redesign, shipped, "case .\(name): body diverges from the shipped fallback")
         }
     }
+
+    /// U-2 (UX audit 2026-09-20): `ForkScreen` draws its back arrow through
+    /// `TitheOnboardingSpineChrome(index: 5, backAction: backAction)` (`ForkScreen.swift`), but
+    /// the container's `.redirect:` case constructed it with no `backAction:` argument — the
+    /// arrow was wired to the property's own no-op default. Every neighbouring case passes
+    /// `backAction: { state.goBack() }`; `.redirect:` now does too.
+    ///
+    /// *** NAMED MUTANT (U-2-fork-back-arrow) — drop the `backAction:` argument from the
+    ///     `.redirect:` case's `ForkScreen(...)` call: dies here. ***
+    func test_redirectCaseWiresForkScreensBackAction() throws {
+        let containerBodies = try caseBodies(in: try source("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift"))
+        let redirectBody = try XCTUnwrap(containerBodies["redirect"], "container is missing case .redirect:")
+        XCTAssertTrue(redirectBody.contains("backAction: { state.goBack() }"),
+                      "case .redirect: must pass backAction: { state.goBack() } to ForkScreen, matching its neighbours")
+
+        let forkSource = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ForkScreen.swift"))
+        XCTAssertTrue(forkSource.contains("backAction: @escaping () -> Void = {}"),
+                      "ForkScreen's init must accept a backAction parameter for the container to pass")
+    }
 }

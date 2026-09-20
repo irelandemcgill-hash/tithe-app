@@ -63,10 +63,12 @@ struct ForkScreen: View {
 
     init(
         initialSelection: RedesignOnboardingPath? = nil,
-        primaryAction: @escaping (RedesignOnboardingPath) -> Void = { _ in }
+        primaryAction: @escaping (RedesignOnboardingPath) -> Void = { _ in },
+        backAction: @escaping () -> Void = {}
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
+        self.backAction = backAction
         _selection = State(initialValue: initialSelection)
     }
 
