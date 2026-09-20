@@ -143,16 +143,41 @@ final class RedesignObligationMappingTests: XCTestCase {
     /// FUTURE path also opened "Confirm on my word" on a PHILANTHROPY obligation: past day 7 one tap
     /// would close a gift no charity received. The policy guard is a founder proposal
     /// (`ObligationPolicy.swift:176-177`, digest-pinned); this is the control the finger reaches.
-    /// *** NAMED MUTANT (attest-offered-on-a-gift) — drop the `method` parameter's guard: dies on
-    ///     the first assertion. ***
-    func test_theWordIsNeverOfferedOnACharityObligation() {
-        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: nil, windowHasPassed: true))
-        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: .noDestination, windowHasPassed: true))
+    ///
+    /// CORRECTED 2026-09-20 under FD-130(b) item (b), option 1 (UX audit group 3, drawn/staged,
+    /// not converted). This test used to assert the word is NEVER offered on a charity
+    /// obligation, full stop. That is now false ON PURPOSE, past the window only: a gift whose
+    /// `tithe://donation-complete` return link never fires had no route back except "Give now"
+    /// again with the closure as it stood after Hunt #1. See
+    /// `test_theWordReopensOnACharityObligationOnlyOnceTheWindowHasPassed` below for the current
+    /// behaviour and the citation of both rows (FD-128(a), which this contradicts on purpose, and
+    /// FD-130(b)). BEFORE the window Hunt #1's closure still holds, unchanged — asserted here.
+    /// *** NAMED MUTANT (attest-offered-on-a-gift-before-the-window) — drop the `method == .future`
+    ///     half of the pre-window guard: dies on the first assertion. ***
+    func test_theWordIsNotOfferedOnACharityObligationBeforeTheWindow() {
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: nil, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: .noDestination, windowHasPassed: false))
         // the Future rule is unchanged, case for case
         XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: nil, windowHasPassed: true))
         XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .future, capability: nil, windowHasPassed: false))
         XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: .itemDisconnected, windowHasPassed: false))
         XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .future, capability: .available, windowHasPassed: false))
+    }
+
+    /// FD-130(b) item (b), option 1 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not
+    /// converted). CONTRADICTS FD-128(a) ON PURPOSE — see the dated correction on
+    /// `RedesignObligationMapping.attestVisible` itself. `.wellbeing` never reaches this screen at
+    /// all (a fitness record is never a money obligation, `ObligationPolicy.state`), so it stays
+    /// false even past a "window" it has no reason to carry.
+    /// *** NAMED MUTANT — drop the `windowHasPassed` reopening (revert to Hunt #1's unconditional
+    ///     `guard method == .future else { return false }`): dies on the first two assertions. ***
+    func test_theWordReopensOnACharityObligationOnlyOnceTheWindowHasPassed() {
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .cause, capability: nil, windowHasPassed: true))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .cause, capability: .noDestination, windowHasPassed: true))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: .available, windowHasPassed: false),
+                       "before the window, a charity obligation still shows nothing")
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .wellbeing, capability: nil, windowHasPassed: true),
+                       "fitness never reaches this screen and never gets the control")
     }
 
     /// Hunt #20. A charity obligation drew "Move it into your savings." / "From … Into …" /

@@ -176,10 +176,22 @@ enum RedesignObligationMapping {
     /// of the rules below. The POLICY half (`ObligationPolicy.attest`, a digest-pinned file) is
     /// unchanged and stays a founder proposal (Proposal 2) — this closes the control a finger
     /// can reach, not the rule behind it.
+    ///
+    /// CORRECTED 2026-09-20, FD-130(b) item (b), the controller's recommended option 1 (UX audit
+    /// group 3, `.planning/proposals/2026-09-20-ux-audit-group-3/README.md`). This deliberately
+    /// CONTRADICTS Hunt #1's closure above, on purpose, for one case: `ConsequenceService
+    /// .handleDonationComplete` (a digest-pinned file, untouched) is the ONLY writer that settles
+    /// a Philanthropy record, reached only by the `tithe://donation-complete` deep link. If a
+    /// member gives and that link never fires (Safari closed, the redirect broken, the host
+    /// down), the record stays outstanding forever with no route back except "Give now" again —
+    /// a member locked out after paying is worse than a member taken at their word, which Future
+    /// already allows once its own window has passed. So: past the window, a Philanthropy record
+    /// gets the control back too, exactly as it read before Hunt #1's same-day fix. BEFORE the
+    /// window, a charity obligation still shows nothing (Hunt #1's closure stands there — the
+    /// witness-capability branch below is unreached by `.cause`, same as today).
     static func attestVisible(method: TitheMethod, capability: WitnessCapability?, windowHasPassed: Bool) -> Bool {
-        guard method == .future else { return false }
-        if windowHasPassed { return true }
-        guard let capability else { return false }
+        if windowHasPassed { return method == .future || method == .cause }
+        guard method == .future, let capability else { return false }
         return capability != .available
     }
 
