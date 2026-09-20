@@ -611,4 +611,16 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertTrue(paywallModel.contains("state.isPurchasing = true"))
         XCTAssertTrue(paywallModel.contains("state.isPurchasing = false"))
     }
+
+    /// The DEBUG-only capture aids that let the founder look at `paywall` and `linkChecking` in
+    /// the working state without a real StoreKit or Plaid call. Both default to the pre-existing,
+    /// off state, so neither fixture capture is affected unless the flag is passed.
+    func testPaywallAndLinkCheckingCaptureAidsDefaultToNotWorking() throws {
+        XCTAssertFalse(ScreenFixtures.paywallPurchasing(from: []))
+        XCTAssertTrue(ScreenFixtures.paywallPurchasing(from: ["-titheSeedPaywallPurchasing"]))
+
+        let router = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(router.contains("isPurchasing: ScreenFixtures.paywallPurchasing(from: paywallArgs)"))
+        XCTAssertTrue(router.contains("isWorking: ProcessInfo.processInfo.arguments.value(after: \"-titheSeedLinkChecking\") == \"requesting\""))
+    }
 }

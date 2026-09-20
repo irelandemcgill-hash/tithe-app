@@ -163,6 +163,13 @@ enum ScreenFixtures {
         arguments.value(after: "-titheSeedPaywallTrial") != "ineligible"
     }
 
+    /// U-10 capture aid (UX audit group 3, PROPOSAL 2026-09-20). `-titheSeedPaywallPurchasing`
+    /// drives `PaywallScreen.isPurchasing` directly, same shape as the two above. Absent, `false`,
+    /// matching `PaywallScreen`'s own default so every existing capture is unaffected.
+    static func paywallPurchasing(from arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedPaywallPurchasing")
+    }
+
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
     /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
     /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line
