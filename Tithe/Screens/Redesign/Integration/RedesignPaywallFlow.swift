@@ -17,6 +17,11 @@ struct RedesignPaywallFlow: View {
     @EnvironmentObject var subscriptionService: SubscriptionService
     @StateObject private var model: RedesignPaywallFlowModel
     private let initialSelection: RedesignPlan
+    /// PROPOSAL (FD-130(c)). Sheet presentation lives here, not on `PaywallScreen` — this file
+    /// already owns the section's one alert the same way. Mirrors `PaywallView.swift:93-101`'s
+    /// own two sheets exactly: same two views, same `NavigationStack` wrapper.
+    @State private var showTerms = false
+    @State private var showPrivacy = false
 
     init(bridge: PaywallBridge, forwardArrival: Bool, initialSelection: RedesignPlan,
          onAdvance: @escaping () -> Void, onBack: @escaping () -> Void) {
@@ -46,7 +51,14 @@ struct RedesignPaywallFlow: View {
             // different call site conflated the two).
             productsAvailable: model.showsPlans,
             isRetrying: model.state.isRetrying,
-            retryAction: { Task { await model.retryProducts() } }
+            retryAction: { Task { await model.retryProducts() } },
+            // PROPOSAL (FD-130(c)). Read directly off the environment's service, the same way
+            // `.onChange(of: subscriptionService.isSubscribed)` below already does — a published
+            // fact, not a call. `setup()` (in `PaywallLiveBridge.prepare()`) populates it before
+            // this ever renders a footnote.
+            isEligibleForTrial: subscriptionService.isEligibleForTrial,
+            termsAction: { showTerms = true },
+            privacyAction: { showPrivacy = true }
         )
         .task { await model.prepare() }
         .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in
@@ -59,6 +71,12 @@ struct RedesignPaywallFlow: View {
             Button(Copy.alertDismiss, role: .cancel) {}
         } message: {
             Text(model.state.alertMessage ?? "")
+        }
+        .sheet(isPresented: $showTerms) {
+            NavigationStack { TermsOfServiceView() }
+        }
+        .sheet(isPresented: $showPrivacy) {
+            NavigationStack { PrivacyPolicyView() }
         }
     }
 

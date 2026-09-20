@@ -149,6 +149,21 @@ enum ScreenFixtures {
         return (productsAvailable, isRetrying, productsAvailable && !isRetrying, !isRetrying)
     }
 
+    /// PROPOSAL capture aid (FD-130(c), 2026-09-20). `-titheSeedPaywallTrial ineligible` drives
+    /// the `paywall` fixture route's `isEligibleForTrial` directly — no bridge, no StoreKit —
+    /// same shape as `paywallStoreState` above. Absent, `true`, matching `PaywallScreen`'s own
+    /// default so every existing capture is unaffected.
+    static func paywallTrialEligible(from arguments: [String]) -> Bool {
+        arguments.value(after: "-titheSeedPaywallTrial") != "ineligible"
+    }
+
+    /// PROPOSAL capture aid (FD-130(c)). `-titheSeedPaywallLinks b` selects Option B
+    /// (`PaywallScreen.TermsLinksLayout.footerBeneathCTA`) for a capture; absent, Option A
+    /// (`.underDisclosure`), the screen's own default and this proposal's recommendation.
+    static func paywallLinksLayout(from arguments: [String]) -> PaywallScreen.TermsLinksLayout {
+        arguments.value(after: "-titheSeedPaywallLinks") == "b" ? .footerBeneathCTA : .underDisclosure
+    }
+
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
     /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
     /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line

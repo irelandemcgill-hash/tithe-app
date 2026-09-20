@@ -53,6 +53,33 @@ struct PaywallScreen: View {
     /// `isRetryingProducts` (`Screen13_Paywall.swift:230`).
     var isRetrying: Bool = false
     var retryAction: () -> Void = {}
+    /// PROPOSAL (FD-130(c), 2026-09-20). `SubscriptionService.isEligibleForTrial`
+    /// (`SubscriptionService.swift:127,204-219`), read only by the pre-redesign paywall until
+    /// now — so this screen has told every member "Fourteen days free" regardless of whether
+    /// StoreKit will actually grant one. Wired the same way as every other input here (see
+    /// `restoreAction` above): the screen takes a value, `RedesignPaywallFlow` supplies it from
+    /// the live service, never a service call inside this file. Defaulted `true` so every
+    /// existing call site (and reference capture) keeps today's sentence unless it opts in.
+    var isEligibleForTrial: Bool = true
+    /// PROPOSAL (FD-130(c)). App Review Guideline 3.1.2: both must be reachable from the
+    /// purchase screen. Closures, not local sheet state — this screen presents nothing itself
+    /// (see the file header's router-only note); `RedesignPaywallFlow` owns the two sheets,
+    /// exactly as it owns `back()`/`restore()`.
+    var termsAction: () -> Void = {}
+    var privacyAction: () -> Void = {}
+    /// PROPOSAL. Two candidate placements captured for the founder's pick (`README.md`,
+    /// `.planning/proposals/2026-09-20-paywall-terms-links/`); `.underDisclosure` is this
+    /// screen's own default and the recommended one. Landing the decision deletes this enum and
+    /// the losing branch — see that proposal's `plan.md`.
+    var linksLayout: TermsLinksLayout = .underDisclosure
+
+    enum TermsLinksLayout: Equatable {
+        /// Option A: one row, directly under the compliance disclosure — in the scrolling
+        /// content, not the pinned CTA footer, so it never competes with "Start the trial".
+        case underDisclosure
+        /// Option B: stacked, in the pinned footer beneath "Restore purchases".
+        case footerBeneathCTA
+    }
 
     @State private var selection: RedesignPlan
 
@@ -65,7 +92,11 @@ struct PaywallScreen: View {
         isRestoreEnabled: Bool = true,
         productsAvailable: Bool = true,
         isRetrying: Bool = false,
-        retryAction: @escaping () -> Void = {}
+        retryAction: @escaping () -> Void = {},
+        isEligibleForTrial: Bool = true,
+        termsAction: @escaping () -> Void = {},
+        privacyAction: @escaping () -> Void = {},
+        linksLayout: TermsLinksLayout = .underDisclosure
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
@@ -76,6 +107,10 @@ struct PaywallScreen: View {
         self.productsAvailable = productsAvailable
         self.isRetrying = isRetrying
         self.retryAction = retryAction
+        self.isEligibleForTrial = isEligibleForTrial
+        self.termsAction = termsAction
+        self.privacyAction = privacyAction
+        self.linksLayout = linksLayout
         _selection = State(initialValue: initialSelection)
     }
 
@@ -119,6 +154,12 @@ struct PaywallScreen: View {
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                             .titheLineBox(.subtitleSmall)
                     }
+                    // PROPOSAL (FD-130(c)). Option A — always drawn regardless of
+                    // `productsAvailable`/`footnote`: Guideline 3.1.2 wants both links reachable
+                    // from the purchase screen even in the store-unreachable state.
+                    if linksLayout == .underDisclosure {
+                        legalLinksRow
+                    }
                     storeNotice
                 }
             }
@@ -147,7 +188,17 @@ struct PaywallScreen: View {
         guard productsAvailable else { return nil }
         let price = priceLabel(for: selection)
         let period = selection == .annual ? "a year" : "a month"
-        return "Fourteen days free. Then \(price) \(period), renewing until you cancel. Cancel any time in Settings."
+        return Self.footnoteText(price: price, period: period, isEligibleForTrial: isEligibleForTrial)
+    }
+
+    /// PROPOSAL — P-55 (FD-130(c)). Pure and `static` so it is pinned without StoreKit or a
+    /// rendered view (the same shape `PaywallLiveBridge`'s own pure mappings use). A member
+    /// `SubscriptionService.isEligibleForTrial` already says cannot get the intro offer is never
+    /// told "Fourteen days free" — only the compliance sentence remains, unchanged.
+    static func footnoteText(price: String, period: String, isEligibleForTrial: Bool) -> String {
+        let compliance = "\(price) \(period), renewing until you cancel. Cancel any time in Settings."
+        guard isEligibleForTrial else { return compliance }
+        return "Fourteen days free. Then \(compliance)"
     }
 
     /// Hunt #9 (2026-09-20). Both older paywalls name the condition and hand back a retry
@@ -213,11 +264,35 @@ struct PaywallScreen: View {
             // no fill, so the CTA keeps the screen's one committed action.
             TitheQuietTextButton(title: Copy.restore, action: restoreAction)
                 .disabled(!isRestoreEnabled)
+            // PROPOSAL (FD-130(c)). Option B — the same primitive "Restore purchases" already
+            // uses, unmodified, stacked twice more: the footer's literal shape once the two
+            // legal links join it here instead of under the disclosure.
+            if linksLayout == .footerBeneathCTA {
+                TitheQuietTextButton(title: Copy.terms, action: termsAction)
+                TitheQuietTextButton(title: Copy.privacy, action: privacyAction)
+            }
         }
         .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
         .padding(.bottom, TitheSpacing.contentBottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea()
+    }
+
+    /// PROPOSAL (FD-130(c)). Option A's row: two `TitheQuietTextButton`s un-stretched from the
+    /// primitive's own `maxWidth: .infinity`, the same idiom `storeNotice`'s retry control above
+    /// already establishes on this file (comment there has the full reasoning) — un-stretch,
+    /// then shift the whole row left by the button's own leading padding so "Terms of Service"'s
+    /// label lands flush with the headline/footnote's leading edge above it. No middle dot, no
+    /// hairline: the two labels' own 18pt internal padding on each side is the separation
+    /// (`CLAUDE.md`: "separate concepts with layout").
+    private var legalLinksRow: some View {
+        HStack(spacing: 0) {
+            TitheQuietTextButton(title: Copy.terms, action: termsAction)
+                .fixedSize(horizontal: true, vertical: false)
+            TitheQuietTextButton(title: Copy.privacy, action: privacyAction)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.leading, -TitheQuietTextButton.Metrics.horizontalPadding)
     }
 
     private enum Copy {
@@ -233,6 +308,10 @@ struct PaywallScreen: View {
         static let retry = "Try again"
         /// Shipped verbatim: `Screen13_Paywall.swift:230`.
         static let retrying = "Trying…"
+        /// PROPOSAL (FD-130(c)). Verbatim from the shipped paywall's own controls
+        /// (`PaywallView.swift:309,323`) — not new strings, so no register row.
+        static let terms = "Terms of Service"
+        static let privacy = "Privacy Policy"
     }
 
     private enum Metrics {
