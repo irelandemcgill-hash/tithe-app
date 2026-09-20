@@ -837,4 +837,31 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(body.contains("targetEnvironment(simulator)"),
                        "F-18: a device-only branch with no device pass is an untested branch")
     }
+
+    /// FD-103, the wiring half: the CTA's action must consult the gate, not `canStart`.
+    /// *** NAMED MUTANT (fd103-begin-ignores-the-gate) — restore a bare `beginSession` body
+    /// that starts unconditionally: dies here. ***
+    func testTheCTAsActionRoutesThroughTheGate() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("switch Self.startTapAction("),
+                      "beginSession must dispatch on the pure decision, not re-derive it")
+        XCTAssertTrue(source.contains("case .chooseApps: presentAppPicker()"))
+    }
+
+    /// A4: the picker needs the Screen Time grant, so both of its triggers go through one
+    /// guarded function. Before this, the "Select apps" row presented an empty picker to a
+    /// member who had declined.
+    /// *** NAMED MUTANT (fd103-apps-row-bypasses-the-guard) — set `showPicker = true` directly
+    /// in `shieldedSection`: dies here. ***
+    func testBothAppPickerTriggersGoThroughTheSameAuthorizationGuard() throws {
+        let view = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        let peripherals = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupPeripherals.swift"), encoding: .utf8)
+        XCTAssertTrue(view.contains("func presentAppPicker()"))
+        XCTAssertFalse(peripherals.contains("showPicker = true"),
+                       "the row presents through presentAppPicker(), which guards authorization")
+        XCTAssertTrue(peripherals.contains("presentAppPicker()"))
+    }
 }
