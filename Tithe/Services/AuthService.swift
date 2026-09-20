@@ -52,6 +52,16 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         super.init()
         // Auth state persists in Keychain automatically.
         // Listener fires immediately on launch if a user session exists.
+        //
+        // FD-130(a), fix round 1, 2026-09-20. This listener is THE single place a signed-in
+        // user is established, for BOTH ways that happens: an interactive Sign in with Apple
+        // (`signInToFirebase`'s `Auth.auth().signIn(with:)` doesn't set `currentUser` itself —
+        // this listener does, as a side effect of that call succeeding) AND a passive restore
+        // of an already-persisted session at cold launch (this listener fires with the
+        // existing user immediately, before any interactive flow runs). Hooking here, rather
+        // than only inside `signInToFirebase`, catches both in one place — matching how
+        // `currentUser` itself is set — rather than duplicating the check at every place a
+        // sign-in could originate.
         authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             self?.currentUser = user
             // The restore has answered — the splash may hand off (see the
@@ -60,6 +70,9 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
             self?.hasRestoredInitialAuth = true
             // Tag Crashlytics with user ID for attributable crash reports
             Crashlytics.crashlytics().setUserID(user?.uid ?? "")
+            if let uid = user?.uid, Self.handleSignInUIDChange(newUID: uid) == .purgeThenStore {
+                self?.purgeStaleLocalUserProfile(keeping: uid)
+            }
         }
     }
 
@@ -240,11 +253,87 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     /// `"tithe.consequence.records"`), so purging on sign-OUT would let the SAME member erase
     /// an outstanding obligation just by signing out and back in, and would strand an active
     /// session's shield with no way to end early until its scheduled end. Sign-out is back to
-    /// exactly what it was before this branch — the actual defect (a DIFFERENT member signing
-    /// in on this device inheriting the previous member's local state) is handled at sign-IN
-    /// instead, in a follow-up commit on this branch.
+    /// exactly what it was before this branch. The actual defect (a DIFFERENT member signing in
+    /// on this device inheriting the previous member's local state) is handled at sign-IN
+    /// instead — see `handleSignInUIDChange(newUID:defaults:)`, hooked from the auth-state
+    /// listener in `init()`.
     func signOut() throws {
         try Auth.auth().signOut()
+    }
+
+    // MARK: - Sign-In UID Transition (FD-130(a), fix round 1, 2026-09-20)
+
+    /// The three things a newly-established signed-in uid can mean against the LAST uid this
+    /// device saw, and what each one does to local-only state.
+    enum SignInUIDOutcome: Equatable {
+        /// A different member than last time — the previous member's local-only state must not
+        /// leak into this member's first session.
+        case purgeThenStore
+        /// No prior uid was ever stored (a fresh install, or an upgrade from a build that
+        /// predates this key) — nothing to compare against, so nothing is purged. Purging here
+        /// would wipe a REAL member's own ledger for no reason tied to a member change.
+        case storeOnly
+        /// Same member as last time (the overwhelmingly common case: every ordinary relaunch).
+        case doNothing
+    }
+
+    /// Pure — no I/O, no side effects, injectable-free. Testable in complete isolation from
+    /// UserDefaults or Firebase. `nonisolated`: called from `handleSignInUIDChange`, itself
+    /// `nonisolated` so it can run synchronously inside the (non-async) auth-state listener
+    /// closure.
+    nonisolated static func signInUIDOutcome(previousUID: String?, newUID: String) -> SignInUIDOutcome {
+        guard let previousUID else { return .storeOnly }
+        return previousUID == newUID ? .doNothing : .purgeThenStore
+    }
+
+    /// Applies `signInUIDOutcome` against the persisted last-seen uid. The App-Group and local
+    /// bank purge run BEFORE the new uid is written, since `AppGroupPurge.everything()` sweeps
+    /// every `tithe.`-prefixed key, including `AppGroup.Keys.lastSignedInUID` itself — writing
+    /// first would erase the very fact the purge is conditioned on.
+    ///
+    /// Returns the outcome so the caller (the auth-state listener) can decide whether the
+    /// SwiftData half (`purgeStaleLocalUserProfile`, instance-scoped — it needs `modelContext`)
+    /// also needs to run, without recomputing the decision a second time.
+    @discardableResult
+    nonisolated static func handleSignInUIDChange(
+        newUID: String,
+        defaults: UserDefaults = AppGroup.defaults
+    ) -> SignInUIDOutcome {
+        let previousUID = defaults.string(forKey: AppGroup.Keys.lastSignedInUID)
+        let outcome = signInUIDOutcome(previousUID: previousUID, newUID: newUID)
+        switch outcome {
+        case .purgeThenStore:
+            AppGroupPurge.everything(in: defaults)
+            purgeLocalBankData()
+            defaults.set(newUID, forKey: AppGroup.Keys.lastSignedInUID)
+        case .storeOnly:
+            defaults.set(newUID, forKey: AppGroup.Keys.lastSignedInUID)
+        case .doNothing:
+            break
+        }
+        return outcome
+    }
+
+    /// The SwiftData half of a member change. `deleteAccount()` below deletes every local
+    /// `UserProfile` row unconditionally (a device is assumed single-member); a member CHANGE
+    /// needs the same discipline, or `createUserProfile(uid:...)` would insert the new member's
+    /// row ALONGSIDE the departing member's stale one (its lookup only checks for a
+    /// pending-auth sentinel or a row matching the NEW uid — a row for a different, old uid
+    /// matches neither, so it survives untouched otherwise). Does not touch `SchemaV4.swift` —
+    /// this only fetches and deletes existing rows through the same `ModelContext` API
+    /// `deleteAccount()` already uses.
+    private func purgeStaleLocalUserProfile(keeping newUID: String) {
+        guard let context = modelContext else { return }
+        do {
+            let staleProfiles = try context.fetch(FetchDescriptor<SchemaV4.UserProfile>())
+                .filter { $0.firebaseUID != newUID }
+            for profile in staleProfiles {
+                context.delete(profile)
+            }
+            try context.save()
+        } catch {
+            TitheLog.auth.error("AuthService: stale UserProfile cleanup failed — \(error)")
+        }
     }
 
     // MARK: - Account Deletion

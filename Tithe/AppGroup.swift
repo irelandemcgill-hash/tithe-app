@@ -104,6 +104,17 @@ enum AppGroup {
         /// Drives UI copy throughout the app (consequence confirmation, early exit preview, settings).
         static let destinationType = "tithe.account.destinationType"
 
+        /// String (Firebase Auth uid) — the uid established the last time `AuthService`'s
+        /// auth-state listener saw a signed-in user. FD-130(a), 2026-09-20: exists so a
+        /// DIFFERENT member signing in on the same device is detected and the previous
+        /// member's local-only state (the device has no server mirror of the consequence
+        /// ledger — `ConsequenceStore`, key `tithe.consequence.records`) is purged before it
+        /// can gate or misrepresent the new member's first session. See
+        /// `AuthService.handleSignInUIDChange(newUID:defaults:)`, which writes this key AFTER
+        /// any purge it runs, never before — `AppGroupPurge.everything()` sweeps every
+        /// `tithe.`-prefixed key, including this one.
+        static let lastSignedInUID = "tithe.account.lastSignedInUID"
+
         // MARK: Monthly Standard (founder ruling R7, 2026-08-12)
 
         /// Double (whole hours) — the member's own monthly reclaimed-hours bar.

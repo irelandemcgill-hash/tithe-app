@@ -105,3 +105,87 @@ final class DeleteAccountKeychainPurgeTests: XCTestCase {
         XCTAssertNil(KeychainService.load())
     }
 }
+
+// MARK: - SignInUIDTransitionTests
+
+/// FD-130(a), fix round 1, 2026-09-20 (controller-directed rework, not yet founder-ruled). The
+/// obligation ledger is device-only (`backend/functions/index.js:187`; `ConsequenceStore`, key
+/// `"tithe.consequence.records"`) — purging on sign-OUT (the earlier design on this branch) let
+/// the SAME member erase an outstanding obligation by signing out and back in. The actual defect
+/// — a DIFFERENT member signing in on this device inheriting the previous member's local state —
+/// is caught here instead, by comparing the newly-established uid against the last one this
+/// device saw (`AppGroup.Keys.lastSignedInUID`).
+final class SignInUIDTransitionTests: XCTestCase {
+
+    // MARK: - Pure decision function
+
+    /// *** NAMED MUTANT (absent-purges) — change the nil branch to `return .purgeThenStore`:
+    ///     dies here. ***
+    func test_absentPreviousUID_storesOnlyNoPurge() {
+        XCTAssertEqual(AuthService.signInUIDOutcome(previousUID: nil, newUID: "member-a"), .storeOnly)
+    }
+
+    /// *** NAMED MUTANT (same-purges) — change the ternary to always `.purgeThenStore`: dies
+    ///     here. ***
+    func test_samePreviousUID_doesNothing() {
+        XCTAssertEqual(AuthService.signInUIDOutcome(previousUID: "member-a", newUID: "member-a"), .doNothing)
+    }
+
+    func test_differentPreviousUID_purgesThenStores() {
+        XCTAssertEqual(AuthService.signInUIDOutcome(previousUID: "member-a", newUID: "member-b"), .purgeThenStore)
+    }
+
+    // MARK: - Applied seam, injected UserDefaults (no Firebase call)
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "tithe.tests.signinuid.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    /// The SAME member relaunching (or re-authenticating) must not lose their own ledger.
+    func test_sameUIDSignIn_seededLedgerSurvives() {
+        let defaults = freshDefaults()
+        defaults.set(Data("member A's obligation".utf8), forKey: "tithe.consequence.records")
+        defaults.set("member-a", forKey: AppGroup.Keys.lastSignedInUID)
+
+        let outcome = AuthService.handleSignInUIDChange(newUID: "member-a", defaults: defaults)
+
+        XCTAssertEqual(outcome, .doNothing)
+        XCTAssertNotNil(defaults.data(forKey: "tithe.consequence.records"),
+                        "the SAME member signing in again must not lose their own ledger")
+    }
+
+    /// THE pin of the actual defect: a DIFFERENT member signing in on this device must not
+    /// inherit the previous member's local ledger.
+    /// *** NAMED MUTANT (different-skips-purge) — delete the `AppGroupPurge.everything(in:)` +
+    ///     `purgeLocalBankData()` lines from the `.purgeThenStore` case: dies here. ***
+    func test_differentUIDSignIn_seededLedgerIsGone() {
+        let defaults = freshDefaults()
+        defaults.set(Data("member A's obligation".utf8), forKey: "tithe.consequence.records")
+        defaults.set("member-a", forKey: AppGroup.Keys.lastSignedInUID)
+
+        let outcome = AuthService.handleSignInUIDChange(newUID: "member-b", defaults: defaults)
+
+        XCTAssertEqual(outcome, .purgeThenStore)
+        XCTAssertNil(defaults.data(forKey: "tithe.consequence.records"),
+                     "a DIFFERENT member signing in must not inherit the previous member's local ledger")
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.lastSignedInUID), "member-b")
+    }
+
+    /// An upgrade from a build that never stored a uid (or a fresh install) must not wipe a
+    /// real member's own ledger just because there is nothing to compare against yet.
+    func test_absentPreviousUID_appliedSeam_storesWithoutPurging() {
+        let defaults = freshDefaults()
+        defaults.set(Data("member A's obligation".utf8), forKey: "tithe.consequence.records")
+        // no lastSignedInUID seeded
+
+        let outcome = AuthService.handleSignInUIDChange(newUID: "member-a", defaults: defaults)
+
+        XCTAssertEqual(outcome, .storeOnly)
+        XCTAssertNotNil(defaults.data(forKey: "tithe.consequence.records"),
+                        "an upgrade from a build that never stored a uid must not wipe a real member's ledger")
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.lastSignedInUID), "member-a")
+    }
+}
