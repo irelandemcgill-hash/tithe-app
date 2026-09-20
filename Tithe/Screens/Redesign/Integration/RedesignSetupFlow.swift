@@ -26,6 +26,8 @@ struct RedesignSetupFlow: View {
     /// second gate exists.
     @State private var healthGateShown = false
     @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
+    /// G1/G2 (fix round 3) — see `SessionSetupView.healthGateEpoch` for the full reasoning.
+    @State private var healthGateEpoch = 0
 
     /// DEBUG capture seeds (ruling L12): the picker's tokens cannot be seeded, so the count
     /// is; the review's time range is anchored to the fixture's 20:00 start.
@@ -71,6 +73,15 @@ struct RedesignSetupFlow: View {
             }
         }
         .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: flow.step)
+        // G3 (fix round 3): `.onAppear` does not re-fire on scene reactivation and nothing here
+        // observes `scenePhase`, so a member who opens setup, backgrounds the app, revokes
+        // Health in Settings, and returns would otherwise carry the verdict probed at the ORIGINAL
+        // appear all the way to commit. Re-probing on every step change reads a verdict at most
+        // one screen old by the time Review's commit gate consults it. Two concurrent probes
+        // (this one and `SessionSetupView.loadStateOnAppear`'s) both funnel through
+        // `HealthKitService.applyReadVerification`, the single write point (`HealthKitService.
+        // swift:215-221`) — harmless, not a race to guard against.
+        .task(id: flow.step) { _ = await healthKitService.reverifyReadAccess() }
         // C1, the whole of the fix's surface here. NOT a new screen: the same shipped Health
         // step `SessionSetupView` raises, presented from this container's own commit instead.
         .fullScreenCover(isPresented: $healthGateShown) {
@@ -87,6 +98,7 @@ struct RedesignSetupFlow: View {
     /// showing before any new tap; a hung request leaving Connect disabled forever).
     private func dismissHealthGate() {
         healthGateShown = false
+        healthGateEpoch += 1
         healthGateState.isRequesting = false
         healthGateState.deniedLine = nil
     }
@@ -126,13 +138,14 @@ struct RedesignSetupFlow: View {
     private func requestHealthThenCommit() async {
         guard !healthGateState.isRequesting else { return }
         healthGateState.isRequesting = true
+        let epoch = healthGateEpoch
         await healthKitService.requestAuthorization()
+        // G1/G2 (fix round 3, Critical): above BOTH `isRequesting = false` and the switch —
+        // see `SessionSetupView.requestHealthThenStart()` for the full reasoning.
+        guard SessionSetupView.requestIsCurrent(captured: epoch, current: healthGateEpoch) else { return }
         healthGateState.isRequesting = false
         switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
         case .granted:
-            // F2 (fix round 2, Critical): a grant that resolves after the member already backed
-            // out of this cover must not start a session from a screen they left.
-            guard SessionSetupView.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }
             healthGateState.deniedLine = nil
             healthGateShown = false
             await Task.yield()
