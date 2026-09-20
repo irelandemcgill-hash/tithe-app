@@ -1013,4 +1013,103 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(code.contains("guard wroteSuccessfully else { return }"),
                       "a failed add keeps the member's text on screen")
     }
+
+    // =====================================================================
+    // MARK: - 23 · Hunt #16, fix round 1 (2026-09-20) — T5-1
+    // =====================================================================
+
+    /// T5-1 (controller ruling). Round 0 raised `isUnreadable` in six catches but left an
+    /// unconditional `reload()` running right after four of them in the SAME call — `markHabit`,
+    /// `toggleLibrary`'s catch, the `.proposal` step (which wraps `reactivateAfterRetake` and
+    /// `applyProposalCues`), and `commitCue`'s `.habit` arm. `reload()` re-reads the store and,
+    /// if that read still succeeds (the write-only failure the four arms exist for), sets
+    /// `isUnreadable = false` again before any frame renders — so a failed mark is silent again:
+    /// no haptic, the row does not move, nothing on screen. This is a NO-VIEWINSPECTOR file
+    /// (house convention, see this file's header), so `markHabit` etc. are `private` on a
+    /// `View` struct and cannot be invoked from XCTest even with `@testable import` (`private`
+    /// is file-scoped, not upgraded by `@testable`) — there is no live-fake seam to inject a
+    /// throwing write. This pin instead proves the CONTROL-FLOW SHAPE that makes the bug
+    /// structurally impossible: every `reload()` that follows a possibly-failing write is either
+    /// inside the `do` block (unreachable once `catch` runs) or gated on the same `isUnreadable`
+    /// the catch just set — never a bare, unconditional statement after the failure branch.
+    ///
+    /// *** NAMED MUTANT (habits-reload-after-failure) — restore `markHabit`'s trailing
+    ///     unconditional `reload()` after the `do`/`catch` (the pre-round-1 shape): dies on the
+    ///     "nothing follows the catch" assertion. ***
+    func test_aFailedWriteEndsTheCallUnreadableAndDoesNotReloadInTheSameCall() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+
+        func trimmed(_ body: String) -> [String] {
+            body.split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+
+        // Arm 1 — markHabit: `reload()` is the do-block's own last statement (only reached on
+        // success); the catch never reloads; and nothing at all follows the catch's closing
+        // brace — the exact shape the named mutant restores.
+        let markBody = try Self.functionBody(flow, "private func markHabit(")
+        let markLines = trimmed(markBody).filter { !$0.isEmpty }
+        guard let markCatch = markLines.firstIndex(of: "} catch {") else {
+            return XCTFail("markHabit's catch not found")
+        }
+        XCTAssertEqual(markLines[markCatch - 1], "reload()",
+                       "the mark's reload is the do-block's own last statement, on the success path only")
+        XCTAssertFalse(markLines[markCatch...].contains("reload()"),
+                       "a failed mark must not reload — that would overwrite the unreadable state")
+        XCTAssertEqual(markLines.last, "}",
+                       "nothing follows the catch: mutant (habits-reload-after-failure) restores a trailing reload() here")
+
+        // Arm 2 — toggleLibrary: the do-block's two reloads are naturally skipped by `catch`
+        // (Swift do/catch semantics); the catch itself must not reload a second time.
+        let libraryBody = try Self.functionBody(flow, "private func toggleLibrary(")
+        let libraryLines = trimmed(libraryBody).filter { !$0.isEmpty }
+        guard let libraryCatch = libraryLines.firstIndex(of: "} catch {") else {
+            return XCTFail("toggleLibrary's catch not found")
+        }
+        XCTAssertFalse(libraryLines[libraryCatch...].contains("reload()"),
+                       "a failed library change must not reload — that would overwrite the unreadable state")
+
+        // Arm 3 — the `.proposal` step wraps `reactivateAfterRetake` and `applyProposalCues`,
+        // either of which can have already raised `isUnreadable`; the shared `reload()` after
+        // both is gated on that SAME existing state (no new state added).
+        let primaryBody = try Self.functionBody(flow, "private func primary(")
+        guard let proposalStart = primaryBody.range(of: "case .proposal:"),
+              let libraryStart = primaryBody.range(of: "case .library:") else {
+            return XCTFail("primary()'s .proposal/.library cases not found")
+        }
+        let proposalCase = String(primaryBody[proposalStart.upperBound..<libraryStart.lowerBound])
+        XCTAssertTrue(proposalCase.contains("if !isUnreadable { reload() }"),
+                      "a retake or cue-apply failure already set isUnreadable; the shared reload is gated on it")
+        XCTAssertFalse(trimmed(proposalCase).contains("reload()"),
+                       "no bare, ungated reload() left beside the gated one")
+
+        // Arm 4 — commitCue's `.habit` arm: `writeCue` may have raised `isUnreadable`; the
+        // reload that shows the write is gated the same way.
+        let commitBody = try Self.functionBody(flow, "private func commitCue(")
+        guard let habitStart = commitBody.range(of: "case .habit(let id):"),
+              let proposalCaseStart = commitBody.range(of: "case .proposal(let index):") else {
+            return XCTFail("commitCue's .habit/.proposal cases not found")
+        }
+        let habitCase = String(commitBody[habitStart.upperBound..<proposalCaseStart.lowerBound])
+        XCTAssertTrue(habitCase.contains("if !isUnreadable { reload() }"),
+                      "a cue write failure already set isUnreadable; this reload is gated on it")
+        XCTAssertFalse(trimmed(habitCase).contains("reload()"),
+                       "no bare, ungated reload() left beside the gated one")
+    }
+
+    /// The "Try again" control on the unreadable screen itself: `primary()`'s `.habits` case,
+    /// reached only when `screen == .unreadable`. This one stays UNCONDITIONAL — it is the
+    /// member's deliberate retry, and a successful re-read is exactly what should clear the
+    /// unreadable state.
+    func test_theUnreadableScreensTryAgainReloadsUnconditionally() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        let primaryBody = try Self.functionBody(flow, "private func primary(")
+        guard let habitsStart = primaryBody.range(of: "case .habits:"),
+              let quizValuesStart = primaryBody.range(of: "case .quizValues:") else {
+            return XCTFail("primary()'s .habits/.quizValues cases not found")
+        }
+        let habitsCase = String(primaryBody[habitsStart.upperBound..<quizValuesStart.lowerBound])
+        XCTAssertTrue(habitsCase.contains("if screen == .unreadable { reload() }"),
+                      "RedesignHabitsFlow.swift — primary()'s .habits arm: Try again's own reload")
+    }
 }

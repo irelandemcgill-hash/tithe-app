@@ -311,7 +311,11 @@ struct RedesignHabitsFlow: View {
             viewModel.saveResults(context: modelContext)
             reactivateAfterRetake(curatedIDs: preservedCuratedIDs)
             applyProposalCues()
-            reload()
+            // T5-1 (fix round 1). Either write above may have already raised `isUnreadable`;
+            // reloading here regardless would re-read a store that is still fine and clear the
+            // flag before a frame ever draws it — silent again. Gated on the same state, no new
+            // state added.
+            if !isUnreadable { reload() }
             step = .habits
         case .library:
             reload()
@@ -459,11 +463,11 @@ struct RedesignHabitsFlow: View {
         do {
             try RedesignHabitsWrites.toggleTodayMark(habitID: uuid, in: modelContext)
             TitheHaptics.play(.tap)
+            reload()
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a mark could not be written")
             setUnreadable()
         }
-        reload()
     }
 
     /// H7 — the library row toggles. Added rows come off by deactivation, so their history
@@ -486,7 +490,6 @@ struct RedesignHabitsFlow: View {
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a library change could not be written")
             setUnreadable()
-            reload()
         }
     }
 
@@ -581,7 +584,9 @@ struct RedesignHabitsFlow: View {
         case .habit(let id):
             guard let uuid = UUID(uuidString: id) else { return }
             writeCue(cue, to: uuid)
-            reload()
+            // T5-1 (fix round 1). Same gate as the `.proposal` step: a failed `writeCue` already
+            // raised `isUnreadable`, and reloading regardless would silently clear it.
+            if !isUnreadable { reload() }
         case .proposal(let index):
             guard let curatedID = proposalCuratedID(at: index) else { return }
             proposalCues[curatedID] = cue
