@@ -1,5 +1,17 @@
 # A Fitness session can be started, and it is never started blind (FD-103, FD-108)
 
+> **CORRECTED 2026-09-20 (whole-plan review of the pre-release fixes, finding F5; re-measured by the
+> controller the same day).** This plan says the `REDESIGN_ENABLED` flag-site count is **34
+> (9/21/3/1)**. That is WRONG. The count is **32 — `TitheApp.swift` 8, `HomeView.swift` 21,
+> `SessionSetupView.swift` 3, `CommitFlowSessionScreens.swift` 0**, measured with the pin's own
+> rule, `^\s*#if REDESIGN_ENABLED`. A plain `grep -c "#if REDESIGN_ENABLED"` reads 34 because it
+> also counts two comment mentions (`TitheApp.swift:794`, one in `CommitFlowSessionScreens.swift`).
+> `ReleaseFixtureBoundaryPinTests.swift:255` asserts 32 and `RedesignFlagPinTests`' header was put
+> back to 32 in `b0cfccd`. **Wherever this plan says 34, read 32; any step that "corrects" a
+> document or a test comment to 34 is WITHDRAWN and must not be run.** The lines below are left as
+> written so the error stays visible.
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`.
 > Four tasks, in order. Tasks 2 and 3 change what a screen draws → worktree branch, before/after
 > captures to the founder before landing. Task 4 is docs and gates only.
