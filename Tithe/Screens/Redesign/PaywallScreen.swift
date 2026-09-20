@@ -112,7 +112,7 @@ struct PaywallScreen: View {
         ZStack(alignment: .top) {
             TitheGroundScreen(ground: .dark, contentTop: .standard, gutter: .dense, justify: .top) {
                 VStack(alignment: .leading, spacing: Metrics.gap) {
-                    Text(Copy.headline)
+                    Text(resolvedHeadline)
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .foregroundStyle(TitheColors.creamInk)
@@ -151,12 +151,20 @@ struct PaywallScreen: View {
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                             .titheLineBox(.subtitleSmall)
                     }
+                    // §T addendum 15, founder verbatim: "notice first" (FD-135(a)). `storeNotice`
+                    // now sits BEFORE `legalLinksRow` — headline, then the notice a member
+                    // actually needs to read, then "Try again", then the legal links. `storeNotice`
+                    // draws nothing at all when `productsAvailable` is `true` (`@ViewBuilder`
+                    // returns no view, see below), so this reorder is invisible in the normal
+                    // state — proven byte-identical (`cmp`) against the pre-reorder capture, not
+                    // merely argued here.
+                    //
                     // FD-130(c), landed (register §T addendum 14: "paywall option A"). Always
                     // drawn regardless of `productsAvailable`/`footnote`: Guideline 3.1.2 wants
                     // both links reachable from the purchase screen even in the
                     // store-unreachable state.
-                    legalLinksRow
                     storeNotice
+                    legalLinksRow
                 }
             }
             TitheOnboardingSpineChrome(index: nil, backAction: backAction)
@@ -229,6 +237,34 @@ struct PaywallScreen: View {
         return "Fourteen days free. Then \(compliance)"
     }
 
+    /// FINAL 2026-09-20, founder verbatim "P-58a P-59a" (register §T addendum 15). Pure and
+    /// `static`, the same shape `footnoteText` above uses, so it is pinned without StoreKit or a
+    /// rendered view. `guard productsAvailable, !isEligibleForTrial else { return Copy.headline }`
+    /// mirrors `footnote`'s own `guard productsAvailable else { return nil }` gate: with the store
+    /// unreachable, `isEligibleForTrial` sits at its own `false` default
+    /// (`SubscriptionService.swift:127`, never run through `checkTrialEligibility()`'s
+    /// loaded-products loop) — UNKNOWN, not "no". So an eligible member, and every member while
+    /// the store hasn't answered, reads the FINAL trial wording unchanged; only a member the store
+    /// has actually answered "no" to reads `Copy.headlineNoTrial`.
+    static func headlineText(isEligibleForTrial: Bool, productsAvailable: Bool) -> String {
+        guard productsAvailable, !isEligibleForTrial else { return Copy.headline }
+        return Copy.headlineNoTrial
+    }
+
+    /// P-58a / P-59a's CTA counterpart — same gate, same rule as `headlineText` above.
+    static func ctaText(isEligibleForTrial: Bool, productsAvailable: Bool) -> String {
+        guard productsAvailable, !isEligibleForTrial else { return Copy.cta }
+        return Copy.ctaNoTrial
+    }
+
+    private var resolvedHeadline: String {
+        Self.headlineText(isEligibleForTrial: isEligibleForTrial, productsAvailable: productsAvailable)
+    }
+
+    private var resolvedCTA: String {
+        Self.ctaText(isEligibleForTrial: isEligibleForTrial, productsAvailable: productsAvailable)
+    }
+
     /// Hunt #9 (2026-09-20). Both older paywalls name the condition and hand back a retry
     /// (`Screen13_Paywall.swift:223-240`, `PaywallView.swift:209-227`) — this one dimmed the CTA
     /// and said nothing. Same strings, the redesign's own quiet-action primitive, no failure
@@ -284,7 +320,7 @@ struct PaywallScreen: View {
 
     private var bottomCTA: some View {
         VStack(spacing: Metrics.restoreGap) {
-            TithePillButton(Copy.cta, enabled: Self.primaryEnabled(isPrimaryEnabled: isPrimaryEnabled, selection: selection, visiblePlans: visiblePlans)) { primaryAction(selection) }
+            TithePillButton(resolvedCTA, enabled: Self.primaryEnabled(isPrimaryEnabled: isPrimaryEnabled, selection: selection, visiblePlans: visiblePlans)) { primaryAction(selection) }
             // W-3 / F1. ONE quiet text action under the primary, the shipped paywall's own
             // placement (`Screen13_Paywall.swift:280`, a `QuietAction` under the CTA and the
             // fine print) drawn with the redesign's existing text-button primitive rather than
@@ -321,6 +357,13 @@ struct PaywallScreen: View {
     private enum Copy {
         static let headline = "Fourteen days, then you decide."
         static let cta = "Start the trial"
+        /// FINAL 2026-09-20, founder verbatim "P-58a P-59a" (register §T addendum 15). Drawn only
+        /// when `productsAvailable && !isEligibleForTrial` — a member the store has actually
+        /// answered "no" to. `headline`/`cta` above still promise a trial this member cannot get.
+        static let headlineNoTrial = "Choose your plan." // P-58a
+        /// FINAL 2026-09-20, founder verbatim "P-58a P-59a" (register §T addendum 15). Pairs with
+        /// `headlineNoTrial`.
+        static let ctaNoTrial = "Subscribe" // P-59a
         /// Verbatim from the shipped paywall's own control (`Screen13_Paywall.swift:280`).
         /// Register row P-50, status `proposed` — the founder finalises it on this surface.
         static let restore = "Restore purchases"

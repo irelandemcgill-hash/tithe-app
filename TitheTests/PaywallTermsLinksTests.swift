@@ -231,4 +231,120 @@ final class PaywallTermsLinksTests: XCTestCase {
         XCTAssertEqual(RedesignPlan.resolvedSelection(current: .annual, visible: [.annual]), .annual,
                        "already the only visible plan: untouched")
     }
+
+    // MARK: - 5 · §T addendum 15 — notice first (FD-135(a))
+
+    /// *** NAMED MUTANT — swap `storeNotice`/`legalLinksRow` back so `legalLinksRow` sits above
+    /// `storeNotice` in the body: dies here. *** Founder ruling, verbatim: "notice first" — the
+    /// unreachable state reads headline, then the notice a member actually needs to read, then
+    /// "Try again", then the legal links.
+    func test_storeNoticeSitsBeforeLegalLinksRowInTheBody() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        let lines = screen.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let noticeIndex = lines.firstIndex(where: { $0 == "storeNotice" }) else {
+            return XCTFail("storeNotice call site not found as a bare statement")
+        }
+        guard let linksIndex = lines.firstIndex(where: { $0 == "legalLinksRow" }) else {
+            return XCTFail("legalLinksRow call site not found as a bare statement")
+        }
+        XCTAssertLessThan(noticeIndex, linksIndex,
+                          "storeNotice must sit before legalLinksRow so the unreachable state reads notice-first")
+    }
+
+    /// Guards the reason the reorder above is invisible in the normal state — `storeNotice`'s
+    /// whole body must stay gated on `!productsAvailable`.
+    func test_storeNoticeDrawsNothingWhenProductsAreAvailable() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("if !productsAvailable {"),
+                      "storeNotice's whole body must be gated on !productsAvailable so the reorder is invisible in the normal state")
+    }
+
+    // MARK: - 6 · §T addendum 15 — P-58a / P-59a FINAL
+
+    /// *** NAMED MUTANT — drop the `!isEligibleForTrial` guard (or return the no-trial pair
+    /// unconditionally) so an eligible member reads "Subscribe": dies here. *** P-58a/P-59a are
+    /// FINAL only for a member the store has actually answered "no" to.
+    func test_eligibleMemberKeepsTheFinalHeadlineAndCTA() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true, productsAvailable: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true, productsAvailable: true), "Start the trial")
+    }
+
+    /// The branch's only path to P-58a/P-59a: a member the store has answered, and answered "no".
+    func test_ineligibleMemberWithProductsLoadedReadsP58aP59a() {
+        let headline = PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: true)
+        let cta = PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: true)
+        XCTAssertEqual(headline, "Choose your plan.")
+        XCTAssertEqual(cta, "Subscribe")
+        XCTAssertFalse(headline.contains("trial"))
+        XCTAssertFalse(cta.lowercased().contains("trial"))
+    }
+
+    /// *** NAMED MUTANT — drop the `productsAvailable` half of the guard (so
+    /// `isEligibleForTrial == false` alone draws the no-trial pair): dies here. ***
+    /// `SubscriptionService.checkTrialEligibility()` (`SubscriptionService.swift:208-219`) can
+    /// only ever set `isEligibleForTrial` TRUE by looping over loaded `products`; with the store
+    /// unreachable that loop never runs and `isEligibleForTrial` sits at its `false` default
+    /// (`SubscriptionService.swift:127`) — UNKNOWN, not "no". A genuinely eligible member hitting
+    /// a bad connection must still read the FINAL trial wording.
+    func test_unreachableStoreKeepsTheFinalHeadlineAndCTAEvenWhenTheEligibilityFlagIsFalse() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: false), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: false), "Start the trial")
+    }
+
+    /// *** NAMED MUTANT — revert `Text(resolvedHeadline)` to `Text(Copy.headline)`, or
+    /// `TithePillButton(resolvedCTA, ...)` to `TithePillButton(Copy.cta, ...)`: dies here. ***
+    /// None of the behavioural pins above render `body`, so nothing else in this file would
+    /// notice the drawn screen quietly reverting to the two FINAL constants for every member.
+    func test_bodyAndCTADrawTheResolvedHeadlineAndCTANotTheRawConstants() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("Text(resolvedHeadline)"),
+                      "the headline Text must read the resolved (eligibility-aware) value")
+        XCTAssertTrue(screen.contains("TithePillButton(resolvedCTA, enabled:"),
+                      "the CTA pill must read the resolved (eligibility-aware) value")
+        XCTAssertFalse(screen.contains("Text(Copy.headline)"),
+                       "the raw FINAL constant must never be drawn directly")
+        XCTAssertFalse(screen.contains("TithePillButton(Copy.cta"),
+                       "the raw FINAL constant must never be drawn directly")
+    }
+
+    // MARK: - 7 · §T addendum 15 — combined truth table (one-product + notice-first + P-58a/P-59a)
+
+    /// (a) both products loaded, eligible: final strings, two cards.
+    @MainActor
+    func test_truthTable_bothProductsEligible() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true, productsAvailable: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true, productsAvailable: true), "Start the trial")
+        XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: [RedesignPlan.annual.productID, RedesignPlan.monthly.productID]),
+                       [.annual, .monthly])
+    }
+
+    /// (b) both products loaded, not eligible: P-58a/P-59a, P-55 disclosure (compliance only, no
+    /// "Fourteen days free").
+    func test_truthTable_bothProductsIneligible() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: true), "Choose your plan.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: true), "Subscribe")
+        let disclosure = PaywallScreen.footnoteText(price: "$79.99", period: "a year", isEligibleForTrial: false)
+        XCTAssertEqual(disclosure, "$79.99 a year, renewing until you cancel. Cancel any time in Settings.")
+    }
+
+    /// (c) one product loaded, not eligible: P-58a/P-59a, one card, its own disclosure, pill
+    /// enabled for the plan that IS visible.
+    @MainActor
+    func test_truthTable_oneProductIneligible() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: true), "Choose your plan.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: true), "Subscribe")
+        XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: [RedesignPlan.monthly.productID]), [.monthly])
+        XCTAssertTrue(PaywallScreen.footnoteVisible(productsAvailable: true, selection: .monthly, visiblePlans: [.monthly]))
+        XCTAssertTrue(PaywallScreen.primaryEnabled(isPrimaryEnabled: true, selection: .monthly, visiblePlans: [.monthly]))
+    }
+
+    /// (d) store unreachable: final strings, no cards, pill disabled — the caller's own
+    /// "no product available" flag (`isPrimaryEnabled`'s own doc comment) governs the pill.
+    @MainActor
+    func test_truthTable_unreachable() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: false), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: false), "Start the trial")
+        XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: []), [])
+        XCTAssertFalse(PaywallScreen.primaryEnabled(isPrimaryEnabled: false, selection: .annual, visiblePlans: []))
+    }
 }
