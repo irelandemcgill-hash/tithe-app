@@ -2456,3 +2456,6 @@ simulator restarted). Flag sites still 32. Ship check follows this entry.
 2699 + 6 = **2705**, matching the measured total — `Executed 2705 tests, with 4 tests skipped and
 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `6be61257`'s tree
 (two earlier attempts were runner hangs before connection, not results). Flag sites still 32.
+
+**Ship check PASS at `080c44d`** (2026-09-20, erased iPhone 17): iOS 2705/0/4 skipped, backend
+130/130, Release build, amount-clamp literals.
