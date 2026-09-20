@@ -1,5 +1,8 @@
 # Build-29 hardware QA findings (2026-09-17 · 2.0 (29) · device: Ireland's iPhone)
 
+
+> **CORRECTION 2026-09-20 (launch-readiness audit; verified in code by the controller).** Every statement in this file that treats "377 calories" as REAL Health data read from the founder's phone is wrong. Build 29 on that phone was a DEBUG build, and in DEBUG `HealthKitService` never touches HealthKit: `requestAuthorization()` is `#if DEBUG`-stubbed to verified-true (`Tithe/Services/HealthKitService.swift:223-235`) and the figures come from `loadMockData()` (`:645-650`), where active calories are `347 + 30 per tick`; **377 is the mock's second tick.** It proves nothing about Health authorisation on the device. Worse, until `2026-09-20` the app's entitlements file never carried `com.apple.developer.healthkit` (`Tithe/Tithe.entitlements`; `git log -S` finds no commit that ever added it), so on a signed non-DEBUG build Apple refuses `requestAuthorization` outright and the Fitness path could verify nothing. The entitlement was added on 2026-09-20 with a tripwire test; the App ID must carry the HealthKit capability (the founder's signed archive on 2026-09-23 will show it), and only a RELEASE-configuration build on hardware can show real Health data. The original text stands below as history.
+
 Runsheet: `QA-RUNSHEET-BUILD29.md` · artifact https://claude.ai/artifact/UYUwJbv7FM2dtktLoBCyUH
 
 ## Pre-pass (not a leg)

@@ -146,6 +146,21 @@ final class RedesignFlagPinTests: XCTestCase {
         XCTAssertEqual(Set(orphans), knownOrphans, "test files the project does not compile: \(orphans)")
     }
 
+    /// The app links HealthKit, carries its usage strings and calls `requestAuthorization` in
+    /// Release (`HealthKitService.swift`), but until 2026-09-20 its entitlements file never carried
+    /// the HealthKit capability, so on a signed device build Apple refuses the request and the
+    /// Fitness path can verify nothing. Every walk before that date was a DEBUG build, where Health
+    /// reads are mocked (347 calories + 30 per tick), which is how it went unseen.
+    /// *** NAMED MUTANT (healthkit-entitlement-gone) — remove the key from Tithe.entitlements: dies here. ***
+    func test_anAppThatLinksHealthKitCarriesItsEntitlement() throws {
+        let pbx = try String(contentsOf: repoRoot.appendingPathComponent("Tithe.xcodeproj/project.pbxproj"), encoding: .utf8)
+        XCTAssertTrue(pbx.contains("HealthKit.framework in Frameworks"), "the premise: the app target links HealthKit")
+        let ent = try String(contentsOf: repoRoot.appendingPathComponent("Tithe/Tithe.entitlements"), encoding: .utf8)
+        let compact = ent.components(separatedBy: .whitespacesAndNewlines).joined()
+        XCTAssertTrue(compact.contains("<key>com.apple.developer.healthkit</key><true/>"),
+                      "Tithe.entitlements must grant com.apple.developer.healthkit, or requestAuthorization fails on device")
+    }
+
     func test_theReleaseConfigurationNeverDefinesDEBUG() throws {
         let pbx = try String(contentsOf: repoRoot.appendingPathComponent("Tithe.xcodeproj/project.pbxproj"), encoding: .utf8)
         let blocks = pbx.components(separatedBy: "isa = XCBuildConfiguration;").dropFirst()
