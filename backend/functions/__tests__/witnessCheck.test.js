@@ -237,10 +237,27 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
     onePage();
     expect((await call()).capability).toBe("available");
 
-    plaidMocks.transactionsRefresh.mockRejectedValue(Object.assign(new Error("x"),
-      { response: { data: { error_code: "PRODUCTS_NOT_SUPPORTED" } } }));
-    onePage();
-    expect((await call()).capability).toBe("refreshUnsupported");
+    // AMENDED 2026-09-20 under FD-127(4) (PROPOSED — the founder has not
+    // ruled). The refresh cooldown (refreshCooldown.js) now skips the second
+    // call's billed refresh outright unless the clock has moved past
+    // REFRESH_COOLDOWN_SECONDS — which, in a synchronous test, it otherwise
+    // never would. This pin is about the capability SHAPE, not call timing,
+    // so the clock is advanced past the cooldown to keep exercising the
+    // PRODUCTS_NOT_SUPPORTED path the pin exists for. See
+    // "the server-side refresh cooldown" describe block below for the
+    // cooldown's own pins, including the case this amendment steps around
+    // (a second call inside the cooldown skips the billed refresh).
+    const { REFRESH_COOLDOWN_SECONDS } = require("../refreshCooldown.js");
+    const realNow = Date.now;
+    Date.now = () => realNow() + (REFRESH_COOLDOWN_SECONDS + 1) * 1000;
+    try {
+      plaidMocks.transactionsRefresh.mockRejectedValue(Object.assign(new Error("x"),
+        { response: { data: { error_code: "PRODUCTS_NOT_SUPPORTED" } } }));
+      onePage();
+      expect((await call()).capability).toBe("refreshUnsupported");
+    } finally {
+      Date.now = realNow;
+    }
   });
 
   test("no consent reports capability notConsented; no item reports noDestination", async () => {
@@ -510,5 +527,86 @@ describe("FD-123(c) — all outstanding obligations, one drain", () => {
     onePage({ added: [settlingTxn({ date: "1970-02-01", amount: -40 })] });
     const res = await callAll(A, [A, B], { windowDays: 3650 });
     expect(res.results["ob-B"].outcome).toBe("noMatch");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FD-127(4) — a server-side cooldown on the BILLED transactionsRefresh call.
+// PROPOSED; see .planning/proposals/2026-09-20-witness-refresh-cooldown.md.
+//
+// The pure decision (REFRESH_COOLDOWN_SECONDS, shouldSkipRefresh) is pinned
+// standalone in refreshCooldown.test.js. These pins are the WIRING: the
+// stamp is written to a location the client cannot touch
+// (users/{uid}/plaidItems/{itemId}.lastBilledRefreshAt —
+// backend/firestore.rules:103-105 denies all client read/write there), it is
+// read before the refresh call, and — the property that matters most to a
+// member — being inside the cooldown must NEVER refuse the witness check
+// itself: the sync/match still runs, only the billed refresh is skipped.
+// ---------------------------------------------------------------------------
+describe("FD-127(4) — the server-side refresh cooldown", () => {
+  const { REFRESH_COOLDOWN_SECONDS } = require("../refreshCooldown.js");
+
+  test("first call in a while: refresh runs, and the item doc is stamped", async () => {
+    await seedConsentedItem();
+    onePage();
+    await call();
+    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1);
+    const stamp = (await db.doc(ITEM_PATH).get()).data().lastBilledRefreshAt;
+    expect(typeof stamp).toBe("number");
+    expect(Math.abs(stamp - Math.floor(Date.now() / 1000))).toBeLessThan(5);
+  });
+
+  test("a second refresh:true call inside the cooldown skips the BILLED call — but still matches", async () => {
+    // *** NAMED MUTANT (cooldown-1) — call transactionsRefresh unconditionally
+    // (drop the shouldSkipRefresh guard): transactionsRefresh would be called
+    // twice here instead of once. Dies.
+    await seedConsentedItem();
+    onePage();
+    await call(); // spends the cooldown
+
+    onePage({ added: [settlingTxn()] });
+    const res = await call();
+
+    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1); // not 2
+    // The member-visible effect of being inside the cooldown is NOTHING: the
+    // read-only sync/match still ran and still found the transfer.
+    expect(res.outcome).toBe("match");
+  });
+
+  test("once the cooldown has elapsed, the next refresh:true call bills again", async () => {
+    await seedConsentedItem();
+    onePage();
+    await call();
+    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1);
+
+    const realNow = Date.now;
+    Date.now = () => realNow() + (REFRESH_COOLDOWN_SECONDS + 1) * 1000;
+    try {
+      onePage();
+      await call({ obligationID: "ob-2" });
+    } finally {
+      Date.now = realNow;
+    }
+    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(2);
+  });
+
+  test("refresh:false (the free auto-check) neither reads nor spends the cooldown", async () => {
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn()] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("match");
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect((await db.doc(ITEM_PATH).get()).data().lastBilledRefreshAt).toBeUndefined();
+  });
+
+  test("the client cannot pre-seed or clear its own cooldown — the field is never accepted from request.data", async () => {
+    // The rules already deny this at the database (plaidItems: read,write:
+    // false), but the callable must not read a client-supplied override
+    // either, since a lenient boundary here would make the rules moot for
+    // this one field.
+    await seedConsentedItem();
+    onePage();
+    await call({ lastBilledRefreshAt: 0 });
+    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1); // ran anyway — the field was ignored, not honored
   });
 });
