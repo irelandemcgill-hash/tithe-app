@@ -566,4 +566,19 @@ final class RedesignDesignLinterTests: XCTestCase {
         XCTAssertEqual(Set(offenders).subtracting(allowed), [],
                        "interactive controls under 44pt: \(offenders.sorted())")
     }
+
+    /// Launch-readiness score 2026-09-20, dimension 4: `GrainLayer` tiles `Image("SuedeGrain")` rows x
+    /// columns times per screen with no hidden trait, so VoiceOver stops on texture (11 of Home's 26
+    /// stops, FD-86). The grain is decoration: the whole layer is hidden from accessibility, once,
+    /// in the shared view every ground uses. Mutant: delete `.accessibilityHidden(true)` from
+    /// `GrainLayer.body` -> this assertion fails.
+    func test_theGrainLayerIsHiddenFromAccessibility() throws {
+        let source = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TitheGroundScreen.swift"))
+        let start = try XCTUnwrap(source.range(of: "struct GrainLayer"), "GrainLayer moved or was renamed")
+        let body = source[start.lowerBound...]
+        let end = body.range(of: "\n}\n")?.lowerBound ?? body.endIndex
+        XCTAssertTrue(body[..<end].contains(".accessibilityHidden(true)"),
+                      "GrainLayer draws decorative texture and must be hidden from VoiceOver")
+    }
 }

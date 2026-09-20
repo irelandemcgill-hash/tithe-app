@@ -223,6 +223,8 @@ struct GrainLayer: View {
             .blendMode(blendMode)
             .opacity(opacity)
         }
+        // Decoration only: without this VoiceOver stops on every grain tile (FD-86).
+        .accessibilityHidden(true)
     }
 }
 
