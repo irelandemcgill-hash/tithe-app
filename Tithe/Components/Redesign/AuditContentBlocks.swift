@@ -326,8 +326,15 @@ struct TitheRateRow: View {
                 // frame, since the padding cancels to net zero before `.background` applies.
                 // A `contentShape` snapshotted OUTSIDE positive padding really does enlarge the
                 // hit region by `2 * padding` in SwiftUI; 40 + 2*2 = 44. No pixel moves.
+                // CORRECTED 2026-09-20 (whole-plan review F8): the bare `.contentShape(Rectangle())`
+                // above defaults to `kind: .interaction` — it enlarged pointer/touch hit-testing
+                // but not the ACCESSIBILITY frame VoiceOver/Switch Control read, which still
+                // followed the 40pt layout frame the negative padding restores. The second
+                // `.contentShape(.accessibility, Rectangle())` below, at the same layer before the
+                // negative padding, enlarges that frame too. Neither call draws anything.
                 .padding(.vertical, 2)
                 .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
                 .padding(.vertical, -2)
                 .background(isSelected ? TitheColors.skye : Color.clear)
                 .overlay(

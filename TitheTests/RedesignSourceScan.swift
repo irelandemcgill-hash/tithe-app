@@ -282,17 +282,24 @@ enum RedesignSourceScan {
             guard let winner = frameEntries.max(by: { $0.idx < $1.idx }) else { return nil }
             var width = winner.width
             var height = winner.height
+            // F8 (whole-plan review, 2026-09-20): the enlargement idiom now credits ONE OR MORE
+            // consecutive `contentShape` calls between the padding pair, not exactly one — a
+            // second, `.accessibility`-kinded `contentShape` sitting beside the interaction one
+            // (the real fix `AuditContentBlocks.ratingPill` needed) is still the same idiom, at
+            // the same layer, and must still be credited.
             var i = winner.idx + 1
-            while i + 2 < calls.count {
+            while i < calls.count {
                 if calls[i].name == "padding", let a1 = calls[i].args,
-                   let (axis1, n1) = Self.paddingAxisAndValue(a1), n1 > 0,
-                   calls[i + 1].name == "contentShape",
-                   calls[i + 2].name == "padding", let a2 = calls[i + 2].args,
-                   let (axis2, n2) = Self.paddingAxisAndValue(a2), axis1 == axis2,
-                   abs(n1 + n2) < 0.0001 {
-                    if axis1 == "vertical", let h = height { height = h + 2 * n1 }
-                    if axis1 == "horizontal", let w = width { width = w + 2 * n1 }
-                    break
+                   let (axis1, n1) = Self.paddingAxisAndValue(a1), n1 > 0 {
+                    var j = i + 1
+                    while j < calls.count, calls[j].name == "contentShape" { j += 1 }
+                    if j > i + 1, j < calls.count, calls[j].name == "padding", let a2 = calls[j].args,
+                       let (axis2, n2) = Self.paddingAxisAndValue(a2), axis1 == axis2,
+                       abs(n1 + n2) < 0.0001 {
+                        if axis1 == "vertical", let h = height { height = h + 2 * n1 }
+                        if axis1 == "horizontal", let w = width { width = w + 2 * n1 }
+                        break
+                    }
                 }
                 i += 1
             }

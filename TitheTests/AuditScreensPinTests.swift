@@ -271,4 +271,27 @@ final class AuditScreensPinTests: XCTestCase {
         let body = String(code[structStart.upperBound..<bodyEnd.lowerBound])
         XCTAssertTrue(body.contains(".titheLineBox(.bodyMedium)"))
     }
+
+    /// F8 (whole-plan review, 2026-09-20). Score #10's fix round 1 enlarged `ratingPill`'s hit
+    /// area with `.padding(.vertical, 2).contentShape(Rectangle()).padding(.vertical, -2)` —
+    /// `.contentShape(_:eoFill:)` with no `kind:` defaults to `.interaction` only, so the
+    /// **accessibility** frame still followed the 40pt layout frame the negative padding restores.
+    /// VoiceOver/Switch Control saw 40pt; only pointer/touch hit-testing reached 44. Fix adds the
+    /// accessibility shape at the same layer, drawn nowhere (`.contentShape` never paints).
+    /// *** NAMED MUTANT (ratingpill-accessibility-shape-gone) — delete the
+    ///     `.contentShape(.accessibility, Rectangle())` line: dies on the assertion below. ***
+    func testRatingPillEnlargesTheAccessibilityHitAreaToo() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/AuditContentBlocks.swift"))
+        guard let start = code.range(of: "private func ratingPill"),
+              let end = code.range(of: ".buttonStyle(.plain)", range: start.upperBound..<code.endIndex) else {
+            XCTFail("could not locate ratingPill's body")
+            return
+        }
+        let body = String(code[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains(".contentShape(Rectangle())"),
+                      "the premise: the interaction hit area is already enlarged")
+        XCTAssertTrue(body.contains(".contentShape(.accessibility, Rectangle())"),
+                      "F8: the accessibility hit area must be enlarged the same way, or VoiceOver/"
+                      + "Switch Control still sees the 40pt drawn pill")
+    }
 }

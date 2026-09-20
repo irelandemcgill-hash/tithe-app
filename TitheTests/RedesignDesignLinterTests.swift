@@ -417,6 +417,36 @@ final class RedesignDesignLinterTests: XCTestCase {
         XCTAssertEqual(offenders(in: source).count, 0, "padding(2) + contentShape + padding(-2) reaches 44 on the padded axis")
     }
 
+    /// F8 (whole-plan review, 2026-09-20). `AuditContentBlocks.ratingPill`'s fix added a SECOND
+    /// `.contentShape(.accessibility, Rectangle())` beside the interaction one, between the same
+    /// padding pair — the accessibility frame needs the identical enlargement, at the identical
+    /// layer. The scanner's own triple check (`padding, contentShape, padding` as three
+    /// CONSECUTIVE calls) went blind to the real fix the moment a second `contentShape` sat
+    /// between them, so this table case is the regression F8 introduced and the widening that
+    /// closes it.
+    /// *** NAMED MUTANT (scanner-two-contentshape-blind) — require exactly one `contentShape`
+    ///     between the padding pair again (revert the widening): dies here. ***
+    func test_scannerTableCase_twoConsecutiveContentShapesBetweenThePaddingPairBothReadClean() {
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button {
+                    doSomething()
+                } label: {
+                    Text("Worth it")
+                        .frame(height: 40)
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                        .contentShape(.accessibility, Rectangle())
+                        .padding(.vertical, -2)
+                }
+            }
+        }
+        """
+        XCTAssertEqual(offenders(in: source).count, 0,
+                       "an interaction AND an accessibility contentShape, both inside the same padding pair, must both credit the enlargement")
+    }
+
     func test_scannerTableCase_anOnTapGestureBehindASmallLiteralFrameIsFlagged() {
         // The backward-walk path (root -> forward through the chain including `.onTapGesture`
         // itself) had never returned a "found" result in any test or on the real tree before
