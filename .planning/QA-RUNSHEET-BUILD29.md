@@ -256,10 +256,11 @@ anyone, before this leg.**
       not Xcode Run on the default scheme.
 - [ ] **`config/launch.savingsEnabled = true` is set by you** (a founder deploy step, not done by
       an agent — D-R1(a), register §T addendum 2). Until this is set, the shipped (pre-redesign)
-      chooser withdraws Future (`Screen6_Redirect.swift:35,280`); the redesign's fork and in-session
-      chooser do not read this flag at all and will offer Future either way (a carried finding, see
-      `FOUNDER-OPEN-DECISIONS.md`'s "Carried from the Release-flag plan" row) — so this box is about
-      the shipped surfaces staying consistent, not about whether Future appears on the walk below.
+      chooser withdraws Future (`Screen6_Redirect.swift:35,280`). *(Corrected 2026-09-19: the
+      redesign's fork, setup paths step and recommendation card now honour this flag too — the
+      kill switch was converted the same day, `924fa1b`/`f157eef` — so with the flag left `false`
+      you should see TWO paths, Fitness and Philanthropy, on every redesign surface, not just the
+      shipped ones. See the new steps at the end of this leg for the walk that proves it.)*
 - [ ] **The backend is DEPLOYED with the witness fixes** — `b82c614` (same-day calendar-match rule,
       one day of grace) and `ef24b7c` (one witness call resolves every outstanding obligation, not
       just the one being checked). **Until that deploy:** step 11 below (a same-day transfer) is
@@ -332,6 +333,31 @@ anyone, before this leg.**
     cap text at 100%", commit `e826538`), so nothing in Tithe should visibly grow past what you see
     with the OS setting off. This replaces the older instruction to repeat screens AT 135%: that
     ceiling no longer exists on this build.
+
+### Kill switch + restore purchases hardware steps · added 2026-09-19
+
+Simulator captures already prove the filter and its two states (`.planning/proposals/2026-09-19-kill-switch-redesign.md`,
+"What the hardware walk must show"). What only hardware can prove is the live Firestore **fetch**,
+which Debug skips entirely, and the real restore control.
+
+16. **Fresh Release install with `config/launch.savingsEnabled = false`.** Cold launch, walk
+    onboarding to the path screen. Success: **two paths**, Fitness then Philanthropy, in that
+    order; Continue stays inert until one is tapped.
+17. **Founder flips the flag to `true`. Relaunch.** Walk to the path screen again. Success:
+    **three paths**, Future first.
+18. **With the flag `true`, force-quit and cold-launch standing on the path screen from the first
+    frame** (do not navigate to it from onboarding — relaunch directly into it if your build/test
+    route allows, otherwise reach it as fast as possible after launch). The on-device seed reads
+    `false` until the fetch returns, so the screen should open with **two paths** and **Future must
+    APPEAR on its own, without you navigating anywhere**, the moment the fetch completes. If Future
+    never appears without a navigation, the `@ObservedObject` wiring is wrong — record exactly what
+    you saw and after how long.
+19. **The Settings method switcher, both directions**, to confirm it is unchanged by the kill
+    switch: three rows always shown, Future dimmed and unselectable while the flag is dark, and a
+    member already stored on Future can still save Future.
+20. **The paywall shows "Restore purchases" under "Start the trial."** Success: the quiet text
+    control sits below the pill, subordinate to it, same posture as "I'll do this later" elsewhere
+    in the redesign. **Do NOT tap it unless you intend to** — it calls StoreKit's real restore.
 
 **If step 2 shows the pre-redesign UI at all:** `git revert <flip sha>` restores the pre-redesign
 Release UI in one commit. The sha is recorded in `.planning/STATUS.md`.
