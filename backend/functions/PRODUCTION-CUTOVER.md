@@ -1,3 +1,130 @@
+# Production deploy runbook — CURRENT (rewritten 2026-09-20)
+
+> **The text below the line "SUPERSEDED" is the July plan (Plaid + Dwolla). Dwolla was removed on
+> 2026-08-06 and nothing in it is current. Do not follow it.** This section is the runbook for the
+> launch deploy. Written by the engineering agent from the code at `1c95c5c`; the founder runs every
+> command. The agent never deploys and never sees a secret.
+
+## 0. STOP FIRST — two things found on this Mac on 2026-09-20
+
+1. **`backend/functions/.env` does not exist on this machine.** It is git-ignored
+   (`.gitignore:16`), so it did not come across in the September machine migration; only
+   `.env.example` is here. Firebase reads that file AT DEPLOY TIME and ships its values with the
+   functions. **A `firebase deploy --only functions` from this Mac today would deploy functions
+   with no Plaid credentials and with `PLAID_ENV` unset, which the code reads as SANDBOX**
+   (`index.js:96-100`: production only when `PLAID_ENV === "production"`). Bank linking would break
+   for every member. Recreate the file first (step 2).
+2. **The Firebase CLI is not installed** (`firebase: not found`), and `/usr/bin/java` is macOS's
+   placeholder, not a Java runtime, so the rules emulator cannot start. Step 1 installs both.
+
+## 1. Tools (once)
+
+```bash
+brew install openjdk
+```
+```bash
+npm install -g firebase-tools
+```
+```bash
+firebase login
+```
+Then check: `firebase projects:list` must show `tithe-app-192e5`.
+
+## 2. Recreate `backend/functions/.env` (you, by hand; never paste values into a chat)
+
+Copy the template, then fill each value from its own dashboard:
+```bash
+cp backend/functions/.env.example backend/functions/.env
+```
+| Name | Where the value comes from |
+|---|---|
+| `PLAID_CLIENT_ID`, `PLAID_SECRET` | Plaid dashboard → Developers → Keys. Use the **Production** secret |
+| `PLAID_ENV` | the literal word `production` |
+| `PLAID_REDIRECT_URI` | `https://app.takeyourtithe.com/oauth` (must match the dashboard's allowed redirect URI and `PlaidConfiguration.swift:23`) |
+| `PLAID_WEBHOOK_URL` | the deployed `plaidWebhook` function's URL (`https://us-central1-tithe-app-192e5.cloudfunctions.net/plaidWebhook`) |
+| `GOOGLE_OAUTH_IOS_CLIENT_ID`, `GOOGLE_OAUTH_REDIRECT_URI` | Google Cloud console → Credentials, the iOS OAuth client |
+
+If the old Mac or a backup still has the previous `.env`, copying that file across is the safest
+route: then change nothing except confirming `PLAID_ENV=production`. **No `DWOLLA_*` line belongs
+in it any more.** To see what production runs TODAY before you change anything: Firebase console →
+Functions → any function → "Source"/"Variables", or `firebase functions:config:get` is NOT where
+these live (they are dotenv values, shown per function in the Cloud console under
+"Runtime environment variables").
+
+## 3. Before deploying: the tests this machine can now run
+
+```bash
+cd backend/functions && npm test
+```
+Expect `Tests: 153 passed`.
+```bash
+cd backend && npm run test:rules
+```
+This has NEVER been run (it needs the Java runtime from step 1). It covers the `users/{uid}`
+create branch (FD-127(5)) and the invite keys (FD-129(b)). If anything fails, stop and tell the
+agent; do not deploy rules.
+
+## 4. Deploy, functions first
+
+```bash
+cd backend && firebase deploy --only functions --project tithe-app-192e5
+```
+What this deploy carries that production does not have yet: the witness rule's same-day match
+(`b82c614`), one check resolving every outstanding obligation plus attest after the window
+(`ef24b7c`, `47f6f83`), Plaid Identity dropped (`8d864fc`), the 60-second refresh cooldown
+(`168a397`), the community totals cap (`1fb4670`). Nineteen functions are exported
+(`index.js`: `getLaunchConfig` … `plaidWebhook`); the CLI lists each as it updates. If it asks to
+DELETE a function that is no longer in source, read the name before answering.
+
+Then rules, only after step 3's rules tests are green:
+```bash
+cd backend && firebase deploy --only firestore:rules --project tithe-app-192e5
+```
+
+Hosting needs NO deploy: `tithe-app-192e5.web.app` already serves the association file and
+`/oauth`, byte-identical to `backend/public/` (checked 2026-09-20). The custom domain
+`app.takeyourtithe.com` is a CNAME in Netlify DNS; its certificate is issued by Firebase.
+
+## 5. Turn savings on (after the functions deploy)
+
+Firestore console → `config/launch` → set `savingsEnabled` to the boolean `true`. The server
+treats anything else, including a missing document, as off (`index.js:49-56`), and the app then
+shows two paths instead of three (`LaunchConfigService.swift:36-60`). Check both states once:
+with it `true`, a fresh install's path screen shows Future; set it `false`, relaunch, Future is
+gone; set it back to `true`.
+
+## 6. Verify, then stamp
+
+```bash
+curl -sI https://app.takeyourtithe.com/.well-known/apple-app-site-association
+```
+Expect `HTTP/2 200` and `content-type: application/json`.
+```bash
+curl -s "https://app-site-association.cdn-apple.com/a/v1/app.takeyourtithe.com"
+```
+Expect the same JSON (Apple's cache can lag by up to a day; install a fresh build after it
+appears, because iOS fetches the file at install).
+
+In the app, Release build, real device: link a bank on the Future path (Plaid must open its
+PRODUCTION institution list, not "Platypus"/sandbox banks: that is the visible proof of
+`PLAID_ENV`). Then Leg A2 and Leg I of `.planning/QA-RUNSHEET-BUILD29.md`.
+
+Finally append one line per deploy to `backend/functions/DEPLOYED.md` (UTC time, the commit you
+deployed from, the scope, who, notes) and commit it the same sitting. If you give the agent the
+time and the commit, it will write the line.
+
+## 7. If something goes wrong
+
+Functions: redeploy the previous commit (`git checkout <previous> -- backend/functions` on a
+scratch branch, deploy, then return). Rules: the Firebase console keeps rule history with a
+one-click rollback. Savings: set `savingsEnabled` to `false`; Future disappears from every path
+surface within one launch. Nothing in this runbook moves money: Tithe holds no funds and has no
+transfer function.
+
+---
+
+# SUPERSEDED 2026-09-20 — the July plan, kept for history only
+
 # Production Cutover Plan — Plaid + Dwolla → production
 
 **Status:** BLOCKED on Dwolla production approval (in progress, Ireland) **and counsel sign-off**.
