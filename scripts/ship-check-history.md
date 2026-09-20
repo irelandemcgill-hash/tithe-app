@@ -2538,3 +2538,6 @@ conversions (§T addendum 16) and UX audit fix wave 1.
 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator (the first attempt
 was a runner hang before connection, not a result). The two files are byte-identical to the
 reviewed commit `e47b944`. Register §T addendum 18.
+
+**Ship check PASS at `fa6aa4a`** (2026-09-20, erased iPhone 17): iOS 2744/0/4 skipped, backend
+153/153, Release build, amount-clamp literals. Covers the Fitness break give-back (§T addendum 18).
