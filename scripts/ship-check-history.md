@@ -2523,3 +2523,7 @@ the implementer's before/after captures differ only in a fixed strip at the OS h
 (`y` 2583-2598 px), shown to be the system's own rendering by masking and by an isolation run;
 the reviewer rates that argument plausible, not proven, for `homeActive` and `linkChecking`: on
 the device walk.
+
+**Ship check PASS at `d96088c`** (2026-09-20, erased iPhone 17): iOS 2738/0/4 skipped, backend
+153/153, Release build, amount-clamp literals. Covers onboarding resume, the three backend
+conversions (§T addendum 16) and UX audit fix wave 1.
