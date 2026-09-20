@@ -149,6 +149,14 @@ enum ScreenFixtures {
         return (productsAvailable, isRetrying, productsAvailable && !isRetrying, !isRetrying)
     }
 
+    /// FD-130(c), landed, capture aid. `-titheSeedPaywallTrial ineligible` drives the `paywall`
+    /// fixture route's `isEligibleForTrial` directly — no bridge, no StoreKit — same shape as
+    /// `paywallStoreState` above. Absent, `true`, matching `PaywallScreen`'s own default so every
+    /// existing capture is unaffected.
+    static func paywallTrialEligible(from arguments: [String]) -> Bool {
+        arguments.value(after: "-titheSeedPaywallTrial") != "ineligible"
+    }
+
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
     /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
     /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line

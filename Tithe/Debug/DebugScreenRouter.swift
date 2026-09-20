@@ -532,13 +532,18 @@ struct DebugScreenRouter: View {
             // shape, caught by the same review (`paywall-retrying.png` showed "Restore purchases"
             // bright). Absent, `paywallStoreState` returns `(true, false, true, true)` — today's
             // shape — so this call site stays byte-identical to the reference capture.
-            let store = ScreenFixtures.paywallStoreState(from: ProcessInfo.processInfo.arguments)
+            let paywallArgs = ProcessInfo.processInfo.arguments
+            let store = ScreenFixtures.paywallStoreState(from: paywallArgs)
             PaywallScreen(
                 initialSelection: ScreenFixtures.redesignPlanSelection,
                 isPrimaryEnabled: store.isPrimaryEnabled,
                 isRestoreEnabled: store.isRestoreEnabled,
                 productsAvailable: store.productsAvailable,
-                isRetrying: store.isRetrying
+                isRetrying: store.isRetrying,
+                // FD-130(c), landed, capture aid: `-titheSeedPaywallTrial ineligible` is a
+                // no-op absent (see `ScreenFixtures`' own doc comment), so today's capture is
+                // unaffected.
+                isEligibleForTrial: ScreenFixtures.paywallTrialEligible(from: paywallArgs)
             )
         case .startingSchedule:
             StartingScheduleScreen()

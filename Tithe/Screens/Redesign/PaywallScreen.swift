@@ -53,6 +53,21 @@ struct PaywallScreen: View {
     /// `isRetryingProducts` (`Screen13_Paywall.swift:230`).
     var isRetrying: Bool = false
     var retryAction: () -> Void = {}
+    /// FD-130(c), landed per register §T addendum 14 ("paywall option A"). `SubscriptionService.
+    /// isEligibleForTrial` (`SubscriptionService.swift:127,204-219`), read only by the
+    /// pre-redesign paywall until now — so this screen used to tell every member "Fourteen days
+    /// free" regardless of whether StoreKit will actually grant one. Wired the same way as every
+    /// other input here (see `restoreAction` above): the screen takes a value,
+    /// `RedesignPaywallFlow` supplies it from the live service, never a service call inside this
+    /// file. Defaulted `true` so every existing call site (and reference capture) keeps today's
+    /// sentence unless it opts in.
+    var isEligibleForTrial: Bool = true
+    /// FD-130(c), landed. App Review Guideline 3.1.2: both must be reachable from the purchase
+    /// screen. Closures, not local sheet state — this screen presents nothing itself (see the
+    /// file header's router-only note); `RedesignPaywallFlow` owns the two sheets, exactly as it
+    /// owns `back()`/`restore()`.
+    var termsAction: () -> Void = {}
+    var privacyAction: () -> Void = {}
 
     @State private var selection: RedesignPlan
 
@@ -65,7 +80,10 @@ struct PaywallScreen: View {
         isRestoreEnabled: Bool = true,
         productsAvailable: Bool = true,
         isRetrying: Bool = false,
-        retryAction: @escaping () -> Void = {}
+        retryAction: @escaping () -> Void = {},
+        isEligibleForTrial: Bool = true,
+        termsAction: @escaping () -> Void = {},
+        privacyAction: @escaping () -> Void = {}
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
@@ -76,6 +94,9 @@ struct PaywallScreen: View {
         self.productsAvailable = productsAvailable
         self.isRetrying = isRetrying
         self.retryAction = retryAction
+        self.isEligibleForTrial = isEligibleForTrial
+        self.termsAction = termsAction
+        self.privacyAction = privacyAction
         _selection = State(initialValue: initialSelection)
     }
 
@@ -119,6 +140,11 @@ struct PaywallScreen: View {
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                             .titheLineBox(.subtitleSmall)
                     }
+                    // FD-130(c), landed (register §T addendum 14: "paywall option A"). Always
+                    // drawn regardless of `productsAvailable`/`footnote`: Guideline 3.1.2 wants
+                    // both links reachable from the purchase screen even in the
+                    // store-unreachable state.
+                    legalLinksRow
                     storeNotice
                 }
             }
@@ -147,7 +173,18 @@ struct PaywallScreen: View {
         guard productsAvailable else { return nil }
         let price = priceLabel(for: selection)
         let period = selection == .annual ? "a year" : "a month"
-        return "Fourteen days free. Then \(price) \(period), renewing until you cancel. Cancel any time in Settings."
+        return Self.footnoteText(price: price, period: period, isEligibleForTrial: isEligibleForTrial)
+    }
+
+    /// P-55 — FINAL 2026-09-20, founder: "P-55 yes" (register §T addendum 14). Pure and
+    /// `static` so it is pinned without StoreKit or a rendered view (the same shape
+    /// `PaywallLiveBridge`'s own pure mappings use). A member `SubscriptionService.
+    /// isEligibleForTrial` already says cannot get the intro offer is never told "Fourteen days
+    /// free" — only the compliance sentence remains, unchanged.
+    static func footnoteText(price: String, period: String, isEligibleForTrial: Bool) -> String {
+        let compliance = "\(price) \(period), renewing until you cancel. Cancel any time in Settings."
+        guard isEligibleForTrial else { return compliance }
+        return "Fourteen days free. Then \(compliance)"
     }
 
     /// Hunt #9 (2026-09-20). Both older paywalls name the condition and hand back a retry
@@ -220,6 +257,25 @@ struct PaywallScreen: View {
         .ignoresSafeArea()
     }
 
+    /// FD-130(c), landed (register §T addendum 14: "paywall option A"). One row, directly under
+    /// the compliance disclosure, in the scrolling content — not the pinned CTA footer, so it
+    /// never competes with "Start the trial". Two `TitheQuietTextButton`s un-stretched from the
+    /// primitive's own `maxWidth: .infinity`, the same idiom `storeNotice`'s retry control above
+    /// already establishes on this file (comment there has the full reasoning) — un-stretch,
+    /// then shift the whole row left by the button's own leading padding so "Terms of Service"'s
+    /// label lands flush with the headline/footnote's leading edge above it. No middle dot, no
+    /// hairline: the two labels' own 18pt internal padding on each side is the separation
+    /// (`CLAUDE.md`: "separate concepts with layout").
+    private var legalLinksRow: some View {
+        HStack(spacing: 0) {
+            TitheQuietTextButton(title: Copy.terms, action: termsAction)
+                .fixedSize(horizontal: true, vertical: false)
+            TitheQuietTextButton(title: Copy.privacy, action: privacyAction)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.leading, -TitheQuietTextButton.Metrics.horizontalPadding)
+    }
+
     private enum Copy {
         static let headline = "Fourteen days, then you decide."
         static let cta = "Start the trial"
@@ -233,6 +289,10 @@ struct PaywallScreen: View {
         static let retry = "Try again"
         /// Shipped verbatim: `Screen13_Paywall.swift:230`.
         static let retrying = "Trying…"
+        /// FD-130(c), landed. Verbatim from the shipped paywall's own controls
+        /// (`PaywallView.swift:309,323`) — not new strings, so no register row.
+        static let terms = "Terms of Service"
+        static let privacy = "Privacy Policy"
     }
 
     private enum Metrics {
