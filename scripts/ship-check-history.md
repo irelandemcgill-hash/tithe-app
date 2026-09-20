@@ -2410,3 +2410,17 @@ watched failing before the fix (that run is the mutant: the modifier absent). Sh
 re-run for this entry: one accessibility modifier on a decorative layer, no pixel, no string, no
 behaviour; the last PASS is `f239fe8` and the next plan's gate re-runs it. Not proven here, and
 only hardware can: that VoiceOver's stop count on Home actually falls (09-24 walk).
+
+## 2026-09-20 — floor 2660 → 2664 (FD-124 leftovers Tasks 3 and 4, measured)
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| FD-124(g): the pre-sign-in funnel leaves a trace (launch config, beats, every sign-in outcome; codes and domains only, never a personal value) | `3a5759d` | **+2** | `OnboardingFunnelTests.test_theLaunchConfigOutcomeAndEveryOnboardingBeatAreRecorded`, `SignInThresholdTests.test_everySignInOutcomeIsRecordedAndNoPersonalValueEverIs` |
+| FD-124 minor: the manifesto's undrawn Previous button is hidden from VoiceOver on the first beat | `4d3c6dc` | **+2** | `RedesignCorpusAccessibilityTests` (not announced on beat 0; announced on beat 1) |
+
+2660 + 2 + 2 = **2664**, matching the measured total — `Executed 2664 tests, with 4 tests skipped
+and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `4d3c6dc`
+(the first attempt was a runner hang before connection, not a result; the simulator was restarted).
+The implementer's run in its worktree read the same 2664. Tasks 1 and 2 of that plan wait on the
+founder (P-51; the resume behaviour). Ship check not re-run: log lines and one accessibility
+modifier, no pixel, no string; last PASS `f239fe8`.
