@@ -85,7 +85,6 @@ final class RedesignLinkFlowPinTests: XCTestCase {
         XCTAssertTrue(source.contains("var showsLater: Bool = true"))
         XCTAssertTrue(source.contains("enabled: selection != nil && isPrimaryEnabled"),
                       "the existing selection guard must still gate the pill alongside isPrimaryEnabled")
-        XCTAssertTrue(source.contains("if showsLater {"), "the quiet Later button must be conditional, not unconditional")
     }
 
     func testLinkCheckingScreenThreadsIsPrimaryEnabledIntoThePillAndGuardsLater() throws {
@@ -93,7 +92,6 @@ final class RedesignLinkFlowPinTests: XCTestCase {
         XCTAssertTrue(source.contains("var isPrimaryEnabled: Bool = true"))
         XCTAssertTrue(source.contains("var showsLater: Bool = true"))
         XCTAssertTrue(source.contains("enabled: isPrimaryEnabled"))
-        XCTAssertTrue(source.contains("if showsLater {"))
     }
 
     func testLinkConsentScreenThreadsIsPrimaryEnabledIntoThePillAndGuardsLater() throws {
@@ -101,7 +99,31 @@ final class RedesignLinkFlowPinTests: XCTestCase {
         XCTAssertTrue(source.contains("var isPrimaryEnabled: Bool = true"))
         XCTAssertTrue(source.contains("var showsLater: Bool = true"))
         XCTAssertTrue(source.contains("enabled: isPrimaryEnabled"))
-        XCTAssertTrue(source.contains("if showsLater {"))
+    }
+
+    // MARK: - D13 (UX audit 2026-09-20) — the Later control disappeared instead of disabling
+    //
+    // `if showsLater { TitheQuietTextButton(...) }` REMOVED the control from its `VStack` while
+    // requesting, so the CTA above it (and the notice line above that) jumped up to fill the
+    // gap the whole time a request was in flight, then jumped back down. The control now stays
+    // in the tree always, `.disabled(!showsLater)` — D12 (landed) makes a disabled
+    // `TitheQuietTextButton` visibly dim, so the member still sees the state change, just
+    // without anything moving.
+
+    /// *** NAMED MUTANT (D13-link-later-disappears) — put the `if showsLater {` wrapper back
+    ///     around any one of the three screens' `TitheQuietTextButton` call: dies here. ***
+    func testTheThreeLinkScreensKeepTheLaterControlInTreeAndDisableItInstead() throws {
+        for path in [
+            "Tithe/Screens/Redesign/LinkChooseScreen.swift",
+            "Tithe/Screens/Redesign/LinkCheckingScreen.swift",
+            "Tithe/Screens/Redesign/LinkConsentScreen.swift",
+        ] {
+            let source = Self.codeOnly(try Self.sourceFile(path))
+            XCTAssertFalse(source.contains("if showsLater {"),
+                           "\(path) must never remove the control from the tree")
+            XCTAssertTrue(source.contains("TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)\n                .disabled(!showsLater)"),
+                          "\(path) must render the control unconditionally and disable it instead")
+        }
     }
 
     /// `LinkCompleteScreen` never had a Later action: it gains `isPrimaryEnabled` only, no

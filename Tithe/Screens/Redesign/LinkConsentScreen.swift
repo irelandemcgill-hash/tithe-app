@@ -309,9 +309,11 @@ struct LinkConsentScreen: View {
         VStack(spacing: 2) {
             noticeLine
             TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
-            if showsLater {
-                TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
-            }
+            // D13 (UX audit 2026-09-20): the control used to disappear from the tree while
+            // requesting, jumping the CTA above it. It now stays and disables instead — D12
+            // (landed) makes a disabled TitheQuietTextButton visibly dim.
+            TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+                .disabled(!showsLater)
         }
         .padding(.horizontal, 24)
         .padding(.top, 20)

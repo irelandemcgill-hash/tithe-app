@@ -98,9 +98,11 @@ struct LinkChooseScreen: View {
             // inkSoft" (00-SHELL.md) — `TitheQuietTextButton`, not `TithePillButton(style:
             // .quiet)`: that style is still hardwired to the shared 58pt CTA height
             // (`TithePillButton.Metrics.height`), the wrong shape for this row.
-            if showsLater {
-                TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
-            }
+            // D13 (UX audit 2026-09-20): the control used to disappear from the tree while
+            // requesting, jumping the CTA above it. It now stays and disables instead — D12
+            // (landed) makes a disabled TitheQuietTextButton visibly dim.
+            TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+                .disabled(!showsLater)
         }
     }
 
