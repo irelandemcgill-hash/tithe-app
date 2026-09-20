@@ -406,6 +406,12 @@ says yes. **Release configuration, real device, a Health-capable Apple Account.*
   two links, and the wording is the trial wording. If only one product is live in App Store
   Connect: one card, selected, with its own price line.
 
+- **S14. A reversed step-away costs no break (Fitness).** Start a Fitness session, hold "step
+  away", and on the settle screen choose "Keep reclaiming": the shields come back. Later the same
+  week, end a Fitness session early for real. It must be treated as the week's first break, not a
+  second. (Known and NOT yet fixed, so expect it: the older settle screen still reads "Second
+  early exit this week." on a true first; that is FD-139(b) / FD-140(b), waiting on your ruling.)
+
 Still open and NOT fixed by this, by your earlier rulings: a Fitness session started from the
 Watch, from a calendar event, or by a scheduled block does not ask for Health.
 

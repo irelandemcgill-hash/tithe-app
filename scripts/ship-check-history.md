@@ -2527,3 +2527,14 @@ the device walk.
 **Ship check PASS at `d96088c`** (2026-09-20, erased iPhone 17): iOS 2738/0/4 skipped, backend
 153/153, Release build, amount-clamp literals. Covers onboarding resume, the three backend
 conversions (§T addendum 16) and UX audit fix wave 1.
+
+## 2026-09-20 — floor 2738 → 2744 (a reversed Fitness step-away costs no break; founder: "convert fitness break count")
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| FD-139(a): the weekly break is given back when the member chooses "Keep reclaiming" from the settle decision | `024bf624` | **+6** | `SessionServiceTests` (behavioural, driving `SessionService` against the App Group; three named mutants killed on the proposal branch) |
+
+2738 + 6 = **2744**, matching the measured total — `Executed 2744 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator (the first attempt
+was a runner hang before connection, not a result). The two files are byte-identical to the
+reviewed commit `e47b944`. Register §T addendum 18.
