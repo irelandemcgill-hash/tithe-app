@@ -150,11 +150,10 @@ enum TitheTabSurfaceMetrics {
 ///
 /// They share the 30pt side gutter, the 12pt head gap, the 28pt CTA gap, the
 /// 300pt headline measure, the 290pt sub measure and the 58pt pill. They
-/// differ in exactly three ways, all of which are parameters here:
+/// differ in exactly two ways now, both parameters here:
 ///
 /// | | permission / empty | unreadable |
 /// |---|---|---|
-/// | anchor | `justify-content:flex-end`, `padding:0 30px 48px` | `flex-start`, `padding:583px 30px 0` |
 /// | headline | Bold **32** | Bold **30** |
 /// | pill | filled `ctaBg` | outline, 1pt hairline |
 ///
@@ -163,17 +162,25 @@ enum TitheTabSurfaceMetrics {
 /// and sizes the unreadable pair at 30. REPORTED divergence; markup followed,
 /// per 07-DECISIONS §1.
 ///
-/// FD-9 / J.3: the Schedule permission takeover stands as drawn (founder
-/// ruling), and so does the unreadable one — its 583pt top pin puts the pill's
-/// lower edge past the content region's own 726pt clip, so the reference shows
-/// it cut by the tab bar. That is the markup, reproduced, not a layout defect
-/// introduced here.
+/// U-1 FIX, 2026-09-20 (UX heuristic audit, evaluators D finding 1 / C finding 2, severity 3,
+/// controller-verified): the markup's own `padding:583px 30px 0` top pin put the unreadable
+/// pill's lower edge past the content region's own 726pt clip, and the reference PNG shows the
+/// SAME cut — `.lowTop`, the anchor that reproduced it byte-for-byte, previously stood here.
+/// FD-9/J.3 read that as the markup, faithfully reproduced, not a defect introduced by this
+/// file — true of the PICTURE, false of the PRODUCT: "Try again" is the member's only way off
+/// an unreadable Schedule/Clarity tab, and a control a member cannot reach or scroll to is a
+/// severity-3 stuck state, not a rendering nuance. This is a DELIBERATE, DOCUMENTED DIVERGENCE
+/// FROM the reference (not a further-measured agreement with it): the two unreadable states now
+/// use the same `.bottom` anchor permission/empty already use, so the whole block — pill
+/// included — clears the tab bar. `.lowTop` and `Metrics.lowTopInset` are deleted with it (no
+/// remaining caller); this note stands in their place.
 struct TitheDegradedBlock: View {
+    /// U-1, 2026-09-20: `.lowTop` (`padding:583px 30px 0`, the markup's own overflow off the
+    /// bottom edge) is deleted — its only two callers now pass `.bottom` instead. One case
+    /// remains so a future degraded state can still choose an anchor explicitly.
     enum Anchor {
         /// `justify-content:flex-end; padding:0 30px 48px`.
         case bottom
-        /// `justify-content:flex-start; padding:583px 30px 0`.
-        case lowTop
     }
 
     enum Action {
@@ -192,50 +199,15 @@ struct TitheDegradedBlock: View {
     var tap: () -> Void = {}
 
     var body: some View {
-        // ANCHORING, measured (iteration 1 -> 2). The first build gave this
-        // VStack `maxHeight: .infinity` and let a `Spacer(minLength: 0)` do the
-        // anchoring. On `schedUnread`/`clarUnread` the block's natural height
-        // (210pt) exceeds the 143pt the 583pt top inset leaves inside the
-        // 726pt content region, and a VStack that overflows its proposal
-        // CENTRES the excess: the headline measured **17.4pt high** on both
-        // screens and the sub drew over the headline's second line. CSS does
-        // not centre an overflowing `flex-start` column, it lets it run past
-        // the bottom edge — which is exactly what `reference/schedUnread.png`
-        // shows, the pill cut by the tab bar.
-        //
-        // So the block keeps its NATURAL height and the anchoring is an
-        // alignment on the enclosing frame: `.topLeading` for `flex-start`,
-        // `.bottomLeading` for `flex-end`. Overflow then runs off the anchored
-        // edge's opposite side, as the source's own overflow does.
+        // U-1, 2026-09-20: `.lowTop`'s `.offset(y: 583)` used to put the unreadable pair's pill
+        // past the content region's own clip. The only anchor left is this one, already correct
+        // for permission/empty — measured within 0.4pt on `clarEmpty`.
         switch anchor {
         case .bottom:
             block
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.bottom, Metrics.bottomInset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        case .lowTop:
-            // `.offset`, not `.padding(.top, 583)`. MEASURED (iterations 1 and
-            // 2, two different formulations): a 583pt top padding inside the
-            // 726pt content region leaves 143pt for a block whose natural
-            // height is 210pt, and BOTH a trailing `Spacer(minLength: 0)` and
-            // an outer `.frame(maxHeight: .infinity, alignment: .topLeading)`
-            // put the headline's ink 17.4pt and 18.8pt HIGH respectively —
-            // SwiftUI resolves the overflow by moving the block up, where CSS
-            // `padding-top:583px` on an `overflow:hidden` box simply lets it
-            // run off the bottom.
-            //
-            // `.offset` is a render-time translation with no layout
-            // negotiation, which is exactly what `padding` means here and what
-            // the reference shows: the pill's lower edge past the region's own
-            // clip, cut by the tab bar. Bottom-anchored blocks keep the
-            // padding form above, which measures within 0.4pt on `clarEmpty`.
-            ZStack(alignment: .topLeading) {
-                Color.clear
-                block
-                    .padding(.horizontal, Metrics.gutter)
-                    .offset(y: Metrics.lowTopInset)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
@@ -303,10 +275,9 @@ struct TitheDegradedBlock: View {
     }
 
     enum Metrics {
-        /// `padding:0 30px 48px` / `padding:583px 30px 0`.
+        /// `padding:0 30px 48px`. U-1: `583px 30px 0` (`lowTopInset`) is gone with `.lowTop`.
         static let gutter: CGFloat = 30
         static let bottomInset: CGFloat = 48
-        static let lowTopInset: CGFloat = 583
         /// The two spacer divs the markup writes literally between the three
         /// elements (`:341`/`:343` and their three siblings).
         static let headGap: CGFloat = 12
@@ -332,8 +303,7 @@ struct TitheDegradedBlock: View {
         TitheDegradedBlock(
             headline: "We can't read your calendar right now.",
             sub: "Your events aren't shown. Nothing is changed.",
-            action: .outline("Try again"),
-            anchor: .lowTop
+            action: .outline("Try again")
         )
     }
 }

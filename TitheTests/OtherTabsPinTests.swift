@@ -175,14 +175,34 @@ final class OtherTabsPinTests: XCTestCase {
     /// `:353`/`:450` give the unreadable pill `border:1px solid {{ hairline }};
     /// background:transparent`, where `:344`/`:441` give the other two
     /// `background:{{ ctaBg }}` and no border. "Never merge them."
+    ///
+    /// RE-POINTED 2026-09-20 (U-1, UX heuristic audit, evaluators D finding 1 / C finding 2):
+    /// `lowTopInset` was cut with `.lowTop` (see `testUnreadableStatesClearTheTabBar` below) — the
+    /// row that pinned its value (583) is removed, not silently dropped.
     func testUnreadableGetsTheOutlinePillAndTheOthersTheFilledOne() {
         XCTAssertEqual(TitheDegradedBlock.Metrics.gutter, 30)
         XCTAssertEqual(TitheDegradedBlock.Metrics.bottomInset, 48)
-        XCTAssertEqual(TitheDegradedBlock.Metrics.lowTopInset, 583)
         XCTAssertEqual(TitheDegradedBlock.Metrics.headGap, 12)
         XCTAssertEqual(TitheDegradedBlock.Metrics.ctaGap, 28)
         XCTAssertEqual(TitheDegradedBlock.Metrics.headlineMeasure, 300)
         XCTAssertEqual(TitheDegradedBlock.Metrics.subMeasure, 290)
+    }
+
+    /// U-1 (2026-09-20 UX heuristic audit, evaluators D finding 1 / C finding 2, severity 3):
+    /// the two unreadable states used to anchor `.lowTop` (`.offset(y: 583)`), which put "Try
+    /// again" — the member's only recovery control — past the content region's own clip, under
+    /// the tab bar and unreachable by scroll. Both call sites, and the type itself, now carry
+    /// only the `.bottom` anchor permission/empty already used.
+    /// *** NAMED MUTANT (u1-lowtop-restored) — reintroducing a second `Anchor` case and passing
+    ///     it at either call site fails the source-scan below. ***
+    func testUnreadableStatesClearTheTabBar() throws {
+        let schedule = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ScheduleScreen.swift"))
+        let clarity = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ClarityScreen.swift"))
+        let block = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/TabSurfaceBlocks.swift"))
+        for source in [schedule, clarity, block] {
+            XCTAssertFalse(source.contains("lowTop"), "the anchor that clipped the unreadable pill is gone")
+        }
+        XCTAssertTrue(block.contains("enum Anchor {"), "the anchor type itself stays for a future case")
     }
 
     // MARK: - 2 · Schedule
