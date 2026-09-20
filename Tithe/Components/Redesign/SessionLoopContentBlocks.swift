@@ -436,6 +436,10 @@ struct TithePathPanel: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(name), \(destination)")
+        // U-7 (UX audit 2026-09-20): the label named the path and its destination but never
+        // said which one is CURRENTLY selected. The visible micro-label the audit also floats
+        // needs a new string and is out of this plan; the trait needs none.
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var photoLayer: some View {

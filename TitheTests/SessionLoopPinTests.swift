@@ -567,4 +567,25 @@ final class SessionLoopPinTests: XCTestCase {
     func testPathsAreOrderedFutureFitnessPhilanthropy() {
         XCTAssertEqual(RedesignOnboardingPath.allCases, [.future, .fitness, .philanthropy])
     }
+
+    /// U-7 (UX audit 2026-09-20): `TithePathPanel`'s `.accessibilityLabel("\(name),
+    /// \(destination)")` names the path and its destination but never says which one is
+    /// CURRENTLY selected — VoiceOver reads the three cells identically regardless of
+    /// `isSelected`. Fixed with `.isSelected`, the standard trait VoiceOver already
+    /// announces ("selected") on every other selectable control in this tree — no new string,
+    /// so the visible micro-label the audit also floats stays out of this plan.
+    ///
+    /// Named mutant: drop the `.accessibilityAddTraits` line — dies here.
+    func testPathPanelTellsVoiceOverWhichPathIsSelected() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/SessionLoopContentBlocks.swift"))
+        guard let structRange = code.range(of: "struct TithePathPanel") else {
+            return XCTFail("TithePathPanel not found")
+        }
+        let nextStructStart = code.range(of: "\nstruct ", range: structRange.upperBound..<code.endIndex)?.lowerBound ?? code.endIndex
+        let body = code[structRange.upperBound..<nextStructStart]
+        XCTAssertTrue(body.contains(#".accessibilityLabel("\(name), \(destination)")"#),
+                      "the existing label must be unchanged — this pin adds a trait, not a new string")
+        XCTAssertTrue(body.contains(".accessibilityAddTraits(isSelected ? .isSelected : [])"),
+                      "VoiceOver must be told which path is currently selected")
+    }
 }
