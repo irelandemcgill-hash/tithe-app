@@ -2484,3 +2484,7 @@ notice-first / P-58a branch edits the same file and is being prepared).
 never built. The eligible paywall is byte-identical to before (`cmp`, the implementer's captures);
 the Release configuration builds. Flag sites in `Tithe/`: 32 (the implementer's "37" included
 matches inside `TitheTests/`). Register §T addendum 15; copy register rows P-58a, P-59a.
+
+**Ship check PASS at `1d11640`** (2026-09-20, erased iPhone 17): iOS 2723/0/4 skipped, backend
+130/130, Release build, amount-clamp literals. Covers the one-product paywall and notice first /
+P-58a / P-59a. `eb345ec` after it is a documents-only commit.
