@@ -5,9 +5,12 @@ import XCTest
 ///
 /// REWRITTEN 2026-09-19 (register §T; landed `e5e2b66`). B-reduced ships the redesign: the
 /// project's Release configuration now carries the flag too, so the App Store build IS the
-/// redesign. The 32 `#if REDESIGN_ENABLED` sites and their `#else` arms are untouched — they are
-/// the rollback surface, and `git revert e5e2b66` (one commit) restores the pre-redesign Release
-/// UI exactly. Two pins:
+/// redesign. CORRECTED 2026-09-20 (Task 7, pre-release fixes): the site count below read "32
+/// (8/21/3)"; measured with `grep -rc "#if REDESIGN_ENABLED" Tithe --include='*.swift'` it is
+/// **34** — `TitheApp.swift` 9, `HomeView.swift` 21, `SessionSetupView.swift` 3,
+/// `CommitFlowSessionScreens.swift` 1. The 34 `#if REDESIGN_ENABLED` sites and their `#else` arms
+/// are untouched — they are the rollback surface, and `git revert e5e2b66` (one commit) restores
+/// the pre-redesign Release UI exactly. Two pins:
 /// (1) the pbxproj's PROJECT-level configuration list (`GGG00001`, "Build configuration list for
 ///     PBXProject \"Tithe\"") names exactly two `XCBuildConfiguration` blocks, and both carry
 ///     `REDESIGN_ENABLED`; no TARGET-level block may set `SWIFT_ACTIVE_COMPILATION_CONDITIONS` at

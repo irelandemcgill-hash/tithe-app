@@ -202,4 +202,42 @@ final class WitnessCheckServiceTests: XCTestCase {
         XCTAssertEqual(serverCap, WitnessCheckService.maxObligationsPerCall,
                        "the obligations cap is founder-tunable in BOTH languages or neither: the client would build a list the callable rejects with invalid-argument")
     }
+
+    // MARK: - Hunt #5(a) (2026-09-20) — the four silent `.unknown` arms
+
+    /// `decode` has four `.unknown` arms (`:49-51`, `:58-62`, `:74-77`, `:80-82`) and logged none
+    /// of them, so an undecodable server MATCH — after which the cursor has already advanced and
+    /// the credit is consumed — left no trace anywhere. Log lines only: mapping `.unknown` to
+    /// `.failed` lives in `SettlementService.swift:238`, which is digest-pinned and is a founder
+    /// proposal, untouched here.
+    ///
+    /// Each arm is checked by looking BACKWARD from its own `outcome: .unknown(` for a nearby
+    /// `logUnknown(` call — not forward, and not "anywhere in the file" — so the pin actually
+    /// ties each arm to ITS OWN log call rather than being satisfiable by one log call anywhere.
+    ///
+    /// *** NAMED MUTANT (unknown-arm-silent) — delete the log call from the malformed-match arm
+    ///     (`:58-62`): dies on that arm's own assertion (index 1), naming it. ***
+    func test_everyUnknownDecodeArmLeavesATrace() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/WitnessCheckService.swift"))
+        let delimiter = "outcome: .unknown("
+        var arms: [Range<String.Index>] = []
+        var searchRange = code.startIndex..<code.endIndex
+        while let found = code.range(of: delimiter, range: searchRange) {
+            arms.append(found)
+            searchRange = found.upperBound..<code.endIndex
+        }
+        XCTAssertEqual(arms.count, 4, "the premise: four arms answer unknown")
+        for (i, armRange) in arms.enumerated() {
+            let windowStart = code.index(armRange.lowerBound, offsetBy: -300, limitedBy: code.startIndex) ?? code.startIndex
+            let window = code[windowStart..<armRange.lowerBound]
+            XCTAssertTrue(window.contains("logUnknown("), "arm \(i) answers unknown in silence")
+        }
+        XCTAssertTrue(code.contains("private static func logUnknown("), "one named place, four callers")
+        // No personal data: the log takes the outcome STRING and nothing from the payload.
+        XCTAssertFalse(code.contains("logUnknown(dict"), "the payload never reaches the log")
+        // Behaviour is unchanged — still `.unknown`, still safe.
+        let r = decode(["outcome": "match"]) // malformed: no `match` key
+        XCTAssertEqual(r.outcome, .unknown("match"))
+        XCTAssertEqual(r.capability, .available)
+    }
 }

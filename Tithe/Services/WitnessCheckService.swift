@@ -44,10 +44,19 @@ struct WitnessCheckResponse: Equatable {
     /// bank can still be witnessed normally.
     let capability: WitnessCapability
 
+    /// Hunt #5(a) (2026-09-20). An undecodable answer is the one place this service can be wrong
+    /// without anyone knowing: the cursor has already advanced, the billed refresh is spent, and
+    /// the member's window keeps running. `.error` because it is one. The OUTCOME STRING only —
+    /// never the payload, which carries amounts and account facts.
+    private static func logUnknown(_ outcome: String, at site: StaticString) {
+        TitheLog.general.error("WitnessCheckService: undecodable answer '\(outcome, privacy: .public)' at \(String(describing: site), privacy: .public)")
+    }
+
     /// Decode the callable's raw result (`HTTPSCallableResult.data`).
     static func decode(_ raw: Any?) -> WitnessCheckResponse {
         guard let dict = raw as? [String: Any],
               let outcomeString = dict["outcome"] as? String else {
+            logUnknown("", at: "decode.malformedTopLevel")
             return WitnessCheckResponse(outcome: .unknown(""), refreshUnsupported: false, capability: .available)
         }
         let refreshUnsupported = dict["refreshUnsupported"] as? Bool ?? false
@@ -58,6 +67,7 @@ struct WitnessCheckResponse: Equatable {
             guard let match = decodeMatch(dict["match"]) else {
                 // The server said match but the payload cannot be read —
                 // never invent the value that settles an obligation.
+                logUnknown(outcomeString, at: "decode.match")
                 return WitnessCheckResponse(outcome: .unknown(outcomeString),
                                             refreshUnsupported: refreshUnsupported, capability: capability)
             }
@@ -73,12 +83,14 @@ struct WitnessCheckResponse: Equatable {
             guard let match = decodeMatch(dict["match"]) else {
                 // Same discipline as "match": a malformed payload is unknown,
                 // never a fabricated settlement.
+                logUnknown(outcomeString, at: "decode.updated")
                 return WitnessCheckResponse(outcome: .unknown(outcomeString),
                                             refreshUnsupported: refreshUnsupported, capability: capability)
             }
             return WitnessCheckResponse(outcome: .updated(match),
                                         refreshUnsupported: refreshUnsupported, capability: capability)
         default:
+            logUnknown(outcomeString, at: "decode.default")
             return WitnessCheckResponse(outcome: .unknown(outcomeString),
                                         refreshUnsupported: refreshUnsupported, capability: capability)
         }
