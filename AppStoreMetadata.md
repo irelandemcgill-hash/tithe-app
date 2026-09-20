@@ -1,3 +1,5 @@
+> **STALE, DO NOT SUBMIT (marked 2026-09-19).** This draft predates the September design law and the removal of the Dwolla rail; it states things the app no longer does (Dwolla ACH, an Apple Watch-verified workout, "Invite-only", "No transaction history is accessed") and uses banned or retired words. Current proposals and the evidence: `.planning/brand/app-store/2026-09-19-category-benchmark-and-listing-proposals.md`. The text below is kept as history.
+
 # TITHE: APP STORE METADATA
 
 ## App Record Setup
