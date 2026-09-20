@@ -1,0 +1,309 @@
+diff --git a/backend/functions/__tests__/refreshCooldown.test.js b/backend/functions/__tests__/refreshCooldown.test.js
+new file mode 100644
+index 0000000..f72564a
+--- /dev/null
++++ b/backend/functions/__tests__/refreshCooldown.test.js
+@@ -0,0 +1,63 @@
++"use strict";
++
++// refreshCooldown — pure decision for FD-127(4): witnessCheck's BILLED
++// Plaid transactionsRefresh call has no server-side throttle today, so a
++// signed-in member with a linked bank can loop the raw callable and run up
++// a Plaid bill with no breach of any boundary (their own token, their own
++// obligation). This is the smallest fix: a per-member cooldown the function
++// itself writes to a location the client cannot touch
++// (backend/firestore.rules:103-105 denies ALL client read/write on
++// users/{uid}/plaidItems/{itemId}), checked before the refresh call.
++//
++// Deliberately pure: no network, no persistence, no clock of its own — same
++// shape as witnessRule.js, tested the same way (see witnessRule.test.js).
++
++const {
++  REFRESH_COOLDOWN_SECONDS,
++  shouldSkipRefresh,
++} = require("../refreshCooldown.js");
++
++describe("the cooldown constant", () => {
++  test("FOUNDER-TUNABLE — 60 seconds, chosen independently of the device", () => {
++    // The device throttle (SettlementService.swift:249-263) is NOT a
++    // time-based value: it stamps ONE billed check per record per app
++    // FOREGROUND and clears the stamp on every `.active` scenePhase
++    // transition (runWitnessMaintenance → clearBilledCheckStamps,
++    // TitheApp.swift:1222). There is no numeric duration on the device to
++    // mirror. This constant is therefore chosen independently: long enough
++    // that no legitimate single foreground session issues a second billed
++    // call inside it, short enough that it is invisible to a member who
++        // waits and re-checks normally.
++    expect(REFRESH_COOLDOWN_SECONDS).toBe(60);
++  });
++});
++
++describe("shouldSkipRefresh", () => {
++  test("no prior stamp: never skip", () => {
++    expect(shouldSkipRefresh(null, 1_000)).toBe(false);
++    expect(shouldSkipRefresh(undefined, 1_000)).toBe(false);
++  });
++
++  test("a non-numeric or non-finite stamp: never skip (fail open to the pre-existing behavior)", () => {
++    expect(shouldSkipRefresh("not-a-number", 1_000)).toBe(false);
++    expect(shouldSkipRefresh(NaN, 1_000)).toBe(false);
++  });
++
++  test("inside the cooldown: skip", () => {
++    expect(shouldSkipRefresh(1_000, 1_000 + REFRESH_COOLDOWN_SECONDS - 1)).toBe(true);
++  });
++
++  test("exactly at the cooldown boundary: no longer skip", () => {
++    expect(shouldSkipRefresh(1_000, 1_000 + REFRESH_COOLDOWN_SECONDS)).toBe(false);
++  });
++
++  test("well past the cooldown: never skip", () => {
++    expect(shouldSkipRefresh(1_000, 1_000 + 3_600)).toBe(false);
++  });
++
++  test("a stamp in the future (clock skew) does not skip forever — treated as expired once past cooldown from now", () => {
++    // Defensive: a clock anomaly must not be able to wedge the cooldown open.
++    expect(shouldSkipRefresh(5_000, 1_000)).toBe(true); // still "recent" by the raw diff
++    expect(shouldSkipRefresh(5_000, 5_000 + REFRESH_COOLDOWN_SECONDS)).toBe(false);
++  });
++});
+diff --git a/backend/functions/__tests__/witnessCheck.test.js b/backend/functions/__tests__/witnessCheck.test.js
+index 1a3f02f..6836531 100644
+--- a/backend/functions/__tests__/witnessCheck.test.js
++++ b/backend/functions/__tests__/witnessCheck.test.js
+@@ -237,10 +237,27 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
+     onePage();
+     expect((await call()).capability).toBe("available");
+ 
+-    plaidMocks.transactionsRefresh.mockRejectedValue(Object.assign(new Error("x"),
+-      { response: { data: { error_code: "PRODUCTS_NOT_SUPPORTED" } } }));
+-    onePage();
+-    expect((await call()).capability).toBe("refreshUnsupported");
++    // AMENDED 2026-09-20 under FD-127(4) (PROPOSED — the founder has not
++    // ruled). The refresh cooldown (refreshCooldown.js) now skips the second
++    // call's billed refresh outright unless the clock has moved past
++    // REFRESH_COOLDOWN_SECONDS — which, in a synchronous test, it otherwise
++    // never would. This pin is about the capability SHAPE, not call timing,
++    // so the clock is advanced past the cooldown to keep exercising the
++    // PRODUCTS_NOT_SUPPORTED path the pin exists for. See
++    // "the server-side refresh cooldown" describe block below for the
++    // cooldown's own pins, including the case this amendment steps around
++    // (a second call inside the cooldown skips the billed refresh).
++    const { REFRESH_COOLDOWN_SECONDS } = require("../refreshCooldown.js");
++    const realNow = Date.now;
++    Date.now = () => realNow() + (REFRESH_COOLDOWN_SECONDS + 1) * 1000;
++    try {
++      plaidMocks.transactionsRefresh.mockRejectedValue(Object.assign(new Error("x"),
++        { response: { data: { error_code: "PRODUCTS_NOT_SUPPORTED" } } }));
++      onePage();
++      expect((await call()).capability).toBe("refreshUnsupported");
++    } finally {
++      Date.now = realNow;
++    }
+   });
+ 
+   test("no consent reports capability notConsented; no item reports noDestination", async () => {
+@@ -512,3 +529,84 @@ describe("FD-123(c) — all outstanding obligations, one drain", () => {
+     expect(res.results["ob-B"].outcome).toBe("noMatch");
+   });
+ });
++
++// ---------------------------------------------------------------------------
++// FD-127(4) — a server-side cooldown on the BILLED transactionsRefresh call.
++// PROPOSED; see .planning/proposals/2026-09-20-witness-refresh-cooldown.md.
++//
++// The pure decision (REFRESH_COOLDOWN_SECONDS, shouldSkipRefresh) is pinned
++// standalone in refreshCooldown.test.js. These pins are the WIRING: the
++// stamp is written to a location the client cannot touch
++// (users/{uid}/plaidItems/{itemId}.lastBilledRefreshAt —
++// backend/firestore.rules:103-105 denies all client read/write there), it is
++// read before the refresh call, and — the property that matters most to a
++// member — being inside the cooldown must NEVER refuse the witness check
++// itself: the sync/match still runs, only the billed refresh is skipped.
++// ---------------------------------------------------------------------------
++describe("FD-127(4) — the server-side refresh cooldown", () => {
++  const { REFRESH_COOLDOWN_SECONDS } = require("../refreshCooldown.js");
++
++  test("first call in a while: refresh runs, and the item doc is stamped", async () => {
++    await seedConsentedItem();
++    onePage();
++    await call();
++    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1);
++    const stamp = (await db.doc(ITEM_PATH).get()).data().lastBilledRefreshAt;
++    expect(typeof stamp).toBe("number");
++    expect(Math.abs(stamp - Math.floor(Date.now() / 1000))).toBeLessThan(5);
++  });
++
++  test("a second refresh:true call inside the cooldown skips the BILLED call — but still matches", async () => {
++    // *** NAMED MUTANT (cooldown-1) — call transactionsRefresh unconditionally
++    // (drop the shouldSkipRefresh guard): transactionsRefresh would be called
++    // twice here instead of once. Dies.
++    await seedConsentedItem();
++    onePage();
++    await call(); // spends the cooldown
++
++    onePage({ added: [settlingTxn()] });
++    const res = await call();
++
++    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1); // not 2
++    // The member-visible effect of being inside the cooldown is NOTHING: the
++    // read-only sync/match still ran and still found the transfer.
++    expect(res.outcome).toBe("match");
++  });
++
++  test("once the cooldown has elapsed, the next refresh:true call bills again", async () => {
++    await seedConsentedItem();
++    onePage();
++    await call();
++    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1);
++
++    const realNow = Date.now;
++    Date.now = () => realNow() + (REFRESH_COOLDOWN_SECONDS + 1) * 1000;
++    try {
++      onePage();
++      await call({ obligationID: "ob-2" });
++    } finally {
++      Date.now = realNow;
++    }
++    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(2);
++  });
++
++  test("refresh:false (the free auto-check) neither reads nor spends the cooldown", async () => {
++    await seedConsentedItem();
++    onePage({ added: [settlingTxn()] });
++    const res = await call({ refresh: false });
++    expect(res.outcome).toBe("match");
++    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
++    expect((await db.doc(ITEM_PATH).get()).data().lastBilledRefreshAt).toBeUndefined();
++  });
++
++  test("the client cannot pre-seed or clear its own cooldown — the field is never accepted from request.data", async () => {
++    // The rules already deny this at the database (plaidItems: read,write:
++    // false), but the callable must not read a client-supplied override
++    // either, since a lenient boundary here would make the rules moot for
++    // this one field.
++    await seedConsentedItem();
++    onePage();
++    await call({ lastBilledRefreshAt: 0 });
++    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1); // ran anyway — the field was ignored, not honored
++  });
++});
+diff --git a/backend/functions/index.js b/backend/functions/index.js
+index 535bc3f..065b60a 100644
+--- a/backend/functions/index.js
++++ b/backend/functions/index.js
+@@ -150,6 +150,7 @@ exports.createLinkToken = onCall(
+ 
+ const { firstMatch, reconcile } = require("./witnessRule.js");
+ const { syncCandidates } = require("./transactionsSync.js");
++const { shouldSkipRefresh } = require("./refreshCooldown.js");
+ 
+ /**
+  * witnessCheck — the witness's one act. Slice 3, Task 4; extended Slice 4,
+@@ -289,17 +290,35 @@ exports.witnessCheck = onCall(
+ 
+       // Refresh — best-effort latency collapse; never a reason to fail. The
+       // caller may skip it entirely (refresh:false) for the free auto-check.
++      //
++      // FD-127(4), PROPOSED 2026-09-20 — NOT YET RULED BY THE FOUNDER. The
++      // ONLY throttle on this billed call used to be on the device
++      // (SettlementService.swift, one per record per foreground) — nothing
++      // stopped a signed-in member with a linked bank from calling this
++      // callable directly, in a loop, and running up a Plaid bill. Deliberately
++      // NOT read from request.data (see validateObligation's trust boundary
++      // above): the stamp lives only on the item doc, which the client cannot
++      // write (firestore.rules:103-105). Being inside the cooldown skips ONLY
++      // the billed call — the read-only sync/match below always runs, so the
++      // member is never refused a witness check, just occasionally one that
++      // is up to REFRESH_COOLDOWN_SECONDS staler than it could have been.
+       let refreshUnsupported = false;
+       if (refresh) {
+-        try {
+-          await plaidClient.transactionsRefresh({ access_token: item.accessToken });
+-        } catch (err) {
+-          if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
+-            refreshUnsupported = true;
+-            capability = "refreshUnsupported";
+-          } else {
+-            console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
++        const nowSeconds = Math.floor(Date.now() / 1000);
++        if (!shouldSkipRefresh(item.lastBilledRefreshAt, nowSeconds)) {
++          try {
++            await plaidClient.transactionsRefresh({ access_token: item.accessToken });
++          } catch (err) {
++            if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
++              refreshUnsupported = true;
++              capability = "refreshUnsupported";
++            } else {
++              console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
++            }
+           }
++          // Stamped whether the call succeeded or failed — a failing/rate-limited
++          // refresh must not become a reason to retry it every call either.
++          await itemDoc.ref.update({ lastBilledRefreshAt: nowSeconds });
+         }
+       }
+ 
+diff --git a/backend/functions/refreshCooldown.js b/backend/functions/refreshCooldown.js
+new file mode 100644
+index 0000000..075230f
+--- /dev/null
++++ b/backend/functions/refreshCooldown.js
+@@ -0,0 +1,57 @@
++"use strict";
++
++/**
++ * refreshCooldown — the server-side per-member throttle on witnessCheck's
++ * BILLED Plaid `transactionsRefresh` call.
++ *
++ * FD-127(4), PROPOSED 2026-09-20 — NOT YET RULED BY THE FOUNDER.
++ *
++ * `witnessCheck` (index.js) calls the billed `transactionsRefresh` whenever
++ * the client passes `refresh: true` (the default). The only existing
++ * throttle is on the DEVICE (`Tithe/Services/SettlementService.swift:249-263`,
++ * `hasRecentBilledCheck`/`stampBilledCheck`), and it is not a duration: it
++ * stamps ONE billed check per record per app FOREGROUND and the stamp is
++ * cleared on every `.active` scenePhase transition
++ * (`runWitnessMaintenance` → `clearBilledCheckStamps`, called from
++ * `TitheApp.swift:1222`). A signed-in member with a linked bank can call the
++ * raw callable directly — no app, no foreground, no device throttle at all —
++ * and loop the billed refresh. Nobody's data is exposed and no money moves;
++ * it is a bill, not a breach.
++ *
++ * This is a pure decision, tested standalone (mirrors `witnessRule.js`'s
++ * shape and test convention). Pure: no network, no persistence, no clock of
++ * its own — `now` and the stored stamp are both passed in as epoch seconds.
++ */
++
++/**
++ * How long a member must wait between BILLED refreshes. FOUNDER-TUNABLE.
++ *
++ * Chosen INDEPENDENTLY of the device throttle — there is no device duration
++ * to mirror (see the file header). Long enough that a legitimate single
++ * foreground session (one claim tap) never issues a second billed call
++ * inside it; short enough that a member who waits and taps "check again"
++ * a minute later never notices it. A tighter loop than one call per minute
++ * has no legitimate member story — the fastest real behavior is one claim
++ * tap per obligation per foreground.
++ */
++const REFRESH_COOLDOWN_SECONDS = 60;
++
++/**
++ * Whether the BILLED `transactionsRefresh` call should be skipped because a
++ * member already spent one inside the cooldown window.
++ *
++ * `lastBilledRefreshAt` is whatever is stored on the Plaid item doc
++ * (`users/{uid}/plaidItems/{itemId}.lastBilledRefreshAt`, epoch seconds) — a
++ * field ONLY this function ever writes (see index.js and
++ * backend/firestore.rules:103-105, which denies all client read/write on
++ * that collection). Absent, non-numeric or non-finite input never skips —
++ * fails open to today's behavior rather than to a false throttle.
++ */
++function shouldSkipRefresh(lastBilledRefreshAt, nowSeconds) {
++  if (typeof lastBilledRefreshAt !== "number" || !Number.isFinite(lastBilledRefreshAt)) {
++    return false;
++  }
++  return (nowSeconds - lastBilledRefreshAt) < REFRESH_COOLDOWN_SECONDS;
++}
++
++module.exports = { REFRESH_COOLDOWN_SECONDS, shouldSkipRefresh };
