@@ -750,10 +750,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     // `#if targetEnvironment(simulator)` — a device-only branch that no simulator pass could
     // reach, which is exactly why the founder was the first person to see it (F-18).
 
-    /// Taken verbatim (adapted to `static` for `Self.repoRoot` call sites) from
-    /// `RedesignFlagPinTests.repoRoot` rather than writing a second accessor.
-    static var repoRoot: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    /// Fix round 1, I2: every needle below reads through `RedesignSourceScan.codeOnly` — never
+    /// raw `String(contentsOf:)` — so a doc comment describing a call can never satisfy a check
+    /// meant for the call itself. Two of the original needles were comment-satisfiable
+    /// (`testTheHealthArmPresentsTheShippedPermissionsStepAndStartsNothing`'s `"step: .health"`,
+    /// `testTheHealthGateMintsNoString`'s `"PermissionsSequence.deniedLine(for: .health)"`); this
+    /// sweeps every needle added in this file, not only those two.
+    private static func codeOnlySource(_ relativePath: String) throws -> String {
+        RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(relativePath))
     }
 
     func testAnUnauthorizedScreenTimeAlwaysWinsTheGate() {
@@ -830,8 +834,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (fd103-canstart-regains-the-device-arm) — restore the old `canStart`
     /// body: dies here. ***
     func testCanStartNoLongerCarriesADeviceOnlyArm() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
         let canStart = try XCTUnwrap(source.range(of: "private var canStart: Bool {"))
         let body = source[canStart.lowerBound...].prefix(200)
         XCTAssertFalse(body.contains("targetEnvironment(simulator)"),
@@ -842,8 +845,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (fd103-begin-ignores-the-gate) — restore a bare `beginSession` body
     /// that starts unconditionally: dies here. ***
     func testTheCTAsActionRoutesThroughTheGate() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
         XCTAssertTrue(source.contains("switch Self.startTapAction("),
                       "beginSession must dispatch on the pure decision, not re-derive it")
         XCTAssertTrue(source.contains("case .chooseApps: presentAppPicker()"))
@@ -855,10 +857,8 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (fd103-apps-row-bypasses-the-guard) — set `showPicker = true` directly
     /// in `shieldedSection`: dies here. ***
     func testBothAppPickerTriggersGoThroughTheSameAuthorizationGuard() throws {
-        let view = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
-        let peripherals = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupPeripherals.swift"), encoding: .utf8)
+        let view = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        let peripherals = try Self.codeOnlySource("Tithe/Screens/SessionSetupPeripherals.swift")
         XCTAssertTrue(view.contains("func presentAppPicker()"))
         XCTAssertFalse(peripherals.contains("showPicker = true"),
                        "the row presents through presentAppPicker(), which guards authorization")
@@ -871,21 +871,30 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (fd108-decline-starts-anyway) — make the `.connectHealth` case fall
     /// through to `startSession`: dies here. ***
     func testTheHealthArmPresentsTheShippedPermissionsStepAndStartsNothing() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
         XCTAssertTrue(source.contains("case .connectHealth: healthGateShown = true; return"),
                       "FD-108, founder verbatim: never start a Fitness session unverifiable")
         XCTAssertTrue(source.contains("PermissionsScreen(state: healthGateState"))
-        XCTAssertTrue(source.contains("step: .health"))
+        // I2 fix: the original needle here was `"step: .health"`, satisfied by this same file's
+        // own doc comment (`` `PermissionsScreen`, `step: .health`) ``) describing the gate in
+        // prose. `codeOnlySource` alone does not save a needle this short and this generic —
+        // widened to the one place it actually appears in code, the `@State` declaration.
+        XCTAssertTrue(source.contains("PermissionsScreenState(step: .health, includesHealth: true)"))
     }
 
     /// No string is minted (ruling S-3). The gate's denial line is the settled one, reached
     /// through the same function the onboarding route uses.
     /// *** NAMED MUTANT (fd108-mints-a-denial-line) — replace the call with a literal: dies here. ***
     func testTheHealthGateMintsNoString() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
-        XCTAssertTrue(source.contains("PermissionsSequence.deniedLine(for: .health)"))
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        // I2 fix: the original needle, `"PermissionsSequence.deniedLine(for: .health)"`, exists
+        // in this file ONLY inside a doc comment tracing where the line comes from
+        // (`RedesignPermissionsBridge.healthOutcome`) — there is no such call in this file's
+        // code, by design (ruling S-3's whole point). The mutant this test exists to catch
+        // (replacing `healthGateState.deniedLine = line` with a minted literal) is caught by
+        // asserting the REAL assignment and its enclosing case are present instead.
+        XCTAssertTrue(source.contains("case .denied(let line):"))
+        XCTAssertTrue(source.contains("healthGateState.deniedLine = line"))
         // The screen supplies every other word. Nothing on this gate is spelled out here.
         XCTAssertFalse(source.contains("\"Connect Apple Health\""))
         XCTAssertFalse(source.contains("\"Not now\""))
@@ -896,14 +905,13 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (fd108-trusts-the-request) — treat the request's return as a grant:
     /// dies here. ***
     func testTheGateReadsTheServicesOwnFactThroughTheShippedMapping() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
-        // Deviation from the brief (recorded in the staging report): the brief's own needle,
-        // `"RedesignPermissionsBridge.healthOutcome(isAuthorized:"`, also matches this file's own
-        // doc comment describing the call (`isAuthorized:)`, no argument) — a mutant that guts the
-        // real call site to a hardcoded `.granted` left that comment standing and the test still
-        // passed. The needle now includes the argument name, which only the executable call site
-        // (not the doc comment's parameter-less mention) can satisfy.
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        // Deviation from the original staging (recorded in the staged report): the first
+        // needle here, `"RedesignPermissionsBridge.healthOutcome(isAuthorized:"`, also matched
+        // this file's own doc comment describing the call (`isAuthorized:)`, no argument) — a
+        // mutant that guts the real call site to a hardcoded `.granted` left that comment
+        // standing and the test still passed even before `codeOnlySource` existed. The needle
+        // now includes the argument name, which only the executable call site can satisfy.
         XCTAssertTrue(source.contains("RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized)"))
     }
 
@@ -911,8 +919,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// this plan and the obvious "fix" is to invert it.
     /// *** NAMED MUTANT (fd108-absent-verdict-optimistic) — `probed ?? true`: dies here. ***
     func testAnAbsentHealthVerdictGatesRatherThanStarts() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
         XCTAssertTrue(source.contains("return probed ?? healthKitService.hasVerifiedReadAccess"),
                       "absent means unproven; SessionService.swift:1757 can never settle a debt without proof")
     }
@@ -920,11 +927,99 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// A1: the cover must actually receive the service, or `@EnvironmentObject` traps at runtime.
     /// *** NAMED MUTANT (fd108-env-not-injected) — drop either injection: dies here. ***
     func testTheSetupCoverInjectsTheHealthServiceOnBothArms() throws {
-        let source = try String(contentsOf: Self.repoRoot
-            .appendingPathComponent("Tithe/Screens/Home/HomeView.swift"), encoding: .utf8)
+        let source = try Self.codeOnlySource("Tithe/Screens/Home/HomeView.swift")
         let cover = try XCTUnwrap(source.range(of: "var setupCover: some View {"))
         let body = String(source[cover.lowerBound...].prefix(1400))
         XCTAssertEqual(body.components(separatedBy: ".environmentObject(healthKit)").count - 1, 2,
                        "both the redesign arm and the shipped arm mount SessionSetupView")
+    }
+
+    // MARK: - C1 (controller ruling, fix round 1) — the path is chosen AFTER the terms gate
+
+    /// The pure function's answer does not care when `isFitness` became true — it is a fact
+    /// read at call time, which is the whole design of `startTapAction` being static and
+    /// argument-driven rather than reading `self` (fix round 1, C1's behavioural half: "method
+    /// changed to wellbeing after the first gate" is not a different code path, it is the same
+    /// function called again with a different argument).
+    func testStartTapActionGatesHealthEvenWhenTheMethodChangedAfterAnEarlierPassingGate() {
+        // The exact shape of C1: the terms-screen gate saw isFitness == false (money) and
+        // returned .begin, advancing the member past `.setup`. The member then picks Fitness on
+        // `.paths`. Re-running the SAME function with the same Screen-Time/apps facts but the
+        // NEW method must now gate on Health — it must not remember the earlier, different
+        // answer.
+        let firstGate = SessionSetupView.startTapAction(
+            screenTimeAuthorized: true, hasApps: true, isFitness: false, healthVerified: false, isSimulator: false)
+        XCTAssertEqual(firstGate, .begin, "the terms-screen gate, as a money member, passes")
+
+        let secondGate = SessionSetupView.startTapAction(
+            screenTimeAuthorized: true, hasApps: true, isFitness: true, healthVerified: false, isSimulator: false)
+        XCTAssertEqual(secondGate, .connectHealth,
+                       "C1: re-evaluated with the method now Fitness, the same facts gate on Health")
+    }
+
+    /// C1's wiring half, first call site: Review's own commit in the redesign arm re-reads the
+    /// gate rather than trusting the terms-screen check — the needle pins the actual guarded
+    /// wiring, not just the presence of the pure function's name somewhere in the file.
+    /// *** NAMED MUTANT (c1-redesign-commit-site-unguarded) — `commitAction: { attemptCommit() }`
+    /// reverted to a bare `commitAction: { SetupFlowView.commitAndStartSession(sessionService:
+    /// sessionService); dismiss() }`: dies here. ***
+    func testRedesignReviewCommitConsultsTheGateBeforeStartingASession() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift")
+        XCTAssertTrue(source.contains("commitAction: { attemptCommit() }"),
+                      "the review screen's commit must route through the re-evaluated gate")
+        XCTAssertTrue(source.contains("private func attemptCommit() {"))
+        XCTAssertTrue(source.contains("SessionSetupView.startTapActionFromPersistedState("),
+                      "the same pure function, not a second opinion about the method")
+        XCTAssertTrue(source.contains("case .connectHealth:\n            healthGateShown = true"))
+    }
+
+    /// C1's wiring half, second call site: the shipped (`#else`) arm's own commit.
+    /// *** NAMED MUTANT (c1-shipped-commit-site-unguarded) — `commitAndStartSession()` reverted
+    /// to call `Self.commitAndStartSession(sessionService:)` directly: dies here. ***
+    func testShippedReviewCommitConsultsTheGateBeforeStartingASession() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SetupFlowView.swift")
+        XCTAssertTrue(source.contains("private func commitAndStartSession() {\n        attemptCommit()\n    }"),
+                      "the instance commit must delegate to the re-evaluated gate, not call the static starter directly")
+        XCTAssertTrue(source.contains("private func attemptCommit() {"))
+        XCTAssertTrue(source.contains("SessionSetupView.startTapActionFromPersistedState("))
+        XCTAssertTrue(source.contains("case .connectHealth:\n            healthGateShown = true"))
+    }
+
+    // MARK: - I3 (fix round 1) — a stale verified-true does not survive a revoke in Settings
+
+    /// *** NAMED MUTANT (i3-reprobe-removed) — delete the `reverifyReadAccess()` call from
+    /// `loadStateOnAppear`: dies here. ***
+    func testTheFitnessSetupScreenReprobesHealthOnEveryAppear() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        XCTAssertTrue(source.contains("if isFitness {\n            Task { _ = await healthKitService.reverifyReadAccess() }\n        }"),
+                      "a stored `true` must not ride forever past a revoke made in Settings")
+    }
+
+    // MARK: - I5 (fix round 1) — grant → cover dismiss → start is not two transactions at once
+
+    /// *** NAMED MUTANT (i5-yield-removed) — delete the `await Task.yield()` between dismissing
+    /// the Health cover and calling `beginSession()`: dies here. ***
+    ///
+    /// Checked by ORDER, not adjacency: a doc comment sits between the two statements in the
+    /// real file (explaining why the yield exists), so a contiguous-substring needle spanning
+    /// both would itself be fragile to that comment's own wording — exactly the class of needle
+    /// I2 exists to rule out. `range(of:)` on the comment-stripped source finds each statement
+    /// wherever it actually sits in the executable code and compares positions instead.
+    func testGrantYieldsBeforeReenteringBeginSession() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        // Scoped to the `.granted` branch specifically — `healthGateShown = false` and
+        // `beginSession()` both have other, earlier, irrelevant mentions in this file (the
+        // `@State` declaration and the function's own name), so the search starts after the
+        // case label that owns the sequence this mutant targets.
+        let grantedCase = try XCTUnwrap(source.range(of: "case .granted:"))
+        let window = grantedCase.upperBound..<source.endIndex
+        let dismissCover = try XCTUnwrap(source.range(of: "healthGateShown = false", range: window),
+                                         "the grant branch must dismiss the Health cover")
+        let yield = try XCTUnwrap(source.range(of: "await Task.yield()", range: dismissCover.upperBound..<source.endIndex),
+                                  "the yield must exist, after the cover dismiss")
+        let reenter = try XCTUnwrap(source.range(of: "beginSession()", range: yield.upperBound..<source.endIndex),
+                                    "beginSession() must be called after the yield, not before it")
+        XCTAssertTrue(dismissCover.upperBound < yield.lowerBound && yield.upperBound < reenter.lowerBound,
+                      "cover dismiss, then a yield, then beginSession() — in that order")
     }
 }

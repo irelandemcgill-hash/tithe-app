@@ -74,10 +74,19 @@ final class SetupFlowModel: ObservableObject {
 struct SetupFlowView: View {
 
     @EnvironmentObject var sessionService: SessionService
+    @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var focusAuthService: FocusAuthorizationService
+    @EnvironmentObject var healthKitService: HealthKitService
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var flow = SetupFlowModel()
+
+    /// C1 (controller ruling, fix round 1). The same shipped Health step `SessionSetupView`
+    /// raises, reached from Review's own commit instead — see `attemptCommit()` for why this
+    /// second gate exists.
+    @State private var healthGateShown = false
+    @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
 
     var body: some View {
         ZStack {
@@ -94,6 +103,15 @@ struct SetupFlowView: View {
             }
         }
         .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: flow.step)
+        // C1, the whole of the fix's surface here. NOT a new screen: the same shipped Health
+        // step `SessionSetupView` raises, presented from this container's own commit instead.
+        .fullScreenCover(isPresented: $healthGateShown) {
+            PermissionsScreen(state: healthGateState,
+                primaryAction: { Task { await requestHealthThenCommit() } },
+                secondaryAction: { healthGateShown = false },
+                backAction: { healthGateShown = false }
+            )
+        }
     }
 
     /// The step transition — a quiet cross-fade, honoring Reduce Motion, the
@@ -118,8 +136,45 @@ struct SetupFlowView: View {
     /// used to make (`sessionService.startSession(durationMinutes:
     /// activitySelection:)` + dismiss).
     private func commitAndStartSession() {
-        Self.commitAndStartSession(sessionService: sessionService)
-        dismiss()
+        attemptCommit()
+    }
+
+    /// C1 (controller ruling, fix round 1): the SECOND of the gate's two call sites — see
+    /// `RedesignSetupFlow.attemptCommit()` for the shared reasoning (the method can change on
+    /// the `.paths` step, between the terms-screen gate and here).
+    private func attemptCommit() {
+        switch SessionSetupView.startTapActionFromPersistedState(
+            focusAuthService: focusAuthService, onboardingState: onboardingState, healthKitService: healthKitService
+        ) {
+        case .begin:
+            Self.commitAndStartSession(sessionService: sessionService)
+            dismiss()
+        case .connectHealth:
+            healthGateShown = true
+        case .screenTimeGate, .chooseApps:
+            // Unreachable by the time a member reaches Review — see the redesign arm's own
+            // note; refusing silently here is still refusing, never starting unmeasured.
+            break
+        }
+    }
+
+    /// One request, then the service's own fact — re-enters `attemptCommit()` on a grant rather
+    /// than duplicating its body.
+    @MainActor
+    private func requestHealthThenCommit() async {
+        guard !healthGateState.isRequesting else { return }
+        healthGateState.isRequesting = true
+        await healthKitService.requestAuthorization()
+        healthGateState.isRequesting = false
+        switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
+        case .granted:
+            healthGateState.deniedLine = nil
+            healthGateShown = false
+            await Task.yield()
+            attemptCommit()
+        case .denied(let line):
+            healthGateState.deniedLine = line
+        }
     }
 
     /// Part 2 plan 5 (G6): the same two reads and the same call, reachable by the redesign
@@ -143,4 +198,5 @@ struct SetupFlowView: View {
         .environmentObject(OnboardingState())
         .environmentObject(FocusAuthorizationService())
         .environmentObject(CalendarService())
+        .environmentObject(HealthKitService())
 }
