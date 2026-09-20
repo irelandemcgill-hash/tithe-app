@@ -395,6 +395,17 @@ says yes. **Release configuration, real device, a Health-capable Apple Account.*
 - **S11. VoiceOver.** On Home, count the stops: the grain texture should no longer be any of them
   (this settles FD-86). On the first manifesto screen, the first swipe must not land on "Previous".
 
+- **S12. Onboarding resumes.** Fresh install → go through onboarding as far as the sign-in screen
+  (a path chosen) → swipe the app away → open it again. You must land on the path screen with your
+  path still selected, not back at the first manifesto screen. Then: fresh install, quit BEFORE
+  choosing a path, reopen: the manifesto, as before.
+- **S13. The paywall (sandbox tester).** A fresh tester: the first frame reads "Fourteen days,
+  then you decide." / "Fourteen days free…" / "Start the trial", with Terms of Service and Privacy
+  Policy under the disclosure; both open. A tester who has USED the trial: "Choose your plan." /
+  no "Fourteen days free" / "Subscribe". Airplane mode: the notice and "Try again" sit above the
+  two links, and the wording is the trial wording. If only one product is live in App Store
+  Connect: one card, selected, with its own price line.
+
 Still open and NOT fixed by this, by your earlier rulings: a Fitness session started from the
 Watch, from a calendar event, or by a scheduled block does not ask for Health.
 

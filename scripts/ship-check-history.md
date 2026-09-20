@@ -2500,3 +2500,13 @@ P-58a / P-59a. `eb345ec` after it is a documents-only commit.
 130 + 12 + 11 = **153**, measured after each conversion (`Tests: 142 passed`, then `Tests: 153
 passed`, 13 suites). Register §T addendum 16. **Nothing is deployed**: `backend/functions/
 DEPLOYED.md` gets its stamp when the founder deploys.
+
+## 2026-09-20 — floor 2723 → 2726 (onboarding resumes at the path screen; founder: "resume onboarding yes")
+
+| Contributor | Commits | Δ | Tests |
+|---|---|---|---|
+| FD-124(e): a relaunch before sign-in opens at the path screen when a path is stored | `30e48d7`, `db3e715` | **+3** | `OnboardingStoreTests` (branch measured 2667 on base 2664) |
+
+2723 + 3 = **2726**, matching the measured total — `Executed 2726 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `1c48c40`.
+Register §T addendum 17. Ship check follows the next landing (UX fix wave 1, in review).
