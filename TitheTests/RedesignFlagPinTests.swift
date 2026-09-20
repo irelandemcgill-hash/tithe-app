@@ -5,12 +5,19 @@ import XCTest
 ///
 /// REWRITTEN 2026-09-19 (register §T; landed `e5e2b66`). B-reduced ships the redesign: the
 /// project's Release configuration now carries the flag too, so the App Store build IS the
-/// redesign. CORRECTED 2026-09-20 (Task 7, pre-release fixes): the site count below read "32
-/// (8/21/3)"; measured with `grep -rc "#if REDESIGN_ENABLED" Tithe --include='*.swift'` it is
-/// **34** — `TitheApp.swift` 9, `HomeView.swift` 21, `SessionSetupView.swift` 3,
-/// `CommitFlowSessionScreens.swift` 1. The 34 `#if REDESIGN_ENABLED` sites and their `#else` arms
-/// are untouched — they are the rollback surface, and `git revert e5e2b66` (one commit) restores
-/// the pre-redesign Release UI exactly. Two pins:
+/// redesign. CORRECTED 2026-09-20 (Task 7, pre-release fixes): the site count below was written
+/// as "32 (8/21/3)", then WRONGLY corrected to "34" the same day. CORRECTED AGAIN 2026-09-20
+/// (whole-plan review F5): the true count, measured with the pin's own rule
+/// (`^\s*#if REDESIGN_ENABLED`, `ReleaseFixtureBoundaryPinTests.swift:248-254`), is **32** —
+/// `TitheApp.swift` 8, `HomeView.swift` 21, `SessionSetupView.swift` 3,
+/// `CommitFlowSessionScreens.swift` 0. The Task 7 "34" came from `grep -rc "#if REDESIGN_ENABLED"
+/// Tithe --include='*.swift'`, which counts every LINE MENTIONING the string, including two
+/// comment mentions (`TitheApp.swift:794`, `CommitFlowSessionScreens.swift:58`) that are prose,
+/// not directives — `grep -c` cannot tell a directive from a sentence about one.
+/// `ReleaseFixtureBoundaryPinTests.swift:255` asserted 32 throughout and never moved; it was this
+/// file's prose that drifted. The 32 `#if REDESIGN_ENABLED` sites and their `#else` arms are
+/// untouched — they are the rollback surface, and `git revert e5e2b66` (one commit) restores the
+/// pre-redesign Release UI exactly. Two pins:
 /// (1) the pbxproj's PROJECT-level configuration list (`GGG00001`, "Build configuration list for
 ///     PBXProject \"Tithe\"") names exactly two `XCBuildConfiguration` blocks, and both carry
 ///     `REDESIGN_ENABLED`; no TARGET-level block may set `SWIFT_ACTIVE_COMPILATION_CONDITIONS` at

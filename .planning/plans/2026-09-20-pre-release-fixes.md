@@ -322,7 +322,12 @@ an *existing* line's *new* state, not to new copy).
 - **Flag-site budget: 34**, measured 2026-09-20 by the planner with
   `grep -rc "#if REDESIGN_ENABLED" Tithe --include='*.swift'` — `TitheApp.swift` 9,
   `HomeView.swift` 21, `SessionSetupView.swift` 3, `CommitFlowSessionScreens.swift` 1. (Test targets
-  carry a further 35 across 8 files; 69 in the repo.) **No site is added or removed by this plan.** The
+  carry a further 35 across 8 files; 69 in the repo.) **CORRECTED 2026-09-20 (whole-plan review F5,
+  fix wave):** `grep -rc` counts every LINE MENTIONING the string, including two comment mentions
+  (`TitheApp.swift:794`, `CommitFlowSessionScreens.swift:58`) that are prose, not directives. Measured
+  with the pin's own rule (`^\s*#if REDESIGN_ENABLED`) the true count is **32** — `TitheApp.swift` 8,
+  `HomeView.swift` 21, `SessionSetupView.swift` 3, `CommitFlowSessionScreens.swift` 0. **No site is
+  added or removed by this plan.** The
   one task that edits a flag-site file is **Task 6** (`HomeView.swift`), inside the **existing**
   `#if REDESIGN_ENABLED` at `:918` — **the redesign arm**; the bare `#else` at `:922-923` stays bare,
   so Release-without-the-flag behaviour is unchanged. Any other flag-site edit stops the task.
@@ -1213,7 +1218,9 @@ a changed one.
   `lastStartRefusal` as today **and** re-check it when the setup cover closes
   (`showingSetup`/`sessionCoverHidden`), which is the hunt's own recommended fix and needs no
   `SessionService` change. **`SessionService.swift` is hard-gated and is not edited.** The bare `#else`
-  at `:922-923` stays bare. Flag-site count re-measured in the report: **still 34**.
+  at `:922-923` stays bare. Flag-site count re-measured in the report: **still 34**. **CORRECTED
+  2026-09-20 (whole-plan review F5, fix wave): the true count, by the pin's own rule, is 32 — see
+  the flag-site budget correction above.**
 - [ ] **Step 6 — the refused block.** `ScheduleService.swift:280-282` keeps its log and, beside it,
   records the refusal where Home can see it — the service already owns `AppGroup.defaults`; write
   `AppGroup.Keys.lastAdoptionRefusalAt` (a new key in `AppGroup.swift`, not a new flag site) and have
@@ -1228,6 +1235,8 @@ a changed one.
   full suite once.
 - [ ] **Step 8 — measured flag sites**, pasted into the report:
   `grep -rc "#if REDESIGN_ENABLED" Tithe --include='*.swift'` must still read 9/21/3/1 = **34**.
+  **CORRECTED 2026-09-20 (whole-plan review F5, fix wave): `grep -rc` counts comment mentions
+  alongside directives; by the pin's own rule the true count is 8/21/3/0 = 32.**
 - [ ] **Step 9 — commit.**
   `fix(silences): notification failures are logged, an empty app selection persists, a repeat start refusal re-arms, a refused block adoption reaches the notice (hunt #11, #22, #23, #21, #13)`.
 
@@ -1467,7 +1476,9 @@ describe('users/{uid}', () => {
 
 # Close-out
 
-- [ ] Re-measure the flag sites (must be **34**: 9/21/3/1) and paste the grep.
+- [ ] Re-measure the flag sites (must be **34**: 9/21/3/1) and paste the grep. **CORRECTED
+  2026-09-20 (whole-plan review F5, fix wave): 9/21/3/1 = 34 double-counts two comment mentions;
+  by the pin's own rule (`^\s*#if REDESIGN_ENABLED`) the true count is 8/21/3/0 = 32.**
 - [ ] Run the full suite once on the lane; record the executed total; **bump `MIN_IOS_TESTS` once**, in
   its own `chore(gate):` commit, to the measured number, with a `scripts/ship-check-history.md` entry
   giving the arithmetic (2597 at `8c24b51` + 1 landed since + N added by this plan = the measured
