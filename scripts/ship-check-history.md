@@ -2375,3 +2375,24 @@ Focused classes (all executed > 0 tests, all green, same run as above): `KillSwi
 `RedirectOrderTests` 5, `RedesignLinkFlowModelTests` 24.
 
 Backend floor unchanged at 130 in this wave — see the backend test run below.
+
+## 2026-09-20 — floor 2597 → 2659 (pre-release fixes plan + its whole-plan fix wave, measured)
+
+| Contributor | Range | Δ | Notes |
+|---|---|---|---|
+| Base measured before the plan's first task | at `95096af` | **+1** over the floor | the plan's Task 1 measured 2598, one above the 2597 floor; the extra test predates the plan |
+| Pre-release fixes plan, Tasks 1–8 (`.planning/plans/2026-09-20-pre-release-fixes.md`) | `95096af..49e7f21` (33 commits) | **+52** | privacy manifests per target, sign-in auth states, paywall unreachable state, Philanthropy wording, habits write failures, notification / empty-selection / refusal fixes, the 44pt tap-target sweep, witness diagnostics. Per-task counts are in the plan's SDD ledger; several tasks ran in worktrees on different bases, so the per-task deltas do not sum cleanly and are NOT reconstructed here. The combined tree was measured at 2650. |
+| Whole-plan review fix wave (F1, F5–F12, the parked sign-in retry line) | `303cffc..f239fe8` (8 commits) | **+9** | sign-in Back not disabled while working; retry clears its error; flag-site prose back to 32; two weak pins tightened; rating-pill accessibility shape; `@autoclosure` ledger read; guarded `isAuthorized`; private witness log; repeat announcements |
+
+2597 + 1 + 52 + 9 = **2659**, matching the measured total — `Executed 2659 tests, with 4 tests
+skipped and 0 failures (0 unexpected)`, from `bash scripts/ship-check.sh` on an ERASED iPhone 17
+(`EA1F7DA0-EAC3-40C8-B3C0-CEEEEFA70EEC`) at `f239fe8`. **Ship check: PASS** — iOS 2659/0, backend
+130/130 (10 suites), Release build, amount-clamp literals. The implementer's own full-suite run on
+the lane simulator (`21BBED78-…`) read the same 2659/0/4.
+
+The 4 skips are the four `XCTSkip`s in `SubscriptionServiceTests.swift:151,162,176,187`: the
+StoreKit purchase path has no automated coverage. That is a standing fact, not a regression, and
+it is why the 2026-09-24 hardware walk carries the purchase steps.
+
+Not run by this gate, stated so nobody reads PASS as covering it: `backend/firestore-rules-tests`
+(needs Java and the Firebase emulator; the founder runs `npm run test:rules` from `backend/`).
