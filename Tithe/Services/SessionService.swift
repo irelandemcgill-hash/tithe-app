@@ -814,15 +814,80 @@ final class SessionService: ObservableObject {
         phase = .earlyExitPending
     }
 
+    // MARK: - FD-137-adjacent — fitness weekly break count (proposal `fitness-break-count`)
+
+    /// Pure. `confirmEarlyExit`'s wellbeing arm calls
+    /// `FitnessDebtManager.incrementBreakCount()` unconditionally, the moment
+    /// shields drop — before the member has chosen anything on the settle
+    /// screen. That timing is UNCHANGED by this fix on purpose:
+    /// `RedesignExitChain.fitnessExit(sessionService:)` and
+    /// `FitnessExitDecisionView.isRepeatBreak`/`.weeklyBreakCount` both read
+    /// `FitnessDebtManager.currentWeeklyBreakCount()` at decision-screen-build
+    /// time, i.e. AFTER that same increment has already run (confirmed by a
+    /// one-off diagnostic assertion run in this proposal's session, not
+    /// committed — see the proposal doc §2) — so moving the write later would
+    /// silently change what those two screens display for the
+    /// CURRENT exit, for every member, not only the ones who reverse. Neither
+    /// file is in this fix's edit surface, so the write stays put and only its
+    /// UNDO is new: reversing ("Keep reclaiming" / "Go back", both routed
+    /// through `reapplyShields()`) is the one outcome the gate's increment
+    /// should not have counted, because nothing was taken. Carrying forward,
+    /// redirecting to charity, and choosing earn-back all take the exit — the
+    /// gate's increment already counted each of those correctly, exactly once,
+    /// exactly as it does today.
+    static func fitnessBreakCountDelta(reversedFromFitnessExitDecision: Bool) -> Int {
+        reversedFromFitnessExitDecision ? -1 : 0
+    }
+
+    /// Applies `delta` to the persisted weekly break count, floored at 0 and
+    /// routed through `FitnessDebtManager.currentWeeklyBreakCount()` (not a
+    /// raw read of the App Group key) so the SAME week-rollover reset that
+    /// governs every other reader governs this write too — a decrement cannot
+    /// resurrect a counter the week boundary already zeroed. A `delta` of 0 is
+    /// a deliberate no-op: it neither reads nor writes the App Group, so a
+    /// non-reversing `reapplyShields()` call (the standard money path's two
+    /// gates) never touches this key at all.
+    private func applyFitnessBreakCountDelta(_ delta: Int) {
+        guard delta != 0 else { return }
+        let defaults = AppGroup.defaults
+        let current = FitnessDebtManager.currentWeeklyBreakCount()
+        defaults.set(max(0, current + delta), forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+    }
+
     /// Re-applies shields after user chooses "Stay Focused" in Gate 2.
     /// Delegates to ShieldEnforcementService and resumes the active session.
+    ///
+    /// FD-137-adjacent (proposal `fitness-break-count`, 2026-09-20): also the
+    /// "Keep reclaiming" (redesign `FitnessExitScreen.Choice.keepReclaiming`)
+    /// and "Go back" (`FitnessExitDecisionView.goBackButton`) reversal from the
+    /// fitness settle screen — both route here with no other distinguishing
+    /// call. `wasFitnessExitDecision` is captured BEFORE anything below runs
+    /// (deferred-session discard included) because that discard is what
+    /// answers "was this a fitness reversal" one line down; capturing it after
+    /// would read state this method itself just cleared.
     func reapplyShields() {
+        let wasFitnessExitDecision = (phase == .fitnessExitDecision)
+
         // Discard any deferred early-exit record (fitness or money) — the user is
         // continuing the session, so the eventual natural completion is the
         // only event worth persisting. Without this, a "Continue session"
         // followed by natural completion produced two records.
         deferredFitnessSession = nil
         deferredEarlyExitSession = nil
+
+        // `confirmEarlyExit`'s wellbeing arm increments the weekly break count
+        // unconditionally, before the member has chosen anything — left exactly
+        // as it was (see `Self.fitnessBreakCountDelta`'s doc for why: the two
+        // files that classify a break by reading that count at decision-build
+        // time are out of reach for this fix, and must keep reading the exact
+        // number they read today). Reversing here is the one outcome that
+        // should not have cost a break, so it is the one outcome that undoes it
+        // — applied regardless of what the shield-restore branches below decide,
+        // because a member who reverses gets no consequence on ANY of those
+        // paths, so none of them should carry a break either.
+        if wasFitnessExitDecision {
+            applyFitnessBreakCountDelta(Self.fitnessBreakCountDelta(reversedFromFitnessExitDecision: true))
+        }
 
         // Shields MUST come back before the session does. This previously logged
         // the failure and resumed anyway, which left the member in the worst
