@@ -88,6 +88,15 @@ struct CommitPathsScreen: View {
                             ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
                         )
                         .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                        // D14 / B-23 (UX audit 2026-09-20): 34pt drawn frame doubled as the tap
+                        // target. The house's net-zero idiom (`AuditContentBlocks.ratingPill`):
+                        // padding grows the frame BEFORE `contentShape` captures it, then an
+                        // equal negative padding shrinks it back for layout — 34 + 2*5 = 44 of
+                        // tap/VoiceOver area, glyph unmoved.
+                        .padding(5)
+                        .contentShape(Rectangle())
+                        .contentShape(.accessibility, Rectangle())
+                        .padding(-5)
                     }
                     .padding(.leading, Metrics.backPull)
                     .accessibilityLabel("Back")
@@ -296,6 +305,12 @@ struct CommitReviewScreen: View {
                 ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
             )
             .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+            // D14 / B-23 (UX audit 2026-09-20): 42pt drawn frame doubled as the tap target.
+            // Net-zero idiom (see CommitPathsScreen's back button, above): 42 + 2*1 = 44.
+            .padding(1)
+            .contentShape(Rectangle())
+            .contentShape(.accessibility, Rectangle())
+            .padding(-1)
         }
         .padding(.leading, Metrics.backLeading)
         .padding(.top, Metrics.backTop)
@@ -560,6 +575,13 @@ struct CommitUnlockScreen: View {
                     ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
                 )
                 .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // D14 / B-23 (UX audit 2026-09-20): 42pt drawn frame doubled as the tap
+                // target. Net-zero idiom (see CommitPathsScreen's back button, above):
+                // 42 + 2*1 = 44.
+                .padding(1)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(-1)
             }
             .padding(.leading, Metrics.backLeading)
             .padding(.top, Metrics.backTop)

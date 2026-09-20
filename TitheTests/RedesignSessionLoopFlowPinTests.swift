@@ -710,6 +710,65 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(setup.contains(".padding(.leading, 12)"), "and its shipped lead-in")
     }
 
+    /// D14 / B-23 (UX audit 2026-09-20): the back button on `CommitPathsScreen`,
+    /// `CommitReviewScreen`, `CommitUnlockScreen` (`CommitFlowSessionScreens.swift`) and
+    /// `ShieldConfirmScreen` (`ShieldPhaseScreens.swift`) each pin `Metrics.backTapTarget` (34
+    /// on `CommitPathsScreen`, 42 on the other three) as BOTH the drawn frame AND the tap
+    /// target — under 44 on every one. Fixed with the same net-zero idiom
+    /// `AuditContentBlocks.ratingPill` and U-3's "View terms"/"End early" fix already use: a
+    /// uniform `.padding(N)` / `.contentShape` pair that cancels before layout, so the 20pt
+    /// glyph — centred inside the ORIGINAL frame whether the button sits in an `HStack`
+    /// (`CommitPathsScreen`) or is placed by `.frame(alignment: .topLeading)` (the other
+    /// three) — never moves.
+    ///
+    /// *** NAMED MUTANT (D14-back-tap-targets) — drop the padding/contentShape/negative-padding
+    ///     triple from `CommitReviewScreen`'s back button (one of the 42pt sites): dies here. ***
+    func test_fourBackButtonsReachFortyFourPointTapTargetsWithoutMovingTheirGlyph() throws {
+        let commitFlow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shieldPhases = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ShieldPhaseScreens.swift"))
+        let frameNeedle = ".frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)"
+
+        // The three `CommitFlowSessionScreens.swift` sites, in source order: CommitPathsScreen
+        // (base 34), CommitReviewScreen (base 42), CommitUnlockScreen (base 42).
+        var commitFlowGrowths: [Double] = []
+        var searchFrom = commitFlow.startIndex
+        while let frameRange = commitFlow.range(of: frameNeedle, range: searchFrom..<commitFlow.endIndex) {
+            let tail = String(commitFlow[frameRange.upperBound...].prefix(400))
+            if let g = Self.paddingGrowth(afterFrame: tail) { commitFlowGrowths.append(g) }
+            searchFrom = frameRange.upperBound
+        }
+        XCTAssertEqual(commitFlowGrowths.count, 3,
+                       "expected all 3 CommitFlowSessionScreens.swift back-button sites to carry the enlargement idiom, found \(commitFlowGrowths.count)")
+        let commitFlowBases: [Double] = [34, 42, 42]
+        for (i, g) in commitFlowGrowths.enumerated() {
+            XCTAssertGreaterThanOrEqual(commitFlowBases[i] + 2 * g, 44, "site \(i) does not reach 44pt")
+        }
+
+        // The one `ShieldPhaseScreens.swift` site (ShieldConfirmScreen, base 42).
+        let shieldFrameRange = try XCTUnwrap(shieldPhases.range(of: frameNeedle))
+        let shieldTail = String(shieldPhases[shieldFrameRange.upperBound...].prefix(400))
+        let shieldGrowth = try XCTUnwrap(Self.paddingGrowth(afterFrame: shieldTail),
+                                         "ShieldConfirmScreen's back button must carry the enlargement idiom")
+        XCTAssertGreaterThanOrEqual(42 + 2 * shieldGrowth, 44)
+    }
+
+    /// Parses a uniform `.padding(N) ... .contentShape(...) ... .padding(-N)` triple
+    /// immediately following a frame call (any number of lines/modifiers with a
+    /// `contentShape` between the two paddings), returning N when the positive and negative
+    /// magnitudes match. Mirrors `RedesignSourceScan`'s axis-specific version, but for the
+    /// UNIFORM (no `.vertical`/`.horizontal`) form these two files use, since their frame pins
+    /// both dimensions at once.
+    private static func paddingGrowth(afterFrame tail: String) -> Double? {
+        guard let positiveRange = tail.range(of: #"\.padding\((\d+(?:\.\d+)?)\)"#, options: .regularExpression) else { return nil }
+        guard let contentShapeRange = tail.range(of: ".contentShape(", range: positiveRange.upperBound..<tail.endIndex) else { return nil }
+        guard let negativeRange = tail.range(of: #"\.padding\(-(\d+(?:\.\d+)?)\)"#, options: .regularExpression,
+                                             range: contentShapeRange.upperBound..<tail.endIndex) else { return nil }
+        let posDigits = tail[positiveRange].dropFirst(".padding(".count).dropLast()
+        let negDigits = tail[negativeRange].dropFirst(".padding(-".count).dropLast()
+        guard let pos = Double(posDigits), let neg = Double(negDigits), abs(pos - neg) < 0.0001 else { return nil }
+        return pos
+    }
+
     // MARK: - Seeds (ruling L12)
 
     func test_everySeedNodeResolvesToAPhaseTheSeamKnowsAndTheThreeSetupSteps() throws {

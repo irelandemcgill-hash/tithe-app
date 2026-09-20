@@ -125,6 +125,14 @@ struct ShieldConfirmScreen: View {
                     ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
                 )
                 .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // D14 / B-23 (UX audit 2026-09-20): 42pt drawn frame doubled as the tap
+                // target. Net-zero idiom (`AuditContentBlocks.ratingPill`; see
+                // `CommitFlowSessionScreens.swift`'s back buttons for the same fix):
+                // 42 + 2*1 = 44.
+                .padding(1)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(-1)
             }
             .padding(.leading, Metrics.backLeading)
             .padding(.top, Metrics.backTop)
