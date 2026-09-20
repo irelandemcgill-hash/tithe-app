@@ -163,6 +163,53 @@ build. This proposal's behavioural pins (`visiblePlans`, `resolvedSelection`, `f
 and the `RedesignPaywallFlow` wiring cover the logic that condition exercises; only a sandbox or
 device run proves StoreKit itself hands this app exactly one `Product`.
 
+## Review fix round 1 (2026-09-20) — the pill enforced, not timing-dependent
+
+Review verdict: **APPROVED**, with one should-fix and one weak pin.
+
+**Should-fix — the primary button must be enforced, not timing-dependent.** `isPrimaryEnabled`
+(the caller's own "a product loaded, nothing in flight" flag) said nothing about whether the
+SELECTED plan was one of the loaded ones; correctness relied on `.onChange(of: visiblePlans)`
+having already run and moved `selection` off a plan that just stopped being visible before the
+member could tap. Fixed: `bottomCTA`'s pill now reads `Self.primaryEnabled(isPrimaryEnabled:
+selection:visiblePlans:)` — a third pure static, `isPrimaryEnabled && visiblePlans.contains
+(selection)` — so the pill is disabled the instant `selection` points at a plan with no product,
+regardless of whether the fix-up has caught up.
+
+**Weak pin — the `.onChange` wiring itself.** Added a source-scan pin
+(`test_theOnChangeModifierKeepsSelectionResolvedAgainstTheLatestVisiblePlans`) confirming the
+modifier exists and calls `resolvedSelection(current: selection, visible: newVisible)`, plus a
+behavioural pin (`test_resolvedSelectionNeverMovesAChoiceThatIsStillVisible`) confirming a
+current selection that IS visible is never moved — a late-arriving second product cannot yank a
+member's own choice.
+
+New tests, all in `TitheTests/PaywallTermsLinksTests.swift` §4:
+
+- `test_primaryEnabledRequiresTheSelectedPlanToBeVisible` — **NAMED MUTANT
+  (pill-enabled-for-missing-plan)**: dropping the `visiblePlans.contains` term (returning
+  `isPrimaryEnabled` unconditionally) fails 2 of its 4 assertions. Hand-applied, confirmed to
+  fail for the stated reason, reverted.
+- `test_thePillCallsPrimaryEnabled` — source-scan tripwire that `bottomCTA` actually calls the
+  static, not the bare flag.
+- `test_theOnChangeModifierKeepsSelectionResolvedAgainstTheLatestVisiblePlans` — **NAMED MUTANT
+  (onchange-deleted)**: deleting the `.onChange(of: visiblePlans)` modifier fails. Hand-applied,
+  confirmed, reverted.
+- `test_resolvedSelectionNeverMovesAChoiceThatIsStillVisible` — behavioural companion to
+  `test_resolvedSelectionMovesOffAMissingPlan`'s own "present: selection is untouched" case,
+  made explicit per the review.
+
+`priceLabel(for:)`'s fallback branch left as is per the review's third point (confirmed
+reachable from the default parameter, the DEBUG fixtures, and the `#Preview` — not dead code).
+
+Full suite re-run: **2713 tests, 4 skipped, 0 failures** (2709 + these 4 new). `cmp -s` reconfirms
+`two-products-after.png` is still byte-identical to `two-products-before.png` after this round.
+
+One retry note for the record: the first `xcodebuild test` attempt this round hung ("The test
+runner hung before establishing connection") — plausibly simulator contention with another
+agent's concurrent build on iPhone 17e per the coordinator's own heads-up. Recovered per the
+house drill (`CLAUDE.md`/this file's own method note): killed the hung runner, `simctl shutdown`
++ `boot` on iPhone 17 Pro, waited 20s, retried — green on the retry.
+
 ## The one-line grant
 
 **"convert one-product paywall"**
