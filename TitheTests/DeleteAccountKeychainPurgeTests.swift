@@ -105,3 +105,82 @@ final class DeleteAccountKeychainPurgeTests: XCTestCase {
         XCTAssertNil(KeychainService.load())
     }
 }
+
+// MARK: - SignOutLocalPurgeTests
+
+/// FD-130(a), staged 2026-09-20 (not yet founder-ruled). `AuthService.signOut()`
+/// used to be `try Auth.auth().signOut()` and nothing else — a second member
+/// signing in on the same device inherited the first member's local ledger
+/// (`ConsequenceStore.swift:14`, `"tithe.consequence.records"`), so
+/// `ObligationPolicy.gatesNextSession` could block *their* first session on
+/// someone else's obligation. This pins the seam `AuthService
+/// .purgeLocalDataOnSignOut(in:)` — the same local purge Delete Account runs
+/// (`AppGroupPurge.everything()` + `purgeLocalBankData()`) — with an injected
+/// UserDefaults suite for the App-Group half, so no Firebase call is needed
+/// (mirrors `AppGroupPurgeTests` and `DeleteAccountKeychainPurgeTests` above).
+final class SignOutLocalPurgeTests: XCTestCase {
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "tithe.tests.signout.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    override func setUp() {
+        super.setUp()
+        KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
+    }
+
+    override func tearDown() {
+        KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
+        super.tearDown()
+    }
+
+    /// THE pin: a seeded App-Group key (standing in for the local ledger,
+    /// `ConsequenceStore`'s own key literal) is gone after the sign-out purge
+    /// seam runs.
+    /// *** NAMED MUTANT (signout-purge-skips-app-group) — delete the
+    ///     `AppGroupPurge.everything(in: defaults)` line from
+    ///     `purgeLocalDataOnSignOut`: dies here. ***
+    func test_purgeLocalDataOnSignOut_clearsTheSeededLedgerKey() {
+        let defaults = freshDefaults()
+        defaults.set(Data("member A's obligation".utf8), forKey: "tithe.consequence.records")
+
+        AuthService.purgeLocalDataOnSignOut(in: defaults)
+
+        XCTAssertNil(defaults.data(forKey: "tithe.consequence.records"),
+                     "a second member signing in on this device must not inherit the first member's local ledger")
+    }
+
+    /// The linked bank account (Keychain + its App Group copy) also does not
+    /// survive sign-out — same local-bank purge Delete Account runs.
+    /// *** NAMED MUTANT (signout-purge-skips-bank-data) — delete the
+    ///     `purgeLocalBankData()` line from `purgeLocalDataOnSignOut`: dies
+    ///     here. ***
+    func test_purgeLocalDataOnSignOut_clearsLocalBankData() {
+        let account = LinkedAccount(institutionName: "Chase", accountName: "Total Checking",
+                                     accountMask: "4289", accountType: "checking")
+        LinkedAccountStore().save(account, role: .source)
+
+        AuthService.purgeLocalDataOnSignOut(in: freshDefaults())
+
+        XCTAssertNil(LinkedAccountStore().load(role: .source),
+                     "the first member's bank link must not survive sign-out on a shared device")
+    }
+
+    /// Purging with nothing stored is harmless — sign-out must not depend on
+    /// what happens to be present.
+    func test_purgeLocalDataOnSignOut_isHarmlessWhenNothingStored() {
+        AuthService.purgeLocalDataOnSignOut(in: freshDefaults())
+
+        XCTAssertNil(LinkedAccountStore().load(role: .source))
+        XCTAssertNil(LinkedAccountStore().load(role: .destination))
+    }
+}
