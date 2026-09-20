@@ -116,6 +116,13 @@ struct TitheApp: App {
         _authService = StateObject(wrappedValue: authSvc)
 
         let onboardingSvc = OnboardingState()
+        // FD-130(a), fix round 2, 2026-09-20. A DIFFERENT member signing in on this device must
+        // not inherit the previous member's local state — `AuthService.applySignInUIDChange`
+        // decides WHEN, `onboardingSvc.reset()` is the only correct HOW (it clears the live
+        // `@Published` properties before sweeping the App Group; a raw sweep alone leaves this
+        // very `onboardingSvc` instance, which keeps running after sign-out, holding the
+        // departing member's values in memory).
+        authSvc.onMemberChanged = { [onboardingSvc] in onboardingSvc.reset() }
         #if !DEBUG
         // Onboarding funnel telemetry (2026-08-29 failure-states-and-funnel
         // plan, Task 5) — extends ConsequenceTelemetry's shipped pattern

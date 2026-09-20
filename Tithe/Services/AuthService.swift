@@ -46,6 +46,18 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     private var authStateHandle: AuthStateDidChangeListenerHandle?
     private var modelContext: ModelContext?
 
+    /// FD-130(a), fix round 2, 2026-09-20. Bound in `TitheApp.init()` to `onboardingState.reset()`
+    /// — the ONLY correct local purge (`OnboardingState.swift:606-630`): its `@Published`
+    /// properties (`isOnboardingComplete`, `linkedAccount`, `selectedMethod`, etc., `:210-296`)
+    /// each carry a `didSet` write-back, and `reset()` clears them BEFORE sweeping the App Group,
+    /// in that order, deliberately. A DIRECT `AppGroupPurge.everything()` call from here (fix
+    /// round 1's design) wiped disk while the live `OnboardingState` object — which keeps running
+    /// after sign-out (`SettingsView.swift:381`) — still held the departing member's values in
+    /// memory: the next member was routed past onboarding (`isOnboardingComplete` still `true`)
+    /// and shown the previous member's bank line, and any subsequent property assignment
+    /// re-persisted the stale in-memory value right back into the just-purged suite.
+    var onMemberChanged: (() -> Void)?
+
     // MARK: - Init / Deinit
 
     override init() {
@@ -70,9 +82,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
             self?.hasRestoredInitialAuth = true
             // Tag Crashlytics with user ID for attributable crash reports
             Crashlytics.crashlytics().setUserID(user?.uid ?? "")
-            if let uid = user?.uid, Self.handleSignInUIDChange(newUID: uid) == .purgeThenStore {
-                self?.purgeStaleLocalUserProfile(keeping: uid)
-            }
+            if let uid = user?.uid { self?.applySignInUIDChange(uid: uid) }
         }
     }
 
@@ -261,7 +271,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         try Auth.auth().signOut()
     }
 
-    // MARK: - Sign-In UID Transition (FD-130(a), fix round 1, 2026-09-20)
+    // MARK: - Sign-In UID Transition (FD-130(a), fix round 1 2026-09-20; reworked fix round 2)
 
     /// The three things a newly-established signed-in uid can mean against the LAST uid this
     /// device saw, and what each one does to local-only state.
@@ -278,40 +288,60 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     }
 
     /// Pure — no I/O, no side effects, injectable-free. Testable in complete isolation from
-    /// UserDefaults or Firebase. `nonisolated`: called from `handleSignInUIDChange`, itself
-    /// `nonisolated` so it can run synchronously inside the (non-async) auth-state listener
-    /// closure.
+    /// UserDefaults or Firebase.
     nonisolated static func signInUIDOutcome(previousUID: String?, newUID: String) -> SignInUIDOutcome {
         guard let previousUID else { return .storeOnly }
         return previousUID == newUID ? .doNothing : .purgeThenStore
     }
 
-    /// Applies `signInUIDOutcome` against the persisted last-seen uid. The App-Group and local
-    /// bank purge run BEFORE the new uid is written, since `AppGroupPurge.everything()` sweeps
-    /// every `tithe.`-prefixed key, including `AppGroup.Keys.lastSignedInUID` itself — writing
-    /// first would erase the very fact the purge is conditioned on.
-    ///
-    /// Returns the outcome so the caller (the auth-state listener) can decide whether the
-    /// SwiftData half (`purgeStaleLocalUserProfile`, instance-scoped — it needs `modelContext`)
-    /// also needs to run, without recomputing the decision a second time.
-    @discardableResult
-    nonisolated static func handleSignInUIDChange(
-        newUID: String,
+    /// Fix round 2, I2. The nil-safe decision the auth-state listener calls — extracted so the
+    /// listener's uid handling is pinned (see `RedesignSourceScan` tests) rather than living only
+    /// as an inline `if let` that a future edit could quietly drop. `uid == nil` (a sign-out, or
+    /// any other listener fire with no user) reads NOTHING conditional and writes NOTHING: it
+    /// returns `nil` before touching `defaults` at all, so the stored key is unchanged and no
+    /// purge of any kind runs. Still `nonisolated` so `applySignInUIDChange` — itself needing to
+    /// run synchronously inside the listener closure — can call it without `await`.
+    nonisolated static func handleAuthStateChange(
+        uid: String?,
         defaults: UserDefaults = AppGroup.defaults
-    ) -> SignInUIDOutcome {
-        let previousUID = defaults.string(forKey: AppGroup.Keys.lastSignedInUID)
-        let outcome = signInUIDOutcome(previousUID: previousUID, newUID: newUID)
+    ) -> SignInUIDOutcome? {
+        guard let uid else { return nil }
+        return signInUIDOutcome(previousUID: defaults.string(forKey: AppGroup.Keys.lastSignedInUID), newUID: uid)
+    }
+
+    /// Instance-level orchestration for a newly-established uid — the listener's one call
+    /// (`if let uid = user?.uid { self?.applySignInUIDChange(uid: uid) }`). Runs
+    /// `handleAuthStateChange`'s decision, then does exactly the work each outcome calls for:
+    ///
+    /// - `.purgeThenStore`: `onMemberChanged?()` FIRST — the live-object-aware local purge
+    ///   (`OnboardingState.reset()`, bound in `TitheApp.init()`), which clears its own
+    ///   `@Published` properties (in memory AND on disk, each via its own `didSet`) and only
+    ///   THEN sweeps the App Group, in that order, on purpose (`OnboardingState.swift:606-630`).
+    ///   A raw `AppGroupPurge.everything()` call here — fix round 1's design — is NOT run: it
+    ///   would wipe disk while the live `OnboardingState` object kept the departing member's
+    ///   values in memory, and `reset()` already performs that exact sweep AND the bank-data
+    ///   purge (`linkedAccount`/`linkedDestinationAccount` `didSet`s clear
+    ///   `LinkedAccountStore` — the same two calls `purgeLocalBankData()` makes — so calling
+    ///   `purgeLocalBankData()` here too would be the same work twice for no reason). Only the
+    ///   SwiftData half is NOT covered by `reset()` (it never touches SwiftData), so
+    ///   `purgeStaleLocalUserProfile` still runs here. The new uid is written LAST, after
+    ///   `reset()`'s sweep — writing first would have the sweep erase the very key that was just
+    ///   written, since `AppGroupPurge.everything()` sweeps every `tithe.`-prefixed key including
+    ///   `AppGroup.Keys.lastSignedInUID`.
+    /// - `.storeOnly`: writes the new uid, nothing else.
+    /// - `.doNothing`: no-op.
+    func applySignInUIDChange(uid: String, defaults: UserDefaults = AppGroup.defaults) {
+        guard let outcome = Self.handleAuthStateChange(uid: uid, defaults: defaults) else { return }
         switch outcome {
         case .purgeThenStore:
-            AppGroupPurge.everything(in: defaults)
-            purgeLocalBankData()
-            defaults.set(newUID, forKey: AppGroup.Keys.lastSignedInUID)
+            onMemberChanged?()
+            purgeStaleLocalUserProfile(keeping: uid)
+            defaults.set(uid, forKey: AppGroup.Keys.lastSignedInUID)
         case .storeOnly:
-            defaults.set(newUID, forKey: AppGroup.Keys.lastSignedInUID)
+            defaults.set(uid, forKey: AppGroup.Keys.lastSignedInUID)
         case .doNothing:
             break
         }
-        return outcome
     }
 
     /// The SwiftData half of a member change. `deleteAccount()` below deletes every local
@@ -322,6 +352,11 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     /// matches neither, so it survives untouched otherwise). Does not touch `SchemaV4.swift` —
     /// this only fetches and deletes existing rows through the same `ModelContext` API
     /// `deleteAccount()` already uses.
+    ///
+    /// NOT covered here, per fix round 2 review I1 (a founder question, not solved): `FocusSession`
+    /// has no `userProfile` relationship (`SchemaV4.swift:275`), so this cascade does not reach
+    /// it — a member change purges the identity and the obligation ledger, but session HISTORY
+    /// (the Ledger's `FocusSession` rows) survives for the next member on this device.
     private func purgeStaleLocalUserProfile(keeping newUID: String) {
         guard let context = modelContext else { return }
         do {
