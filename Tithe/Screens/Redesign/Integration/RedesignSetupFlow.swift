@@ -76,10 +76,19 @@ struct RedesignSetupFlow: View {
         .fullScreenCover(isPresented: $healthGateShown) {
             PermissionsScreen(state: healthGateState,
                 primaryAction: { Task { await requestHealthThenCommit() } },
-                secondaryAction: { healthGateShown = false },
-                backAction: { healthGateShown = false }
+                secondaryAction: { dismissHealthGate() },
+                backAction: { dismissHealthGate() }
             )
         }
+    }
+
+    /// F5 (fix round 2): resets the request-scoped fields on dismiss — see
+    /// `SessionSetupView.dismissHealthGate()` for the full reasoning (a stale denial line
+    /// showing before any new tap; a hung request leaving Connect disabled forever).
+    private func dismissHealthGate() {
+        healthGateShown = false
+        healthGateState.isRequesting = false
+        healthGateState.deniedLine = nil
     }
 
     /// C1 (controller ruling, fix round 1): Review's own commit site — the SECOND of the gate's
@@ -99,11 +108,14 @@ struct RedesignSetupFlow: View {
             dismiss()
         case .connectHealth:
             healthGateShown = true
-        case .screenTimeGate, .chooseApps:
-            // Unreachable by the time a member reaches Review — both already passed at the one
-            // gate that is the only door into `.paths` — and refusing silently here is still
-            // refusing, never starting unmeasured.
-            break
+        case .screenTimeGate:
+            // F3 (fix round 2): NOT actually unreachable — Screen Time is revocable in Settings
+            // while this flow is open, live through `focusAuthService.isAuthorized`. No UI fits
+            // this screen for it (parked; a founder decision, not an engineering one), but the
+            // refusal is no longer silent to US, even though it is still silent to the member.
+            TitheLog.session.error("commit gate refused: Screen Time authorization missing at commit time")
+        case .chooseApps:
+            TitheLog.session.error("commit gate refused: no apps selected at commit time")
         }
     }
 
@@ -118,6 +130,9 @@ struct RedesignSetupFlow: View {
         healthGateState.isRequesting = false
         switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
         case .granted:
+            // F2 (fix round 2, Critical): a grant that resolves after the member already backed
+            // out of this cover must not start a session from a screen they left.
+            guard SessionSetupView.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }
             healthGateState.deniedLine = nil
             healthGateShown = false
             await Task.yield()

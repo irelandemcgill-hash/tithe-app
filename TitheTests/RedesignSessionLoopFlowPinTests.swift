@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import FamilyControls
 @testable import Tithe
 
 /// Part 2 plan 5, Task 2. Pins on the seams: the money gate is a pass-through of the shipped
@@ -936,25 +937,96 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
 
     // MARK: - C1 (controller ruling, fix round 1) — the path is chosen AFTER the terms gate
 
-    /// The pure function's answer does not care when `isFitness` became true — it is a fact
-    /// read at call time, which is the whole design of `startTapAction` being static and
-    /// argument-driven rather than reading `self` (fix round 1, C1's behavioural half: "method
-    /// changed to wellbeing after the first gate" is not a different code path, it is the same
-    /// function called again with a different argument).
-    func testStartTapActionGatesHealthEvenWhenTheMethodChangedAfterAnEarlierPassingGate() {
-        // The exact shape of C1: the terms-screen gate saw isFitness == false (money) and
-        // returned .begin, advancing the member past `.setup`. The member then picks Fitness on
-        // `.paths`. Re-running the SAME function with the same Screen-Time/apps facts but the
-        // NEW method must now gate on Health — it must not remember the earlier, different
-        // answer.
-        let firstGate = SessionSetupView.startTapAction(
-            screenTimeAuthorized: true, hasApps: true, isFitness: false, healthVerified: false, isSimulator: false)
-        XCTAssertEqual(firstGate, .begin, "the terms-screen gate, as a money member, passes")
+    // MARK: - F4 (fix round 2) — behavioural coverage for what C1 actually added
 
-        let secondGate = SessionSetupView.startTapAction(
-            screenTimeAuthorized: true, hasApps: true, isFitness: true, healthVerified: false, isSimulator: false)
-        XCTAssertEqual(secondGate, .connectHealth,
-                       "C1: re-evaluated with the method now Fitness, the same facts gate on Health")
+    /// F4(b): `hasPersistedApps` is a new gate-path function with an injectable `defaults:`
+    /// parameter and had no behavioural test — the review found a mutant to `return true` passed
+    /// the whole suite. A real non-empty `FamilyActivitySelection` cannot be minted in a unit
+    /// test (its tokens come from the picker only — the same limit this codebase's own DEBUG
+    /// seed comments state elsewhere), so the `true` branch is not directly reachable here; both
+    /// paths a mutated `return true` would contradict — no persisted data at all, and an
+    /// explicitly empty persisted selection — are.
+    /// *** NAMED MUTANT (f4b-hasPersistedApps-return-true) — body replaced with `return true`:
+    /// dies on both assertions below. ***
+    func testHasPersistedAppsReadsTheInjectedDefaultsNotAppGroupDefaults() throws {
+        let suiteName = "fr2.hasPersistedApps.\(UUID().uuidString)"
+        let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { suite.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertFalse(SessionSetupView.hasPersistedApps(defaults: suite),
+                       "an empty suite (no persisted selection at all) has no apps")
+
+        let empty = FamilyActivitySelection()
+        suite.set(try JSONEncoder().encode(empty), forKey: AppGroup.Keys.blockedAppsData)
+        XCTAssertFalse(SessionSetupView.hasPersistedApps(defaults: suite),
+                       "an explicitly empty persisted selection still has no apps")
+    }
+
+    /// F4(a): replaces this fix round's original C1 behavioural test, which called only the
+    /// pre-existing `startTapAction` with two literal argument sets — reverting the ENTIRE C1 fix
+    /// (removing `startTapActionFromPersistedState` and both commit-site guards) left that test
+    /// green, since it pinned nothing C1 actually added (conceded in the staged report as "no
+    /// dedicated mutant"). This one calls `startTapActionFromPersistedState` itself, through live
+    /// `FocusAuthorizationService`/`OnboardingState`/`HealthKitService` instances and an injected
+    /// `UserDefaults` suite (F4(b)'s other ask) — removing C1's function makes this fail TO
+    /// COMPILE, stronger than a runtime failure.
+    ///
+    /// `isSimulator` is `#if targetEnvironment(simulator)`, true for this test binary too (it
+    /// runs on the iOS Simulator destination in this project's own verification standard), so
+    /// `startTapAction`'s apps clause never gates here — which is what lets this test reach
+    /// `.connectHealth` and `.begin` without a real `FamilyActivitySelection`.
+    @MainActor
+    func testStartTapActionFromPersistedStateGatesHealthEvenWhenTheMethodChangesAfterAnEarlierPassingGate() throws {
+        let suiteName = "fr2.startTapActionFromPersistedState.\(UUID().uuidString)"
+        let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { suite.removePersistentDomain(forName: suiteName) }
+
+        let onboarding = OnboardingState()
+        let health = HealthKitService()
+
+        // Screen Time not authorized: gates first, whatever this suite otherwise holds.
+        let focusUnauthorized = FocusAuthorizationService(defaults: suite)
+        onboarding.selectedMethod = .future
+        XCTAssertEqual(
+            SessionSetupView.startTapActionFromPersistedState(
+                focusAuthService: focusUnauthorized, onboardingState: onboarding,
+                healthKitService: health, defaults: suite),
+            .screenTimeGate)
+
+        // Screen Time authorized (the DEBUG simulator-grant bypass,
+        // `FocusAuthorizationService.simulatorGrantKey`, seeded through this SAME suite —
+        // `FocusAuthorizationService(defaults:)` reads it at init) + still Future: the
+        // terms-screen gate, as a money member, passes.
+        suite.set(true, forKey: FocusAuthorizationService.simulatorGrantKey)
+        let focusAuthorized = FocusAuthorizationService(defaults: suite)
+        XCTAssertTrue(focusAuthorized.isAuthorized, "the simulator-grant seed must have taken")
+        XCTAssertEqual(
+            SessionSetupView.startTapActionFromPersistedState(
+                focusAuthService: focusAuthorized, onboardingState: onboarding,
+                healthKitService: health, defaults: suite),
+            .begin, "the terms-screen gate, as a money member, passes")
+
+        // C1's exact scenario: the SAME `OnboardingState` instance is mutated the way
+        // `RedesignSetupFlow`'s `pickAction` and `CommitPathsView.select` both do
+        // (`onboardingState.selectedMethod = …`) — the member picks Fitness on `.paths`, between
+        // the terms gate above and Review's commit. Re-evaluated with an unverified Health
+        // service, the same other facts, now gates.
+        onboarding.selectedMethod = .wellbeing
+        XCTAssertEqual(
+            SessionSetupView.startTapActionFromPersistedState(
+                focusAuthService: focusAuthorized, onboardingState: onboarding,
+                healthKitService: health, defaults: suite),
+            .connectHealth, "C1: re-evaluated with the method now Fitness, the same facts gate on Health")
+
+        // The injected suite, not `AppGroup.defaults`, is what settles it — writing the verdict
+        // directly into THIS suite (mirroring `HealthKitService.applyReadVerification`'s own
+        // write point) flips the answer without touching the live `health` object at all.
+        suite.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+        XCTAssertEqual(
+            SessionSetupView.startTapActionFromPersistedState(
+                focusAuthService: focusAuthorized, onboardingState: onboarding,
+                healthKitService: health, defaults: suite),
+            .begin)
     }
 
     /// C1's wiring half, first call site: Review's own commit in the redesign arm re-reads the
@@ -985,14 +1057,35 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(source.contains("case .connectHealth:\n            healthGateShown = true"))
     }
 
-    // MARK: - I3 (fix round 1) — a stale verified-true does not survive a revoke in Settings
+    // MARK: - I3 (fix round 1) / F1 (fix round 2, Critical) — the re-probe is unconditional
 
-    /// *** NAMED MUTANT (i3-reprobe-removed) — delete the `reverifyReadAccess()` call from
-    /// `loadStateOnAppear`: dies here. ***
-    func testTheFitnessSetupScreenReprobesHealthOnEveryAppear() throws {
+    /// F1 (fix round 2, Critical) replaces this fix round's original test, which pinned the
+    /// re-probe with a whitespace-exact needle proving only that it existed SOMEWHERE, wrapped
+    /// in `if isFitness`. That gate missed C1's own scenario (a member who is NOT Fitness at
+    /// this appear, then picks Fitness later at `.paths`, with no re-appear) and the review
+    /// found five OTHER `if isFitness {` blocks in this file, none of which the old needle could
+    /// tell apart from the right one. Scoped to `loadStateOnAppear`'s own brace-matched body
+    /// (`balanced(_:from:)`, not a byte window), then checked unconditional by counting braces
+    /// before the call — an unmatched `{` (e.g. a re-added `if isFitness {`) would make the
+    /// counts disagree.
+    /// *** NAMED MUTANT (f1-reprobe-regated-on-fitness) — re-wrap the call in
+    /// `if isFitness { … }`: dies here (unmatched `{` before the call). ***
+    /// *** NAMED MUTANT (f1-reprobe-moved-to-another-if-isFitness-block) — delete the call from
+    /// `loadStateOnAppear` and place it inside a DIFFERENT existing `if isFitness` block in this
+    /// file (e.g. `heroSection`): dies here (the call is no longer inside the scoped body at
+    /// all, so `XCTUnwrap` fails). ***
+    func testTheSetupScreenReprobesHealthUnconditionallyInsideLoadStateOnAppear() throws {
         let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
-        XCTAssertTrue(source.contains("if isFitness {\n            Task { _ = await healthKitService.reverifyReadAccess() }\n        }"),
-                      "a stored `true` must not ride forever past a revoke made in Settings")
+        let body = try XCTUnwrap(
+            Self.balanced(source, from: "private func loadStateOnAppear() {"),
+            "loadStateOnAppear must exist, and this needs its brace-matched body, not a byte window")
+        let call = "Task { _ = await healthKitService.reverifyReadAccess() }"
+        let callRange = try XCTUnwrap(body.range(of: call),
+                                      "F1: the re-probe must sit inside loadStateOnAppear itself")
+        let before = body[body.startIndex..<callRange.lowerBound]
+        XCTAssertEqual(before.filter { $0 == "{" }.count, before.filter { $0 == "}" }.count,
+                       "F1: the call must be unconditional — an unmatched `{` before it means " +
+                       "some conditional (e.g. a re-added `if isFitness`) still wraps it")
     }
 
     // MARK: - I5 (fix round 1) — grant → cover dismiss → start is not two transactions at once
@@ -1021,5 +1114,201 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                                     "beginSession() must be called after the yield, not before it")
         XCTAssertTrue(dismissCover.upperBound < yield.lowerBound && yield.upperBound < reenter.lowerBound,
                       "cover dismiss, then a yield, then beginSession() — in that order")
+    }
+
+    // MARK: - F2 (fix round 2, Critical) — a grant after the member backed out must not start anything
+
+    /// The pure decision itself: `shouldProceedAfterGrant` IS `coverStillShown`, stated as a
+    /// behavioural test since the function is small enough to be one.
+    /// *** NAMED MUTANT (f2-shouldProceedAfterGrant-always-true) — body replaced with `true`:
+    /// dies on the `false` assertion below. ***
+    func testShouldProceedAfterGrantIsExactlyWhetherTheCoverIsStillShown() {
+        XCTAssertTrue(SessionSetupView.shouldProceedAfterGrant(coverStillShown: true))
+        XCTAssertFalse(SessionSetupView.shouldProceedAfterGrant(coverStillShown: false),
+                       "F2: a grant that resolves after the member backed out must not proceed")
+    }
+
+    /// F2, wiring site 1 of 3. `PermissionsScreen`'s back glyph and chrome "Later" are not
+    /// `.disabled(state.isRequesting)` — only the primary and bottom secondary controls are — so
+    /// the unstructured `Task` driving `requestAuthorization()` keeps running after a member
+    /// backs out and `healthGateShown` is set back to `false`. Checked by ORDER (a doc comment
+    /// sits between the case label and the guard) and by an emptiness check that nothing OTHER
+    /// than that comment sits between them, so this really is the first thing the branch does.
+    /// *** NAMED MUTANT (f2-sessionsetupview-guard-removed) — delete the guard line: dies here
+    /// (the `XCTUnwrap` for `guardLine` fails). ***
+    func testSessionSetupViewGrantedCaseBailsIfTheCoverWasAlreadyDismissed() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        let grantedCase = try XCTUnwrap(source.range(of: "case .granted:"))
+        let window = grantedCase.upperBound..<source.endIndex
+        let guardLine = try XCTUnwrap(
+            source.range(of: "guard Self.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }", range: window),
+            "F2: the grant branch must bail if the cover is no longer shown")
+        let reset = try XCTUnwrap(source.range(of: "healthGateState.deniedLine = nil", range: guardLine.upperBound..<source.endIndex))
+        XCTAssertTrue(grantedCase.upperBound < guardLine.lowerBound && guardLine.upperBound < reset.lowerBound,
+                      "the guard comes before anything else the grant branch does")
+        let between = source[grantedCase.upperBound..<guardLine.lowerBound]
+        XCTAssertTrue(between.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      "nothing but the guard's own (stripped) comment may sit between the case label and the guard")
+    }
+
+    /// F2, wiring site 2 of 3 — the redesign arm's commit.
+    /// *** NAMED MUTANT (f2-redesign-guard-removed) — delete the guard line: dies here. ***
+    func testRedesignReviewCommitGrantedCaseBailsIfTheCoverWasAlreadyDismissed() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift")
+        let grantedCase = try XCTUnwrap(source.range(of: "case .granted:"))
+        let window = grantedCase.upperBound..<source.endIndex
+        let guardLine = try XCTUnwrap(
+            source.range(of: "guard SessionSetupView.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }", range: window),
+            "F2: the grant branch must bail if the cover is no longer shown")
+        let reset = try XCTUnwrap(source.range(of: "healthGateState.deniedLine = nil", range: guardLine.upperBound..<source.endIndex))
+        XCTAssertTrue(grantedCase.upperBound < guardLine.lowerBound && guardLine.upperBound < reset.lowerBound,
+                      "the guard comes before anything else the grant branch does")
+        let between = source[grantedCase.upperBound..<guardLine.lowerBound]
+        XCTAssertTrue(between.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      "nothing but the guard's own (stripped) comment may sit between the case label and the guard")
+    }
+
+    /// F2, wiring site 3 of 3 — the shipped (`#else`) arm's commit.
+    /// *** NAMED MUTANT (f2-shipped-guard-removed) — delete the guard line: dies here. ***
+    func testShippedReviewCommitGrantedCaseBailsIfTheCoverWasAlreadyDismissed() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SetupFlowView.swift")
+        let grantedCase = try XCTUnwrap(source.range(of: "case .granted:"))
+        let window = grantedCase.upperBound..<source.endIndex
+        let guardLine = try XCTUnwrap(
+            source.range(of: "guard SessionSetupView.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }", range: window),
+            "F2: the grant branch must bail if the cover is no longer shown")
+        let reset = try XCTUnwrap(source.range(of: "healthGateState.deniedLine = nil", range: guardLine.upperBound..<source.endIndex))
+        XCTAssertTrue(grantedCase.upperBound < guardLine.lowerBound && guardLine.upperBound < reset.lowerBound,
+                      "the guard comes before anything else the grant branch does")
+        let between = source[grantedCase.upperBound..<guardLine.lowerBound]
+        XCTAssertTrue(between.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      "nothing but the guard's own (stripped) comment may sit between the case label and the guard")
+    }
+
+    // MARK: - F3 (fix round 2) — the two commit sites log which precondition failed
+
+    /// F3: `.screenTimeGate`/`.chooseApps` at the commit sites are not actually unreachable
+    /// (Screen Time is revocable in Settings while the flow is open) — a silent `break` made
+    /// that tap a dead button with no trace. No UI is added (parked as a founder decision); the
+    /// refusal is at least no longer silent to us.
+    /// *** NAMED MUTANT (f3-redesign-screenTimeGate-log-removed) — delete that log line: dies on
+    /// the first assertion. ***
+    /// *** NAMED MUTANT (f3-redesign-chooseApps-log-removed) — delete that log line: dies on the
+    /// second assertion. ***
+    func testRedesignCommitLogsWhichPreconditionFailedRatherThanSilentlyRefusing() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift")
+        XCTAssertTrue(source.contains(
+            #"TitheLog.session.error("commit gate refused: Screen Time authorization missing at commit time")"#))
+        XCTAssertTrue(source.contains(
+            #"TitheLog.session.error("commit gate refused: no apps selected at commit time")"#))
+    }
+
+    /// F3, the shipped (`#else`) arm's own commit.
+    /// *** NAMED MUTANT (f3-shipped-screenTimeGate-log-removed) — delete that log line: dies on
+    /// the first assertion. ***
+    /// *** NAMED MUTANT (f3-shipped-chooseApps-log-removed) — delete that log line: dies on the
+    /// second assertion. ***
+    func testShippedCommitLogsWhichPreconditionFailedRatherThanSilentlyRefusing() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SetupFlowView.swift")
+        XCTAssertTrue(source.contains(
+            #"TitheLog.session.error("commit gate refused: Screen Time authorization missing at commit time")"#))
+        XCTAssertTrue(source.contains(
+            #"TitheLog.session.error("commit gate refused: no apps selected at commit time")"#))
+    }
+
+    // MARK: - F4(c) (fix round 2) — the two commit-site copies of isRequesting/yield were unpinned
+
+    /// Scoped to `requestHealthThenCommit()`'s own brace-matched body so a copy elsewhere in the
+    /// file (there is none, but the point of scoping stands) could not satisfy it.
+    /// *** NAMED MUTANT (f4c-redesign-isRequesting-guard-removed) — delete
+    /// `guard !healthGateState.isRequesting else { return }`: dies on the first assertion. ***
+    /// *** NAMED MUTANT (f4c-redesign-yield-removed) — delete `await Task.yield()`: dies on the
+    /// `XCTUnwrap` for `yield`. ***
+    func testRedesignRequestHealthThenCommitGuardsReentrancyAndYieldsBeforeReentering() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift")
+        let body = try XCTUnwrap(Self.balanced(source, from: "private func requestHealthThenCommit() async {"))
+        XCTAssertTrue(body.contains("guard !healthGateState.isRequesting else { return }"),
+                      "a second tap while a request is already in flight must be a no-op")
+        let grantedCase = try XCTUnwrap(body.range(of: "case .granted:"))
+        let window = grantedCase.upperBound..<body.endIndex
+        let dismissCover = try XCTUnwrap(body.range(of: "healthGateShown = false", range: window))
+        let yield = try XCTUnwrap(body.range(of: "await Task.yield()", range: dismissCover.upperBound..<body.endIndex))
+        let reenter = try XCTUnwrap(body.range(of: "attemptCommit()", range: yield.upperBound..<body.endIndex))
+        XCTAssertTrue(dismissCover.upperBound < yield.lowerBound && yield.upperBound < reenter.lowerBound,
+                      "cover dismiss, then a yield, then attemptCommit() — in that order")
+    }
+
+    /// The shipped (`#else`) arm's own copy.
+    /// *** NAMED MUTANT (f4c-shipped-isRequesting-guard-removed) — delete the guard: dies on the
+    /// first assertion. ***
+    /// *** NAMED MUTANT (f4c-shipped-yield-removed) — delete `await Task.yield()`: dies on the
+    /// `XCTUnwrap` for `yield`. ***
+    func testShippedRequestHealthThenCommitGuardsReentrancyAndYieldsBeforeReentering() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SetupFlowView.swift")
+        let body = try XCTUnwrap(Self.balanced(source, from: "private func requestHealthThenCommit() async {"))
+        XCTAssertTrue(body.contains("guard !healthGateState.isRequesting else { return }"),
+                      "a second tap while a request is already in flight must be a no-op")
+        let grantedCase = try XCTUnwrap(body.range(of: "case .granted:"))
+        let window = grantedCase.upperBound..<body.endIndex
+        let dismissCover = try XCTUnwrap(body.range(of: "healthGateShown = false", range: window))
+        let yield = try XCTUnwrap(body.range(of: "await Task.yield()", range: dismissCover.upperBound..<body.endIndex))
+        let reenter = try XCTUnwrap(body.range(of: "attemptCommit()", range: yield.upperBound..<body.endIndex))
+        XCTAssertTrue(dismissCover.upperBound < yield.lowerBound && yield.upperBound < reenter.lowerBound,
+                      "cover dismiss, then a yield, then attemptCommit() — in that order")
+    }
+
+    // MARK: - F5 (fix round 2) — the Health gate resets on dismiss, at all three sites
+
+    /// F5: nothing cleared `deniedLine` or `isRequesting` on dismiss before this — a member who
+    /// saw a denial, backed out, and tapped Commit again would see the cover reopen already
+    /// showing the OLD denial; a hung request would leave Connect disabled forever.
+    /// *** NAMED MUTANT (f5-sessionsetupview-reset-narrowed) — `dismissHealthGate()` body
+    /// reduced to only `healthGateShown = false`: dies on the two `healthGateState.*` assertions. ***
+    /// *** NAMED MUTANT (f5-sessionsetupview-not-wired) — `secondaryAction`/`backAction` reverted
+    /// to `{ healthGateShown = false }`: dies on the two `components(separatedBy:)` assertions. ***
+    func testSessionSetupViewResetsTheHealthGateOnDismiss() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SessionSetupView.swift")
+        let body = try XCTUnwrap(Self.balanced(source, from: "private func dismissHealthGate() {"))
+        XCTAssertTrue(body.contains("healthGateShown = false"))
+        XCTAssertTrue(body.contains("healthGateState.isRequesting = false"))
+        XCTAssertTrue(body.contains("healthGateState.deniedLine = nil"))
+        XCTAssertEqual(source.components(separatedBy: "secondaryAction: { dismissHealthGate() }").count - 1, 1,
+                       "the secondary control must reset through dismissHealthGate()")
+        XCTAssertEqual(source.components(separatedBy: "backAction: { dismissHealthGate() }").count - 1, 1,
+                       "the back action must reset through dismissHealthGate()")
+    }
+
+    /// F5, the redesign arm's own copy.
+    /// *** NAMED MUTANT (f5-redesign-reset-narrowed) — body reduced to only
+    /// `healthGateShown = false`: dies on the two `healthGateState.*` assertions. ***
+    /// *** NAMED MUTANT (f5-redesign-not-wired) — reverted to `{ healthGateShown = false }`:
+    /// dies on the two `components(separatedBy:)` assertions. ***
+    func testRedesignSetupFlowResetsTheHealthGateOnDismiss() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift")
+        let body = try XCTUnwrap(Self.balanced(source, from: "private func dismissHealthGate() {"))
+        XCTAssertTrue(body.contains("healthGateShown = false"))
+        XCTAssertTrue(body.contains("healthGateState.isRequesting = false"))
+        XCTAssertTrue(body.contains("healthGateState.deniedLine = nil"))
+        XCTAssertEqual(source.components(separatedBy: "secondaryAction: { dismissHealthGate() }").count - 1, 1,
+                       "the secondary control must reset through dismissHealthGate()")
+        XCTAssertEqual(source.components(separatedBy: "backAction: { dismissHealthGate() }").count - 1, 1,
+                       "the back action must reset through dismissHealthGate()")
+    }
+
+    /// F5, the shipped (`#else`) arm's own copy.
+    /// *** NAMED MUTANT (f5-shipped-reset-narrowed) — body reduced to only
+    /// `healthGateShown = false`: dies on the two `healthGateState.*` assertions. ***
+    /// *** NAMED MUTANT (f5-shipped-not-wired) — reverted to `{ healthGateShown = false }`:
+    /// dies on the two `components(separatedBy:)` assertions. ***
+    func testShippedSetupFlowResetsTheHealthGateOnDismiss() throws {
+        let source = try Self.codeOnlySource("Tithe/Screens/SetupFlowView.swift")
+        let body = try XCTUnwrap(Self.balanced(source, from: "private func dismissHealthGate() {"))
+        XCTAssertTrue(body.contains("healthGateShown = false"))
+        XCTAssertTrue(body.contains("healthGateState.isRequesting = false"))
+        XCTAssertTrue(body.contains("healthGateState.deniedLine = nil"))
+        XCTAssertEqual(source.components(separatedBy: "secondaryAction: { dismissHealthGate() }").count - 1, 1,
+                       "the secondary control must reset through dismissHealthGate()")
+        XCTAssertEqual(source.components(separatedBy: "backAction: { dismissHealthGate() }").count - 1, 1,
+                       "the back action must reset through dismissHealthGate()")
     }
 }

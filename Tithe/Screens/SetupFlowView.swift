@@ -108,10 +108,19 @@ struct SetupFlowView: View {
         .fullScreenCover(isPresented: $healthGateShown) {
             PermissionsScreen(state: healthGateState,
                 primaryAction: { Task { await requestHealthThenCommit() } },
-                secondaryAction: { healthGateShown = false },
-                backAction: { healthGateShown = false }
+                secondaryAction: { dismissHealthGate() },
+                backAction: { dismissHealthGate() }
             )
         }
+    }
+
+    /// F5 (fix round 2): resets the request-scoped fields on dismiss — see
+    /// `SessionSetupView.dismissHealthGate()` for the full reasoning (a stale denial line
+    /// showing before any new tap; a hung request leaving Connect disabled forever).
+    private func dismissHealthGate() {
+        healthGateShown = false
+        healthGateState.isRequesting = false
+        healthGateState.deniedLine = nil
     }
 
     /// The step transition — a quiet cross-fade, honoring Reduce Motion, the
@@ -151,10 +160,11 @@ struct SetupFlowView: View {
             dismiss()
         case .connectHealth:
             healthGateShown = true
-        case .screenTimeGate, .chooseApps:
-            // Unreachable by the time a member reaches Review — see the redesign arm's own
-            // note; refusing silently here is still refusing, never starting unmeasured.
-            break
+        case .screenTimeGate:
+            // F3 (fix round 2): see the redesign arm's own note — not actually unreachable.
+            TitheLog.session.error("commit gate refused: Screen Time authorization missing at commit time")
+        case .chooseApps:
+            TitheLog.session.error("commit gate refused: no apps selected at commit time")
         }
     }
 
@@ -168,6 +178,9 @@ struct SetupFlowView: View {
         healthGateState.isRequesting = false
         switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
         case .granted:
+            // F2 (fix round 2, Critical): a grant that resolves after the member already backed
+            // out of this cover must not start a session from a screen they left.
+            guard SessionSetupView.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }
             healthGateState.deniedLine = nil
             healthGateShown = false
             await Task.yield()

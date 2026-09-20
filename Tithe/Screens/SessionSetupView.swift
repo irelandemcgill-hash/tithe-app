@@ -208,15 +208,26 @@ struct SessionSetupView: View {
     /// either is expected to differ; the method is the one input this gate must re-read live.
     static func startTapActionFromPersistedState(focusAuthService: FocusAuthorizationService,
                                                   onboardingState: OnboardingState,
-                                                  healthKitService: HealthKitService) -> StartTapAction {
+                                                  healthKitService: HealthKitService,
+                                                  defaults: UserDefaults = AppGroup.defaults) -> StartTapAction {
         startTapAction(
             screenTimeAuthorized: focusAuthService.isAuthorized,
-            hasApps: hasPersistedApps(),
+            hasApps: hasPersistedApps(defaults: defaults),
             isFitness: onboardingState.selectedMethod == .wellbeing,
-            healthVerified: healthReadsVerified(healthKitService: healthKitService),
+            healthVerified: healthReadsVerified(healthKitService: healthKitService, defaults: defaults),
             isSimulator: isSimulator
         )
     }
+
+    /// F2 (fix round 2, Critical). `PermissionsScreen`'s back glyph and chrome "Later" are not
+    /// `.disabled(state.isRequesting)` (`PermissionsScreen.swift:353,375`) — only the primary and
+    /// bottom secondary controls are — so a member can tap Connect, then back out mid-request.
+    /// The unstructured `Task` driving `requestAuthorization()` keeps running after
+    /// `healthGateShown` is set back to `false`; if it resolves `.granted`, the three call sites
+    /// below would otherwise start a session from a screen the member already left. Pure and
+    /// static so the decision is testable without standing up a view: `coverStillShown` is
+    /// exactly `healthGateShown` read at the moment the grant resolves.
+    static func shouldProceedAfterGrant(coverStillShown: Bool) -> Bool { coverStillShown }
 
     // MARK: - Method-awareness (kept from the old cover; restyled below)
 
@@ -390,8 +401,8 @@ struct SessionSetupView: View {
                 // without leaving this modal. They can still change duration and re-request
                 // Health, or close the screen (the header X, `closeSetup()`) back to Home. No UI
                 // is added for this; it is stated in the fix-round report.
-                secondaryAction: { healthGateShown = false },
-                backAction: { healthGateShown = false }
+                secondaryAction: { dismissHealthGate() },
+                backAction: { dismissHealthGate() }
             )
         }
         .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
@@ -453,20 +464,28 @@ struct SessionSetupView: View {
         seedStakeForCurrentPath()
         shieldDuringCalendarEvents = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
         loadCalendarSuggestionIfNeeded()
-        // I3 (fix round 1): a member who granted Health once and revoked it in Settings since
-        // carries a stored `true` that `healthReadsVerified` would otherwise ride forever —
-        // nothing before this re-probed on anything but the §4.2 decision-entry refresh
-        // (`SessionService.swift:1142-1144`), which this screen is not. `reverifyReadAccess()`
-        // always re-probes when called (it does not itself skip on a stored `true` — only that
-        // OTHER call site's caller gates its own call on `probed != true`; reading this one
-        // unconditionally is deliberate, since a stale `true` is exactly the case a gate on
-        // `probed != true` would miss) and applies whatever it finds through the service's one
-        // write point (`HealthKitService.swift:215-221`). Best-effort: the screen does not block
-        // on this, so a member who taps Start before it completes still reads the prior verdict —
-        // the same window that existed before this fix, just no longer permanent.
-        if isFitness {
-            Task { _ = await healthKitService.reverifyReadAccess() }
-        }
+        // I3 (fix round 1) / F1 (fix round 2, Critical): a member who granted Health once and
+        // revoked it in Settings since carries a stored `true` that `healthReadsVerified` would
+        // otherwise ride forever — nothing before this re-probed on anything but the §4.2
+        // decision-entry refresh (`SessionService.swift:1142-1144`), which this screen is not.
+        // `reverifyReadAccess()` always re-probes when called (it does not itself skip on a
+        // stored `true` — only that OTHER call site's caller gates its own call on
+        // `probed != true`; reading this one unconditionally is deliberate, since a stale `true`
+        // is exactly the case a gate on `probed != true` would miss) and applies whatever it
+        // finds through the service's one write point (`HealthKitService.swift:215-221`).
+        //
+        // F1 CORRECTION: this originally ran only `if isFitness`, keyed to the method AT THIS
+        // APPEAR — but C1's whole scenario is a member who is NOT Fitness when the terms screen
+        // appears and picks Fitness one screen later, at `.paths`, with no re-appear (the F-16
+        // pill changes the method the same way, `:569` above). Gated re-probing therefore missed
+        // exactly the route C1 exists to fix: Health granted once, revoked in Settings, terms
+        // screen appears as Future (skipped, wrapped in `if isFitness`), member picks Fitness at
+        // commit, the gate reads the stale stored `true`. Unconditional now — the probe is
+        // harmless off the Fitness path (nothing downstream reads it there) and cheap (one
+        // HealthKit query). Best-effort either way: the screen does not block on this, so a
+        // member who taps Start before it completes still reads the prior verdict — the same
+        // window that existed before this fix, just no longer permanent.
+        Task { _ = await healthKitService.reverifyReadAccess() }
     }
 
     /// Seeds the stake slider onto the CURRENT path's curve — the member's stored unit, and that
@@ -904,6 +923,19 @@ struct SessionSetupView: View {
         )
     }
 
+    /// F5 (fix round 2): resets the request-scoped fields when the member backs out of the
+    /// Health cover, so the next attempt opens clean. Before this, nothing cleared
+    /// `deniedLine` on dismiss — a member who saw a denial, backed out, and tapped Commit again
+    /// would see the cover reopen already showing the OLD denial before they had done anything
+    /// new — and nothing cleared `isRequesting` either, so a request that never resolves (hung,
+    /// or superseded by this same dismiss) would leave Connect `.disabled` forever, since only
+    /// that request's own return (`requestHealthThenStart`, below) ever flipped it back.
+    private func dismissHealthGate() {
+        healthGateShown = false
+        healthGateState.isRequesting = false
+        healthGateState.deniedLine = nil
+    }
+
     /// One request, then the SERVICE'S OWN FACT — never the request's return value.
     /// `HKHealthStore.requestAuthorization` does not throw on a READ denial (Apple hides read
     /// status), which is audit P0-4; `HealthKitService.requestAuthorization()` probes with a real
@@ -924,6 +956,10 @@ struct SessionSetupView: View {
         healthGateState.isRequesting = false
         switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
         case .granted:
+            // F2 (fix round 2, Critical): a grant that resolves after the member already backed
+            // out (`dismissHealthGate()` above, which set `healthGateShown` back to `false`)
+            // must not start a session from a screen they left.
+            guard Self.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }
             healthGateState.deniedLine = nil
             healthGateShown = false
             // I5 (fix round 1): one turn between dismissing this cover and presenting/starting
