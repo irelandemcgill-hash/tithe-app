@@ -325,6 +325,28 @@ extension FitnessDebt {
     }
 }
 
+// MARK: - Weekly break classification (proposal `fitness-first-break-is-not-a-repeat`, 2026-09-20)
+
+extension FitnessDebt {
+    /// Pure. Is THIS early exit a repeat one for the week?
+    ///
+    /// `countIncludingThisExit` is `FitnessDebtManager.currentWeeklyBreakCount()`
+    /// read at decision-screen-build time — i.e. AFTER `SessionService.confirmEarlyExit`'s
+    /// wellbeing arm has already incremented it for the exit being classified right
+    /// now (see that method's doc comment). So a genuine first break of the week
+    /// reads `1`, not `0`, by the time anything asks — and the threshold this
+    /// predicate uses is `> 1`, not `> 0`, for exactly that reason: `1` is the
+    /// count OF this exit, not evidence of one before it.
+    ///
+    /// `FitnessExitDecisionView.breakOrdinal`'s own `case ..<2: return "first"`
+    /// already encoded this intent (an ordinal of 1 IS "first," never a repeat) —
+    /// this predicate is that same intent, hoisted out, named, and testable on its
+    /// own rather than left implicit in a view's private computed property.
+    static func isRepeatBreak(countIncludingThisExit: Int, hasActiveDebt: Bool) -> Bool {
+        hasActiveDebt || countIncludingThisExit > 1
+    }
+}
+
 // MARK: - History
 
 /// How a closed fitness debt was resolved: earned back (or "Give instead" /

@@ -199,6 +199,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: true))
     }
 
+    /// Proposal `fitness-first-break-is-not-a-repeat` (2026-09-20). `fitnessExit`
+    /// returns a View, so its `isRepeatBreak` derivation can't be driven through a
+    /// hosting harness this suite doesn't have — pinned by source scan instead,
+    /// the same technique `test_homeObservesTheConsequencePhaseUnderTheFlagOnly`
+    /// already uses for an un-instantiable call site. Catches a regression back to
+    /// the raw `currentWeeklyBreakCount() > 0` reading — that string doesn't exist
+    /// in a file using the shared predicate — and proves the routing decision goes
+    /// through `FitnessDebt.isRepeatBreak`, not a re-derived local formula.
+    func test_fitnessExitClassifiesThroughTheSharedPredicate() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(code.contains("FitnessDebt.isRepeatBreak("),
+                     "fitnessExit must classify through the shared, unit-tested predicate")
+        XCTAssertFalse(code.contains("currentWeeklyBreakCount() > 0"),
+                       "the pre-fix reading (count already includes this exit, so > 0 is always true) must not reappear")
+    }
+
     func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .owed))
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .completed))

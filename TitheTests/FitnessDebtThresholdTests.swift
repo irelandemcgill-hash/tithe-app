@@ -90,4 +90,39 @@ final class FitnessDebtThresholdTests: XCTestCase {
     func testCeilingDaysIsFourteen() {
         XCTAssertEqual(FitnessDebt.ceilingDays, 14)
     }
+
+    // MARK: - Weekly break classification (proposal `fitness-first-break-is-not-a-repeat`, 2026-09-20)
+
+    /// A genuine first break of the week (the count already includes THIS exit,
+    /// per the type's own doc — so `1`, not `0`) must not classify as a repeat.
+    ///
+    /// Named mutant target: `> 1` → `> 0` (the pre-fix reading) — dies here,
+    /// since it would flip this to `true`.
+    func testFirstBreak_countOne_noActiveDebt_isNotARepeat() {
+        XCTAssertFalse(FitnessDebt.isRepeatBreak(countIncludingThisExit: 1, hasActiveDebt: false),
+                       "the count already includes this exit — 1 IS the first break, not evidence of a prior one")
+    }
+
+    /// A second break the same week (count 2, including this one) IS a repeat.
+    ///
+    /// Named mutant target: `> 1` → `> 2` — dies here (would flip this to `false`).
+    func testSecondBreak_countTwo_isARepeat() {
+        XCTAssertTrue(FitnessDebt.isRepeatBreak(countIncludingThisExit: 2, hasActiveDebt: false))
+    }
+
+    /// An active carried debt makes ANY exit a repeat, independent of the
+    /// count — a member mid-carry-forward who breaks again has not started a
+    /// fresh week regardless of what the counter reads.
+    ///
+    /// Named mutant target: deleting `hasActiveDebt ||` — dies here (a count of
+    /// 1 with an active debt would wrongly read `false`).
+    func testActiveDebt_makesEvenACountOfOneARepeat() {
+        XCTAssertTrue(FitnessDebt.isRepeatBreak(countIncludingThisExit: 1, hasActiveDebt: true))
+    }
+
+    /// Zero is defensive (should not occur once the gate has counted the
+    /// current exit — see the doc comment) but must not itself read as a repeat.
+    func testCountZero_noActiveDebt_isNotARepeat() {
+        XCTAssertFalse(FitnessDebt.isRepeatBreak(countIncludingThisExit: 0, hasActiveDebt: false))
+    }
 }

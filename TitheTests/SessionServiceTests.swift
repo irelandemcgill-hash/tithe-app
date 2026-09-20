@@ -1631,4 +1631,99 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
                        "confirmEarlyExit refuses a phase it does not own — no double count even if called")
     }
+
+    // MARK: - Proposal `fitness-first-break-is-not-a-repeat` (2026-09-20)
+    //
+    // The SAME formula `RedesignExitChain.fitnessExit:75` now calls, reproduced
+    // verbatim against the live SessionService so the wiring (not just the pure
+    // function in isolation) is proven, plus the combined truth table with
+    // proposal `fitness-break-count`'s reversal fix.
+
+    private func liveIsRepeatBreak(_ svc: SessionService) -> Bool {
+        FitnessDebt.isRepeatBreak(
+            countIncludingThisExit: FitnessDebtManager.currentWeeklyBreakCount(),
+            hasActiveDebt: svc.activeFitnessDebt != nil)
+    }
+
+    /// A genuine first early exit of the week must NOT classify as a repeat —
+    /// the defect this proposal fixes, reproduced end to end through the real
+    /// gate rather than asserted only on the pure function.
+    func testFirstEarlyExitOfTheWeek_isNotClassifiedARepeat() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+
+        XCTAssertFalse(liveIsRepeatBreak(service),
+                       "a member's first early exit of the week must draw the redesign's two-card settle screen, not the repeat-break fallback")
+    }
+
+    /// Combined truth table — proposal `fitness-break-count` (the decrement on
+    /// reversal) and this proposal (the `> 1` classification) interacting on
+    /// the same real App Group state.
+    ///
+    /// | Row | Sequence | classifies as repeat? |
+    /// |---|---|---|
+    /// | 1 | first break, KEPT | false |
+    /// | 2 | first break REVERSED, then a later break the same week | false |
+    /// | 3 | second break (first was kept) | true |
+    func testCombinedTruthTable_reversalAndRepeatClassification() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        // A dedicated instance with a shield mock GUARANTEED to succeed — row 2
+        // needs the reversal to actually resume `.active` (the default `service`
+        // uses the real ShieldEnforcementService, which has no FamilyControls
+        // authorization under test and cannot be relied on to restore).
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+
+        // Row 1 — first break, KEPT (taken via charity — no goal setup needed,
+        // and it ends the session cleanly so the next row can start fresh).
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertFalse(liveIsRepeatBreak(svc), "row 1: first break, kept — not a repeat")
+        svc.chooseFitnessCharity()
+        XCTAssertEqual(svc.phase, .earlyExit)
+        svc.returnToIdle()
+
+        // Row 3 — second break, same week as row 1 (first was kept, count now 1).
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertTrue(liveIsRepeatBreak(svc), "row 3: second break this week, first was kept — a repeat")
+        svc.chooseFitnessCharity()
+        XCTAssertEqual(svc.phase, .earlyExit)
+        svc.returnToIdle()
+
+        // Row 2 is a separate week's story (a reversed first break must not
+        // count toward what follows it) — fresh state, same method.
+        resetFitnessBreakCountKeys()
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        // Row 2 — first break REVERSED (resumes the SAME session — reversing
+        // is "keep reclaiming," not a new session), then a later break in that
+        // same continued session.
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertFalse(liveIsRepeatBreak(svc), "precondition: this IS a first break before it is reversed")
+        svc.reapplyShields()
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 0, "reversed — proposal `fitness-break-count`'s fix")
+        guard case .active = svc.phase else {
+            return XCTFail("reversing must resume the session so a later exit is reachable")
+        }
+
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertFalse(liveIsRepeatBreak(svc),
+                       "row 2: the reversed break did not count — this later break is still this week's FIRST real one")
+    }
 }

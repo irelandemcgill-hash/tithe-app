@@ -72,7 +72,14 @@ enum RedesignExitChain {
 
     static func fitnessExit(sessionService: SessionService) -> FitnessExitScreen? {
         let progress = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
-        let isRepeatBreak = sessionService.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
+        // FD-137-adjacent (proposal `fitness-first-break-is-not-a-repeat`,
+        // 2026-09-20): `currentWeeklyBreakCount()` already includes THIS exit by
+        // the time this builds (the gate counts it first) — `> 1`, via the shared
+        // pure predicate, not `> 0`, or a genuine first break reads as a repeat
+        // and this node never draws for anyone.
+        let isRepeatBreak = FitnessDebt.isRepeatBreak(
+            countIncludingThisExit: FitnessDebtManager.currentWeeklyBreakCount(),
+            hasActiveDebt: sessionService.activeFitnessDebt != nil)
         let isDischarged = SessionService.fitnessObligationIsDischarged(
             target: progress.target, current: progress.current,
             secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent)
