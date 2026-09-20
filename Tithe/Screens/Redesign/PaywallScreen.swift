@@ -346,9 +346,13 @@ struct PaywallScreen: View {
     /// (`CLAUDE.md`: "separate concepts with layout").
     private var legalLinksRow: some View {
         HStack(spacing: 0) {
-            TitheQuietTextButton(title: Copy.terms, action: termsAction)
+            // D15 (UX audit 2026-09-20): the two hit areas touched at 0pt (`spacing: 0`, both
+            // un-stretched to their own text width). Each button now insets ITS OWN touching
+            // edge only — net zero on layout, so nothing above moves — for a combined dead
+            // zone of `2 * legalLinksHitInset` between the two tappable regions.
+            TitheQuietTextButton(title: Copy.terms, action: termsAction, hitInsetTrailing: Metrics.legalLinksHitInset)
                 .fixedSize(horizontal: true, vertical: false)
-            TitheQuietTextButton(title: Copy.privacy, action: privacyAction)
+            TitheQuietTextButton(title: Copy.privacy, action: privacyAction, hitInsetLeading: Metrics.legalLinksHitInset)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.leading, -TitheQuietTextButton.Metrics.horizontalPadding)
@@ -391,6 +395,9 @@ struct PaywallScreen: View {
         /// Hunt #9 (2026-09-20). The shipped `VStack(spacing: 10)` around the notice and retry
         /// action, `Screen13_Paywall.swift:224`.
         static let noticeGap: CGFloat = 10
+        /// D15 (UX audit 2026-09-20). Each of `legalLinksRow`'s two buttons insets its own
+        /// touching edge by this much, for a combined 8pt dead zone between the two hit areas.
+        static let legalLinksHitInset: CGFloat = 4
         static let gap: CGFloat = 20 // row override — matches CharityPickerScreen's own
         // "headline-to-block" gap precedent for a `04-*.md` row that names "gap 20"
         // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing

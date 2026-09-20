@@ -33,6 +33,15 @@ struct TitheQuietTextButton: View {
     enum Haptic { case tap, none }
     var haptic: Haptic = .tap
     let action: () -> Void
+    /// D15 (UX audit 2026-09-20): an inward hit-test inset at ONE edge, for two of these
+    /// buttons sitting directly adjacent with zero visual gap (`PaywallScreen.legalLinksRow`).
+    /// Net-zero idiom, the mirror of `ratingPill`'s ENLARGEMENT below: a NEGATIVE padding
+    /// pulls that edge in BEFORE `contentShape` captures it, then the matching POSITIVE
+    /// padding restores the original size for layout — the drawn text and its 18pt padding
+    /// never move; only the (invisible) tappable region on that one edge shrinks. Zero by
+    /// default, so every other call site is unaffected.
+    var hitInsetLeading: CGFloat = 0
+    var hitInsetTrailing: CGFloat = 0
 
     private func handleTap() {
         if haptic == .tap { TitheHaptics.tap() }
@@ -48,6 +57,11 @@ struct TitheQuietTextButton: View {
                 .frame(height: Metrics.height)
                 .padding(.horizontal, Metrics.horizontalPadding)
                 .frame(maxWidth: .infinity)
+                .padding(.leading, -hitInsetLeading)
+                .padding(.trailing, -hitInsetTrailing)
+                .contentShape(Rectangle())
+                .padding(.leading, hitInsetLeading)
+                .padding(.trailing, hitInsetTrailing)
         }
         .buttonStyle(.plain)
     }

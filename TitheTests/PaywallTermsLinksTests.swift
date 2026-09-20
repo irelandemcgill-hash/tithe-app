@@ -39,8 +39,11 @@ final class PaywallTermsLinksTests: XCTestCase {
         XCTAssertEqual(screen.components(separatedBy: "title: Copy.privacy").count - 1, 1,
                        "Privacy must appear exactly once, in legalLinksRow")
         // Composed from the existing primitive — no hand-rolled button (`CLAUDE.md`).
-        XCTAssertTrue(screen.contains("TitheQuietTextButton(title: Copy.terms, action: termsAction)"))
-        XCTAssertTrue(screen.contains("TitheQuietTextButton(title: Copy.privacy, action: privacyAction)"))
+        // D15 (UX audit 2026-09-20) added a trailing `hitInset*:` argument to each call site
+        // (a hit-test-only fix, see `test_legalLinksHitAreasClearAnEightPointGap`) — checked
+        // here as a prefix, since the exact inset value is that test's own concern.
+        XCTAssertTrue(screen.contains("TitheQuietTextButton(title: Copy.terms, action: termsAction,"))
+        XCTAssertTrue(screen.contains("TitheQuietTextButton(title: Copy.privacy, action: privacyAction,"))
         // No stray option parameter — "no config for a value that never changes".
         XCTAssertFalse(screen.contains("linksLayout"), "Option B and its layout switch are withdrawn, not merely unused")
         XCTAssertFalse(screen.contains("TermsLinksLayout"), "the layout enum must be deleted, not just unreferenced")
@@ -346,5 +349,66 @@ final class PaywallTermsLinksTests: XCTestCase {
         XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: false), "Start the trial")
         XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: []), [])
         XCTAssertFalse(PaywallScreen.primaryEnabled(isPrimaryEnabled: false, selection: .annual, visiblePlans: []))
+    }
+
+    // MARK: - 8 · D15 (UX audit 2026-09-20) — the two legal links touch at 0pt
+
+    /// `legalLinksRow`'s `HStack(spacing: 0)` sat two `TitheQuietTextButton`s directly adjacent
+    /// — their hit areas touched with no gap. Fixed with a net-zero hit-test INSET (the mirror
+    /// of `AuditContentBlocks.ratingPill`'s enlargement idiom): each button pulls its own
+    /// tappable region in by `Metrics.legalLinksHitInset` on the touching edge only, so the
+    /// combined dead zone between the two hit boxes is `2 * legalLinksHitInset`, while the
+    /// drawn text and its 18pt padding (`TitheQuietTextButton.Metrics.horizontalPadding`) never
+    /// move — the inset modifiers cancel to net zero before layout.
+    ///
+    /// *** NAMED MUTANT (D15-legal-links-gap) — drop `hitInsetTrailing:`/`hitInsetLeading:`
+    ///     from the two call sites in `legalLinksRow`: dies here. ***
+    func test_legalLinksHitAreasClearAnEightPointGap() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        // `Metrics` is private to `PaywallScreen`, so the value is read off its own
+        // declaration rather than referenced directly.
+        guard let insetMatch = screen.range(of: #"static let legalLinksHitInset: CGFloat = (\d+(?:\.\d+)?)"#, options: .regularExpression) else {
+            return XCTFail("legalLinksHitInset not declared")
+        }
+        let insetValue = try XCTUnwrap(Double(screen[insetMatch].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)))
+        XCTAssertGreaterThanOrEqual(2 * insetValue, 8,
+                                    "the combined dead zone between the two hit boxes must reach at least 8pt")
+        XCTAssertTrue(screen.contains(
+            "TitheQuietTextButton(title: Copy.terms, action: termsAction, hitInsetTrailing: Metrics.legalLinksHitInset)"),
+            "Terms of Service must inset its OWN trailing (touching) edge only")
+        XCTAssertTrue(screen.contains(
+            "TitheQuietTextButton(title: Copy.privacy, action: privacyAction, hitInsetLeading: Metrics.legalLinksHitInset)"),
+            "Privacy Policy must inset its OWN leading (touching) edge only")
+        // The row itself, and each button's own drawn padding, are untouched — nothing about
+        // the VISUAL layout changes, only the invisible hit-test region.
+        XCTAssertTrue(screen.contains("HStack(spacing: 0) {"), "the row's own zero spacing is unchanged (the fix is hit-test only)")
+
+        let component = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/AuditContentBlocks.swift"))
+        XCTAssertTrue(component.contains("var hitInsetLeading: CGFloat = 0"), "must default to zero — every other call site is unaffected")
+        XCTAssertTrue(component.contains("var hitInsetTrailing: CGFloat = 0"), "must default to zero — every other call site is unaffected")
+        // The net-zero triple, in order: negative padding (both edges) before contentShape,
+        // the matching positive padding after.
+        guard let structRange = component.range(of: "struct TitheQuietTextButton") else {
+            return XCTFail("TitheQuietTextButton not found")
+        }
+        let body = component[structRange.upperBound...].prefix(1400)
+        XCTAssertTrue(body.contains(".padding(.leading, -hitInsetLeading)"))
+        XCTAssertTrue(body.contains(".padding(.trailing, -hitInsetTrailing)"))
+        XCTAssertTrue(body.contains(".contentShape(Rectangle())"))
+        XCTAssertTrue(body.contains(".padding(.leading, hitInsetLeading)"))
+        XCTAssertTrue(body.contains(".padding(.trailing, hitInsetTrailing)"))
+        // The negative pair must appear BEFORE contentShape, and the positive pair AFTER —
+        // reversed, this would ENLARGE the hit area instead of shrinking it.
+        guard let negLeading = body.range(of: ".padding(.leading, -hitInsetLeading)"),
+              let shapeRange = body.range(of: ".contentShape(Rectangle())"),
+              let posLeading = body.range(of: ".padding(.leading, hitInsetLeading)") else {
+            return XCTFail("triple not found in expected shape")
+        }
+        XCTAssertLessThan(negLeading.lowerBound, shapeRange.lowerBound, "the inset must apply BEFORE contentShape captures it")
+        XCTAssertLessThan(shapeRange.lowerBound, posLeading.lowerBound, "the compensating padding must apply AFTER contentShape")
+        // The drawn frame (text position) is untouched: horizontalPadding still sits before
+        // the insets, unconditional, same token as always.
+        XCTAssertTrue(component.contains(".padding(.horizontal, Metrics.horizontalPadding)"),
+                      "the drawn text's own padding must be unchanged")
     }
 }
