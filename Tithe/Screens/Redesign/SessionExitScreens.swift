@@ -160,13 +160,29 @@ struct ExitConfirmScreen: View {
                     Spacer(minLength: Metrics.gap)
 
                     VStack(spacing: Metrics.ctaBlockGap) {
-                        // Ruling A-3's de-duplication: `RedesignExitChain.confirm`'s own
-                        // `moveAction` already plays `TitheHaptics.moneyConfirm()` on this tap
+                        // Ruling A-3's de-duplication, UNCHANGED: `RedesignExitChain.confirm`'s
+                        // own `moveAction` already plays `TitheHaptics.moneyConfirm()` on this tap
                         // (`RedesignExitChain.swift:58`) — the money moment's weighty `.rigid`
-                        // + `.warning`. The pill's `.action` on top of it would be two
-                        // sensations for one act, and the quieter of the two would blur the
-                        // heavier one. The money gate keeps its own.
-                        TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)
+                        // + `.warning`. `haptic: .none` still means the same thing it always did:
+                        // this control plays no haptic of its own, so the member feels the one the
+                        // money gate supplies and nothing else.
+                        //
+                        // CHANGED 2026-09-20, U-13 (UX audit group 3): the primary was a single
+                        // tap on the app's one irreversible step, while `exitPending` one screen
+                        // earlier held the member's finger for 900ms on a step that moves nothing
+                        // (`ExitPendingScreen` above; `RedesignExitChain.pending`'s
+                        // `stepAwayAction` is `confirmEarlyExit()`, which the service's own
+                        // comment says leaves shields up). Same label, same `moveAction`, same
+                        // haptic rule — only the gesture moved, from the reversible screen to the
+                        // one that is not.
+                        TitheHoldButton(
+                            Copy.primaryCTA,
+                            baseFill: TitheColors.skye,
+                            fillColor: TitheColors.espressoDeep,
+                            labelInk: TitheColors.espressoDeep,
+                            haptic: .none,
+                            onComplete: moveAction
+                        )
                         TitheQuietLink(Copy.secondaryCTA, action: goBackAction)
                     }
                     .padding(.top, Metrics.ctaBlockTopPadding)

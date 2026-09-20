@@ -201,6 +201,66 @@ final class SessionLoopPinTests: XCTestCase {
         )
     }
 
+    // MARK: - Acceptance 3b — U-13 (UX audit group 3, 2026-09-20, drawn/staged, not converted)
+    //
+    // "The hold belongs on the step that cannot be undone." Before this, `exitPending` (moves
+    // nothing) held the member's finger for 900ms and `exitConfirm` (records the obligation,
+    // drops the shields) fired on a single tap — the hold guarded the reversible step and let the
+    // irreversible one through untouched. `exitConfirm`'s primary is now the same `TitheHoldButton`
+    // primitive, same final label, same `moveAction`, same `haptic: .none` de-duplication rule
+    // (`RedesignExitChain.confirm`'s own `moneyConfirm()` still fires exactly once). `exitPending`
+    // is UNCHANGED by this item on purpose — whether it keeps its own hold is a separate question.
+    //
+    // Named mutant: revert `SessionExitScreens.swift`'s `ExitConfirmScreen` body to the pill —
+    // dies on every assertion below.
+    func testExitConfirmsPrimaryIsTheHoldButtonNotAPill() throws {
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        guard let confirmStart = exits.range(of: "struct ExitConfirmScreen"),
+              let completeStart = exits.range(of: "struct SessionCompleteScreen") else {
+            return XCTFail("could not isolate ExitConfirmScreen")
+        }
+        let confirmBody = String(exits[confirmStart.lowerBound..<completeStart.lowerBound])
+
+        XCTAssertTrue(confirmBody.contains("TitheHoldButton("), "the primary is the hold primitive")
+        XCTAssertFalse(confirmBody.contains("TithePillButton("), "no pill remains on this screen's primary CTA")
+        XCTAssertTrue(confirmBody.contains("haptic: .none"),
+                      "the hold defers to RedesignExitChain's moneyConfirm() — one sensation, not two")
+        XCTAssertTrue(confirmBody.contains("onComplete: moveAction"), "the same moveAction as before")
+        // The label is unchanged — "Move it and step away" is the same `Copy.primaryCTA` the pill
+        // used to render; U-13 swaps the gesture, never the words.
+        XCTAssertEqual(ExitConfirmScreen.Copy.primaryCTA, "Move it and step away")
+
+        // `exitPending` is explicitly untouched by this item.
+        guard let pendingStart = exits.range(of: "struct ExitPendingScreen") else {
+            return XCTFail("could not isolate ExitPendingScreen")
+        }
+        let pendingBody = String(exits[pendingStart.lowerBound..<confirmStart.lowerBound])
+        XCTAssertTrue(pendingBody.contains("fillColor: TitheColors.rouge"),
+                      "exitPending keeps its own rouge hold fill — U-13 does not touch this screen")
+    }
+
+    /// U-13's primitive-level half: `TitheHoldButton` gained the SAME `haptic: .none` opt-out
+    /// shape `TithePillButton` already carries, defaulted to `.consequence` so every pre-existing
+    /// call site (`exitPending`, `setDelete`, `TitheDecisionScreen`'s `.hold` secondary) keeps
+    /// firing its own completion haptic exactly as before.
+    ///
+    /// Named mutant: delete the `if haptic == .consequence` guard around either
+    /// `TitheHaptics.play(.consequence)` call in `TitheHoldButton.swift` — this fails, because a
+    /// hold built with `haptic: .none` would then always play the haptic it was told to suppress.
+    func testTitheHoldButtonCarriesTheSameHapticOptOutShapeAsThePill() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/TitheHoldButton.swift"))
+        XCTAssertTrue(source.contains("enum Haptic { case consequence, none }"))
+        XCTAssertTrue(source.contains("var haptic: Haptic = .consequence"),
+                      "the default is .consequence — a call site opts OUT, never in")
+        XCTAssertTrue(source.contains("if haptic == .consequence { TitheHaptics.play(.consequence) }"),
+                      "the touch-drag completion path gates on the opt-out")
+        // Both completion paths gate on it — the touch drag and the assistive (VoiceOver) path —
+        // so an opted-out hold stays silent from either route, matching H-1's "one machine, not
+        // two" contract for completion itself.
+        XCTAssertEqual(source.components(separatedBy: "if haptic == .consequence { TitheHaptics.play(.consequence) }").count - 1, 2,
+                       "both fireCompletionIfNeeded() and confirmFromAssistiveAction() must gate on the opt-out")
+    }
+
     // MARK: - Acceptance 4 — the dial
 
     /// "the dial is 296pt with 60 ticks." Every tick property is checked, not

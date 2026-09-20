@@ -96,9 +96,17 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         // `sessionService.keepReclaiming()`, which plays nothing.
         XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, action: keepAction)"),
                       "CommitUnlockScreen's pill keeps the default .action")
+        // CHANGED 2026-09-20, U-13 (UX audit group 3): the money gate's primary is no longer a
+        // `TithePillButton` — `TitheHoldButton` carries the same `haptic: .none` opt-out shape
+        // (its own enum, mirrored from this one), so the de-duplication rule this pin holds is
+        // unchanged; only the control moved. See `testNoIntegrationHapticReachesAPillWithoutOptingOut`
+        // below for the corresponding, dated drop of "ExitConfirmScreen.moveAction" from the
+        // call-graph scan, which only resolves `TithePillButton(` constructions.
         let exit = try code(Self.exitScreens)
-        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)"),
-                      "the money gate's pill defers to RedesignExitChain's moneyConfirm()")
+        XCTAssertTrue(exit.contains("TitheHoldButton(") && exit.contains("haptic: .none,") && exit.contains("onComplete: moveAction"),
+                      "the money gate's hold button defers to RedesignExitChain's moneyConfirm()")
+        XCTAssertFalse(exit.contains("TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)"),
+                       "exitConfirm's primary is the hold button now, not the pill (U-13)")
         let obligation = try code(Self.obligationScreens)
         // 2026-09-20 DATED CORRECTION (pre-release fixes Task 4, hunt #20): the label expression
         // gained the `ctaOverride` rung, because a `.cause` record draws "Give now" on this pill.
@@ -303,18 +311,24 @@ final class RedesignFixPlanAPinTests: XCTestCase {
             }
         }
 
+        // CHANGED 2026-09-20, U-13 (UX audit group 3): "ExitConfirmScreen.moveAction" dropped out
+        // of this set. It is not a ruling on the de-duplication rule (which still holds, pinned
+        // above by `testTheFourPillSitesWithTheirOwnHapticOptOut`) — the money gate's primary is
+        // now a `TitheHoldButton`, and this scan's mechanism (`pillCalls`/`Self.consumers`, ~:150)
+        // only ever resolves `TithePillButton(` constructions, so a consumer that is no longer one
+        // simply cannot appear in `consumers`, and therefore cannot appear in `detected` either.
         XCTAssertEqual(Set(detected),
-                       ["ShieldScreen.stayAction", "ExitConfirmScreen.moveAction", "FulfillScreen.transferAction",
+                       ["ShieldScreen.stayAction", "FulfillScreen.transferAction",
                         "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming"],
                        "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
         // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)
         // CONSUMERS, and one consumer can have two call sites. So:
-        //   5 detected consumers
+        //   4 detected consumers (was 5; ExitConfirmScreen.moveAction's pill call site is gone)
         // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
         //   rather than a struct member, so the resolver above cannot see it — named here
         // + 1 `RedesignHomeScreen.startReclaiming`'s SECOND pill (`idleBlock` and `emptyBlock`
         //   both draw one from the same parameter)
-        // = 7.
+        // = 6 (was 7).
         XCTAssertEqual(optedOutCount, detected.count + 2,
                        "opted-out pill sites == resolved consumers + the named two-hop "
                        + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's second startReclaiming pill")

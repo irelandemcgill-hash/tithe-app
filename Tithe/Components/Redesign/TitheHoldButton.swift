@@ -111,6 +111,15 @@ struct TitheHoldButton: View {
     /// `03-PRIMITIVES.md`'s own guidance, not a hand-rolled second button.
     var labelInk: Color = TitheColors.creamInk
     var width: CGFloat? = nil
+    /// U-13 (UX audit group 3, 2026-09-20). The pill's own `haptic: .none` opt-out
+    /// (`TithePillButton.Haptic`), mirrored here: a completed hold always played
+    /// `TitheHaptics.play(.consequence)` with no way to suppress it, so a call site whose
+    /// `onComplete` already plays its own, richer haptic on the same completion (the money gate's
+    /// `moneyConfirm()`) would fire two sensations for one act. `.consequence` is the default —
+    /// every pre-existing call site (`exitPending`, `setDelete`, `TitheDecisionScreen`'s
+    /// `.hold` secondary) keeps its haptic exactly as before; a caller opts OUT, never in.
+    enum Haptic { case consequence, none }
+    var haptic: Haptic = .consequence
     let onComplete: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -125,6 +134,7 @@ struct TitheHoldButton: View {
         fillOpacity: Double = Metrics.defaultFillOpacity,
         labelInk: Color = TitheColors.creamInk,
         width: CGFloat? = nil,
+        haptic: Haptic = .consequence,
         onComplete: @escaping () -> Void
     ) {
         self.title = title
@@ -133,6 +143,7 @@ struct TitheHoldButton: View {
         self.fillOpacity = fillOpacity
         self.labelInk = labelInk
         self.width = width
+        self.haptic = haptic
         self.onComplete = onComplete
     }
 
@@ -206,7 +217,7 @@ struct TitheHoldButton: View {
         completionWorkItem?.cancel()
         completionWorkItem = nil
         progress = 0
-        TitheHaptics.play(.consequence)
+        if haptic == .consequence { TitheHaptics.play(.consequence) }
         onComplete()
     }
 
@@ -238,7 +249,7 @@ struct TitheHoldButton: View {
 
     private func fireCompletionIfNeeded() {
         guard state.complete() else { return }
-        TitheHaptics.play(.consequence)
+        if haptic == .consequence { TitheHaptics.play(.consequence) }
         onComplete()
     }
 
