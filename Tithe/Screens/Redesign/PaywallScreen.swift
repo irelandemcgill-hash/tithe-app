@@ -178,8 +178,19 @@ struct PaywallScreen: View {
                 // line of a leading-aligned block, not centered under anything, so `.fixedSize`
                 // un-stretches it back to its own content width before the VStack places it —
                 // the standard way to override a child's own internal `maxWidth: .infinity`.
+                //
+                // Fix round 3 (2026-09-20, review). Even un-stretched, the button's OWN
+                // `.padding(.horizontal, Metrics.horizontalPadding)` insets its label 18pt from
+                // the button's own leading edge, so the LABEL still sat 18pt right of the notice
+                // text above it even though the two views' bounding boxes now shared a leading
+                // edge. `TitheQuietTextButton` itself is unchanged (it is used centered elsewhere
+                // — `bottomCTA`'s "Restore purchases" below, plus five other screens — and none of
+                // those call sites are touched): the tap target keeps its full padded width and
+                // height, and the whole control is shifted left by exactly that padding so the
+                // LABEL's leading edge, not the tap target's, lands on the notice's.
                 TitheQuietTextButton(title: isRetrying ? Copy.retrying : Copy.retry, action: retryAction)
                     .fixedSize(horizontal: true, vertical: false)
+                    .padding(.leading, -TitheQuietTextButton.Metrics.horizontalPadding)
                     .disabled(isRetrying)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

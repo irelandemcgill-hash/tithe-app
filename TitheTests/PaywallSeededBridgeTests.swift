@@ -89,6 +89,13 @@ final class PaywallSeededBridgeTests: XCTestCase {
         }
         XCTAssertTrue(guardRange.lowerBound < cardsRange.lowerBound,
                       "the plan cards must be drawn inside the productsAvailable guard, not before it")
+        // Fix round 3 (2026-09-20, review). The retry control's own internal horizontal padding
+        // insets its LABEL from its tap target's leading edge — without this compensation the
+        // label renders to the right of the notice text above it even though the two views share
+        // a bounding-box leading edge (`TitheQuietTextButton` is unchanged; only this call site
+        // compensates for its own padding, by name, not a magic number).
+        XCTAssertTrue(code.contains(".padding(.leading, -TitheQuietTextButton.Metrics.horizontalPadding)"),
+                      "the retry label must be shifted left by exactly the button's own inset, named, not a magic number")
     }
 
     /// Fix round 1: the DEBUG single-screen fixture route never wired `isPrimaryEnabled` at all
