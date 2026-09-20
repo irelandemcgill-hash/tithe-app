@@ -864,4 +864,67 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                        "the row presents through presentAppPicker(), which guards authorization")
         XCTAssertTrue(peripherals.contains("presentAppPicker()"))
     }
+
+    // MARK: - FD-108 — Health is asked at the one choke point, and a decline starts nothing
+
+    /// FD-108: the gate's Health arm is wired, and its refusal does not start a session.
+    /// *** NAMED MUTANT (fd108-decline-starts-anyway) — make the `.connectHealth` case fall
+    /// through to `startSession`: dies here. ***
+    func testTheHealthArmPresentsTheShippedPermissionsStepAndStartsNothing() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("case .connectHealth: healthGateShown = true; return"),
+                      "FD-108, founder verbatim: never start a Fitness session unverifiable")
+        XCTAssertTrue(source.contains("PermissionsScreen(state: healthGateState"))
+        XCTAssertTrue(source.contains("step: .health"))
+    }
+
+    /// No string is minted (ruling S-3). The gate's denial line is the settled one, reached
+    /// through the same function the onboarding route uses.
+    /// *** NAMED MUTANT (fd108-mints-a-denial-line) — replace the call with a literal: dies here. ***
+    func testTheHealthGateMintsNoString() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("PermissionsSequence.deniedLine(for: .health)"))
+        // The screen supplies every other word. Nothing on this gate is spelled out here.
+        XCTAssertFalse(source.contains("\"Connect Apple Health\""))
+        XCTAssertFalse(source.contains("\"Not now\""))
+    }
+
+    /// The outcome mapping is the shipped pure one, not a second opinion about what a silent
+    /// `requestAuthorization` means (audit P0-4's exact shape).
+    /// *** NAMED MUTANT (fd108-trusts-the-request) — treat the request's return as a grant:
+    /// dies here. ***
+    func testTheGateReadsTheServicesOwnFactThroughTheShippedMapping() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        // Deviation from the brief (recorded in the staging report): the brief's own needle,
+        // `"RedesignPermissionsBridge.healthOutcome(isAuthorized:"`, also matches this file's own
+        // doc comment describing the call (`isAuthorized:)`, no argument) — a mutant that guts the
+        // real call site to a hardcoded `.granted` left that comment standing and the test still
+        // passed. The needle now includes the argument name, which only the executable call site
+        // (not the doc comment's parameter-less mention) can satisfy.
+        XCTAssertTrue(source.contains("RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized)"))
+    }
+
+    /// The absent-verdict direction, stated as a test because it is the one judgement call in
+    /// this plan and the obvious "fix" is to invert it.
+    /// *** NAMED MUTANT (fd108-absent-verdict-optimistic) — `probed ?? true`: dies here. ***
+    func testAnAbsentHealthVerdictGatesRatherThanStarts() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("return probed ?? healthKitService.hasVerifiedReadAccess"),
+                      "absent means unproven; SessionService.swift:1757 can never settle a debt without proof")
+    }
+
+    /// A1: the cover must actually receive the service, or `@EnvironmentObject` traps at runtime.
+    /// *** NAMED MUTANT (fd108-env-not-injected) — drop either injection: dies here. ***
+    func testTheSetupCoverInjectsTheHealthServiceOnBothArms() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/Home/HomeView.swift"), encoding: .utf8)
+        let cover = try XCTUnwrap(source.range(of: "var setupCover: some View {"))
+        let body = String(source[cover.lowerBound...].prefix(1400))
+        XCTAssertEqual(body.components(separatedBy: ".environmentObject(healthKit)").count - 1, 2,
+                       "both the redesign arm and the shipped arm mount SessionSetupView")
+    }
 }
