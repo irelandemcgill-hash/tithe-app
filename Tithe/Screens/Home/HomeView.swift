@@ -1859,12 +1859,14 @@ private extension HomeView {
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)
             .environmentObject(calendarService)
+            .environmentObject(healthKit)
         #else
         SetupFlowView()
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)
             .environmentObject(calendarService)
+            .environmentObject(healthKit)
         #endif
     }
 

@@ -39,6 +39,7 @@ struct SessionSetupView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var calendarService: CalendarService
+    @EnvironmentObject var healthKitService: HealthKitService
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) var modelContext
 
@@ -68,6 +69,11 @@ struct SessionSetupView: View {
     @State var durationMinutes: Int = 25
     @State var activitySelection = FamilyActivitySelection()
     @State var showPicker: Bool = false
+    /// FD-108. The shipped Health permission step, reached from the start gate instead of from
+    /// onboarding. `PermissionsScreenState` is not `Identifiable`, so presentation is a Bool and
+    /// the state is its own value — the same shape `authPrompt`'s alert uses one level up.
+    @State private var healthGateShown = false
+    @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
     @State var showWheelSheet: Bool = false
     @State var pickerHours: Int = 0
     @State var pickerMinutes: Int = 25
@@ -153,6 +159,26 @@ struct SessionSetupView: View {
         if !hasApps && !isSimulator { return .chooseApps }
         if isFitness && !healthVerified { return .connectHealth }
         return .begin
+    }
+
+    /// The verdict this gate acts on, read the way `SessionService.chooseFitnessEarnBack` reads
+    /// it (`SessionService.swift:1380-1381`) but resolved in the OPPOSITE direction on an absent
+    /// key, deliberately.
+    ///
+    /// There, an absent verdict resolves optimistically because refusing costs the member a lock
+    /// they asked for. Here it resolves pessimistically, because being wrong the other way is the
+    /// trap FD-108 names: the progress tick returns without reading
+    /// (`SessionService.swift:1805`), and a carried debt can then never settle — only lapse
+    /// (`:1757` guards delivery settlement on the same fact). One extra screen and one tap is the
+    /// price; a session measured against nothing is not.
+    ///
+    /// `isAuthorized` is `false` until something probes (`HealthKitService.swift:157`), so a
+    /// member whose grant survives from an older install (F-24, the founder's own device) sees
+    /// this gate once, taps Connect, gets no system sheet because iOS already holds a decision,
+    /// and the probe promotes them. That is intended, and it is the whole cost of the fix.
+    private var healthReadsVerified: Bool {
+        let probed = AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+        return probed ?? healthKitService.hasVerifiedReadAccess
     }
 
     // MARK: - Method-awareness (kept from the old cover; restyled below)
@@ -309,6 +335,22 @@ struct SessionSetupView: View {
         }
         .showThirds()
         .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
+        // FD-108, the whole of the fix's surface. NOT a new screen: this is the shipped
+        // onboarding Health step (`PermissionsScreen`, `step: .health`), reached from the one
+        // place every manual session passes through. Four doors write `.wellbeing` outside
+        // onboarding (kill-switch proposal `:50-75`) and none of them asked; asking here catches
+        // all four, plus the member who declined this same step in onboarding and was never
+        // asked again. Every string is that screen's own, including the D8-corrected disclosure.
+        .fullScreenCover(isPresented: $healthGateShown) {
+            PermissionsScreen(state: healthGateState,
+                primaryAction: { Task { await requestHealthThenStart() } },
+                // The secondary control and the back action mean the same thing here and none of
+                // them starts a session: the member returns to the terms screen, where the path
+                // pill is one tap from Future or Philanthropy — which is what the denial line says.
+                secondaryAction: { healthGateShown = false },
+                backAction: { healthGateShown = false }
+            )
+        }
         .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
         .onChange(of: activitySelection) { _, newSelection in
             if let encoded = try? JSONEncoder().encode(newSelection) {
@@ -805,15 +847,47 @@ struct SessionSetupView: View {
         )
     }
 
+    /// One request, then the SERVICE'S OWN FACT — never the request's return value.
+    /// `HKHealthStore.requestAuthorization` does not throw on a READ denial (Apple hides read
+    /// status), which is audit P0-4; `HealthKitService.requestAuthorization()` probes with a real
+    /// query and writes the verdict through its single write point
+    /// (`HealthKitService.swift:214-221, 244-258`), and
+    /// `RedesignPermissionsBridge.healthOutcome(isAuthorized:)` is the shipped pure mapping from
+    /// that fact to an outcome. No second opinion is formed here. No string is minted on this
+    /// gate (ruling S-3): a denial's line is `PermissionsSequence.deniedLine(for: .health)`,
+    /// reached through that same mapping — never spelled out in this file.
+    ///
+    /// On a grant this re-enters `beginSession()` rather than duplicating its body: the gate
+    /// re-evaluates and returns `.begin`. One start path, not two.
+    @MainActor
+    private func requestHealthThenStart() async {
+        guard !healthGateState.isRequesting else { return }
+        healthGateState.isRequesting = true
+        await healthKitService.requestAuthorization()
+        healthGateState.isRequesting = false
+        switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
+        case .granted:
+            healthGateState.deniedLine = nil
+            healthGateShown = false
+            beginSession()
+        case .denied(let line):
+            // The shipped inline denial (plan 1b): the line replaces the footnote, the CTA stays
+            // live for a re-request, and the secondary control is the way out. A re-tap is a
+            // no-op once iOS holds a decision — the same true-on-device behaviour the onboarding
+            // step has, not a new one introduced here.
+            healthGateState.deniedLine = line
+        }
+    }
+
     private func beginSession() {
         switch Self.startTapAction(screenTimeAuthorized: focusAuthService.isAuthorized,
                                    hasApps: hasApps,
                                    isFitness: isFitness,
-                                   healthVerified: true,   // Task 3 supplies the real read
+                                   healthVerified: healthReadsVerified,
                                    isSimulator: Self.isSimulator) {
         case .screenTimeGate: presentScreenTimePrompt(); return
         case .chooseApps: presentAppPicker(); return
-        case .connectHealth: return           // Task 3
+        case .connectHealth: healthGateShown = true; return
         case .begin: break
         }
 
