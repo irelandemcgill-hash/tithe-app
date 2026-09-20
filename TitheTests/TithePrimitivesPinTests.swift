@@ -79,15 +79,36 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TithePillButton.Metrics.borderWidth(for: .destructive), 0)
     }
 
-    func testPillButtonDisabledStateDimsInkAndFillButStaysVisible() {
-        // Disabled: ink and fill at TitheOpacity.disabled — never hidden (alpha stays > 0).
+    /// RE-POINTED 2026-09-20 (U-9, UX heuristic audit, evaluator D finding 4, controller-
+    /// verified): disabling used to dim BOTH the fill and the ink to `TitheOpacity.disabled`
+    /// (0.4 each), so a disabled primary/cream pill's label sat at 1.53:1 over its own dimmed
+    /// fill — a member waiting on a dead CTA could not read what it said. The fill alone now
+    /// carries the disabled signal for `.primary`/`.cream`; every other style (no fill to dim
+    /// in the first place) still dims its ink, pinned unchanged below.
+    func testPillButtonDisabledStateDimsTheFillOnlyOnPrimaryAndCreamKeepsInkFull() {
+        // Disabled: fill at TitheOpacity.disabled — never hidden (alpha stays > 0).
         let disabledPrimaryFill = TithePillButton.Metrics.fill(for: .primary, enabled: false)
         XCTAssertEqual(alpha(disabledPrimaryFill), TitheOpacity.disabled, accuracy: 0.001)
         XCTAssertGreaterThan(alpha(disabledPrimaryFill), 0)
 
-        let disabledInk = TithePillButton.Metrics.ink(for: .primary, enabled: false)
-        XCTAssertEqual(alpha(disabledInk), TitheOpacity.disabled, accuracy: 0.001)
-        XCTAssertGreaterThan(alpha(disabledInk), 0)
+        let disabledCreamFill = TithePillButton.Metrics.fill(for: .cream, enabled: false)
+        XCTAssertEqual(alpha(disabledCreamFill), TitheOpacity.disabled, accuracy: 0.001)
+
+        // U-9: ink stays at FULL strength on these two styles — the label is what a waiting
+        // member is trying to read.
+        let disabledPrimaryInk = TithePillButton.Metrics.ink(for: .primary, enabled: false)
+        XCTAssertEqual(alpha(disabledPrimaryInk), 1, accuracy: 0.001)
+        XCTAssertEqual(hex(disabledPrimaryInk), hex(TitheColors.espressoDeep))
+
+        let disabledCreamInk = TithePillButton.Metrics.ink(for: .cream, enabled: false)
+        XCTAssertEqual(alpha(disabledCreamInk), 1, accuracy: 0.001)
+
+        // Every other style has no fill to dim (`fill(for:)` returns `.clear` for all of them
+        // regardless of `enabled`), so its ink keeps dimming — the only disabled signal it has.
+        // Unchanged by U-9; pinned here so the two-tier rule cannot silently collapse to one.
+        let disabledOutlineInk = TithePillButton.Metrics.ink(for: .outlineDark, enabled: false)
+        XCTAssertEqual(alpha(disabledOutlineInk), TitheOpacity.disabled, accuracy: 0.001)
+        XCTAssertGreaterThan(alpha(disabledOutlineInk), 0)
     }
 
     // MARK: - 2 · TitheHoldButton

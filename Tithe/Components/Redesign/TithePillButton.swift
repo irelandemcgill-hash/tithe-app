@@ -274,6 +274,15 @@ struct TithePillButton: View {
                 // Inert by construction — its own ink does not dim further.
                 return TitheDark.ink55
             }
+            // U-9 (2026-09-20 UX heuristic audit, evaluator D finding 4, controller-verified):
+            // `.primary`/`.cream` are the only two styles `fill(for:enabled:)` above actually
+            // dims (every other style's fill is already `.clear`) — disabling used to dim the
+            // ink on TOP of that dimmed fill, so a disabled primary pill's label sat at 1.53:1
+            // over its own fill. The fill alone now carries the disabled signal for these two;
+            // every other style still dims its ink, the only disabled signal it has.
+            if style == .primary || style == .cream {
+                return base.opacity(baseOpacity)
+            }
             let opacity = enabled ? baseOpacity : TitheOpacity.disabled
             return base.opacity(opacity)
         }
