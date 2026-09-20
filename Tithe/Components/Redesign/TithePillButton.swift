@@ -242,7 +242,13 @@ struct TithePillButton: View {
                  .outlineHabits, .outlineHabitsPaper: base = .clear
             }
             guard style == .primary || style == .cream else { return base }
-            return enabled ? base : base.opacity(TitheOpacity.disabled)
+            // U-9 CORRECTION (2026-09-20, same-day coordinator redraw): the prior drawing dimmed
+            // this fill to `TitheOpacity.disabled` (0.4) and kept the ink full — computed
+            // contrast ~2.4-2.7:1 on the real grounds, short of AA (see `ink(for:enabled:)`
+            // below). A disabled primary/cream pill now takes `.gated`'s own fill exactly — one
+            // disabled look in the app, not two. `.gated` itself is untouched (still its own
+            // early return, above).
+            return enabled ? base : TitheDark.habitCellAlt
         }
 
         static func ink(for style: Style, enabled: Bool) -> Color {
@@ -274,14 +280,16 @@ struct TithePillButton: View {
                 // Inert by construction — its own ink does not dim further.
                 return TitheDark.ink55
             }
-            // U-9 (2026-09-20 UX heuristic audit, evaluator D finding 4, controller-verified):
-            // `.primary`/`.cream` are the only two styles `fill(for:enabled:)` above actually
-            // dims (every other style's fill is already `.clear`) — disabling used to dim the
-            // ink on TOP of that dimmed fill, so a disabled primary pill's label sat at 1.53:1
-            // over its own fill. The fill alone now carries the disabled signal for these two;
-            // every other style still dims its ink, the only disabled signal it has.
+            // U-9 CORRECTION (2026-09-20, same-day coordinator redraw). The prior drawing here
+            // (evaluator D finding 4) kept `espressoDeep` — a DARK ink — at full strength over
+            // the dimmed skye/cream fill above: computed ≈2.4-2.7:1 on the real grounds (dark
+            // ink read against its own medium-dark composited fill), short of the 4.5:1 the
+            // evaluator's estimate implied. Withdrawn. A disabled `.primary`/`.cream` pill now
+            // takes `.gated`'s own ink exactly (`TitheDark.ink55`, LIGHT-on-dark, computed
+            // 4.83-5.28:1 on the three real dark grounds — see the U-9 commit for the numbers)
+            // — one disabled look in the app, not two. `.gated` itself is untouched, above.
             if style == .primary || style == .cream {
-                return base.opacity(baseOpacity)
+                return enabled ? base.opacity(baseOpacity) : TitheDark.ink55
             }
             let opacity = enabled ? baseOpacity : TitheOpacity.disabled
             return base.opacity(opacity)
