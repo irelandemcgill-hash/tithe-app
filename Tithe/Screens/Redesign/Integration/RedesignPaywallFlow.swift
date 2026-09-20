@@ -38,15 +38,13 @@ struct RedesignPaywallFlow: View {
             // that reaches it.
             restoreAction: { Task { await model.restore() } },
             isRestoreEnabled: model.isRestoreEnabled,
-            // Hunt #9 (2026-09-20). The store-unreachable state and its retry: the model owns
-            // `retryProducts()`, a separate intent from `prepare()` (once-only by design).
-            // Before `prepare()` resolves the state machine has not yet learned whether a
-            // product exists (`PaywallFlowState.initial.productsAvailable` is `false`) — the
-            // shipped `productsUnavailable` this mirrors starts `false` too
-            // (`SubscriptionService.swift:176`) and only flips once a fetch has actually come
-            // back empty, so "not yet prepared" draws as ready-but-disabled, never as
-            // unreachable.
-            productsAvailable: !model.state.isPrepared || model.state.productsAvailable,
+            // Hunt #9 fix round 1 (2026-09-20; ruling T3-1). The store-unreachable state and its
+            // retry: the model owns `retryProducts()`, a separate intent from `prepare()`
+            // (once-only by design). `showsPlans` — not `isPrimaryEnabled` above — decides
+            // whether the cards/footnote draw at all; keeping the two separate is what a prior
+            // capture got wrong (the CTA rendered enabled in the unreachable state because a
+            // different call site conflated the two).
+            productsAvailable: model.showsPlans,
             isRetrying: model.state.isRetrying,
             retryAction: { Task { await model.retryProducts() } }
         )

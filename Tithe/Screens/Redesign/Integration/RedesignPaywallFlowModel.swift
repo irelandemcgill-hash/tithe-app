@@ -68,6 +68,19 @@ final class RedesignPaywallFlowModel: ObservableObject {
         state.isPrepared && !state.isRequesting && !state.hasAdvanced && !state.isRetrying
     }
 
+    /// Hunt #9 fix round 1 (2026-09-20; ruling T3-1). Whether the plan cards AND the footnote
+    /// draw at all — a DIFFERENT question from `isPrimaryEnabled`, which only the CTA reads.
+    /// True through ordinary first load (nothing wrong learned yet, so today's appearance is
+    /// unchanged and the notice never flashes) and once a product is confirmed; false only once
+    /// `prepare()` has actually returned with none. The shipped `productsUnavailable` this
+    /// mirrors starts `false` too (`SubscriptionService.swift:176`) and only flips after a real
+    /// fetch comes back empty. Conflating this with `isPrimaryEnabled` at a call site is exactly
+    /// what let the CTA render at full brightness in the unreachable capture the controller
+    /// reviewed: the DEBUG single-screen fixture route never wired `isPrimaryEnabled` at all.
+    var showsPlans: Bool {
+        !state.isPrepared || state.productsAvailable
+    }
+
     // MARK: - intents
 
     /// The shipped `.task` (`Screen13_Paywall.swift:79-119`) through the bridge. Runs once.

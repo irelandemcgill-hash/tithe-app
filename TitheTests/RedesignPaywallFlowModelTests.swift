@@ -267,4 +267,47 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
         XCTAssertEqual(bridge.refreshCalls, 1, "a retry calls refreshProducts, not prepare")
         XCTAssertTrue(model.state.productsAvailable, "the retry's own result reaches the state")
     }
+
+    // MARK: - fix round 1 (2026-09-20; ruling T3-1)
+    //
+    // The controller's screenshot review of `paywall-unreachable.png` found two things wrong:
+    // the plan cards still drew "$79.99"/"$9.99" (merely dimmed — a dimmed price is still a
+    // stated price), and "Start the trial" rendered at full brightness as if enabled. Both trace
+    // to the same root cause: "should the notice/cards show" and "is the CTA enabled" are
+    // different questions over the same state, and they were not actually kept separate at every
+    // call site — the DEBUG single-screen capture route (`DebugScreenRouter`'s `.paywall` case)
+    // never wired `isPrimaryEnabled` at all, so it defaulted to `PaywallScreen`'s own `true`.
+    // Ruling T3-1 also changes what "no products" draws: the cards are not merely dimmed, they
+    // are not drawn at all (house rule: empty modules disappear).
+
+    /// *** NAMED MUTANT (cards-drawn-without-products) — hardcode `showsPlans` to always `true`:
+    ///     dies on the third assertion below. ***
+    /// *** NAMED MUTANT (cta-enabled-without-products) — drop `state.productsAvailable` from
+    ///     `isPrimaryEnabled`: dies on the fourth assertion below. ***
+    func test_showsPlansAndCTAAreSeparateQuestionsOverTheSameState() async {
+        let recorder = Recorder()
+        let model = makeModel(bridge: StubBridge(entry: .ready(productsAvailable: false)), recorder: recorder)
+        // Ordinary first load (not yet prepared): today's appearance is unchanged — cards drawn,
+        // CTA already dimmed (via isPrepared alone). The notice must not flash here.
+        XCTAssertTrue(model.showsPlans, "ordinary first load keeps drawing cards; the notice must not flash")
+        XCTAssertFalse(model.isPrimaryEnabled, "the CTA stays dimmed through that same window, same as before this fix")
+        await model.prepare()
+        // Unavailable (prepared, no product): cards gone, CTA disabled.
+        XCTAssertFalse(model.showsPlans, "no product, no cards at all (ruling T3-1) — not merely dimmed")
+        XCTAssertFalse(model.isPrimaryEnabled, "no product, no live CTA")
+    }
+
+    /// A retry that still finds nothing leaves the product list exactly as unknown-bad as before
+    /// it ran, so `showsPlans`/`isPrimaryEnabled` must read exactly as they do in Unavailable —
+    /// the screen tells the two apart only by `isRetrying`'s effect on the notice's own label,
+    /// never by bringing the cards or the CTA back before a product is actually confirmed.
+    func test_showsPlansAndCTAStayHiddenWhenARetryStillFindsNoProduct() async {
+        let recorder = Recorder()
+        let model = makeModel(bridge: StubBridge(entry: .ready(productsAvailable: false), refreshResult: false), recorder: recorder)
+        await model.prepare()
+        await model.retryProducts()
+        XCTAssertFalse(model.showsPlans)
+        XCTAssertFalse(model.isPrimaryEnabled)
+        XCTAssertFalse(model.state.isRetrying, "the in-flight flag always clears once the bridge returns")
+    }
 }

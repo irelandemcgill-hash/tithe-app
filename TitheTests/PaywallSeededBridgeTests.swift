@@ -62,4 +62,47 @@ final class PaywallSeededBridgeTests: XCTestCase {
         let bridge = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/PaywallLiveBridge.swift")
         XCTAssertTrue(bridge.contains("await service.setup()"), "the retry uses the method that already exists")
     }
+
+    // MARK: - hunt #9 fix round 1 (2026-09-20; ruling T3-1)
+
+    /// The controller's screenshot review of `paywall-unreachable.png` found the plan cards still
+    /// drawing "$79.99"/"$9.99" from the fallback constants, merely dimmed. Ruling T3-1: a dimmed
+    /// price is still a stated price — with no product the cards are not drawn at all (house rule:
+    /// empty modules disappear, `CLAUDE.md` Do-NOT 8), superseding the plan's own state matrix
+    /// ("cards dimmed").
+    /// *** NAMED MUTANT (cards-drawn-without-products) — move `TithePlansBlock(` outside the
+    ///     `if productsAvailable {` guard (or delete the guard): dies on the ordering assertion
+    ///     below. ***
+    func test_thePaywallDrawsNoPlanCardsWithoutAProduct() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift"))
+        XCTAssertFalse(code.contains(".opacity(productsAvailable ? 1 : TitheOpacity.heavy)"),
+                       "dimming the cards is superseded by T3-1 — they must not draw at all")
+        guard let guardRange = code.range(of: "if productsAvailable {"),
+              let cardsRange = code.range(of: "TithePlansBlock(") else {
+            XCTFail("expected both the productsAvailable guard and the plans block in the source")
+            return
+        }
+        XCTAssertTrue(guardRange.lowerBound < cardsRange.lowerBound,
+                      "the plan cards must be drawn inside the productsAvailable guard, not before it")
+    }
+
+    /// Fix round 1: the DEBUG single-screen fixture route never wired `isPrimaryEnabled` at all
+    /// (`PaywallScreen`'s own default is `true`), which is what let "Start the trial" render at
+    /// full brightness in the unreachable capture. One rule, `productsAvailable && !isRetrying`,
+    /// carried inside `paywallStoreState` itself so the CTA can never drift from the cards again.
+    /// *** NAMED MUTANT (cta-enabled-without-products) — return `true` for `isPrimaryEnabled`
+    ///     regardless of `productsAvailable`: dies on the second/third assertions below. ***
+    func test_paywallStoreStateKeepsTheCTAConsistentWithProducts() {
+        XCTAssertEqual(ScreenFixtures.paywallStoreState(from: []).isPrimaryEnabled, true)
+        XCTAssertEqual(ScreenFixtures.paywallStoreState(from: ["-titheSeedPaywallStore", "unavailable"]).isPrimaryEnabled, false)
+        XCTAssertEqual(ScreenFixtures.paywallStoreState(from: ["-titheSeedPaywallStore", "retrying"]).isPrimaryEnabled, false)
+    }
+
+    /// The router call site itself must pass the fixture's `isPrimaryEnabled`, not silently rely
+    /// on `PaywallScreen`'s own default — that silent reliance is the exact regression.
+    func test_theRouterWiresIsPrimaryEnabledFromTheFixture() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(code.contains("isPrimaryEnabled: store.isPrimaryEnabled"),
+                      "the paywall fixture route must wire isPrimaryEnabled explicitly")
+    }
 }

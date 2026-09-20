@@ -126,12 +126,21 @@ enum ScreenFixtures {
     /// byte-identical to `paywall-ready-before.png`. An unrecognized value falls back to
     /// `ready`, the same "no crash on a bad seed" discipline `OnboardingSeed.screen(named:)`
     /// establishes.
-    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool) {
+    ///
+    /// Fix round 1 (2026-09-20; ruling T3-1). `isPrimaryEnabled` is carried here too, not left to
+    /// the call site: the controller's review of `paywall-unreachable.png` found "Start the
+    /// trial" rendered at full brightness because the fixture route did not wire it at all
+    /// (`PaywallScreen`'s own default is `true`). One expression — `productsAvailable &&
+    /// !isRetrying`, the same rule `RedesignPaywallFlowModel.isPrimaryEnabled` applies once
+    /// `isPrepared` — so the two can never drift apart again at this call site.
+    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool, isPrimaryEnabled: Bool) {
+        let (productsAvailable, isRetrying): (Bool, Bool)
         switch arguments.value(after: "-titheSeedPaywallStore") {
-        case "unavailable": return (false, false)
-        case "retrying": return (false, true)
-        default: return (true, false)
+        case "unavailable": (productsAvailable, isRetrying) = (false, false)
+        case "retrying": (productsAvailable, isRetrying) = (false, true)
+        default: (productsAvailable, isRetrying) = (true, false)
         }
+        return (productsAvailable, isRetrying, productsAvailable && !isRetrying)
     }
 
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.

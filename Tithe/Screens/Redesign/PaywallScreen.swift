@@ -88,20 +88,25 @@ struct PaywallScreen: View {
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .foregroundStyle(TitheColors.creamInk)
                         .titheLineBox(.headlineBold)
-                    TithePlansBlock(plans: RedesignPlan.allCases, selection: $selection, priceLabel: priceLabel)
-                        // H-5 (2026-09-07). `Tithe Prototype.dc.html:339` gives
-                        // the plans wrapper its own `margin-top:8px` ON TOP OF
-                        // the row gap; it was absent, so the whole plans block
-                        // sat 9pt high. MEASURED on `reference/paywall.png` vs
-                        // the build at 2x: the headline's two lines align to
-                        // -0.5pt, and the first card's top edge was 219.0
-                        // against the reference's 228.0.
-                        .padding(.top, Metrics.plansMarginTop)
-                        // Hunt #9 (2026-09-20). With no product to buy the cards can never
-                        // select — dim them so they don't impersonate live controls, the
-                        // shipped precedent (`Screen13_Paywall.swift:216-217`).
-                        .opacity(productsAvailable ? 1 : TitheOpacity.heavy)
-                        .disabled(!productsAvailable)
+                    // Hunt #9 fix round 1 (2026-09-20; ruling T3-1 — supersedes the plan's own
+                    // state matrix, which said "cards dimmed"). A dimmed price is still a stated
+                    // price, and these were the FALLBACK constants, not a loaded product: the
+                    // controller's review of `paywall-unreachable.png` caught it. The house rule
+                    // is "empty modules disappear" (`CLAUDE.md` Do-NOT 8), not "empty modules
+                    // fade" — so with no product the cards are not drawn at all, never merely
+                    // dimmed. No layout invention beyond removing them: `storeNotice` below sits
+                    // where the first card began, same leading inset the footnote already had.
+                    if productsAvailable {
+                        TithePlansBlock(plans: RedesignPlan.allCases, selection: $selection, priceLabel: priceLabel)
+                            // H-5 (2026-09-07). `Tithe Prototype.dc.html:339` gives
+                            // the plans wrapper its own `margin-top:8px` ON TOP OF
+                            // the row gap; it was absent, so the whole plans block
+                            // sat 9pt high. MEASURED on `reference/paywall.png` vs
+                            // the build at 2x: the headline's two lines align to
+                            // -0.5pt, and the first card's top edge was 219.0
+                            // against the reference's 228.0.
+                            .padding(.top, Metrics.plansMarginTop)
+                    }
                     // "footnoteTight: true" (`Tithe Prototype.dc.html:1262`) — margin-top 0,
                     // sits directly under the plans block rather than being pushed to the
                     // bottom by the footnote's own default auto-margin (`00-SHELL.md`'s

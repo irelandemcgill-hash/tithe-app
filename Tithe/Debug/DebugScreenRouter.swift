@@ -523,13 +523,18 @@ struct DebugScreenRouter: View {
             // so this reference capture is unchanged by the row-model switch.
             CharityPickerScreen(rows: RedesignCause.allCases.map(\.row), initialSelection: ScreenFixtures.redesignCauseSelection?.rawValue)
         case .paywall:
-            // Hunt #9 capture aid (2026-09-20): `-titheSeedPaywallStore unavailable|retrying`
-            // sets the screen's own store-unreachable / in-flight-retry parameters directly, no
-            // bridge involved. Absent, `paywallStoreState` returns `(true, false)` — today's
-            // shape — so this call site stays byte-identical to the reference capture.
+            // Hunt #9 capture aid (2026-09-20), fix round 1 (ruling T3-1): `-titheSeedPaywallStore
+            // unavailable|retrying` sets the screen's own store-unreachable / in-flight-retry
+            // parameters directly, no bridge involved — including `isPrimaryEnabled`, which the
+            // first round of this capture aid left wired to `PaywallScreen`'s own default `true`
+            // and which is exactly what let "Start the trial" render at full brightness in
+            // `paywall-unreachable.png`. Absent, `paywallStoreState` returns `(true, false,
+            // true)` — today's shape — so this call site stays byte-identical to the reference
+            // capture.
             let store = ScreenFixtures.paywallStoreState(from: ProcessInfo.processInfo.arguments)
             PaywallScreen(
                 initialSelection: ScreenFixtures.redesignPlanSelection,
+                isPrimaryEnabled: store.isPrimaryEnabled,
                 productsAvailable: store.productsAvailable,
                 isRetrying: store.isRetrying
             )
