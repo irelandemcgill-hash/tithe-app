@@ -38,7 +38,15 @@ protocol NotificationCentering: AnyObject {
 
 extension UNUserNotificationCenter: NotificationCentering {
     func addRequest(_ request: UNNotificationRequest) {
-        add(request)
+        // Hunt #11 (2026-09-20). `add(_:)` without a completion handler discards the error, so a
+        // member who revoked notifications kept creating reminders that never scheduled and no
+        // one — not even the log — knew. `error.localizedDescription` for a `UNError` carries no
+        // personal data; the request's own content (title/body/identifier) is never logged.
+        add(request) { error in
+            if let error {
+                TitheLog.general.error("NotificationService: a reminder could not be scheduled — \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
     func removePendingRequests(withIdentifiers identifiers: [String]) {
         removePendingNotificationRequests(withIdentifiers: identifiers)
@@ -220,6 +228,13 @@ final class NotificationService: ObservableObject {
         // Guard — only schedule once.
         guard let defaults = UserDefaults(suiteName: AppGroup.suiteName),
               !defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) else { return }
+
+        // Hunt #22 (2026-09-20). A member who never authorized (or later revoked)
+        // notifications had every `add` below rejected by the OS, yet the latch at
+        // the bottom of this function still set "scheduled" — so the app never
+        // tried again once notifications were actually granted. Nothing is enqueued
+        // that cannot fire, and the latch below only sets once something could.
+        guard isAuthorized else { return }
 
         let calendar = Calendar.current
         let dayOffsets: [(identifier: String, daysBeforeExpiry: Int, copy: String)] = [

@@ -181,6 +181,58 @@ final class NotificationServiceTests: XCTestCase {
 
         wait(for: [expectation], timeout: 5.0)
     }
+
+    // MARK: - Silent-Failure Hunt #11 / #22 (2026-09-20)
+
+    private var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// Hunt #11 and #22 (2026-09-20). `UNUserNotificationCenter.addRequest` called `add(request)`
+    /// with no completion handler (`NotificationService.swift:40-42`), so a member who revoked
+    /// notifications kept creating reminders that never scheduled and nothing — not even the log —
+    /// ever said so; and the trial-upsell latch was set unconditionally, so a member who was never
+    /// authorized latched "scheduled" forever and the app never tried again once notifications were
+    /// actually granted. `RecordingNotificationCenter` does not exist in this file (the lane moved);
+    /// the suite's own `FakeNotificationCenter` below is the existing test double — a plain
+    /// add/reject boundary needs no OS entitlement to fake.
+    /// *** NAMED MUTANT (notification-add-is-fire-and-forget) — drop the completion handler from
+    ///     `UNUserNotificationCenter.addRequest`: dies on the first source assertion. ***
+    /// *** NAMED MUTANT (trial-latch-set-unauthorised) — delete the `guard isAuthorized else {
+    ///     return }` guard in `scheduleTrialUpsellNotifications`: dies on the latch assertion. ***
+    func test_notificationSchedulingFailuresAreSeenAndTheLatchWaitsForAuthorisation() throws {
+        let source = try String(
+            contentsOf: repoRoot.appendingPathComponent("Tithe/Services/NotificationService.swift"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(source.contains("add(request) { error in"),
+                      "the completion handler is the only way to know a schedule was rejected")
+        XCTAssertTrue(source.contains("guard isAuthorized else { return }"),
+                      "the latch must not be reachable for adds that were never accepted")
+
+        // Behavioural half, against the suite's own fake center.
+        let center = FakeNotificationCenter()
+        let service = NotificationService(center: center)
+        service.isAuthorized = false
+
+        let defaults = UserDefaults(suiteName: AppGroup.suiteName)
+        let hadLatch = defaults?.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) ?? false
+        defaults?.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defer {
+            if hadLatch {
+                defaults?.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled)
+            } else {
+                defaults?.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+            }
+        }
+
+        service.scheduleTrialUpsellNotifications(trialExpirationDate: Date().addingTimeInterval(86_400 * 14))
+
+        XCTAssertTrue(center.addedIdentifiers.isEmpty,
+                      "not authorized: nothing is enqueued that the OS can only reject")
+        XCTAssertFalse(defaults?.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) ?? false,
+                       "the latch waits for authorisation before it claims 'scheduled'")
+    }
 }
 
 // MARK: - FakeNotificationCenter
