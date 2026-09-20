@@ -126,6 +126,39 @@ final class RedesignAppSelectionFlowTests: XCTestCase {
     /// `"tithe.session."`-prefixed key this test ever touches, so filtering to that prefix and
     /// asserting exact equality is both noise-free and strictly stronger than the diff form: it
     /// catches a mutant that persists under a wrong-but-already-registered key too.
+    /// Hunt #23 (2026-09-20). `onChange(of: selection)` persisted only when the new selection had
+    /// something to shield (`RedesignAppSelectionFlow.swift:38-40`), so deselecting everything left
+    /// the OLD selection on file: the screen said "choose" while a session still shielded
+    /// yesterday's apps. An empty selection is a decision and is persisted.
+    ///
+    /// Tokens cannot be minted in a test process (see `test_setStateUsesTheShippedShieldPredicate`
+    /// above), so "a real non-empty selection gets overwritten by an empty one" is a source pin —
+    /// the behavioural half proves the empty case round-trips honestly through `persist`/`load`
+    /// and reads as nothing-to-shield, once the source proves it is no longer discarded.
+    /// *** NAMED MUTANT (empty-selection-discarded) — restore the `if Self.state(for: new) !=
+    ///     .choose` guard around `Self.persist(new, into: defaults)`: dies on the source
+    ///     assertion below. ***
+    @MainActor
+    func test_anEmptySelectionIsPersistedLikeAnyOther() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignAppSelectionFlow.swift")
+        guard let onChangeRange = source.range(of: ".onChange(of: selection) { _, new in"),
+              let bodyEnd = source.range(of: "\n        }", range: onChangeRange.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the selection onChange body in RedesignAppSelectionFlow.swift")
+            return
+        }
+        let body = source[onChangeRange.upperBound..<bodyEnd.lowerBound]
+        XCTAssertTrue(body.contains("Self.persist(new, into: defaults)"), "the onChange must still persist")
+        XCTAssertFalse(body.contains("!= .choose"),
+                        "an empty selection (state == .choose) is a decision too and must be persisted, not discarded")
+
+        let defaults = UserDefaults(suiteName: "test.\(#function)")!
+        defaults.removePersistentDomain(forName: "test.\(#function)")
+        RedesignAppSelectionFlow.persist(FamilyActivitySelection(includeEntireCategory: true), into: defaults)
+        let back = RedesignAppSelectionFlow.load(from: defaults)
+        XCTAssertFalse(BlockedApps.hasSomethingToShield(back ?? FamilyActivitySelection()),
+                       "the empty selection the member just made is what is on file")
+    }
+
     func test_persistsUnderTheShippedKeyOnly() {
         let suite = UserDefaults(suiteName: "RedesignAppSelectionFlowTests-\(UUID().uuidString)")!
         RedesignAppSelectionFlow.persist(FamilyActivitySelection(includeEntireCategory: true), into: suite)

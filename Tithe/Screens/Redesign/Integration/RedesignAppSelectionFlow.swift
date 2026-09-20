@@ -36,7 +36,24 @@ struct RedesignAppSelectionFlow: View {
         .familyActivityPicker(headerText: Copy.pickerHeader, footerText: Copy.pickerFooter,
                               isPresented: $isPickerPresented, selection: $selection)
         .onChange(of: selection) { _, new in
-            if Self.state(for: new) != .choose { Self.persist(new, into: defaults) }
+            // Hunt #23 (2026-09-20). Persisting only when the new selection had something to
+            // shield left the OLD selection on file when a member deselected every app: the
+            // screen said "choose" while a session still shielded yesterday's apps. An empty
+            // selection is a decision too, and is persisted like any other.
+            //
+            // Downstream of an empty persisted selection: `BlockedApps.hasSomethingToShield`
+            // reads false, so `BlockedApps.persistedSelection` already answers nil for it (the
+            // same answer as nothing on file) and the watch's `WatchSessionBridge.canStartRemotely`
+            // is unaffected. `SessionSetupView.loadStateOnAppear` decodes this key directly into
+            // `activitySelection`, so `hasApps` goes false and `canStart` (`:130-136`) refuses the
+            // start on device — the fix, not a new defect: no session starts shielding nothing.
+            // `ScheduleService.ingest` reads a PER-BLOCK `appSelectionData`, not this key, so
+            // scheduled-block adoption is untouched. This screen's own `primaryAction` already
+            // requires `state(for:)` to have left the choose state before calling `onComplete()`,
+            // so an empty selection could never finish onboarding before this change and still
+            // cannot after it. Once the FD-103 plan lands, `startTapAction` answers the tap with
+            // the picker instead of a dead grey button.
+            Self.persist(new, into: defaults)
         }
 #if targetEnvironment(simulator)
         // Ruling P6 (2026-09-08 final-review wave), mirroring the shipped screen's own
