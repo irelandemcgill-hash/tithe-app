@@ -102,6 +102,29 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
         XCTAssertTrue(code.contains("Button(action: toSignInWithApple)"), "the one working way in stays")
     }
 
+    /// F1 (whole-plan review, 2026-09-20): `backTextButton` used to carry `.disabled(isWorking)`
+    /// alongside `appleButton`. `isWorking` is `AuthService.isLoading`, held across a Firestore
+    /// `getDocument`/`setData` pair with no client timeout — on a degraded network that stalls
+    /// after Apple auth succeeds, the member was left with no Apple button (mid-flight) and no
+    /// Back (also locked), no way off the screen but a force-quit. Back must stay tappable while
+    /// the Apple button keeps its own disable.
+    /// *** NAMED MUTANT (signin-back-relocked) — restore `.disabled(isWorking)` under
+    ///     `backTextButton`: dies on the second assertion. ***
+    func test_signInBackStaysTappableWhileAppleButtonWaits() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        guard let appleRange = source.range(of: "private var appleButton: some View {"),
+              let backRange = source.range(of: "private var backTextButton: some View {"),
+              let aboutRange = source.range(of: "private var aboutBlock: some View {") else {
+            return XCTFail("could not locate appleButton / backTextButton / aboutBlock in SignInScreen.swift")
+        }
+        let appleBlock = source[appleRange.lowerBound..<backRange.lowerBound]
+        let backBlock = source[backRange.lowerBound..<aboutRange.lowerBound]
+        XCTAssertTrue(appleBlock.contains(".disabled(isWorking)"),
+                      "the Apple button stays disabled while its own request is mid-flight")
+        XCTAssertFalse(backBlock.contains(".disabled(isWorking)"),
+                       "F1: Back must stay tappable so a stalled Firestore write is never a dead end")
+    }
+
     /// 2026-09-02 fix — the photo crop is now derived from the prototype's own pan-tool
     /// formula (`signin-crop-diagnosis.md` §2), not eyeballed. Named mutant target: reverting
     /// `photoDisplayWidth` to the old empirical `1206 * 1.55` (the ~41% over-zoomed value this

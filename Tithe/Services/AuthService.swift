@@ -84,6 +84,10 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     /// Generates a cryptographically secure nonce, stores the raw value for Firebase,
     /// and sends the SHA256 hash to Apple per the nonce protocol.
     func startSignInWithApple() {
+        // Parked sign-in item (whole-plan review, 2026-09-20 fix wave): clear the previous
+        // attempt's error before starting a retry, so the new spinner never sits over a stale
+        // failure line.
+        errorMessage = nil
         let nonce = randomNonceString()
         currentNonce = nonce
         let request = ASAuthorizationAppleIDProvider().createRequest()

@@ -309,6 +309,12 @@ struct SignInScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(errorLine)
                 .onAppear { TitheAccessibility.announce(errorLine) }
+                // F12 (whole-plan review, 2026-09-20): `.onAppear` alone announces only the
+                // FIRST error a retry meets — a second, different failure never re-announces
+                // because the notice line never disappears between the two.
+                .onChange(of: self.errorLine) { _, newValue in
+                    if let newValue { TitheAccessibility.announce(newValue) }
+                }
         }
     }
 
@@ -341,6 +347,10 @@ struct SignInScreen: View {
         .opacity(isWorking ? TitheOpacity.heavy : 1)
     }
 
+    // corrected 2026-09-20, whole-plan review F1: `isWorking` is held across a Firestore
+    // `getDocument`/`setData` pair with no client timeout, so a stall on a degraded network
+    // after Apple auth succeeds left Back disabled alongside the Apple button — no way off the
+    // screen but a force-quit. Back stays tappable; only the Apple button disables mid-flight.
     private var backTextButton: some View {
         Button(action: { view = .threshold }) {
             Text(Copy.back)
@@ -350,7 +360,6 @@ struct SignInScreen: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .center)
-        .disabled(isWorking)
     }
 
     // MARK: - About view (reachable only via internal state — the frame itself wires no

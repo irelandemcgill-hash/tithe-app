@@ -124,6 +124,46 @@ final class SignInThresholdTests: XCTestCase {
         XCTAssertTrue(container.contains("isWorking: authService.isLoading"), "wired to the real service fact")
     }
 
+    /// F12 (whole-plan review, 2026-09-20). `.onAppear` alone announces only the FIRST error a
+    /// retry meets — a second, different failure never re-announces because the notice `Text`
+    /// never disappears between the two. `.onChange(of: self.errorLine)` re-announces on every
+    /// change, not just the first appearance.
+    /// *** NAMED MUTANT (signin-error-onchange-gone) — delete the `.onChange(of: self.errorLine)`
+    ///     block from `noticeLine`: dies here. ***
+    func test_theAuthErrorReannouncesWhenItChanges() throws {
+        let screen = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        guard let appear = screen.range(of: ".onAppear { TitheAccessibility.announce(errorLine) }") else {
+            return XCTFail("the notice's onAppear announcement is missing")
+        }
+        let after = String(screen[appear.upperBound...].prefix(600))
+        XCTAssertTrue(after.contains(".onChange(of: self.errorLine)"),
+                      "a second, different failure must re-announce, not rely on onAppear alone")
+        XCTAssertTrue(after.contains("TitheAccessibility.announce(newValue)"),
+                      "the re-announcement must speak the NEW error, not the one already announced")
+    }
+
+    /// Parked sign-in item (whole-plan review, 2026-09-20 fix wave): a retry after a failed
+    /// Apple sign-in used to start with the PREVIOUS attempt's `errorMessage` still set, so the
+    /// new spinner sat over a stale error line until the retry resolved. `startSignInWithApple`
+    /// must clear it before doing anything else.
+    /// *** NAMED MUTANT (auth-retry-stale-error) — delete `errorMessage = nil` from the top of
+    ///     `startSignInWithApple`: dies here. ***
+    func test_startSignInWithAppleClearsThePriorErrorBeforeRetrying() throws {
+        let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/AuthService.swift"))
+        guard let signature = source.range(of: "func startSignInWithApple() {") else {
+            return XCTFail("could not locate startSignInWithApple")
+        }
+        guard let bodyEnd = source.range(of: "\n    }", range: signature.upperBound..<source.endIndex) else {
+            return XCTFail("could not locate the end of startSignInWithApple")
+        }
+        let body = source[signature.upperBound..<bodyEnd.lowerBound]
+        let firstStatement = body
+            .split(separator: "\n", omittingEmptySubsequences: true)
+            .first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        XCTAssertEqual(firstStatement?.trimmingCharacters(in: .whitespaces), "errorMessage = nil",
+                       "a retry must not show the previous attempt's error under the new spinner")
+    }
+
     /// A cancelled sign-in is not an error and shows nothing: `AuthService.memberMessage(for:)`
     /// returns nil for `.canceled` (`AuthService.swift:148-150`), and the screen draws nothing for
     /// a nil line. Pinned so the new notice can never start shouting at a member who changed
