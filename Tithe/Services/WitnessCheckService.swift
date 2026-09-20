@@ -49,7 +49,10 @@ struct WitnessCheckResponse: Equatable {
     /// the member's window keeps running. `.error` because it is one. The OUTCOME STRING only —
     /// never the payload, which carries amounts and account facts.
     private static func logUnknown(_ outcome: String, at site: StaticString) {
-        TitheLog.general.error("WitnessCheckService: undecodable answer '\(outcome, privacy: .public)' at \(String(describing: site), privacy: .public)")
+        // F11 (whole-plan review, 2026-09-20): `outcome` is server-supplied and was logged at
+        // `privacy: .public`, not verified as a closed server enum — default (private)
+        // interpolation is the safe assumption for any server-controlled string.
+        TitheLog.general.error("WitnessCheckService: undecodable answer '\(outcome)' at \(String(describing: site), privacy: .public)")
     }
 
     /// Decode the callable's raw result (`HTTPSCallableResult.data`).

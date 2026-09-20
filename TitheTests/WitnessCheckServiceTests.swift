@@ -240,4 +240,20 @@ final class WitnessCheckServiceTests: XCTestCase {
         XCTAssertEqual(r.outcome, .unknown("match"))
         XCTAssertEqual(r.capability, .available)
     }
+
+    /// F11 (whole-plan review, 2026-09-20). `logUnknown` interpolated the server-supplied
+    /// `outcome` string at `privacy: .public`, so an arbitrary server-controlled string reached
+    /// the unified log in the clear. Not verified as a closed server enum — default (private)
+    /// interpolation is the safe assumption for any server-supplied string.
+    /// *** NAMED MUTANT (witness-outcome-logged-public) — restore `privacy: .public` on the
+    ///     `outcome` interpolation: dies on the assertion below. ***
+    func test_theServerSuppliedOutcomeIsNotLoggedPublic() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/WitnessCheckService.swift"))
+        guard let range = code.range(of: "private static func logUnknown(") else {
+            return XCTFail("logUnknown not found")
+        }
+        let body = String(code[range.upperBound...].prefix(400))
+        XCTAssertFalse(body.contains("\\(outcome, privacy: .public)"),
+                       "a server-supplied string must not be logged at public privacy")
+    }
 }
