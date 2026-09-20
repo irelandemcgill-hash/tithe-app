@@ -2510,3 +2510,16 @@ DEPLOYED.md` gets its stamp when the founder deploys.
 2723 + 3 = **2726**, matching the measured total — `Executed 2726 tests, with 4 tests skipped and
 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `1c48c40`.
 Register §T addendum 17. Ship check follows the next landing (UX fix wave 1, in review).
+
+## 2026-09-20 — floor 2726 → 2738 (UX audit fix wave 1: eleven usability fixes, no string, no gated file)
+
+| Contributor | Commits on the lane | Δ | Notes |
+|---|---|---|---|
+| `.planning/plans/2026-09-20-ux-audit-fix-wave-1.md`, one task, eleven items (U-2, U-3, D14/B-23, D15, U-7, D18, D12, D11, D13, U-5, U-6) + the review's two minors | `a700303`..`ba9391e`, then the review fix | **+12** | branch measured 2735 on base 2723; task review (sonnet): Spec ✅, APPROVED; lane code byte-identical to the reviewed branch before the two minors |
+
+2726 + 12 = **2738**, matching the measured total — `Executed 2738 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator. Screens at rest:
+the implementer's before/after captures differ only in a fixed strip at the OS home indicator
+(`y` 2583-2598 px), shown to be the system's own rendering by masking and by an isolation run;
+the reviewer rates that argument plausible, not proven, for `homeActive` and `linkChecking`: on
+the device walk.
