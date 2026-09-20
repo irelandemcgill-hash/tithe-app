@@ -375,6 +375,17 @@ enum AppGroup {
         /// String (UUID) — set by extension when a scheduled session is active, so the app can identify which schedule triggered it.
         static let scheduleDeferredID = "tithe.schedule.deferredScheduleID"
 
+        /// Double (TimeInterval since 1970) — wall-clock time of the last scheduled-block adoption
+        /// `ScheduleService.ingest` refused for an outstanding Tithe. Hunt #13 (2026-09-20): the
+        /// closure `ingest` calls (`startScheduledSession`) only returns Bool, so the refusal's
+        /// REASON is invisible at that call site; `ingest` asks `ObligationPolicy.gatesNextSession`
+        /// independently (the same query `SessionService.obligationGate` runs) and writes this key
+        /// only when that is genuinely why. `HomeView`'s redesign-arm re-check reads it, shows
+        /// `CopyBank.Obligation.refusalNotice`, then clears it — a block adoption can be refused
+        /// while Home is not even in the view hierarchy to catch a live `@Published` edge, so this
+        /// is a persisted breadcrumb rather than a second copy of `SessionService.lastStartRefusal`.
+        static let lastAdoptionRefusalAt = "tithe.schedule.lastAdoptionRefusalAt"
+
         // MARK: Calendar (Phase 10)
 
         /// Bool — whether calendar sync is enabled by the user.

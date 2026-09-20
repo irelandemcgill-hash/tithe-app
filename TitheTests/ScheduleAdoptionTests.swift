@@ -266,6 +266,73 @@ final class ScheduleIngestTests: XCTestCase {
         XCTAssertEqual(shields.clears, 0, "a refusal clears nothing")
     }
 
+    /// Hunt #13 (2026-09-20). A refused adoption was a log line only — the member saw no block
+    /// start and no reason. `ingest`'s closure only returns Bool, so the REASON is invisible to
+    /// it; asking `ObligationPolicy.gatesNextSession` independently (the exact query
+    /// `SessionService.obligationGate` itself runs) answers "is the outstanding-Tithe reason true
+    /// right now?" honestly, without touching either gated file (`ObligationPolicy.swift`,
+    /// `ConsequenceStore.swift` are read-only here). Only a genuinely outstanding obligation
+    /// writes the breadcrumb Home's re-check reads.
+    /// *** NAMED MUTANT (adoption-refusal-not-recorded) — drop the `defaults.set(now...,
+    ///     forKey: AppGroup.Keys.lastAdoptionRefusalAt)` write: dies on the breadcrumb assertion. ***
+    @MainActor
+    func testARefusalWithAnOutstandingObligationRecordsTheBreadcrumbHomeReads() {
+        let s = schedule()
+        let consequenceRecordsKey = "tithe.consequence.records"
+        let savedRecords = AppGroup.defaults.data(forKey: consequenceRecordsKey)
+        let savedBreadcrumb = AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt)
+        defer {
+            if let savedRecords { AppGroup.defaults.set(savedRecords, forKey: consequenceRecordsKey) }
+            else { AppGroup.defaults.removeObject(forKey: consequenceRecordsKey) }
+            if let savedBreadcrumb { AppGroup.defaults.set(savedBreadcrumb, forKey: AppGroup.Keys.lastAdoptionRefusalAt) }
+            else { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt) }
+        }
+        ConsequenceStore().clear()
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt)
+        let outstanding = ConsequenceRecord(id: UUID(), triggeredAt: ObligationPolicy.witnessLaunchDate.addingTimeInterval(3600),
+                                            method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        ConsequenceStore().append(outstanding)
+        service.startScheduledSession = { _, _ in false }
+
+        XCTAssertNil(service.ingest(schedules: [s], now: date("2026-09-18T13:20:00-04:00"), calendar: cal))
+        XCTAssertNotNil(AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt),
+                        "an outstanding obligation is the true, statable reason — Home's re-check needs it on file")
+    }
+
+    /// The other half: a refusal with NO outstanding obligation (e.g. `.lifecycleInProgress`, a
+    /// session already running elsewhere) writes no breadcrumb — `CopyBank.Obligation.refusalNotice`
+    /// would be false for that reason, and Home must stay silent rather than guess.
+    @MainActor
+    func testARefusalWithNoOutstandingObligationRecordsNoBreadcrumb() {
+        let s = schedule()
+        let consequenceRecordsKey = "tithe.consequence.records"
+        let savedRecords = AppGroup.defaults.data(forKey: consequenceRecordsKey)
+        let savedBreadcrumb = AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt)
+        defer {
+            if let savedRecords { AppGroup.defaults.set(savedRecords, forKey: consequenceRecordsKey) }
+            else { AppGroup.defaults.removeObject(forKey: consequenceRecordsKey) }
+            if let savedBreadcrumb { AppGroup.defaults.set(savedBreadcrumb, forKey: AppGroup.Keys.lastAdoptionRefusalAt) }
+            else { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt) }
+        }
+        ConsequenceStore().clear()
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt)
+        service.startScheduledSession = { _, _ in false }
+
+        XCTAssertNil(service.ingest(schedules: [s], now: date("2026-09-18T13:20:00-04:00"), calendar: cal))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt),
+                     "no outstanding obligation means no true reason to state — the breadcrumb stays unwritten")
+    }
+
+    /// Source pin for the read side: Home's re-check must actually consult the breadcrumb
+    /// `ingest` writes, inside the redesign's existing flag site (no new `#if` added).
+    /// *** NAMED MUTANT (home-adoption-refusal-unread) — delete the
+    ///     `.onChange(of: homeScenePhase)` breadcrumb re-check from `HomeView.swift`: dies here. ***
+    func testHomeReadsTheAdoptionRefusalBreadcrumb() throws {
+        let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
+        XCTAssertTrue(source.contains("AppGroup.Keys.lastAdoptionRefusalAt"),
+                      "HomeView must read the breadcrumb ScheduleService.ingest writes on a refused adoption")
+    }
+
     // MARK: - (c)(d)(e)(g) The four ways nothing is started
 
     @MainActor

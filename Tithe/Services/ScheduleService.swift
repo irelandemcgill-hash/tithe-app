@@ -279,6 +279,16 @@ final class ScheduleService: ObservableObject {
 
         guard startScheduledSession(minutes, selection) else {
             TitheLog.schedule.notice("Scheduled block \(block.id) not adopted: the session engine refused the start")
+            // Hunt #13 (2026-09-20). The closure above only returns Bool, so the refusal's REASON
+            // is invisible here. Asking ObligationPolicy independently (the exact query
+            // SessionService.obligationGate itself runs) answers "is the outstanding-Tithe reason
+            // true right now?" honestly, without reading or editing either gated file. Only a
+            // genuinely outstanding obligation writes the breadcrumb Home's re-check reads: a
+            // refusal for .lifecycleInProgress (a session already running) has no record here, and
+            // stays silent, since CopyBank.Obligation.refusalNotice would be false for it.
+            if ObligationPolicy.gatesNextSession(records: ConsequenceStore().outstandingOwed(), now: now) {
+                defaults.set(now.timeIntervalSince1970, forKey: AppGroup.Keys.lastAdoptionRefusalAt)
+            }
             return nil
         }
         // The session owns the shield from here: the block's intervalDidEnd must clear nothing, and

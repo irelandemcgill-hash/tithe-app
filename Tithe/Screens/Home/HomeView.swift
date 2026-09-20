@@ -946,6 +946,20 @@ struct HomeView: View {
                     setObligationNotice(notice)
                 }
             }
+            // Hunt #13 (2026-09-20). A scheduled block's own adoption attempt
+            // (`ScheduleService.ingest`) runs with no setup cover and often no Home in the view
+            // hierarchy at all (a background refresh, or a cold launch before Home appears), so
+            // neither `.onChange` above ever sees it. `ScheduleService` writes
+            // `AppGroup.Keys.lastAdoptionRefusalAt` only when it independently confirmed the
+            // outstanding-Tithe reason (see its own doc comment); foregrounding is the honest
+            // re-check point, and the breadcrumb is cleared once read so it draws exactly once.
+            .onChange(of: homeScenePhase) { _, newPhase in
+                guard newPhase == .active,
+                      AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt) != nil
+                else { return }
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt)
+                setObligationNotice(CopyBank.Obligation.refusalNotice)
+            }
             #else
             #endif
             #if REDESIGN_ENABLED
