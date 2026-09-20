@@ -327,6 +327,42 @@ class OnboardingState: ObservableObject {
             self.declaredIntents = intents
         }
 
+        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
+        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
+        // from that stored pick, never from a stored screen index: flow order lives in
+        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
+        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
+        // about the member rather than about the premise, and it preselects the stored path itself
+        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
+        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
+        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
+        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
+        // from that stored pick, never from a stored screen index: flow order lives in
+        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
+        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
+        // about the member rather than about the premise, and it preselects the stored path itself
+        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
+        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
+        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
+        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
+        // from that stored pick, never from a stored screen index: flow order lives in
+        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
+        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
+        // about the member rather than about the premise, and it preselects the stored path itself
+        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
+        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
+        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
+        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
+        // from that stored pick, never from a stored screen index: flow order lives in
+        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
+        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
+        // about the member rather than about the premise, and it preselects the stored path itself
+        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
+        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
+        if self.selectedMethod != nil {
+            self.currentScreen = .redirect
+        }
+
         #if DEBUG
         applyDebugStartOverridesIfNeeded()
         OnboardingSeed.apply(to: self, arguments: ProcessInfo.processInfo.arguments)
@@ -707,9 +743,18 @@ class OnboardingState: ObservableObject {
     // slots into exactly the position permissions vacated: after the audit.
     //
     // currentScreen is IN-MEMORY ONLY (no OnboardingStore persistence, no
-    // didSet write-back — re-verified for D14): a relaunch mid-onboarding
-    // restarts at .thesis, so no persisted position can dangle across this
-    // re-sequencing.
+    // didSet write-back — re-verified for D14): no persisted SCREEN position
+    // can dangle across this re-sequencing.
+    //
+    // CORRECTED 2026-09-20 (FD-124(e)): this used to read "a relaunch
+    // mid-onboarding restarts at .thesis" — two things made that stale. D15
+    // moved the cold open to .manifesto (`:178`), not .thesis. And a relaunch
+    // before sign-in with a path already picked no longer restarts at the
+    // cold open at all: `init()` derives `currentScreen = .redirect` from the
+    // stored `selectedMethod` (see the comment there). A relaunch with NO
+    // path picked, or a relaunch AFTER sign-in, still opens on `.manifesto` —
+    // carried, not settled: a member past sign-in resumes at the path screen
+    // rather than exactly where they left off.
 
     /// Determines the next screen, skipping conditional screens that don't apply.
     private func nextScreen(after screen: OnboardingScreen) -> OnboardingScreen? {
