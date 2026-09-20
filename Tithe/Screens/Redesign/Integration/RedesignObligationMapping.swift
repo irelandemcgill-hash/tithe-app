@@ -115,6 +115,40 @@ enum RedesignObligationMapping {
         (source ?? "Checking", destination ?? destinationFallback)
     }
 
+    /// Hunt #20 (2026-09-20). The shipped Home branches on `.cause` for both its CTA and its note
+    /// (`HomeView.swift:1144`, `:1433-1436`); the redesign's fulfil screen described every
+    /// obligation as a bank transfer — "Move it into your savings." / "From … Into …" /
+    /// "I've made the transfer" / "Tithe checks once each time you open it. It cannot move the
+    /// money for you." — and then opened Every.org. Every one of those is false of a gift.
+    ///
+    /// Existing strings only — the gift arm OMITS the sub, the account rows and the footnote
+    /// rather than replacing them (nothing is written). `giveInstruction` and `giveCTA` are the
+    /// shipped Home's own (`CopyBank.swift:1865`, `:1876`), new to this surface and recorded as
+    /// such in the copy register.
+    ///
+    /// `.wellbeing` takes the same arm as `.future` — byte-identical to the behaviour before this
+    /// branch existed. A fitness record is never a money obligation (`ObligationPolicy.state`)
+    /// and never reaches this screen, so the branch neither serves it nor changes it.
+    static func fulfillCopy(method: TitheMethod,
+                            amount: Int,
+                            destination: String,
+                            linkState: FulfillScreen.LinkState = .notLinked,
+                            rows: [TitheMoveRows.Row]? = nil)
+        -> (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
+        guard method == .cause else {
+            return (headline: FulfillScreen.Copy.headline(for: linkState),
+                    sub: FulfillScreen.Copy.sub(for: linkState),
+                    rows: rows ?? FulfillScreen.Copy.rows(for: linkState, amount: LedgerNarrative.formatDollars(Double(amount))),
+                    footnote: FulfillScreen.Copy.footnote,
+                    cta: FulfillScreen.Copy.cta)
+        }
+        return (headline: CopyBank.Obligation.giveInstruction(amount: amount, cause: destination),
+                sub: nil,
+                rows: [.init("Amount", LedgerNarrative.formatDollars(Double(amount)))],
+                footnote: nil,
+                cta: CopyBank.Obligation.giveCTA)
+    }
+
     /// The shipped rule, `HomeView.swift:992`
     /// (`lastCheckCapability.flatMap { $0 == .available ? nil : $0 }`): the quiet attest link
     /// renders only where the witness cannot structurally operate — a capability that IS
@@ -135,7 +169,15 @@ enum RedesignObligationMapping {
     /// foreground and `capability` is nil. The label is `FulfillScreen.Copy
     /// .secondary` ("Confirm on my word"), already `final` in the copy register
     /// and already drawn by this screen; no string is added.
-    static func attestVisible(capability: WitnessCapability?, windowHasPassed: Bool) -> Bool {
+    ///
+    /// Hunt #1, the mapping half (2026-09-20). The FD-123(b) conversion above was ruled for the
+    /// FUTURE path; it also opened "Confirm on my word" on a PHILANTHROPY obligation, where one
+    /// tap would close a gift no charity received. `method` is the first door now, ahead of both
+    /// of the rules below. The POLICY half (`ObligationPolicy.attest`, a digest-pinned file) is
+    /// unchanged and stays a founder proposal (Proposal 2) — this closes the control a finger
+    /// can reach, not the rule behind it.
+    static func attestVisible(method: TitheMethod, capability: WitnessCapability?, windowHasPassed: Bool) -> Bool {
+        guard method == .future else { return false }
         if windowHasPassed { return true }
         guard let capability else { return false }
         return capability != .available

@@ -400,6 +400,41 @@ enum ScreenFixtures {
     /// discipline `homeStandardDateLabel` above already applied.
     static let fulfillLinkState: FulfillScreen.LinkState = .notLinked
 
+    // MARK: - The Philanthropy variant of two existing nodes (pre-release fixes Task 4, 2026-09-20)
+    //
+    // `-titheCauseVariant` is a CAPTURE flag, not a node: `conseqConfirm` and `fulfill` each have a
+    // `.cause` state a member reaches in Release (hunts #17 and #20), and the founder judges
+    // pictures. The three values below resolve that state through the SAME live functions the app
+    // uses, so a capture cannot show something the app would not. Without the flag every one of
+    // them answers exactly what the fixture route answered before, which is what the byte-identical
+    // Future captures prove. No `ScreenNode` case is added — the id universe stays 104.
+
+    static var causeVariant: Bool { ProcessInfo.processInfo.arguments.contains("-titheCauseVariant") }
+
+    /// The method the capture is posing: the flag's whole meaning, in one place.
+    static var captureMethod: TitheMethod { causeVariant ? .cause : .future }
+
+    /// A charity exit that reaches `conseqConfirm` is `.completed` (`RedesignExitChain
+    /// .consequenceNodeApplies`), a Future one `.owed` — each variant's own real pair.
+    static var conseqConfirmWords: (eyebrow: String?, sub: String) {
+        ConsequenceConfirmScreen.copy(for: causeVariant ? .completed : .owed, method: captureMethod)
+    }
+
+    static var fulfillCaptureCopy: (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
+        RedesignObligationMapping.fulfillCopy(
+            method: captureMethod,
+            amount: 25,
+            destination: "American Red Cross",
+            linkState: fulfillLinkState
+        )
+    }
+
+    /// The live rule, posed past the window with no witness available — the one state in which the
+    /// Future screen offers the word at all, so the gift's absence of it is the real difference.
+    static var fulfillCaptureAttestVisible: Bool {
+        RedesignObligationMapping.attestVisible(method: captureMethod, capability: .noDestination, windowHasPassed: true)
+    }
+
     /// Plan 1b. The prototype's Done rows (Tithe Permissions.dc.html:235-239) and its own
     /// step-1 denied line (:150). The denied line is a FIXTURE ONLY: the real route renders the
     /// settled line from CopyBank through PermissionsSequence.deniedLine (FD-10, ruling PR-2).

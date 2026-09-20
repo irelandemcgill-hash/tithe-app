@@ -370,6 +370,16 @@ struct FulfillScreen: View {
     /// (`Tithe/Screens/LedgerView.swift:740`, `"Checking for your transfer"`), not new copy. `nil`
     /// (the fixture route's default) keeps `Copy.cta` as the label, byte-identical.
     var workingLabel: String? = nil
+    /// Hunt #20 (2026-09-20). A charity obligation is not a bank transfer, and this screen said it
+    /// was in four places. The three overrides and the two visibility flags below carry the gift's
+    /// words in from `RedesignObligationMapping.fulfillCopy`; every one is defaulted to exactly
+    /// what the screen drew before, so the fixture route and the Future route are byte-identical.
+    /// The gift arm OMITS the sub and the footnote rather than replacing them — no string is
+    /// written for this screen.
+    var headlineOverride: String? = nil
+    var subVisible: Bool = true
+    var footnoteVisible: Bool = true
+    var ctaOverride: String? = nil
 
     var body: some View {
         ZStack {
@@ -396,7 +406,7 @@ struct FulfillScreen: View {
                     Spacer().frame(height: Metrics.gap)
 
                     VStack(spacing: Metrics.headGap) {
-                        Text(Copy.headline(for: linkState))
+                        Text(headlineOverride ?? Copy.headline(for: linkState))
                             .font(TitheTypography.headlineBold)
                             .tracking(TitheTypography.RedesignTracking.headlineBold)
                             .multilineTextAlignment(.center)
@@ -406,7 +416,7 @@ struct FulfillScreen: View {
                         // Copy test, Task 3 (FD-85, 2026-09-16). A nil sub draws nothing — no
                         // `Text`, and with it no `headGap` rung, since the `VStack` is then
                         // one child. The `.linked` state is the only one that returns nil.
-                        if let sub = Copy.sub(for: linkState) {
+                        if subVisible, let sub = Copy.sub(for: linkState) {
                             Text(sub)
                                 .font(TitheTypography.subLarge)
                                 .tracking(TitheTypography.RedesignTracking.subLarge)
@@ -427,12 +437,14 @@ struct FulfillScreen: View {
 
                     Spacer(minLength: Metrics.gap)
 
-                    Text(Copy.footnote)
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
-                        .titheLineBox(.subtitleSmall)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if footnoteVisible {
+                        Text(Copy.footnote)
+                            .font(TitheTypography.subtitleSmall)
+                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                            .titheLineBox(.subtitleSmall)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     Spacer(minLength: Metrics.gap)
 
@@ -446,8 +458,12 @@ struct FulfillScreen: View {
                         // `RedesignFulfillFlow.attest`'s haptic (`:108`) stands alone and is
                         // left where it is. `ObLapsedScreen`'s own pill above keeps the
                         // default: `RedesignHomeFlow`'s `completeTransfer` plays nothing.
-                        TithePillButton(Copy.cta, haptic: .none, action: transferAction)
-                            .accessibilityLabel(workingLabel ?? Copy.cta)
+                        TithePillButton(ctaOverride ?? Copy.cta, haptic: .none, action: transferAction)
+                            // 2026-09-20 (hunt #20): the fallback is the SIGHTED label, which is
+                            // now `ctaOverride` wherever one is supplied — without this hop a
+                            // member using VoiceOver would hear "I've made the transfer" on a
+                            // screen whose button reads "Give now".
+                            .accessibilityLabel(workingLabel ?? ctaOverride ?? Copy.cta)
                         if attestVisible {
                             // Fix plan A Task 2 (ruling R-A). `RedesignFulfillFlow.attest`
                             // plays `action()` into this closure (`:108`); the link defers.

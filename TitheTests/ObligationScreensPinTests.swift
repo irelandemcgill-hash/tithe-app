@@ -444,4 +444,27 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(tinted.valueInk, TitheColors.skye)
         XCTAssertEqual(tinted.tone, .flat, "the markup's #A8C8E6 carries no alpha")
     }
+
+    // MARK: - 9 · The settled gift's terminal (pre-release fixes Task 4, hunt #17)
+
+    /// Hunt #17 (2026-09-20). `RedesignExitChain.consequenceNodeApplies` routes a COMPLETED charity
+    /// donation to `ConsequenceConfirmScreen` (`:99-104`), whose eyebrow reads "Transfer pending"
+    /// and whose sub reads "Tithe is watching for it." — of money already given. The settled sub is
+    /// `ConsequenceCompletedScreen.Copy.sub`, register row 149, final.
+    /// *** NAMED MUTANT (settled-gift-still-pending) — restore the unconditional eyebrow: dies on
+    ///     the first assertion. ***
+    func test_aSettledGiftIsNotAnnouncedAsPending() {
+        let settled = ConsequenceConfirmScreen.copy(for: .completed, method: .cause)
+        XCTAssertNil(settled.eyebrow, "nothing on this screen is pending")
+        XCTAssertEqual(settled.sub, ConsequenceCompletedScreen.Copy.sub)
+        let owed = ConsequenceConfirmScreen.copy(for: .owed, method: .future)
+        XCTAssertEqual(owed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
+        XCTAssertEqual(owed.sub, ConsequenceConfirmScreen.Copy.sub)
+        // The node routes exactly two pairs (`RedesignExitChain.consequenceNodeApplies`); the
+        // Future one is the untouched half, stated here so the branch cannot widen unnoticed.
+        let futureCompleted = ConsequenceConfirmScreen.copy(for: .completed, method: .future)
+        XCTAssertEqual(futureCompleted.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
+        let causeOwed = ConsequenceConfirmScreen.copy(for: .owed, method: .cause)
+        XCTAssertEqual(causeOwed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
+    }
 }

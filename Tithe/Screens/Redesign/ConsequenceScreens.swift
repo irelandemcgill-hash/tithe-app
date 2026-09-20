@@ -236,6 +236,11 @@ struct ConsequenceCompletedScreen: View {
 /// `rgba(245,241,234,0.62)` (`:860`), not `inkFaint`.
 struct ConsequenceConfirmScreen: View {
     let headline: String
+    /// Hunt #17 (2026-09-20). Injected, defaulted to exactly what this screen drew before, so
+    /// every existing call site (the fixture route, the preview) is byte-identical. `nil` draws
+    /// no eyebrow at all — the `Text` and its `Spacer` both go; nothing is re-spaced.
+    var eyebrow: String? = Copy.eyebrow
+    var sub: String = Copy.sub
     var doneAction: () -> Void = {}
     var backAction: () -> Void = {}
 
@@ -243,13 +248,15 @@ struct ConsequenceConfirmScreen: View {
         ZStack {
             TitheStatementScreen(photo: Metrics.photoAsset) {
                 VStack(alignment: .leading, spacing: 0) {
-                    TitheMicroLabel(
-                        Copy.eyebrow,
-                        tone: .flat,
-                        ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
-                    )
+                    if let eyebrow {
+                        TitheMicroLabel(
+                            eyebrow,
+                            tone: .flat,
+                            ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
+                        )
 
-                    Spacer().frame(height: Metrics.headGap)
+                        Spacer().frame(height: Metrics.headGap)
+                    }
 
                     Text(headline)
                         .font(TitheTypography.statementHeadline)
@@ -260,7 +267,7 @@ struct ConsequenceConfirmScreen: View {
 
                     Spacer().frame(height: Metrics.headGap)
 
-                    Text(Copy.sub)
+                    Text(sub)
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
@@ -275,6 +282,18 @@ struct ConsequenceConfirmScreen: View {
             }
             TitheSessionChrome(backAction: backAction)
         }
+    }
+
+    /// Hunt #17 (2026-09-20). A Future exit ends `.owed` and the eyebrow earns its place
+    /// (nothing else says the transfer has not settled). A charity exit that reaches this node is
+    /// `.completed` — the gift is made, so "Transfer pending"/"Tithe is watching for it." are both
+    /// false. The settled words already exist: `ConsequenceCompletedScreen.Copy.sub`, register row
+    /// 149, final. No string is written; the eyebrow is simply not drawn.
+    static func copy(for outcome: ConsequenceOutcome, method: TitheMethod?) -> (eyebrow: String?, sub: String) {
+        if method == .cause && outcome == .completed {
+            return (nil, ConsequenceCompletedScreen.Copy.sub)
+        }
+        return (Copy.eyebrow, Copy.sub)
     }
 
     enum Copy {

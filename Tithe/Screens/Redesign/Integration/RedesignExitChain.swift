@@ -110,8 +110,14 @@ enum RedesignExitChain {
             method: onboardingState.selectedMethod,
             charityName: onboardingState.selectedCharity?.name,
             linkedAccountName: onboardingState.linkedDestinationAccount?.displayName)
+        // Hunt #17 (2026-09-20). The routing table above is unchanged; what the node SAYS is now
+        // resolved from the same pair it routes on. A completed charity donation stops reading
+        // "Transfer pending"/"Tithe is watching for it." of money already given.
+        let words = ConsequenceConfirmScreen.copy(for: outcome, method: onboardingState.selectedMethod)
         return ConsequenceConfirmScreen(
             headline: RedesignSessionLoopMapping.confirmHeadline(amount: onboardingState.titheAmount, destination: destination),
+            eyebrow: words.eyebrow,
+            sub: words.sub,
             doneAction: { ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService) }
         )
     }

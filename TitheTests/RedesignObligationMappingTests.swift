@@ -89,10 +89,13 @@ final class RedesignObligationMappingTests: XCTestCase {
         XCTAssertEqual(destinationMissing.into, "Savings")
     }
 
+    /// 2026-09-20 (pre-release fixes Task 4, hunt #1): `attestVisible` gained a leading `method`
+    /// parameter, so this rule is now stated for the path it was always about — the Future one.
+    /// The cases below are otherwise unchanged.
     func test_attestIsVisibleOnlyWhereTheWitnessCannotOperate() {
-        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: nil, windowHasPassed: false))
-        XCTAssertFalse(RedesignObligationMapping.attestVisible(capability: .available, windowHasPassed: false))
-        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .noDestination, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .future, capability: nil, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .future, capability: .available, windowHasPassed: false))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: .noDestination, windowHasPassed: false))
     }
 
     /// FD-123(b), PROPOSED 2026-09-19. Past the window no transfer can be
@@ -104,8 +107,8 @@ final class RedesignObligationMappingTests: XCTestCase {
     /// capability-only rule): the policy would allow the word and the member
     /// would have nothing to tap. Dies on the two assertions below.
     func test_attestIsVisibleOnceTheWindowHasPassedWhateverTheCapability() {
-        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: .available, windowHasPassed: true))
-        XCTAssertTrue(RedesignObligationMapping.attestVisible(capability: nil, windowHasPassed: true))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: .available, windowHasPassed: true))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: nil, windowHasPassed: true))
     }
 
     func test_carriedLabelsGeneraliseTheFixtureTen() {                                // P-5
@@ -132,5 +135,76 @@ final class RedesignObligationMappingTests: XCTestCase {
 
     func test_accountLabelDropsTheMask() {
         XCTAssertEqual(RedesignObligationMapping.accountLabel(institution: "Chase", type: "checking"), "Chase Checking")
+    }
+
+    // MARK: - Pre-release fixes Task 4 (hunts #1 mapping half, #20)
+
+    /// Hunt #1, the mapping half (2026-09-20). The FD-123(b) conversion the founder ruled for the
+    /// FUTURE path also opened "Confirm on my word" on a PHILANTHROPY obligation: past day 7 one tap
+    /// would close a gift no charity received. The policy guard is a founder proposal
+    /// (`ObligationPolicy.swift:176-177`, digest-pinned); this is the control the finger reaches.
+    /// *** NAMED MUTANT (attest-offered-on-a-gift) — drop the `method` parameter's guard: dies on
+    ///     the first assertion. ***
+    func test_theWordIsNeverOfferedOnACharityObligation() {
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: nil, windowHasPassed: true))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: .noDestination, windowHasPassed: true))
+        // the Future rule is unchanged, case for case
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: nil, windowHasPassed: true))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .future, capability: nil, windowHasPassed: false))
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: .itemDisconnected, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .future, capability: .available, windowHasPassed: false))
+    }
+
+    /// Hunt #20. A charity obligation drew "Move it into your savings." / "From … Into …" /
+    /// "I've made the transfer" and then opened Every.org. The shipped Home has branched on
+    /// `.cause` since launch (`HomeView.swift:1144`, `:1433-1436`); the redesign's fulfil screen
+    /// never did.
+    /// *** NAMED MUTANT (fulfil-says-transfer-for-a-gift) — return the transfer CTA for `.cause`:
+    ///     dies on the CTA assertion. ***
+    func test_aCharityObligationIsDescribedInGivingWords() {
+        let cause = RedesignObligationMapping.fulfillCopy(method: .cause, amount: 25, destination: "American Red Cross")
+        XCTAssertEqual(cause.cta, CopyBank.Obligation.giveCTA)
+        XCTAssertEqual(cause.headline, CopyBank.Obligation.giveInstruction(amount: 25, cause: "American Red Cross"))
+        XCTAssertNil(cause.footnote, "Tithe does not watch a charity gift the way it watches a transfer")
+        XCTAssertNil(cause.sub, "the link sentence states a fact a gift does not have")
+        XCTAssertEqual(cause.rows.count, 1, "no From/Into account rows on a gift")
+        XCTAssertEqual(cause.rows.first?.key, "Amount")
+        XCTAssertEqual(cause.rows.first?.value, "$25")
+        let future = RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings")
+        XCTAssertEqual(future.cta, FulfillScreen.Copy.cta, "the Future screen is untouched")
+        XCTAssertNotNil(future.footnote)
+    }
+
+    /// Task 4's own scope guard (2026-09-20). Fitness is NOT in scope and the Future path is
+    /// explicitly unchanged, so the new `method` branch is table-tested over all three methods:
+    /// only `.cause` moves, and `.future`/`.wellbeing` answer exactly what `FulfillScreen.Copy`
+    /// answered before the branch existed — including native units never becoming dollars
+    /// (Do-NOT #12: a `.wellbeing` record's screen is not a money screen and this resolver must
+    /// not invent one for it).
+    /// *** NAMED MUTANT (the-branch-catches-fitness-too) — widen the guard to `method != .future`:
+    ///     dies on the `.wellbeing` CTA assertion below. ***
+    func test_theMethodBranchLeavesFutureAndFitnessByteIdentical() {
+        for state in [FulfillScreen.LinkState.linked, .notLinked] {
+            for method in [TitheMethod.future, .wellbeing] {
+                let copy = RedesignObligationMapping.fulfillCopy(
+                    method: method, amount: 25, destination: "Savings", linkState: state)
+                XCTAssertEqual(copy.headline, FulfillScreen.Copy.headline(for: state), "\(method) \(state) headline")
+                XCTAssertEqual(copy.sub, FulfillScreen.Copy.sub(for: state), "\(method) \(state) sub")
+                XCTAssertEqual(copy.rows, FulfillScreen.Copy.rows(for: state, amount: "$25"), "\(method) \(state) rows")
+                XCTAssertEqual(copy.footnote, FulfillScreen.Copy.footnote, "\(method) \(state) footnote")
+                XCTAssertEqual(copy.cta, FulfillScreen.Copy.cta, "\(method) \(state) cta")
+            }
+            let cause = RedesignObligationMapping.fulfillCopy(
+                method: .cause, amount: 25, destination: "American Red Cross", linkState: state)
+            XCTAssertNotEqual(cause.cta, FulfillScreen.Copy.cta, "\(state): only the gift moves")
+        }
+        // The same table on the word. `.future` keeps the shipped rule; `.cause` loses the
+        // control (hunt #1); `.wellbeing` also answers false, which is not a Fitness regression —
+        // a fitness record is never a money obligation (`ObligationPolicy.state`, `:81`:
+        // `guard record.method != .wellbeing … else { return .notAnObligation }`), so it never
+        // reaches this screen and has no transfer to confirm on anyone's word.
+        XCTAssertTrue(RedesignObligationMapping.attestVisible(method: .future, capability: .noDestination, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: .noDestination, windowHasPassed: false))
+        XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .wellbeing, capability: .noDestination, windowHasPassed: false))
     }
 }

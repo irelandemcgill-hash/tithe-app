@@ -686,7 +686,16 @@ struct DebugScreenRouter: View {
                 shortfall: ScreenFixtures.carriedShortfallLabel
             )
         case .conseqConfirm:
-            ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline)
+            // Pre-release fixes Task 4 (hunt #17), 2026-09-20. `-titheCauseVariant` draws the
+            // PHILANTHROPY state of this same node — a completed gift — through the live resolver,
+            // so the proposal capture shows what a member sees rather than a hand-posed screen.
+            // No new `ScreenNode` (the id universe stays 104, `DebugScreenRouterPinTests:105`);
+            // without the flag this case is byte-identical to before.
+            ConsequenceConfirmScreen(
+                headline: ScreenFixtures.conseqConfirmHeadline,
+                eyebrow: ScreenFixtures.conseqConfirmWords.eyebrow,
+                sub: ScreenFixtures.conseqConfirmWords.sub
+            )
 
         // MARK: Phase 7 — obligation
         case .obLapsed:
@@ -702,9 +711,19 @@ struct DebugScreenRouter: View {
             // `s.linked` is false in the prototype's own default state and
             // `reference/fulfill.png` is the not-linked rendering — the
             // calibration capture exercises the state the reference shows.
+            // Pre-release fixes Task 4 (hunt #20), 2026-09-20: `-titheCauseVariant` draws the same
+            // node's PHILANTHROPY state through the live resolver. Without the flag every value
+            // below is what `FulfillScreen`'s own defaults already drew, so this route does not
+            // move (`fulfillCaptureCopy`'s non-cause arm IS `FulfillScreen.Copy`).
             FulfillScreen(
                 linkState: ScreenFixtures.fulfillLinkState,
-                amount: ScreenFixtures.futureAmountLabel
+                amount: ScreenFixtures.futureAmountLabel,
+                rows: ScreenFixtures.fulfillCaptureCopy.rows,
+                attestVisible: ScreenFixtures.fulfillCaptureAttestVisible,
+                headlineOverride: ScreenFixtures.fulfillCaptureCopy.headline,
+                subVisible: ScreenFixtures.fulfillCaptureCopy.sub != nil,
+                footnoteVisible: ScreenFixtures.fulfillCaptureCopy.footnote != nil,
+                ctaOverride: ScreenFixtures.fulfillCaptureCopy.cta
             )
         case .ledger:
             // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedLedgerEmpty` renders the

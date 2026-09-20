@@ -113,7 +113,12 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         let screenCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
         XCTAssertTrue(screenCode.contains("var workingLabel: String? = nil"),
                       "FulfillScreen declares the working-state VoiceOver override, defaulted nil so the fixture route is unchanged")
-        XCTAssertTrue(screenCode.contains(".accessibilityLabel(workingLabel ?? Copy.cta)"),
+        // 2026-09-20 DATED CORRECTION (pre-release fixes Task 4, hunt #20): the asserted
+        // expression gained the `ctaOverride` rung. The pin's rule is unchanged — the label falls
+        // back to the SIGHTED CTA copy — but the sighted copy is now `ctaOverride ?? Copy.cta`,
+        // because a `.cause` record draws "Give now" on that pill. Asserting the old two-rung
+        // expression would have held VoiceOver to the transfer words on a gift screen.
+        XCTAssertTrue(screenCode.contains(".accessibilityLabel(workingLabel ?? ctaOverride ?? Copy.cta)"),
                       "the primary pill's accessibility label falls back to the sighted CTA copy when not working")
 
         let flowCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
@@ -215,5 +220,32 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         XCTAssertTrue(code.contains("var respectsBottomInset: Bool = false"))
         XCTAssertTrue(code.contains("if showsTabBar {"))
         XCTAssertTrue(code.contains("respectsBottomInset ? [.top, .horizontal] : .all"))
+    }
+
+    // MARK: - Pre-release fixes Task 4 (hunt #18)
+
+    /// Hunt #18 (2026-09-20). With no charity chosen, `SettlementService.settle` returns
+    /// `.failed("Could not open donation flow")` (`:358-370`) and Home renders
+    /// `CopyBank.Obligation.checkFailedNotice` — "Couldn't check just now.", where nothing was
+    /// checked and there is no route to the picker. The guard moves BEFORE the rail, in the UI,
+    /// so no money-path file changes: the picker that already exists
+    /// (`SettingsView.swift:1005-1006`) is presented instead.
+    /// *** NAMED MUTANT (gift-with-no-cause-reaches-the-rail) — remove the guard: dies here. ***
+    func test_aGiftWithNoCauseChosenOpensThePickerInsteadOfTheRail() throws {
+        XCTAssertTrue(RedesignFulfillFlow.needsCauseBeforeGiving(method: .cause, hasSelectedCharity: false))
+        XCTAssertFalse(RedesignFulfillFlow.needsCauseBeforeGiving(method: .cause, hasSelectedCharity: true))
+        XCTAssertFalse(RedesignFulfillFlow.needsCauseBeforeGiving(method: .future, hasSelectedCharity: false))
+        XCTAssertFalse(RedesignFulfillFlow.needsCauseBeforeGiving(method: .wellbeing, hasSelectedCharity: false))
+        let flow = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
+        XCTAssertTrue(flow.contains("Screen9C_CharityPicker(settingsMode: true)"),
+                      "the route is the picker that already ships")
+        // The guard runs BEFORE the rail call, or it is not a guard: `claim()`'s first statement
+        // after its own working latch is the predicate, and `settlementService.settle` follows it.
+        let code = RedesignSourceScan.codeOnly(flow)
+        guard let guardIndex = code.range(of: "Self.needsCauseBeforeGiving(")?.lowerBound,
+              let railIndex = code.range(of: "settlementService.settle(record:")?.lowerBound else {
+            return XCTFail("claim() carries both the guard and the one shipped rail call")
+        }
+        XCTAssertLessThan(guardIndex, railIndex, "the picker is reached before the rail, never after it")
     }
 }

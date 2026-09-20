@@ -100,7 +100,12 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)"),
                       "the money gate's pill defers to RedesignExitChain's moneyConfirm()")
         let obligation = try code(Self.obligationScreens)
-        XCTAssertTrue(obligation.contains("TithePillButton(Copy.cta, haptic: .none, action: transferAction)"),
+        // 2026-09-20 DATED CORRECTION (pre-release fixes Task 4, hunt #20): the label expression
+        // gained the `ctaOverride` rung, because a `.cause` record draws "Give now" on this pill.
+        // The RULE this pin holds is unchanged and is the `haptic: .none` — `RedesignFulfillFlow
+        // .claim` still plays the only haptic on this tap, including on the arm that opens the
+        // cause picker instead of the rail.
+        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, haptic: .none, action: transferAction)"),
                       "FulfillScreen's pill defers to RedesignFulfillFlow.claim's own action()")
         // …and only that one. `ObLapsedScreen` draws the same call shape but its
         // `transferAction` is `RedesignHomeFlow`'s `completeTransfer`, which plays nothing, so

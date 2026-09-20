@@ -28,6 +28,10 @@ struct RedesignFulfillFlow: View {
     let onResult: (SettlementService.SettleResult) -> Void
 
     @State private var working = false
+    /// Hunt #18 (2026-09-20). The cause picker that already ships (`SettingsView.swift:1005-1006`),
+    /// presented in place of a rail call that cannot succeed. Not a money surface: choosing a
+    /// cause writes the member's own setting and nothing else.
+    @State private var isPresentingCausePicker = false
 
     var body: some View {
         let linkState = RedesignObligationMapping.fulfillLinkState(hasDestination: settlementService.hasLinkedDestination)
@@ -45,15 +49,27 @@ struct RedesignFulfillFlow: View {
             },
             destinationFallback: destinationFallback
         )
-        FulfillScreen(
+        // Hunt #20 (2026-09-20). One resolver answers all five member-facing values, so the gift's
+        // words and the transfer's words cannot drift apart across this call. `.future` and
+        // `.wellbeing` take the arm that reproduces exactly what was passed here before.
+        let copy = RedesignObligationMapping.fulfillCopy(
+            method: record.method,
+            amount: Int(record.amountOrGoal),
+            // The member's own set cause, with the shipped Home's own fallback noun
+            // (`HomeView.obligationNote`: `onboardingState.selectedCharity?.name ?? "your cause"`).
+            destination: onboardingState.selectedCharity?.name ?? "your cause",
             linkState: linkState,
-            amount: amount,
             rows: RedesignObligationMapping.fulfillRows(
                 linkState: linkState,
                 amount: amount,
                 source: values.from,
                 destination: values.into
-            ),
+            )
+        )
+        FulfillScreen(
+            linkState: linkState,
+            amount: amount,
+            rows: copy.rows,
             transferAction: claim,
             attestAction: attest,
             backAction: { dismiss() },
@@ -63,10 +79,19 @@ struct RedesignFulfillFlow: View {
             // `.accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)`) — not
             // new copy. A sighted member still reads "I've made the transfer" at 0.5 opacity
             // (`.disabled(working)` below draws it inert); this only changes what VoiceOver says.
-            workingLabel: working ? "Checking for your transfer" : nil
+            workingLabel: working ? "Checking for your transfer" : nil,
+            headlineOverride: copy.headline,
+            subVisible: copy.sub != nil,
+            footnoteVisible: copy.footnote != nil,
+            ctaOverride: copy.cta
         )
         .disabled(working)
         .opacity(working ? 0.5 : 1)
+        // Hunt #18 (2026-09-20). The picker the shipped Settings row already presents, reached
+        // here because this is where the member asked to give and the cause is missing.
+        .sheet(isPresented: $isPresentingCausePicker) {
+            Screen9C_CharityPicker(settingsMode: true)
+        }
         // Plan 7 Task 0: the shared chrome `RedesignLedgerFlow`/`RedesignDebtSettleFlow` also
         // apply — see `RedesignPushChrome.swift` for the iOS 26 floating-tab-bar and
         // double-back-button reasoning this replaces.
@@ -86,9 +111,25 @@ struct RedesignFulfillFlow: View {
         // transfer can be witnessed, so the word is the only route left and the
         // policy allows it (`ObligationPolicy.attest`). Read at render time from
         // the record's own `triggeredAt`; no clock of this view's own.
+        // Hunt #1, the mapping half (2026-09-20): the record's METHOD is the first door. FD-123(b)
+        // was ruled for the Future path, and on a PHILANTHROPY obligation this control would let
+        // one tap close a gift no charity received. The policy still allows the word
+        // (`ObligationPolicy.attest` takes no method — a digest-pinned file, so the guard there is
+        // Proposal 2, the founder's to convert); what this hides is the control a finger reaches.
         return RedesignObligationMapping.attestVisible(
+            method: record.method,
             capability: settlementService.lastWitnessCapability,
             windowHasPassed: ObligationPolicy.windowHasPassed(for: record, now: Date()))
+    }
+
+    /// Hunt #18 (2026-09-20). A Philanthropy member with no cause set who taps to give reached
+    /// `SettlementService.settle`, whose charity arm cannot open a donation flow without one and
+    /// returns `.failed("Could not open donation flow")` (`SettlementService.swift:358-370`) —
+    /// which Home renders as "Couldn't check just now.", a witness sentence about a check that
+    /// never ran, with no route to the picker. Pure, and answered BEFORE the rail: the fact is
+    /// known here, one layer earlier, so no money-path file is reached and none is edited.
+    static func needsCauseBeforeGiving(method: TitheMethod, hasSelectedCharity: Bool) -> Bool {
+        method == .cause && !hasSelectedCharity
     }
 
     /// "I've made the transfer" — the member's claim, never a settlement (Ruling H). Latched
@@ -96,6 +137,17 @@ struct RedesignFulfillFlow: View {
     /// `HomeView.obligationPrimaryAction` already keeps.
     private func claim() {
         guard !working else { return }
+        // Hunt #18: the cause first, then the rail. `DonationStore` is the same stored fact
+        // `SettlementService`'s charity arm reads through `donationService.selectedCharity`
+        // (loaded from it at init, written alongside it by the picker,
+        // `Screen6_Redirect.swift:213-214`) — read at TAP time, so returning from the picker and
+        // tapping again goes through.
+        if Self.needsCauseBeforeGiving(method: record.method,
+                                       hasSelectedCharity: DonationStore().loadSelectedCharity() != nil) {
+            TitheHaptics.action()
+            isPresentingCausePicker = true
+            return
+        }
         working = true
         TitheHaptics.action()
         Task { @MainActor in
