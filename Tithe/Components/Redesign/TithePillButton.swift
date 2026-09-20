@@ -202,7 +202,14 @@ struct TithePillButton: View {
             .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
         }
         .buttonStyle(.plain)
-        .disabled(!enabled || isWorking)
+        // CORRECTED 2026-09-20 (fix round 1, reviewer). This used to read `!enabled ||
+        // isWorking`, which hands the whole button to SwiftUI's own disabled rendering while
+        // working — the opposite of the brief ("the fill stays at full strength"): the ink/fill
+        // overrides above cannot reach past `.disabled(true)`'s own dimming. `isWorking`'s
+        // inertness is carried entirely by the two guards below (`handleTap()`'s and this
+        // gesture's `guard enabled, !isWorking`) — `.disabled` now reflects `enabled` alone, so a
+        // working pill renders exactly as enabled, with the spinner on top.
+        .disabled(!enabled)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in guard enabled, !isWorking else { return }; setPressed(true) }
@@ -212,6 +219,9 @@ struct TithePillButton: View {
         // `title` already is; only the accessibility VALUE changes while working).
         .accessibilityLabel(title)
         .accessibilityValue(isWorking ? Copy.working : "")
+        // A working pill's VALUE changes on its own (nothing the member did caused it) — the
+        // same trait `ProgressView` itself carries, so VoiceOver does not re-announce every tick.
+        .accessibilityAddTraits(isWorking ? .updatesFrequently : [])
     }
 
     /// P-61, PROPOSED — not final, not in the copy register. VoiceOver only.
@@ -228,9 +238,11 @@ struct TithePillButton: View {
     private func handleTap() {
         // The enabled guard stays FIRST: a disabled or `.gated` pill stays visible and dead
         // (03-PRIMITIVES §1), and a dead CTA must not buzz — that would be the app answering a
-        // tap it is refusing. `isWorking` joins it (U-10): `.disabled(isWorking)` on the Button
-        // already blocks SwiftUI's own tap, but a direct call (as some pin tests make) must be
-        // refused here too.
+        // tap it is refusing. `isWorking` joins it (U-10). CORRECTED 2026-09-20 (fix round 1):
+        // `.disabled` no longer carries `isWorking` (see `body`'s own dated comment — it drew the
+        // pill dimmed, which a working pill must not be), so THIS guard is now the only thing
+        // that keeps a real VoiceOver or touch activation from firing `action()` while working,
+        // not a backstop for a direct test call.
         guard enabled, !isWorking else { return }
         if haptic == .action { TitheHaptics.action() }
         action()

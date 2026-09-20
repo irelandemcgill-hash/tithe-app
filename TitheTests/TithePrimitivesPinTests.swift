@@ -586,9 +586,37 @@ final class TithePrimitivesPinTests: XCTestCase {
                       "the fill/ink stay full strength while working, never the disabled dim")
         XCTAssertTrue(body.contains(".background(Metrics.fill(for: style, enabled: isWorking ? true : enabled))"),
                       "the fill/ink stay full strength while working, never the disabled dim")
-        XCTAssertTrue(body.contains(".disabled(!enabled || isWorking)"), "a working pill blocks taps")
+
+        // CORRECTED 2026-09-20 (fix round 1, reviewer). This used to assert
+        // `.disabled(!enabled || isWorking)` — which is exactly the bug: handing the button to
+        // SwiftUI's own disabled rendering while working draws it DIMMED, and the fill/ink
+        // overrides asserted above cannot reach past that. `.disabled` must now reflect `enabled`
+        // ALONE (checked directly, through `codeOnly`, not merely "some `.disabled(` exists");
+        // inertness while working moves to the two guards asserted below instead.
+        XCTAssertTrue(body.contains(".disabled(!enabled)"),
+                      "the rendering-level disabled state reflects enabled alone — a working pill must never look dimmed")
+        guard let disabledRange = body.range(of: ".disabled(") else {
+            return XCTFail("could not find the .disabled( modifier")
+        }
+        let disabledCall = String(body[disabledRange.lowerBound...].prefix(30))
+        XCTAssertFalse(disabledCall.contains("isWorking"),
+                       "isWorking must not route through SwiftUI's own disabled rendering — found in \(disabledCall)")
+
         XCTAssertTrue(body.contains(".accessibilityValue(isWorking ? Copy.working : \"\")"),
                       "VoiceOver only — the sighted label never gains new text")
+
+        // Inertness while working is now carried ENTIRELY by these two guards, not by `.disabled`.
+        XCTAssertTrue(body.contains("guard enabled, !isWorking else { return }"),
+                      "the press-visual gesture stays inert while working")
+        guard let tapStart = source.range(of: "private func handleTap()") else {
+            return XCTFail("could not find handleTap()")
+        }
+        let tapBody = String(source[tapStart.lowerBound...].prefix(600))
+        XCTAssertTrue(tapBody.contains("guard enabled, !isWorking else { return }"),
+                      "handleTap() must refuse to fire action() while working — the only thing blocking a real activation now that .disabled does not")
+
+        XCTAssertTrue(body.contains(".accessibilityAddTraits(isWorking ? .updatesFrequently : [])"),
+                      "a working pill's value changes on its own — VoiceOver should not re-announce every tick")
     }
 
     /// P-61, PROPOSED — not final, not in the copy register.
@@ -610,6 +638,62 @@ final class TithePrimitivesPinTests: XCTestCase {
         let paywallModel = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Screens/Redesign/Integration/RedesignPaywallFlowModel.swift"))
         XCTAssertTrue(paywallModel.contains("state.isPurchasing = true"))
         XCTAssertTrue(paywallModel.contains("state.isPurchasing = false"))
+    }
+
+    /// U-10 fix round 1 (reviewer). Wiring `isWorking` alone is not enough: `TithePillButton`
+    /// only stays full-strength while working if `enabled` is ALSO true at the same call — passing
+    /// `enabled: false` alongside `isWorking: true` (the exact shape every one of these three call
+    /// sites had, folding "a request is in flight" into BOTH `isPrimaryEnabled` and `isWorking`)
+    /// still dims the pill (`.disabled(!enabled)`). Caught by recapturing `linkChecking-working`
+    /// and looking, not by any pin — this is the pin that would have caught it.
+    ///
+    /// Named mutant: revert any one of the three `isPrimaryEnabled: true` literals in
+    /// `RedesignLinkFlow.swift` back to `isPrimaryEnabled: !model.state.isRequesting` — dies on
+    /// the count assertion (3 → 2).
+    func testTheThreeLinkFlowRequestsPassIsPrimaryEnabledTrueNotTiedToIsRequesting() throws {
+        let linkFlow = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift"))
+        // Only `.choose` (out of this item's scope) may still read `isPrimaryEnabled: !model.state.isRequesting`.
+        XCTAssertEqual(linkFlow.components(separatedBy: "isPrimaryEnabled: !model.state.isRequesting").count - 1, 1,
+                       "exactly .choose keeps the old coupling; the three requests must not")
+        XCTAssertEqual(linkFlow.components(separatedBy: "isPrimaryEnabled: true").count - 1, 3,
+                       "checking, consent, complete each pass a bare true — isWorking owns the in-flight signal now")
+
+        // The matching DEBUG capture aid (`linkChecking`) carries the identical fix. Two
+        // `case .linkChecking:`/`case .linkConsent:` pairs exist in this file (the id→node
+        // mapping switch, then the render switch) — isolate from the RENDER call
+        // (`LinkCheckingScreen(`, which appears once) so the search cannot land on the wrong one.
+        let router = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        guard let checkingCall = router.range(of: "LinkCheckingScreen(") else {
+            return XCTFail("could not find the linkChecking render call")
+        }
+        guard let caseEnd = router.range(of: "case .linkConsent:", range: checkingCall.upperBound..<router.endIndex) else {
+            return XCTFail("could not isolate the linkChecking fixture route's end")
+        }
+        let linkCheckingCase = String(router[checkingCall.lowerBound..<caseEnd.lowerBound])
+        XCTAssertTrue(linkCheckingCase.contains("isPrimaryEnabled: true"),
+                      "the linkChecking fixture route must not tie isPrimaryEnabled to the same requesting flag as isWorking")
+    }
+
+    /// U-10 fix round 1 (reviewer). `RedesignPaywallFlowModel.isPrimaryEnabled` must stay `true`
+    /// through the purchase's own in-flight window (so the pill looks enabled while `isWorking`
+    /// draws the spinner), while the model's own re-entry guard — a DIRECT second call into
+    /// `startTrial`, bypassing the pill — must still be refused. The two are deliberately
+    /// different properties now; `RedesignPaywallFlowModelTests.test_secondTapWhileRequestingIsIgnored`
+    /// exercises the behavior live (async, with a gated bridge); this pin fixes the source shape
+    /// so a future edit cannot quietly re-merge them.
+    ///
+    /// Named mutant: change `startTrial`'s guard from `canStartPurchase` back to `isPrimaryEnabled`
+    /// — dies on `test_secondTapWhileRequestingIsIgnored`'s `recorder.advances == 1` assertion
+    /// (both calls would proceed, since `isPrimaryEnabled` is now true throughout the purchase).
+    func testPaywallPrimaryEnabledAndStartTrialsReentryGuardAreSeparateProperties() throws {
+        let source = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Screens/Redesign/Integration/RedesignPaywallFlowModel.swift"))
+        XCTAssertTrue(source.contains("(!state.isRequesting || state.isPurchasing)"),
+                      "isPrimaryEnabled excludes only the purchase's own in-flight window")
+        XCTAssertTrue(source.contains("private var canStartPurchase: Bool"))
+        XCTAssertTrue(source.contains("guard canStartPurchase else { return }"),
+                      "startTrial's own reentry guard is the strict one, independent of the view-facing property")
+        XCTAssertFalse(source.contains("guard isPrimaryEnabled else { return }"),
+                       "isPrimaryEnabled itself must no longer gate startTrial's reentry")
     }
 
     /// The DEBUG-only capture aids that let the founder look at `paywall` and `linkChecking` in
