@@ -362,6 +362,42 @@ which Debug skips entirely, and the real restore control.
 **If step 2 shows the pre-redesign UI at all:** `git revert <flip sha>` restores the pre-redesign
 Release UI in one commit. The sha is recorded in `.planning/STATUS.md`.
 
+### Leg I, added 2026-09-20: starting a session, Health, and two small fixes (15 min)
+
+Landed 2026-09-20 on your word ("FD-103 a, P-57 yes", register §T addendum 14). No simulator can
+show any of this: on a simulator the app-picker check is bypassed and Health is a mock that always
+says yes. **Release configuration, real device, a Health-capable Apple Account.**
+
+- **S1. No apps chosen.** Home → "Start reclaiming" → on "Set the terms" clear the shielded apps.
+  The button must still look live. Tap it: the app picker opens. It must never start a session.
+- **S2. Screen Time declined.** With Screen Time off for Tithe, tap the "Shielded" row: you get the
+  Screen Time prompt, not an empty picker.
+- **S3. Fitness, first ask.** Path = Fitness, Health never granted: tapping through to commit
+  raises the Health screen. Connect → the iOS Health sheet → allow → the session starts once, with
+  no flashing or stuck screen.
+- **S4. Fitness, declined.** Same, but turn everything off in the Health sheet: no session starts;
+  the Health screen shows its own denial line; "Later" / back returns you where you were.
+- **S5. The path changed late.** Start as Future, open setup, change the path to Fitness on the
+  paths step, commit: the Health screen must appear THERE. (This was the hole in the first build
+  of the fix.)
+- **S6. Revoked while open.** Grant Health, open setup, leave the app, turn Health off for Tithe in
+  Settings → Health → Data Access, come back, commit as Fitness: it must ask again, not start.
+- **S7. Back out mid-request.** Health screen → Connect → immediately tap the back arrow → then
+  commit and Connect again. The reopened screen must be clean (no denial you never saw) and only
+  one session may start.
+- **S8. An older grant.** If Health was granted by an earlier install: one tap, no system sheet,
+  the session starts.
+- **S9. Screen Time revoked mid-flow**, then commit: the button does nothing. That is a known,
+  ruled gap (it is logged, not shown). Tell me if you hit it without trying to.
+- **S10. A failed deletion.** Airplane mode on → Profile → Delete Account → confirm. You must see
+  "Your account was not deleted." with "Try again". Airplane mode off → "Try again" → the account
+  is deleted and the app returns to the opening screen.
+- **S11. VoiceOver.** On Home, count the stops: the grain texture should no longer be any of them
+  (this settles FD-86). On the first manifesto screen, the first swipe must not land on "Previous".
+
+Still open and NOT fixed by this, by your earlier rulings: a Fitness session started from the
+Watch, from a calendar event, or by a scheduled block does not ask for Health.
+
 **Send back for this leg specifically:** which numbered step, what you saw, a screenshot. If a step
 cannot be reached (the paywall stop, for instance), say which steps after it you could not test and
 resume the walk once you can.

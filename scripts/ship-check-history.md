@@ -2431,3 +2431,15 @@ Re-run because the last PASS (`f239fe8`) predated `ba68296`, `3a5759d` and `4d3c
 iPhone 17 (`EA1F7DA0-EAC3-40C8-B3C0-CEEEEFA70EEC`): iOS `Executed 2664 tests, with 4 tests skipped
 and 0 failures`, backend 130/130, Release build, amount-clamp literals. The tree it ran on was
 `6fe1deb`; `046dfb3` after it is a documents-only commit.
+
+## 2026-09-20 — floor 2664 → 2699 (Fitness start + Health, the deletion alert; founder: "FD-103 a, P-57 yes")
+
+| Contributor | Commits on the lane | Δ | Notes |
+|---|---|---|---|
+| FD-103 option (a) + FD-108, staged then landed (`staged/fitness-start-and-health`, six commits, three independent review rounds) | `2638a3b`..`983d7ac` | **+34** | the start gate as one pure decision; the commit step re-checks on both flag arms; Health re-probed on appear and per step; numbered requests drop a superseded grant or denial whole. Branch measured 2698 on base 2664. |
+| FD-132 / P-57: a failed account deletion is shown (`staged/deletion-failure-is-shown`) | `45083af`, `44ac7e73` | **+1** | branch measured 2665 on base 2664 |
+
+2664 + 34 + 1 = **2699**, matching the measured total — `Executed 2699 tests, with 4 tests skipped
+and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `45083af`
+plus the P-57 comment change (the first attempt was a runner hang before connection, not a result;
+simulator restarted). Flag sites still 32. Ship check follows this entry.
