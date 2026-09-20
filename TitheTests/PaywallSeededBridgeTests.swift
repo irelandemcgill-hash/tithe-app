@@ -45,13 +45,19 @@ final class PaywallSeededBridgeTests: XCTestCase {
     /// now, not the raw source — a raw `.contains` scan is satisfiable by a COMMENT naming these
     /// same tokens (this file's own header prose already does, to explain the guard), which would
     /// let the pin stay green through a real reversion as long as a comment kept the words around.
-    /// *** NAMED MUTANT (paywall-footnote-always) — drop the productsAvailable guard from
-    ///     `footnote`: dies here. ***
+    /// *** NAMED MUTANT (paywall-footnote-always) — drop the `footnoteVisible` guard from
+    ///     `footnote`: dies here. *** DATED CORRECTION (FD-129(a), 2026-09-20): the guard was
+    ///     `guard productsAvailable else { return nil }` until this fix widened it to
+    ///     `footnoteVisible`, which ALSO requires the SELECTED plan's own product to have
+    ///     loaded — `productsAvailable` alone stays `true` in the one-of-two-products case
+    ///     (the App Store returning only one subscription), where it would let the footnote
+    ///     quote `plan.fallbackPrice` for a plan with no live product behind it.
+    ///     `footnoteVisible`'s own behaviour is pinned in `PaywallTermsLinksTests`.
     func test_thePaywallStatesNoPriceItDoesNotHave() throws {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift"))
         XCTAssertTrue(code.contains("private var footnote: String?"), "the footnote is optional now")
-        XCTAssertTrue(code.contains("guard productsAvailable else { return nil }"),
-                      "no live product, no price claim")
+        XCTAssertTrue(code.contains("guard Self.footnoteVisible(productsAvailable: productsAvailable, selection: selection, visiblePlans: visiblePlans) else { return nil }"),
+                      "no live product for the selected plan, no price claim")
         XCTAssertTrue(code.contains("Copy.storeUnreachable"), "the condition is named")
         XCTAssertTrue(code.contains("Copy.retry"), "and a way back is offered")
     }

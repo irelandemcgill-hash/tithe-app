@@ -543,7 +543,10 @@ struct DebugScreenRouter: View {
                 // FD-130(c), landed, capture aid: `-titheSeedPaywallTrial ineligible` is a
                 // no-op absent (see `ScreenFixtures`' own doc comment), so today's capture is
                 // unaffected.
-                isEligibleForTrial: ScreenFixtures.paywallTrialEligible(from: paywallArgs)
+                isEligibleForTrial: ScreenFixtures.paywallTrialEligible(from: paywallArgs),
+                // FD-129(a) capture aid: `-titheSeedPaywallStore annualOnly|monthlyOnly` drives
+                // this directly; absent, `RedesignPlan.allCases`, so today's capture is unaffected.
+                visiblePlans: store.visiblePlans
             )
         case .startingSchedule:
             StartingScheduleScreen()
