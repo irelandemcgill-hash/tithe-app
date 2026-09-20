@@ -545,6 +545,12 @@ struct DebugScreenRouter: View {
                 // unaffected.
                 isEligibleForTrial: ScreenFixtures.paywallTrialEligible(from: paywallArgs)
             )
+            // Decision 2 capture aid, drawn for
+            // `.planning/proposals/2026-09-20-paywall-open-decisions/` (FD-130(c), open).
+            // `debugCandidateB` carries no production parameter (see its own doc comment).
+            // `-titheSeedPaywallHeadlineCandidate b` is a no-op absent, so today's captures are
+            // unaffected.
+            .debugCandidateB(ScreenFixtures.paywallHeadlineCandidateB(from: paywallArgs))
         case .startingSchedule:
             StartingScheduleScreen()
         case .celebration:

@@ -157,6 +157,15 @@ enum ScreenFixtures {
         arguments.value(after: "-titheSeedPaywallTrial") != "ineligible"
     }
 
+    /// Decision 2 capture aid, drawn for
+    /// `.planning/proposals/2026-09-20-paywall-open-decisions/` (FD-130(c), open). Reaches the
+    /// P-58b/P-59b candidate pair ONLY: no production parameter or default ever selects it —
+    /// see `PaywallScreen.debugHeadlineCandidateB`'s own doc comment. Absent, `false`, matching
+    /// that property's own default, so every existing capture is unaffected.
+    static func paywallHeadlineCandidateB(from arguments: [String]) -> Bool {
+        arguments.value(after: "-titheSeedPaywallHeadlineCandidate") == "b"
+    }
+
     /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
     /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
     /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line

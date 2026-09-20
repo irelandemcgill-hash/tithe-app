@@ -68,6 +68,25 @@ struct PaywallScreen: View {
     /// owns `back()`/`restore()`.
     var termsAction: () -> Void = {}
     var privacyAction: () -> Void = {}
+    /// Decision 2, drawn for `.planning/proposals/2026-09-20-paywall-open-decisions/` (FD-130(c),
+    /// still open — nothing here is landed). NOT a production parameter: no init argument names
+    /// it, so the only way to set it `true` is a direct property assignment from code in this
+    /// module, and the only such call site is `DebugScreenRouter`'s `.paywall` case
+    /// (`-titheSeedPaywallHeadlineCandidate b`), itself entirely `#if DEBUG`-fenced. Every other
+    /// call site — every production route, every existing reference capture — leaves this `false`,
+    /// so the branch's only DEFAULT for an ineligible member is the P-58a/P-59a candidate pair.
+    var debugHeadlineCandidateB: Bool = false
+
+    /// Chained setter for `debugHeadlineCandidateB` above, not an init parameter, for the same
+    /// reason that property is not one — its own doc comment names the single call site
+    /// (`DebugScreenRouter`, entirely `#if DEBUG`-fenced) allowed to use this. A method rather
+    /// than a bare property assignment only because the call site sits inside a `switch`
+    /// expression, where a bare assignment statement does not type-check as a `View`.
+    func debugCandidateB(_ value: Bool) -> PaywallScreen {
+        var copy = self
+        copy.debugHeadlineCandidateB = value
+        return copy
+    }
 
     @State private var selection: RedesignPlan
 
@@ -104,7 +123,7 @@ struct PaywallScreen: View {
         ZStack(alignment: .top) {
             TitheGroundScreen(ground: .dark, contentTop: .standard, gutter: .dense, justify: .top) {
                 VStack(alignment: .leading, spacing: Metrics.gap) {
-                    Text(Copy.headline)
+                    Text(resolvedHeadline)
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .foregroundStyle(TitheColors.creamInk)
@@ -140,12 +159,21 @@ struct PaywallScreen: View {
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                             .titheLineBox(.subtitleSmall)
                     }
+                    // Decision 1, drawn for `.planning/proposals/2026-09-20-paywall-open-decisions/`
+                    // (FD-130(c), still open). `storeNotice` now sits BEFORE `legalLinksRow` — the
+                    // controller's recommended order for the store-unreachable state: headline,
+                    // then the notice a member actually needs to read, then "Try again", then the
+                    // legal links. `storeNotice` draws nothing at all when `productsAvailable` is
+                    // `true` (`@ViewBuilder` returns no view), so this reorder is INVISIBLE in the
+                    // normal state — proven byte-identical against the pre-reorder capture
+                    // (`captures/README.md`), not merely argued here.
+                    //
                     // FD-130(c), landed (register §T addendum 14: "paywall option A"). Always
                     // drawn regardless of `productsAvailable`/`footnote`: Guideline 3.1.2 wants
                     // both links reachable from the purchase screen even in the
                     // store-unreachable state.
-                    legalLinksRow
                     storeNotice
+                    legalLinksRow
                 }
             }
             TitheOnboardingSpineChrome(index: nil, backAction: backAction)
@@ -185,6 +213,34 @@ struct PaywallScreen: View {
         let compliance = "\(price) \(period), renewing until you cancel. Cancel any time in Settings."
         guard isEligibleForTrial else { return compliance }
         return "Fourteen days free. Then \(compliance)"
+    }
+
+    /// Decision 2, drawn for `.planning/proposals/2026-09-20-paywall-open-decisions/` (FD-130(c),
+    /// open — nothing here is landed). Pure and `static`, the same shape `footnoteText` above
+    /// uses, so this is pinned without StoreKit or a rendered view. An ELIGIBLE member always
+    /// reads `Copy.headline`, unchanged, FINAL — this branch touches nothing about that member.
+    /// An INELIGIBLE member reads a PROPOSED candidate instead of a headline that promises a
+    /// trial they cannot get: P-58a is the default, P-58b only when `debugCandidateB` is set (see
+    /// `debugHeadlineCandidateB`'s own doc comment for the one call site that can do that).
+    static func headlineText(isEligibleForTrial: Bool, debugCandidateB: Bool = false) -> String {
+        guard !isEligibleForTrial else { return Copy.headline }
+        return debugCandidateB ? Copy.headlineIneligibleB : Copy.headlineIneligibleA
+    }
+
+    /// Decision 2's CTA counterpart to `headlineText` above — same rule, same candidate pairing
+    /// (P-59a default, P-59b only under `debugCandidateB`). An eligible member always reads
+    /// `Copy.cta`, unchanged, FINAL.
+    static func ctaText(isEligibleForTrial: Bool, debugCandidateB: Bool = false) -> String {
+        guard !isEligibleForTrial else { return Copy.cta }
+        return debugCandidateB ? Copy.ctaIneligibleB : Copy.ctaIneligibleA
+    }
+
+    private var resolvedHeadline: String {
+        Self.headlineText(isEligibleForTrial: isEligibleForTrial, debugCandidateB: debugHeadlineCandidateB)
+    }
+
+    private var resolvedCTA: String {
+        Self.ctaText(isEligibleForTrial: isEligibleForTrial, debugCandidateB: debugHeadlineCandidateB)
     }
 
     /// Hunt #9 (2026-09-20). Both older paywalls name the condition and hand back a retry
@@ -242,7 +298,7 @@ struct PaywallScreen: View {
 
     private var bottomCTA: some View {
         VStack(spacing: Metrics.restoreGap) {
-            TithePillButton(Copy.cta, enabled: isPrimaryEnabled) { primaryAction(selection) }
+            TithePillButton(resolvedCTA, enabled: isPrimaryEnabled) { primaryAction(selection) }
             // W-3 / F1. ONE quiet text action under the primary, the shipped paywall's own
             // placement (`Screen13_Paywall.swift:280`, a `QuietAction` under the CTA and the
             // fine print) drawn with the redesign's existing text-button primitive rather than
@@ -279,6 +335,20 @@ struct PaywallScreen: View {
     private enum Copy {
         static let headline = "Fourteen days, then you decide."
         static let cta = "Start the trial"
+        /// PROPOSED, never final — Decision 2 of
+        /// `.planning/proposals/2026-09-20-paywall-open-decisions/` (FD-130(c), open). The
+        /// branch's DEFAULT ineligible-member headline: `headline`/`cta` above still promise a
+        /// trial `isEligibleForTrial == false` says this member cannot get. Not in the copy
+        /// register — drawn for the founder's pick, not queued for review.
+        static let headlineIneligibleA = "Choose your plan." // PROPOSED P-58a
+        /// PROPOSED, never final. Pairs with `headlineIneligibleA`.
+        static let ctaIneligibleA = "Subscribe" // PROPOSED P-59a
+        /// PROPOSED, never final — the (b) candidate. Reachable only through
+        /// `debugHeadlineCandidateB` (see its own doc comment): no production default or
+        /// parameter ever selects this pair.
+        static let headlineIneligibleB = "Tithe, by the month or the year." // PROPOSED P-58b
+        /// PROPOSED, never final. Pairs with `headlineIneligibleB`.
+        static let ctaIneligibleB = "Continue" // PROPOSED P-59b
         /// Verbatim from the shipped paywall's own control (`Screen13_Paywall.swift:280`).
         /// Register row P-50, status `proposed` — the founder finalises it on this surface.
         static let restore = "Restore purchases"

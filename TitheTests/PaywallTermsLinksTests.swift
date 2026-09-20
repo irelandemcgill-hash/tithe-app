@@ -111,4 +111,87 @@ final class PaywallTermsLinksTests: XCTestCase {
                        "PaywallScreen itself must not read the service directly for this value — it takes it as a parameter")
         XCTAssertFalse(screen.contains("checkTrialEligibility"), "PaywallScreen must never call the service")
     }
+
+    // MARK: - 3 · Decision 1 (open) — the store-unreachable order
+
+    /// *** NAMED MUTANT — swap `storeNotice`/`legalLinksRow` back so `legalLinksRow` sits above
+    /// `storeNotice` in the body: dies here. *** The controller's recommended order for the
+    /// store-unreachable state is headline, then the notice, then "Try again", then the legal
+    /// links — the notice is what the member needs to read first.
+    func test_storeNoticeSitsBeforeLegalLinksRowInTheBody() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        let lines = screen.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let noticeIndex = lines.firstIndex(where: { $0 == "storeNotice" }) else {
+            return XCTFail("storeNotice call site not found as a bare statement")
+        }
+        guard let linksIndex = lines.firstIndex(where: { $0 == "legalLinksRow" }) else {
+            return XCTFail("legalLinksRow call site not found as a bare statement")
+        }
+        XCTAssertLessThan(noticeIndex, linksIndex,
+                          "storeNotice must sit before legalLinksRow so the unreachable state reads notice-first")
+    }
+
+    /// *** NAMED MUTANT — gate `storeNotice`'s `@ViewBuilder` body so it draws something even
+    /// when `productsAvailable` is `true`: dies here (would make the reorder visible in the
+    /// normal state). *** Proven with `cmp` in the branch's own captures
+    /// (`.planning/proposals/2026-09-20-paywall-open-decisions/captures/README.md`); this pin
+    /// guards the source-level reason that holds — the notice view draws nothing at all when
+    /// products are available.
+    func test_storeNoticeDrawsNothingWhenProductsAreAvailable() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("if !productsAvailable {"),
+                      "storeNotice's whole body must be gated on !productsAvailable so the reorder is invisible in the normal state")
+    }
+
+    // MARK: - 4 · Decision 2 (open) — the ineligible-member headline and CTA
+
+    /// *** NAMED MUTANT — drop the `guard !isEligibleForTrial else { return Copy.headline }` (or
+    /// its CTA counterpart) so an eligible member's copy changes too: dies here. *** Both FINAL
+    /// strings are untouched for the member who is actually eligible for the trial.
+    func test_eligibleMemberKeepsTheFinalHeadlineAndCTA() {
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true), "Start the trial")
+        // Also true with the debug flag set — eligibility, not the flag, governs.
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true, debugCandidateB: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true, debugCandidateB: true), "Start the trial")
+    }
+
+    /// *** NAMED MUTANT — for an ineligible member, fall back to `Copy.headline`/`Copy.cta`
+    /// (the trial wording) instead of the P-58a/P-59a proposed pair: dies here. *** This is the
+    /// branch's DEFAULT for an ineligible member — reached with no debug flag at all.
+    func test_ineligibleMemberDefaultsToTheProposedCandidateA() {
+        let headline = PaywallScreen.headlineText(isEligibleForTrial: false)
+        let cta = PaywallScreen.ctaText(isEligibleForTrial: false)
+        XCTAssertEqual(headline, "Choose your plan.")
+        XCTAssertEqual(cta, "Subscribe")
+        XCTAssertFalse(headline.contains("trial"))
+        XCTAssertFalse(cta.lowercased().contains("trial"))
+    }
+
+    /// Candidate (b) — reachable only when `debugCandidateB` is explicitly `true`.
+    func test_ineligibleMemberReadsCandidateBOnlyWhenTheDebugFlagIsSet() {
+        let headline = PaywallScreen.headlineText(isEligibleForTrial: false, debugCandidateB: true)
+        let cta = PaywallScreen.ctaText(isEligibleForTrial: false, debugCandidateB: true)
+        XCTAssertEqual(headline, "Tithe, by the month or the year.")
+        XCTAssertEqual(cta, "Continue")
+    }
+
+    /// *** NAMED MUTANT — add `debugHeadlineCandidateB` (or any candidate-B switch) to
+    /// `PaywallScreen`'s `init(...)` parameter list: dies here. *** The (b) pair is reachable
+    /// only through a direct property assignment from `DebugScreenRouter` (itself entirely
+    /// `#if DEBUG`), never a production parameter.
+    func test_candidateBHasNoProductionParameter() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        guard let initStart = screen.range(of: "init(") else {
+            return XCTFail("PaywallScreen init not found")
+        }
+        guard let initEnd = screen.range(of: ") {", range: initStart.upperBound..<screen.endIndex) else {
+            return XCTFail("PaywallScreen init's closing paren not found")
+        }
+        let initParams = screen[initStart.upperBound..<initEnd.lowerBound]
+        XCTAssertFalse(initParams.contains("debugHeadlineCandidateB"),
+                       "the candidate-B switch must never be an init parameter")
+        XCTAssertFalse(initParams.contains("Candidate"),
+                       "no candidate-selection parameter of any name belongs in the init")
+    }
 }
