@@ -59,7 +59,12 @@ struct RedesignPaywallFlow: View {
             // this ever renders a footnote.
             isEligibleForTrial: subscriptionService.isEligibleForTrial,
             termsAction: { showTerms = true },
-            privacyAction: { showPrivacy = true }
+            privacyAction: { showPrivacy = true },
+            // FD-129(a). Read directly off the environment's published `products`, the same way
+            // `priceLabel`/`isEligibleForTrial` above already do — a published fact, not a call.
+            // The App Store can return only one of the two subscriptions (one still "Waiting for
+            // Review"); this is what keeps a card from ever being drawn for the other one.
+            visiblePlans: RedesignPlan.visiblePlans(loadedProductIDs: Set(subscriptionService.products.map(\.id)))
         )
         .task { await model.prepare() }
         .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in

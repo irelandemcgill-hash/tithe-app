@@ -65,6 +65,28 @@ enum RedesignPlan: String, CaseIterable, Identifiable {
         case .monthly: return SubscriptionService.fallbackMonthlyPrice
         }
     }
+
+    // MARK: - FD-129(a) — the App Store returns only one of the two subscriptions
+    //
+    // Realistic while one is still "Waiting for Review"/"Missing Metadata": the product list
+    // is non-empty, so the paywall is not in its store-unreachable state, but a card drawn for
+    // the plan that did NOT load quoted `fallbackPrice` (a constant, not a price the App Store
+    // gave us) and its CTA silently returned `.cancelled` (`PaywallLiveBridge.purchase`'s
+    // `guard let product = ... else { return .cancelled }`). Fix: a card is drawn — and can be
+    // selected — only for a plan whose product has actually loaded.
+
+    /// `allCases`, filtered to the plans a live product backs, in the pinned order.
+    @MainActor static func visiblePlans(loadedProductIDs: Set<String>) -> [RedesignPlan] {
+        allCases.filter { loadedProductIDs.contains($0.productID) }
+    }
+
+    /// Keeps `current` if it is still visible; otherwise moves to the first visible plan (never
+    /// leaves selection pointed at a plan with no card and no product to buy). `visible.isEmpty`
+    /// (nothing loaded yet, or the store really is unreachable) keeps `current` — there is
+    /// nothing to move to, and no card is drawn either way.
+    static func resolvedSelection(current: RedesignPlan, visible: [RedesignPlan]) -> RedesignPlan {
+        visible.contains(current) ? current : (visible.first ?? current)
+    }
 }
 
 // MARK: - TithePlansBlock / TithePlanCard

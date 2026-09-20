@@ -111,4 +111,70 @@ final class PaywallTermsLinksTests: XCTestCase {
                        "PaywallScreen itself must not read the service directly for this value — it takes it as a parameter")
         XCTAssertFalse(screen.contains("checkTrialEligibility"), "PaywallScreen must never call the service")
     }
+
+    // MARK: - 3 · FD-129(a) — the App Store returns only one of the two subscriptions
+    //
+    // Realistic while one is still "Waiting for Review"/"Missing Metadata": the product list is
+    // non-empty (not the store-unreachable state), but the missing plan's card quoted
+    // `plan.fallbackPrice` (a constant, not a price the App Store gave us) and, if selected, its
+    // CTA silently returned `.cancelled` (`PaywallLiveBridge.purchase`'s `guard let product =
+    // service.products.first(...) else { return .cancelled }`). Fix: a card is drawn — and can
+    // be selected — only for a plan whose product has actually loaded.
+
+    /// *** NAMED MUTANT (card-drawn-for-missing-product) — drop the `loadedProductIDs.contains`
+    ///     filter (return `allCases` unconditionally): dies here. ***
+    @MainActor
+    func test_visiblePlansOnlyIncludesLoadedProducts() {
+        XCTAssertEqual(
+            RedesignPlan.visiblePlans(loadedProductIDs: [RedesignPlan.annual.productID, RedesignPlan.monthly.productID]),
+            [.annual, .monthly], "both load: both cards, pinned order")
+        XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: [RedesignPlan.annual.productID]),
+                       [.annual], "only Annual's product loaded: only the Annual card")
+        XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: [RedesignPlan.monthly.productID]),
+                       [.monthly], "only Monthly's product loaded: only the Monthly card")
+        XCTAssertEqual(RedesignPlan.visiblePlans(loadedProductIDs: []), [],
+                       "neither loaded: no cards (the store-unreachable/pre-load state)")
+    }
+
+    /// *** NAMED MUTANT (selection-left-on-missing-plan) — return `current` unconditionally
+    ///     (drop the `visible.contains` check): dies here. *** A member must never be left with
+    ///     the missing plan selected — its card is not drawn and its CTA would silently cancel.
+    func test_resolvedSelectionMovesOffAMissingPlan() {
+        XCTAssertEqual(RedesignPlan.resolvedSelection(current: .annual, visible: [.annual, .monthly]), .annual,
+                       "present: selection is untouched")
+        XCTAssertEqual(RedesignPlan.resolvedSelection(current: .annual, visible: [.monthly]), .monthly,
+                       "Annual is preselected by default but only Monthly loaded: selection moves to Monthly")
+        XCTAssertEqual(RedesignPlan.resolvedSelection(current: .monthly, visible: [.annual]), .annual,
+                       "same the other way")
+        XCTAssertEqual(RedesignPlan.resolvedSelection(current: .annual, visible: []), .annual,
+                       "nothing visible: nothing to move to; the screen draws no cards either way")
+    }
+
+    /// *** NAMED MUTANT (fallback-reaches-disclosure) — guard on `productsAvailable` alone
+    ///     (drop the `visiblePlans.contains(selection)` half): dies here. *** `productsAvailable`
+    ///     stays `true` for the instant before the first fetch resolves AND for the
+    ///     one-of-two-products case — neither means the SELECTED plan's product has loaded, and
+    ///     `priceLabel(for:)` falls back to `plan.fallbackPrice` when it hasn't.
+    func test_footnoteNeverDrawsWhenTheSelectedPlansProductHasNotLoaded() {
+        XCTAssertTrue(PaywallScreen.footnoteVisible(productsAvailable: true, selection: .annual, visiblePlans: [.annual, .monthly]))
+        XCTAssertTrue(PaywallScreen.footnoteVisible(productsAvailable: true, selection: .monthly, visiblePlans: [.monthly]),
+                      "one-product case: the footnote may still quote the ONE loaded product")
+        XCTAssertFalse(PaywallScreen.footnoteVisible(productsAvailable: true, selection: .annual, visiblePlans: [.monthly]),
+                       "selection points at the missing plan: no footnote, no fallback price")
+        XCTAssertFalse(PaywallScreen.footnoteVisible(productsAvailable: true, selection: .annual, visiblePlans: []),
+                       "the pre-load instant: nothing loaded yet, no footnote")
+        XCTAssertFalse(PaywallScreen.footnoteVisible(productsAvailable: false, selection: .annual, visiblePlans: [.annual, .monthly]),
+                       "store-unreachable stays store-unreachable")
+    }
+
+    /// The card block reads `visiblePlans`, never `RedesignPlan.allCases` unconditionally — the
+    /// source-level tripwire for `card-drawn-for-missing-product` at the actual call site (the
+    /// behavioural pin above tests the pure filter; this pins that the screen actually calls it).
+    func test_thePlansBlockDrawsOnlyVisiblePlans() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("TithePlansBlock(plans: visiblePlans, selection: $selection, priceLabel: priceLabel)"),
+                      "the plans block must draw only the plans a live product backs")
+        XCTAssertFalse(screen.contains("TithePlansBlock(plans: RedesignPlan.allCases"),
+                       "must not fall back to drawing every case regardless of what loaded")
+    }
 }

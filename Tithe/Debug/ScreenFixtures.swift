@@ -139,14 +139,20 @@ enum ScreenFixtures {
     /// (`RedesignPaywallFlowModel.isRestoreEnabled`) dims it during a retry — the fixture route
     /// simply never named it. `!isRetrying` alone (not `productsAvailable`), matching the model's
     /// own rule that a returning subscriber needs restore most exactly when products can't load.
-    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool, isPrimaryEnabled: Bool, isRestoreEnabled: Bool) {
-        let (productsAvailable, isRetrying): (Bool, Bool)
+    /// FD-129(a) capture aid (2026-09-20). `-titheSeedPaywallStore annualOnly|monthlyOnly` seeds
+    /// the one-of-two-products defect's fixed state directly (no bridge, no StoreKit) — the same
+    /// shape as `unavailable`/`retrying` above. `visiblePlans` defaults to `RedesignPlan.
+    /// allCases` so the existing `ready`/`unavailable`/`retrying` captures stay byte-identical.
+    static func paywallStoreState(from arguments: [String]) -> (productsAvailable: Bool, isRetrying: Bool, isPrimaryEnabled: Bool, isRestoreEnabled: Bool, visiblePlans: [RedesignPlan]) {
+        let (productsAvailable, isRetrying, visiblePlans): (Bool, Bool, [RedesignPlan])
         switch arguments.value(after: "-titheSeedPaywallStore") {
-        case "unavailable": (productsAvailable, isRetrying) = (false, false)
-        case "retrying": (productsAvailable, isRetrying) = (false, true)
-        default: (productsAvailable, isRetrying) = (true, false)
+        case "unavailable": (productsAvailable, isRetrying, visiblePlans) = (false, false, [])
+        case "retrying": (productsAvailable, isRetrying, visiblePlans) = (false, true, [])
+        case "annualOnly": (productsAvailable, isRetrying, visiblePlans) = (true, false, [.annual])
+        case "monthlyOnly": (productsAvailable, isRetrying, visiblePlans) = (true, false, [.monthly])
+        default: (productsAvailable, isRetrying, visiblePlans) = (true, false, RedesignPlan.allCases)
         }
-        return (productsAvailable, isRetrying, productsAvailable && !isRetrying, !isRetrying)
+        return (productsAvailable, isRetrying, productsAvailable && !isRetrying, !isRetrying, visiblePlans)
     }
 
     /// FD-130(c), landed, capture aid. `-titheSeedPaywallTrial ineligible` drives the `paywall`

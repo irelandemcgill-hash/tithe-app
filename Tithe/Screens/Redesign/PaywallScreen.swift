@@ -68,6 +68,12 @@ struct PaywallScreen: View {
     /// owns `back()`/`restore()`.
     var termsAction: () -> Void = {}
     var privacyAction: () -> Void = {}
+    /// FD-129(a). The plans a live product actually backs, in the pinned order — a card is
+    /// drawn (and can be selected) only for a plan in this list. Defaulted to `RedesignPlan.
+    /// allCases` so every existing call site (and reference capture) is unaffected. Realistic
+    /// while one subscription is still "Waiting for Review": the App Store can return only one
+    /// of the two, and the screen must never draw a card, or quote a price, for the other one.
+    var visiblePlans: [RedesignPlan] = RedesignPlan.allCases
 
     @State private var selection: RedesignPlan
 
@@ -83,7 +89,8 @@ struct PaywallScreen: View {
         retryAction: @escaping () -> Void = {},
         isEligibleForTrial: Bool = true,
         termsAction: @escaping () -> Void = {},
-        privacyAction: @escaping () -> Void = {}
+        privacyAction: @escaping () -> Void = {},
+        visiblePlans: [RedesignPlan] = RedesignPlan.allCases
     ) {
         self.initialSelection = initialSelection
         self.primaryAction = primaryAction
@@ -97,7 +104,8 @@ struct PaywallScreen: View {
         self.isEligibleForTrial = isEligibleForTrial
         self.termsAction = termsAction
         self.privacyAction = privacyAction
-        _selection = State(initialValue: initialSelection)
+        self.visiblePlans = visiblePlans
+        _selection = State(initialValue: RedesignPlan.resolvedSelection(current: initialSelection, visible: visiblePlans))
     }
 
     var body: some View {
@@ -118,7 +126,10 @@ struct PaywallScreen: View {
                     // dimmed. No layout invention beyond removing them: `storeNotice` below sits
                     // where the first card began, same leading inset the footnote already had.
                     if productsAvailable {
-                        TithePlansBlock(plans: RedesignPlan.allCases, selection: $selection, priceLabel: priceLabel)
+                        // FD-129(a). Only the plans a live product backs — never `allCases`
+                        // unconditionally, or a missing product's card would quote
+                        // `plan.fallbackPrice` and its CTA would silently do nothing.
+                        TithePlansBlock(plans: visiblePlans, selection: $selection, priceLabel: priceLabel)
                             // H-5 (2026-09-07). `Tithe Prototype.dc.html:339` gives
                             // the plans wrapper its own `margin-top:8px` ON TOP OF
                             // the row gap; it was absent, so the whole plans block
@@ -151,6 +162,14 @@ struct PaywallScreen: View {
             TitheOnboardingSpineChrome(index: nil, backAction: backAction)
             bottomCTA
         }
+        // FD-129(a). `visiblePlans` can change after this view first appears (the live flow
+        // reads it off `subscriptionService.products`, which is still empty on the very first
+        // render and fills in once `prepare()`'s fetch resolves) — `@State` only takes `init`'s
+        // value on the FIRST appearance of this view's identity, so a later change needs this to
+        // keep `selection` off a plan whose card no longer draws.
+        .onChange(of: visiblePlans) { _, newVisible in
+            selection = RedesignPlan.resolvedSelection(current: selection, visible: newVisible)
+        }
     }
 
     /// `product.displayPrice` when the live StoreKit product has loaded; otherwise
@@ -170,10 +189,21 @@ struct PaywallScreen: View {
     /// have is not stated — no live product, no footnote at all, never the fallback constant
     /// dressed up as a live number.
     private var footnote: String? {
-        guard productsAvailable else { return nil }
+        guard Self.footnoteVisible(productsAvailable: productsAvailable, selection: selection, visiblePlans: visiblePlans) else { return nil }
         let price = priceLabel(for: selection)
         let period = selection == .annual ? "a year" : "a month"
         return Self.footnoteText(price: price, period: period, isEligibleForTrial: isEligibleForTrial)
+    }
+
+    /// FD-129(a). `productsAvailable` alone is not enough: it stays `true` for the instant
+    /// before the first fetch resolves (nothing loaded yet) AND for the one-of-two-products case
+    /// (SOME product loaded, just maybe not the selected one) — neither means the SELECTED
+    /// plan's product has actually loaded, and `priceLabel(for:)` falls back to
+    /// `plan.fallbackPrice` (a constant, not a price the App Store gave us) when it hasn't. Pure
+    /// and `static` so it is pinned behaviourally, the same shape `footnoteText` above already
+    /// is.
+    static func footnoteVisible(productsAvailable: Bool, selection: RedesignPlan, visiblePlans: [RedesignPlan]) -> Bool {
+        productsAvailable && visiblePlans.contains(selection)
     }
 
     /// P-55 — FINAL 2026-09-20, founder: "P-55 yes" (register §T addendum 14). Pure and
