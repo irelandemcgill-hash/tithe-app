@@ -238,10 +238,16 @@ struct RedesignClarityTab: View {
         do {
             try RedesignHabitsWrites.toggleTodayMark(habitID: uuid, in: modelContext)
             TitheHaptics.play(.tap)
+            reload()
         } catch {
             TitheLog.general.error("RedesignClarityTab: a mark could not be written")
+            // U-5 (UX audit 2026-09-20): a failed write is a store that cannot be read — the
+            // same conclusion `RedesignHabitsFlow.setUnreadable()` reaches for a failed write
+            // on this surface's own habit-marking screen. Raised directly rather than left to
+            // an unconditional reload(), whose own fresh reads could well succeed and silently
+            // draw the normal card back, as if the tap had landed.
+            state = RedesignClarityResolver.resolve(isLedgerUnreadable: true, hasAnySession: true)
         }
-        reload()
     }
 
     // MARK: - This week, Sunday-first (pure)

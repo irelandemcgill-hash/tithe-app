@@ -280,6 +280,33 @@ final class RedesignTabsFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignClarityResolver.resolve(isLedgerUnreadable: true, hasAnySession: false), .unreadable)
     }
 
+    /// U-5 (UX audit 2026-09-20): `toggleMark`'s `catch` logged the failed write and called the
+    /// general `reload()` — whose own fresh reads could well succeed, silently drawing the
+    /// NORMAL card back as if the tap had landed. `RedesignHabitsFlow.setUnreadable()`
+    /// (`:459-462`) reaches the exact same conclusion for a failed write on the same surface's
+    /// OWN habit-marking screen: a write that failed is a store that cannot be read. Clarity now
+    /// raises its own existing unreadable state instead of reloading past the failure.
+    ///
+    /// *** NAMED MUTANT — restore the unconditional `reload()` after the catch (or drop the
+    ///     `state = RedesignClarityResolver.resolve(isLedgerUnreadable: true` line): dies here.
+    ///     ***
+    func test_aFailedMarkWriteRaisesTheUnreadableStateRatherThanReloading() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.clarityTab))
+        guard let start = code.range(of: "private func toggleMark(_ id: String) {"),
+              let end = code.range(of: "\n    }", range: start.upperBound..<code.endIndex) else {
+            return XCTFail("toggleMark not found")
+        }
+        let body = code[start.upperBound..<end.lowerBound]
+        guard let catchStart = body.range(of: "} catch {") else {
+            return XCTFail("toggleMark's catch arm not found")
+        }
+        let catchBody = body[catchStart.upperBound...]
+        XCTAssertTrue(catchBody.contains("state = RedesignClarityResolver.resolve(isLedgerUnreadable: true"),
+                      "a failed write must raise the tab's own unreadable state directly")
+        XCTAssertFalse(catchBody.contains("reload()"),
+                       "the catch arm must not call the general reload(), which could mask the failure")
+    }
+
     /// Fix round 1 (Important 2). The bar row's letters are "SMTWTFS", so the week must be
     /// Sunday-first on EVERY locale. The calendar handed in below is Monday-first — the inherited
     /// `Calendar.current` on a European device — and the session ended on the Sunday before a
