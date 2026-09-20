@@ -151,6 +151,7 @@ exports.createLinkToken = onCall(
 const { firstMatch, reconcile } = require("./witnessRule.js");
 const { syncCandidates } = require("./transactionsSync.js");
 const { shouldSkipRefresh } = require("./refreshCooldown.js");
+const { AMOUNT_FLOOR, AMOUNT_CAP, isValidConsequenceAmount } = require("./consequenceAmountBounds.js");
 
 /**
  * witnessCheck — the witness's one act. Slice 3, Task 4; extended Slice 4,
@@ -887,6 +888,16 @@ exports.onSessionEvent = onDocumentWritten(
  * behavior); a record with a recognized method but no dollar amount (e.g. a
  * fitness/wellbeing consequence, which is goal-based) now still bumps its
  * redirectBreakdown bucket.
+ *
+ * FD-127(7), PROPOSED 2026-09-20 — NOT YET RULED BY THE FOUNDER.
+ * `consequences` is client-writable (firestore.rules:99-101), and "a valid
+ * positive amount" used to mean exactly that and nothing more — no upper
+ * bound, so a client could write any positive number here and inflate
+ * `totalRedirectedAllTime` for every member. `isValidConsequenceAmount`
+ * bounds it to the app's own stake range ($10-$200,
+ * consequenceAmountBounds.js). An amount outside that range is logged and
+ * ignored, exactly like a missing amount always was — the method breakdown
+ * bucket (unbounded, not a dollar figure) is untouched by this change.
  */
 exports.onConsequenceRecord = onDocumentCreated(
   { document: "users/{uid}/consequences/{consequenceId}", region: "us-central1" },
@@ -898,7 +909,14 @@ exports.onConsequenceRecord = onDocumentCreated(
     const consequenceId = event.params.consequenceId;
 
     const rawAmount = Number(data.amount);
-    const amount = (Number.isFinite(rawAmount) && rawAmount > 0) ? rawAmount : null;
+    const amount = isValidConsequenceAmount(rawAmount) ? rawAmount : null;
+    if (data.amount !== undefined && data.amount !== null && amount === null) {
+      console.warn(
+        `[onConsequenceRecord] rejected out-of-bounds amount ${data.amount} for ` +
+        `users/${uid}/consequences/${consequenceId} — app bounds are ` +
+        `[${AMOUNT_FLOOR}, ${AMOUNT_CAP}] (TitheAmountPolicy, OnboardingStore.swift:26-27)`
+      );
+    }
     const method = normalizeRedirectMethod(data.method);
     const causeSlug = method === "charity" ? extractCauseSlug(data) : null;
 
