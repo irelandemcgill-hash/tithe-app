@@ -1,5 +1,6 @@
 import XCTest
 import UserNotifications
+import Combine
 @testable import Tithe
 
 // MARK: - NotificationServiceTests
@@ -200,13 +201,28 @@ final class NotificationServiceTests: XCTestCase {
     ///     `UNUserNotificationCenter.addRequest`: dies on the first source assertion. ***
     /// *** NAMED MUTANT (trial-latch-set-unauthorised) — delete the `guard isAuthorized else {
     ///     return }` guard in `scheduleTrialUpsellNotifications`: dies on the latch assertion. ***
+    /// CORRECTED 2026-09-20 (whole-plan review F6): this pin read raw source and never asserted
+    /// the bare form's absence, so reverting to `add(request)` while leaving any comment quoting
+    /// the handler (e.g. this doc comment's own text) kept it green. Now scanned comment-stripped
+    /// (`RedesignSourceScan.codeOnly`) with a negative assertion for the fire-and-forget form.
+    /// *** NAMED MUTANT (notification-add-bare-form-present) — add a second, bare `add(request)`
+    ///     call beside the real one: dies on the negative assertion below. ***
     func test_notificationAddIsNeverFireAndForget() throws {
-        let source = try String(
+        let raw = try String(
             contentsOf: repoRoot.appendingPathComponent("Tithe/Services/NotificationService.swift"),
             encoding: .utf8
         )
-        XCTAssertTrue(source.contains("add(request) { error in"),
+        let code = RedesignSourceScan.codeOnly(raw)
+        XCTAssertTrue(code.contains("add(request) { error in"),
                       "the completion handler is the only way to know a schedule was rejected")
+        let callSites = code.components(separatedBy: "add(request)").dropFirst()
+        XCTAssertGreaterThan(callSites.count, 0, "the premise: NotificationService calls add(request)")
+        for afterCall in callSites {
+            let nextNonWhitespace = afterCall.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1)
+            XCTAssertEqual(nextNonWhitespace, "{",
+                           "a bare add(request), with no completion handler, is a schedule "
+                           + "rejection nothing ever reports")
+        }
     }
 
     // MARK: - Fix round 1, C1 (2026-09-20)
@@ -307,6 +323,26 @@ final class NotificationServiceTests: XCTestCase {
         await service.refreshScheduledNotifications().value
 
         XCTAssertTrue(service.isAuthorized, "a foreground resync must pick up a real OS grant even though the cache started false")
+    }
+
+    /// F10 (whole-plan review, 2026-09-20). `isAuthorized` is `@Published` and was assigned on
+    /// EVERY `.active` transition even when the OS answer had not changed, so every observer
+    /// re-rendered on each foreground for no reason — `@Published` publishes on assignment, not
+    /// on a value change.
+    /// *** NAMED MUTANT (f10-unconditional-assign) — assign `isAuthorized` unconditionally again
+    ///     (drop the equality guard): dies on the change-count assertion. ***
+    func test_refreshScheduledNotificationsDoesNotRepublishAnUnchangedStatus() async {
+        let center = FakeNotificationCenter()
+        center.stubbedAuthorizationStatus = .authorized
+        let service = NotificationService(center: center)
+        await service.refreshScheduledNotifications().value   // primes isAuthorized = true
+
+        var changeCount = 0
+        let cancellable = service.$isAuthorized.dropFirst().sink { _ in changeCount += 1 }
+        await service.refreshScheduledNotifications().value   // same status again
+        cancellable.cancel()
+
+        XCTAssertEqual(changeCount, 0, "no observer should re-render for an unchanged authorization status")
     }
 }
 

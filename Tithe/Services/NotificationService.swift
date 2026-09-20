@@ -158,7 +158,14 @@ final class NotificationService: ObservableObject {
     func refreshScheduledNotifications() -> Task<Void, Never> {
         Task { @MainActor in
             let status = await self.center.currentAuthorizationStatus()
-            self.isAuthorized = Self.isEffectivelyAuthorized(status)
+            // F10 (whole-plan review, 2026-09-20): `isAuthorized` is `@Published`, which publishes
+            // on every assignment regardless of whether the value changed — this runs on every
+            // `.active` transition, so an unconditional assign re-rendered every observer on each
+            // foreground even when the OS answer was unchanged.
+            let resolved = Self.isEffectivelyAuthorized(status)
+            if self.isAuthorized != resolved {
+                self.isAuthorized = resolved
+            }
             self.scheduleWeeklySummary()
         }
     }
