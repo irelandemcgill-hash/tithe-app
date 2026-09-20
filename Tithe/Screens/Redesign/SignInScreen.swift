@@ -67,6 +67,10 @@ import SwiftUI
 struct SignInScreen: View {
     var toCreateAccount: () -> Void = {}
     var toSignInWithApple: () -> Void = {}
+    /// U-4 (2026-09-20 UX heuristic audit, evaluator A finding 5): the threshold state was the
+    /// only screen in the onboarding spine with no way back. Defaulted `{}` so every other call
+    /// site (there is only one, `RedesignOnboardingContainerView.swift`) is unaffected until wired.
+    var backAction: () -> Void = {}
 
     /// Hunt #6 (2026-09-20). The member-facing line for an auth failure, injected — this screen
     /// never invents one. `nil` draws nothing, which is the cancel path
@@ -104,6 +108,8 @@ struct SignInScreen: View {
             case .create, .form: panelBlock
             case .about: aboutBlock
             }
+
+            thresholdBackButton
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -218,6 +224,30 @@ struct SignInScreen: View {
         }
         .padding(.horizontal, Metrics.thresholdHorizontalPadding)
         .padding(.bottom, Metrics.thresholdBottomPadding)
+    }
+
+    /// U-4. The same chevron the rest of the spine draws
+    /// (`TitheOnboardingSpineChrome`'s back button, `OnboardingContentBlocks.swift:112-119`) —
+    /// same glyph, same 48pt tap target, same "Back" accessibility label, its `Metrics` reused
+    /// rather than re-transcribed. Rendered directly here, not via the whole chrome, because that
+    /// component also draws a Monogram (this screen already renders its own `TitheWordmark`) and
+    /// a progress track — `OnboardingContentBlocks.swift:60-62` names `signIn` as one of the
+    /// three screens the 16-step spine chrome excludes. Only the threshold state lacked a way
+    /// back; `.create`/`.form` already have `backTextButton` and `.about` has its own.
+    @ViewBuilder
+    private var thresholdBackButton: some View {
+        if view == .threshold {
+            Button(action: backAction) {
+                TitheBackGlyph(size: TitheOnboardingSpineChrome.Metrics.backGlyphSize,
+                               ink: TitheColors.flowCreamDark)
+                    .frame(width: TitheOnboardingSpineChrome.Metrics.backTapTarget,
+                           height: TitheOnboardingSpineChrome.Metrics.backTapTarget)
+            }
+            .padding(.leading, TitheOnboardingSpineChrome.Metrics.backLeading)
+            .padding(.top, TitheOnboardingSpineChrome.Metrics.backTop)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityLabel("Back")
+        }
     }
 
     /// "Outline pill 58pt, 1pt rgba(237,231,211,0.62), ink #EDE7D3, label 'Create an account'."
