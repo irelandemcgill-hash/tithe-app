@@ -439,11 +439,10 @@ struct SettingsView: View {
                 } message: {
                     Text("This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone.")
                 }
-                // FD-132, staged 2026-09-20, not yet founder-ruled. A failed
-                // deletion used to only log — the sheet closed and the member
-                // assumed the account was gone. P-57 (PROPOSED, not final,
-                // not in the copy register — the founder's word adds it):
-                // "Your account was not deleted."
+                // FD-132. A failed deletion used to only log — the sheet closed
+                // and the member assumed the account was gone. P-57, FINAL
+                // 2026-09-20, founder verbatim "P-57 yes" (register §T addendum
+                // 14; copy register row P-57): "Your account was not deleted."
                 .alert(
                     "Your account was not deleted.",
                     isPresented: $showDeletionFailedAlert
