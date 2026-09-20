@@ -74,6 +74,16 @@ struct SessionSetupView: View {
     /// the state is its own value — the same shape `authPrompt`'s alert uses one level up.
     @State private var healthGateShown = false
     @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
+    /// G1/G2 (fix round 3). `dismissHealthGate()` increments this on every dismiss; the request
+    /// function captures it at entry and checks it again after the `await` — a request that is
+    /// no longer current (the member backed out, possibly followed by a second request) touches
+    /// no state at all. Replaces the Bool `shouldProceedAfterGrant` took (fix round 2), which
+    /// only guarded `.granted` (G1: an orphaned `.denied` still wrote a line the member never
+    /// saw) and could not tell "dismissed" apart from "dismissed, then re-opened and re-tapped"
+    /// (G2: a reset `isRequesting` let a second request start while the first was still in
+    /// flight; the first's late `.granted` then committed from under the member once
+    /// `healthGateShown` was `true` again for the second attempt).
+    @State private var healthGateEpoch = 0
     @State var showWheelSheet: Bool = false
     @State var pickerHours: Int = 0
     @State var pickerMinutes: Int = 25
@@ -219,15 +229,19 @@ struct SessionSetupView: View {
         )
     }
 
-    /// F2 (fix round 2, Critical). `PermissionsScreen`'s back glyph and chrome "Later" are not
-    /// `.disabled(state.isRequesting)` (`PermissionsScreen.swift:353,375`) — only the primary and
-    /// bottom secondary controls are — so a member can tap Connect, then back out mid-request.
-    /// The unstructured `Task` driving `requestAuthorization()` keeps running after
-    /// `healthGateShown` is set back to `false`; if it resolves `.granted`, the three call sites
-    /// below would otherwise start a session from a screen the member already left. Pure and
-    /// static so the decision is testable without standing up a view: `coverStillShown` is
-    /// exactly `healthGateShown` read at the moment the grant resolves.
-    static func shouldProceedAfterGrant(coverStillShown: Bool) -> Bool { coverStillShown }
+    /// F2 (fix round 2) / G1, G2 (fix round 3, Critical). `PermissionsScreen`'s back glyph and
+    /// chrome "Later" are not `.disabled(state.isRequesting)` (`PermissionsScreen.swift:353,375`)
+    /// — only the primary and bottom secondary controls are — so a member can tap Connect, then
+    /// back out mid-request. The unstructured `Task` driving `requestAuthorization()` keeps
+    /// running after the member backs out; without this check, the three call sites below would
+    /// otherwise act on a request the member already walked away from — in EITHER outcome
+    /// (G1: an orphaned `.denied` wrote a line the member never saw; G2: resetting
+    /// `isRequesting` on dismiss let a second request start while the first was still in flight,
+    /// and the first's late `.granted` then committed once the cover was showing again for the
+    /// second attempt). Pure and static so the decision is testable without standing up a view:
+    /// `captured` is the epoch read when the request started, `current` is the epoch read again
+    /// after the `await` — equal means nothing dismissed this gate in between.
+    static func requestIsCurrent(captured: Int, current: Int) -> Bool { captured == current }
 
     // MARK: - Method-awareness (kept from the old cover; restyled below)
 
@@ -932,6 +946,7 @@ struct SessionSetupView: View {
     /// that request's own return (`requestHealthThenStart`, below) ever flipped it back.
     private func dismissHealthGate() {
         healthGateShown = false
+        healthGateEpoch += 1
         healthGateState.isRequesting = false
         healthGateState.deniedLine = nil
     }
@@ -952,14 +967,16 @@ struct SessionSetupView: View {
     private func requestHealthThenStart() async {
         guard !healthGateState.isRequesting else { return }
         healthGateState.isRequesting = true
+        let epoch = healthGateEpoch
         await healthKitService.requestAuthorization()
+        // G1/G2 (fix round 3, Critical): above BOTH `isRequesting = false` and the switch, on
+        // purpose — a superseded request (the member backed out, bumping the epoch, maybe
+        // followed by a second Connect tap that captured a NEW epoch) touches NOTHING below,
+        // in either outcome branch.
+        guard Self.requestIsCurrent(captured: epoch, current: healthGateEpoch) else { return }
         healthGateState.isRequesting = false
         switch RedesignPermissionsBridge.healthOutcome(isAuthorized: healthKitService.isAuthorized) {
         case .granted:
-            // F2 (fix round 2, Critical): a grant that resolves after the member already backed
-            // out (`dismissHealthGate()` above, which set `healthGateShown` back to `false`)
-            // must not start a session from a screen they left.
-            guard Self.shouldProceedAfterGrant(coverStillShown: healthGateShown) else { return }
             healthGateState.deniedLine = nil
             healthGateShown = false
             // I5 (fix round 1): one turn between dismissing this cover and presenting/starting
