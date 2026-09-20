@@ -305,7 +305,8 @@ final class RedesignDesignLinterTests: XCTestCase {
                                     + "releaseDrainDuration, pressDuration, settleDuration x2, snapBackDuration)")
     }
 
-    // MARK: - Rule 6 · tap targets (restored 2026-09-20, FD-125(a) / score #10)
+    // MARK: - Rule 6 · tap targets (restored 2026-09-20, FD-125(a) / score #10;
+    // widened 2026-09-20, fix round 1 after review)
     //
     // The rule was removed when its single subject (the sign-in password reveal) was deleted with
     // the dead email form. It comes back as a SWEEP rather than a single-subject assertion: any
@@ -314,8 +315,18 @@ final class RedesignDesignLinterTests: XCTestCase {
     // shrink.
     //
     // `RedesignSourceScan.frames(in:)` carries the scan and its own stated limits (see that file);
-    // the three cases below are its contract, table-tested on inline source strings before the
-    // sweep ever touches the real tree.
+    // the cases below are its contract, table-tested on inline source strings before the sweep
+    // ever touches the real tree. Fix round 1 widened the scanner to see the two-closure
+    // `Button { } label: { }` form and symbolic (`Metrics.name`) frame values — both were
+    // previously invisible end to end — and added the three cases marked below that the first
+    // round's table never tried, one of which (the `.onTapGesture` case) had never actually
+    // exercised that code path with a "found" result before.
+
+    private func offenders(in source: String) -> [RedesignSourceScan.FrameMatch] {
+        RedesignSourceScan.frames(in: source).matches.filter { match in
+            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
+        }
+    }
 
     func test_scannerTableCase_aSubFortyFourButtonIsFlagged() {
         let source = """
@@ -328,10 +339,7 @@ final class RedesignDesignLinterTests: XCTestCase {
             }
         }
         """
-        let offenders = RedesignSourceScan.frames(in: source).filter { match in
-            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
-        }
-        XCTAssertEqual(offenders.count, 1, "a bare 30x30 Button must be flagged")
+        XCTAssertEqual(offenders(in: source).count, 1, "a bare 30x30 Button must be flagged")
     }
 
     func test_scannerTableCase_aCompensatingLaterFrameReadsClean() {
@@ -349,10 +357,7 @@ final class RedesignDesignLinterTests: XCTestCase {
             }
         }
         """
-        let offenders = RedesignSourceScan.frames(in: source).filter { match in
-            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
-        }
-        XCTAssertEqual(offenders.count, 0, "the later 44x44 frame is what SwiftUI lays the view out at")
+        XCTAssertEqual(offenders(in: source).count, 0, "the later 44x44 frame is what SwiftUI lays the view out at")
     }
 
     func test_scannerTableCase_aDecorativeImageWithNoGestureReadsClean() {
@@ -364,30 +369,170 @@ final class RedesignDesignLinterTests: XCTestCase {
             }
         }
         """
-        let offenders = RedesignSourceScan.frames(in: source).filter { match in
-            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
+        XCTAssertEqual(offenders(in: source).count, 0, "a decorative image with no Button/onTapGesture nearby is not a tap target")
+    }
+
+    // MARK: Fix round 1 — the cases the review found missing
+
+    func test_scannerTableCase_aTwoClosureButtonWithASmallFrameInTheLabelIsFlagged() {
+        // Blind spot A: `Button { action } label: { content }` — six real, previously invisible
+        // sites (`HomeScreen.swift:607,617,843,889`, `BranchContentBlocks.swift:261`,
+        // `AuditContentBlocks.swift:309`). No frame is chained onto the whole construct here, so
+        // the label closure's own SOLE ROOT expression's frame is what governs it.
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button {
+                    doSomething()
+                } label: {
+                    Image(systemName: "star")
+                        .frame(width: 30, height: 30)
+                }
+            }
         }
-        XCTAssertEqual(offenders.count, 0, "a decorative image with no Button/onTapGesture nearby is not a tap target")
+        """
+        XCTAssertEqual(offenders(in: source).count, 1, "a 30x30 frame on the label's own root must be flagged")
+    }
+
+    func test_scannerTableCase_aTwoClosureButtonWithAPaddingEnlargedHitAreaReadsClean() {
+        // The real fix idiom (`AuditContentBlocks.ratingPill`, below): a `contentShape`
+        // snapshotted OUTSIDE positive padding really does enlarge the hit region in SwiftUI, by
+        // `2 * padding` on that axis. 40 + 2*2 = 44. Height-only frame, matching the real site —
+        // a width+height frame would still be flagged on the UNPADDED axis, which is correct.
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button {
+                    doSomething()
+                } label: {
+                    Text("Worth it")
+                        .frame(height: 40)
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -2)
+                }
+            }
+        }
+        """
+        XCTAssertEqual(offenders(in: source).count, 0, "padding(2) + contentShape + padding(-2) reaches 44 on the padded axis")
+    }
+
+    func test_scannerTableCase_anOnTapGestureBehindASmallLiteralFrameIsFlagged() {
+        // The backward-walk path (root -> forward through the chain including `.onTapGesture`
+        // itself) had never returned a "found" result in any test or on the real tree before
+        // this round — table-tested here for the first time.
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Capsule()
+                    .frame(width: 20, height: 20)
+                    .onTapGesture { doSomething() }
+            }
+        }
+        """
+        XCTAssertEqual(offenders(in: source).count, 1, "a 20x20 frame directly ahead of .onTapGesture must be flagged")
+    }
+
+    func test_scannerTableCase_aDecorativeChildInsideAButtonIsNotFlagged() {
+        // The scanner's first bug (task 7's original commit): an `.overlay` hairline underline
+        // nested inside a button's label is not what governs the button's own hit-testing
+        // bounds. Still excluded after the widening.
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button(action: {}) {
+                    Text("View terms")
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Color.black).frame(height: 1)
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        """
+        XCTAssertEqual(offenders(in: source).count, 0, "a decorative overlay hairline inside the label is not the button's own frame")
+    }
+
+    func test_scannerTableCase_aSymbolicFrameResolvingToFortyIsFlagged() {
+        let source = """
+        struct Sample: View {
+            enum Metrics {
+                static let pillHeight: CGFloat = 40
+            }
+            var body: some View {
+                Button(action: {}) {
+                    Text("Worth it")
+                }
+                .frame(height: Metrics.pillHeight)
+            }
+        }
+        """
+        let result = RedesignSourceScan.frames(in: source)
+        XCTAssertTrue(result.unresolvedSymbols.isEmpty, "pillHeight is declared in the same file and must resolve")
+        let hits = result.matches.filter { $0.isInteractive && (($0.height.map { $0 < 44 }) ?? false) }
+        XCTAssertEqual(hits.count, 1, "a symbolic frame resolving to 40 must be flagged")
+    }
+
+    func test_scannerTableCase_aSymbolicFrameResolvingToFortyEightReadsClean() {
+        let source = """
+        struct Sample: View {
+            enum Metrics {
+                static let pillHeight: CGFloat = 48
+            }
+            var body: some View {
+                Button(action: {}) {
+                    Text("Worth it")
+                }
+                .frame(height: Metrics.pillHeight)
+            }
+        }
+        """
+        XCTAssertEqual(offenders(in: source).count, 0, "a symbolic frame resolving to 48 reads clean")
+    }
+
+    func test_scannerTableCase_anUnresolvableSymbolIsReportedNotFailed() {
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button(action: {}) {
+                    Text("Worth it")
+                }
+                .frame(height: Metrics.mysteryHeight)
+            }
+        }
+        """
+        let result = RedesignSourceScan.frames(in: source)
+        XCTAssertEqual(result.matches.count, 0, "an unresolved symbol produces no verdict either way")
+        XCTAssertEqual(result.unresolvedSymbols, ["Metrics.mysteryHeight"])
     }
 
     /// *** NAMED MUTANT (tap-target-under-44) — add `.frame(width: 32, height: 32)` to a `Button`
     ///     in `Tithe/Components/Redesign/`: dies on the sweep's assertion. ***
     func test_noInteractiveControlPinsItselfUnderFortyFourPoints() throws {
         let dirs = ["Tithe/Screens/Redesign", "Tithe/Components/Redesign"]
-        // Measured at red, 2026-09-20 (Step 2 of task 7): the sweep found zero offenders across
-        // both directories. The allow-list is therefore empty — there is nothing to excuse.
+        // Measured at red, fix round 1, 2026-09-20: with the widened scanner (label-closure
+        // buttons, symbolic frames), the sweep found ONE real offender —
+        // `AuditContentBlocks.swift`'s `ratingPill` (`Metrics.pillHeight` = 40, no compensating
+        // hit area) — fixed in the same round (padding+contentShape+padding to 44; see the
+        // ratingPill diff and `AuditRatingPillHitAreaTests`/capture). Re-measured after the fix:
+        // zero offenders. The allow-list is therefore empty — there is nothing to excuse.
         let allowed: Set<String> = []
         var offenders: [String] = []
+        var unresolved: Set<String> = []
         for dir in dirs {
             for file in try RedesignSourceScan.swiftFiles(in: dir) {
                 let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(file))
-                for match in RedesignSourceScan.frames(in: code) where match.isInteractive {
+                let result = RedesignSourceScan.frames(in: code)
+                for match in result.matches where match.isInteractive {
                     if (match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false) {
                         offenders.append("\(file):\(match.symbol) \(match.width ?? -1)x\(match.height ?? -1)")
                     }
                 }
+                unresolved.formUnion(result.unresolvedSymbols.map { "\(file):\($0)" })
             }
         }
+        // Not a failure — the rule's remaining blind spot, printed so it stays visible.
+        print("Rule 6: \(unresolved.count) unresolved symbolic width/height reference(s): \(unresolved.sorted())")
         XCTAssertEqual(Set(offenders).subtracting(allowed), [],
                        "interactive controls under 44pt: \(offenders.sorted())")
     }
