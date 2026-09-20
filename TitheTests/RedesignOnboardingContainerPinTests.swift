@@ -206,7 +206,8 @@ final class RedesignOnboardingContainerPinTests: XCTestCase {
     /// *** NAMED MUTANT (U-2-fork-back-arrow) — drop the `backAction:` argument from the
     ///     `.redirect:` case's `ForkScreen(...)` call: dies here. ***
     func test_redirectCaseWiresForkScreensBackAction() throws {
-        let containerBodies = try caseBodies(in: try source("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift"))
+        // Review, 2026-09-20: comment-stripped, so a comment quoting the call cannot satisfy the pin.
+        let containerBodies = try caseBodies(in: RedesignSourceScan.codeOnly(try source("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift")))
         let redirectBody = try XCTUnwrap(containerBodies["redirect"], "container is missing case .redirect:")
         XCTAssertTrue(redirectBody.contains("backAction: { state.goBack() }"),
                       "case .redirect: must pass backAction: { state.goBack() } to ForkScreen, matching its neighbours")

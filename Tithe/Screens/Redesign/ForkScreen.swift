@@ -72,7 +72,7 @@ struct ForkScreen: View {
         _selection = State(initialValue: initialSelection)
     }
 
-    var backAction: () -> Void = {}
+    var backAction: () -> Void
 
     var body: some View {
         ZStack(alignment: .top) {
