@@ -243,13 +243,22 @@ enum RedesignObligationMapping {
     /// left before the window closes, floored to whole days. `obLapsed` owns what happens once
     /// the window has actually passed — this returns nil there, not a fourth sentence, so the two
     /// screens never disagree about whose state it is (Do-NOT #9).
-    static func daysLeftToMoveLabel(now: Date, windowCloses: Date) -> String? {
+    ///
+    /// CORRECTED 2026-09-20 (fix round 1, reviewer). P-60c ("Today is the last day to move it.")
+    /// used to fire for the whole final 24-HOUR BLOCK (`daysLeft == 0`), which is a calendar claim
+    /// the arithmetic did not back: a record closing at 9:00am on day 7 said "today is the last
+    /// day" starting at 9:00am on day 6, when the member in fact still had all of the next day.
+    /// The under-24h branch now checks `calendar.isDate(now, inSameDayAs: windowCloses)` — "today"
+    /// only when `now` and the close both fall on the SAME calendar day; otherwise the closing day
+    /// is tomorrow, and the singular ("1 day left") says so. `calendar` is injectable (default
+    /// `.current`) so a test can pin a time zone rather than depend on the machine running it.
+    static func daysLeftToMoveLabel(now: Date, windowCloses: Date, calendar: Calendar = .current) -> String? {
         let remaining = windowCloses.timeIntervalSince(now)
         guard remaining > 0 else { return nil }
         let daysLeft = Int(remaining / 86_400)
         if daysLeft >= 2 { return WindowDisclosureCopy.daysLeft(daysLeft) }
         if daysLeft == 1 { return WindowDisclosureCopy.oneDayLeft }
-        return WindowDisclosureCopy.lastDay
+        return calendar.isDate(now, inSameDayAs: windowCloses) ? WindowDisclosureCopy.lastDay : WindowDisclosureCopy.oneDayLeft
     }
 
     // MARK: - Account labels (Task 2, controller ruling R-b)
