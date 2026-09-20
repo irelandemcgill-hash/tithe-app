@@ -1112,4 +1112,140 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertTrue(habitsCase.contains("if screen == .unreadable { reload() }"),
                       "RedesignHabitsFlow.swift — primary()'s .habits arm: Try again's own reload")
     }
+
+    // =====================================================================
+    // MARK: - 24 · Hunt #16, fix round 2 (2026-09-20) — T5-2
+    // =====================================================================
+
+    /// T5-2 (controller ruling). Round 1's pin (`test_aFailedWriteEndsTheCallUnreadableAnd…`)
+    /// inspected four named functions and missed a fifth site of the identical bug:
+    /// `primary()`'s `.library` case (Done) reloads unconditionally, and the library sheet draws
+    /// no unreadable state of its own while open, so a `toggleLibrary` failure inside it looks
+    /// fine right up until Done's reload silently re-reads the (still healthy) store and clears
+    /// the flag before a frame shows it. Re-auditing every `reload()` call site in the file (by
+    /// content, per the standing rule) found a SECOND, un-named instance of the same shape:
+    /// `addCustomHabit`'s reload after `writeCue(cue, to: added)` — a failed cue write there is
+    /// equally unprotected.
+    ///
+    /// This widens the pin to ALL eleven `reload()` call sites in the file. Every one is exactly
+    /// one of:
+    ///   (a) inside a `do` block's SUCCESS path — Swift's own do/catch semantics skip it once
+    ///       `catch` runs, so no `isUnreadable` check is needed;
+    ///   (b) the literal guard `if !isUnreadable { reload() }`; or
+    ///   (c) a named, one-line-justified exception to (a)/(b) — the initial load, the DEBUG
+    ///       seed helper, "Try again", and `addCustomHabit`'s FIRST reload (already unreachable
+    ///       on failure through an earlier `guard wroteSuccessfully else { return }`, not an
+    ///       `isUnreadable` check at the call site itself).
+    /// The total count is pinned so a twelfth, unaudited site fails loudly instead of silently.
+    ///
+    /// *** NAMED MUTANT (habits-library-done-clears-failure) — remove the `.library` gate
+    ///     (restore a bare `reload()`): dies on the `.library` case assertion below. ***
+    func test_everyReloadCallSiteInTheFlowIsSafeGatedOrNamed() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+
+        func trimmedNonEmpty(_ body: String) -> [String] {
+            body.split(separator: "\n", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+        }
+
+        // The count anchor: every line that CALLS `reload()` (never the declaration itself).
+        // 3 (a) + 4 (b) + 4 (c) = 11, checked individually below.
+        let allLines = trimmedNonEmpty(flow)
+        let callSites = allLines.filter { $0.contains("reload()") && !$0.hasPrefix("private func reload()") }
+        XCTAssertEqual(callSites.count, 11,
+                       "a reload() call site was added or removed without updating this audit")
+
+        // (c) 1/4 — the flow's very first read, in `onAppear`. Nothing has run yet to raise
+        // `isUnreadable`, so there is nothing to protect against.
+        let bodyProp = try Self.functionBody(flow, "var body: some View {")
+        let bodyLines = trimmedNonEmpty(bodyProp)
+        guard let refreshIdx = bodyLines.firstIndex(of: "refreshRestDay()") else {
+            return XCTFail("onAppear's refreshRestDay() not found")
+        }
+        XCTAssertEqual(bodyLines[refreshIdx + 1], "reload()",
+                       "(c) initial load: the flow's first read, before anything could have set isUnreadable")
+
+        // (c) 2/4 — the DEBUG-only seed helper. Not a member write-failure path; its own forced
+        // arm runs AFTER this reload deliberately (documented on `applySeedIfNeeded` itself).
+        let seedBody = try Self.functionBody(flow, "private func applySeedIfNeeded() {")
+        let seedLines = trimmedNonEmpty(seedBody)
+        guard let seedQuizIdx = seedLines.firstIndex(where: { $0.hasPrefix("HabitsSeed.seedQuiz(viewModel:") }) else {
+            return XCTFail("applySeedIfNeeded's HabitsSeed.seedQuiz( call not found")
+        }
+        XCTAssertEqual(seedLines[seedQuizIdx + 1], "reload()",
+                       "(c) DEBUG-only seed helper, not a member write-failure path")
+
+        // (c) 3/4 — "Try again": the member's deliberate retry. A successful re-read is exactly
+        // what should clear the unreadable state. (Also its own dedicated pin, above.)
+        XCTAssertTrue(flow.contains("if screen == .unreadable { reload() }"),
+                      "(c) Try again: the deliberate retry this whole screen exists for")
+
+        let primaryBody = try Self.functionBody(flow, "private func primary(")
+        func primaryCase(_ start: String, upTo end: String) throws -> String {
+            guard let s = primaryBody.range(of: start), let e = primaryBody.range(of: end) else {
+                throw XCTSkip("primary() case \(start) or \(end) not found")
+            }
+            return String(primaryBody[s.upperBound..<e.lowerBound])
+        }
+
+        // (b) 1/4 — `.proposal`: a retake or cue-apply failure already raised isUnreadable.
+        let proposalCase = try primaryCase("case .proposal:", upTo: "case .library:")
+        XCTAssertTrue(proposalCase.contains("if !isUnreadable { reload() }"), "(b) .proposal")
+
+        // (b) 2/4 — `.library` (Done): THE site this round exists to fix. The sheet shows no
+        // unreadable state of its own while open, so Done's reload must not be what silently
+        // clears a failure that happened inside it.
+        let libraryCase = try primaryCase("case .library:", upTo: "case .custom:")
+        XCTAssertTrue(libraryCase.contains("if !isUnreadable { reload() }"),
+                      "(b) .library / Done: a toggleLibrary failure inside the sheet must survive Done")
+        XCTAssertFalse(trimmedNonEmpty(libraryCase).contains("reload()") &&
+                       !libraryCase.contains("if !isUnreadable { reload() }"),
+                       "no bare, ungated reload() left in .library")
+
+        // (a) 1/4+2/4 — `markHabit`: reload is the do-block's own last statement (round 1's own
+        // pin re-verifies the exact shape); counted here for the total.
+        let markBody = try Self.functionBody(flow, "private func markHabit(")
+        XCTAssertEqual(trimmedNonEmpty(markBody).filter { $0 == "reload()" }.count, 1,
+                       "(a) markHabit: exactly one reload(), inside the do block")
+
+        // (a) 3/4+4/4 — `toggleLibrary`: BOTH branches' reloads sit inside the `do` block, ahead
+        // of the write's own `try` succeeding; Swift's do/catch skips them on throw.
+        let toggleLibraryBody = try Self.functionBody(flow, "private func toggleLibrary(")
+        guard let toggleCatch = toggleLibraryBody.range(of: "} catch {") else {
+            return XCTFail("toggleLibrary's catch not found")
+        }
+        let toggleDoBlock = String(toggleLibraryBody[..<toggleCatch.lowerBound])
+        XCTAssertEqual(trimmedNonEmpty(toggleDoBlock).filter { $0 == "reload()" }.count, 2,
+                       "(a) toggleLibrary: both reloads sit in the do block, before its own catch")
+
+        // (c) 4/4 — `addCustomHabit`'s FIRST reload: unreachable on failure through the earlier
+        // `guard wroteSuccessfully else { return }`, not a call-site `isUnreadable` check.
+        let addCustomBody = try Self.functionBody(flow, "private func addCustomHabit() {")
+        guard let wroteGuard = addCustomBody.range(of: "guard wroteSuccessfully else { return }") else {
+            return XCTFail("addCustomHabit's wroteSuccessfully guard not found")
+        }
+        let afterGuard = String(addCustomBody[wroteGuard.upperBound...])
+        let afterGuardLines = trimmedNonEmpty(afterGuard)
+        guard let firstReloadIdx = afterGuardLines.firstIndex(of: "reload()") else {
+            return XCTFail("addCustomHabit's first reload() not found after its wroteSuccessfully guard")
+        }
+        XCTAssertEqual(afterGuardLines[..<firstReloadIdx].filter { $0 == "reload()" }.count, 0,
+                       "(c) addCustomHabit's first reload is the first statement after the early-return guard")
+
+        // (b) 3/4 — `addCustomHabit`'s SECOND reload, after `writeCue(cue, to: added)`. Found by
+        // this round's audit, not named by the controller: `writeCue` can fail here too, and an
+        // unconditional reload would silently clear the flag it just set.
+        guard let writeCueCall = afterGuard.range(of: "writeCue(cue, to: added)") else {
+            return XCTFail("addCustomHabit's writeCue(cue, to: added) call not found")
+        }
+        let afterWriteCue = String(afterGuard[writeCueCall.upperBound...])
+        XCTAssertTrue(afterWriteCue.contains("if !isUnreadable { reload() }"),
+                      "(b) addCustomHabit's second reload (the cue write) is gated the same way")
+
+        // (b) 4/4 — `commitCue`'s `.habit` arm (round 1's own pin re-verifies the exact shape);
+        // counted here for the total.
+        let commitBody = try Self.functionBody(flow, "private func commitCue(")
+        XCTAssertTrue(commitBody.contains("if !isUnreadable { reload() }"), "(b) commitCue .habit")
+    }
 }

@@ -318,7 +318,10 @@ struct RedesignHabitsFlow: View {
             if !isUnreadable { reload() }
             step = .habits
         case .library:
-            reload()
+            // T5-2 (fix round 2). The library sheet draws no unreadable state of its own while
+            // open, so a `toggleLibrary` write that failed inside it looks fine — Done's own
+            // reload must not be the thing that then silently clears the failure it never showed.
+            if !isUnreadable { reload() }
             step = .habits
         case .custom:
             guard !content.customGated else { return }
@@ -530,7 +533,9 @@ struct RedesignHabitsFlow: View {
               let added = RedesignHabitsMapping.newlyAdded(before: before, after: records.map(\.id))
         else { return }
         writeCue(cue, to: added)
-        reload()
+        // T5-2 (fix round 2). Found by the same audit as the `.library` site: `writeCue` can
+        // fail here too, and an unconditional reload would silently clear the flag it just set.
+        if !isUnreadable { reload() }
     }
 
     // MARK: - R-10 · the cue
