@@ -2488,3 +2488,15 @@ matches inside `TitheTests/`). Register §T addendum 15; copy register rows P-58
 **Ship check PASS at `1d11640`** (2026-09-20, erased iPhone 17): iOS 2723/0/4 skipped, backend
 130/130, Release build, amount-clamp literals. Covers the one-product paywall and notice first /
 P-58a / P-59a. `eb345ec` after it is a documents-only commit.
+
+## 2026-09-20 — backend floor 130 → 153 (founder: "convert witness cooldown, convert totals cap, convert invite keys")
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| Witness refresh cooldown (FD-127(4)) | `168a397` | **+12** | `refreshCooldown` pure tests + `witnessCheck` wiring; one standing pin amended in place, dated (the cooldown changes back-to-back call timing) |
+| Community totals cap (FD-127(7)) | `1fb4670` | **+11** | `consequenceAmountBounds`, `onConsequenceRecord` |
+| Invite keys server-managed (FD-129(b)) | `0aa9ed0` | 0 here | two EMULATOR tests in `backend/firestore-rules-tests/` — NOT RUN by this gate (Java + emulator); the founder runs `npm run test:rules` |
+
+130 + 12 + 11 = **153**, measured after each conversion (`Tests: 142 passed`, then `Tests: 153
+passed`, 13 suites). Register §T addendum 16. **Nothing is deployed**: `backend/functions/
+DEPLOYED.md` gets its stamp when the founder deploys.

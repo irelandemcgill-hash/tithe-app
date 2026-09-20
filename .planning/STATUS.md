@@ -78,6 +78,15 @@
 > byte-identical) is planned at `.planning/plans/2026-09-20-ux-audit-fix-wave-1.md` and running.
 > Groups 2 to 4 of the audit wait on the founder (pictures first, then rulings).
 >
+> **Same day, later still (backend).** Founder, verbatim: "convert witness cooldown, convert totals
+> cap, convert invite keys" (§T addendum 16). Converted: `168a397` (60-second server cooldown on
+> the billed Plaid refresh), `1fb4670` (the totals trigger refuses an amount outside 10 to 200
+> dollars), `0aa9ed0` (invite limits server-managed in the rules). Backend suite **153/153**
+> (floor moved 130 → 153). **The founder's one deploy now carries: the witness fixes (`b82c614`,
+> `ef24b7c`), drop Identity (`8d864fc`), the cooldown, the totals cap; the rules deploy carries the
+> create branch (FD-127(5)) and the invite keys, after `npm run test:rules` is green.** Before the
+> functions deploy: confirm the deployed `PLAID_ENV` is `production` (FD-131).
+>
 > **2026-09-19, later (superseded as LATEST by the 2026-09-20 stamp above): the savings kill switch is converted and restore purchases has
 > landed on the redesign paywall.** Founder, verbatim: "convert kill switch, FD-29 yes" (register
 > §T addendum 12). Kill switch: `924fa1b` (`config/launch.savingsEnabled` now withdraws Future from
