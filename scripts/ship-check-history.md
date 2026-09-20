@@ -2443,3 +2443,6 @@ and 0 failures`, backend 130/130, Release build, amount-clamp literals. The tree
 and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `45083af`
 plus the P-57 comment change (the first attempt was a runner hang before connection, not a result;
 simulator restarted). Flag sites still 32. Ship check follows this entry.
+
+**Ship check PASS at `b24e0c7`** (2026-09-20, erased iPhone 17): iOS 2699/0/4 skipped, backend
+130/130, Release build, amount-clamp literals.
