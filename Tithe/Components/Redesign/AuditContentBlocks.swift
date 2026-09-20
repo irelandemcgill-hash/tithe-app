@@ -321,6 +321,14 @@ struct TitheRateRow: View {
                 .titheLineBox(.subtitleSmall)
                 .frame(maxWidth: .infinity)
                 .frame(height: Metrics.pillHeight)
+                // Hit area only, score #10 fix round 1 (2026-09-20): the DRAWN pill stays
+                // `Metrics.pillHeight` (40) — every modifier below still sees exactly that
+                // frame, since the padding cancels to net zero before `.background` applies.
+                // A `contentShape` snapshotted OUTSIDE positive padding really does enlarge the
+                // hit region by `2 * padding` in SwiftUI; 40 + 2*2 = 44. No pixel moves.
+                .padding(.vertical, 2)
+                .contentShape(Rectangle())
+                .padding(.vertical, -2)
                 .background(isSelected ? TitheColors.skye : Color.clear)
                 .overlay(
                     Capsule().stroke(
