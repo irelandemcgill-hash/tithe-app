@@ -411,4 +411,33 @@ final class PaywallTermsLinksTests: XCTestCase {
         XCTAssertTrue(component.contains(".padding(.horizontal, Metrics.horizontalPadding)"),
                       "the drawn text's own padding must be unchanged")
     }
+
+    // MARK: - 9 · D12 (UX audit 2026-09-20) — disabled looks identical to enabled
+
+    /// `TitheQuietTextButton` never read `\.isEnabled`, so `PaywallScreen`'s "Restore
+    /// purchases" (`.disabled(!isRestoreEnabled)`) and "Try again" (`.disabled(isRetrying)`)
+    /// drew the exact same ink whether tappable or not. Fixed by reading the environment and
+    /// dropping to `TitheOpacity.faint` (0.58) — the existing rung one step below the enabled
+    /// `TitheOpacity.soft` (0.66) this button already used — rather than inventing a new value.
+    ///
+    /// *** NAMED MUTANT (D12-quiet-button-disabled-ink) — read `TitheOpacity.soft`
+    ///     unconditionally again (drop the `isEnabled` branch): dies here. ***
+    func test_quietTextButtonDimsWhenDisabled() throws {
+        let component = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/AuditContentBlocks.swift"))
+        guard let structRange = component.range(of: "struct TitheQuietTextButton") else {
+            return XCTFail("TitheQuietTextButton not found")
+        }
+        let nextStructStart = component.range(of: "\nstruct ", range: structRange.upperBound..<component.endIndex)?.lowerBound ?? component.endIndex
+        let body = component[structRange.upperBound..<nextStructStart]
+
+        XCTAssertTrue(body.contains("@Environment(\\.isEnabled) private var isEnabled"),
+                      "the button must read the environment's own enabled state")
+        XCTAssertTrue(body.contains("isEnabled ? TitheOpacity.soft : TitheOpacity.faint"),
+                      "disabled ink must drop to the existing faint rung, not a new value")
+        // "Restore purchases" and "Try again" already carry `.disabled(...)` — this pin
+        // confirms the primitive they use now actually reads it.
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("TitheQuietTextButton(title: Copy.restore, action: restoreAction)\n                .disabled(!isRestoreEnabled)"))
+        XCTAssertTrue(screen.contains(".disabled(isRetrying)"))
+    }
 }

@@ -43,6 +43,10 @@ struct TitheQuietTextButton: View {
     var hitInsetLeading: CGFloat = 0
     var hitInsetTrailing: CGFloat = 0
 
+    /// D12 (UX audit 2026-09-20): a `.disabled(...)` caller (`PaywallScreen`'s "Restore
+    /// purchases" / "Try again") drew the exact same ink whether tappable or not.
+    @Environment(\.isEnabled) private var isEnabled
+
     private func handleTap() {
         if haptic == .tap { TitheHaptics.tap() }
         action()
@@ -52,7 +56,9 @@ struct TitheQuietTextButton: View {
         Button(action: handleTap) {
             Text(title)
                 .font(TitheTypography.bodySmall) // Roman 16
-                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft)) // inkSoft
+                // D12: disabled drops one rung, to the existing TitheOpacity.faint — not a
+                // new value.
+                .foregroundStyle(TitheColors.creamInk.opacity(isEnabled ? TitheOpacity.soft : TitheOpacity.faint))
                 .titheLineBox(.bodySmall)
                 .frame(height: Metrics.height)
                 .padding(.horizontal, Metrics.horizontalPadding)
