@@ -2342,3 +2342,36 @@ day: the first wording of this entry garbled the branch arithmetic.)* The restor
 lands the floor moves again with its own entry. Ship check not re-run for this entry: no production
 behaviour outside the redesign link screens changed since the last PASS (`7afd056`); the next plan's
 gate re-runs it.
+
+## 2026-09-19 — floor 2578 → 2597 (savings kill switch converted, restore purchases landed, measured)
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| Kill switch (FD-29 "convert kill switch, FD-29 yes") | `924fa1b` | **+16** (landed uncompiled) | `KillSwitchPathFilterTests` |
+| Kill switch project-file fix (compiles the above; adds the tripwire) | `f157eef` | **+1** | `RedesignFlagPinTests.test_everyTestFileIsListedInTheProject` |
+| Restore purchases on the redesign paywall (FD-29; Guideline 3.1.1) | `c9510da` | **+2** | `ConvergencePinTests` |
+
+2578 + 16 + 1 + 2 = **2597**, matching the measured total exactly — `Executed 2597 tests, with 4
+tests skipped and 0 failures (0 unexpected)`, `TEST SUCCEEDED`, run once on an ERASED lane
+simulator (`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`) at `f157eef`.
+
+`924fa1b`'s 16 tests (`TitheTests/KillSwitchPathFilterTests.swift`) landed with no
+`Tithe.xcodeproj/project.pbxproj` entry — the conversion's patch had been cut as a diff of `Tithe/`
+and `TitheTests/` only, so the file compiled into no target and every `-only-testing:` run against
+it silently reported `** TEST SUCCEEDED **` having executed zero of its tests. The gate runner
+caught it by counting executed tests per focused class rather than trusting the exit code. `f157eef`
+adds the four pbxproj lines (taken unmodified from `proposal/kill-switch-redesign`, `0251432`) and a
+tripwire, `RedesignFlagPinTests.test_everyTestFileIsListedInTheProject`, that fails on any
+`TitheTests/*.swift` file the project does not list in a `Sources` build phase — so this exact
+failure mode cannot recur silently. Two pre-existing orphans, `SessionHistoryTests.swift` and
+`SettingsViewTests.swift`, are allow-listed inside the tripwire (recorded for the founder in
+`FOUNDER-OPEN-DECISIONS.md`); the allow-list may only shrink. First actually-run green:
+`KillSwitchPathFilterTests` 16/0, `RedesignFlagPinTests` 4/0, verified by both the controller and
+the gate runner on the lane simulator.
+
+Focused classes (all executed > 0 tests, all green, same run as above): `KillSwitchPathFilterTests`
+16, `ConvergencePinTests` 19, `RedesignFlagPinTests` 4, `RedesignTabsFlowPinTests` 15,
+`RedesignHomeFlowPinTests` 4, `ReleaseFixtureBoundaryPinTests` 11, `MoneyPathDigestPinTests` 1,
+`RedirectOrderTests` 5, `RedesignLinkFlowModelTests` 24.
+
+Backend floor unchanged at 130 in this wave — see the backend test run below.
