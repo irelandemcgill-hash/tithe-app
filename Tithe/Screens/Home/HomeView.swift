@@ -961,13 +961,26 @@ struct HomeView: View {
             // neither `.onChange` above ever sees it. `ScheduleService` writes
             // `AppGroup.Keys.lastAdoptionRefusalAt` only when it independently confirmed the
             // outstanding-Tithe reason (see its own doc comment); foregrounding is the honest
-            // re-check point, and the breadcrumb is cleared once read so it draws exactly once.
+            // re-check point.
+            //
+            // Fix round 1, C3 (2026-09-20). The breadcrumb has no expiry of its own and
+            // `ScheduleService` cannot know whether the obligation it named later settled some
+            // other way — the same staleness class C2 closed for the setup-cover path. Two
+            // guards, both live at the moment of drawing, never cached: `Self.obligationOutstandingNow()`
+            // (C2's exact rule) and `Self.adoptionRefusalIsRecent(recordedAt:now:)` (a breadcrumb
+            // older than 24h answers for nothing trustworthy any more). WHO clears the breadcrumb
+            // and WHEN: unconditionally, right after this first read, whether or not either guard
+            // passes — consume-and-clear, so a settled or stale breadcrumb is discarded silently
+            // rather than re-asked on every later foreground.
             .onChange(of: homeScenePhase) { _, newPhase in
                 guard newPhase == .active,
-                      AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt) != nil
+                      let recordedAt = (AppGroup.defaults.object(forKey: AppGroup.Keys.lastAdoptionRefusalAt) as? Double)
+                          .map(Date.init(timeIntervalSince1970:))
                 else { return }
                 AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt)
-                setObligationNotice(CopyBank.Obligation.refusalNotice)
+                if Self.adoptionRefusalIsRecent(recordedAt: recordedAt, now: Date()), Self.obligationOutstandingNow() {
+                    setObligationNotice(CopyBank.Obligation.refusalNotice)
+                }
             }
             #else
             #endif
@@ -1544,6 +1557,16 @@ struct HomeView: View {
     /// and C3's scheduled-block breadcrumb path both ask this, not a cached flag).
     static func obligationOutstandingNow(now: Date = Date()) -> Bool {
         ObligationPolicy.gatesNextSession(records: ConsequenceStore().outstandingOwed(), now: now)
+    }
+
+    /// Fix round 1, C3 (2026-09-20). `AppGroup.Keys.lastAdoptionRefusalAt` has no expiry of its
+    /// own — a breadcrumb from days ago (a foreground that never happened, a debug build left
+    /// running) answers for nothing trustworthy any more. The smallest honest form the stored
+    /// timestamp can take: past this cap, treat it as though it were absent.
+    static let adoptionRefusalStaleAfter: TimeInterval = 86_400   // 24 hours
+
+    static func adoptionRefusalIsRecent(recordedAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(recordedAt) < Self.adoptionRefusalStaleAfter
     }
 
     /// Fix wave (ruling W-1, 2026-09-16). The ONE write path for `obligationNotice`, so a new

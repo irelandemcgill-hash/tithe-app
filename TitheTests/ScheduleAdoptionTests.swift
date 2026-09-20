@@ -333,6 +333,26 @@ final class ScheduleIngestTests: XCTestCase {
                       "HomeView must read the breadcrumb ScheduleService.ingest writes on a refused adoption")
     }
 
+    /// Fix round 1, C3 (2026-09-20). The breadcrumb outlives settlement: `ScheduleService` cannot
+    /// know whether the obligation it named later settled some other way, so Home's own re-check
+    /// must ask live, not trust the breadcrumb's mere presence. Source-scanned because the
+    /// `.onChange` body cannot be driven without a live view + scenePhase transition.
+    /// *** NAMED MUTANT (c3-live-checks-dropped) — delete both the `Self.adoptionRefusalIsRecent(`
+    ///     and `Self.obligationOutstandingNow()` calls from the breadcrumb `.onChange`: dies here. ***
+    func testHomeChecksLiveBeforeShowingTheAdoptionRefusalBreadcrumb() throws {
+        let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
+        guard let range = source.range(of: "AppGroup.Keys.lastAdoptionRefusalAt) as? Double") else {
+            return XCTFail("HomeView must decode the breadcrumb as a timestamp, not just check presence")
+        }
+        let body = String(source[range.upperBound...].prefix(400))
+        XCTAssertTrue(body.contains("AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastAdoptionRefusalAt)"),
+                      "the breadcrumb is consumed (cleared) as soon as it is read")
+        XCTAssertTrue(body.contains("Self.adoptionRefusalIsRecent("),
+                      "a stale breadcrumb (no foreground since it was written) must not be trusted")
+        XCTAssertTrue(body.contains("Self.obligationOutstandingNow()"),
+                      "a settled obligation must not be restated as due")
+    }
+
     // MARK: - (c)(d)(e)(g) The four ways nothing is started
 
     @MainActor

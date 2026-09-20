@@ -473,4 +473,24 @@ final class HomeRefusalNoticeArmTests: XCTestCase {
         XCTAssertTrue(body.contains("obligationOutstandingNow: Self.obligationOutstandingNow()"),
                       "and must pass the LIVE check, not the stale refusal value alone (C2)")
     }
+
+    // MARK: - Fix round 1, C3 (2026-09-20)
+    //
+    // The `lastAdoptionRefusalAt` breadcrumb has no expiry of its own. Table: fresh breadcrumb
+    // (just under the cap) → recent; a breadcrumb exactly at or past the 24h cap → stale.
+
+    /// *** NAMED MUTANT (c3-cap-off-by-one) — change `<` to `<=` in `adoptionRefusalIsRecent`:
+    ///     dies on the exactly-at-the-cap assertion. ***
+    func test_adoptionRefusalIsRecentAtTheTwentyFourHourBoundary() {
+        let recordedAt = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertTrue(HomeView.adoptionRefusalIsRecent(recordedAt: recordedAt,
+                                                        now: recordedAt.addingTimeInterval(HomeView.adoptionRefusalStaleAfter - 1)),
+                      "a breadcrumb just under 24h old is still recent")
+        XCTAssertFalse(HomeView.adoptionRefusalIsRecent(recordedAt: recordedAt,
+                                                         now: recordedAt.addingTimeInterval(HomeView.adoptionRefusalStaleAfter)),
+                       "a breadcrumb exactly 24h old answers for nothing trustworthy any more")
+        XCTAssertFalse(HomeView.adoptionRefusalIsRecent(recordedAt: recordedAt,
+                                                         now: recordedAt.addingTimeInterval(HomeView.adoptionRefusalStaleAfter + 3600)),
+                       "well past the cap is certainly stale")
+    }
 }
