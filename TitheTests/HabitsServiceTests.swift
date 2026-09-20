@@ -114,6 +114,16 @@ final class HabitsServiceTests: XCTestCase {
     // through the public API while it is `false`. See HabitsService.swift's
     // doc comment on the flag for the full crash mechanism.)
 
+    /// U-8 (2026-09-20 UX heuristic audit, evaluator A finding 2, severity 3): a read-only
+    /// mirror of the same guard, for call sites that need to hide the (currently dead) binding
+    /// entry point rather than fetch through it. Mirrors `isBindingSchemaLive` exactly — flips
+    /// only in the lockstep migration commit this section's own header describes.
+    /// *** NAMED MUTANT (u8-flag-hardcoded-true) — `isBindingAvailable` returning a literal
+    ///     `true` instead of `isBindingSchemaLive`: dies here. ***
+    func test_isBindingAvailableMirrorsTheSchemaGuard() {
+        XCTAssertFalse(service.isBindingAvailable, "the flag must read false while the schema guard is off")
+    }
+
     /// Even with a real, correctly-shaped `SchemaV5.UserProfile` present,
     /// `isBound()` returns the safe default while the schema guard is off —
     /// it never even reaches the fetch.

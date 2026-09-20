@@ -124,6 +124,12 @@ final class HabitsService: ObservableObject {
     /// that migration landing in the same commit.
     private let isBindingSchemaLive = false
 
+    /// U-8 (2026-09-20 UX heuristic audit, evaluator A finding 2, controller-verified): a
+    /// read-only mirror of `isBindingSchemaLive` for call sites that need to hide the binding
+    /// entry point while the feature is off, without exposing the fetch-guard flag itself for
+    /// write access or fetch-triggering purposes.
+    var isBindingAvailable: Bool { isBindingSchemaLive }
+
     /// The member's persisted binding preference. Inert in Phase 1 — no
     /// screen sets this to true until Task 14 (habBind) ships. Physically
     /// safe even against the real container today: returns the safe default

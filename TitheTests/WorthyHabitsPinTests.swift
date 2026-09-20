@@ -1249,6 +1249,32 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
         XCTAssertEqual(H.Copy.statusChange, "Change")
     }
 
+    /// U-8 (2026-09-20 UX heuristic audit, evaluator A finding 2, severity 3, controller-
+    /// verified): the invitation row is the entry point to a switch that cannot do anything
+    /// (`HabitsService.isBindingSchemaLive == false`) — `showsInviteRow(bound:)` itself is
+    /// unchanged (still pinned above, still `true` for `bound: false`), so every existing
+    /// fixture/reference node renders exactly as before; a SECOND gate at the render site,
+    /// `isBindingAvailable`, defaults `true` (same reasoning) and is what `RedesignHabitsFlow`'s
+    /// live route sets to the real (currently `false`) flag.
+    /// *** NAMED MUTANT (u8-render-gate-gone) — drop `&& isBindingAvailable` from the `if`
+    ///     around `HabitsBorderedRow`: dies on the first assertion. ***
+    /// *** NAMED MUTANT (u8-flow-not-wired) — drop `isBindingAvailable:` from
+    ///     `RedesignHabitsFlow`'s `RedesignHabitsScreen(...)` call: dies on the second. ***
+    func testInviteRowEntryPointIsGatedOnBindingAvailability() throws {
+        let screen = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HabitsScreens.swift")
+        )
+        XCTAssertTrue(screen.contains("var isBindingAvailable: Bool = true"),
+                      "defaulted true so every existing call site is unaffected")
+        XCTAssertTrue(screen.contains("Self.showsInviteRow(bound: bound) && isBindingAvailable"),
+                      "the render site must AND the live availability onto the pure rule")
+        let flow = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHabitsFlow.swift")
+        )
+        XCTAssertTrue(flow.contains("isBindingAvailable: habitsService.isBindingAvailable"),
+                      "the live route must pass the real flag, not the default")
+    }
+
     /// `Tithe Tabs.dc.html:1502-1504` — binding swaps the Clarity card's
     /// FOOTNOTE and nothing else. Not the count, not the rows, not the link.
     /// The section's third law on the one tab surface habits reach.
