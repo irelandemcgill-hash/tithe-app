@@ -138,6 +138,11 @@ struct TitheApp: App {
         // rest of the launch.
         let beatClock = OnboardingFunnelTelemetry.Clock()
         onboardingSvc.onScreenTransition = { [beatClock] _, to, _ in
+            // FD-124(g), 2026-09-20. The pre-sign-in funnel's only field trace. The beat NAME is the
+            // funnel's own non-personal key (`OnboardingFunnelTelemetry.beatKey`,
+            // `ConsequenceTelemetry.swift:321-323`); the member's path, which this closure also
+            // receives, is deliberately NOT logged.
+            TitheLog.general.notice("onboarding beat: \(OnboardingFunnelTelemetry.beatKey(to), privacy: .public)")
             OnboardingFunnelTelemetry.recordBeat(to: to, dwell: beatClock.dwellSeconds())
         }
         #endif
@@ -264,7 +269,16 @@ struct TitheApp: App {
 
         // Kill-switch mirror: fetch the launch flags once at start so
         // onboarding offers (or withholds) the savings path per the server.
-        Task { await LaunchConfigService.shared.refresh() }
+        Task { @MainActor in
+            await LaunchConfigService.shared.refresh()
+            // FD-124(g), 2026-09-20. The ONE fetched value that changes what onboarding offers,
+            // recorded from the CALL SITE — `LaunchConfigService.swift` is read-only under the
+            // money-path gate and logs only its failure arm (`:83`).
+            // LIMIT, stated because the log itself cannot: `savingsEnabled(from:)` (`:49-53`) maps
+            // an absent flag, a wrong type and a malformed payload all to `false`, so `false` here
+            // means "not enabled", never "the server said no". See Decision 4.
+            TitheLog.general.notice("launchConfig fetched: savingsEnabled=\(LaunchConfigService.shared.savingsEnabled, privacy: .public)")
+        }
 
         // Editorial imagery slots (founder ruling R9). `prime()` resolves every
         // MOUNTED slot (today: `welcomeBackdrop` on the welcome surface) from

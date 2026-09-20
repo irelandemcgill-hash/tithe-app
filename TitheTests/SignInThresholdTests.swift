@@ -176,4 +176,29 @@ final class SignInThresholdTests: XCTestCase {
         XCTAssertEqual(AuthService.memberMessage(for: ASAuthorizationError(.failed)),
                        CopyBank.SignIn.errorGeneric)
     }
+
+    // MARK: - FD-124(g): the one way in leaves a trace, and never a personal one
+
+    /// Every outcome of the only sign-in route the app has (`AuthService.swift:86`) is recorded:
+    /// requested, incomplete credential, authorization error, signed in, Firebase failure. Base
+    /// count measured on the pre-FD-124(g) commit: 4 pre-existing `TitheLog.auth.error` sites
+    /// (`AuthService.swift:270,309,343,367` on that commit) — none renumbered by this change, so
+    /// the threshold is 5 new + 4 existing = 9.
+    /// *** NAMED MUTANT (auth-silent-cancel) — delete the `didCompleteWithError` line: dies on the
+    ///     count. ***
+    /// *** NAMED MUTANT (auth-logs-the-member) — log `error.localizedDescription` or `result.user.uid`:
+    ///     dies on the forbidden-token check. ***
+    func test_everySignInOutcomeIsRecordedAndNoPersonalValueEverIs() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/AuthService.swift"))
+        let siteCount = code.components(separatedBy: "TitheLog.auth.notice").count - 1
+            + code.components(separatedBy: "TitheLog.auth.error").count - 1
+        XCTAssertGreaterThanOrEqual(siteCount, 5 + 4,
+                                    "the five FD-124(g) sign-in lines plus the four pre-existing "
+                                    + "AuthService error lines, measured on the base commit")
+        for forbidden in ["localizedDescription", "user.uid", "appleEmail", "displayName", "capturedEmail"] {
+            XCTAssertFalse(code.contains("privacy: .public)\(forbidden)") ||
+                           code.contains("\(forbidden), privacy: .public"),
+                           "\(forbidden) must never be logged in the clear")
+        }
+    }
 }

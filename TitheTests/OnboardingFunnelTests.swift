@@ -168,6 +168,27 @@ final class OnboardingFunnelTests: XCTestCase {
         state.goBack()
         XCTAssertEqual(state.currentScreen, .manifesto, "the manifesto no-op must remain a no-op with no observer set")
     }
+
+    // MARK: - FD-124(g): the pre-sign-in funnel is not silent in Release
+
+    /// A Release install that fails before sign-in must leave something under the app's own
+    /// subsystem. Verified absent on the running build (release-flag-walk/MANIFEST.md:152-154).
+    /// `.notice` and `.error` are the two levels the unified log persists by default; `.info` and
+    /// `.debug` would not appear in a field `log show`, so neither is accepted here.
+    /// *** NAMED MUTANT (log-level-info) — change either line to `.info`: dies on the level check. ***
+    /// *** NAMED MUTANT (log-redacted) — drop `privacy: .public`: dies on the privacy check. ***
+    func test_theLaunchConfigOutcomeAndEveryOnboardingBeatAreRecorded() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(code.contains("TitheLog.general.notice(\"launchConfig fetched:"),
+                      "the one fetched value that changes what onboarding offers is not recorded")
+        XCTAssertTrue(code.contains("TitheLog.general.notice(\"onboarding beat:"),
+                      "no beat transition is recorded")
+        XCTAssertFalse(code.contains("TitheLog.general.info(\"launchConfig"),
+                       ".info does not persist to the unified log; a field diagnosis would not see it")
+        let publicMarks = code.components(separatedBy: "privacy: .public").count - 1
+        XCTAssertGreaterThanOrEqual(publicMarks, 2,
+                                    "a diagnostic value without `privacy: .public` renders as <private> in Release")
+    }
 }
 
 // MARK: - OnboardingFunnelTelemetryTests

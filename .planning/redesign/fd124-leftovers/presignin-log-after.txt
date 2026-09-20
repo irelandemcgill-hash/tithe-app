@@ -1,0 +1,26 @@
+Field capture, FD-124(g), 2026-09-20
+Simulator: iPhone 17e (1DF38A08-1DC8-4730-B0A2-4711CF0D8044), erased + fresh install, Release
+configuration, REDESIGN_ENABLED on (Release default per Sep 19 status).
+Command: xcrun simctl spawn 1DF38A08-1DC8-4730-B0A2-4711CF0D8044 log show \
+  --predicate 'subsystem == "com.takeyourtithe.tithe"' --last 5m --info
+
+Walk performed: cold launch only. Could not safely drive the simulator further (path screen ->
+audit -> sign-in threshold) in this session — no scoped UI-automation tool is available
+(no idb, no cliclick), and a probe of `osascript -e 'tell application "System Events" to click at
+{x,y}'` landed on `loginwindow`, not the Simulator window, on the user's live desktop (this
+machine has the founder's own apps open — Chrome, Notes, Messages, Xcode). Blind coordinate
+clicks were judged unsafe to attempt further. See the task report for what this means for
+Step 6 and how the beat-transition logging is otherwise verified (source pins, red/green,
+named mutants killed).
+
+--- log show output ---
+Timestamp                       Thread     Type        Activity             PID    TTL
+2026-09-20 03:50:33.449584-0400 0x6fd79f   Default     0x0                  12177  0    Tithe: [com.takeyourtithe.tithe:general] launchConfig fetched: savingsEnabled=false
+
+--- end ---
+
+Lines written under the app's own subsystem: 1 (before figure: 0, MANIFEST.md:152-154).
+No personal value appears in this line — it is the boolean save-flag mirror only.
+The "onboarding beat:" line (part b of this fix) is proven at the source/pin/mutant level
+(OnboardingFunnelTests.test_theLaunchConfigOutcomeAndEveryOnboardingBeatAreRecorded) but was
+not additionally captured live in this session for the reason stated above.

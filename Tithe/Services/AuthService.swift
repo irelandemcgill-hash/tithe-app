@@ -88,6 +88,11 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         // attempt's error before starting a retry, so the new spinner never sits over a stale
         // failure line.
         errorMessage = nil
+        // FD-124(g), 2026-09-20. The only sign-in route the app has — every outcome from here
+        // is recorded, and none of them is a personal value. Placed after `errorMessage = nil`
+        // (not literally first) — `SignInThresholdTests.test_startSignInWithAppleClearsThePriorErrorBeforeRetrying`
+        // pins that line as the function's first statement.
+        TitheLog.auth.notice("sign in with apple: authorization requested")
         let nonce = randomNonceString()
         currentNonce = nonce
         let request = ASAuthorizationAppleIDProvider().createRequest()
@@ -108,6 +113,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
               let nonce = currentNonce,
               let tokenData = appleCredential.identityToken,
               let tokenString = String(data: tokenData, encoding: .utf8) else {
+            TitheLog.auth.error("sign in with apple: the Apple credential was incomplete (no identity token, or no stored nonce)")
             errorMessage = CopyBank.SignIn.errorInvalidCredential
             return
         }
@@ -137,6 +143,9 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         controller: ASAuthorizationController,
         didCompleteWithError error: Error
     ) {
+        // FD-124(g), 2026-09-20. `.notice`, not `.error`: `.canceled` (1001) is a member
+        // changing their mind, not a fault.
+        TitheLog.auth.notice("sign in with apple: authorization ended, ASAuthorizationError code \((error as? ASAuthorizationError)?.code.rawValue ?? -1, privacy: .public)")
         errorMessage = Self.memberMessage(for: error)
     }
 
@@ -181,6 +190,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         do {
             let result = try await Auth.auth().signIn(with: credential)
             let isNewUser = result.additionalUserInfo?.isNewUser ?? false
+            TitheLog.auth.notice("sign in with apple: signed in, isNewUser=\(isNewUser, privacy: .public)")
 
             if isNewUser {
                 // Apple credential is single-use — displayName and email will be nil on subsequent sign-ins.
@@ -211,6 +221,10 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
                 // auto-ACH upgrade (decision packet #8).
             }
         } catch {
+            // FD-124(g), 2026-09-20. Domain and code ONLY. Never `localizedDescription`:
+            // Firebase auth errors can embed the account's email address, and this line is
+            // `.public` by design.
+            TitheLog.auth.error("sign in with apple: firebase sign-in failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             // Firebase-side failure (network, token exchange). Member-facing
             // register: no plumbing.
             errorMessage = CopyBank.SignIn.errorGeneric
