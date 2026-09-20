@@ -111,6 +111,14 @@
 > `app.takeyourtithe.com` resolves to Firebase; HTTPS waits on Firebase's certificate. No hosting
 > deploy is needed: the files are already live on `tithe-app-192e5.web.app` and match the repo.
 >
+> **LAUNCH-BLOCKING, found 2026-09-20 evening (FD-141): `backend/functions/.env` is missing on
+> this Mac** (git-ignored, lost in the machine migration), and neither the Firebase CLI nor a Java
+> runtime is installed. A functions deploy from here today would ship SANDBOX Plaid with no
+> credentials. The founder recreates `.env` first. The deploy runbook is rewritten for today's
+> backend: `backend/functions/PRODUCTION-CUTOVER.md` (`16abd8e`). Launch readiness re-scored
+> **65 → 72** (`.planning/audits/2026-09-21-launch-readiness-score.md`); the review-notes draft is
+> re-verified against the code (`1c95c5c`).
+>
 > **2026-09-19, later (superseded as LATEST by the 2026-09-20 stamp above): the savings kill switch is converted and restore purchases has
 > landed on the redesign paywall.** Founder, verbatim: "convert kill switch, FD-29 yes" (register
 > §T addendum 12). Kill switch: `924fa1b` (`config/launch.savingsEnabled` now withdraws Future from
