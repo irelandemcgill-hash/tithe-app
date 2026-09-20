@@ -41,13 +41,27 @@ final class SessionService: ObservableObject {
         didSet {
             // Proposal 2026-09-20-fitness-settle-survives-a-kill: the ONE writer/
             // clearer of `fitnessExitDecisionInFlight`. Set the instant the member
-            // reaches the Fitness settle decision; cleared the instant the phase
-            // moves to anything else, whichever of that screen's several exits
-            // (chooseFitnessDebt / chooseFitnessCharity / chooseFitnessEarnBack /
-            // reapplyShields) got them there. `reconcile()` is the sole reader.
+            // reaches the Fitness settle decision; cleared on EVERY OTHER
+            // assignment to `phase`, unconditionally — not only on a transition
+            // whose in-memory `oldValue` happened to be `.fitnessExitDecision`.
+            //
+            // Fix round 1 (payments review): the clear used to read `else if case
+            // .fitnessExitDecision = oldValue`, so it fired only on an IN-PROCESS
+            // transition out of the settle phase. A flag left stale-true by a kill
+            // (this instance's `oldValue` is always `.idle`, the property's own
+            // default — `didSet` never runs for that initial value) would then
+            // ride through the NEXT `.idle → X` transition untouched, because that
+            // transition's `oldValue` is also `.idle`, not `.fitnessExitDecision`.
+            // A member who started an entirely new, later session and was killed
+            // again mid-that-session would have `reconcile()` read the leftover
+            // `true` first and bounce them to a settle screen for a session that
+            // no longer exists — with shields already down. The flag is true if
+            // and only if the phase just assigned IS `.fitnessExitDecision`;
+            // every other assignment clears it, full stop. `reconcile()` is the
+            // sole reader.
             if case .fitnessExitDecision = phase {
                 AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
-            } else if case .fitnessExitDecision = oldValue {
+            } else {
                 AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
             }
 
@@ -724,6 +738,31 @@ final class SessionService: ObservableObject {
         // chooseFitnessEarnBack / reapplyShields) do that, exactly as they would
         // have if the process had never died.
         if phase == .idle, AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight) {
+            // Fix round 1 (payments review): restore the same DISPLAY state the
+            // `scheduledEnd > now` branch a few lines below already restores for
+            // `.active` — a pure copy of already-persisted, still-present App
+            // Group reads (§2a of the proposal doc: these keys are not cleared
+            // while `.fitnessExitDecision` is in flight), no shield call, no
+            // monitoring call, no phase change of its own. Today nothing reads
+            // these on the reachable (pre-redesign) settle screen, which reads
+            // its own App Group keys directly — but the redesign's two-card
+            // settle screen (`RedesignExitChain.fitnessExit`, unreachable in
+            // production until FD-139(b) converts) reads `sessionService
+            // .remainingSeconds` for its own "remaining" label, and would show a
+            // bare zero after this exact restore path without it.
+            if let scheduledEnd = loadScheduledEnd() {
+                remainingSeconds = max(0, Int(scheduledEnd.timeIntervalSinceNow))
+                let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
+                activeStartedAt = startedAtInterval > 0 ? Date(timeIntervalSince1970: startedAtInterval) : Date()
+                activeTargetSeconds = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+                if let target = activeTargetSeconds, target > 0 {
+                    durationMinutes = target / 60
+                }
+                if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionActiveAppNames),
+                   let names = try? JSONDecoder().decode([String].self, from: data) {
+                    selectedAppNames = names
+                }
+            }
             phase = .fitnessExitDecision
             return
         }

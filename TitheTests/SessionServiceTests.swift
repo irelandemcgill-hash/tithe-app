@@ -1318,6 +1318,12 @@ final class SessionServiceTests: XCTestCase {
                              "monitoring must restart so intervalDidEnd can clear shields if the process dies")
         XCTAssertGreaterThanOrEqual(shield.lastMonitoringMinutes ?? 0, 25,
                                     "the restarted window must cover the remaining session, never end early")
+        // Fix round 1 (payments review), condition 3: "Keep reclaiming"/"Continue
+        // session" is one of the decision's exits — it must clear the settle-survives-
+        // a-kill flag exactly as the others do, or a LATER kill mid this resumed
+        // session would misread the leftover flag as still mid-decision.
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight),
+                       "resuming via reapplyShields must clear the decision flag")
     }
 
     // MARK: - Proposal 2026-09-20-fitness-settle-survives-a-kill
@@ -1455,6 +1461,125 @@ final class SessionServiceTests: XCTestCase {
 
         XCTAssertEqual(killedAndRelaunched.phase, .idle,
                        "once settled, a later relaunch must not resurrect the decision — chooseFitnessDebt already cleared the session keys too")
+    }
+
+    // MARK: - Proposal 2026-09-20-fitness-settle-survives-a-kill, fix round 1 (payments review)
+    //
+    // Condition 1: the clear used to be `else if case .fitnessExitDecision = oldValue`, so it
+    // fired only on an IN-PROCESS transition out of the settle phase. A kill leaves `oldValue`
+    // at `.idle` forever after (the property's own default; `didSet` never runs for it), so a
+    // flag stranded `true` by one kill rode through the NEXT `.idle → X` transition untouched.
+
+    /// The minimal reproduction: a flag planted `true` with NO prior in-memory
+    /// `.fitnessExitDecision` at all must still clear on the very next transition.
+    func testFitnessExitDecisionFlag_clearsOnAnyTransitionAway_evenWithoutAPriorInMemoryDecision() {
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight) }
+
+        XCTAssertEqual(service.phase, .idle, "precondition: this instance never entered .fitnessExitDecision itself")
+
+        service.beginSetup()
+
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight),
+                       "a stale flag must clear on ANY assignment away from .fitnessExitDecision, not only one whose in-memory oldValue was .fitnessExitDecision")
+    }
+
+    /// The end-to-end shape the reviewer named: a flag stranded by an earlier, unrelated kill
+    /// must not survive a genuinely new session's own start, or a LATER kill mid that new
+    /// session would misread it and bounce a running member to a settle screen for a session
+    /// that no longer exists.
+    func testReconcile_staleFlagPlantedBeforeANormalSessionStart_laterKillResumesActiveNotDecision() {
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight) }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight),
+                       "precondition: starting any new session must already have cleared the stale flag")
+
+        let killedAndRelaunched = SessionService(store: MockSessionStore(),
+                                                 notificationService: MockNotificationService())
+        killedAndRelaunched.reconcile()
+
+        guard case .active = killedAndRelaunched.phase else {
+            XCTFail("a stale flag from an unrelated earlier kill must not bounce a genuinely running session to the settle screen; got \(killedAndRelaunched.phase)")
+            return
+        }
+    }
+
+    // Condition 2: a mutant that moves the flag check inside the `scheduledEnd > now` arm
+    // survived every test above, because every one of them left `scheduledEnd` in the future.
+    // This is the missing case: the flag must win even when the ORIGINAL session's window has
+    // already elapsed by the time of the relaunch.
+
+    /// No `.completed` session may be minted for a session the member walked out of onto the
+    /// settle screen, however long they sat there — the ORIGINAL window elapsing is not the
+    /// same event as the member confirming anything.
+    func testReconcile_afterKillDuringFitnessExitDecision_withExpiredScheduledEnd_restoresDecisionNotCompleted() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision, "precondition")
+
+        // The member sat on the decision long enough for the ORIGINAL session's
+        // scheduled end to pass — the wall clock the pre-fix code, and a
+        // misplaced flag check, would use to decide between resuming .active
+        // and auto-completing.
+        let pastEnd = Date().addingTimeInterval(-30)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        let relaunchStore = MockSessionStore()
+        let killedAndRelaunched = SessionService(store: relaunchStore,
+                                                 notificationService: MockNotificationService())
+        killedAndRelaunched.reconcile()
+
+        XCTAssertEqual(killedAndRelaunched.phase, .fitnessExitDecision,
+                       "an expired original window must not out-rank the decision the member is actually mid-way through")
+        XCTAssertEqual(relaunchStore.recordedSessions.count, 0,
+                       "no completed session may be minted for a session the member walked out of onto the settle screen")
+    }
+
+    // Condition 4(a): the restore also repopulates the same display state the
+    // `scheduledEnd > now` branch already repopulates for `.active` — a pure copy of
+    // still-present App Group reads, needed so the redesign's two-card settle screen
+    // (unreachable today, reachable once FD-139(b) converts) does not read a bare zero
+    // remaining time after this exact restore path.
+
+    func testReconcile_afterKillDuringFitnessExitDecision_restoresDisplayState() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        }
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision, "precondition")
+
+        let killedAndRelaunched = SessionService(store: MockSessionStore(),
+                                                 notificationService: MockNotificationService())
+        XCTAssertEqual(killedAndRelaunched.remainingSeconds, 0, "precondition: a fresh instance's default")
+
+        killedAndRelaunched.reconcile()
+
+        XCTAssertEqual(killedAndRelaunched.phase, .fitnessExitDecision, "precondition for the assertions below")
+        XCTAssertGreaterThan(killedAndRelaunched.remainingSeconds, 0,
+                             "the redesign settle screen's remaining-time label must not read a bare zero after a kill")
+        XCTAssertNotNil(killedAndRelaunched.activeSessionStartedAt,
+                        "CommitUnlock-style surfaces reading the session's start must not see nil after a kill")
+        XCTAssertEqual(killedAndRelaunched.durationMinutes, 25,
+                       "the display target must survive the restore the same way it survives an .active resume")
+        XCTAssertEqual(killedAndRelaunched.selectedAppNames, ["Instagram"])
     }
 
     // MARK: - startSession's empty-selection guard (audit P0-1, third occurrence)
