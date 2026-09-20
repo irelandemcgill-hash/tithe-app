@@ -1463,4 +1463,172 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(stored?.startDate, Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)),
                        "startDate is still tomorrow's midnight, only latestBreakDate changed")
     }
+
+    // MARK: - Proposal `fitness-break-count` (2026-09-20) — U-14 / B-5
+
+    private func resetFitnessBreakCountKeys() {
+        for key in [
+            AppGroup.Keys.weeklyFitnessBreakCount,
+            AppGroup.Keys.weeklyBreakCountResetDate,
+            AppGroup.Keys.activeFitnessDebt,
+            AppGroup.Keys.fitnessDebtHistory,
+            AppGroup.Keys.fitnessGoalTarget,
+            AppGroup.Keys.fitnessGoalCurrent,
+            AppGroup.Keys.fitnessGoalType,
+            AppGroup.Keys.selectedMethod,
+        ] {
+            AppGroup.defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// The pure decision `reapplyShields()` now consults. Mutant: swap the
+    /// ternary's branches (`? 0 : -1`) — both assertions below die, because a
+    /// reversal would then leave the count untouched (0) and a take would wrongly
+    /// subtract one. Mutant: force it to always return `-1` — only the second
+    /// assertion dies (a take must not undo the gate's count). Both hand-run
+    /// against a local edit and restored; not committed.
+    func testFitnessBreakCountDelta_pureFunction() {
+        XCTAssertEqual(SessionService.fitnessBreakCountDelta(reversedFromFitnessExitDecision: true), -1,
+                       "reversing must undo exactly the one break the gate counted")
+        XCTAssertEqual(SessionService.fitnessBreakCountDelta(reversedFromFitnessExitDecision: false), 0,
+                       "taking the exit leaves the gate's count alone — it already counted this one")
+    }
+
+    /// Behaviour 1 — reverse → count unchanged. "Keep reclaiming" (redesign) and
+    /// "Go back" (pre-redesign) both route through `reapplyShields()`, so this
+    /// covers both UI flavours at their one shared call site.
+    ///
+    /// Mutant: delete the `if wasFitnessExitDecision { applyFitnessBreakCountDelta(...) }`
+    /// block from `reapplyShields()` — this test's final assertion dies (count
+    /// stays 1, the pre-fix bug).
+    func testFitnessBreakCount_reversing_leavesCountUnchanged() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 0, "precondition: a fresh week starts at 0")
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                       "the gate counts the break the moment shields drop — unchanged by this fix")
+
+        service.reapplyShields()
+
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 0,
+                       "reversing costs nothing — the gate's count is undone")
+    }
+
+    /// Behaviour 2 — take debt (carry forward) → +1 once. The gate already
+    /// counted it; `chooseFitnessDebt` must not count it again.
+    ///
+    /// Mutant: add `FitnessDebtManager.incrementBreakCount()` inside
+    /// `chooseFitnessDebt` (the literal "move the increment here" reading of the
+    /// fix) — this test's final assertion dies (count becomes 2).
+    func testFitnessBreakCount_takingDebt_countsExactlyOnce() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1)
+
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        service.chooseFitnessDebt()
+
+        XCTAssertEqual(service.phase, .earlyExit)
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                       "carrying forward takes the exit the gate already counted — not a second count")
+    }
+
+    /// Behaviour 3 — take charity → +1 once. Same shape as debt, different
+    /// terminal branch (`chooseFitnessCharity` clears out immediately rather
+    /// than minting a `FitnessDebt`).
+    func testFitnessBreakCount_takingCharity_countsExactlyOnce() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1)
+
+        service.chooseFitnessCharity()
+
+        XCTAssertEqual(service.phase, .earlyExit)
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                       "redirecting to charity takes the exit the gate already counted — not a second count")
+    }
+
+    /// Behaviour 4 — two early exits in a week: the second is classified a
+    /// repeat EXACTLY as it is today. This is the literal expression the
+    /// classification sites read (`RedesignExitChain.fitnessExit:75`,
+    /// `FitnessExitDecisionView.isRepeatBreak:43`) — neither file is edited by
+    /// this fix, so the formula itself is reproduced here rather than called,
+    /// proving the INPUT it reads (`currentWeeklyBreakCount()`) still carries the
+    /// same value at decision-build time that it does today.
+    func testFitnessBreakCount_secondEarlyExitSameWeek_classifiesARepeatExactlyAsToday() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        // First break, TAKEN (not reversed).
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        service.chooseFitnessDebt()
+        XCTAssertEqual(service.phase, .earlyExit)
+        service.returnToIdle()
+
+        // Second break, same week — the read at decision-build time for THIS exit.
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+
+        let isRepeatBreak = service.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
+        XCTAssertTrue(isRepeatBreak,
+                      "RedesignExitChain.fitnessExit:75 and FitnessExitDecisionView.isRepeatBreak:43's own formula, reproduced verbatim — a genuine second break this week must still read as a repeat")
+    }
+
+    /// Behaviour 5 — a relaunch between the gate and the settle choice must not
+    /// double count. `reconcile()` never calls `confirmEarlyExit` (its guard is
+    /// `phase == .earlyExitPending`, and a cold-launched `SessionService` starts
+    /// at `.idle`), so the count this fix reads and writes is untouched by a
+    /// kill-and-relaunch in that window — verified directly rather than assumed.
+    func testFitnessBreakCount_relaunchBetweenGateAndChoice_doesNotDoubleCount() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1)
+
+        // Relaunch: a fresh SessionService sharing the same App Group — the app
+        // process died and restarted between the gate and the settle choice.
+        let relaunched = SessionService(store: MockSessionStore(), notificationService: MockNotificationService())
+        relaunched.reconcile()
+
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                       "a relaunch between the gate and the settle choice must not re-run the increment")
+        XCTAssertNotEqual(relaunched.phase, .earlyExitPending,
+                          "reconcile() does not resurrect Gate 2 — confirmEarlyExit's own guard is the backstop below")
+
+        relaunched.confirmEarlyExit()
+
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1,
+                       "confirmEarlyExit refuses a phase it does not own — no double count even if called")
+    }
 }
