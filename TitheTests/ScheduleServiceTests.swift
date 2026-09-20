@@ -401,3 +401,38 @@ final class ScheduleStateCopyTests: XCTestCase {
         )
     }
 }
+
+// MARK: - HomeRefusalNoticeArmTests (hunt #21 and #13, 2026-09-20)
+
+/// Hunt #21 and #13 (2026-09-20). Home's refusal notice hangs off
+/// `.onChange(of: sessionService.lastStartRefusal)` (`HomeView.swift`, inside the redesign's
+/// `#if REDESIGN_ENABLED` flag site), which does not fire when a second identical refusal leaves
+/// the value unchanged; and a refused scheduled-block adoption (`ScheduleService.swift`) was a log
+/// line. `SessionService.startSession` sets `.obligationOutstanding`
+/// (`SessionService.swift:263`), so the block case rides the SAME notice once the re-arm exists —
+/// the line is true for it ("Your Tithe is due. Reclaiming starts again once you move it.": the
+/// block did not start, and the reason is the outstanding Tithe).
+final class HomeRefusalNoticeArmTests: XCTestCase {
+
+    /// *** NAMED MUTANT (refusal-notice-fires-once) — make the arm return nil whenever
+    ///     `refusal == previous` (a "must differ" guard, reproducing hunt #21 inside the pure
+    ///     function itself): dies on the second-refusal assertion. ***
+    func test_aSecondIdenticalRefusalRaisesTheNoticeAgain() {
+        var raised: [String] = []
+        let arm = HomeView.refusalNoticeArm(previous: nil, refusal: .obligationOutstanding, count: 1)
+        XCTAssertEqual(arm, CopyBank.Obligation.refusalNotice); raised.append(arm!)
+        XCTAssertEqual(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: .obligationOutstanding, count: 2),
+                       CopyBank.Obligation.refusalNotice, "the same refusal, a second time, still says so")
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: nil, count: 2))
+        XCTAssertEqual(raised.count, 1)
+    }
+
+    /// `.lifecycleInProgress` means a session lifecycle is already running — the member is
+    /// looking at THAT session, not at Home — and `CopyBank.Obligation.refusalNotice` would be
+    /// stating something untrue for it. The arm must stay silent for every refusal reason except
+    /// the outstanding-Tithe one, no matter how many times it repeats.
+    func test_aLifecycleInProgressRefusalStaysSilentNoMatterHowManyTimes() {
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: nil, refusal: .lifecycleInProgress, count: 1))
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: .lifecycleInProgress, refusal: .lifecycleInProgress, count: 2))
+    }
+}

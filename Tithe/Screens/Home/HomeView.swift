@@ -135,6 +135,12 @@ struct HomeView: View {
     /// dismissible; the session keeps running). Reset when the phase leaves
     /// `.active` so the next session presents normally.
     @State private var sessionCoverHidden = false
+    /// Hunt #21 (2026-09-20). `sessionService.lastStartRefusal` does not change on a second
+    /// identical refusal, so an `.onChange` keyed on it alone never re-fires for "tried again,
+    /// refused again". This counter is bumped on every re-check (the value changing, and the
+    /// setup cover closing) so each check is its own event to `refusalNoticeArm`, which is
+    /// itself pure and does not depend on the count to decide what to draw.
+    @State private var startRefusalCount = 0
     @State private var showSavePresetSheet = false
     @State private var presetNameInput = ""
     @State private var presetDurationMinutes = 25
@@ -915,9 +921,30 @@ struct HomeView: View {
             // latch in `refresh()`. The `#if` wraps the MODIFIER, not its body (plan 5's final
             // review, Minor 5: a condition inside the closure still compiles an `.onChange` into
             // Release), and carries a bare `#else` like every other site in this file.
+            //
+            // Hunt #21 (2026-09-20). `lastStartRefusal` does not CHANGE on a second identical
+            // refusal, so this `.onChange` alone never re-fired for "tried again, refused again"
+            // — a member's second attempt was met with silence. `SessionService.swift` is
+            // hard-gated and is not edited; the fix is entirely on this side, re-checking the
+            // same value at the moment a second attempt just happened. Every attempt inside the
+            // setup cover ends by dismissing it (`RedesignSetupFlow.commitAction`,
+            // `SetupFlowView.commitAndStartSession`), refused or not, so `showingSetup` closing is
+            // that moment — the hunt's own recommended fix, needing no `SessionService` change.
             #if REDESIGN_ENABLED
-            .onChange(of: sessionService.lastStartRefusal) { _, refusal in
-                if refusal == .obligationOutstanding { setObligationNotice(CopyBank.Obligation.refusalNotice) }
+            .onChange(of: sessionService.lastStartRefusal) { previous, refusal in
+                startRefusalCount += 1
+                if let notice = Self.refusalNoticeArm(previous: previous, refusal: refusal, count: startRefusalCount) {
+                    setObligationNotice(notice)
+                }
+            }
+            .onChange(of: showingSetup) { _, isShowing in
+                guard !isShowing else { return }
+                startRefusalCount += 1
+                if let notice = Self.refusalNoticeArm(previous: sessionService.lastStartRefusal,
+                                                       refusal: sessionService.lastStartRefusal,
+                                                       count: startRefusalCount) {
+                    setObligationNotice(notice)
+                }
             }
             #else
             #endif
@@ -1461,6 +1488,22 @@ struct HomeView: View {
             break   // the charity round trip owns its own surface
         }
         refresh()
+    }
+
+    /// Hunt #21 (2026-09-20). `lastStartRefusal` does not change on a second identical refusal, so
+    /// the `.onChange` above never fired twice and the member's second refused attempt was met
+    /// with silence. The observed value carries a monotonically increasing count (`count`) so a
+    /// caller can re-check the SAME refusal as a distinct event — this function itself is pure and
+    /// does not gate on `previous` or `count` to decide what to draw (a "must differ from
+    /// previous" guard here would silently reproduce the bug it exists to fix), so it is pinned
+    /// without a view.
+    ///
+    /// Only `.obligationOutstanding` is stated, matching the fix-wave comment above:
+    /// `.lifecycleInProgress` means a session lifecycle is already running — the member is
+    /// looking at THAT session, not at Home — and the bank carries no string for it.
+    static func refusalNoticeArm(previous: SessionService.StartRefusal?, refusal: SessionService.StartRefusal?, count: Int) -> String? {
+        guard refusal == .obligationOutstanding else { return nil }
+        return CopyBank.Obligation.refusalNotice
     }
 
     /// Fix wave (ruling W-1, 2026-09-16). The ONE write path for `obligationNotice`, so a new
