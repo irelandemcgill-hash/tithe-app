@@ -896,22 +896,29 @@ extension RedesignFixPlanAPinTests {
     /// *** NAMED MUTANT (w2-observer) — take the observer back out of its `#if` (Release surfaces
     /// a notice it can never retire): dies here AND in the HomeView flag-site count pin. ***
     ///
-    /// WINDOW WIDENED 2026-09-20 (hunt #21 and #13, pre-release fixes Task 6): this same arm
-    /// gained two more `.onChange` modifiers (the setup-cover re-check for a repeat identical
-    /// refusal, and the scenePhase re-check for a refused scheduled-block adoption) between this
-    /// observer and the arm's `#else` — the shipped refusal string and the render write path are
-    /// still both present nearby, just further from the observer's own start than a 600/400-char
-    /// window covered before. 1500 chars comfortably covers all three onChange bodies plus their
-    /// doc comments.
+    /// I5, fix round 1 (2026-09-20): the fixed-width windows this test used (600/400, then
+    /// widened once to 1500) are a stale-by-construction guess — every time the arm gains
+    /// another `.onChange`, the shipped string and the `#else` boundary move further away, and
+    /// the next widening is just a bigger guess. Replaced with a slice from this observer to the
+    /// NEXT `#endif` after it — the arm's own real boundary, which cannot go stale as the arm's
+    /// CONTENTS grow (only a change to where the arm ITSELF closes would move it, and that is
+    /// exactly what `RedesignFlagPinTests`/the opens-vs-closes check below still catches).
     func test_aRefusedStartIsSurfacedOnTheFlagRouteAndReleaseKeepsItsShippedSilence() throws {
         let src = try code(Self.homeView)
         guard let observer = src.range(of: ".onChange(of: sessionService.lastStartRefusal)") else {
             return XCTFail("the refusal observer is missing — a refused start is silent again")
         }
-        let body = String(src[observer.upperBound...].prefix(1500))
-        XCTAssertTrue(body.contains("CopyBank.Obligation.refusalNotice"),
+        let rest = src[observer.upperBound...]
+        guard let endif = rest.range(of: "#endif") else {
+            return XCTFail("no #endif follows the refusal observer — the arm never closes")
+        }
+        let slice = String(rest[rest.startIndex..<endif.lowerBound])
+        XCTAssertFalse(slice.isEmpty, "the arm between the observer and its #endif must not be empty")
+        XCTAssertEqual(slice.components(separatedBy: "#else").count - 1, 1,
+                       "exactly one bare Release branch closes this arm")
+        XCTAssertTrue(slice.contains("CopyBank.Obligation.refusalNotice"),
                       "the observer states the shipped refusal string")
-        XCTAssertTrue(body.contains("setObligationNotice("),
+        XCTAssertTrue(slice.contains("setObligationNotice("),
                       "and writes it through the one write path, so the render latch measures it (ruling W-1)")
         // The MODIFIER sits inside the flag arm, not a condition inside its closure: a condition
         // inside the closure still compiles an `.onChange` into Release (plan 5's final review,
@@ -930,8 +937,7 @@ extension RedesignFixPlanAPinTests {
                        "and the arm it sits in is the REDESIGN_ENABLED one, not some nested fence")
         // The bare `#else` every flag site in this file carries (RedesignFlagPinTests), so
         // Release compiles no observer at all rather than an empty one.
-        let after = String(src[observer.upperBound...].prefix(1500))
-        XCTAssertTrue(after.contains("#else"), "the site carries its bare Release branch")
+        XCTAssertTrue(slice.contains("#else"), "the site carries its bare Release branch")
     }
 
     /// A8. Two `try?` fetches swallowed their error, so an unreadable store read as an empty one.
