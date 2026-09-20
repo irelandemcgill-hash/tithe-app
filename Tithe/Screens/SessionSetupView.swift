@@ -116,23 +116,43 @@ struct SessionSetupView: View {
         BlockedApps.hasSomethingToShield(activitySelection)
     }
 
-    /// Begin is enabled once there is a duration AND something to shield.
+    /// Begin is enabled once there is a duration. It is never disabled for a missing
+    /// PRECONDITION — `startTapAction(…)` answers those with the act that supplies them.
     ///
-    /// BUG FIX (2026-07-27): this previously required `applicationTokens`
-    /// specifically, while `hasApps` above — which drives the summary line the
-    /// member reads — also accepts `categoryTokens`. Both now agree on `hasApps`.
-    ///
-    /// SIMULATOR: Apple's Screen Time daemon never grants on a simulator, so
-    /// `FamilyActivityPicker` always returns an empty selection and Begin
-    /// could never unlock there. Duration alone is sufficient in that
-    /// environment — same bypass `Screen8_AppSelection` already carries.
-    /// Absent from device builds, where a real selection remains required.
-    private var canStart: Bool {
-        #if targetEnvironment(simulator)
-        return durationMinutes > 0
-        #else
-        return durationMinutes > 0 && hasApps
-        #endif
+    /// F-18 / FD-103, 2026-09-17 (founder, on device): this used to require a non-empty app
+    /// selection, and said nothing about it. The founder read a dead button. The old body also
+    /// carried a `#if targetEnvironment(simulator)` arm, so the state he hit existed in no
+    /// simulator pass — a device-only branch with no device pass is an untested branch. The
+    /// simulator's real constraint (Apple's Screen Time daemon never grants there, so
+    /// `FamilyActivityPicker` always returns empty) now enters `startTapAction` as an argument
+    /// and is tested like any other input.
+    private var canStart: Bool { durationMinutes > 0 }
+
+    /// What a "Start reclaiming" tap resolves to. Pure, static and exhaustive so the three
+    /// preconditions are TESTED rather than described — HealthKit and Family Controls can be
+    /// exercised on neither a simulator nor a unit test, but this decision can.
+    enum StartTapAction: Equatable {
+        /// Screen Time is the one requirement (`PermissionsSequence.steps`): the shipped alert.
+        case screenTimeGate
+        /// FD-103: open the picker. The act explains itself; no string is minted for saying so.
+        case chooseApps
+        /// FD-108: a Fitness session the app cannot measure is never started.
+        case connectHealth
+        case begin
+    }
+
+    /// Order matters and is pinned: Screen Time, then apps, then Health. Apps before Health so a
+    /// member is never handed two system sheets back to back, and because the app picker itself
+    /// needs the Screen Time grant that comes first.
+    static func startTapAction(screenTimeAuthorized: Bool,
+                               hasApps: Bool,
+                               isFitness: Bool,
+                               healthVerified: Bool,
+                               isSimulator: Bool) -> StartTapAction {
+        if !screenTimeAuthorized { return .screenTimeGate }
+        if !hasApps && !isSimulator { return .chooseApps }
+        if isFitness && !healthVerified { return .connectHealth }
+        return .begin
     }
 
     // MARK: - Method-awareness (kept from the old cover; restyled below)

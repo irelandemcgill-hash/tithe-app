@@ -742,4 +742,99 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                        .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel))
         XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), CommitReviewScreen.Copy.headline)
     }
+
+    // MARK: - FD-103 / FD-108 — what a "Start reclaiming" tap resolves to
+    //
+    // The whole gate as one pure function, so the three preconditions are tested rather than
+    // described. Before this, the apps precondition lived in `canStart` behind
+    // `#if targetEnvironment(simulator)` — a device-only branch that no simulator pass could
+    // reach, which is exactly why the founder was the first person to see it (F-18).
+
+    /// Taken verbatim (adapted to `static` for `Self.repoRoot` call sites) from
+    /// `RedesignFlagPinTests.repoRoot` rather than writing a second accessor.
+    static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    func testAnUnauthorizedScreenTimeAlwaysWinsTheGate() {
+        for hasApps in [true, false] {
+            for isFitness in [true, false] {
+                for verified in [true, false] {
+                    XCTAssertEqual(
+                        SessionSetupView.startTapAction(screenTimeAuthorized: false, hasApps: hasApps,
+                                                        isFitness: isFitness, healthVerified: verified,
+                                                        isSimulator: false),
+                        .screenTimeGate,
+                        "Screen Time is the one requirement and is asked first, always")
+                }
+            }
+        }
+    }
+
+    /// *** NAMED MUTANT (fd103-apps-gate-drops) — delete the `!hasApps` clause: dies here. ***
+    func testNoAppsSendsTheTapToThePickerRatherThanDisablingTheButton() {
+        XCTAssertEqual(
+            SessionSetupView.startTapAction(screenTimeAuthorized: true, hasApps: false,
+                                            isFitness: false, healthVerified: true, isSimulator: false),
+            .chooseApps,
+            "FD-103: the tap is answered by the act that supplies what is missing, not by silence")
+    }
+
+    /// *** NAMED MUTANT (fd103-simulator-arm-inverted) — swap the `isSimulator` sense: dies here. ***
+    func testTheSimulatorSkipsTheAppsGateBecauseItsPickerCanNeverReturnASelection() {
+        XCTAssertEqual(
+            SessionSetupView.startTapAction(screenTimeAuthorized: true, hasApps: false,
+                                            isFitness: false, healthVerified: true, isSimulator: true),
+            .begin)
+    }
+
+    /// *** NAMED MUTANT (fd108-health-gate-drops) — delete the `isFitness && !healthVerified`
+    /// clause: dies here. ***
+    func testAFitnessStartWithoutAVerifiedHealthReadAsksForHealth() {
+        XCTAssertEqual(
+            SessionSetupView.startTapAction(screenTimeAuthorized: true, hasApps: true,
+                                            isFitness: true, healthVerified: false, isSimulator: false),
+            .connectHealth,
+            "FD-108: never start a Fitness session the app cannot measure")
+    }
+
+    /// *** NAMED MUTANT (fd108-health-gate-widened) — drop the `isFitness` clause so money
+    /// members are gated too: dies here. ***
+    func testAMoneyStartIsNeverAskedForHealth() {
+        XCTAssertEqual(
+            SessionSetupView.startTapAction(screenTimeAuthorized: true, hasApps: true,
+                                            isFitness: false, healthVerified: false, isSimulator: false),
+            .begin,
+            "Health is asked only of the path that needs it — PermissionsSequence.steps(includesFitness:)")
+    }
+
+    /// *** NAMED MUTANT (fd108-health-gate-order) — put the health clause ahead of the apps
+    /// clause: dies here. ***
+    func testAppsAreAskedBeforeHealthSoTheMemberIsNeverHandedTwoSystemSheetsInARow() {
+        XCTAssertEqual(
+            SessionSetupView.startTapAction(screenTimeAuthorized: true, hasApps: false,
+                                            isFitness: true, healthVerified: false, isSimulator: false),
+            .chooseApps)
+    }
+
+    func testEverythingSatisfiedBegins() {
+        XCTAssertEqual(
+            SessionSetupView.startTapAction(screenTimeAuthorized: true, hasApps: true,
+                                            isFitness: true, healthVerified: true, isSimulator: false),
+            .begin)
+    }
+
+    /// The gate's inputs are facts, never a stored answer: a source read that drifts is the shape
+    /// of every defect in this plan. Reads the view's source so a future edit that reintroduces a
+    /// `#if targetEnvironment(simulator)` INSIDE `canStart` turns this red.
+    /// *** NAMED MUTANT (fd103-canstart-regains-the-device-arm) — restore the old `canStart`
+    /// body: dies here. ***
+    func testCanStartNoLongerCarriesADeviceOnlyArm() throws {
+        let source = try String(contentsOf: Self.repoRoot
+            .appendingPathComponent("Tithe/Screens/SessionSetupView.swift"), encoding: .utf8)
+        let canStart = try XCTUnwrap(source.range(of: "private var canStart: Bool {"))
+        let body = source[canStart.lowerBound...].prefix(200)
+        XCTAssertFalse(body.contains("targetEnvironment(simulator)"),
+                       "F-18: a device-only branch with no device pass is an untested branch")
+    }
 }
