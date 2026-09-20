@@ -15,6 +15,21 @@ final class RedesignObligationMappingTests: XCTestCase {
         ))!
     }
 
+    /// U-12 fix round 1 (reviewer). A pinned zone so `daysLeftToMoveLabel`'s calendar-day check
+    /// (`isDate(_:inSameDayAs:)`) does not depend on whichever local time zone happens to run the
+    /// suite — the exact flakiness `calendar` was made injectable to avoid.
+    private var nyCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        return calendar
+    }
+
+    /// A specific NY wall-clock moment, for the day-boundary table below (`aug`'s own shape,
+    /// generalized past a fixed noon).
+    private func ny(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        nyCalendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!
+    }
+
     private func record(
         _ t: Date, method: TitheMethod = .future, amount: Double = 25, goal: FitnessGoalType? = nil,
         outcome: ConsequenceOutcome = .owed, settled: Date? = nil, claimed: Date? = nil, attested: Date? = nil
@@ -238,7 +253,9 @@ final class RedesignObligationMappingTests: XCTestCase {
     /// "The 7-day deadline on a money obligation is never shown until it has passed."
     /// `daysLeftToMoveLabel` is pure over `(now, windowCloses)`, boundary-tested at exactly the
     /// values the drawing names: 7 days, 2 days, 1 day, same day (under 24h), and past the window
-    /// (nil — `obLapsed` owns that state, this is not a fourth sentence for it).
+    /// (nil — `obLapsed` owns that state, this is not a fourth sentence for it). All pinned to the
+    /// explicit NY calendar (fix round 1) so the same-day check cannot depend on the machine
+    /// running the suite.
     ///
     /// Named mutant: change `daysLeft >= 2` to `daysLeft >= 1` (collapsing the 2-day and 1-day
     /// wording) — dies on the two-day assertion below, which would then read the singular.
@@ -246,24 +263,75 @@ final class RedesignObligationMappingTests: XCTestCase {
         let now = aug(1)
         // Exactly seven days out.
         XCTAssertEqual(
-            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(7 * 86_400)),
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(7 * 86_400), calendar: nyCalendar),
             "7 days left to move it.")
         // Exactly two days out.
         XCTAssertEqual(
-            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(2 * 86_400)),
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(2 * 86_400), calendar: nyCalendar),
             "2 days left to move it.")
         // Exactly one day out — the singular, not "1 days".
         XCTAssertEqual(
-            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(86_400)),
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(86_400), calendar: nyCalendar),
             "1 day left to move it.")
-        // Under 24 hours, still before the close — the same calendar day's own wording.
+        // Under 24 hours, still before the close, SAME calendar day (noon to 1pm) — the last-day
+        // wording.
         XCTAssertEqual(
-            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(3_600)),
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(3_600), calendar: nyCalendar),
             "Today is the last day to move it.")
         // Exactly at the close (remaining == 0) and past it: nil, both — obLapsed's state, not
         // this line's to describe.
-        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now))
-        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(-1)))
+        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now, calendar: nyCalendar))
+        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(-1), calendar: nyCalendar))
+    }
+
+    /// CORRECTED 2026-09-20 (fix round 1, reviewer). P-60c used to fire for the whole final
+    /// 24-hour BLOCK, not the calendar day: a record closing at 9:00am on day 7 said "today is
+    /// the last day" starting at 9:00am on day 6, when the member still had all of day 6's
+    /// afternoon/evening AND all of day 7 left. Table below is the reviewer's own four points,
+    /// windowCloses fixed at Aug 7, 2026, 9:00am NY.
+    ///
+    /// Named mutant: drop the `calendar.isDate(now, inSameDayAs: windowCloses)` check (always
+    /// return `.lastDay` once `daysLeft == 0`) — dies on the 9:01am-day-6 assertion, which would
+    /// then read the last-day wording a full calendar day early.
+    func test_lastDayWordingRespectsTheCalendarDayNotATwentyFourHourBlock() {
+        let closes = ny(8, 7, 9, 0) // Aug 7, 2026, 9:00am NY
+
+        // 9:01am Aug 6 — 23h59m before the close, but the day BEFORE the closing day.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: ny(8, 6, 9, 1), windowCloses: closes, calendar: nyCalendar),
+            "1 day left to move it.")
+        // 00:01 Aug 7 — under 24h, and now ON the closing day.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: ny(8, 7, 0, 1), windowCloses: closes, calendar: nyCalendar),
+            "Today is the last day to move it.")
+        // 8:59am Aug 7 — one minute before the close, same calendar day.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: ny(8, 7, 8, 59), windowCloses: closes, calendar: nyCalendar),
+            "Today is the last day to move it.")
+        // 9:00am Aug 7 — exactly at the close: nil, obLapsed's state.
+        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: ny(8, 7, 9, 0), windowCloses: closes, calendar: nyCalendar))
+    }
+
+    /// "One case across a DST change." US Eastern spring-forward is 2026-03-08 (clocks 2:00am →
+    /// 3:00am, a 23-hour calendar day). `windowCloses` sits ON that short day; the two `now`
+    /// points straddle it — one the day before (still 1 day left, even though the REAL elapsed
+    /// time to the close is under 24h because of the skipped hour), one on the day itself (last
+    /// day). `Date` arithmetic (`timeIntervalSince`) is always real-elapsed-seconds and DST-safe
+    /// by construction; this proves the CALENDAR half (`isDate(_:inSameDayAs:)`) reads the short
+    /// day correctly too, through the same injected zone.
+    func test_lastDayWordingAcrossASpringForwardDstChange() {
+        let closes = ny(3, 8, 21, 0) // March 8, 2026, 9:00pm NY — on the short (23h) DST day itself
+
+        // March 7, 10:00pm NY: wall-clock span to the close is 23h (real elapsed time — the
+        // spring-forward's skipped hour falls between these two moments), still under 24h, but
+        // the day BEFORE the closing day.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: ny(3, 7, 22, 0), windowCloses: closes, calendar: nyCalendar),
+            "1 day left to move it.")
+        // March 8, 10:00am NY: same (short) calendar day as the close.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: ny(3, 8, 10, 0), windowCloses: closes, calendar: nyCalendar),
+            "Today is the last day to move it.")
     }
 
     /// The function's only caller in the wild always gives it a REAL `ObligationPolicy.windowCloses(for:)`
