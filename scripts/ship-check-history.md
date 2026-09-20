@@ -2396,3 +2396,17 @@ it is why the 2026-09-24 hardware walk carries the purchase steps.
 
 Not run by this gate, stated so nobody reads PASS as covering it: `backend/firestore-rules-tests`
 (needs Java and the Firebase emulator; the founder runs `npm run test:rules` from `backend/`).
+
+## 2026-09-20 — floor 2659 → 2660 (the grain layer is hidden from VoiceOver, measured)
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| `GrainLayer` carries `.accessibilityHidden(true)` (FD-86; readiness score dimension 4) | `ba68296` | **+1** | `RedesignDesignLinterTests.test_theGrainLayerIsHiddenFromAccessibility` |
+
+2659 + 1 = **2660**, matching the measured total — `Executed 2660 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator
+(`21BBED78-8619-4DEC-863D-BC0822AC0764`, DerivedData `tithe-redesign-p3`) at `ba68296`. The pin was
+watched failing before the fix (that run is the mutant: the modifier absent). Ship check not
+re-run for this entry: one accessibility modifier on a decorative layer, no pixel, no string, no
+behaviour; the last PASS is `f239fe8` and the next plan's gate re-runs it. Not proven here, and
+only hardware can: that VoiceOver's stop count on Home actually falls (09-24 walk).
