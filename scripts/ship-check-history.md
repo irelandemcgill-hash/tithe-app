@@ -2446,3 +2446,13 @@ simulator restarted). Flag sites still 32. Ship check follows this entry.
 
 **Ship check PASS at `b24e0c7`** (2026-09-20, erased iPhone 17): iOS 2699/0/4 skipped, backend
 130/130, Release build, amount-clamp literals.
+
+## 2026-09-20 — floor 2699 → 2705 (the paywall's Terms/Privacy row and the no-trial disclosure; founder: "paywall option A, P-55 yes")
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| FD-130(c): Option A links row + P-55, Option B removed | `6be61257` | **+6** | `PaywallTermsLinksTests` (executed 6, confirmed in the log — the class is registered with four project-file lines) |
+
+2699 + 6 = **2705**, matching the measured total — `Executed 2705 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `TEST SUCCEEDED`, full suite on the lane simulator at `6be61257`'s tree
+(two earlier attempts were runner hangs before connection, not results). Flag sites still 32.
