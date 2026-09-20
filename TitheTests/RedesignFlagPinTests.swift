@@ -130,6 +130,22 @@ final class RedesignFlagPinTests: XCTestCase {
     /// block and a copy-paste of that line is the obvious way to make this change wrong. A Release
     /// build that defines DEBUG would ship the seeds, the mock money services, the paywall bypass
     /// and the fixture router — the failure this whole file exists to prevent, inverted.
+    /// A test file the project does not list compiles into no target: `-only-testing` on its class
+    /// "succeeds" having run nothing. That happened on 2026-09-19 (the kill-switch conversion's patch
+    /// was cut without the project file; 16 tests landed unrun until the gate runner counted them).
+    /// The two allow-listed files were ALREADY orphaned before that day and are recorded for the
+    /// founder (FD-125); the list may only shrink.
+    /// *** NAMED MUTANT (orphan-test-file) — drop one test file's `PBXFileReference`: dies here. ***
+    func test_everyTestFileIsListedInTheProject() throws {
+        let pbx = try String(contentsOf: repoRoot.appendingPathComponent("Tithe.xcodeproj/project.pbxproj"), encoding: .utf8)
+        let knownOrphans: Set<String> = ["SessionHistoryTests.swift", "SettingsViewTests.swift"]
+        let dir = repoRoot.appendingPathComponent("TitheTests")
+        let files = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".swift") }
+        XCTAssertGreaterThan(files.count, 100, "the sweep must see the test target's files")
+        let orphans = files.filter { !pbx.contains("/* \($0) in Sources */") }.sorted()
+        XCTAssertEqual(Set(orphans), knownOrphans, "test files the project does not compile: \(orphans)")
+    }
+
     func test_theReleaseConfigurationNeverDefinesDEBUG() throws {
         let pbx = try String(contentsOf: repoRoot.appendingPathComponent("Tithe.xcodeproj/project.pbxproj"), encoding: .utf8)
         let blocks = pbx.components(separatedBy: "isa = XCBuildConfiguration;").dropFirst()
