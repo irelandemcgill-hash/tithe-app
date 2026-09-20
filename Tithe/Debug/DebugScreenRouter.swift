@@ -505,7 +505,14 @@ struct DebugScreenRouter: View {
         case .linkChoose:
             LinkChooseScreen(initialSelection: ScreenFixtures.linkChooseDestination)
         case .linkChecking:
-            LinkCheckingScreen()
+            // D13 capture aid (UX audit fix wave 1, 2026-09-20): `-titheSeedLinkChecking
+            // requesting` renders the in-flight state directly, no bridge — same shape as
+            // `-titheSeedPaywallStore` above. Absent, both default `true`, so today's
+            // `linkChecking` reference capture is unaffected.
+            LinkCheckingScreen(
+                isPrimaryEnabled: ProcessInfo.processInfo.arguments.value(after: "-titheSeedLinkChecking") != "requesting",
+                showsLater: ProcessInfo.processInfo.arguments.value(after: "-titheSeedLinkChecking") != "requesting"
+            )
         case .linkConsent:
             LinkConsentScreen()
         case .linkComplete:
