@@ -335,30 +335,6 @@ class OnboardingState: ObservableObject {
         // about the member rather than about the premise, and it preselects the stored path itself
         // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
         // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
-        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
-        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
-        // from that stored pick, never from a stored screen index: flow order lives in
-        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
-        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
-        // about the member rather than about the premise, and it preselects the stored path itself
-        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
-        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
-        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
-        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
-        // from that stored pick, never from a stored screen index: flow order lives in
-        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
-        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
-        // about the member rather than about the premise, and it preselects the stored path itself
-        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
-        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
-        // FD-124(e), 2026-09-20. A relaunch before sign-in used to return the member to the cold
-        // open — twenty screens back — while their path pick survived. The resume point is DERIVED
-        // from that stored pick, never from a stored screen index: flow order lives in
-        // `nextScreen(after:)`, not in `rawValue` (see the note above `nextScreen`), so a persisted
-        // position could dangle across any re-sequencing. `.redirect` is the first screen that is
-        // about the member rather than about the premise, and it preselects the stored path itself
-        // (`RedesignOnboardingContainerView.swift:70`). The audit's own answers re-hydrate
-        // separately (`RedesignAuditFlowModel.swift:38-46`), so nothing is re-asked.
         if self.selectedMethod != nil {
             self.currentScreen = .redirect
         }
