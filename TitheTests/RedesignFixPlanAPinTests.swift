@@ -66,8 +66,12 @@ final class RedesignFixPlanAPinTests: XCTestCase {
             return XCTFail("handleTap() not found in TithePillButton")
         }
         let tail = source[tapRange.lowerBound...]
-        XCTAssertTrue(tail.contains("guard enabled else { return }"),
-                      "the enabled guard still precedes the haptic — a gated CTA stays silent")
+        // CHANGED 2026-09-20, U-10 (UX audit group 3): the guard gained a second condition,
+        // `!isWorking`, so a pill in the working state also stays silent (the same "a dead CTA
+        // never buzzes" rule, extended to "a working one doesn't either"). `enabled` is still the
+        // first, unconditional half of the guard.
+        XCTAssertTrue(tail.contains("guard enabled, !isWorking else { return }"),
+                      "the enabled/isWorking guard still precedes the haptic — a gated or working CTA stays silent")
         XCTAssertTrue(tail.contains("TitheHaptics.action()"), "the haptic fires inside handleTap()")
     }
 

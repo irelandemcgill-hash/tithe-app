@@ -326,11 +326,7 @@ struct PaywallScreen: View {
 
     private var bottomCTA: some View {
         VStack(spacing: Metrics.restoreGap) {
-            TithePillButton(
-                resolvedCTA,
-                enabled: Self.primaryEnabled(isPrimaryEnabled: isPrimaryEnabled, selection: selection, visiblePlans: visiblePlans),
-                isWorking: isPurchasing
-            ) { primaryAction(selection) }
+            TithePillButton(resolvedCTA, enabled: Self.primaryEnabled(isPrimaryEnabled: isPrimaryEnabled, selection: selection, visiblePlans: visiblePlans), isWorking: isPurchasing) { primaryAction(selection) }
             // W-3 / F1. ONE quiet text action under the primary, the shipped paywall's own
             // placement (`Screen13_Paywall.swift:280`, a `QuietAction` under the CTA and the
             // fine print) drawn with the redesign's existing text-button primitive rather than
