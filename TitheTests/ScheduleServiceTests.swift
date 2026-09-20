@@ -419,11 +419,11 @@ final class HomeRefusalNoticeArmTests: XCTestCase {
     ///     function itself): dies on the second-refusal assertion. ***
     func test_aSecondIdenticalRefusalRaisesTheNoticeAgain() {
         var raised: [String] = []
-        let arm = HomeView.refusalNoticeArm(previous: nil, refusal: .obligationOutstanding, count: 1)
+        let arm = HomeView.refusalNoticeArm(previous: nil, refusal: .obligationOutstanding, count: 1, obligationOutstandingNow: true)
         XCTAssertEqual(arm, CopyBank.Obligation.refusalNotice); raised.append(arm!)
-        XCTAssertEqual(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: .obligationOutstanding, count: 2),
+        XCTAssertEqual(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: .obligationOutstanding, count: 2, obligationOutstandingNow: true),
                        CopyBank.Obligation.refusalNotice, "the same refusal, a second time, still says so")
-        XCTAssertNil(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: nil, count: 2))
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: nil, count: 2, obligationOutstandingNow: true))
         XCTAssertEqual(raised.count, 1)
     }
 
@@ -432,7 +432,45 @@ final class HomeRefusalNoticeArmTests: XCTestCase {
     /// stating something untrue for it. The arm must stay silent for every refusal reason except
     /// the outstanding-Tithe one, no matter how many times it repeats.
     func test_aLifecycleInProgressRefusalStaysSilentNoMatterHowManyTimes() {
-        XCTAssertNil(HomeView.refusalNoticeArm(previous: nil, refusal: .lifecycleInProgress, count: 1))
-        XCTAssertNil(HomeView.refusalNoticeArm(previous: .lifecycleInProgress, refusal: .lifecycleInProgress, count: 2))
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: nil, refusal: .lifecycleInProgress, count: 1, obligationOutstandingNow: true))
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: .lifecycleInProgress, refusal: .lifecycleInProgress, count: 2, obligationOutstandingNow: true))
+    }
+
+    // MARK: - Fix round 1, C2 (2026-09-20)
+    //
+    // The cover-close re-arm trusted `sessionService.lastStartRefusal` alone, which clears only
+    // on a SUCCESSFUL start — never when the named obligation settles some other way (the Ledger,
+    // Settings, a direct charity gift). Table: stale refusal + nothing outstanding now → no
+    // notice; a successful-start's cleared refusal → no notice regardless of the live check; a
+    // live obligation with a prior refusal → notice.
+
+    /// *** NAMED MUTANT (c2-live-check-dropped) — drop `obligationOutstandingNow` from the arm's
+    ///     guard (trust `refusal` alone again): dies on the settled-ledger assertion. ***
+    func test_refusalNoticeArmRequiresBothARefusalReasonAndALiveObligation() {
+        // stale refusal + nothing outstanding now (the obligation settled since the refusal) → silent
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: nil, refusal: .obligationOutstanding, count: 1, obligationOutstandingNow: false),
+                     "refused → settle → open setup → Close must not restate a settled ledger as due")
+        // cover closed after a SUCCESSFUL start (refusal cleared to nil) → silent, whatever the live check says
+        XCTAssertNil(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: nil, count: 2, obligationOutstandingNow: true))
+        // cover closed by Close with a live obligation and a prior refusal → notice
+        XCTAssertEqual(HomeView.refusalNoticeArm(previous: .obligationOutstanding, refusal: .obligationOutstanding, count: 2, obligationOutstandingNow: true),
+                       CopyBank.Obligation.refusalNotice)
+    }
+
+    /// I4. A source pin that the setup cover's dismissal path really calls the re-check — the
+    /// table tests above pass even with the whole `.onChange(of: showingSetup)` view block
+    /// deleted, since they call `HomeView.refusalNoticeArm` directly. Comment-stripped scan, house
+    /// convention (`RedesignSourceScan`), so a doc comment cannot satisfy it.
+    /// *** NAMED MUTANT (i4-cover-close-unwired) — delete the `.onChange(of: showingSetup)` block
+    ///     from `HomeView.swift`: dies here. ***
+    func test_theSetupCoverCloseReallyCallsTheReArm() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        guard let range = code.range(of: ".onChange(of: showingSetup) { _, isShowing in") else {
+            return XCTFail("the setup-cover-close observer is missing from HomeView.swift")
+        }
+        let body = String(code[range.upperBound...].prefix(500))
+        XCTAssertTrue(body.contains("Self.refusalNoticeArm("), "the cover's close must call the re-arm")
+        XCTAssertTrue(body.contains("obligationOutstandingNow: Self.obligationOutstandingNow()"),
+                      "and must pass the LIVE check, not the stale refusal value alone (C2)")
     }
 }

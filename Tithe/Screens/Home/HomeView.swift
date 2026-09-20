@@ -930,10 +930,18 @@ struct HomeView: View {
             // setup cover ends by dismissing it (`RedesignSetupFlow.commitAction`,
             // `SetupFlowView.commitAndStartSession`), refused or not, so `showingSetup` closing is
             // that moment — the hunt's own recommended fix, needing no `SessionService` change.
+            // Fix round 1, C2 (2026-09-20). `lastStartRefusal` clears only on a SUCCESSFUL start
+            // — never when the named obligation settles some other way (the Ledger, Settings, a
+            // direct charity gift). Without a live check, refused → settle → open setup → Close
+            // would draw "Your Tithe is due." over a ledger that is no longer outstanding. Both
+            // call sites below now also ask `Self.obligationOutstandingNow()` — the exact query
+            // `ScheduleService.ingest` runs (`ObligationPolicy.gatesNextSession`, digest-pinned,
+            // called never edited) — so the notice states only what is true right now.
             #if REDESIGN_ENABLED
             .onChange(of: sessionService.lastStartRefusal) { previous, refusal in
                 startRefusalCount += 1
-                if let notice = Self.refusalNoticeArm(previous: previous, refusal: refusal, count: startRefusalCount) {
+                if let notice = Self.refusalNoticeArm(previous: previous, refusal: refusal, count: startRefusalCount,
+                                                       obligationOutstandingNow: Self.obligationOutstandingNow()) {
                     setObligationNotice(notice)
                 }
             }
@@ -942,7 +950,8 @@ struct HomeView: View {
                 startRefusalCount += 1
                 if let notice = Self.refusalNoticeArm(previous: sessionService.lastStartRefusal,
                                                        refusal: sessionService.lastStartRefusal,
-                                                       count: startRefusalCount) {
+                                                       count: startRefusalCount,
+                                                       obligationOutstandingNow: Self.obligationOutstandingNow()) {
                     setObligationNotice(notice)
                 }
             }
@@ -1515,9 +1524,26 @@ struct HomeView: View {
     /// Only `.obligationOutstanding` is stated, matching the fix-wave comment above:
     /// `.lifecycleInProgress` means a session lifecycle is already running — the member is
     /// looking at THAT session, not at Home — and the bank carries no string for it.
-    static func refusalNoticeArm(previous: SessionService.StartRefusal?, refusal: SessionService.StartRefusal?, count: Int) -> String? {
-        guard refusal == .obligationOutstanding else { return nil }
+    ///
+    /// Fix round 1, C2 (2026-09-20). `refusal` alone is not enough: `lastStartRefusal` clears
+    /// only on a SUCCESSFUL start, never when the obligation it named gets settled some other
+    /// way. `obligationOutstandingNow` is the live answer (`Self.obligationOutstandingNow()`,
+    /// below) — a caller passes it in so this function stays pure and pinnable without a view.
+    /// Both conditions must hold: a fresh `.obligationOutstanding` refusal over an obligation
+    /// that has since settled draws nothing, matching a REAL notice's own truth requirement.
+    static func refusalNoticeArm(previous: SessionService.StartRefusal?, refusal: SessionService.StartRefusal?,
+                                  count: Int, obligationOutstandingNow: Bool) -> String? {
+        guard refusal == .obligationOutstanding, obligationOutstandingNow else { return nil }
         return CopyBank.Obligation.refusalNotice
+    }
+
+    /// Fix round 1, C2 (2026-09-20). The exact query `ScheduleService.ingest` already asks
+    /// (`ObligationPolicy.gatesNextSession`, over `ConsequenceStore().outstandingOwed()`) — both
+    /// digest-pinned files, called here and never edited. One definition of "is an obligation
+    /// outstanding RIGHT NOW," shared by every live re-check in this arm (C2's setup-cover path
+    /// and C3's scheduled-block breadcrumb path both ask this, not a cached flag).
+    static func obligationOutstandingNow(now: Date = Date()) -> Bool {
+        ObligationPolicy.gatesNextSession(records: ConsequenceStore().outstandingOwed(), now: now)
     }
 
     /// Fix wave (ruling W-1, 2026-09-16). The ONE write path for `obligationNotice`, so a new
