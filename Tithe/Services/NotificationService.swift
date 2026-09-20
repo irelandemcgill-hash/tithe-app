@@ -34,6 +34,11 @@ protocol NotificationCentering: AnyObject {
     func getPendingRequests(completionHandler: @escaping ([UNNotificationRequest]) -> Void)
     func removeAllPendingRequests()
     func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    /// Fix round 1, C1 (2026-09-20). The OS's CURRENT authorization state, asked fresh at call
+    /// time — never cached. `NotificationService.isAuthorized` only reflects what
+    /// `requestAuthorization()` last saw (onboarding-only, for most members), so a scheduling
+    /// call that needs the truth right now asks through this seam instead of trusting the flag.
+    func currentAuthorizationStatus() async -> UNAuthorizationStatus
 }
 
 extension UNUserNotificationCenter: NotificationCentering {
@@ -58,6 +63,9 @@ extension UNUserNotificationCenter: NotificationCentering {
         removeAllPendingNotificationRequests()
     }
     // requestAuthorization(options:) async throws -> Bool is satisfied natively.
+    func currentAuthorizationStatus() async -> UNAuthorizationStatus {
+        await notificationSettings().authorizationStatus
+    }
 }
 
 // MARK: - Notification Service
@@ -109,6 +117,17 @@ final class NotificationService: ObservableObject {
 
     // MARK: - Authorization
 
+    /// The statuses under which the OS will actually deliver a local notification. Shared by the
+    /// resync below and by `scheduleTrialUpsellNotifications`' own live check — one definition of
+    /// "authorized enough to schedule," never re-derived at each call site.
+    static func isEffectivelyAuthorized(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorized, .provisional, .ephemeral: return true
+        case .notDetermined, .denied: return false
+        @unknown default: return false
+        }
+    }
+
     func requestAuthorization() async {
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
@@ -127,8 +146,21 @@ final class NotificationService: ObservableObject {
 
     /// Re-schedules persistent notifications (weekly summary, etc.) on app foreground.
     /// Call from TitheApp's onChange(of: scenePhase) when phase becomes .active.
-    func refreshScheduledNotifications() {
-        scheduleWeeklySummary()
+    ///
+    /// Fix round 1, C1 (2026-09-20). `isAuthorized` is written only inside
+    /// `requestAuthorization()`'s completion — onboarding-only — so it is stale on every later
+    /// cold launch. WHO refreshes the stored value and WHEN: this is the one other writer, and it
+    /// runs on every `.active` scenePhase transition (`TitheApp.swift`'s existing, unedited call
+    /// site), asking the OS directly through the same seam `addRequest` uses. Kept synchronous at
+    /// the call site (fires a `Task`, returned `@discardableResult` so `TitheApp.swift`'s existing
+    /// non-`await` call needs no edit, while a test can still `await` the same value).
+    @discardableResult
+    func refreshScheduledNotifications() -> Task<Void, Never> {
+        Task { @MainActor in
+            let status = await self.center.currentAuthorizationStatus()
+            self.isAuthorized = Self.isEffectivelyAuthorized(status)
+            self.scheduleWeeklySummary()
+        }
     }
 
     // MARK: - Copy Bank (Notification Lines)
@@ -222,53 +254,78 @@ final class NotificationService: ObservableObject {
     /// to prevent duplicate scheduling on subsequent app launches.
     ///
     /// All copy is sourced from `CopyBank.SubscriptionCopy` — identity-framed, never price-based.
-    func scheduleTrialUpsellNotifications(trialExpirationDate: Date) {
-        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifSubscriptionEnabled) else { return }
-
+    ///
+    /// Fix round 1, C1 (2026-09-20). Round 0 gated this on the CACHED `isAuthorized` flag, which
+    /// is written only inside `requestAuthorization()`'s completion — an onboarding-only moment.
+    /// This function's single caller (`SubscriptionService.swift`, on first trial purchase) fires
+    /// in whatever launch the purchase happens to complete in, which for most members is a LATER
+    /// launch than onboarding's — so the cached flag reads `false` and round 0's guard meant these
+    /// reminders were **never** scheduled. That reproduced the defect it existed to close, one
+    /// level up.
+    ///
+    /// This now asks the OS directly, AT CALL TIME, through the same `NotificationCentering` seam
+    /// `addRequest` already uses — never the cached flag — because a purchase can land before any
+    /// scene-active resync (`refreshScheduledNotifications` above) runs in this launch.
+    ///
+    /// WHO clears/sets the stored state and WHEN: `AppGroup.Keys.upsellNotificationsScheduled` is
+    /// written exactly once, inside the `Task` below, ONLY after the OS confirms authorization.
+    /// When the OS reports unauthorized, the latch is left UNSET, so a later call — after a real
+    /// grant — is not permanently blocked by an attempt that could never have fired.
+    ///
+    /// The function itself stays synchronous: `SubscriptionService.swift` is money-adjacent and
+    /// READ-ONLY, so its existing non-`await` call site is untouched. The OS check and the writes
+    /// run inside the returned `Task`, which tests can `await task.value` on.
+    @discardableResult
+    func scheduleTrialUpsellNotifications(trialExpirationDate: Date) -> Task<Void, Never> {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifSubscriptionEnabled) else {
+            return Task {}
+        }
         // Guard — only schedule once.
         guard let defaults = UserDefaults(suiteName: AppGroup.suiteName),
-              !defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) else { return }
-
-        // Hunt #22 (2026-09-20). A member who never authorized (or later revoked)
-        // notifications had every `add` below rejected by the OS, yet the latch at
-        // the bottom of this function still set "scheduled" — so the app never
-        // tried again once notifications were actually granted. Nothing is enqueued
-        // that cannot fire, and the latch below only sets once something could.
-        guard isAuthorized else { return }
-
-        let calendar = Calendar.current
-        let dayOffsets: [(identifier: String, daysBeforeExpiry: Int, copy: String)] = [
-            (SubscriptionIdentifier.upsellDay11, 3, CopyBank.SubscriptionCopy.upsellDay11),
-            (SubscriptionIdentifier.upsellDay12, 2, CopyBank.SubscriptionCopy.upsellDay12),
-            (SubscriptionIdentifier.upsellDay13, 1, CopyBank.SubscriptionCopy.upsellDay13),
-            (SubscriptionIdentifier.upsellDay14, 0, CopyBank.SubscriptionCopy.upsellDay14),
-        ]
-
-        for entry in dayOffsets {
-            guard let fireDate = calendar.date(
-                byAdding: .day, value: -entry.daysBeforeExpiry, to: trialExpirationDate
-            ) else { continue }
-
-            let content = UNMutableNotificationContent()
-            content.title = "Tithe"
-            content.body = entry.copy
-            content.sound = .default
-
-            var components = calendar.dateComponents([.year, .month, .day], from: fireDate)
-            components.hour = 10
-            components.minute = 0
-
-            let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            let request = UNNotificationRequest(
-                identifier: entry.identifier,
-                content: content,
-                trigger: trigger
-            )
-            center.addRequest(request)
+              !defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) else {
+            return Task {}
         }
 
-        // Set guard so we never double-schedule on subsequent launches.
-        defaults.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        return Task { @MainActor in
+            let status = await self.center.currentAuthorizationStatus()
+            guard Self.isEffectivelyAuthorized(status) else { return }
+            self.isAuthorized = true
+
+            let calendar = Calendar.current
+            let dayOffsets: [(identifier: String, daysBeforeExpiry: Int, copy: String)] = [
+                (SubscriptionIdentifier.upsellDay11, 3, CopyBank.SubscriptionCopy.upsellDay11),
+                (SubscriptionIdentifier.upsellDay12, 2, CopyBank.SubscriptionCopy.upsellDay12),
+                (SubscriptionIdentifier.upsellDay13, 1, CopyBank.SubscriptionCopy.upsellDay13),
+                (SubscriptionIdentifier.upsellDay14, 0, CopyBank.SubscriptionCopy.upsellDay14),
+            ]
+
+            for entry in dayOffsets {
+                guard let fireDate = calendar.date(
+                    byAdding: .day, value: -entry.daysBeforeExpiry, to: trialExpirationDate
+                ) else { continue }
+
+                let content = UNMutableNotificationContent()
+                content.title = "Tithe"
+                content.body = entry.copy
+                content.sound = .default
+
+                var components = calendar.dateComponents([.year, .month, .day], from: fireDate)
+                components.hour = 10
+                components.minute = 0
+
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                let request = UNNotificationRequest(
+                    identifier: entry.identifier,
+                    content: content,
+                    trigger: trigger
+                )
+                self.center.addRequest(request)
+            }
+
+            // Set guard so we never double-schedule on subsequent launches — only reached once
+            // the OS confirmed authorization above.
+            defaults.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        }
     }
 
     // MARK: - Post-Trial Notifications (Weekly, 30 Days)

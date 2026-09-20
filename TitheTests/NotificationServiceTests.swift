@@ -200,38 +200,113 @@ final class NotificationServiceTests: XCTestCase {
     ///     `UNUserNotificationCenter.addRequest`: dies on the first source assertion. ***
     /// *** NAMED MUTANT (trial-latch-set-unauthorised) — delete the `guard isAuthorized else {
     ///     return }` guard in `scheduleTrialUpsellNotifications`: dies on the latch assertion. ***
-    func test_notificationSchedulingFailuresAreSeenAndTheLatchWaitsForAuthorisation() throws {
+    func test_notificationAddIsNeverFireAndForget() throws {
         let source = try String(
             contentsOf: repoRoot.appendingPathComponent("Tithe/Services/NotificationService.swift"),
             encoding: .utf8
         )
         XCTAssertTrue(source.contains("add(request) { error in"),
                       "the completion handler is the only way to know a schedule was rejected")
-        XCTAssertTrue(source.contains("guard isAuthorized else { return }"),
-                      "the latch must not be reachable for adds that were never accepted")
+    }
 
-        // Behavioural half, against the suite's own fake center.
+    // MARK: - Fix round 1, C1 (2026-09-20)
+    //
+    // Round 0 gated `scheduleTrialUpsellNotifications` on the CACHED `isAuthorized` flag, which is
+    // written only inside `requestAuthorization()`'s completion (onboarding-only). This function's
+    // single caller (`SubscriptionService.swift`, on first trial purchase) can fire in a LATER
+    // launch than onboarding's, where the cache reads `false` — so round 0's guard meant these
+    // reminders were NEVER scheduled for most members. The fix asks the OS directly, at call time,
+    // through `NotificationCentering.currentAuthorizationStatus()`.
+    //
+    // WHO clears/sets the stored state and WHEN: `AppGroup.Keys.upsellNotificationsScheduled` is
+    // set exactly once, only after the OS confirms authorization; an unauthorized attempt leaves
+    // it unset so a later call (after a real grant) can still schedule.
+
+    /// *** NAMED MUTANT (c1-cached-flag-again) — replace `Self.isEffectivelyAuthorized(status)`
+    ///     with the cached `self.isAuthorized` (round 0's defect, reintroduced): dies on the first
+    ///     assertion (a fresh `NotificationService` always starts with `isAuthorized == false`, so
+    ///     nothing would ever be enqueued even though the stub reports the OS as authorized). ***
+    func test_cachedFlagFalseButOSAuthorisedStillSchedulesAndLatches() async throws {
         let center = FakeNotificationCenter()
+        center.stubbedAuthorizationStatus = .authorized
+        let service = NotificationService(center: center)
+        service.isAuthorized = false   // the stale cache round 0 gated on
+
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: AppGroup.suiteName))
+        let hadLatch = defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defaults.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defer {
+            if hadLatch { defaults.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled) }
+            else { defaults.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled) }
+        }
+
+        await service.scheduleTrialUpsellNotifications(trialExpirationDate: Date().addingTimeInterval(86_400 * 14)).value
+
+        XCTAssertEqual(center.addedIdentifiers.count, 4, "the OS says authorized right now — the stale cache must not block this")
+        XCTAssertTrue(defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled), "the latch sets once something could actually fire")
+        XCTAssertTrue(service.isAuthorized, "the live check also resyncs the cache while it's asking")
+    }
+
+    /// The OS denies: nothing is enqueued, and the latch is NOT set — a later grant must still be able to try.
+    func test_osDeniedSchedulesNothingAndDoesNotLatch() async throws {
+        let center = FakeNotificationCenter()
+        center.stubbedAuthorizationStatus = .denied
+        let service = NotificationService(center: center)
+        service.isAuthorized = true   // even a stale TRUE cache must not override a live denial
+
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: AppGroup.suiteName))
+        let hadLatch = defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defaults.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defer {
+            if hadLatch { defaults.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled) }
+            else { defaults.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled) }
+        }
+
+        await service.scheduleTrialUpsellNotifications(trialExpirationDate: Date().addingTimeInterval(86_400 * 14)).value
+
+        XCTAssertTrue(center.addedIdentifiers.isEmpty, "not authorized: nothing is enqueued that the OS can only reject")
+        XCTAssertFalse(defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled),
+                       "the latch waits for a real authorisation before it claims 'scheduled'")
+    }
+
+    /// A later call, after a real grant, succeeds — the denied call above must not have
+    /// permanently blocked it (the whole point of leaving the latch unset).
+    func test_aLaterCallAfterAGrantSchedules() async throws {
+        let center = FakeNotificationCenter()
+        center.stubbedAuthorizationStatus = .denied
+        let service = NotificationService(center: center)
+
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: AppGroup.suiteName))
+        let hadLatch = defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defaults.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
+        defer {
+            if hadLatch { defaults.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled) }
+            else { defaults.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled) }
+        }
+
+        await service.scheduleTrialUpsellNotifications(trialExpirationDate: Date().addingTimeInterval(86_400 * 14)).value
+        XCTAssertTrue(center.addedIdentifiers.isEmpty, "premise: the first, denied call scheduled nothing")
+
+        center.stubbedAuthorizationStatus = .authorized
+        await service.scheduleTrialUpsellNotifications(trialExpirationDate: Date().addingTimeInterval(86_400 * 14)).value
+
+        XCTAssertEqual(center.addedIdentifiers.count, 4, "the later call, after a real grant, schedules")
+        XCTAssertTrue(defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled))
+    }
+
+    /// `refreshScheduledNotifications` (called on every scene-active foreground) is the other
+    /// writer of `isAuthorized` outside an explicit `requestAuthorization()` call — it resyncs the
+    /// cache from the OS every time, so other readers of the flag are never stale for longer than
+    /// one foreground.
+    func test_refreshScheduledNotificationsResyncsTheCachedFlagFromTheOS() async {
+        let center = FakeNotificationCenter()
+        center.stubbedAuthorizationStatus = .authorized
         let service = NotificationService(center: center)
         service.isAuthorized = false
 
-        let defaults = UserDefaults(suiteName: AppGroup.suiteName)
-        let hadLatch = defaults?.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) ?? false
-        defaults?.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
-        defer {
-            if hadLatch {
-                defaults?.set(true, forKey: AppGroup.Keys.upsellNotificationsScheduled)
-            } else {
-                defaults?.removeObject(forKey: AppGroup.Keys.upsellNotificationsScheduled)
-            }
-        }
+        await service.refreshScheduledNotifications().value
 
-        service.scheduleTrialUpsellNotifications(trialExpirationDate: Date().addingTimeInterval(86_400 * 14))
-
-        XCTAssertTrue(center.addedIdentifiers.isEmpty,
-                      "not authorized: nothing is enqueued that the OS can only reject")
-        XCTAssertFalse(defaults?.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) ?? false,
-                       "the latch waits for authorisation before it claims 'scheduled'")
+        XCTAssertTrue(service.isAuthorized, "a foreground resync must pick up a real OS grant even though the cache started false")
     }
 }
 
@@ -288,6 +363,14 @@ final class FakeNotificationCenter: NotificationCentering {
 
     func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
         true
+    }
+
+    /// Fix round 1, C1 (2026-09-20). Stubbed OS authorization status — defaults to
+    /// `.notDetermined` (the safe, unauthorized default a fresh install would report), so a test
+    /// that forgets to set it fails toward "nothing scheduled," never toward a false "scheduled."
+    var stubbedAuthorizationStatus: UNAuthorizationStatus = .notDetermined
+    func currentAuthorizationStatus() async -> UNAuthorizationStatus {
+        stubbedAuthorizationStatus
     }
 }
 
