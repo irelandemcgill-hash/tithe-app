@@ -1255,4 +1255,21 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         let commitBody = try Self.functionBody(flow, "private func commitCue(")
         XCTAssertTrue(commitBody.contains("if !isUnreadable { reload() }"), "(b) commitCue .habit")
     }
+
+    /// D18 (UX audit 2026-09-20): the step cross-fade was a bare `.animation(.easeOut(duration:
+    /// 0.24), value: step)` — the one transition in this tree that never checked Reduce Motion.
+    /// Fixed the same way every other screen in this file's own directory already does
+    /// (`RedesignSetupFlow.swift`'s own `.animation(TitheAnimation.motion(...), value:)`): the
+    /// base animation and duration are unchanged, wrapped so Reduce Motion turns it into `nil`.
+    ///
+    /// Named mutant: unwrap back to the bare `.easeOut(duration: 0.24)` — dies here.
+    func test_theStepCrossFadeHonoursReduceMotion() throws {
+        let flow = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        XCTAssertTrue(flow.contains("@Environment(\\.accessibilityReduceMotion) private var reduceMotion"),
+                      "the flow must read Reduce Motion")
+        XCTAssertTrue(flow.contains(".animation(TitheAnimation.motion(.easeOut(duration: 0.24), reduceMotion: reduceMotion), value: step)"),
+                      "the step cross-fade must be wrapped in TitheAnimation.motion(_:reduceMotion:)")
+        XCTAssertFalse(flow.contains(".animation(.easeOut(duration: 0.24), value: step)"),
+                       "the old unwrapped call must be gone, not merely duplicated")
+    }
 }

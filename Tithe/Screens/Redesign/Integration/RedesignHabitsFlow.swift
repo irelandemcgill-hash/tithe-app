@@ -53,6 +53,9 @@ struct RedesignHabitsFlow: View {
     /// fires once and an app left open across midnight never appears again — so the count
     /// line stayed suppressed into a day the member never rested.
     @Environment(\.scenePhase) private var scenePhase
+    /// D18 (UX audit 2026-09-20): the step cross-fade below was the one transition in this
+    /// tree that never checked Reduce Motion.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var habitsService: HabitsService
     @StateObject private var viewModel = QuizViewModel()
 
@@ -136,7 +139,7 @@ struct RedesignHabitsFlow: View {
                 TitheHabitsShell(theme: .espresso, quizProgress: nil, backAction: back) { EmptyView() }
             }
         }
-        .animation(.easeOut(duration: 0.24), value: step)
+        .animation(TitheAnimation.motion(.easeOut(duration: 0.24), reduceMotion: reduceMotion), value: step)
         .onAppear {
             // Minor (fix round 1): `onAppear` fires again when the push is re-entered or the
             // scene comes back, and `startQuiz()` CLEARS every answer. Read before `reload()`,
