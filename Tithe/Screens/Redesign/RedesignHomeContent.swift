@@ -32,6 +32,11 @@ struct RedesignHomeContent: Equatable {
     let outstandingReclaimedLabel: String
     /// The Tithe amount sitting in the outstanding transfer card.
     let outstandingAmountLabel: String
+    /// U-12 (UX audit group 3, PROPOSAL 2026-09-20). "N days left to move it." from
+    /// `RedesignObligationMapping.daysLeftToMoveLabel`, Future path only — empty is absent
+    /// (Do-NOT #8), which is also what a Philanthropy or Fitness record, or an already-lapsed
+    /// one, reads (a lapsed record is a different screen's state, not this line's to state).
+    var outstandingWindowLabel: String = ""
 
     // MARK: homeActive
 

@@ -207,4 +207,50 @@ final class RedesignObligationMappingTests: XCTestCase {
         XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .cause, capability: .noDestination, windowHasPassed: false))
         XCTAssertFalse(RedesignObligationMapping.attestVisible(method: .wellbeing, capability: .noDestination, windowHasPassed: false))
     }
+
+    // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
+
+    /// "The 7-day deadline on a money obligation is never shown until it has passed."
+    /// `daysLeftToMoveLabel` is pure over `(now, windowCloses)`, boundary-tested at exactly the
+    /// values the drawing names: 7 days, 2 days, 1 day, same day (under 24h), and past the window
+    /// (nil — `obLapsed` owns that state, this is not a fourth sentence for it).
+    ///
+    /// Named mutant: change `daysLeft >= 2` to `daysLeft >= 1` (collapsing the 2-day and 1-day
+    /// wording) — dies on the two-day assertion below, which would then read the singular.
+    func test_daysLeftToMoveLabelAtEveryNamedBoundary() {
+        let now = aug(1)
+        // Exactly seven days out.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(7 * 86_400)),
+            "7 days left to move it.")
+        // Exactly two days out.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(2 * 86_400)),
+            "2 days left to move it.")
+        // Exactly one day out — the singular, not "1 days".
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(86_400)),
+            "1 day left to move it.")
+        // Under 24 hours, still before the close — the same calendar day's own wording.
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(3_600)),
+            "Today is the last day to move it.")
+        // Exactly at the close (remaining == 0) and past it: nil, both — obLapsed's state, not
+        // this line's to describe.
+        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now))
+        XCTAssertNil(RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(-1)))
+    }
+
+    /// The function's only caller in the wild always gives it a REAL `ObligationPolicy.windowCloses(for:)`
+    /// — this closes the loop from the record's own `triggeredAt` through the read-only policy
+    /// call to the label, so the boundary test above is not proving a fact the wiring never uses.
+    func test_daysLeftToMoveLabelAgreesWithTheRealObligationPolicyWindow() {
+        let triggeredAt = aug(1)
+        let record = record(triggeredAt)
+        let windowCloses = ObligationPolicy.windowCloses(for: record)
+        XCTAssertEqual(windowCloses, triggeredAt.addingTimeInterval(7 * 86_400))
+        XCTAssertEqual(
+            RedesignObligationMapping.daysLeftToMoveLabel(now: triggeredAt, windowCloses: windowCloses),
+            "7 days left to move it.")
+    }
 }

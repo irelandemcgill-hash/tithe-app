@@ -80,6 +80,11 @@ enum RedesignHomeMapping {
         var stake: String?
         /// The outstanding record's `amountOrGoal`.
         var outstandingAmount: Double?
+        /// U-12 (UX audit group 3, PROPOSAL 2026-09-20). "N days left to move it.", computed at
+        /// the call site the same way `carriedWindowLabel` above is (`Self.daysLeftToMoveLabel`
+        /// through `ObligationPolicy.windowCloses(for:)`), Future path only — `nil` for
+        /// Philanthropy/Fitness/no-record, and then the line is absent (Do-NOT #8).
+        var outstandingWindowLabel: String?
         /// The time reclaimed before the early exit that raised the outstanding record, joined
         /// from the session that ended at the record's `triggeredAt` (ruling H8); nil when no
         /// session matches, and then the figure is not drawn.
@@ -110,6 +115,7 @@ enum RedesignHomeMapping {
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
+             outstandingWindowLabel: String? = nil,
              outstandingReclaimedSeconds: Int? = nil, settledAmount: Double? = nil, carriedRemaining: String? = nil,
              carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil,
              carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil,
@@ -121,6 +127,7 @@ enum RedesignHomeMapping {
             self.appCount = appCount
             self.stake = stake
             self.outstandingAmount = outstandingAmount
+            self.outstandingWindowLabel = outstandingWindowLabel
             self.outstandingReclaimedSeconds = outstandingReclaimedSeconds
             self.settledAmount = settledAmount
             self.carriedRemaining = carriedRemaining
@@ -161,6 +168,7 @@ enum RedesignHomeMapping {
         return RedesignHomeContent(
             outstandingReclaimedLabel: s.outstandingReclaimedSeconds.map { LedgerNarrative.formatDuration(seconds: max(0, $0)) } ?? "",
             outstandingAmountLabel: s.outstandingAmount.map(LedgerNarrative.formatDollars) ?? "",
+            outstandingWindowLabel: s.outstandingWindowLabel ?? "",
             // `Screen13`-style precedent: the shipped active hero's own sentence
             // (`CopyBank.Home.activeHeadlineFormat`, `HomeView.swift:704-707`), the end time when
             // the phase carries one, else the remaining duration.

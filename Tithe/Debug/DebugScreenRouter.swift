@@ -567,9 +567,11 @@ struct DebugScreenRouter: View {
                 monogram: ScreenFixtures.homeMonogram
             )
         case .obOutstanding:
+            // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>` (ScreenFixtures.swift).
+            // Without it this node is byte-identical to before the item.
             RedesignHomeScreen(
                 state: .actionOutstanding,
-                content: ScreenFixtures.homeContent(for: .actionOutstanding),
+                content: ScreenFixtures.homeContent(for: .actionOutstanding, windowLabel: ScreenFixtures.windowLabelOverride()),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
                 monogram: ScreenFixtures.homeMonogram
             )
@@ -738,7 +740,10 @@ struct DebugScreenRouter: View {
                 headlineOverride: ScreenFixtures.fulfillCaptureCopy.headline,
                 subVisible: ScreenFixtures.fulfillCaptureCopy.sub != nil,
                 footnoteVisible: ScreenFixtures.fulfillCaptureCopy.footnote != nil,
-                ctaOverride: ScreenFixtures.fulfillCaptureCopy.cta
+                ctaOverride: ScreenFixtures.fulfillCaptureCopy.cta,
+                // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>`. Without it this
+                // node is byte-identical to before the item.
+                windowLabel: ScreenFixtures.windowLabelOverride()
             )
         case .ledger:
             // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedLedgerEmpty` renders the

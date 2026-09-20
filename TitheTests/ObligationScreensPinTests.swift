@@ -467,4 +467,34 @@ final class ObligationScreensPinTests: XCTestCase {
         let causeOwed = ConsequenceConfirmScreen.copy(for: .owed, method: .cause)
         XCTAssertEqual(causeOwed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
     }
+
+    // MARK: - 10 · U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
+
+    /// `windowLabel` defaults to `nil`, so every existing `FulfillScreen(...)` call site (every
+    /// fixture, every reference capture) is untouched unless it opts in.
+    func test_fulfillWindowLabelDefaultsToAbsent() {
+        let screen = FulfillScreen(amount: "$25")
+        XCTAssertNil(screen.windowLabel)
+    }
+
+    /// The line renders at the same fine-print token/ink rung the screen's own footnote already
+    /// uses, directly under the amount figure, and only when the label is non-empty.
+    ///
+    /// Named mutant: delete the `if let windowLabel, !windowLabel.isEmpty` guard (always render)
+    /// — dies on the "absent when empty" half; this pin checks both.
+    func test_fulfillWindowLabelUsesTheFootnoteRungAndIsAbsentWhenEmpty() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        guard let start = source.range(of: "struct FulfillScreen"),
+              let bodyStart = source.range(of: "var body: some View {", range: start.upperBound..<source.endIndex),
+              let figureEnd = source.range(of: "Spacer().frame(height: Metrics.gap)", range: bodyStart.upperBound..<source.endIndex) else {
+            return XCTFail("could not isolate FulfillScreen.body up to the first gap spacer")
+        }
+        let underFigure = String(source[bodyStart.upperBound..<figureEnd.lowerBound])
+        XCTAssertTrue(underFigure.contains("if let windowLabel, !windowLabel.isEmpty"),
+                      "the line is absent, not blank, when there is nothing to say (Do-NOT #8)")
+        XCTAssertTrue(underFigure.contains(".font(TitheTypography.subtitleSmall)"),
+                      "the same fine-print token the footnote below uses")
+        XCTAssertTrue(underFigure.contains("TitheColors.creamInk.opacity(TitheOpacity.faint)"),
+                      "the same ink rung the footnote below uses")
+    }
 }

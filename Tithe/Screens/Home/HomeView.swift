@@ -272,6 +272,14 @@ struct HomeView: View {
             appCount: activeAppCount,
             stake: futureStakeText,
             outstandingAmount: outstanding?.amountOrGoal,
+            // U-12 (UX audit group 3, PROPOSAL 2026-09-20). Future path only — a gift has no
+            // deadline in code (FD-129(c)) and Fitness is never a money obligation
+            // (`ObligationPolicy.state`), so neither passes a value here.
+            outstandingWindowLabel: outstanding.flatMap { record in
+                record.method == .future
+                    ? RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: ObligationPolicy.windowCloses(for: record))
+                    : nil
+            },
             outstandingReclaimedSeconds: outstanding.flatMap {
                 RedesignHomeMapping.outstandingReclaimedSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps)
             },

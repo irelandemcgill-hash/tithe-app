@@ -535,6 +535,17 @@ struct RedesignHomeScreen: View {
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.76))
                     .titheLineBox(.bodyMedium)
+                // U-12 (UX audit group 3, PROPOSAL 2026-09-20). The same fine-print rung the
+                // neighbouring `completeTransferNote` sub line already uses on this card — no new
+                // token, no re-spacing of anything but this added line. Empty (the default for
+                // Philanthropy, Fitness, or no record) omits it, not a blank (Do-NOT #8).
+                if !content.outstandingWindowLabel.isEmpty {
+                    Spacer().frame(height: 14)
+                    Text(content.outstandingWindowLabel)
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheColors.statementInk.opacity(0.66))
+                        .titheLineBox(.bodyMedium)
+                }
                 Spacer().frame(height: 14)
                 Text(Copy.blockingNote(isGift: content.obligationIsGift))
                     .font(TitheTypography.bodyMedium)
