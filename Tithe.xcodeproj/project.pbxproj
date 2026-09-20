@@ -432,6 +432,9 @@
 		PLAID0003 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = PLAID0002 /* LinkKit */; };
 		PRIV0003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0001 /* PrivacyInfo.xcprivacy */; };
 		PRIV0004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0002 /* PrivacyInfo.xcprivacy */; };
+		PRIV0006 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0005 /* PrivacyInfo.xcprivacy */; };
+		PRIV0008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0007 /* PrivacyInfo.xcprivacy */; };
+		PRIV0010 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0009 /* PrivacyInfo.xcprivacy */; };
 		QZ100001 /* HabitRecommendationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000001 /* HabitRecommendationEngine.swift */; };
 		QZ100002 /* QuizViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000002 /* QuizViewModel.swift */; };
 		QZ100003 /* ValuesQuizContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000003 /* ValuesQuizContainerView.swift */; };
@@ -1073,6 +1076,9 @@
 		HB000003 /* DashboardHabitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardHabitCard.swift; path = Tithe/Screens/Habits/DashboardHabitCard.swift; sourceTree = SOURCE_ROOT; };
 		PRIV0001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		PRIV0002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		PRIV0005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		PRIV0007 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		PRIV0009 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		QZ000001 /* HabitRecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngine.swift; path = Tithe/Services/HabitRecommendationEngine.swift; sourceTree = SOURCE_ROOT; };
 		QZ000002 /* QuizViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizViewModel.swift; path = Tithe/Screens/Quiz/QuizViewModel.swift; sourceTree = SOURCE_ROOT; };
 		QZ000003 /* ValuesQuizContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ValuesQuizContainerView.swift; path = Tithe/Screens/Quiz/ValuesQuizContainerView.swift; sourceTree = SOURCE_ROOT; };
@@ -1307,6 +1313,7 @@
 				68DA6580D743F1339B1239D4 /* TitheWidgetsBundle.swift */,
 				C2D240F390B1B97B19277AF3 /* Info.plist */,
 				D996A83AFA2B4D2FB7326438 /* TitheWidgets.entitlements */,
+				PRIV0007 /* PrivacyInfo.xcprivacy */,
 			);
 			name = TitheWidgets;
 			path = TitheWidgets;
@@ -1374,6 +1381,7 @@
 			children = (
 				BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */,
 				0AD0870C8757CEA982C338DC /* Assets.xcassets */,
+				PRIV0009 /* PrivacyInfo.xcprivacy */,
 			);
 			name = TitheWatch;
 			path = TitheWatch;
@@ -2035,6 +2043,7 @@
 				514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */,
 				AC9249788542742218521ABA /* Info.plist */,
 				2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */,
+				PRIV0005 /* PrivacyInfo.xcprivacy */,
 			);
 			path = ShieldActionExtension;
 			sourceTree = "<group>";
@@ -2305,6 +2314,7 @@
 				9863AD366296F6010601895D /* NeueHaasDisplayMediu.ttf in Resources */,
 				E0FC43280DE3F06FAAFAF8C1 /* NeueHaasDisplayRoman.ttf in Resources */,
 				F5930FAE386D143610E1FA88 /* FuturaCyrillicBook.ttf in Resources */,
+				PRIV0008 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2313,6 +2323,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7FA96B6C18875A122192B90B /* Assets.xcassets in Resources */,
+				PRIV0010 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2320,7 +2331,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E713050001000002 /* PrivacyInfo.xcprivacy in Resources */,
+				PRIV0006 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2345,6 +2356,7 @@
 				6E2B7BD07E8D48696A09C467 /* NeueHaasDisplayMediu.ttf in Resources */,
 				5F0130CC9729238483428393 /* FuturaCyrillicBook.ttf in Resources */,
 				FEB94D042F888CA7638FBC25 /* community-seed.json in Resources */,
+				E713050001000002 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

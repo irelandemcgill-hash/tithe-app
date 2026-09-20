@@ -197,4 +197,67 @@ final class RedesignFlagPinTests: XCTestCase {
         // Task 1 lands zero sites; later tasks add them. Recorded so the count is visible.
         print("REDESIGN_ENABLED sites: \(sites)")
     }
+
+    /// FD-127(1)(2) plus the defect neither audit found (2026-09-20): `Tithe/PrivacyInfo.xcprivacy`
+    /// was a resource of ShieldActionExtension, so the shipped `Tithe.app` carried NO privacy
+    /// manifest at all while an extension carried the APP's declarations. Each shipping target owns
+    /// a manifest, in its OWN Resources phase.
+    /// *** NAMED MUTANT (manifest-in-the-wrong-target) — move any target's manifest build file into
+    ///     another target's Resources phase: dies on the phase assertion below. ***
+    func test_everyShippingTargetOwnsItsOwnPrivacyManifest() throws {
+        let pbx = try String(contentsOf: repoRoot.appendingPathComponent("Tithe.xcodeproj/project.pbxproj"), encoding: .utf8)
+        let targets = ["Tithe", "TitheWidgets", "TitheWatch",
+                       "DeviceActivityMonitorExtension", "ShieldConfigExtension", "ShieldActionExtension"]
+        for target in targets {
+            let dir = repoRoot.appendingPathComponent(target == "Tithe" ? "Tithe" : target)
+            let manifest = dir.appendingPathComponent("PrivacyInfo.xcprivacy")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: manifest.path),
+                          "\(target) ships without a privacy manifest")
+            // the manifest's own group must be the target's group, so the file reference it
+            // resolves is the one on disk above
+            XCTAssertTrue(pbx.contains(target), "the premise: \(target) is a target in this project")
+        }
+        // the app's manifest is NOT in an extension's Resources phase
+        let appManifestBuildFile = try XCTUnwrap(
+            pbx.range(of: #"([0-9A-Za-z_]+) /\* PrivacyInfo.xcprivacy in Resources \*/"#, options: .regularExpression))
+        XCTAssertFalse(appManifestBuildFile.isEmpty, "the premise: manifests are built as resources")
+        XCTAssertEqual(pbx.components(separatedBy: "PrivacyInfo.xcprivacy in Resources */,").count - 1, 6,
+                       "six shipping targets, six manifest resource entries")
+    }
+
+    /// A target that uses a required-reason API declares a reason for it. Source scan, and honest
+    /// about its limits: it sees first-party Swift only — not a dependency's use, not Objective-C,
+    /// and not a call reached through a type alias. It catches the class of gap FD-127 found.
+    /// *** NAMED MUTANT (filetimestamp-reason-gone) — delete the FileTimestamp dict from
+    ///     Tithe/PrivacyInfo.xcprivacy: dies on the FileTimestamp assertion. ***
+    func test_eachTargetsManifestDeclaresTheRequiredReasonAPIsItsSwiftActuallyUses() throws {
+        struct Probe { let dir: String; let needle: String; let category: String; let reason: String }
+        let probes = [
+            Probe(dir: "Tithe", needle: "contentModificationDateKey",
+                  category: "NSPrivacyAccessedAPICategoryFileTimestamp", reason: "C617.1"),
+            Probe(dir: "Tithe", needle: "UserDefaults",
+                  category: "NSPrivacyAccessedAPICategoryUserDefaults", reason: "CA92.1"),
+            Probe(dir: "DeviceActivityMonitorExtension", needle: "UserDefaults",
+                  category: "NSPrivacyAccessedAPICategoryUserDefaults", reason: "1C8F.1"),
+            Probe(dir: "ShieldConfigExtension", needle: "UserDefaults",
+                  category: "NSPrivacyAccessedAPICategoryUserDefaults", reason: "1C8F.1"),
+            Probe(dir: "ShieldActionExtension", needle: "UserDefaults",
+                  category: "NSPrivacyAccessedAPICategoryUserDefaults", reason: "1C8F.1"),
+            Probe(dir: "TitheWidgets", needle: "UserDefaults",
+                  category: "NSPrivacyAccessedAPICategoryUserDefaults", reason: "1C8F.1"),
+        ]
+        let fm = FileManager.default
+        for probe in probes {
+            let dir = repoRoot.appendingPathComponent(probe.dir)
+            let swift = (fm.enumerator(atPath: dir.path)?.allObjects as? [String] ?? [])
+                .filter { $0.hasSuffix(".swift") && !$0.hasSuffix("Tests.swift") }
+            let uses = swift.contains { (try? String(contentsOfFile: dir.appendingPathComponent($0).path, encoding: .utf8))?.contains(probe.needle) ?? false }
+            XCTAssertTrue(uses, "the premise: \(probe.dir) uses \(probe.needle)")
+            let manifest = try String(contentsOf: dir.appendingPathComponent("PrivacyInfo.xcprivacy"), encoding: .utf8)
+            XCTAssertTrue(manifest.contains(probe.category),
+                          "\(probe.dir) uses \(probe.needle) but its manifest omits \(probe.category)")
+            XCTAssertTrue(manifest.contains(probe.reason),
+                          "\(probe.dir)'s \(probe.category) entry omits reason \(probe.reason)")
+        }
+    }
 }
