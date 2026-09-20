@@ -476,3 +476,28 @@ final class SettingsPinTests: XCTestCase {
                        "Plaid may appear in a string and nowhere else")
     }
 }
+
+// MARK: - AccountDeletionFailureAlertTests
+
+/// FD-132, staged 2026-09-20 (not yet founder-ruled). `SettingsView`'s
+/// `deleteAccount()` catch used to only log — the confirmation sheet closed
+/// and the member assumed the account was gone. Pins the pure seam
+/// `SettingsView.shouldShowDeletionFailedAlert(afterCatching:)` the catch
+/// branch now calls, extracted so the decision is testable without driving
+/// SwiftUI (legacy `SettingsView.swift`, not the redesign `ProfileScreen`
+/// this file otherwise pins).
+final class AccountDeletionFailureAlertTests: XCTestCase {
+
+    private struct StubError: Error {}
+
+    /// THE pin: every deletion failure shows the alert. The three-question
+    /// test only requires the member's current state ("not deleted"), never
+    /// the error's cause, so there is no error-type branching to test around.
+    /// *** NAMED MUTANT (deletion-failure-alert-suppressed) — make
+    ///     `shouldShowDeletionFailedAlert` return `false` unconditionally:
+    ///     dies here. ***
+    func test_deletionFailureAlwaysShowsTheFailureAlert() {
+        XCTAssertTrue(SettingsView.shouldShowDeletionFailedAlert(afterCatching: StubError()),
+                     "a member on bad Wi-Fi must be told the account was not deleted, not left assuming it was")
+    }
+}

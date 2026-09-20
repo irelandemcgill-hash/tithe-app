@@ -16,6 +16,9 @@ struct SettingsView: View {
     @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
     @State private var showCalendarDeniedSheet = false
     @State private var showDeleteConfirmation = false
+    /// FD-132, staged 2026-09-20. Shown when `deleteAccount()` throws — see
+    /// `shouldShowDeletionFailedAlert(afterCatching:)`.
+    @State private var showDeletionFailedAlert = false
     @State private var showSignOutConfirmation = false
     // Method switcher + charity picker (build 23) — see the structs' header
     // comments in Screen6_Redirect.swift. Both need DonationService, which is
@@ -430,23 +433,56 @@ struct SettingsView: View {
                     titleVisibility: .visible
                 ) {
                     Button("Delete Account", role: .destructive) {
-                        Task {
-                            isDeletingAccount = true
-                            do {
-                                try await authService.deleteAccount()
-                                onboardingState.reset()
-                            } catch {
-                                TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")
-                            }
-                            isDeletingAccount = false
-                        }
+                        performAccountDeletion()
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
                     Text("This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone.")
                 }
+                // FD-132, staged 2026-09-20, not yet founder-ruled. A failed
+                // deletion used to only log — the sheet closed and the member
+                // assumed the account was gone. P-57 (PROPOSED, not final,
+                // not in the copy register — the founder's word adds it):
+                // "Your account was not deleted."
+                .alert(
+                    "Your account was not deleted.",
+                    isPresented: $showDeletionFailedAlert
+                ) {
+                    Button("Try again") {
+                        performAccountDeletion()
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
             }
         }
+    }
+
+    /// FD-132. Extracted so the confirmation dialog's "Delete Account" and the
+    /// failure alert's "Try again" run the identical Task, never two copies
+    /// that could drift.
+    private func performAccountDeletion() {
+        Task {
+            isDeletingAccount = true
+            do {
+                try await authService.deleteAccount()
+                onboardingState.reset()
+            } catch {
+                TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")
+                if Self.shouldShowDeletionFailedAlert(afterCatching: error) {
+                    showDeletionFailedAlert = true
+                }
+            }
+            isDeletingAccount = false
+        }
+    }
+
+    /// FD-132. Pure seam so the catch branch's decision is testable without
+    /// driving SwiftUI. Every deletion failure shows the alert — the
+    /// three-question test only requires the member's current state ("not
+    /// deleted"), never the error's cause, so there is no error-type
+    /// branching here.
+    static func shouldShowDeletionFailedAlert(afterCatching error: Error) -> Bool {
+        true
     }
 
     // MARK: - Subscription
