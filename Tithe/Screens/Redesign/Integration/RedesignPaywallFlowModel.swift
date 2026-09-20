@@ -26,6 +26,11 @@ struct PaywallFlowState: Equatable {
     /// Hunt #9 (2026-09-20). True only while a "Try again" refresh is in flight — the shipped
     /// screens' own `isRetryingProducts` (`Screen13_Paywall.swift:230`, `PaywallView.swift:216`).
     var isRetrying: Bool = false
+    /// U-10 (UX audit group 3, PROPOSAL 2026-09-20). True only while `startTrial`'s own
+    /// `bridge.purchase(plan)` is in flight — narrower than `isRequesting` (which also covers
+    /// `prepare()`/`restore()`/`retryProducts()`) because the purchase pill is the one control
+    /// that needed a working state distinct from "disabled" (U-10's whole finding).
+    var isPurchasing: Bool = false
 
     static let initial = PaywallFlowState(isPrepared: false, productsAvailable: false, isRequesting: false, alertMessage: nil, hasAdvanced: false)
 }
@@ -81,6 +86,10 @@ final class RedesignPaywallFlowModel: ObservableObject {
         !state.isPrepared || state.productsAvailable
     }
 
+    /// U-10 (UX audit group 3, PROPOSAL). Read-through so the view never touches `state` directly
+    /// for this, matching `isPrimaryEnabled`/`isRestoreEnabled`'s own shape.
+    var isPurchasing: Bool { state.isPurchasing }
+
     // MARK: - intents
 
     /// The shipped `.task` (`Screen13_Paywall.swift:79-119`) through the bridge. Runs once.
@@ -105,8 +114,10 @@ final class RedesignPaywallFlowModel: ObservableObject {
     func startTrial(_ plan: RedesignPlan) async {
         guard isPrimaryEnabled else { return }
         state.isRequesting = true
+        state.isPurchasing = true
         let outcome = await bridge.purchase(plan)
         state.isRequesting = false
+        state.isPurchasing = false
         guard !hasLeft else { return }
         switch outcome {
         case .subscribed:

@@ -73,6 +73,9 @@ struct LinkConsentScreen: View {
     /// `CopyBank.LinkFailure`'s three, the same strings the shipped `Screen9B_LinkAccounts`
     /// draws at `:316`. Absent by default, so this node's reference capture is unchanged.
     var failureLine: String? = nil
+    /// U-10 (UX audit group 3, PROPOSAL 2026-09-20). True only while `linkDestination()` is in
+    /// flight. Default keeps every fixture-route render pixel-identical.
+    var isWorking: Bool = false
 
     struct Account {
         let name: String
@@ -308,7 +311,7 @@ struct LinkConsentScreen: View {
     private var bottomBlock: some View {
         VStack(spacing: 2) {
             noticeLine
-            TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
+            TithePillButton(Copy.cta, enabled: isPrimaryEnabled, isWorking: isWorking, action: primaryAction)
             // D13 (UX audit 2026-09-20): the control used to disappear from the tree while
             // requesting, jumping the CTA above it. It now stays and disables instead — D12
             // (landed) makes a disabled TitheQuietTextButton visibly dim.

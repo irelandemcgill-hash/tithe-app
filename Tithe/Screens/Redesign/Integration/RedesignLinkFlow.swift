@@ -97,7 +97,9 @@ struct RedesignLinkFlow: View {
                 backAction: { model.back() },
                 isPrimaryEnabled: !model.state.isRequesting,
                 showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
-                failureLine: model.failureLine
+                failureLine: model.failureLine,
+                // U-10 (UX audit group 3, PROPOSAL 2026-09-20).
+                isWorking: model.state.isRequesting
             )
         case .consent:
             LinkConsentScreen(
@@ -106,13 +108,15 @@ struct RedesignLinkFlow: View {
                 backAction: { model.back() },
                 isPrimaryEnabled: !model.state.isRequesting,
                 showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
-                failureLine: model.failureLine
+                failureLine: model.failureLine,
+                isWorking: model.state.isRequesting
             )
         case .complete:
             LinkCompleteScreen(
                 primaryAction: { Task { await model.complete() } },
                 backAction: { model.back() },
-                isPrimaryEnabled: !model.state.isRequesting
+                isPrimaryEnabled: !model.state.isRequesting,
+                isWorking: model.state.isRequesting
             )
         }
     }

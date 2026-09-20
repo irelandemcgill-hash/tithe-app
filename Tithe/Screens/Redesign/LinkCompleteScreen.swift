@@ -28,6 +28,9 @@ struct LinkCompleteScreen: View {
     /// fixture-route render pixel-identical. No `showsLater` here: this screen never had a
     /// Later action.
     var isPrimaryEnabled: Bool = true
+    /// U-10 (UX audit group 3, PROPOSAL 2026-09-20). True only while `complete()` is in flight.
+    /// Default keeps every fixture-route render pixel-identical.
+    var isWorking: Bool = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -68,7 +71,7 @@ struct LinkCompleteScreen: View {
     }
 
     private var bottomCTA: some View {
-        TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
+        TithePillButton(Copy.cta, enabled: isPrimaryEnabled, isWorking: isWorking, action: primaryAction)
             .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
             .padding(.bottom, TitheSpacing.contentBottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

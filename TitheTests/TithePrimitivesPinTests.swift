@@ -549,4 +549,66 @@ final class TithePrimitivesPinTests: XCTestCase {
             TithePillButton.Metrics.ShapeKind.roundedRect(cornerRadius: 16)
         )
     }
+
+    // MARK: - U-10 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
+    //
+    // "Slow looks the same as broken." `TithePillButton` gains `isWorking`: the fill stays at
+    // full strength (never the `enabled: false` dim), the label becomes the same `ProgressView`
+    // treatment `SignInScreen`'s Apple button already uses, taps are blocked, and the
+    // accessibility VALUE reads P-61 "Working" (VoiceOver only; nothing new is drawn as text).
+
+    /// `isWorking` defaults `false`, so every existing call site (every fixture, every reference
+    /// capture) is unaffected unless it opts in.
+    func testPillButtonIsWorkingDefaultsToFalse() {
+        let pill = TithePillButton("Start the trial") {}
+        XCTAssertFalse(pill.isWorking)
+        let working = TithePillButton("Start the trial", isWorking: true) {}
+        XCTAssertTrue(working.isWorking)
+    }
+
+    /// Named mutant: revert either `enabled: isWorking ? true : enabled` occurrence back to plain
+    /// `enabled` — dies on the corresponding assertion, because a working pill built with
+    /// `enabled: false` (the actual call-site shape: disabled AND working are not mutually
+    /// exclusive at the type level) would then dim instead of staying at full strength.
+    func testPillButtonWorkingStateKeepsFullStrengthFillAndSwapsTheLabelForAProgressView() throws {
+        let source = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Components/Redesign/TithePillButton.swift"))
+        guard let bodyStart = source.range(of: "var body: some View {"),
+              let bodyEnd = source.range(of: "private func setPressed(") else {
+            return XCTFail("could not isolate TithePillButton.body")
+        }
+        let body = String(source[bodyStart.upperBound..<bodyEnd.lowerBound])
+
+        XCTAssertTrue(body.contains("if isWorking {"), "the working branch swaps the content, not just dims it")
+        XCTAssertTrue(body.contains("ProgressView()"), "the same primitive SignInScreen's Apple button already uses")
+        XCTAssertTrue(body.contains("CircularProgressViewStyle(tint: Metrics.ink(for: style, enabled: true))"),
+                      "tint from the style's own full-strength ink — no new token")
+        XCTAssertTrue(body.contains(".foregroundStyle(Metrics.ink(for: style, enabled: isWorking ? true : enabled))"),
+                      "the fill/ink stay full strength while working, never the disabled dim")
+        XCTAssertTrue(body.contains(".background(Metrics.fill(for: style, enabled: isWorking ? true : enabled))"),
+                      "the fill/ink stay full strength while working, never the disabled dim")
+        XCTAssertTrue(body.contains(".disabled(!enabled || isWorking)"), "a working pill blocks taps")
+        XCTAssertTrue(body.contains(".accessibilityValue(isWorking ? Copy.working : \"\")"),
+                      "VoiceOver only — the sighted label never gains new text")
+    }
+
+    /// P-61, PROPOSED — not final, not in the copy register.
+    func testPillButtonWorkingAccessibilityValueIsTheProposedString() throws {
+        let source = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Components/Redesign/TithePillButton.swift"))
+        XCTAssertTrue(source.contains("static let working = \"Working\""))
+    }
+
+    /// Wiring: each of the four call sites U-10 names passes its own in-flight flag through to
+    /// the pill's `isWorking`.
+    func testFourCallSitesWireTheirInFlightFlagToIsWorking() throws {
+        let paywallScreen = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Screens/Redesign/PaywallScreen.swift"))
+        XCTAssertTrue(paywallScreen.contains("isWorking: isPurchasing"), "the paywall purchase pill")
+
+        let linkFlow = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift"))
+        XCTAssertEqual(linkFlow.components(separatedBy: "isWorking: model.state.isRequesting").count - 1, 3,
+                       "the three link-flow requests: checking, consent, complete")
+
+        let paywallModel = Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Screens/Redesign/Integration/RedesignPaywallFlowModel.swift"))
+        XCTAssertTrue(paywallModel.contains("state.isPurchasing = true"))
+        XCTAssertTrue(paywallModel.contains("state.isPurchasing = false"))
+    }
 }
