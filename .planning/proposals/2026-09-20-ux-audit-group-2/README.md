@@ -2,13 +2,28 @@
 
 Branch `staged/ux-audit-group-2`, cut from `02e624dc` (the branch tip of `redesign-2026-09` at
 dispatch time), built in its own worktree
-(`/Users/irelandmcgill/Tithe/.claude/worktrees/agent-a344370b895c9da6d`). Four commits, one per
-item, so any subset converts independently:
+(`/Users/irelandmcgill/Tithe/.claude/worktrees/agent-a344370b895c9da6d`). Seven commits — four
+fixes, one docs/proposal commit, and a two-part same-day correction — so any of the four items
+still converts independently:
 
 - `ebf310dc` — U-1 (Schedule/Clarity unreadable retry pill)
 - `c4a76098` — U-4 (sign-in threshold back chevron)
 - `f1181361` — U-8 (habit-binding entry point hidden)
-- `8d49a489` — U-9 (disabled pill contrast)
+- `8d49a489` — U-9 first drawing (**WITHDRAWN**, see below)
+- `65dc2bbd` — docs(proposal): the original README + captures (this file has since been
+  rewritten; the commit itself is not rewritten, per house rule)
+- `7c6c9ae5` — U-9 correction, main fix (supersedes `8d49a489`)
+- `08e6a36a` — U-9 correction, full-suite fallout (two pins flipped, one stale doc corrected —
+  found by running the full suite after `7c6c9ae5`, not anticipated when the correction was
+  scoped)
+
+**U-9 was drawn twice.** The first drawing (`8d49a489`, "dim the fill only, keep the ink")
+computed to ~2.4-2.7:1 on the real tokens — the coordinator caught this from
+`charityPicker-after.png` alone (dark `espressoDeep` ink read dark-on-dark against its own
+medium-dark composited fill) and withdrew it the same day. `8d49a489` is left in branch history
+rather than rewritten (never amend, per house rule); `7c6c9ae5` + `08e6a36a` together are the fix
+that actually stands, and every capture/number below reflects them, not the withdrawn first
+drawing.
 
 All captures below: simulator **iPhone 17e** (`1DF38A08-1DC8-4730-B0A2-4711CF0D8044`), **Debug**
 configuration, **text size 100%**, **fixture data**, status bar overridden (9:41, full signal,
@@ -97,7 +112,7 @@ route; a real device run would only re-confirm the same pixels.
 
 ---
 
-## U-9 — a disabled primary/cream pill dims its fill, not its ink
+## U-9 — a disabled primary/cream pill takes the `.gated` look (corrected)
 
 | before | after |
 |---|---|
@@ -105,49 +120,55 @@ route; a real device run would only re-confirm the same pixels.
 | `commitPaths-before.png` | `commitPaths-after.png` |
 | `habCustom-before.png` | `habCustom-after.png` |
 
-What changed, one sentence: `TithePillButton.Metrics.ink(for:enabled:)` no longer dims the label
-for `.primary`/`.cream` when disabled — only the fill dims — so "Continue" on `charityPicker`
-reads darker and more distinct against the same dimmed fill (see the cropped before/after
-comparison below; both are `cmp`-confirmed to differ).
+**The drawing shown here is the corrected one (`7c6c9ae5`).** The first drawing (`8d49a489`,
+"dim the fill, keep the ink full") is withdrawn — its `charityPicker-after.png` computed to
+~2.4-2.7:1, not the ~4.5:1+ it was aiming for: `espressoDeep` is a DARK ink, so keeping it at full
+strength over a dimmed (still fairly dark) skye/cream fill left dark-on-dark. My mistake in that
+first fix, caught by the coordinator from the picture alone, corrected the same day.
+
+What changed, one sentence: a disabled `.primary`/`.cream` pill now takes `.gated`'s own recipe
+exactly (`TitheDark.habitCellAlt` fill, `TitheDark.ink55` ink — both LIGHT-on-dark, unlike the
+withdrawn drawing's dark-on-medium-dark) — one disabled look in the app, not two — so "Continue"
+on `charityPicker` now reads clearly (see the cropped comparison below).
 
 **Negative controls, both LOOKED AT and confirmed identical (not assumed):**
 - `commitPaths` (`CommitPathsScreen`) draws no `TithePillButton` at all — it is
   `TithePathPanel` selection panels only, no disabled CTA — so its before/after are pixel-identical
   (`cmp` confirms `IDENTICAL`). Captured anyway per the task's explicit list; the identity is
   itself a useful check that nothing on that screen moved that shouldn't have.
-- `habCustom`'s "Add to your habits" CTA is drawn `.gated`, not disabled `.primary`
+- `habCustom`'s "Add to your habits" CTA is already drawn `.gated`, not disabled `.primary`
   (`HabitsContentBlocks.swift:925`: `style: gated ? .gated : .primary`) — the empty field renders
-  its placeholder ("Take a 10-minute walk" in grey), which is what makes `gated == true`. `.gated`
-  is explicitly untouched by this fix, so this node is also pixel-identical (`cmp` confirms
-  `IDENTICAL`).
+  its placeholder ("Take a 10-minute walk" in grey), which is what makes `gated == true`. Since
+  the fix makes disabled `.primary` MATCH `.gated`, this node was already the target look and
+  stays pixel-identical (`cmp` confirms `IDENTICAL`).
 
 Computed contrast, from the real token values (WCAG 2.x relative luminance, sRGB alpha
-composited), not the evaluator's approximate figure:
+composited, two-stage — fill over ground, then ink over that composited fill, matching how
+`.gated` actually renders):
 
 | | ratio |
 |---|---|
-| enabled (solid skye `A8C8E6` fill, full espressoDeep `1E1515` ink) | **10.29:1** — matches the evaluator's own citation exactly, confirming the method |
-| disabled OLD (skye@0.4 fill over `TitheColors.ground` `1E1515`, the ground `charityPicker`/`linkChecking` use, then espressoDeep@0.4 ink on top) | **1.55:1** — matches the evaluator's cited 1.53–1.57:1 |
-| disabled NEW (same dimmed fill, full-strength ink) | **2.69:1** on that ground; **2.37:1** on `TitheDark.radialBase` (`0E0908`, the deepest ground in the corpus) |
+| enabled (solid skye `A8C8E6` fill, full espressoDeep `1E1515` ink) | **10.29:1** — matches the evaluator's own citation exactly |
+| disabled, WITHDRAWN first drawing (skye@0.4 fill over `TitheColors.ground` `1E1515`, then espressoDeep@0.4 ink on top) | **1.55:1** old / **2.69:1** with the withdrawn fix — matches the evaluator's cited range, confirming the method, but short of AA |
+| disabled, CORRECTED (`.gated`'s own recipe: `TitheDark.habitCellAlt` fill @0.10, `TitheDark.ink55` ink @0.55, both over the real ground) on `TitheDark.ground`/`TitheColors.ground` family (`#1A1211`, the general Habits/Tabs ground `.gated` normally sits on) | **4.97:1** |
+| … on `TitheColors.ground` (`#1E1515`, `charityPicker`/`linkChecking`'s own ground) | **4.83:1** |
+| … on `TitheDark.radialBase` (`#0E0908`, the deepest ground in the corpus) | **5.28:1** |
 
-This is a real, visible improvement (confirmed by eye on the cropped comparison, not just by
-number) but it is **not** the evaluator's approximate "≈4.6:1", and it does **not** clear full WCAG
-AA (4.5:1) or even the 3:1 large-text floor on its own. Flagged for the founder rather than
-silently claimed as compliant: the evaluator's other listed option — adopting `.gated`'s own
-treatment (4.95:1, already used and pinned elsewhere) — is the fix that would clear AA; this
-commit implements the specific fix the task named ("dim the fill only, keep the ink"), not that
-alternative.
+**All three clear WCAG AA (4.5:1).** No disabled `.primary`/`.cream` pill has a call site on the
+paper ground today (`theme.outlinePill` maps to `.outlineHabits`/`.outlineHabitsPaper`, never
+`.primary`/`.cream`), so the paper ground was not computed — there is nothing there to clear.
 
-**Every other fixture node whose capture changes because of U-9:** none. The full 104-node
-before/after sweep (`sweep-diff.txt`) found exactly **4** differing nodes total across all four
-items combined: `charityPicker` (U-9), `clarUnread` + `schedUnread` (U-1), `signIn` (U-4). No
-other disabled-pill node in the 104-node fixture corpus happens to be captured in its disabled
-state (`linkChecking`'s fixture capture, for instance, is in its idle/enabled state, not
-mid-request) — U-9's blast radius is broader than this sweep can show (it changes the ink
-computation for every disabled primary/cream pill in the app, live), but the STATIC 104-node
-corpus only happens to catch one of them in the act.
+**Every other fixture node whose capture changes because of U-9 (either drawing):** none. The full
+104-node before/after sweep, re-run after the correction (`sweep-diff.txt`), found exactly **4**
+differing nodes total across all four items combined: `charityPicker` (U-9), `clarUnread` +
+`schedUnread` (U-1), `signIn` (U-4) — unchanged from the first drawing's sweep, confirming the
+correction's blast radius in the STATIC fixture corpus is the same one node. `linkChecking`'s
+fixture capture is in its idle/enabled state, not mid-request, so it does not show a disabled
+pill either; U-9's real blast radius (every disabled primary/cream pill, live) is broader than
+this static corpus can show.
 
-**Grant:** "convert U-9"
+**Grant:** "convert U-9" (converts `7c6c9ae5` + `08e6a36a` together; `8d49a489` is superseded and
+should not be converted on its own)
 
 ---
 
@@ -157,14 +178,26 @@ corpus only happens to catch one of them in the act.
   `lowTopInset` assertion (the constant is deleted with `.lowTop`). New pin added alongside it,
   `testUnreadableStatesClearTheTabBar`, source-scans that "lowTop" is gone from all three touched
   files and that the `Anchor` type itself survives for a future case.
-- `TithePrimitivesPinTests.testPillButtonDisabledStateDimsInkAndFillButStaysVisible` (U-9) —
-  renamed `testPillButtonDisabledStateDimsTheFillOnlyOnPrimaryAndCreamKeepsInkFull`, re-pointed to
-  the new ink-stays-full contract for `.primary`/`.cream`, with a new assertion that
-  `.outlineDark`'s ink still dims on disable (unchanged) — the two-tier rule cannot silently
-  collapse to one.
+- `TithePrimitivesPinTests.testPillButtonDisabledStateDimsInkAndFillButStaysVisible` (U-9 first
+  drawing, `8d49a489`) — renamed `testPillButtonDisabledStateDimsTheFillOnlyOnPrimaryAndCreamKeepsInkFull`.
+- That pin (U-9 CORRECTION, `7c6c9ae5`) — renamed AGAIN, to
+  `testPillButtonDisabledPrimaryAndCreamTakeTheGatedLook`, re-pointed to the `.gated`-look
+  contract: disabled `.primary`/`.cream` fill/ink now equal `.gated`'s own `habitCellAlt`/`ink55`
+  exactly, `.gated` itself is asserted unchanged, enabled `.primary`/`.cream` keep their own
+  skye/cream+espressoDeep recipe, and `.outlineDark`'s ink still dims on disable (unchanged) — the
+  two-tier rule (styles with a fill to dim vs. styles without one) still cannot silently collapse.
+- `WorthyHabitsPinTests.testAcceptanceFourTheUnansweredQuizHasAnInertCtaAndCannotAdvance` (U-9
+  CORRECTION) — used to assert `.gated`'s fill was NEVER a disabled `.primary`'s fill ("a
+  different picture"); flipped `XCTAssertNotEqual` → `XCTAssertEqual`, since the correction makes
+  them the same picture on purpose.
+- `WorthyHabitsSessionEndPinTests.testTheLiftCtaIsInertUntilZeroAndUsesTheSameInertStyleAsTheBlockedQuiz`
+  (U-9 CORRECTION) — same flip, same reason.
 
-Both changes are dated and named in-file (U-1 / U-9 respectively), per the house rule against
-silent pin edits. No other existing pin was touched.
+Every change above is dated and named in-file (U-1 / U-9 / "U-9 correction" respectively), per the
+house rule against silent pin edits. The two `XCTAssertNotEqual` → `XCTAssertEqual` flips were
+caught by running the FULL suite after the correction (not just the new pin) — they were not
+anticipated when the correction was scoped, and are reported here rather than silently folded in.
+No other existing pin was touched.
 
 ## New pins (one per item)
 
@@ -186,17 +219,27 @@ silent pin edits. No other existing pin was touched.
   `testInviteRowEntryPointIsGatedOnBindingAvailability` failed on all three assertions and
   `test_isBindingAvailableMirrorsTheSchemaGuard` still passed (the flag itself was never the
   broken half in that arrangement).
-- U-9: reverted `TithePillButton.swift` to `02e624dc` →
+- U-9 first drawing (`8d49a489`, superseded): reverted `TithePillButton.swift` to `02e624dc` →
   `testPillButtonDisabledStateDimsTheFillOnlyOnPrimaryAndCreamKeepsInkFull` failed on both new
   assertions (`0.4` where `1.0` was expected).
+- U-9 correction (`7c6c9ae5`): reverted `TithePillButton.swift` to `8d49a489` (the first drawing)
+  → `testPillButtonDisabledPrimaryAndCreamTakeTheGatedLook` failed on all 9 assertions
+  (`#A8C8E6`/`#1E1515`/full-alpha ink where `#F5F1EA`-family fill/ink at 0.10/0.55 was expected).
 
 Every mutant was restored via `cp` from a pre-edit backup and the restore was verified with
 `git diff --stat` before the next commit.
 
 ## Suite
 
-Full suite once, base `2723` (per the prior floor): **2727 executed, 4 skipped, 0 failures** at
-branch head (four new pins account for the +4; the renamed U-9 pin is not a net addition).
+Full suite once, base `2723` (per the prior floor), **at the final branch head (`08e6a36a`)**:
+**2727 executed, 4 skipped, 0 failures** (four new pins account for the +4; every renamed/re-pointed
+pin is not a net addition). An intermediate full run right after `7c6c9ae5` (before the two
+`.gated`-vs-`.primary` pins were flipped) surfaced **2 failures** —
+`testAcceptanceFourTheUnansweredQuizHasAnInertCtaAndCannotAdvance` and
+`testTheLiftCtaIsInertUntilZeroAndUsesTheSameInertStyleAsTheBlockedQuiz` — both fixed by `08e6a36a`
+and reported, not silently absorbed. (That same run also hit a hung test runner once, unrelated to
+the code change — recovered per the house procedure: kill, shut down/boot the simulator, wait 20s,
+retry; the retry is the clean run reported here.)
 
 ## Invariants checked
 
@@ -217,12 +260,15 @@ branch head (four new pins account for the +4; the renamed U-9 pin is not a net 
 
 ## Concerns for the founder
 
-1. **U-9's fix is real but partial.** The computed disabled-pill contrast moves from ~1.55:1 to
-   ~2.4–2.7:1 depending on ground — a genuine, visible improvement, confirmed by eye on the
-   cropped comparison above — but it does not reach WCAG AA (4.5:1) on its own. If full AA on a
-   disabled pill is required, the evaluator's alternate fix (adopt `.gated`'s treatment, 4.95:1,
-   already used and pinned elsewhere in the app) is the one that clears it; converting U-9 as
-   drawn here does not close that gap by itself.
+1. **U-9 was drawn twice; only the second drawing (`7c6c9ae5` + `08e6a36a`) is being asked to
+   convert.** The first drawing (`8d49a489`, "dim the fill, keep the ink") computed to
+   ~2.4-2.7:1 — visibly short of AA — and is withdrawn; do not convert it on its own. The
+   corrected drawing clears AA on all three real dark grounds (4.83-5.28:1) by making a disabled
+   `.primary`/`.cream` pill match `.gated`'s own existing look exactly, rather than inventing a
+   new token.
 2. **U-1's in-shell `ScrollView` arm** (the code path the LIVE Schedule/Clarity tabs actually
    render) was reasoned through against the source, not driven on a live device — no simulator or
    hardware pass exercised that arm for this proposal.
+3. **A hung test runner during verification**, unrelated to any of the four fixes (recovered per
+   house procedure — kill, shut down/boot the simulator, wait 20s, retry) — noted in case the
+   pattern recurs for whoever converts this branch.
