@@ -386,23 +386,70 @@ describes, labelled *verified-in-code*, not a reproduction of the reviewer's ori
    "keep today's appearance" means — or finding another signal for "prepared enough to trust the
    price," both product calls for the founder, not something to decide unilaterally here).
 
+## Fix round 3 (2026-09-20) — the retry label shares the notice's leading edge
+
+The controller looked at `paywall-unreachable.png` and `paywall-retrying.png` again: the notice
+now shares the headline's leading edge (fix round 2 fixed that), but the retry control's TEXT
+("Try again" / "Trying…") still sat ~14pt right of it. Root cause, found by reading
+`TitheQuietTextButton` (`Tithe/Components/Redesign/AuditContentBlocks.swift:42-58`): its label
+carries `.padding(.horizontal, Metrics.horizontalPadding)` (`18`pt) BEFORE the outer
+`.frame(maxWidth: .infinity)` — fix round 2's `.fixedSize(horizontal: true, vertical: false)`
+correctly un-stretched the button's bounding box back to hug its own content, so the two views'
+BOUNDING BOXES shared a leading edge, but the button's own internal 18pt inset still pushed the
+LABEL 18pt right of that box's edge, and nothing had compensated for it.
+
+**Fix:** one more modifier on the same call site, `.padding(.leading,
+-TitheQuietTextButton.Metrics.horizontalPadding)` — named by the primitive's own constant, not a
+magic number — shifting the whole (already-padded) control left by exactly its own inset, so the
+label's leading edge, not the tap target's, lands on the notice's. The tap target itself is
+unchanged in size (still the full padded width and 44pt height); it is only repositioned.
+`TitheQuietTextButton` itself is untouched. Grepped every call site (`grep -rn
+"TitheQuietTextButton(" Tithe`): seven total —
+`Tithe/Screens/Redesign/PaywallScreen.swift:181` (retry, the one touched) and `:197` (restore, in
+`bottomCTA`, untouched), plus `LinkChooseScreen.swift:102`, `LinkCheckingScreen.swift:78`,
+`LinkConsentScreen.swift:313`, `SettingsScreens.swift:93,368`, `AuditIntroScreen.swift:57` — none
+of the other six were touched, and "Restore purchases" still renders centered under the CTA as
+before (unchanged code, confirmed in the re-capture below).
+
+**Test:** one assertion added to the existing screen pin,
+`PaywallSeededBridgeTests.test_thePaywallDrawsNoPlanCardsWithoutAProduct` (source-scan, consistent
+with its sibling assertions in the same test): `code.contains(".padding(.leading,
+-TitheQuietTextButton.Metrics.horizontalPadding)")`.
+
+**Measured (Python/PIL, leftmost non-background pixel in each text's row band, both captures,
+`threshold` 30–40 on max(R,G,B) against the near-black ground):**
+
+| Image | Headline "F" | Notice "T" | Retry "T"/"T" |
+|---|---|---|---|
+| `paywall-unreachable.png` | x=77 | x=72–73 | x=73 |
+| `paywall-retrying.png` | x=77 | x=72–73 | x=73 |
+
+Notice and retry-label leading edges land within 1px of each other in both captures — well inside
+anti-aliasing noise for two different glyphs ("T" of "The" vs "T" of "Try"/"Trying"), i.e.
+effectively the same x. The headline's own glyph ("F") starts a few px further right, which is
+expected: it's a different, bolder typeface/weight with its own left side-bearing, not a layout
+offset — the notice and headline share the same VStack leading guide, confirmed already in fix
+round 2's alignment fix.
+
+`cmp` on the normal pair: still byte-identical (`storeNotice` never renders in the Ready state, so
+this call-site-only change cannot touch it).
+
 ## Captures
 
 `.planning/redesign/paywall-store-unreachable/`:
 - `paywall-normal-before.png` — pre-change (`git show HEAD:<file>` swapped into the seven touched
   non-test files, HEAD build, `-titheScreen paywall`, no seed). Unchanged since the original round
   (still the true pre-Task-3 baseline).
-- `paywall-normal-after.png` — re-captured after fix round 2, same launch args. **`cmp
+- `paywall-normal-after.png` — re-captured after fix round 3, same launch args. **`cmp
   paywall-normal-before.png paywall-normal-after.png` — byte-identical, exit 0** (re-verified after
-  every round; the Ready state never renders `storeNotice`, so none of rounds 1 or 2 can touch it).
-- `paywall-unreachable.png` — re-captured after fix round 2, `-titheScreen paywall
+  every round; the Ready state never renders `storeNotice`, so none of rounds 1–3 can touch it).
+- `paywall-unreachable.png` — re-captured after fix round 3, `-titheScreen paywall
   -titheSeedPaywallStore unavailable`. Plan cards absent, footnote absent, notice "The App Store
-  can't be reached, so the plans can't load." and "Try again" **leading-aligned with the headline**
-  (fix round 2, finding 5), CTA visibly dimmed and disabled, restore enabled.
-- `paywall-retrying.png` — re-captured after fix round 2, `-titheScreen paywall
+  can't be reached, so the plans can't load." and "Try again" **leading-aligned with the headline,
+  label included** (fix round 3), CTA visibly dimmed and disabled, restore enabled.
+- `paywall-retrying.png` — re-captured after fix round 3, `-titheScreen paywall
   -titheSeedPaywallStore retrying`. Same as unreachable (cards absent, CTA dimmed, leading-aligned
-  notice/control) but the control reads "Trying…" and **restore now reads disabled too** (fix
-  round 2, finding 4 — round 1 left this bright).
+  notice/control label) but the control reads "Trying…" and restore reads disabled.
 
 All four looked at directly at every round (not just diffed). Label for every capture: simulator
 iPhone 17 Pro (E8ABAB3C-B453-4E75-99E2-B8084043B39E) · Debug · text size 100% · fixture route.
