@@ -62,7 +62,12 @@ service cloud.firestore {
           // Amount and method become server-authoritative for verified
           // self-transfer (plan D1) — a client-writable titheAmount would let a
           // member set their own consequence to a penny.
-          'titheAmount', 'titheMethod'
+          'titheAmount', 'titheMethod',
+          // FD-129(b), 2026-09-20. The server gates `invite-limit-reached` on these
+          // two (functions/index.js ~:1018, :1049-1055, :846-850); the app only ever
+          // READS them (CommunityService.swift:137-138). Client-writable, a member
+          // could mint unlimited invites with a direct API call.
+          'inviteCount', 'inviteLimit'
         ]);
       allow update: if request.auth.uid == uid
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -79,7 +84,12 @@ service cloud.firestore {
           // Amount and method become server-authoritative for verified
           // self-transfer (plan D1) — a client-writable titheAmount would let a
           // member set their own consequence to a penny.
-          'titheAmount', 'titheMethod'
+          'titheAmount', 'titheMethod',
+          // FD-129(b), 2026-09-20. The server gates `invite-limit-reached` on these
+          // two (functions/index.js ~:1018, :1049-1055, :846-850); the app only ever
+          // READS them (CommunityService.swift:137-138). Client-writable, a member
+          // could mint unlimited invites with a direct API call.
+          'inviteCount', 'inviteLimit'
         ]);
       allow delete: if false;
 

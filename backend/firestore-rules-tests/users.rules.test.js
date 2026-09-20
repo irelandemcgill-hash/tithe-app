@@ -134,6 +134,28 @@ describe("users/{uid} — update (unchanged blocklist)", () => {
   });
 });
 
+describe("users/{uid} — invite limits are server-managed (FD-129(b))", () => {
+  test("a member cannot raise their own invite limit or count", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) =>
+      setDoc(doc(ctx.firestore(), "users/carol"), {
+        displayName: "Carol",
+        inviteCount: 0,
+        inviteLimit: 3,
+      })
+    );
+    const db = testEnv.authenticatedContext("carol").firestore();
+    await assertFails(updateDoc(doc(db, "users/carol"), { inviteLimit: 999 }));
+    await assertFails(updateDoc(doc(db, "users/carol"), { inviteCount: 999 }));
+    // An ordinary field beside them still writes.
+    await assertSucceeds(updateDoc(doc(db, "users/carol"), { displayName: "Carol R" }));
+  });
+
+  test("a first-sign-in create cannot carry them either", async () => {
+    const db = testEnv.authenticatedContext("dave").firestore();
+    await assertFails(setDoc(doc(db, "users/dave"), { displayName: "Dave", inviteLimit: 999 }));
+  });
+});
+
 describe("users/{uid} — read (unchanged, owner-only)", () => {
   test("a member can read their own document", async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) =>
