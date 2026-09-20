@@ -1182,9 +1182,16 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
                       "(c) Try again: the deliberate retry this whole screen exists for")
 
         let primaryBody = try Self.functionBody(flow, "private func primary(")
+        // CORRECTED 2026-09-20 (whole-plan review F7): `throw XCTSkip(...)` reported this test
+        // GREEN (as a skip) when a case marker went missing — reordering or renaming `primary()`'s
+        // cases silently dropped the four strongest assertions below. `XCTFail` reports the failure
+        // for real; the function still throws so callers keep compiling with `try`.
         func primaryCase(_ start: String, upTo end: String) throws -> String {
             guard let s = primaryBody.range(of: start), let e = primaryBody.range(of: end) else {
-                throw XCTSkip("primary() case \(start) or \(end) not found")
+                XCTFail("primary() case \(start) or \(end) not found")
+                throw NSError(domain: "RedesignHabitsFlowPinTests", code: 1, userInfo: [
+                    NSLocalizedDescriptionKey: "primary() case \(start) or \(end) not found"
+                ])
             }
             return String(primaryBody[s.upperBound..<e.lowerBound])
         }
