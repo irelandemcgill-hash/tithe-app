@@ -233,37 +233,18 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
 
     /// Signs out the current user. Auth state listener sets `currentUser` to nil.
     ///
-    /// FD-130(a), staged 2026-09-20 (not yet founder-ruled). Sign-out used to be
-    /// `Auth.auth().signOut()` alone — a second member signing in on the same
-    /// device inherited the first member's local ledger
-    /// (`"tithe.consequence.records"`, `ConsequenceStore.swift:14`), so
-    /// `ObligationPolicy.gatesNextSession` could block *their* first session,
-    /// and Home could say "Your Tithe is due." about someone else's money. This
-    /// now runs the same local purge Delete Account runs. The server-side
-    /// ledger is untouched — this member may sign back in later, on this
-    /// device or another — only this device's local copy goes.
-    ///
-    /// FOUNDER QUESTION, not solved here: if a session is ACTIVE at sign-out,
-    /// this purge clears `AppGroup.Keys.sessionIsActive` /
-    /// `.sessionStartedAt` / `.blockedAppsData` and the rest of the
-    /// `SessionService`/`ShieldEnforcementService` state those services read
-    /// to lift a shield — sign-out does not check for an active session, and
-    /// this purge does not special-case one either (it is not narrowed to
-    /// skip anything silently). Whether an active session should block
-    /// sign-out, or the purge should skip session keys, or something else, is
-    /// unanswered.
+    /// FD-130(a), staged 2026-09-20 (not yet founder-ruled). A prior version of this staged
+    /// branch purged local App-Group data on sign-out; controller review (fix round 1) found
+    /// that design wrong: the obligation ledger has no server mirror
+    /// (`backend/functions/index.js:187`; `ConsequenceStore`, key
+    /// `"tithe.consequence.records"`), so purging on sign-OUT would let the SAME member erase
+    /// an outstanding obligation just by signing out and back in, and would strand an active
+    /// session's shield with no way to end early until its scheduled end. Sign-out is back to
+    /// exactly what it was before this branch — the actual defect (a DIFFERENT member signing
+    /// in on this device inheriting the previous member's local state) is handled at sign-IN
+    /// instead, in a follow-up commit on this branch.
     func signOut() throws {
         try Auth.auth().signOut()
-        Self.purgeLocalDataOnSignOut()
-    }
-
-    /// Extracted as a seam (mirrors `purgeLocalBankData()` below) so tests can
-    /// inject a UserDefaults suite for the App-Group half with no Firebase
-    /// call. The bank-data half always targets the real Keychain / App Group,
-    /// same as `purgeLocalBankData()` does for Delete Account.
-    nonisolated static func purgeLocalDataOnSignOut(in defaults: UserDefaults = AppGroup.defaults) {
-        AppGroupPurge.everything(in: defaults)
-        purgeLocalBankData()
     }
 
     // MARK: - Account Deletion
