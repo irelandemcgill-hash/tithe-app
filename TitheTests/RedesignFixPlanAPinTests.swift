@@ -895,12 +895,20 @@ extension RedesignFixPlanAPinTests {
     /// *** NAMED MUTANT (h) — delete the observer: dies. ***
     /// *** NAMED MUTANT (w2-observer) — take the observer back out of its `#if` (Release surfaces
     /// a notice it can never retire): dies here AND in the HomeView flag-site count pin. ***
+    ///
+    /// WINDOW WIDENED 2026-09-20 (hunt #21 and #13, pre-release fixes Task 6): this same arm
+    /// gained two more `.onChange` modifiers (the setup-cover re-check for a repeat identical
+    /// refusal, and the scenePhase re-check for a refused scheduled-block adoption) between this
+    /// observer and the arm's `#else` — the shipped refusal string and the render write path are
+    /// still both present nearby, just further from the observer's own start than a 600/400-char
+    /// window covered before. 1500 chars comfortably covers all three onChange bodies plus their
+    /// doc comments.
     func test_aRefusedStartIsSurfacedOnTheFlagRouteAndReleaseKeepsItsShippedSilence() throws {
         let src = try code(Self.homeView)
         guard let observer = src.range(of: ".onChange(of: sessionService.lastStartRefusal)") else {
             return XCTFail("the refusal observer is missing — a refused start is silent again")
         }
-        let body = String(src[observer.upperBound...].prefix(600))
+        let body = String(src[observer.upperBound...].prefix(1500))
         XCTAssertTrue(body.contains("CopyBank.Obligation.refusalNotice"),
                       "the observer states the shipped refusal string")
         XCTAssertTrue(body.contains("setObligationNotice("),
@@ -922,7 +930,7 @@ extension RedesignFixPlanAPinTests {
                        "and the arm it sits in is the REDESIGN_ENABLED one, not some nested fence")
         // The bare `#else` every flag site in this file carries (RedesignFlagPinTests), so
         // Release compiles no observer at all rather than an empty one.
-        let after = String(src[observer.upperBound...].prefix(400))
+        let after = String(src[observer.upperBound...].prefix(1500))
         XCTAssertTrue(after.contains("#else"), "the site carries its bare Release branch")
     }
 
