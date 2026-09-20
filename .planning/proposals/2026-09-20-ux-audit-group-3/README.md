@@ -2,18 +2,23 @@
 
 Branch `staged/ux-audit-group-3`, cut from `145f1fb7` (the branch tip of `redesign-2026-09` at
 dispatch time), built in its own worktree
-(`/Users/irelandmcgill/Tithe/.claude/worktrees/agent-a4bea245002f08d89`). Six commits — four
-fixes, one docs/tests addendum for two of U-10's captures, one full-suite fallout fix — so any of
-the four items still converts independently (the fallout fix, `da064cc6`, touches only files U-10
-already touched, so it rides with U-10 if that item converts and is a no-op otherwise):
+(`/Users/irelandmcgill/Tithe/.claude/worktrees/agent-a4bea245002f08d89`). Eight commits — four
+fixes, one docs/tests addendum for two of U-10's captures, one full-suite fallout fix, and one
+fix-round-1 commit each for U-12 and U-10 (both requested by the independent reviewer; U-13 and
+FD-130(b) were APPROVED as they stood and are untouched by this round) — so any of the four items
+still converts independently. Every fix-round-1 commit touches only files its own item already
+touched, so each rides with its item and is a no-op for the other three:
 
-- `4b971fd3` — U-13 (the money gate's primary becomes the hold button)
+- `4b971fd3` — U-13 (the money gate's primary becomes the hold button) — **APPROVED as-is**
 - `76a83e64` — U-12 (the 7-day window disclosed before it lapses, Future path only)
+- `0e90532e` — **fix round 1:** U-12's P-60c now checks the calendar day, not a 24-hour block
 - `ec4e9ab6` — U-10 (a pill can say it is working)
-- `deb68e90` — FD-130(b) (a gift's return-link dead end gets its word back)
+- `deb68e90` — FD-130(b) (a gift's return-link dead end gets its word back) — **APPROVED as-is**
 - `0e990e9a` — two small DEBUG capture aids for U-10 (paywall/linkChecking working-state
   screenshots), not itself a member-facing change
 - `da064cc6` — two full-suite fallout pin fixes from U-10 (see "Suite" below)
+- `ef682b57` — **fix round 1:** U-10's working pill actually renders full strength (two layered
+  bugs; see U-10's own fix-round-1 section below)
 
 All captures below: simulator **iPhone 17e** (`1DF38A08-1DC8-4730-B0A2-4711CF0D8044`), **Debug**
 configuration, **text size 100%**, **fixture data**, status bar overridden (9:41, full signal,
@@ -127,6 +132,33 @@ only that the live route's `now` (a per-second `TimelineView` tick on Home, `Dat
 `RedesignFulfillFlow`) never visibly disagrees between the two surfaces for the same record — not
 exercised here.
 
+### Fix round 1 (2026-09-20, reviewer)
+
+**Problem found.** P-60c fired for the whole final 24-HOUR BLOCK (`daysLeft == 0`), not the
+calendar day — a calendar claim the arithmetic did not back. A record closing at 9:00am on day 7
+said "today is the last day" starting at 9:00am on day 6, when the member in fact still had all of
+day 6's afternoon/evening and all of day 7 left.
+
+**Fix.** The under-24h branch now checks `Calendar.isDate(now, inSameDayAs: windowCloses)` and
+returns the last-day wording only when `now` and the close land on the same calendar day;
+otherwise the singular ("1 day left to move it.") — the closing day is tomorrow.
+`daysLeftToMoveLabel` gained an injectable `calendar: Calendar = .current` parameter so tests pin
+a time zone (`RedesignObligationMapping.swift:246`). Table-tested at the reviewer's exact four
+points around a 9:00am close (9:01am the day before, 00:01/8:59am/9:00am the day of) plus one case
+across the 2026-03-08 US spring-forward DST change (a 23-hour calendar day), all pinned to an
+explicit `America/New_York` calendar so the suite's own machine time zone cannot make this test
+flaky. Named mutant (drop the same-day check): run once, killed, restored. Landed `0e90532e`.
+
+**What this item does NOT close, plainly, for the founder.** `ObligationPolicy.state(of:now:)`
+(`Tithe/Services/ObligationPolicy.swift:86`, read-only, not touched) requires `claimedAt != nil`
+to ever reach `.lapsed` — `guard record.claimedAt != nil else { return .outstanding }`. A record
+the member never claims (never tapped "I've made the transfer" or "Confirm on my word") therefore
+stays `.outstanding` forever, past day 7 and beyond, and never becomes `.lapsed`. Two consequences,
+both pre-existing and neither fixed here: that member never sees `obLapsed`'s "The 7 days passed."
+(the screen that state renders never resolves), and — now that this item adds a countdown line —
+they see it count down correctly before the window closes and then see NOTHING after, rather than
+either sentence. This is the founder's to rule on; no code changes were made for it.
+
 **Grant:** "convert U-12 with P-60"
 
 ---
@@ -178,6 +210,63 @@ new to honor here, and nothing was added that needs `TitheAnimation.motion(_:red
 enough for a member to notice the spinner (perceived performance, named as unevaluable by the
 audit itself) was not measured; the pill's resting/working transition was seen only via the
 DEBUG-forced state above, never a live in-flight request.
+
+### Fix round 1 (2026-09-20, reviewer) — two layered bugs, both caught only by looking
+
+**Bug 1 (the reviewer's own finding).** `TithePillButton.body`'s `.disabled(!enabled ||
+isWorking)` handed the whole button to SwiftUI's own disabled rendering while working — the
+ink/fill overrides this item added cannot reach past `.disabled(true)`. **Fix:** `.disabled` now
+reflects `enabled` alone; inertness while working is carried entirely by the two guards that were
+already there (`handleTap()`'s and the press-visual gesture's, both `guard enabled, !isWorking`).
+**VoiceOver activation, traced as asked:** `TithePillButton` uses a plain `Button(action:
+handleTap)` with no custom `.accessibilityAction` anywhere in the file — a VoiceOver double-tap
+already invokes the SAME `handleTap()` a touch tap does, so no second guard was needed. Added
+`.accessibilityAddTraits(isWorking ? .updatesFrequently : [])` (the optional two-line addition)
+so VoiceOver does not re-announce a value that is changing on its own.
+
+**Bug 2 (found while recapturing and looking, not requested).** Fixing Bug 1 alone still drew
+`linkChecking`'s "Continue" dimmed. Root cause: every one of the three link-flow call sites (and,
+on the LIVE route only — the DEBUG capture aid does not share this path — the paywall too) passed
+`enabled: false` at the SAME call as `isWorking: true`, because `isPrimaryEnabled`/`enabled` and
+`isWorking` were both being driven off the identical "a request is in flight" signal. `.disabled(
+!enabled)` still fires when the CALLER says `enabled: false`, regardless of `isWorking` — Bug 1's
+fix alone cannot help a call site that never stops asking for the dim. **Fix, at the actual call
+sites:**
+- `RedesignLinkFlow.swift`'s `.checking`/`.consent`/`.complete` now pass `isPrimaryEnabled: true`
+  — `isRequesting` on each of those three steps means exactly ONE action, which `isWorking`
+  already covers in full, so nothing is left to gate `isPrimaryEnabled` on. `.choose` (out of this
+  item's scope, never given `isWorking`) is untouched.
+- `DebugScreenRouter.swift`'s `linkChecking` fixture route gets the identical fix, so the fixed
+  behavior is actually the one in the recaptured picture below, not an artifact of the debug seam.
+- `RedesignPaywallFlowModel.isPrimaryEnabled` now reads `(!state.isRequesting ||
+  state.isPurchasing)` — excluding only the purchase's OWN in-flight window;
+  `prepare()`/`restore()`/`retryProducts()` still disable the pill exactly as before (none of them
+  touch `isPurchasing`). This relaxation would have reopened a real reentrancy hole in
+  `startTrial()`, which used to gate on the same `isPrimaryEnabled` — a second, direct call while
+  a purchase is in flight would no longer have been refused. Split into a new `private
+  canStartPurchase` (still the strict, unrelaxed check) that `startTrial` now guards on instead.
+  **Confirmed load-bearing the hard way, not just reasoned:** the named mutant for this split
+  (revert `startTrial`'s guard from `canStartPurchase` back to `isPrimaryEnabled`) did not merely
+  fail an assertion — it HUNG `test_secondTapWhileRequestingIsIgnored` past a 300-second timeout
+  (two concurrent `bridge.purchase()` calls racing the test's single-element `AsyncStream`).
+  Killed via the house hung-runner procedure (`pkill`, simulator shutdown/boot, 20s wait), the
+  hang itself logged as the kill evidence, then the file restored and the suite re-verified to
+  pass in under a tenth of a second.
+
+**Recaptured and looked**, against the fully fixed build:
+
+| screen | before this round | after |
+|---|---|---|
+| Paywall, purchasing | dull, grayish-blue pill (visually dimmed) | full-strength skye, matching the "Annual" card's own blue; spinner legible on top |
+| linkChecking, requesting | same dull, grayish-blue pill | full-strength skye, spinner legible on top |
+
+(The paywall's DEBUG capture happened to look correct even before Bug 2's fix, because
+`-titheSeedPaywallPurchasing` never routed through `isPrimaryEnabled` at all — so Bug 2 was
+invisible in that one picture and was found only by tracing the LIVE route's wiring, then
+confirmed visually on `linkChecking`, which DOES share the flag between both signals.)
+
+`paywall-working.png` and `linkChecking-working.png` in this folder are the CORRECTED captures
+(fix round 1's build); the pre-fix pictures are not kept, per the "recapture, don't diff" ask.
 
 **Grant:** "convert U-10 with P-61"
 
@@ -262,6 +351,28 @@ made) — not exercised here.
   call was reformatted back onto one line (no behavior change) so the pin's single-line source
   scan still matches, since the multi-line shape U-10 first landed was incidental, not load-bearing.
 
+**Fix round 1 (2026-09-20, reviewer):**
+
+- `TitheTests/TithePrimitivesPinTests.swift`, `testPillButtonWorkingStateKeepsFullStrengthFillAndSwapsTheLabelForAProgressView`
+  (U-10) — the `.disabled(!enabled || isWorking)` assertion (Bug 1's own broken behavior) is
+  replaced with the check that would have caught it: `.disabled(!enabled)` present, `.disabled(`
+  not mentioning `isWorking`, plus the two guard-based inertness assertions moved here from where
+  `.disabled` used to carry them.
+- `TitheTests/RedesignPaywallFlowModelTests.swift`, `test_secondTapWhileRequestingIsIgnored`
+  (U-10) — used to assert `isPrimaryEnabled == false` mid-purchase; now asserts `true` (the pill
+  looks enabled on purpose) and `isPurchasing == true`, with a dated comment explaining the split
+  from `canStartPurchase`.
+- `TitheTests/RedesignLinkFlowPinTests.swift`, `testRedesignLinkFlowPassesIsPrimaryEnabledAtAllFourCallSites`
+  (U-10) — renamed `testRedesignLinkFlowPassesIsPrimaryEnabledPerRulingS7ExceptWhereIsWorkingNowCoversIt`;
+  used to assert all four call sites pass `isPrimaryEnabled: !model.state.isRequesting` (1 count of
+  4); now asserts `.choose` alone keeps that shape (count 1) and the three `isWorking`-bearing
+  sites pass a bare `true` (count 3). The file's own header `NAMED MUTANT (o)` comment is corrected
+  to say so.
+- `TitheTests/RedesignObligationMappingTests.swift`'s boundary test — not renamed, but every
+  assertion now pins an explicit NY `calendar:` argument where it previously relied on
+  `Calendar.current` for one case (the under-24h one), closing the exact flakiness `calendar`'s
+  own injectability was added to prevent.
+
 No other existing pin was touched. Every change above is dated and named in-file (U-13 / U-10 /
 FD-130b respectively), per the house rule against silent pin edits.
 
@@ -281,6 +392,13 @@ FD-130b respectively), per the house rule against silent pin edits.
 - `TithePrimitivesPinTests.testFourCallSitesWireTheirInFlightFlagToIsWorking` (U-10)
 - `TithePrimitivesPinTests.testPaywallAndLinkCheckingCaptureAidsDefaultToNotWorking` (U-10 capture aids)
 - `RedesignObligationMappingTests.test_theWordReopensOnACharityObligationOnlyOnceTheWindowHasPassed` (FD-130b)
+
+**Fix round 1:**
+
+- `RedesignObligationMappingTests.test_lastDayWordingRespectsTheCalendarDayNotATwentyFourHourBlock` (U-12)
+- `RedesignObligationMappingTests.test_lastDayWordingAcrossASpringForwardDstChange` (U-12, DST)
+- `TithePrimitivesPinTests.testTheThreeLinkFlowRequestsPassIsPrimaryEnabledTrueNotTiedToIsRequesting` (U-10)
+- `TithePrimitivesPinTests.testPaywallPrimaryEnabledAndStartTrialsReentryGuardAreSeparateProperties` (U-10)
 
 ## Named mutants, each run once and killed then restored byte-identical
 
@@ -313,19 +431,51 @@ FD-130b respectively), per the house rule against silent pin edits.
   reopening) → `test_theWordReopensOnACharityObligationOnlyOnceTheWindowHasPassed` failed on the
   first 2 assertions.
 
+**Fix round 1:**
+
+- U-12, `RedesignObligationMapping.swift`: dropped the `calendar.isDate(now, inSameDayAs:
+  windowCloses)` check (unconditional `return WindowDisclosureCopy.lastDay` once `daysLeft == 0`)
+  → `test_lastDayWordingRespectsTheCalendarDayNotATwentyFourHourBlock` failed on the 9:01am-day-6
+  assertion (expected `"1 day left to move it."`, got the last-day wording a full calendar day
+  early).
+- U-10, `TithePillButton.swift`: reverted `.disabled(!enabled)` back to `.disabled(!enabled ||
+  isWorking)` → `testPillButtonWorkingStateKeepsFullStrengthFillAndSwapsTheLabelForAProgressView`
+  failed on the "the rendering-level disabled state reflects enabled alone" assertion.
+- U-10, `RedesignLinkFlow.swift`: reverted the `.checking` case's `isPrimaryEnabled: true` back to
+  `isPrimaryEnabled: !model.state.isRequesting` →
+  `testTheThreeLinkFlowRequestsPassIsPrimaryEnabledTrueNotTiedToIsRequesting` failed on both count
+  assertions (2 old-shape sites found instead of 1; 2 new-shape sites instead of 3).
+- U-10, `RedesignPaywallFlowModel.swift`: reverted `startTrial`'s guard from `canStartPurchase`
+  back to `isPrimaryEnabled` → did NOT merely fail an assertion. It HUNG
+  `test_secondTapWhileRequestingIsIgnored` past a 300-second timeout — with the relaxed
+  `isPrimaryEnabled` now true throughout the purchase, the second, direct `startTrial` call no
+  longer returned early, and both calls raced `bridge.purchase()` on the test's single-element
+  `AsyncStream` concurrently. Killed via the house hung-runner procedure (`pkill -9` on the test
+  process, `simctl shutdown`/`boot`, 20s wait) rather than left running; the hang itself is the
+  kill evidence (stronger than an assertion failure — it demonstrates the actual reentrancy break,
+  not a description of one). File restored from the pre-edit backup, and the un-mutated build was
+  then re-verified to build clean and pass the same two test targets in well under a second.
+
 Every mutant was applied with a scoped `sed`/`perl` substitution or a manual edit, confirmed by
 `grep`, run against the one named pin, then restored via `cp` from a pre-edit backup and the
 restore was verified with `git diff --stat`/`grep` before the next step.
 
 ## Suite
 
-Full suite once, base **2738**, **at final branch head (`da064cc6`)**: **2752 executed, 4
-skipped, 0 failures** (+14 for the fourteen new pins across all four items; every renamed pin is
-not a net addition). An intermediate full run right after the four items' own commits (`0e990e9a`)
-surfaced **2 failures** — `PaywallTermsLinksTests.test_bodyAndCTADrawTheResolvedHeadlineAndCTANotTheRawConstants`
-and `RedesignFixPlanAPinTests.testPillButtonFiresTheActionHapticInItsActionWrapper`, both U-10
-fallout not anticipated when that item was scoped — fixed by `da064cc6` and reported there, not
-silently absorbed.
+Full suite once, base **2738**, **at final branch head (`ef682b57`)**: **2756 executed, 4
+skipped, 0 failures** (+18 over the base: fourteen new pins from the original four items plus four
+more from fix round 1; every renamed pin is not a net addition).
+
+Two intermediate full runs surfaced failures, both fixed and reported, neither silently absorbed:
+- Right after the four items' own commits (`0e990e9a`): **2 failures** —
+  `PaywallTermsLinksTests.test_bodyAndCTADrawTheResolvedHeadlineAndCTANotTheRawConstants` and
+  `RedesignFixPlanAPinTests.testPillButtonFiresTheActionHapticInItsActionWrapper`, both U-10
+  fallout not anticipated when that item was scoped — fixed by `da064cc6`.
+- Right after fix round 1's U-10 changes, before the `RedesignLinkFlowPinTests` fix: **1
+  failure** — `RedesignLinkFlowPinTests.testRedesignLinkFlowPassesIsPrimaryEnabledAtAllFourCallSites`,
+  asserting ruling S7's original all-four-sites shape, which fix round 1 deliberately changed for
+  three of the four sites — fixed (renamed and re-pointed) in the same commit as the rest of fix
+  round 1 (`ef682b57`).
 
 ## Invariants checked
 
