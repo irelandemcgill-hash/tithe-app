@@ -172,6 +172,12 @@ struct PaywallScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                     .onAppear { TitheAccessibility.announce(Copy.storeUnreachable) }
+                    // F12 (whole-plan review, 2026-09-20): `.onAppear` alone announces only
+                    // once — a retry that fails again leaves this same notice on screen with
+                    // no re-announcement, silent to VoiceOver the second time.
+                    .onChange(of: isRetrying) { _, retrying in
+                        if !retrying { TitheAccessibility.announce(Copy.storeUnreachable) }
+                    }
                 // `TitheQuietTextButton` wraps its label in its own `.frame(maxWidth: .infinity)`
                 // with no alignment (default `.center`) — the shape `bottomCTA` below wants, a
                 // quiet action centered under a full-width pill. Here the button is the SECOND

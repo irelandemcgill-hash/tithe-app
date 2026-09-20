@@ -56,6 +56,24 @@ final class PaywallSeededBridgeTests: XCTestCase {
         XCTAssertTrue(code.contains("Copy.retry"), "and a way back is offered")
     }
 
+    /// F12 (whole-plan review, 2026-09-20). `.onAppear` alone announces the store-unreachable
+    /// notice once; a retry that fails again leaves the same notice on screen with no
+    /// re-announcement, silent to VoiceOver the second time. `.onChange(of: isRetrying)`
+    /// re-announces once the retry attempt completes and the notice is still on screen.
+    /// *** NAMED MUTANT (paywall-retry-silent) — delete the `.onChange(of: isRetrying)` block:
+    ///     dies here. ***
+    func test_theStoreUnreachableNoticeReannouncesAfterARetry() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/PaywallScreen.swift"))
+        guard let appear = code.range(of: ".onAppear { TitheAccessibility.announce(Copy.storeUnreachable) }") else {
+            return XCTFail("the notice's onAppear announcement is missing")
+        }
+        let after = String(code[appear.upperBound...].prefix(400))
+        XCTAssertTrue(after.contains(".onChange(of: isRetrying)"),
+                      "a retry that fails again must re-announce, not rely on onAppear alone")
+        XCTAssertTrue(after.contains("TitheAccessibility.announce(Copy.storeUnreachable)"),
+                      "the re-announcement must name the same store-unreachable notice")
+    }
+
     /// The retry must not add a symbol to the money rail. `SubscriptionService` is untouched.
     /// *** NAMED MUTANT (paywall-new-service-method) — add any new method to SubscriptionService and
     ///     call it: dies on the digest assertion. ***
