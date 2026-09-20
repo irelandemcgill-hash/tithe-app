@@ -1,0 +1,277 @@
+diff --git a/backend/functions/__tests__/consequenceAmountBounds.test.js b/backend/functions/__tests__/consequenceAmountBounds.test.js
+new file mode 100644
+index 0000000..a830eb8
+--- /dev/null
++++ b/backend/functions/__tests__/consequenceAmountBounds.test.js
+@@ -0,0 +1,60 @@
++"use strict";
++
++// consequenceAmountBounds — pure decision for FD-127(7): `consequences` is a
++// client-writable collection (backend/firestore.rules:99-101, `allow read,
++// write: if request.auth.uid == uid`) and onConsequenceRecord
++// (index.js:891-...) adds the client's `data.amount` straight to the
++// community aggregate's `totalRedirectedAllTime` with no upper bound. A
++// member's own token can write `{ amount: 999999999, method: "savings" }`
++// into their own consequences subcollection and inflate the totals every
++// other member sees — reachable only by a raw API call, no breach of the
++// auth boundary.
++//
++// The fix bounds the amount the trigger will COUNT to the same range the
++// app itself ever produces: TitheAmountPolicy.floor/cap
++// (Tithe/Services/OnboardingStore.swift:26-27, "$10" floor / "$200" cap,
++// re-ruled founder F2a 2026-08-13). No invented number — these are the
++// literals scripts/ship-check.sh's "Amount clamp literals" check already
++// guards on the client side.
++//
++// Pure, tested standalone, same convention as witnessRule.js/refreshCooldown.js.
++
++const {
++  AMOUNT_FLOOR,
++  AMOUNT_CAP,
++  isValidConsequenceAmount,
++} = require("../consequenceAmountBounds.js");
++
++describe("the bounds mirror the app's own amount policy", () => {
++  test("FOUNDER-TUNABLE (must move with Tithe/Services/OnboardingStore.swift:26-27, TitheAmountPolicy)", () => {
++    expect(AMOUNT_FLOOR).toBe(10);
++    expect(AMOUNT_CAP).toBe(200);
++  });
++});
++
++describe("isValidConsequenceAmount", () => {
++  test("a number inside the app's own range is valid", () => {
++    expect(isValidConsequenceAmount(10)).toBe(true);
++    expect(isValidConsequenceAmount(200)).toBe(true);
++    expect(isValidConsequenceAmount(25)).toBe(true);
++  });
++
++  test("outside the range, either direction, is invalid", () => {
++    expect(isValidConsequenceAmount(9.99)).toBe(false);
++    expect(isValidConsequenceAmount(200.01)).toBe(false);
++    expect(isValidConsequenceAmount(999_999_999)).toBe(false);
++    expect(isValidConsequenceAmount(0)).toBe(false);
++    expect(isValidConsequenceAmount(-25)).toBe(false);
++  });
++
++  test("non-finite or non-number input is invalid, never coerced", () => {
++    // *** NAMED MUTANT (bounds-1) — drop the Number.isFinite guard: Infinity
++    // would satisfy `>= floor` and pass through as a "valid" amount. Dies.
++    expect(isValidConsequenceAmount(Infinity)).toBe(false);
++    expect(isValidConsequenceAmount(-Infinity)).toBe(false);
++    expect(isValidConsequenceAmount(NaN)).toBe(false);
++    expect(isValidConsequenceAmount("25")).toBe(false);
++    expect(isValidConsequenceAmount(null)).toBe(false);
++    expect(isValidConsequenceAmount(undefined)).toBe(false);
++  });
++});
+diff --git a/backend/functions/__tests__/onConsequenceRecord.test.js b/backend/functions/__tests__/onConsequenceRecord.test.js
+new file mode 100644
+index 0000000..f89a04f
+--- /dev/null
++++ b/backend/functions/__tests__/onConsequenceRecord.test.js
+@@ -0,0 +1,102 @@
++"use strict";
++
++// onConsequenceRecord — the community-aggregate trigger, and FD-127(7)'s fix.
++//
++// PROPOSED; see .planning/proposals/2026-09-20-community-totals-cap.md.
++//
++// The pure bound (AMOUNT_FLOOR/AMOUNT_CAP, isValidConsequenceAmount) is
++// pinned standalone in consequenceAmountBounds.test.js. These pins are the
++// WIRING: a client-writable `consequences` doc (firestore.rules:99-101) with
++// an amount outside the app's own $10-$200 range must not move
++// totalRedirectedAllTime or the shard delta at all — logged, not counted —
++// while a normal in-range record keeps working exactly as before.
++//
++// Rides the same in-process harness as rollupStats.test.js: index.js loads
++// unmodified with firebase-admin mapped to the fake, and the Firestore
++// trigger runs via `.run(event)`.
++
++const admin = require("firebase-admin");
++const fns = require("../index.js");
++
++const db = admin.__fakeDb;
++const AGG_PATH = "community/aggregate";
++
++function consequenceEvent(uid, consequenceId, data) {
++  return {
++    params: { uid, consequenceId },
++    data: { data: () => data },
++  };
++}
++
++async function aggregate() {
++  const snap = await db.doc(AGG_PATH).get();
++  return snap.exists ? snap.data() : null;
++}
++
++beforeEach(() => {
++  db.__reset();
++});
++
++describe("a valid in-range amount counts, exactly as before", () => {
++  test("a $25 savings consequence adds to totalRedirectedAllTime and the savings breakdown", async () => {
++    await fns.onConsequenceRecord.run(
++      consequenceEvent("u1", "c1", { amount: 25, method: "savings" })
++    );
++    const agg = await aggregate();
++    expect(agg.totalRedirectedAllTime).toBe(25);
++    expect(agg.redirectBreakdown.savings).toBe(1);
++  });
++
++  test("the floor and the cap themselves are valid — inclusive boundaries", async () => {
++    await fns.onConsequenceRecord.run(consequenceEvent("u1", "c-floor", { amount: 10, method: "savings" }));
++    await fns.onConsequenceRecord.run(consequenceEvent("u1", "c-cap", { amount: 200, method: "savings" }));
++    expect((await aggregate()).totalRedirectedAllTime).toBe(210);
++  });
++});
++
++describe("FD-127(7) — an amount outside the app's own range is ignored, not counted", () => {
++  test("a wildly out-of-bounds amount with no recognized method leaves NOTHING countable — no aggregate doc at all", async () => {
++    // *** NAMED MUTANT (bounds-2) — restore the old guard
++    // `Number.isFinite(rawAmount) && rawAmount > 0` in place of
++    // isValidConsequenceAmount: this amount (positive, finite) would pass
++    // and totalRedirectedAllTime would become 999999999. Dies.
++    await fns.onConsequenceRecord.run(
++      consequenceEvent("u1", "c-huge", { amount: 999_999_999, method: "unrecognized-method" })
++    );
++    const agg = await aggregate();
++    // The pre-existing early-return still holds: amount === null (rejected
++    // by the bound) AND method === null (not a recognized alias) means
++    // nothing countable, so no aggregate doc is even created.
++    expect(agg).toBeNull();
++  });
++
++  test("an out-of-bounds amount is ignored even when the method is recognized and DOES still count", async () => {
++    await fns.onConsequenceRecord.run(
++      consequenceEvent("u1", "c-huge2", { amount: 999_999_999, method: "savings" })
++    );
++    const agg = await aggregate();
++    expect(agg.totalRedirectedAllTime).toBe(0);
++    expect(agg.redirectBreakdown.savings).toBe(1); // the method bucket is unaffected by this fix
++  });
++
++  test("a negative or zero amount is ignored (unchanged from before)", async () => {
++    await fns.onConsequenceRecord.run(consequenceEvent("u1", "c-neg", { amount: -25, method: "savings" }));
++    await fns.onConsequenceRecord.run(consequenceEvent("u1", "c-zero", { amount: 0, method: "savings" }));
++    expect((await aggregate()).totalRedirectedAllTime).toBe(0);
++  });
++
++  test("Infinity and NaN are ignored, never coerced into a huge or zero total", async () => {
++    await fns.onConsequenceRecord.run(consequenceEvent("u1", "c-inf", { amount: Infinity, method: "savings" }));
++    await fns.onConsequenceRecord.run(consequenceEvent("u1", "c-nan", { amount: NaN, method: "savings" }));
++    expect((await aggregate()).totalRedirectedAllTime).toBe(0);
++  });
++
++  test("a fitness/wellbeing record with no amount at all is unaffected — the pre-existing goal-based path", async () => {
++    await fns.onConsequenceRecord.run(
++      consequenceEvent("u1", "c-fit", { method: "fitness" })
++    );
++    const agg = await aggregate();
++    expect(agg.totalRedirectedAllTime).toBe(0);
++    expect(agg.redirectBreakdown.fitness).toBe(1);
++  });
++});
+diff --git a/backend/functions/consequenceAmountBounds.js b/backend/functions/consequenceAmountBounds.js
+new file mode 100644
+index 0000000..9649ac2
+--- /dev/null
++++ b/backend/functions/consequenceAmountBounds.js
+@@ -0,0 +1,52 @@
++"use strict";
++
++/**
++ * consequenceAmountBounds — the trigger-side guard on `onConsequenceRecord`.
++ *
++ * FD-127(7), PROPOSED 2026-09-20 — NOT YET RULED BY THE FOUNDER.
++ *
++ * `users/{uid}/consequences/{consequenceId}` is client-writable
++ * (backend/firestore.rules:99-101: `allow read, write: if
++ * request.auth.uid == uid`), and `onConsequenceRecord` (index.js) adds
++ * `data.amount`, as written, to the community aggregate's
++ * `totalRedirectedAllTime` with no upper bound — checked today only for
++ * `Number.isFinite(...) && > 0`. A member's own token can write an
++ * arbitrary amount into their own subcollection and inflate a total every
++ * other member sees. No auth boundary is crossed; the amount itself is the
++ * defect.
++ *
++ * The bounds here are NOT invented: they are the app's own stake range,
++ * `TitheAmountPolicy.floor`/`.cap` (Tithe/Services/OnboardingStore.swift:26-27,
++ * $10 floor / $200 cap, founder ruling F2a re-ruled 2026-08-13) — the same
++ * literals `scripts/ship-check.sh`'s "Amount clamp literals" check guards on
++ * the client side. A real member consequence can never carry an amount
++ * outside this range; anything outside it did not come from the app.
++ *
++ * Pure: no network, no persistence, no clock. Mirrors the shape and test
++ * convention of witnessRule.js / refreshCooldown.js.
++ */
++
++/**
++ * FOUNDER-TUNABLE, but not independently — this pair must move WITH
++ * `TitheAmountPolicy.floor`/`.cap` (`Tithe/Services/OnboardingStore.swift:26-27`)
++ * if the founder ever changes the app's own stake range. There is no shared
++ * source between the two languages for this one pair of numbers (unlike
++ * `WINDOW_DAYS`/`GRACE_DAYS`, which has a Swift twin); a change to one side
++ * without the other silently narrows or widens what the trigger accepts.
++ */
++const AMOUNT_FLOOR = 10;
++const AMOUNT_CAP = 200;
++
++/**
++ * Whether `amount` is a value the app itself could have produced for a
++ * savings/charity consequence. Deliberately strict: a non-number, NaN, or
++ * an infinity must never be coerced into passing.
++ */
++function isValidConsequenceAmount(amount) {
++  return typeof amount === "number" &&
++    Number.isFinite(amount) &&
++    amount >= AMOUNT_FLOOR &&
++    amount <= AMOUNT_CAP;
++}
++
++module.exports = { AMOUNT_FLOOR, AMOUNT_CAP, isValidConsequenceAmount };
+diff --git a/backend/functions/index.js b/backend/functions/index.js
+index 535bc3f..ceef5f6 100644
+--- a/backend/functions/index.js
++++ b/backend/functions/index.js
+@@ -150,6 +150,7 @@ exports.createLinkToken = onCall(
+ 
+ const { firstMatch, reconcile } = require("./witnessRule.js");
+ const { syncCandidates } = require("./transactionsSync.js");
++const { AMOUNT_FLOOR, AMOUNT_CAP, isValidConsequenceAmount } = require("./consequenceAmountBounds.js");
+ 
+ /**
+  * witnessCheck — the witness's one act. Slice 3, Task 4; extended Slice 4,
+@@ -868,6 +869,16 @@ exports.onSessionEvent = onDocumentWritten(
+  * behavior); a record with a recognized method but no dollar amount (e.g. a
+  * fitness/wellbeing consequence, which is goal-based) now still bumps its
+  * redirectBreakdown bucket.
++ *
++ * FD-127(7), PROPOSED 2026-09-20 — NOT YET RULED BY THE FOUNDER.
++ * `consequences` is client-writable (firestore.rules:99-101), and "a valid
++ * positive amount" used to mean exactly that and nothing more — no upper
++ * bound, so a client could write any positive number here and inflate
++ * `totalRedirectedAllTime` for every member. `isValidConsequenceAmount`
++ * bounds it to the app's own stake range ($10-$200,
++ * consequenceAmountBounds.js). An amount outside that range is logged and
++ * ignored, exactly like a missing amount always was — the method breakdown
++ * bucket (unbounded, not a dollar figure) is untouched by this change.
+  */
+ exports.onConsequenceRecord = onDocumentCreated(
+   { document: "users/{uid}/consequences/{consequenceId}", region: "us-central1" },
+@@ -879,7 +890,14 @@ exports.onConsequenceRecord = onDocumentCreated(
+     const consequenceId = event.params.consequenceId;
+ 
+     const rawAmount = Number(data.amount);
+-    const amount = (Number.isFinite(rawAmount) && rawAmount > 0) ? rawAmount : null;
++    const amount = isValidConsequenceAmount(rawAmount) ? rawAmount : null;
++    if (data.amount !== undefined && data.amount !== null && amount === null) {
++      console.warn(
++        `[onConsequenceRecord] rejected out-of-bounds amount ${data.amount} for ` +
++        `users/${uid}/consequences/${consequenceId} — app bounds are ` +
++        `[${AMOUNT_FLOOR}, ${AMOUNT_CAP}] (TitheAmountPolicy, OnboardingStore.swift:26-27)`
++      );
++    }
+     const method = normalizeRedirectMethod(data.method);
+     const causeSlug = method === "charity" ? extractCauseSlug(data) : null;
+ 
