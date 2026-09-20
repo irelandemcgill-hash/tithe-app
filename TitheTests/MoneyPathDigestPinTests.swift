@@ -26,7 +26,14 @@ final class MoneyPathDigestPinTests: XCTestCase {
         "Tithe/Services/ObligationSurface.swift": "fb35f76b37f63d2617d19cba408f419eb5d82e145504c09750b22738e8bc2ff9",
         "Tithe/Services/DonationService.swift": "f67ef71e6d377a28d4d00352d7b4d724d22a1cb942eef9f6696c8a66d7912e14",
         "Tithe/Services/LinkedAccountStore.swift": "59c1e3eae09d169d38e6ce80e3df8874fd37ad0251783bddcb1163ab62cfb6e1",
-        "Tithe/Views/FitnessExitDecisionView.swift": "9b164b1a6782df49cbbb23ab973a75ea7a9784be5314a6b60b3f5e0d2846f004",
+        // Updated 2026-09-20 for proposal `fitness-first-break-is-not-a-repeat`'s
+        // pinned-file commit (NOT converted — pin moves in the same commit as the
+        // edit per this file's own rule, so the diff always carries its own
+        // justification; grant is "convert first break pinned file"): isRepeatBreak
+        // routes through FitnessDebt.isRepeatBreak (was a bare `> 0`), and
+        // breakRecordLine drops the `+ 1` (weeklyBreakCount already counts the
+        // current exit).
+        "Tithe/Views/FitnessExitDecisionView.swift": "d867a948a19524d57f913ff7b542596072f615d6ff381acf04035544cc4778f0",
         "Tithe/Models/ConsequenceRecord.swift": "6c6f50e7cb34e42d6607f61929aeb3b74a5da24a7736e4cc42c4cb7742fbaa6a",
         // Added 2026-09-18 on the founder's word ("add BankConnectionService to the digest pin"): the
         // link-bridge rebase showed a money-path service could change without this tripwire firing.

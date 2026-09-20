@@ -39,8 +39,14 @@ struct FitnessExitDecisionView: View {
 
     // MARK: - Computed
 
+    // FD-137-adjacent (proposal `fitness-first-break-is-not-a-repeat`, 2026-09-20,
+    // pinned-file commit): `weeklyBreakCount` already includes THIS exit (the gate
+    // counts it before this screen ever builds) — the shared predicate's `> 1`,
+    // not a bare `> 0`, is what makes a genuine first break NOT a repeat. Same
+    // fix as `RedesignExitChain.fitnessExit`'s non-pinned copy of this formula.
     private var isRepeatBreak: Bool {
-        sessionService.activeFitnessDebt != nil || weeklyBreakCount > 0
+        FitnessDebt.isRepeatBreak(countIncludingThisExit: weeklyBreakCount,
+                                   hasActiveDebt: sessionService.activeFitnessDebt != nil)
     }
 
     private var weeklyBreakCount: Int {
@@ -337,7 +343,11 @@ struct FitnessExitDecisionView: View {
     // MARK: - Repeat-Break Record Line
 
     private var breakRecordLine: some View {
-        Text(Self.breakLine(count: weeklyBreakCount + 1))
+        // `weeklyBreakCount` already includes THIS exit — no `+ 1` (proposal
+        // `fitness-first-break-is-not-a-repeat`, 2026-09-20, pinned-file commit).
+        // The pre-fix `+ 1` told a member on their actual second break of the
+        // week "Third early exit this week."
+        Text(Self.breakLine(count: weeklyBreakCount))
             .font(TitheTypography.bodySmall)
             .foregroundColor(TitheColors.immersiveSubtle)
             .multilineTextAlignment(.center)

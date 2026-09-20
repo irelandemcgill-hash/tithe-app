@@ -179,4 +179,28 @@ final class FitnessExitDecisionCopyTests: XCTestCase {
         XCTAssertEqual(line, "You've hit 6,400 of 10,000 steps.",
                        "spec §4.4's worked example, verbatim — the line above the fold is the member's progress, not the screen's own structure")
     }
+
+    // MARK: - isRepeatBreak / breakRecordLine wiring
+    //
+    // Proposal `fitness-first-break-is-not-a-repeat` (2026-09-20), pinned-file
+    // commit. `isRepeatBreak` and `weeklyBreakCount` are `private` computed
+    // properties on a View with an `@EnvironmentObject` dependency — not
+    // reachable without a hosting harness this suite doesn't have — so the
+    // wiring is pinned by source scan, the same technique already used for
+    // `RedesignExitChain.fitnessExit` in `RedesignSessionLoopFlowPinTests`.
+    // `breakLine(count:)` itself is unchanged and still pinned above; what
+    // moved is which count each call site hands it.
+    func testIsRepeatBreakAndBreakRecordLine_routeThroughTheCorrectedFormula() throws {
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Views/FitnessExitDecisionView.swift"))
+
+        XCTAssertTrue(code.contains("FitnessDebt.isRepeatBreak("),
+                     "isRepeatBreak must classify through the shared, unit-tested predicate")
+        XCTAssertFalse(code.contains("weeklyBreakCount > 0"),
+                       "the pre-fix reading (count already includes this exit, so > 0 is always true) must not reappear")
+        XCTAssertTrue(code.contains("breakLine(count: weeklyBreakCount)"),
+                     "weeklyBreakCount already counts the exit being classified — no + 1")
+        XCTAssertFalse(code.contains("weeklyBreakCount + 1"),
+                       "the pre-fix off-by-one (told a genuine second break 'Third…') must not reappear")
+    }
 }
