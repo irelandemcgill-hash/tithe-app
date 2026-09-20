@@ -51,6 +51,22 @@ automatically — reading it is this item.
       still the intent, and that `backend/public/index.html`'s corrections not being live
       is acceptable for this ship.
 
+### Firestore rules tests run before a rules deploy (2026-09-20, FD-127(5)/G27/G28)
+
+`scripts/ship-check.sh` does not run `backend/firestore-rules-tests` (G27) — it needs a
+Java-backed Firestore emulator, and this machine has none (G28: no Java runtime, no
+`firebase` CLI, no `node_modules` in that folder). The `users/{uid}` create-branch fix
+(`backend/firestore.rules`, split `allow write` into `create`/`update`/`delete`) ships
+with a test file (`backend/firestore-rules-tests/users.rules.test.js`) that was written
+and read, but **never executed**. Before running `firebase deploy --only firestore:rules`
+for this change or any later rules change:
+
+- [ ] On a machine with Java 11+ and the `firebase` CLI: `cd backend/firestore-rules-tests
+      && npm install`, then from `backend/`: `npm run test:rules` (wraps
+      `firebase emulators:exec --only firestore "npm --prefix firestore-rules-tests test"`).
+      Green means every `sharedMoments.rules.test.js` and `users.rules.test.js` case
+      passed, including the named mutant markers.
+
 ### Both color schemes render (audit P0-7)
 
 Not taste. P0-7 was key surfaces at 1.0:1 — invisible, not ugly — and appearance follows

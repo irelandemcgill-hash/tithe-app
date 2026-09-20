@@ -142,3 +142,25 @@ Release build green. Post-deploy: `witnessCheck` present in `functions:list`.
 **Founder follow-ups:** commitment wording ruling (+ counsel) — draft is live in the
 app code, not yet in a shipped build; Slice 5 surfaces; first real-member witness
 verification against Plaid production (sandbox only so far).
+
+## 2026-09-20 — PENDING, NOT DEPLOYED: `users/{uid}` create branch (FD-127(5))
+
+**Not a deploy stamp** — this section records a rules change in the repo that has not
+gone live, so the drift check above (`git diff <stamped-commit>..HEAD -- backend/`)
+correctly flags it until it is deployed and this note is replaced by a real stamp.
+
+`backend/firestore.rules`'s `users/{uid}` match had one `allow write` whose condition
+called `request.resource.data.diff(resource.data)`. On a CREATE, `resource` is null, so
+the expression errors and the write is DENIED — the first-sign-in profile mirror
+(`AuthService.swift:352-360`, a `setData` guarded on `doc.exists == false`, i.e. a
+create) has been silently failing, and invites fall back to "Tithe User". Fixed by
+splitting `allow write` into `allow create` / `allow update` / `allow delete: if false`,
+blocklist unchanged and byte-identical between the two branches.
+
+Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NOT RUN**
+(G28: no Java runtime, no `firebase` CLI on this machine). Before deploying:
+
+- [ ] Run the rules suite per `.planning/PRE-SHIP-CHECKLIST.md`'s new "Firestore rules
+      tests run before a rules deploy" item and confirm green.
+- [ ] Then: `cd /Users/irelandmcgill/Tithe/backend && firebase deploy --only firestore:rules`
+- [ ] Replace this section with a real stamp naming the commit, scope, and who ran it.
