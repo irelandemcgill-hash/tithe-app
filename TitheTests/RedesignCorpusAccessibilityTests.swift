@@ -221,15 +221,36 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
 
     // MARK: - 3 · The manifesto (`Tithe Manifesto.dc.html:48`, `:67`, `:131`)
 
-    /// The one back control in the corpus that is NOT `aria-label="Back"`.
+    /// The one back control in the corpus that is NOT `aria-label="Back"`. Hosted at beat 1 —
+    /// FD-124 minor amends this from beat 0, since the control is now hidden (not just
+    /// mislabelled) on the first beat; see the pair of tests below for that behaviour.
     func testTheManifestoBackControlAnnouncesPreviousNotBack() throws {
-        host(ManifestoScreen())
+        host(ManifestoScreen(initialBeat: 1))
 
         _ = try element(labelled: ManifestoScreen.A11y.previousLabel)
         XCTAssertFalse(labels().contains("Back"),
                        "the manifesto's back control announces \"Back\"; `Tithe Manifesto.dc.html:48` says "
                        + "`aria-label=\"Previous\"`")
         XCTAssertEqual(ManifestoScreen.A11y.previousLabel, "Previous")
+    }
+
+    /// FD-124 minor, 2026-09-20: `Tithe Manifesto.dc.html:121` is `prevOpacity: i === 0 ? 0 : 0.72`
+    /// and `:48` is `disabled="{{ atStart }}"` — on the first beat the control is invisible AND
+    /// inert (`ManifestoScreen.swift:157` guards the action, `:326-327` zeroes the ink). A control
+    /// that cannot be seen and cannot be used must not be announced.
+    /// *** NAMED MUTANT (manifesto-previous-announced) — delete the `.accessibilityHidden` line:
+    ///     dies here. ***
+    func testTheManifestoBackControlIsNotAnnouncedOnTheFirstBeatWhereItIsNotDrawn() {
+        host(ManifestoScreen())
+        XCTAssertFalse(labels().contains(ManifestoScreen.A11y.previousLabel),
+                       "VoiceOver announces a button that is not on screen (labels present: \(labels()))")
+    }
+
+    /// The seam itself, so a future default change cannot make the pin above pass vacuously.
+    /// *** NAMED MUTANT (manifesto-beat-seam) — make `initialBeat` ignored: dies here. ***
+    func testTheManifestoBackControlIsAnnouncedOnceTheBeatHasOne() throws {
+        host(ManifestoScreen(initialBeat: 1))
+        _ = try element(labelled: ManifestoScreen.A11y.previousLabel)
     }
 
     /// The progress row: the container's own name is the LABEL, the current

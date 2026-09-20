@@ -21,10 +21,17 @@ import SwiftUI
 // byte-verbatim per line) rather than parsing those markers at runtime — the pin tests assert
 // the rendered `Text` content, which is the same requirement either way.
 struct ManifestoScreen: View {
-    var onComplete: () -> Void = {}
+    var onComplete: () -> Void
 
-    @State private var beatIndex: Int = 0
+    @State private var beatIndex: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Test/preview seam only. Defaulted, so the one production call site
+    /// (`RedesignOnboardingContainerView.swift:56`) is unchanged.
+    init(onComplete: @escaping () -> Void = {}, initialBeat: Int = 0) {
+        self.onComplete = onComplete
+        _beatIndex = State(initialValue: initialBeat)
+    }
 
     var body: some View {
         ZStack {
@@ -199,6 +206,12 @@ struct ManifestoScreen: View {
             // `Tithe Manifesto.dc.html:48` says `aria-label="Previous"`, because
             // it steps between beats rather than leaving the screen.
             .accessibilityLabel(A11y.previousLabel)
+            // FD-124 minor, 2026-09-20. `:326-327` draws this control at opacity 0 on the first
+            // beat and `:157` makes its action a no-op there, so it was a button VoiceOver
+            // announced and nobody could see or use. Hidden rather than `.disabled(…)`: a dimmed
+            // announcement is still an announcement of something that is not on screen.
+            // Pixel-identical — the ink was already zero.
+            .accessibilityHidden(beatIndex == 0)
 
             Spacer()
 

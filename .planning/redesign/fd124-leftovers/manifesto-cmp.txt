@@ -1,0 +1,10 @@
+FD-124 minor — the manifesto's Previous button hidden from VoiceOver on the first beat.
+Pixel identity, 2026-09-20. Before (base 4c90552) and after (4fb5ceb on fix/fd124-leftovers-3-4):
+ImageRenderer snapshots of ManifestoScreen's first beat, NOT simulator screenshots (the
+implementer had no UI-automation path this session). Debug, text size 100%.
+sha256, both files: e32e94697156dddb77b061933cfe2435b76874e79326a390f32c56b6287324a4
+`cmp` reported no difference; the controller re-hashed both files and got the same value.
+The two 5.5 MB PNGs are deliberately NOT committed: two identical pictures prove nothing a hash
+does not. They remain on the branch fix/fd124-leftovers-3-4 at 4fb5ceb.
+Not proven here, hardware only: that VoiceOver's first swipe on the manifesto no longer lands on
+"Previous" (09-24 walk).

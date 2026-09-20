@@ -125,7 +125,12 @@ Ranked. Each was seen on the running build; where I also read the cause, it is c
   `11-fork-future-selected.png`: about 60px.
 - **D7. Beat 1 exposes a "Previous" button that is not drawn.** It is in the accessibility tree at
   42x42 on beat 1, where no chevron is visible. Seen through the Simulator's accessibility bridge;
-  **not confirmed with VoiceOver**.
+  **not confirmed with VoiceOver**. *Corrected 2026-09-20, FD-124 minor CLOSED: pinned against the
+  live `UIAccessibility` surface (`RedesignCorpusAccessibilityTests`, hosted `UIHostingController`
+  + real `_AXSSetAutomationEnabled`, not the Simulator bridge), which is stronger than the
+  observation this note originally recorded. `ManifestoScreen.swift` now carries
+  `.accessibilityHidden(beatIndex == 0)` on the control; pixel-identical (`cmp` byte-for-byte
+  against the pre-fix render at beat 1, both 402×874pt `ImageRenderer` snapshots).*
 - **D8. Two legibility concerns, by eye.** Beat 2's white headline over a cream sweater
   (`02-manifesto-beat2.png`); the problem screen's grey body over grey pavement (`07-problem.png`).
   No contrast ratio was measured.
