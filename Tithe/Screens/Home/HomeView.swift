@@ -1544,9 +1544,15 @@ struct HomeView: View {
     /// below) — a caller passes it in so this function stays pure and pinnable without a view.
     /// Both conditions must hold: a fresh `.obligationOutstanding` refusal over an obligation
     /// that has since settled draws nothing, matching a REAL notice's own truth requirement.
+    ///
+    /// CORRECTED 2026-09-20 (whole-plan review F9): `obligationOutstandingNow` was a plain `Bool`,
+    /// so both call sites decoded the whole ledger from `AppGroup.defaults` on the main thread
+    /// EVERY setup-cover close and refusal change, even when `refusal != .obligationOutstanding`
+    /// and the result was discarded. `@autoclosure` defers the decode into the guard, where the
+    /// `,`-chain's own short-circuit already skips it whenever the first condition is false.
     static func refusalNoticeArm(previous: SessionService.StartRefusal?, refusal: SessionService.StartRefusal?,
-                                  count: Int, obligationOutstandingNow: Bool) -> String? {
-        guard refusal == .obligationOutstanding, obligationOutstandingNow else { return nil }
+                                  count: Int, obligationOutstandingNow: @autoclosure () -> Bool) -> String? {
+        guard refusal == .obligationOutstanding, obligationOutstandingNow() else { return nil }
         return CopyBank.Obligation.refusalNotice
     }
 

@@ -436,6 +436,21 @@ final class HomeRefusalNoticeArmTests: XCTestCase {
         XCTAssertNil(HomeView.refusalNoticeArm(previous: .lifecycleInProgress, refusal: .lifecycleInProgress, count: 2, obligationOutstandingNow: true))
     }
 
+    /// F9 (whole-plan review, 2026-09-20). `obligationOutstandingNow` decodes the whole ledger
+    /// from `AppGroup.defaults` on the main thread — every setup-cover close and refusal change,
+    /// even when `refusal != .obligationOutstanding` and the result is discarded. `@autoclosure`
+    /// defers that decode into the guard's own short-circuit, so a refusal reason other than
+    /// `.obligationOutstanding` never evaluates it at all.
+    /// *** NAMED MUTANT (f9-autoclosure-dropped) — remove `@autoclosure` from
+    ///     `obligationOutstandingNow`'s parameter: dies here (the flag flips for `.lifecycleInProgress`). ***
+    func test_theLiveLedgerCheckIsNotEvaluatedForARefusalItCannotChangeTheAnswerFor() {
+        var evaluated = false
+        func flagAndReturn() -> Bool { evaluated = true; return true }
+        _ = HomeView.refusalNoticeArm(previous: nil, refusal: .lifecycleInProgress, count: 1,
+                                       obligationOutstandingNow: flagAndReturn())
+        XCTAssertFalse(evaluated, "the ledger decode must not run when the refusal reason already rules the notice out")
+    }
+
     // MARK: - Fix round 1, C2 (2026-09-20)
     //
     // The cover-close re-arm trusted `sessionService.lastStartRefusal` alone, which clears only
