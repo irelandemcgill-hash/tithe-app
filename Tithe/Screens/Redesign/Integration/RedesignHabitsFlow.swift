@@ -441,6 +441,16 @@ struct RedesignHabitsFlow: View {
 
     // MARK: - The writes
 
+    /// Hunt #16 (2026-09-20). A write that failed is a store that cannot be read, which is the
+    /// unreadable screen's own fact — the same conclusion `reload()`'s catch already reaches
+    /// (`:274-277`). One place, so the six arms below cannot drift apart. No haptic: nothing
+    /// happened, and a haptic would acknowledge an act that did not land (Do-NOT #7, as
+    /// amended).
+    private func setUnreadable() {
+        isUnreadable = true
+        screen = RedesignHabitsResolver.resolve(isUnreadable: true, activeCount: records.count)
+    }
+
     /// PC-9 — a haptic on every mark. `.tap` is the soft acknowledgement of a secondary tap:
     /// marking a habit is acknowledged, never celebrated (`.success` is the celebratory rung
     /// and is not used here), and unmarking feels exactly the same as marking.
@@ -451,6 +461,7 @@ struct RedesignHabitsFlow: View {
             TitheHaptics.play(.tap)
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a mark could not be written")
+            setUnreadable()
         }
         reload()
     }
@@ -474,6 +485,7 @@ struct RedesignHabitsFlow: View {
             TitheHaptics.play(.selection)
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a library change could not be written")
+            setUnreadable()
             reload()
         }
     }
@@ -493,6 +505,7 @@ struct RedesignHabitsFlow: View {
         guard HabitCategory.allCases.indices.contains(customCategory) else { return }
         let cue = customCue
         let before = Set(records.map(\.id))
+        var wroteSuccessfully = true
         do {
             // `customText` is the RAW field now (C-2, corrected 2026-09-15); `addCustom` trims
             // and caps it itself, so what lands on file is what the field was showing.
@@ -501,7 +514,12 @@ struct RedesignHabitsFlow: View {
                                                in: modelContext)
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a habit could not be written")
+            wroteSuccessfully = false
+            setUnreadable()
         }
+        // Hunt #16. A failed write must never eat what the member typed — the old code cleared
+        // both fields unconditionally right here, whatever `addCustom` did.
+        guard wroteSuccessfully else { return }
         customText = ""
         customCue = ""
         reload()
@@ -573,14 +591,17 @@ struct RedesignHabitsFlow: View {
     }
 
     /// FD-79's second half: the correction, made after the shipped save rather than inside it.
-    /// A failure here is logged and nothing else — the member still has their proposal, and the
-    /// next retake takes the same snapshot again.
+    ///
+    /// ⚠️ CORRECTED 2026-09-20 (hunt #16): "A failure here is logged and nothing else" was the
+    /// bug — a write that could not put the member's habits back is exactly the fact the
+    /// unreadable screen exists to carry, and the member still has their proposal either way.
     private func reactivateAfterRetake(curatedIDs: Set<String>) {
         guard !curatedIDs.isEmpty else { return }
         do {
             try RedesignHabitsWrites.reactivate(curatedIDs: curatedIDs, in: modelContext)
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a retake could not put back what was already chosen")
+            setUnreadable()
         }
     }
 
@@ -604,6 +625,7 @@ struct RedesignHabitsFlow: View {
             }
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: the cues could not be attached")
+            setUnreadable()
         }
         proposalCues = [:]
     }
@@ -613,6 +635,7 @@ struct RedesignHabitsFlow: View {
             try RedesignHabitsWrites.setCue(habitID: habitID, cue: cue, in: modelContext)
         } catch {
             TitheLog.general.error("RedesignHabitsFlow: a cue could not be written")
+            setUnreadable()
         }
     }
 

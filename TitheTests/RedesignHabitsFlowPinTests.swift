@@ -963,4 +963,54 @@ final class RedesignHabitsFlowPinTests: XCTestCase {
         XCTAssertFalse(Self.codeOnly(try Self.sourceFile(Self.screensPath)).contains("tenureHeroGap"),
                        "a metric nothing draws is a metric that will be drawn by mistake")
     }
+
+    // =====================================================================
+    // MARK: - 22 · Silent-failure hunt #16 (2026-09-20)
+    // =====================================================================
+
+    /// Hunt #16 (2026-09-20). Six catch arms logged and nothing else (`RedesignHabitsFlow.swift`
+    /// — `markHabit`, `toggleLibrary`, `addCustomHabit`, `reactivateAfterRetake`,
+    /// `applyProposalCues`, `writeCue`): the row did not move, no haptic fired, and
+    /// `addCustomHabit` cleared `customText`/`customCue` UNCONDITIONALLY, so a failed write ate
+    /// what the member had typed. The flow already owns the state that says so (`isUnreadable`,
+    /// `:66`, drawn since the habits plan).
+    /// *** NAMED MUTANT (habits-failure-is-a-log-line) — restore a bare `TitheLog…error` catch
+    ///     with no `isUnreadable = true`: dies on the first assertion. ***
+    /// *** NAMED MUTANT (habits-eats-your-typing) — move `customText = ""` back above the
+    ///     guard: dies on the second. ***
+    func test_aFailedHabitWriteIsSeenAndKeepsWhatTheMemberTyped() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.flowPath))
+        // Scoped from `setUnreadable()`'s own declaration onward: `reload()`'s catch (above it,
+        // stripped of the `// MARK: - The writes` comment `codeOnly` removes) ALSO names
+        // "RedesignHabitsFlow:" and already raises unreadable inline (H9's own pin,
+        // `test_theFlowResolvesAThrownFetchAsUnreadableNeverEmpty`, requires the literal
+        // `isUnreadable = true` inside `reload()`'s own body) — it is the read failure this fix
+        // follows, not one of the six write arms it corrects.
+        guard let writesSection = code.range(of: "private func setUnreadable() {") else {
+            return XCTFail("setUnreadable() moved or was renamed")
+        }
+        let writesCode = String(code[writesSection.upperBound...])
+        // every catch that follows a RedesignHabitsWrites call raises the unreadable state
+        let catches = writesCode.components(separatedBy: "} catch {").dropFirst()
+        var scanned = 0
+        for (i, arm) in catches.enumerated() where arm.contains("RedesignHabitsFlow:") {
+            scanned += 1
+            XCTAssertTrue(arm.prefix(400).contains("setUnreadable()"),
+                          "catch arm \(i) still only logs")
+        }
+        XCTAssertEqual(scanned, 6, "hunt #16 found six logging-only arms; this must scan all six")
+        XCTAssertTrue(code.contains("private func setUnreadable()"), "one named place, not six copies")
+        // Whitespace-independent: a raw `"""`-literal substring check is blind to indentation
+        // (a real closing brace is never at column 0), so this walks TRIMMED lines instead —
+        // the shape of the old bug is a bare `}` immediately followed by the unconditional
+        // clear, wherever either is indented.
+        let trimmedLines = code.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        for (i, line) in trimmedLines.enumerated() where line == "}" {
+            XCTAssertFalse(i + 1 < trimmedLines.count && trimmedLines[i + 1] == "customText = \"\"",
+                           "the field is cleared right after a catch's closing brace, unconditionally")
+        }
+        XCTAssertTrue(code.contains("guard wroteSuccessfully else { return }"),
+                      "a failed add keeps the member's text on screen")
+    }
 }
