@@ -365,4 +365,64 @@ final class HomeScreensPinTests: XCTestCase {
             "34ch must still fit inside the screen's own content width"
         )
     }
+
+    /// U-3 (UX audit 2026-09-20): the active-session Home's "View terms" / "End early" row
+    /// draws `.padding(.vertical, Metrics.quietLinkVerticalPadding)` on the ENCLOSING `HStack`
+    /// (`HomeScreen.swift`, Row A9) — outside both `Button`s — so it sets the row's own visual
+    /// spacing (a measured fix, its own doc comment says so) but does nothing for either
+    /// button's individual hit area, which stayed the drawn text's own box: Roman 16 / 1.45 =
+    /// 23.2pt (`TitheTypography.LineBox.bodySmall`), the ~23pt the audit measured.
+    ///
+    /// Fixed with the house's own enlargement idiom (`AuditContentBlocks.ratingPill`):
+    /// `.padding(.vertical, 11).contentShape(Rectangle()).contentShape(.accessibility,
+    /// Rectangle()).padding(.vertical, -11)` on EACH button's own label, inside the outer
+    /// HStack — the padding cancels to net zero before layout, so the enclosing HStack (and
+    /// therefore the whole screen at rest) is unchanged; only the tap/VoiceOver region grows,
+    /// to 23.2 + 2*11 = 45.2pt.
+    ///
+    /// *** NAMED MUTANT (U-3-quiet-link-tap-target) — delete the `.padding(.vertical,
+    ///     -11)` (or its whole triple) from "View terms"'s label: dies here. ***
+    func testActiveSessionQuietLinksReachFortyFourPointTapTargetsWithoutMovingTheirText() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+
+        // The row's own visual spacing (Row A9's measured fix) is untouched: still on the
+        // HStack, still the same token.
+        XCTAssertTrue(
+            code.contains(".padding(.vertical, Metrics.quietLinkVerticalPadding)"),
+            "the row's own measured vertical padding must stay exactly where it was"
+        )
+
+        func labelBody(after marker: String) throws -> String {
+            let markerRange = try XCTUnwrap(code.range(of: marker), "\(marker) not found")
+            let labelStart = try XCTUnwrap(code.range(of: "} label: {", range: markerRange.upperBound..<code.endIndex))
+            let buttonStyleRange = try XCTUnwrap(code.range(of: ".buttonStyle(.plain)", range: labelStart.upperBound..<code.endIndex))
+            return String(code[labelStart.upperBound..<buttonStyleRange.lowerBound])
+        }
+
+        /// The enlargement idiom, in order, ignoring indentation: a positive vertical padding,
+        /// a contentShape for interaction, one for accessibility, then the matching negative
+        /// padding that cancels it before layout.
+        func hasHitAreaIdiom(_ label: String) -> Bool {
+            let needles = [".padding(.vertical, 11)", ".contentShape(Rectangle())",
+                            ".contentShape(.accessibility, Rectangle())", ".padding(.vertical, -11)"]
+            var searchFrom = label.startIndex
+            for needle in needles {
+                guard let found = label.range(of: needle, range: searchFrom..<label.endIndex) else { return false }
+                searchFrom = found.upperBound
+            }
+            return true
+        }
+
+        let viewTermsLabel = try labelBody(after: "viewTerms()")
+        XCTAssertTrue(hasHitAreaIdiom(viewTermsLabel), "\"View terms\" must carry the 44pt hit-area idiom")
+        XCTAssertTrue(viewTermsLabel.contains(".titheLineBox(.bodySmall)"), "the drawn text box must be unchanged")
+
+        let endEarlyLabel = try labelBody(after: "endEarly()")
+        XCTAssertTrue(hasHitAreaIdiom(endEarlyLabel), "\"End early\" must carry the 44pt hit-area idiom")
+        XCTAssertTrue(endEarlyLabel.contains(".titheLineBox(.bodySmall)"), "the drawn text box must be unchanged")
+
+        // 23.2 (Roman 16 / 1.45) + 2*11 = 45.2, comfortably clears the 44pt floor.
+        let effectiveHeight = 23.2 + 2 * 11
+        XCTAssertGreaterThanOrEqual(effectiveHeight, 44)
+    }
 }

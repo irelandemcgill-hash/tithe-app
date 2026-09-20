@@ -612,6 +612,17 @@ struct RedesignHomeScreen: View {
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.statementInk.opacity(0.78))
                         .titheLineBox(.bodySmall)
+                        // U-3 (UX audit 2026-09-20): the row's own `Metrics.quietLinkVerticalPadding`
+                        // sits on the enclosing HStack (Row A9's own measured spacing, untouched
+                        // above) and never enlarged either button's OWN hit area, which stayed the
+                        // drawn text's line box (Roman 16/1.45 = 23.2pt) — well under 44. This
+                        // padding cancels to net zero before layout (the house idiom,
+                        // `AuditContentBlocks.ratingPill`), so nothing above moves; only the
+                        // tap/VoiceOver region grows, to 23.2 + 2*11 = 45.2pt.
+                        .padding(.vertical, 11)
+                        .contentShape(Rectangle())
+                        .contentShape(.accessibility, Rectangle())
+                        .padding(.vertical, -11)
                 }
                 .buttonStyle(.plain)
                 Button {
@@ -622,6 +633,11 @@ struct RedesignHomeScreen: View {
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.statementInk.opacity(0.60))
                         .titheLineBox(.bodySmall)
+                        // U-3, same fix as "View terms" above.
+                        .padding(.vertical, 11)
+                        .contentShape(Rectangle())
+                        .contentShape(.accessibility, Rectangle())
+                        .padding(.vertical, -11)
                 }
                 .buttonStyle(.plain)
             }
