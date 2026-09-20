@@ -29,6 +29,13 @@ struct RedesignSetupFlow: View {
     /// G1/G2 (fix round 3) — see `SessionSetupView.healthGateEpoch` for the full reasoning.
     @State private var healthGateEpoch = 0
 
+    /// U-6 (UX audit 2026-09-20). FD-103's picker, opened from THIS gate too: the terms step's
+    /// own `SessionSetupView` owns its picker state locally, which is gone by the time Review
+    /// is on screen, so this container carries its own — same shape, same persisted key
+    /// (`AppGroup.Keys.blockedAppsData`) `SessionSetupView.hasPersistedApps` reads back.
+    @State private var isPickerPresented = false
+    @State private var activitySelection = FamilyActivitySelection()
+
     /// DEBUG capture seeds (ruling L12): the picker's tokens cannot be seeded, so the count
     /// is; the review's time range is anchored to the fixture's 20:00 start.
     private let shieldedCountOverride: Int?
@@ -91,6 +98,13 @@ struct RedesignSetupFlow: View {
                 backAction: { dismissHealthGate() }
             )
         }
+        // U-6 (UX audit 2026-09-20). FD-103's picker, at the review step's own gate.
+        .familyActivityPicker(isPresented: $isPickerPresented, selection: $activitySelection)
+        .onChange(of: activitySelection) { _, newSelection in
+            if let encoded = try? JSONEncoder().encode(newSelection) {
+                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+            }
+        }
     }
 
     /// F5 (fix round 2): resets the request-scoped fields on dismiss — see
@@ -127,8 +141,22 @@ struct RedesignSetupFlow: View {
             // refusal is no longer silent to US, even though it is still silent to the member.
             TitheLog.session.error("commit gate refused: Screen Time authorization missing at commit time")
         case .chooseApps:
+            // U-6 (UX audit 2026-09-20): FD-103's own answer — the act that supplies what is
+            // missing, not silence. Seeded from the same durable selection the terms step's
+            // own picker reads/writes, so a member who already picked something there sees it.
             TitheLog.session.error("commit gate refused: no apps selected at commit time")
+            loadActivitySelection()
+            isPickerPresented = true
         }
+    }
+
+    /// Mirrors `SessionSetupView.loadStateOnAppear`'s own read of the same key — this
+    /// container's picker is local (its state does not exist until `.chooseApps` first opens
+    /// it), so the seed happens lazily here rather than in an unconditional `.onAppear`.
+    private func loadActivitySelection() {
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+              let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else { return }
+        activitySelection = saved
     }
 
     /// One request, then the service's own fact — the same shape `SessionSetupView.

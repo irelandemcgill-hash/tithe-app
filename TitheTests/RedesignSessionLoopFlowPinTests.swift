@@ -925,6 +925,57 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(peripherals.contains("presentAppPicker()"))
     }
 
+    // MARK: - U-6 (UX audit 2026-09-20) — FD-103(a): the review step's own commit gate
+    //
+    // `RedesignSetupFlow.attemptCommit()` and `SetupFlowView.attemptCommit()` are the SECOND
+    // call site of the same gate `SessionSetupView.beginSession()` answers above — reached from
+    // Review, after the method can have changed on the `.paths` step in between (see either
+    // file's own `attemptCommit()` doc comment). Their `.chooseApps` arm only logged; the slide
+    // gesture completed with no consequence and no picker. Both now open the picker directly —
+    // FD-103's own answer, applied at this SECOND gate the same way — through a container-local
+    // `FamilyActivityPicker`, since the first step's own (`SessionSetupView`'s) picker state is
+    // gone by the time Review is on screen.
+
+    /// *** NAMED MUTANT (u6-chooseapps-still-silent) — restore the log-only `.chooseApps` arm in
+    ///     either file (drop `isPickerPresented = true`): dies here. ***
+    func testReviewsCommitGateOpensThePickerOnAnEmptySelectionInBothFlows() throws {
+        for path in [
+            "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+            "Tithe/Screens/SetupFlowView.swift",
+        ] {
+            let source = try Self.codeOnlySource(path)
+            guard let attemptCommit = source.range(of: "private func attemptCommit() {"),
+                  let chooseApps = source.range(of: "case .chooseApps:", range: attemptCommit.upperBound..<source.endIndex) else {
+                return XCTFail("\(path): attemptCommit()/.chooseApps not found")
+            }
+            let armEnd = source.range(of: "\n        }", range: chooseApps.upperBound..<source.endIndex)?.lowerBound ?? source.endIndex
+            let arm = source[chooseApps.upperBound..<armEnd]
+            XCTAssertTrue(arm.contains("isPickerPresented = true"), "\(path): the .chooseApps arm must open the picker")
+            XCTAssertTrue(source.contains(".familyActivityPicker(isPresented: $isPickerPresented, selection: $activitySelection)"),
+                          "\(path): must carry its own FamilyActivityPicker — Review has no access to setup's")
+        }
+    }
+
+    /// A picked selection must reach the SAME durable key `SessionSetupView.hasPersistedApps`
+    /// (and therefore `attemptCommit()`'s own next call) reads — otherwise the picker opens but
+    /// a re-tap of the slide gesture reads the same stale (empty) selection and refuses again.
+    /// *** NAMED MUTANT (u6-picker-choice-not-persisted) — drop either file's
+    ///     `.onChange(of: activitySelection)` write: dies here. ***
+    func testAPickedSelectionPersistsToTheSameKeyTheGateReadsInBothFlows() throws {
+        for path in [
+            "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+            "Tithe/Screens/SetupFlowView.swift",
+        ] {
+            let source = try Self.codeOnlySource(path)
+            guard let onChange = source.range(of: ".onChange(of: activitySelection)") else {
+                return XCTFail("\(path): .onChange(of: activitySelection) not found")
+            }
+            let after = String(source[onChange.upperBound...].prefix(220))
+            XCTAssertTrue(after.contains("AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)"),
+                          "\(path): a picked selection must persist to the same key hasPersistedApps(defaults:) reads")
+        }
+    }
+
     // MARK: - FD-108 — Health is asked at the one choke point, and a decline starts nothing
 
     /// FD-108: the gate's Health arm is wired, and its refusal does not start a session.
