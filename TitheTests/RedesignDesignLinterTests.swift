@@ -305,13 +305,90 @@ final class RedesignDesignLinterTests: XCTestCase {
                                     + "releaseDrainDuration, pressDuration, settleDuration x2, snapBackDuration)")
     }
 
-    // MARK: - Rule 6 · tap targets (M-12)
+    // MARK: - Rule 6 · tap targets (restored 2026-09-20, FD-125(a) / score #10)
     //
-    // REMOVED 2026-09-19 (FD-124(a), founder "FD-124 a yes"). This rule's one control —
-    // `SignInScreen`'s password reveal (40x40, M-12's expanded-hit-region fix,
-    // `Metrics.revealTapTargetInset`) — is deleted along with the rest of the dead email form
-    // (`passwordField`); the app has no email authentication. Rule 6 had exactly one subject and
-    // it no longer exists, so the rule and its `SignInTapTargetProbe` helper are removed rather
-    // than left pinning a symbol that is gone. No other sub-44 interactive control was found in
-    // the swept directories when this was checked.
+    // The rule was removed when its single subject (the sign-in password reveal) was deleted with
+    // the dead email form. It comes back as a SWEEP rather than a single-subject assertion: any
+    // interactive control in the redesign directories that pins itself to an explicit frame under
+    // 44pt fails, with today's known exceptions allow-listed by name. The allow-list may only
+    // shrink.
+    //
+    // `RedesignSourceScan.frames(in:)` carries the scan and its own stated limits (see that file);
+    // the three cases below are its contract, table-tested on inline source strings before the
+    // sweep ever touches the real tree.
+
+    func test_scannerTableCase_aSubFortyFourButtonIsFlagged() {
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button(action: {}) {
+                    Image(systemName: "xmark")
+                }
+                .frame(width: 30, height: 30)
+            }
+        }
+        """
+        let offenders = RedesignSourceScan.frames(in: source).filter { match in
+            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
+        }
+        XCTAssertEqual(offenders.count, 1, "a bare 30x30 Button must be flagged")
+    }
+
+    func test_scannerTableCase_aCompensatingLaterFrameReadsClean() {
+        // The real idiom this tree already uses (`ManifestoScreen.dots`): a small frame, then a
+        // LATER literal `.frame(>=44,>=44)` that actually governs layout, plus `.contentShape`.
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Button(action: {}) {
+                    Image(systemName: "xmark")
+                }
+                .frame(width: 30, height: 30)
+                .contentShape(Rectangle())
+                .frame(width: 44, height: 44)
+            }
+        }
+        """
+        let offenders = RedesignSourceScan.frames(in: source).filter { match in
+            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
+        }
+        XCTAssertEqual(offenders.count, 0, "the later 44x44 frame is what SwiftUI lays the view out at")
+    }
+
+    func test_scannerTableCase_aDecorativeImageWithNoGestureReadsClean() {
+        let source = """
+        struct Sample: View {
+            var body: some View {
+                Image(systemName: "xmark")
+                    .frame(width: 30, height: 30)
+            }
+        }
+        """
+        let offenders = RedesignSourceScan.frames(in: source).filter { match in
+            match.isInteractive && ((match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false))
+        }
+        XCTAssertEqual(offenders.count, 0, "a decorative image with no Button/onTapGesture nearby is not a tap target")
+    }
+
+    /// *** NAMED MUTANT (tap-target-under-44) — add `.frame(width: 32, height: 32)` to a `Button`
+    ///     in `Tithe/Components/Redesign/`: dies on the sweep's assertion. ***
+    func test_noInteractiveControlPinsItselfUnderFortyFourPoints() throws {
+        let dirs = ["Tithe/Screens/Redesign", "Tithe/Components/Redesign"]
+        // Measured at red, 2026-09-20 (Step 2 of task 7): the sweep found zero offenders across
+        // both directories. The allow-list is therefore empty — there is nothing to excuse.
+        let allowed: Set<String> = []
+        var offenders: [String] = []
+        for dir in dirs {
+            for file in try RedesignSourceScan.swiftFiles(in: dir) {
+                let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(file))
+                for match in RedesignSourceScan.frames(in: code) where match.isInteractive {
+                    if (match.width.map { $0 < 44 } ?? false) || (match.height.map { $0 < 44 } ?? false) {
+                        offenders.append("\(file):\(match.symbol) \(match.width ?? -1)x\(match.height ?? -1)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(Set(offenders).subtracting(allowed), [],
+                       "interactive controls under 44pt: \(offenders.sorted())")
+    }
 }
