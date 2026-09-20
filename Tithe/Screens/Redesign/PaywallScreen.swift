@@ -75,13 +75,23 @@ struct PaywallScreen: View {
     /// (`-titheSeedPaywallHeadlineCandidate b`), itself entirely `#if DEBUG`-fenced. Every other
     /// call site — every production route, every existing reference capture — leaves this `false`,
     /// so the branch's only DEFAULT for an ineligible member is the P-58a/P-59a candidate pair.
+    ///
+    /// Fix round 1 (review). NOT `#if DEBUG`-fenced, deliberately: `ConvergencePinTests.
+    /// testThePaywallDrawsExactlyOneRestoreControlAndItIsInEveryBuild` (a pre-existing, App
+    /// Review Guideline 3.1.1 pin) asserts this WHOLE FILE contains no `#if` at all, so the
+    /// restore control can never be hidden behind a build flag — adding `#if DEBUG` here, even
+    /// around something unrelated to restore, fails that pin file-wide. A plain, always-present
+    /// `var` defaulting `false` is not itself a Release-safety problem (nothing here calls a
+    /// DEBUG-only API), so it needs no fencing to compile correctly in Release — confirmed by a
+    /// full Release build (`xcodebuild build -configuration Release`, this branch's own report).
     var debugHeadlineCandidateB: Bool = false
 
     /// Chained setter for `debugHeadlineCandidateB` above, not an init parameter, for the same
     /// reason that property is not one — its own doc comment names the single call site
     /// (`DebugScreenRouter`, entirely `#if DEBUG`-fenced) allowed to use this. A method rather
     /// than a bare property assignment only because the call site sits inside a `switch`
-    /// expression, where a bare assignment statement does not type-check as a `View`.
+    /// expression, where a bare assignment statement does not type-check as a `View`. Not
+    /// `#if DEBUG`-fenced either, for the same reason as the property above.
     func debugCandidateB(_ value: Bool) -> PaywallScreen {
         var copy = self
         copy.debugHeadlineCandidateB = value
@@ -222,25 +232,36 @@ struct PaywallScreen: View {
     /// An INELIGIBLE member reads a PROPOSED candidate instead of a headline that promises a
     /// trial they cannot get: P-58a is the default, P-58b only when `debugCandidateB` is set (see
     /// `debugHeadlineCandidateB`'s own doc comment for the one call site that can do that).
-    static func headlineText(isEligibleForTrial: Bool, debugCandidateB: Bool = false) -> String {
-        guard !isEligibleForTrial else { return Copy.headline }
+    ///
+    /// Fix round 1 (review, HIGH). `productsAvailable` gates this the same way `footnote` above
+    /// already gates itself (`guard productsAvailable else { return nil }`):
+    /// `SubscriptionService.checkTrialEligibility()` (`SubscriptionService.swift:208-219`) can
+    /// only ever set `isEligibleForTrial` TRUE by looping over loaded `products` — with no
+    /// products loaded (store unreachable) it never runs that loop and `isEligibleForTrial` sits
+    /// at its `false` default (`SubscriptionService.swift:127`). So `isEligibleForTrial == false`
+    /// while `productsAvailable == false` means eligibility is UNKNOWN, not "no" — drawing the
+    /// proposed ineligible pair there would be wrong for a member who IS eligible and just hit a
+    /// bad connection. The proposed pair only ever draws when the store answered AND said no.
+    static func headlineText(isEligibleForTrial: Bool, productsAvailable: Bool, debugCandidateB: Bool = false) -> String {
+        guard productsAvailable, !isEligibleForTrial else { return Copy.headline }
         return debugCandidateB ? Copy.headlineIneligibleB : Copy.headlineIneligibleA
     }
 
     /// Decision 2's CTA counterpart to `headlineText` above — same rule, same candidate pairing
-    /// (P-59a default, P-59b only under `debugCandidateB`). An eligible member always reads
-    /// `Copy.cta`, unchanged, FINAL.
-    static func ctaText(isEligibleForTrial: Bool, debugCandidateB: Bool = false) -> String {
-        guard !isEligibleForTrial else { return Copy.cta }
+    /// (P-59a default, P-59b only under `debugCandidateB`), same `productsAvailable` gate (fix
+    /// round 1). An eligible member, or a member whose eligibility is still unknown because the
+    /// store hasn't answered, always reads `Copy.cta`, unchanged, FINAL.
+    static func ctaText(isEligibleForTrial: Bool, productsAvailable: Bool, debugCandidateB: Bool = false) -> String {
+        guard productsAvailable, !isEligibleForTrial else { return Copy.cta }
         return debugCandidateB ? Copy.ctaIneligibleB : Copy.ctaIneligibleA
     }
 
     private var resolvedHeadline: String {
-        Self.headlineText(isEligibleForTrial: isEligibleForTrial, debugCandidateB: debugHeadlineCandidateB)
+        Self.headlineText(isEligibleForTrial: isEligibleForTrial, productsAvailable: productsAvailable, debugCandidateB: debugHeadlineCandidateB)
     }
 
     private var resolvedCTA: String {
-        Self.ctaText(isEligibleForTrial: isEligibleForTrial, debugCandidateB: debugHeadlineCandidateB)
+        Self.ctaText(isEligibleForTrial: isEligibleForTrial, productsAvailable: productsAvailable, debugCandidateB: debugHeadlineCandidateB)
     }
 
     /// Hunt #9 (2026-09-20). Both older paywalls name the condition and hand back a retry

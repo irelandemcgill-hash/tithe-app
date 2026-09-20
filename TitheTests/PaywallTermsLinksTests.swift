@@ -149,19 +149,20 @@ final class PaywallTermsLinksTests: XCTestCase {
     /// its CTA counterpart) so an eligible member's copy changes too: dies here. *** Both FINAL
     /// strings are untouched for the member who is actually eligible for the trial.
     func test_eligibleMemberKeepsTheFinalHeadlineAndCTA() {
-        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true), "Fourteen days, then you decide.")
-        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true), "Start the trial")
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true, productsAvailable: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true, productsAvailable: true), "Start the trial")
         // Also true with the debug flag set — eligibility, not the flag, governs.
-        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true, debugCandidateB: true), "Fourteen days, then you decide.")
-        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true, debugCandidateB: true), "Start the trial")
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: true, productsAvailable: true, debugCandidateB: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: true, productsAvailable: true, debugCandidateB: true), "Start the trial")
     }
 
-    /// *** NAMED MUTANT — for an ineligible member, fall back to `Copy.headline`/`Copy.cta`
-    /// (the trial wording) instead of the P-58a/P-59a proposed pair: dies here. *** This is the
-    /// branch's DEFAULT for an ineligible member — reached with no debug flag at all.
+    /// *** NAMED MUTANT — for an ineligible member with the store reachable, fall back to
+    /// `Copy.headline`/`Copy.cta` (the trial wording) instead of the P-58a/P-59a proposed pair:
+    /// dies here. *** This is the branch's DEFAULT for a member the store has actually answered
+    /// "no" to — reached with no debug flag at all.
     func test_ineligibleMemberDefaultsToTheProposedCandidateA() {
-        let headline = PaywallScreen.headlineText(isEligibleForTrial: false)
-        let cta = PaywallScreen.ctaText(isEligibleForTrial: false)
+        let headline = PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: true)
+        let cta = PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: true)
         XCTAssertEqual(headline, "Choose your plan.")
         XCTAssertEqual(cta, "Subscribe")
         XCTAssertFalse(headline.contains("trial"))
@@ -170,10 +171,28 @@ final class PaywallTermsLinksTests: XCTestCase {
 
     /// Candidate (b) — reachable only when `debugCandidateB` is explicitly `true`.
     func test_ineligibleMemberReadsCandidateBOnlyWhenTheDebugFlagIsSet() {
-        let headline = PaywallScreen.headlineText(isEligibleForTrial: false, debugCandidateB: true)
-        let cta = PaywallScreen.ctaText(isEligibleForTrial: false, debugCandidateB: true)
+        let headline = PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: true, debugCandidateB: true)
+        let cta = PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: true, debugCandidateB: true)
         XCTAssertEqual(headline, "Tithe, by the month or the year.")
         XCTAssertEqual(cta, "Continue")
+    }
+
+    /// *** NAMED MUTANT (fix round 1, HIGH) — drop the `productsAvailable` condition from either
+    /// `guard` (so `isEligibleForTrial == false` alone draws the proposed pair): dies here. ***
+    /// `SubscriptionService.checkTrialEligibility()` (`SubscriptionService.swift:208-219`) can
+    /// only ever set `isEligibleForTrial` TRUE by looping over loaded `products`; with the store
+    /// unreachable that loop never runs and `isEligibleForTrial` sits at its `false` default
+    /// (`SubscriptionService.swift:127`). `false` there means UNKNOWN, not "no" — a genuinely
+    /// eligible member hitting a bad connection must still read the FINAL trial wording, exactly
+    /// like `footnote`'s own `guard productsAvailable else { return nil }` already protects.
+    func test_unreachableStoreKeepsTheFinalHeadlineAndCTAEvenWhenTheEligibilityFlagIsFalse() {
+        let headline = PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: false)
+        let cta = PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: false)
+        XCTAssertEqual(headline, "Fourteen days, then you decide.")
+        XCTAssertEqual(cta, "Start the trial")
+        // Also true with the debug candidate flag set — an unknown eligibility state overrides it.
+        XCTAssertEqual(PaywallScreen.headlineText(isEligibleForTrial: false, productsAvailable: false, debugCandidateB: true), "Fourteen days, then you decide.")
+        XCTAssertEqual(PaywallScreen.ctaText(isEligibleForTrial: false, productsAvailable: false, debugCandidateB: true), "Start the trial")
     }
 
     /// *** NAMED MUTANT — add `debugHeadlineCandidateB` (or any candidate-B switch) to
@@ -193,5 +212,21 @@ final class PaywallTermsLinksTests: XCTestCase {
                        "the candidate-B switch must never be an init parameter")
         XCTAssertFalse(initParams.contains("Candidate"),
                        "no candidate-selection parameter of any name belongs in the init")
+    }
+
+    /// *** NAMED MUTANT (fix round 2) — revert `Text(resolvedHeadline)` to `Text(Copy.headline)`,
+    /// or `TithePillButton(resolvedCTA, ...)` to `TithePillButton(Copy.cta, ...)`: dies here. ***
+    /// None of the behavioural pins above render `body`, so nothing else in this file would
+    /// notice the drawn screen quietly reverting to the two FINAL constants for every member.
+    func test_bodyAndCTADrawTheResolvedHeadlineAndCTANotTheRawConstants() throws {
+        let screen = RedesignSourceScan.codeOnly(try paywallSource())
+        XCTAssertTrue(screen.contains("Text(resolvedHeadline)"),
+                      "the headline Text must read the resolved (eligibility-aware) value")
+        XCTAssertTrue(screen.contains("TithePillButton(resolvedCTA, enabled: isPrimaryEnabled)"),
+                      "the CTA pill must read the resolved (eligibility-aware) value")
+        XCTAssertFalse(screen.contains("Text(Copy.headline)"),
+                       "the raw FINAL constant must never be drawn directly")
+        XCTAssertFalse(screen.contains("TithePillButton(Copy.cta"),
+                       "the raw FINAL constant must never be drawn directly")
     }
 }
