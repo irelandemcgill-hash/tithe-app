@@ -8,16 +8,29 @@ session-engine files).
 
 | | |
 |---|---|
-| Date | 2026-09-20 |
+| Date | 2026-09-20 (fix round 1: same day, after independent payments review) |
 | Finding | Controller-verified in code, this task's own brief: `SessionService.confirmEarlyExit()` (wellbeing arm) clears shields and leaves `scheduledEnd` persisted; `reconcile()` resumes `.active` from that leftover state on a relaunch |
-| Branch | `proposal/fitness-exit-followups` @ `f305f17c` (from base `023fbc59`, the `redesign-2026-09` lane head at the time this worktree was cut) |
+| Branch | `proposal/fitness-exit-followups`, new commit(s) on top of `f305f17c` (from base `023fbc59`, the `redesign-2026-09` lane head at the time this worktree was cut) |
 | Worktree | `/Users/irelandmcgill/Tithe/.claude/worktrees/agent-af22703960d7803e1` |
-| Patch | `.planning/proposals/2026-09-20-fitness-settle-survives-a-kill.patch` (262 lines) |
+| Patch | `.planning/proposals/2026-09-20-fitness-settle-survives-a-kill.patch`, regenerated after fix round 1, restricted to this proposal's own files (`git diff <base>..HEAD -- Tithe TitheTests`, pathspec-scoped so proposal 2's files never enter it even though its commit sits between this proposal's two commits in the branch's actual history) |
 | Files changed | `Tithe/AppGroup.swift`, `Tithe/Services/SessionService.swift`, `TitheTests/SessionServiceTests.swift`, `TitheTests/Seams/FitnessProgressFreshnessSeamTests.swift`, `TitheTests/Seams/HealthReadVerificationFreshnessSeamTests.swift` |
-| `git apply --check` | **passes** against a clean export of `023fbc59`, alone (verified this session, plain directory, no other patch present) |
+| `git apply --check` | **passes**, verified in a scratch export of `023fbc59` (never a working checkout): alone; together with the sibling `2026-09-20-fitness-first-break-words-only.patch`; and together with the separate, also-unconverted `2026-09-20-fitness-break-count.patch` in EITHER order — see §9 |
 | Digest re-pin needed | **No.** `Tithe/Views/FitnessExitDecisionView.swift` (digest-pinned) is untouched by this commit. `SessionService.swift` and `AppGroup.swift` are not in the pin table. |
-| Full suite | **2744 passed, 4 skipped, 0 failures** (base 2738 + this proposal's 4 + the sibling proposal's 2, run together — see §8) |
+| Full suite | **2748 passed, 4 skipped, 0 failures** (base 2738 + this proposal's original 4 + this proposal's fix-round-1 4 + the sibling proposal's 2, run together — see §8) |
 | The grant this proposal asks for | **"convert settle survives a kill"** |
+
+**Fix round 1 (payments review), summary of what changed and why:** the reviewer found two real
+gaps and asked for a decision on a third. (1) The flag's clear was conditioned on the in-memory
+`oldValue`, so a flag stranded `true` by a kill could ride through an unrelated later session's
+own start untouched — now an unconditional `else`. (2) A mutant that moved the flag check inside
+the `scheduledEnd > now` arm survived every original test, because all of them left `scheduledEnd`
+in the future — a new test with an EXPIRED `scheduledEnd` closes that gap. (3) One assertion
+added to an existing `reapplyShields` test, confirming "Keep reclaiming" clears the flag. (4) Two
+notes added with no code (a completion of the deferred-record and DEBUG-seed observations), and
+one decision taken WITH code: the same five display values the `scheduledEnd > now` branch already
+restores for `.active` are now also restored on this branch, because they are a pure copy of
+already-persisted, already-read App Group state with no shield/monitoring/phase side effects —
+see §3b for the reviewer's own reasoning, preserved in the code comments.
 
 ---
 
@@ -228,13 +241,16 @@ for this:
     didSet {
         if case .fitnessExitDecision = phase {
             AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
-        } else if case .fitnessExitDecision = oldValue {
+        } else {
             AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessExitDecisionInFlight)
         }
         syncPlatformSurfaces(oldPhase: oldValue)
     }
 }
 ```
+
+**This `else` is unconditional as of fix round 1 — see §3b, condition 1, for why the original
+`else if case .fitnessExitDecision = oldValue` was wrong.**
 
 **The "who clears it when" line, stated plainly, per instruction:** the flag is cleared by
 `SessionService.phase.didSet` itself, the instant `phase` becomes anything other than
@@ -244,13 +260,26 @@ its resume and its failure outcome), enumerated in §2f, without any of those fo
 being edited. A FUTURE fifth exit inherits the clear automatically, because the seam is the
 phase assignment itself, not a list of call sites to keep in sync by hand.
 
-`reconcile()` (`:714-729`), the sole reader, placed before the pre-existing `scheduledEnd`
+`reconcile()`, the sole reader, placed before the pre-existing `scheduledEnd`
 branch so it wins first:
 
 ```swift
 guard phase == .idle || phase.isRunningFocusSession else { return }
 
 if phase == .idle, AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessExitDecisionInFlight) {
+    if let scheduledEnd = loadScheduledEnd() {
+        remainingSeconds = max(0, Int(scheduledEnd.timeIntervalSinceNow))
+        let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
+        activeStartedAt = startedAtInterval > 0 ? Date(timeIntervalSince1970: startedAtInterval) : Date()
+        activeTargetSeconds = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        if let target = activeTargetSeconds, target > 0 {
+            durationMinutes = target / 60
+        }
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionActiveAppNames),
+           let names = try? JSONDecoder().decode([String].self, from: data) {
+            selectedAppNames = names
+        }
+    }
     phase = .fitnessExitDecision
     return
 }
@@ -259,15 +288,18 @@ guard let scheduledEnd = loadScheduledEnd() else { return }
 // ... unchanged from here down ...
 ```
 
-Nothing here calls `shieldService.reapplyShields()`, `startMonitoring`, or writes
-`sessionIsActive`. The member is handed back exactly the screen they were looking at — shields
-still down exactly as they were, the same choice still in front of them, nothing decided for
-them by the relaunch. `scheduledEnd` is deliberately NOT consulted for this branch: the
-decision does not depend on the original session's wall clock (the earn-back lock, if chosen
-next, derives its own deadline from `loadScheduledEnd() ?? Date()` inside `chooseFitnessEarnBack`
-itself, unchanged by this proposal), and by construction (§2a, §2f) the flag and the persisted
-session keys are set/cleared by the same functions in lockstep — a flag-true, scheduledEnd-nil
-combination is not reachable through any path this proposal's own edits create.
+**The display-state restore block is fix round 1, condition 4(a) — see §3b.** Nothing here
+calls `shieldService.reapplyShields()`, `startMonitoring`, or writes `sessionIsActive`. The
+member is handed back exactly the screen they were looking at — shields still down exactly as
+they were, the same choice still in front of them, nothing decided for them by the relaunch.
+`scheduledEnd` is deliberately NOT consulted for whether the flag wins (see §3b condition 2 for
+why the check's PLACEMENT relative to the elapsed-window branch matters, independent of what it
+does once it wins): the decision does not depend on the original session's wall clock (the
+earn-back lock, if chosen next, derives its own deadline from `loadScheduledEnd() ?? Date()`
+inside `chooseFitnessEarnBack` itself, unchanged by this proposal), and by construction (§2a,
+§2f) the flag and the persisted session keys are set/cleared by the same functions in lockstep
+— a flag-true, scheduledEnd-nil combination is not reachable through any path this proposal's
+own edits create (the display restore above degrades gracefully to a no-op if it ever were).
 
 Also added to `purgeStaleSessionState` (base `:1613-1628`, the onboarding-incomplete sweep; this proposal adds one line inside its purge list) for the
 same hygiene every other session key already gets there — a member who deletes their account
@@ -285,11 +317,96 @@ proposal's decrement (§2 of that doc) in a way this recommendation does not nee
 about, since that decrement only fires on an explicit `reapplyShields()` call this alternative
 would now be manufacturing from a kill rather than a tap.
 
+### 3b. Fix round 1 (payments review) — three conditions, one decision, two notes
+
+**Condition 1 — the flag could survive a process boundary, unrelated to the session it was set
+for.** The original clear read `else if case .fitnessExitDecision = oldValue`, so it fired only
+on an IN-PROCESS transition out of the settle phase. `didSet` never runs for `phase`'s own
+declared default (`= .idle`), so a fresh `SessionService` after a kill has `oldValue` at `.idle`
+forever, for every subsequent transition, until the process itself assigns `phase` again from
+inside that SAME instance. A flag left `true` by a kill therefore rode through the NEXT
+`.idle → X` transition untouched — including a member simply starting an entirely new session
+after their app relaunched at `.idle` with no decision pending. If THAT new session was then
+also killed mid-flight, `reconcile()` would read the leftover `true` first and bounce a
+genuinely running member to a settle screen for a session that no longer exists, with shields
+already down (the exact harm this whole proposal exists to prevent, now caused by the proposal's
+own flag instead of by `confirmEarlyExit`). **Fix:** the clear is now an unconditional `else` —
+the flag is true if and only if the phase JUST ASSIGNED is `.fitnessExitDecision`; every other
+assignment clears it, full stop, regardless of what `oldValue` was. The flag still survives a
+real kill (the process dies; no assignment runs at all until the fresh instance's `reconcile()`
+call, by which point the flag was never touched by the dead process's own teardown), which is
+the one case the fix must NOT break.
+
+**Condition 2 — a surviving mutant named the check's placement, not its logic.** A mutant that
+moved the flag check to be nested INSIDE the `if scheduledEnd > now` arm survived every original
+test, because every one of them constructed a `scheduledEnd` in the future (a 25-minute session,
+broken early). The flag check was ALREADY correctly placed before that arm in the committed
+code — this was a coverage gap, not a code defect — but an uncovered correct line is one accidental
+refactor away from becoming an incorrect one. **Fix:** a new test plants a `scheduledEnd` in the
+PAST before the simulated kill, and asserts the relaunch restores `.fitnessExitDecision` (not
+`.completed`) and records no session. See §4 for the mutant that now catches a placement
+regression.
+
+**Condition 3 — "Keep reclaiming" is one of the decision's exits too.** One assertion added to
+the existing `testReapplyShields_fitnessContinue_restoresSessionIsActiveAndMonitoring`: after
+`reapplyShields()` resumes the session, `fitnessExitDecisionInFlight` reads `false`. This is the
+same clear condition 1's fix already provides (an assignment to `phase` that isn't
+`.fitnessExitDecision` clears the flag unconditionally) — the assertion exists so a future change
+to the clear logic cannot silently stop covering this specific, real exit path without a test
+noticing.
+
+**Condition 4(a) — decided WITH code, because it is a pure copy with no behaviour risk.** The
+reviewer asked: if the fuller first-break classification fix (FD-139(b),
+`2026-09-20-fitness-first-break-is-not-a-repeat.md`) is EVER converted on top of this proposal,
+the redesign's two-card settle screen (`RedesignExitChain.fitnessExit`, currently unreachable —
+see that doc's own §1b) would become reachable for a genuine first break, and it reads
+`sessionService.remainingSeconds` for its own "remaining" label
+(`RedesignExitChain.swift:83`). Because this proposal's restore branch returned before touching
+`remainingSeconds`/`activeStartedAt`/`activeTargetSeconds`/`durationMinutes`/`selectedAppNames`,
+that screen would show a bare zero after a kill-then-restore, specifically in that future
+combination — a display defect, not a shield or money defect, and not reachable today.
+**Decision: include the five restores now.** They are the exact same App Group reads the
+`scheduledEnd > now` branch a few lines below already performs for `.active`, copied verbatim
+into the new branch with no shield call, no monitoring call, and no additional phase change —
+by §2a's own established invariant, these keys are still present and still valid while
+`.fitnessExitDecision` is in flight, so the copy reads real, current data rather than stale
+placeholders. Cheaper and safer to land once, now, than to reopen this exact function a second
+time the day FD-139(b) converts. Test: `testReconcile_afterKillDuringFitnessExitDecision_restoresDisplayState`
+(§4).
+
+**Note (b) — no history row is written by this restore, which is STRICTLY BETTER than today's
+behaviour on the sibling path.** `deferredFitnessSession` (the in-memory `FocusSession` record
+`confirmEarlyExit` builds and holds until a terminal exit commits it via `store.record(...)`) is
+NOT persisted — it lives only in the killed process's memory and is gone after a kill, same as
+before this proposal existed. A member who is killed on the settle screen and relaunches
+therefore has NO early-exit record written for that break, whether or not this proposal
+converts. This is asymmetric with a kill during a MONEY-path gate (`.earlyExitPending` /
+`.earlyExitConfirm`), where the pre-existing `scheduledEnd > now` resume branch, if the member
+then does nothing further and the session's original window elapses, runs `autoComplete` and
+mints a full `.completed` record for a session the member actually broke — a pre-existing
+behaviour this proposal does not touch or introduce, on a different arm, from a different phase.
+Stated for completeness, not fixed: it was true before this proposal and remains true after.
+
+**Note (c) — the DEBUG phase seed leaves the flag `true` on that install, for QA.**
+`applyDebugSessionPhaseIfNeeded()` (`SessionService.swift:223-260`, `#if DEBUG` only) can set
+`phase = .fitnessExitDecision` directly via `TITHE_SESSION_PHASE=fitnessExitDecision` for
+framebuffer capture, bypassing `confirmEarlyExit` entirely. Because the flag is written from
+`phase.didSet` — the ONE seam every assignment crosses, by design — this debug path sets the
+flag exactly as the real one does, and it is NOT cleared by anything if the debug session is
+simply killed rather than driven through a real exit. A QA device or simulator that has run a
+`TITHE_SESSION_PHASE=fitnessExitDecision` debug launch and is then killed will show the settle
+screen again on the next relaunch (DEBUG builds only), which is CORRECT behaviour for the flag
+mechanism but may read as surprising to a tester who expected the debug seed to be one-shot. No
+code change: this is the same "state that outlives its cause" property the flag has everywhere
+else, applied to a debug-only entry point, flagged here so it is not mistaken for a new bug when
+observed.
+
 ## 4. Tests — TDD, mutants killed by hand, results
 
-All four new tests live in the existing `TitheTests/SessionServiceTests.swift`
-(`:1337-1453`), following the established `killedAndRelaunched` pattern
-(`CoreLoopPhaseTests.testReconcile_afterKillDuringUnlock_resumesActive`): a fresh
+### Original round (4 tests)
+
+Live in `TitheTests/SessionServiceTests.swift`, following the established `killedAndRelaunched`
+pattern (`CoreLoopPhaseTests.testReconcile_afterKillDuringUnlock_resumesActive`): a fresh
 `SessionService` instance starts at `.idle` in memory; the App Group keys the first instance
 left behind survive the kill untouched.
 
@@ -305,9 +422,20 @@ session's full suite (§8) and still green: normal relaunch mid-session → `.ac
 (`testReconcile_withFutureScheduledEnd_resumesActive`), and the money-path kill-during-a-gate
 shape (`CoreLoopPhaseTests.testReconcile_afterKillDuringUnlock_resumesActive`).
 
-`SessionServiceTests` alone: **58 tests, 0 failures** (54 pre-existing on this base + 4 new).
+### Fix round 1 (payments review) — 4 new tests + 1 assertion on an existing test
 
-### Mutants — named, run once each in the FOREGROUND, confirmed to die, then restored
+| Condition | Behaviour | Test | Result |
+|---|---|---|---|
+| 1 | A flag planted `true` with no prior in-memory decision must still clear on the very next transition | `testFitnessExitDecisionFlag_clearsOnAnyTransitionAway_evenWithoutAPriorInMemoryDecision` | pass |
+| 1 | A stale flag from an unrelated earlier kill must not survive a NEW session's own start, so a LATER kill mid that session resumes `.active`, not the settle screen | `testReconcile_staleFlagPlantedBeforeANormalSessionStart_laterKillResumesActiveNotDecision` | pass |
+| 2 | Flag true + scheduledEnd already in the PAST → restores `.fitnessExitDecision`, records nothing (not `autoComplete`) | `testReconcile_afterKillDuringFitnessExitDecision_withExpiredScheduledEnd_restoresDecisionNotCompleted` | pass |
+| 3 | "Keep reclaiming" (`reapplyShields`) clears the flag — one assertion added to `testReapplyShields_fitnessContinue_restoresSessionIsActiveAndMonitoring` | (same test, extended) | pass |
+| 4(a) | The restore also repopulates display state (`remainingSeconds`, `activeSessionStartedAt`, `durationMinutes`, `selectedAppNames`) | `testReconcile_afterKillDuringFitnessExitDecision_restoresDisplayState` | pass |
+
+`SessionServiceTests` alone, after both rounds: **62 tests, 0 failures** (54 pre-existing on this
+base + 4 original + 4 fix-round-1).
+
+### Mutants — original round (3), named, run once each in the FOREGROUND, confirmed to die, then restored
 
 | # | Mutant | Applied to | Result |
 |---|---|---|---|
@@ -315,17 +443,26 @@ shape (`CoreLoopPhaseTests.testReconcile_afterKillDuringUnlock_resumesActive`).
 | 2 | Deleted the flag-CLEAR branch (`else if case .fitnessExitDecision = oldValue { ... }`) | `phase.didSet` | **2 failures**, both in `testReconcile_afterChoosingDebt_thenKill_doesNotRestoreDecision`: the flag stays `true` after `chooseFitnessDebt` clears the session, so the LATER relaunch wrongly resurrects `.fitnessExitDecision` from a stale flag with no session behind it. Restored, re-verified green. |
 | 3 | Neutralized `reconcile()`'s new branch (`if false, phase == .idle, ...`) | `reconcile()` | **2 failures**: the phase assertions in `restoresDecisionNotActive` and `doesNotReapplyShieldsOrSessionActive` — reproduces the ORIGINAL bug exactly (relaunch resumes `.active`). Restored, re-verified green. |
 
-All three hand-applied in this worktree, one at a time, each reverted to the committed patch
-before the next; none committed.
+### Mutants — fix round 1 (3 more), named, run once each in the FOREGROUND, confirmed to die, then restored
 
-### A hung runner, three separate times, handled per house instruction
+| # | Mutant | Applied to | Result |
+|---|---|---|---|
+| 4 | Reverted the unconditional `else` back to `else if case .fitnessExitDecision = oldValue { ... }` (condition 1's exact pre-fix code) | `phase.didSet` | **3 failures**: `testFitnessExitDecisionFlag_clearsOnAnyTransitionAway_evenWithoutAPriorInMemoryDecision` (flag never clears on `beginSetup()`) and both assertions in `testReconcile_staleFlagPlantedBeforeANormalSessionStart_laterKillResumesActiveNotDecision` (starting a new session no longer clears the stale flag; the later kill wrongly restores `.fitnessExitDecision`). Restored, re-verified green. |
+| 5 | Moved the flag check inside the `scheduledEnd > now` arm (condition 2's named surviving mutant, now caught) | `reconcile()` | **2 failures**, both in `testReconcile_afterKillDuringFitnessExitDecision_withExpiredScheduledEnd_restoresDecisionNotCompleted`: phase reads `.completed` instead of `.fitnessExitDecision`, and a session IS recorded (`1` instead of `0`) — reproduces exactly the "no completed session may be minted" harm the test names. Restored, re-verified green. |
+| 6 | Deleted the entire display-restore block (condition 4(a)) | `reconcile()` | **3 failures**, all in `testReconcile_afterKillDuringFitnessExitDecision_restoresDisplayState`: `remainingSeconds` stays `0`, `activeSessionStartedAt` stays `nil`, `selectedAppNames` stays `[]`. Restored, re-verified green. |
 
-Every `-only-testing` invocation in this session that hit "The test runner hung before
-establishing connection" was handled identically: kill `xcodebuild`, `xcrun simctl shutdown` +
-`bootstatus -b` on `E8ABAB3C-B453-4E75-99E2-B8084043B39E`, wait for `Finished`, retry. Every
-retry built and ran clean on the first attempt after the reset. No code change was involved in
-any hang or its resolution; the final, unfiltered full-suite run (§8) completed clean on its
-first attempt after the same reset.
+All six mutants (three original, three fix-round-1) hand-applied in this worktree, one at a
+time, each reverted to the committed code before the next; none committed.
+
+### Hung runners, five separate times across both rounds, handled per house instruction
+
+Every `-only-testing` or unfiltered invocation in this session that hit "The test runner hung
+before establishing connection" was handled identically: kill `xcodebuild`, `xcrun simctl
+shutdown` + boot + `bootstatus -b` on `E8ABAB3C-B453-4E75-99E2-B8084043B39E`, retry (the
+coordinator's later instruction specified a 20s wait between shutdown and boot; the runs made
+under that instruction used it). Every retry built and ran clean on the first attempt after the
+reset. No code change was involved in any hang or its resolution; the final, unfiltered
+full-suite run (§8) completed clean after one such reset.
 
 ## 5. Test-file hygiene this proposal ALSO required — found, not assumed
 
@@ -361,6 +498,17 @@ needed there. Verified by running every affected test class individually AND the
   investigated — flagged as a possible follow-on, not verified either way.
 - **A member with the flag stuck true across a version upgrade** that removes the key entirely —
   not reachable today (the key is new), noted for completeness only.
+- **Note (b)'s pre-existing money-path asymmetry** (a kill during `.earlyExitPending`/
+  `.earlyExitConfirm`, left to elapse, mints a full `.completed` record for a session the member
+  broke) — stated in §3b for completeness, not fixed here: it predates this proposal, lives on a
+  different phase, and touching it would mean editing the money-path `autoComplete`/`reconcile`
+  interaction this proposal was scoped to leave alone.
+- **The DEBUG phase seed's flag persistence (note (c))** — correct behaviour of the mechanism,
+  not a defect, so nothing to fix; flagged for QA awareness only.
+
+**Resolved this round, no longer a gap:** condition 2's mutant (the flag check's placement
+relative to the elapsed-window branch) was previously uncovered; §4's fix-round-1 test and
+mutant 5 now cover it.
 
 ## 7. What only hardware can prove
 
@@ -381,33 +529,68 @@ device kill can confirm:
    the App Group flags this proposal reads/writes are the same ones `ShieldConfigExtension`
    reads on device, but the extension itself was not exercised by any test here.
 
-## 8. Full suite, run once, together with the sibling proposal
+## 8. Full suite, run once (per round), together with the sibling proposal
+
+Original round:
 
 ```
 Executed 2744 tests, with 4 tests skipped and 0 failures (0 unexpected) in 45.234 seconds
 Test Suite 'All tests' passed.
 ```
 
-Run unfiltered, in the foreground, with BOTH this proposal's commit and
+Fix round 1, re-run unfiltered after conditions 1–4 landed:
+
+```
+Executed 2748 tests, with 4 tests skipped and 0 failures (0 unexpected) in 45.437 seconds
+Test Suite 'All tests' passed.
+```
+
+Both runs in the foreground, with this proposal's commit(s) and
 `2026-09-20-fitness-first-break-words-only`'s commit present on the branch (they are
 independent — see that doc's header for the mutual-exclusion note, which concerns a DIFFERENT,
 unconverted sibling proposal, not this branch's own second commit). Baseline on the lane before
-either: **2738 passed, 4 skipped.** This proposal adds 4; the sibling adds 2. `2738 + 4 + 2 =
-2744`. Exact match.
+either proposal: **2738 passed, 4 skipped.** This proposal's original round added 4; the sibling
+adds 2 (`2738 + 4 + 2 = 2744`, the first run). Fix round 1 added 4 more (`2744 + 4 = 2748`, the
+second run). Exact match both times.
 
 ## 9. `git apply --check`
 
-Verified this session by exporting the base commit (`023fbc59`) into a plain directory (`git
-archive` + `tar -x`, no working checkout of any branch touched) and running `git apply --check`
-there, isolated from the sibling proposal's patch:
+The patch was regenerated after fix round 1 as `git diff 023fbc59..HEAD -- <this proposal's five
+files>` — a pathspec-restricted diff across BOTH of this proposal's commits (`f305f17c` and
+`1f684304`), which is why it is correct even though the sibling proposal's own commit
+(`9f7b25f0`) sits between them in the branch's actual history: the pathspec means that commit's
+files (`FitnessExitDecisionView.swift` and its two test files) never enter this diff at all
+(confirmed: `git diff --name-only 023fbc59..HEAD -- <the five files>` returns exactly those five,
+nothing else).
+
+Four separate combinations verified this session, each in its own plain directory (`git archive`
++ `tar -x` from `023fbc59`, `git init -q`, then `git apply --check` — never a working checkout of
+any branch):
 
 ```
 $ git apply --check 2026-09-20-fitness-settle-survives-a-kill.patch
-(clean — no output, exit 0)
+(v1-alone: clean — no output, exit 0)
+
+$ git apply --check 2026-09-20-fitness-settle-survives-a-kill.patch \
+             2026-09-20-fitness-first-break-words-only.patch
+(v1 + v2 together: clean)
+
+$ git apply --check 2026-09-20-fitness-settle-survives-a-kill.patch \
+             2026-09-20-fitness-break-count.patch
+(v1 then break-count: clean)
+
+$ git apply --check 2026-09-20-fitness-break-count.patch \
+             2026-09-20-fitness-settle-survives-a-kill.patch
+(break-count then v1: clean)
 ```
 
-Also verified applying both this patch and the sibling's together, in the same plain directory,
-in one `git apply --check` call: clean.
+`2026-09-20-fitness-break-count.patch` (a separate, also-unconverted proposal;
+`.planning/proposals/2026-09-20-fitness-break-count.md`) shares two files with this one
+(`SessionService.swift`, `SessionServiceTests.swift`) but touches disjoint regions:
+`reapplyShields()`'s body (base lines ~814-897) for the break-count decrement, versus this
+proposal's `phase.didSet` (base lines ~39-71), `reconcile()` (base lines ~701-746), and
+`purgeStaleSessionState` (base line ~1622) — confirmed by reading both patches' own hunk headers,
+not assumed from the file list alone.
 
 ## 10. Conversion steps (the founder's, not the agent's)
 
@@ -423,15 +606,16 @@ in one `git apply --check` call: clean.
      -destination 'platform=iOS Simulator,id=<lane sim>' \
      -derivedDataPath <lane DerivedData>
    ```
-   Expect the lane's then-current baseline + 4.
+   Expect the lane's then-current baseline + 8 (4 original round + 4 fix round 1).
 4. **Digest re-pin:** none required.
 5. **Commit** with a message that quotes the grant. This agent wrote no approval language and
    none appears on this branch.
 
 ---
 
-*Every claim above is labelled. §1, §2a, §2b, §2c, §2d, §2e, §2f, §3, §5 are verified-in-code
-with file:line citations read in this session. §4, §8, §9 are verified-by-execution (mutant
-runs, the full-suite run, and the `git apply --check` runs respectively, all in this session).
-§7 is stated explicitly as not-yet-checked / hardware-only. The fix is PROPOSED. Nothing is
-applied.*
+*Every claim above is labelled. §1, §2a, §2b, §2c, §2d, §2e, §2f, §3, §3b, §5 are verified-in-code
+with file:line citations read in this session (fix round 1's included). §4, §8, §9 are
+verified-by-execution (mutant runs — six total across both rounds, the two full-suite runs, and
+the four `git apply --check` combinations respectively, all in this session). §7 is stated
+explicitly as not-yet-checked / hardware-only. The fix is PROPOSED, across both rounds. Nothing
+is applied.*
