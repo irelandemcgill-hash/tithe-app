@@ -52,6 +52,14 @@ struct CommitPathsScreen: View {
     var backAction: () -> Void = {}
     var pickAction: (RedesignOnboardingPath) -> Void = { _ in }
 
+    /// The kill-switch seam (founder ruling 2026-09-19). This ONE screen is both redesign
+    /// doors onto the paths — the setup flow's `.paths` step (`RedesignSetupFlow.swift`) and
+    /// the terms screen's path pill (`SessionSetupView.swift`, inside its
+    /// `#if REDESIGN_ENABLED` arm) — so the filter belongs here rather than at either mount.
+    /// OBSERVED for the same reason `ForkScreen` observes it: in Release the seed is `false`
+    /// until the once-per-launch fetch returns.
+    @ObservedObject private var launchConfig = LaunchConfigService.shared
+
     /// A panel's second line: the member's own destination where the live mount
     /// named one, else the node literal.
     func destination(for path: RedesignOnboardingPath) -> String {
@@ -95,7 +103,12 @@ struct CommitPathsScreen: View {
                 .padding(.horizontal, Metrics.headerGutter)
                 .padding(.bottom, Metrics.headerBottomPadding)
 
-                ForEach(RedesignOnboardingPath.allCases, id: \.self) { path in
+                // Kill-switch list, not `allCases`. With savings dark the chooser draws two
+                // equal panels (they divide the same height between them) and, for a member
+                // whose stored method IS Future, nothing is marked current — their stored
+                // method stands untouched, they simply cannot newly choose it here. That is
+                // the shipped Settings switcher's own posture (`Screen6_Redirect.swift:279`).
+                ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
                     TithePathPanel(
                         name: path.name,
                         destination: destination(for: path),
