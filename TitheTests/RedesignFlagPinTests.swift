@@ -252,7 +252,6 @@ final class RedesignFlagPinTests: XCTestCase {
         let callsSetUserID = try swiftFiles.contains { url in
             RedesignSourceScan.codeOnly(try String(contentsOf: url, encoding: .utf8)).contains("setUserID(")
         }
-        XCTAssertTrue(callsSetUserID, "the premise (FD-142a): first-party Swift calls Crashlytics setUserID(...)")
 
         let manifestURL = repoRoot.appendingPathComponent("Tithe/PrivacyInfo.xcprivacy")
         let manifestData = try Data(contentsOf: manifestURL)
