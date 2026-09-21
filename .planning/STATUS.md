@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-09-21, late: the founder is moving the project back to her original Mac. The lane is pushed through `3baf4bbf`. The handoff and the first-session prompt are at the top of `.continue-here.md`. First duty there: verify Xcode, simulators, signing and tools before trusting any id or path in these docs.**
+>
 > **2026-09-21, evening: two DRAFT sheets for App Store Connect are in `.planning/brand/app-store/` (submission answers; listing decisions). The listing has NO complete description, no What's New and no Support URL. FD-142 raised: the manifest says crash data is not linked to the member and in Release it is; option 1 is STAGED on `staged/fd142a-crash-data-linked` (`ac4cb682`+`db11b7ff`), class green, full suite not run, waits for "FD-142a option 1". The `.env` on this Mac is the old Mac's SANDBOX file: no deploy until the founder sets the Production secret and `PLAID_ENV=production`.**
 >
 > **2026-09-21, afternoon: the old Mac's `.env` is installed, and it is a SANDBOX file (`PLAID_ENV=sandbox`). Do NOT deploy: it would now succeed and ship sandbox Plaid. Founder edits two lines by hand (Production secret, `PLAID_ENV=production`); FD-141 stays open.**
