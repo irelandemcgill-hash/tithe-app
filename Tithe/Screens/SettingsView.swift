@@ -199,6 +199,8 @@ struct SettingsView: View {
                         .tint(TitheColors.accent)
                         .labelsHidden()
                 }
+                // VoiceOver fix wave 2026-09-21 (G5): the switch is announced with the row's own label.
+                .accessibilityElement(children: .combine)
                 .padding(.horizontal, TitheSpacing.lg)
                 .padding(.vertical, 14)
                 .onChange(of: calendarSyncEnabled) { _, enabled in
@@ -1197,6 +1199,8 @@ struct SettingsView: View {
                 .tint(TitheColors.accent)
                 .labelsHidden()
         }
+        // VoiceOver fix wave 2026-09-21 (G5): the switch is announced with the row's own label.
+        .accessibilityElement(children: .combine)
         .padding(.horizontal, TitheSpacing.lg)
         .padding(.vertical, 10)
     }

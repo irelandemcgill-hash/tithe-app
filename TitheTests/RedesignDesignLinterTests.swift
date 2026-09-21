@@ -684,4 +684,19 @@ final class RedesignDesignLinterTests: XCTestCase {
         let end = try XCTUnwrap(tail.range(of: ".overlay(alignment: .top)")).lowerBound
         XCTAssertTrue(tail[..<end].contains(".accessibilityElement(children: .combine)"))
     }
+
+    /// G5: a hidden-label switch beside a separate Text has no name. Each row is combined so the
+    /// switch is announced with the row's own drawn label. Mutant: delete either combine.
+    /// Scanned by range, not by file-wide count: SettingsView already combines its profile header,
+    /// so a count would let one of the two row combines be deleted unnoticed.
+    func test_settingsSwitchRowsAreNamed() throws {
+        let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        let afterEachHiddenLabel = source.components(separatedBy: ".labelsHidden()").dropFirst()
+        XCTAssertGreaterThanOrEqual(afterEachHiddenLabel.count, 2)
+        for (row, tail) in afterEachHiddenLabel.enumerated() {
+            let end = try XCTUnwrap(tail.range(of: ".padding("), "hidden-label switch row \(row) has no padding after it").lowerBound
+            XCTAssertTrue(tail[..<end].contains(".accessibilityElement(children: .combine)"),
+                          "hidden-label switch row \(row) must be combined with its label, directly after its HStack")
+        }
+    }
 }
