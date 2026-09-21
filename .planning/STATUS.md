@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-09-21: FD-126 CLOSED. `app.takeyourtithe.com` serves its own certificate, the association file (200, JSON, identical to the repo), `/oauth`, and Apple's CDN has it (controller, curl/openssl). Lines below that say "certificate pending" are superseded. Launch blockers now: FD-141 `.env` + tools, the two deploys, the savings flag, App Store Connect products, the hardware walk.**
+>
 > **2026-09-20, LATEST: the pre-release fixes plan is closed, reviewed and gated. Nothing is
 > deployed; nothing past sign-in has been seen on hardware in Release.**
 > (`.planning/plans/2026-09-20-pre-release-fixes.md`; SDD workspace
