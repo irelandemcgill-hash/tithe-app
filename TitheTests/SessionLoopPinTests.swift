@@ -493,7 +493,10 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ShieldScreen.Copy.clockCaption, "left to reclaim")
 
         XCTAssertEqual(ShieldConfirmScreen.Copy.headline, "Two hours. Reclaim them.")
-        XCTAssertEqual(ShieldConfirmScreen.Copy.confirmLabel, "Take my Tithe")
+        // FOUNDER WORDING 2026-09-21 (register section T addendum 20): "Take My Tithe". The prototype
+        // (`Tithe Shield.dc.html:121`) reads "Take my Tithe"; this one string is no longer byte-identical
+        // to it, deliberately.
+        XCTAssertEqual(ShieldConfirmScreen.Copy.confirmLabel, "Take My Tithe")
         XCTAssertEqual(ShieldConfirmScreen.Copy.quietCTA, "Stay in session")
 
         XCTAssertEqual(ShieldEndedScreen.Copy.headline, "Ended early.")

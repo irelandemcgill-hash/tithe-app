@@ -178,7 +178,7 @@ struct ShieldConfirmScreen: View {
 
     enum Copy {
         static let headline = "Two hours. Reclaim them."
-        static let confirmLabel = "Take my Tithe"
+        static let confirmLabel = "Take My Tithe"
         static let quietCTA = "Stay in session"
     }
 

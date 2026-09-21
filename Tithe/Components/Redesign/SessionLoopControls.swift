@@ -468,7 +468,7 @@ struct TitheKnobConfirm: View {
 #Preview("Slide to commit") {
     VStack(spacing: 20) {
         TitheSlideToCommit()
-        TitheKnobConfirm(label: "Take my Tithe")
+        TitheKnobConfirm(label: "Take My Tithe")
     }
     .padding(32)
     .background(TitheDark.sessionFrame)

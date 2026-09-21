@@ -717,7 +717,7 @@ Delete everything,Tithe/Screens/Redesign/SettingsScreens.swift:379,SettingsDelet
 Keep my account,Tithe/Screens/Redesign/SettingsScreens.swift:380,SettingsDeleteScreen.Copy.secondaryCTA,Tithe Prototype.dc.html:1553,none,final,pass,
 Back,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:133,ShieldConfirmScreen,Tithe Prototype.dc.html:96,Tithe/OnboardingContainerView.swift:126,derived (VoiceOver),pass,
 Two hours. Reclaim them.,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:172,ShieldConfirmScreen.Copy.headline,Tithe Shield.dc.html:116,none,final,pass,
-Take my Tithe,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:173,ShieldConfirmScreen.Copy.confirmLabel,Tithe Shield.dc.html:121,none,final,pass,
+Take My Tithe,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:181,ShieldConfirmScreen.Copy.confirmLabel,Tithe Shield.dc.html:121,none,final,pass,founder wording 2026-09-21 (register T addendum 20); the prototype reads Take my Tithe with a lower-case m
 Stay in session,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:174,ShieldConfirmScreen.Copy.quietCTA,Tithe Shield.dc.html:125,none,final,pass,
 Ended early.,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:290,ShieldEndedScreen.Copy.headline,Tithe Shield.dc.html:214,none,final,pass,
 Shields are down. The transfer shows on Home once it is pending.,Tithe/Screens/Redesign/ShieldPhaseScreens.swift:291,ShieldEndedScreen.Copy.note,Tithe Shield.dc.html:219,none,final,pass,
