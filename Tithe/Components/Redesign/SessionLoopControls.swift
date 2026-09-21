@@ -413,7 +413,15 @@ struct TitheKnobConfirm: View {
                 .onChanged { value in
                     offsetX = min(Metrics.travel, max(0, value.translation.width))
                 }
-                .onEnded { _ in
+                .onEnded { value in
+                    // R2b (staged 2026-09-21, unlanded): a touch that never travelled is a tap. A
+                    // tap on a control that looks like a button used to answer with nothing, which
+                    // reads as broken on the one screen where money is decided. It now shows the
+                    // gesture and confirms NOTHING: the nudge stays far short of completion.
+                    if Metrics.isTap(translation: value.translation) {
+                        teachTheDrag()
+                        return
+                    }
                     let completed = offsetX > Metrics.travel - Metrics.completionSlack
                     withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.snapBackDuration), reduceMotion: reduceMotion)) {
                         offsetX = 0
@@ -439,10 +447,34 @@ struct TitheKnobConfirm: View {
         onCompleted()
     }
 
+    /// R2b: the answer to a tap. A light haptic, and the knob eases a short way along its track
+    /// and back: ease only, no spring, the control's own snap-back timing. Under Reduce Motion the
+    /// haptic alone. Never calls `onCompleted`.
+    private func teachTheDrag() {
+        TitheHaptics.tap()
+        guard !reduceMotion else { offsetX = 0; return }
+        withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.teachOutDuration), reduceMotion: reduceMotion)) {
+            offsetX = Metrics.teachNudge
+        } completion: {
+            withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.snapBackDuration), reduceMotion: reduceMotion)) {
+                offsetX = 0
+            }
+        }
+    }
+
     enum Metrics {
         static let width: CGFloat = 300
         static let height: CGFloat = 56
         static let knobSize: CGFloat = 46
+        /// R2b: how far a tap carries the knob, how fast, and what counts as a tap.
+        static let teachNudge: CGFloat = 18
+        static let teachOutDuration: Double = 0.16
+        static let tapSlop: CGFloat = 4
+
+        static func isTap(translation: CGSize) -> Bool {
+            abs(translation.width) < tapSlop && abs(translation.height) < tapSlop
+        }
+
         static let knobInset: CGFloat = 5
         /// R2 (staged 2026-09-21): `TitheSlideToCommit.Metrics.knobGlyphSize`'s value, same name.
         static let knobGlyphSize: CGFloat = 19
