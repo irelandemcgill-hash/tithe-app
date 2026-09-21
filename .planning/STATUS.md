@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-09-21, evening: two DRAFT sheets for App Store Connect are in `.planning/brand/app-store/` (submission answers; listing decisions). The listing has NO complete description, no What's New and no Support URL. FD-142 raised: the manifest says crash data is not linked to the member and in Release it is; option 1 is STAGED on `staged/fd142a-crash-data-linked` (`ac4cb682`+`db11b7ff`), class green, full suite not run, waits for "FD-142a option 1". The `.env` on this Mac is the old Mac's SANDBOX file: no deploy until the founder sets the Production secret and `PLAID_ENV=production`.**
+>
 > **2026-09-21, afternoon: the old Mac's `.env` is installed, and it is a SANDBOX file (`PLAID_ENV=sandbox`). Do NOT deploy: it would now succeed and ship sandbox Plaid. Founder edits two lines by hand (Production secret, `PLAID_ENV=production`); FD-141 stays open.**
 >
 > **2026-09-21, later still: the Firestore rules tests are RUN, 54/54, local emulator only (they cover the invite keys). Java IS installed (Homebrew, off PATH in agent shells): the line below saying otherwise is corrected. Nothing deployed. FD-141 still open: the `.env` is the example file.**
