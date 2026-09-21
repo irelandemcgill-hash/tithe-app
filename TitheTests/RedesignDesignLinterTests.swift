@@ -772,4 +772,23 @@ final class RedesignDesignLinterTests: XCTestCase {
         let end = try XCTUnwrap(body.range(of: "DragGesture(")).lowerBound
         XCTAssertTrue(body[..<end].contains("Image(systemName: \"arrow.right\")"))
     }
+
+    /// R2b: a tap teaches the drag and can never confirm. Behavioural on the pure rule and the
+    /// distances. Mutants: `isTap` returns false always; `teachNudge` raised past the completion
+    /// line (travel - completionSlack).
+    func test_aTapOnTheConfirmKnobTeachesAndNeverConfirms() throws {
+        XCTAssertTrue(TitheKnobConfirm.Metrics.isTap(translation: .zero))
+        XCTAssertTrue(TitheKnobConfirm.Metrics.isTap(translation: CGSize(width: 3, height: -3)))
+        XCTAssertFalse(TitheKnobConfirm.Metrics.isTap(translation: CGSize(width: 40, height: 0)))
+        XCTAssertLessThan(TitheKnobConfirm.Metrics.teachNudge,
+                          (TitheKnobConfirm.Metrics.travel - TitheKnobConfirm.Metrics.completionSlack) / 2,
+                          "the teaching nudge must stay far short of the completion line")
+        let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(
+            "Tithe/Components/Redesign/SessionLoopControls.swift"))
+        let start = try XCTUnwrap(source.range(of: "private func teachTheDrag()"))
+        let body = source[start.lowerBound...]
+        let end = try XCTUnwrap(body.range(of: "enum Metrics")).lowerBound
+        XCTAssertFalse(body[..<end].contains("onCompleted"), "the tap response must never confirm")
+        XCTAssertTrue(body[..<end].contains("guard !reduceMotion"), "Reduce Motion gets the haptic alone")
+    }
 }
