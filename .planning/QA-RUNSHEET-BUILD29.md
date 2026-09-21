@@ -412,6 +412,20 @@ says yes. **Release configuration, real device, a Health-capable Apple Account.*
   second. (Known and NOT yet fixed, so expect it: the older settle screen still reads "Second
   early exit this week." on a true first; that is FD-139(b) / FD-140(b), waiting on your ruling.)
 
+- **S15. VoiceOver fix wave (added 2026-09-21; turn VoiceOver on: Settings → Accessibility, or
+  triple-click the side button if you have set the shortcut).** Six checks, each device-only:
+  (a) End a Fitness session early and hold "step away". On "How do you want to settle it?" the two
+  cards should read as ONE stop that says the selected card's name and words. Swipe UP with one
+  finger: it should move to "Keep reclaiming" and say so. Double tap "Continue": the shields must
+  come back. Before this fix "Continue" always chose "Carry it forward" for a VoiceOver member.
+  (b) The same on a carried goal's "Choose how to settle it." screen: swipe up reaches "Give
+  instead". (c) On the running-session cover, swipe right from the top: you should reach the clock
+  without passing through a run of silent stops. (d) On an exit confirm screen, a row such as
+  Amount reads as one stop, label then figure. (e) Profile tab: each switch says its row's name
+  ("Reminders", and so on), and a double tap still flips it. (f) In onboarding, after each
+  "Continue", VoiceOver should start reading the new screen from its top; and on ending a money
+  session early, each of the three gates should be read as it arrives.
+
 Still open and NOT fixed by this, by your earlier rulings: a Fitness session started from the
 Watch, from a calendar event, or by a scheduled block does not ask for Health.
 

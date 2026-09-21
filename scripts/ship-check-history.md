@@ -2541,3 +2541,25 @@ reviewed commit `e47b944`. Register §T addendum 18.
 
 **Ship check PASS at `fa6aa4a`** (2026-09-20, erased iPhone 17): iOS 2744/0/4 skipped, backend
 153/153, Release build, amount-clamp literals. Covers the Fitness break give-back (§T addendum 18).
+
+## 2026-09-21 — floor 2744 → 2751 (VoiceOver fix wave; founder: "go VoiceOver wave and announce the exit gate")
+
+| Contributor | Commit | Δ | Tests |
+|---|---|---|---|
+| G1: the settle deck is one adjustable element | `1aad99da` | **+2** | `RedesignDesignLinterTests`: `test_theSwipeDeckAdjustedIndexMovesOneCardAndClamps` (behavioural, the pure index rule), `test_theSwipeDeckIsAdjustableForVoiceOver` (source pin) |
+| G2, G3: dial ticks and the carried track hidden | `c3858c33` | **+1** | `test_theDialTicksAndCarriedTrackAreHiddenFromVoiceOver` (source pin) |
+| G4: a fact row is one stop | `bc0239da` | **+1** | `test_theFactCellRowIsOneVoiceOverStop` (source pin) |
+| G5: Settings switches take their row's label | `dd5b3ac1` | **+1** | `test_settingsSwitchRowsAreNamed` (source pin, range-based per row) |
+| G6: onboarding announces each screen change | `4fdcdd41` | **+1** | `test_onboardingAnnouncesEachScreenChange` (source pin) |
+| G7: the exit chain announces each gate | `1daec5a8` | **+1** | `test_theExitChainAnnouncesEachGate` (source pin; seen failing before the modifier existed) |
+
+2744 + 7 = **2751**, matching the measured total — `Executed 2751 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `xcresulttool` totalTestCount 2751 / passed 2747 / skipped 4 / failed 0,
+full suite on the ORIGINAL Mac's lane simulator (iPhone 17 `3B1D3859`, iOS 26.2, Xcode 26.2, text
+size `large`). Six of the seven are text scans, not executed behaviour: only a device with
+VoiceOver on proves the result (Leg I steps added the same day). Each was mutation-verified on
+`staged/voiceover-fix-wave` (implementer's report; the controller re-ran G7's RED and GREEN
+itself). The twelve fixture screens that draw the changed components are byte-identical before and
+after (`cmp`, two different builds confirmed by binary timestamp and symbol check). Register §T
+addendum 19.
+
