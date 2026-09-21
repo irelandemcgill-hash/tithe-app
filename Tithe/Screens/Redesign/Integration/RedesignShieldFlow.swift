@@ -5,7 +5,9 @@ import SwiftUI
 // Part 2 plan 5, Task 2 (G7; rulings L1, L5, L6). The content of Home's active cover under
 // `REDESIGN_ENABLED`: `ShieldScreen` (the router's `sessionActive`, the same view as the `shield`
 // node) over the phase the engine publishes, re-rendered by the minute exactly as the shipped
-// `ActiveSessionView` is. "Stay focused" is the shipped no-op with its haptic; "Unlock options"
+// `ActiveSessionView` is. "Stay focused" plays its haptic and dismisses the cover, so the
+// running-session Home is reachable (R1, FD-35; STAGED 2026-09-21, unlanded; before that date
+// it was a no-op with its haptic); "Unlock options"
 // is the shipped `requestUnlockOptions()`. The earn-back lock (`.fitnessConsequenceActive`) has
 // no redesign draw (FD-36) and keeps the shipped view — with its secondary hidden, since
 // `requestUnlockOptions()` cannot act in that phase (fix plan A row A13, `hidesUnlockOptions`
@@ -17,6 +19,7 @@ struct RedesignShieldFlow: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         if Self.keepsShippedView(phase: sessionService.phase) {
@@ -30,7 +33,10 @@ struct RedesignShieldFlow: View {
                     clock: RedesignSessionLoopMapping.clockLabel(remainingSeconds: remaining),
                     progress: RedesignSessionLoopMapping.progress(elapsedSeconds: elapsedSeconds(at: context.date, remaining: remaining),
                                                                   totalSeconds: sessionService.durationMinutes * 60),
-                    stayAction: { TitheHaptics.tap() },
+                    // R1 (FD-35, staged 2026-09-21): the haptic stays; the cover steps aside so the
+                    // running-session Home is reachable. The binding's setter records the hide
+                    // (`HomeView.swift:1828-1831`); "View terms" brings the cover back.
+                    stayAction: { TitheHaptics.tap(); dismiss() },
                     unlockAction: { sessionService.requestUnlockOptions() }
                 )
             }

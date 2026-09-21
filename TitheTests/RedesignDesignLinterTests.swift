@@ -721,4 +721,19 @@ final class RedesignDesignLinterTests: XCTestCase {
         let end = try XCTUnwrap(tail.range(of: "sessionService.phase == .fitnessExitDecision")).lowerBound
         XCTAssertTrue(tail[..<end].contains(".titheAnnouncesScreenChange(on: sessionService.phase)"))
     }
+
+    // MARK: - UX rulings staged 2026-09-21
+
+    /// R1 (FD-35): a running session must not lock the member out of the app. "Stay focused"
+    /// keeps its haptic and dismisses the cover. Mutant: remove `dismiss()` from `stayAction`.
+    func test_stayFocusedDismissesTheSessionCover() throws {
+        let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(
+            "Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(source.contains("@Environment(\\.dismiss) private var dismiss"))
+        let start = try XCTUnwrap(source.range(of: "stayAction:"))
+        let tail = source[start.lowerBound...]
+        let end = try XCTUnwrap(tail.range(of: "unlockAction:")).lowerBound
+        XCTAssertTrue(tail[..<end].contains("TitheHaptics.tap()"))
+        XCTAssertTrue(tail[..<end].contains("dismiss()"))
+    }
 }
