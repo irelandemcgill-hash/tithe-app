@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-09-21, later: FD-141 is NOT closed by the `.env` that appeared at 05:04. It is a copy of `.env.example` (empty credentials, `PLAID_ENV=sandbox`). Do not deploy from it. The founder will copy the real file from the old Mac. Java is not installed here either (stub only).**
+>
 > **2026-09-21: FD-126 CLOSED. `app.takeyourtithe.com` serves its own certificate, the association file (200, JSON, identical to the repo), `/oauth`, and Apple's CDN has it (controller, curl/openssl). Lines below that say "certificate pending" are superseded. Launch blockers now: FD-141 `.env` + tools, the two deploys, the savings flag, App Store Connect products, the hardware walk.**
 >
 > **2026-09-20, LATEST: the pre-release fixes plan is closed, reviewed and gated. Nothing is
