@@ -710,4 +710,15 @@ final class RedesignDesignLinterTests: XCTestCase {
             try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TitheHoldButton.swift"))
         XCTAssertTrue(helper.contains("UIAccessibility.post(notification: .screenChanged, argument: nil)"))
     }
+
+    /// G7 (register section T addendum 19, "announce the exit gate"): the three exit gates swap in
+    /// place inside one cover; VoiceOver is told when the gate changes. Mutant: remove the modifier
+    /// from the exit cover -> fails.
+    func test_theExitChainAnnouncesEachGate() throws {
+        let app = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        let start = try XCTUnwrap(app.range(of: "sessionService.phase.isExitChainGate"))
+        let tail = app[start.lowerBound...]
+        let end = try XCTUnwrap(tail.range(of: "sessionService.phase == .fitnessExitDecision")).lowerBound
+        XCTAssertTrue(tail[..<end].contains(".titheAnnouncesScreenChange(on: sessionService.phase)"))
+    }
 }
