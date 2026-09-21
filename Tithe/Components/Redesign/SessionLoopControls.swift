@@ -180,17 +180,21 @@ struct TitheShieldDial<Center: View>: View {
 
     var body: some View {
         ZStack {
-            ForEach(0..<Metrics.tickCount, id: \.self) { index in
-                let height = Metrics.tickHeight(at: index)
-                Rectangle()
-                    .fill(TitheColors.statementInk.opacity(Metrics.tickOpacity(at: index, progress: progress)))
-                    .frame(width: Metrics.tickWidth, height: height)
-                    // The tick's own top edge sits on the dial edge (radius
-                    // 148) and it grows inward, so its CENTRE is at
-                    // `radius - height/2` from the dial centre.
-                    .offset(y: -(Metrics.radius - height / 2))
-                    .rotationEffect(.degrees(Metrics.tickAngle(at: index)))
+            ZStack {
+                ForEach(0..<Metrics.tickCount, id: \.self) { index in
+                    let height = Metrics.tickHeight(at: index)
+                    Rectangle()
+                        .fill(TitheColors.statementInk.opacity(Metrics.tickOpacity(at: index, progress: progress)))
+                        .frame(width: Metrics.tickWidth, height: height)
+                        // The tick's own top edge sits on the dial edge (radius
+                        // 148) and it grows inward, so its CENTRE is at
+                        // `radius - height/2` from the dial centre.
+                        .offset(y: -(Metrics.radius - height / 2))
+                        .rotationEffect(.degrees(Metrics.tickAngle(at: index)))
+                }
             }
+            // Decoration only (VoiceOver fix wave 2026-09-21, G2; same class as FD-86).
+            .accessibilityHidden(true)
             center()
         }
         .frame(width: Metrics.size, height: Metrics.size)

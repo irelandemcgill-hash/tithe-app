@@ -54,6 +54,8 @@ struct TitheCarriedBlock: View {
                 }
             }
             .frame(height: Metrics.trackHeight)
+            // Decoration only (G3): the lines above and below state the same figures.
+            .accessibilityHidden(true)
 
             Spacer().frame(height: Metrics.gap)
 

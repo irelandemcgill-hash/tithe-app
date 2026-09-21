@@ -656,4 +656,22 @@ final class RedesignDesignLinterTests: XCTestCase {
         XCTAssertTrue(deck.contains(".accessibilityAdjustableAction"))
         XCTAssertTrue(deck.contains("onSettle(adjusted)"), "the adjust must report through the same callback a drag uses")
     }
+
+    /// G2/G3: 60 dial ticks and the carried track are decoration; the clock and the lines beside
+    /// them carry the same facts. Same fix as FD-86. Mutants: delete either `.accessibilityHidden(true)`.
+    func test_theDialTicksAndCarriedTrackAreHiddenFromVoiceOver() throws {
+        let controls = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/SessionLoopControls.swift"))
+        let dialStart = try XCTUnwrap(controls.range(of: "struct TitheShieldDial"))
+        let dial = controls[dialStart.lowerBound...]
+        let ticksEnd = try XCTUnwrap(dial.range(of: "center()")).lowerBound
+        XCTAssertTrue(dial[..<ticksEnd].contains(".accessibilityHidden(true)"), "the tick loop must be hidden")
+
+        let blocks = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/SessionLoopContentBlocks.swift"))
+        let trackStart = try XCTUnwrap(blocks.range(of: "GeometryReader { geo in"))
+        let track = blocks[trackStart.lowerBound...]
+        let trackEnd = try XCTUnwrap(track.range(of: "Text(windowLine)")).lowerBound
+        XCTAssertTrue(track[..<trackEnd].contains(".accessibilityHidden(true)"), "the carried track must be hidden")
+    }
 }
