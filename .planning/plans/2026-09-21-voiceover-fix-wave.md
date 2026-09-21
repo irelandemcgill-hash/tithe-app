@@ -410,3 +410,39 @@ extension View {
 - Coverage: G1→T1, G2/G3→T2, G4→T3, G5→T4, G6→T5, G7→T6 (held), G8/G9 carried with owners.
 - Names are consistent: `adjustedIndex(from:by:count:)`, `titheAnnouncesScreenChange(on:)`.
 - Honest limit: five of the six pins are text scans, not executed behaviour; only a device with VoiceOver proves the result, which is why Task 7 adds the walk steps.
+
+---
+
+## Task 8 (added 2026-09-21, night): the second wave, G8 — to be built UNLANDED
+
+Not granted (register §T addendum 19 says so). Built on `staged/voiceover-second-wave`, worktree
+`~/Tithe-staged-vo2`, cut from the lane at `a3cc4f3c` so it has the helper's `isLive` parameter.
+Suggested grant: "go VoiceOver second wave".
+
+**Scope:** every step-driven redesign flow that swaps screens in place and is NOT yet announced.
+The audit's list, to be re-verified by the implementer by reading each file (the controller did not
+re-open these): `RedesignSetupFlow.swift:54`, `RedesignShieldFlow.swift:52,61`,
+`RedesignPermissionsFlowModel.swift:50` / `RedesignPermissionsBridge.swift:24`,
+`RedesignPaywallFlowModel.swift:111,137`, `RedesignLinkFlowModel.swift:179,206` /
+`RedesignLinkFlow.swift:74`, `RedesignHabitsFlow.swift:194,288,346,379`,
+`RedesignFitnessFlow.swift:40`, `RedesignAuditFlow.swift:28` / `RedesignAuditFlowModel.swift:106`.
+
+**Rule per site:** find the VIEW whose body switches on a step/phase value; if that value is
+`Equatable`, add `.titheAnnouncesScreenChange(on: <that value>)` to the switch's container, once.
+A site nested inside the onboarding container still needs its own call, because the container's
+driver (`state.currentScreen`) does not change while an inner flow steps. Do NOT add a call where
+the driver is already `sessionService.phase` inside the exit cover (done, G7) or
+`state.currentScreen` (done, G6). Do NOT touch `PaywallScreen.swift` (the flow MODEL's view is a
+different file; if the only place to attach is `PaywallScreen.swift`, skip the paywall and report).
+No gated file, no string, no `#if`, no new file. If a driver is not `Equatable`, do not make it so:
+skip and report.
+
+**Pin (one test, in `TitheTests/RedesignDesignLinterTests.swift`, which must stay under 800 lines;
+if it would not, put the test in `TitheTests/RedesignCorpusAccessibilityTests.swift`):** a table of
+`(file, expected substring)` pairs, one per site actually changed, each asserted with
+`RedesignSourceScan.codeOnly(...).contains(...)`; the failure message names the file. Mutation:
+remove the modifier from ANY ONE site and see that site's row fail; do this for two different
+sites. Run `RedesignDesignLinterTests`, `RedesignFlagPinTests`, `RedesignCorpusAccessibilityTests`
+and every test class whose name contains `Flow`; report executed / failed. One commit:
+`fix(a11y): the step-driven flows tell VoiceOver when the screen changes (G8; STAGED, unlanded)`.
+
