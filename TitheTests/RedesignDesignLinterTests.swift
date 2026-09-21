@@ -761,4 +761,15 @@ final class RedesignDesignLinterTests: XCTestCase {
                            "\(site.file) must announce from exactly one place")
         }
     }
+
+    /// R2: the fork's control is drag-only and said nothing about it. It takes the same arrow the
+    /// commit slider's knob has. Mutant: remove the overlay from `TitheKnobConfirm`.
+    func test_theConfirmKnobCarriesTheSlidersArrow() throws {
+        let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(
+            "Tithe/Components/Redesign/SessionLoopControls.swift"))
+        let start = try XCTUnwrap(source.range(of: "struct TitheKnobConfirm"))
+        let body = source[start.lowerBound...]
+        let end = try XCTUnwrap(body.range(of: "DragGesture(")).lowerBound
+        XCTAssertTrue(body[..<end].contains("Image(systemName: \"arrow.right\")"))
+    }
 }
