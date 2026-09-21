@@ -63,6 +63,9 @@ struct RedesignStartingScheduleFlow: View {
                 )
             }
         }
+        // VoiceOver second wave (G8; STAGED, not granted): intake and reveal swap in place. Reads
+        // the step, speaks nothing of its own, decides nothing.
+        .titheAnnouncesScreenChange(on: model.state.step)
     }
 
     // MARK: DEBUG state seed

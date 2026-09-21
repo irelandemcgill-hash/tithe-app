@@ -80,6 +80,9 @@ struct RedesignSetupFlow: View {
             }
         }
         .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: flow.step)
+        // VoiceOver second wave (G8; STAGED, not granted): the three steps swap in place in this
+        // one cover. Reads the step, speaks nothing of its own, decides nothing.
+        .titheAnnouncesScreenChange(on: flow.step)
         // G3 (fix round 3): `.onAppear` does not re-fire on scene reactivation and nothing here
         // observes `scenePhase`, so a member who opens setup, backgrounds the app, revokes
         // Health in Settings, and returns would otherwise carry the verdict probed at the ORIGINAL

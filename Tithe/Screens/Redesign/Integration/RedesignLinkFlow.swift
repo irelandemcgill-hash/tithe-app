@@ -42,6 +42,9 @@ struct RedesignLinkFlow: View {
                 content
             }
         }
+        // VoiceOver second wave (G8; STAGED, not granted): the four steps swap in place. Reads
+        // the step, speaks nothing of its own, decides nothing.
+        .titheAnnouncesScreenChange(on: model.state.step)
     }
 
     /// The `LinkChooseScreen` options for this route: the fixture and DEBUG-seeded routes

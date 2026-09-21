@@ -140,6 +140,9 @@ struct RedesignHabitsFlow: View {
             }
         }
         .animation(TitheAnimation.motion(.easeOut(duration: 0.24), reduceMotion: reduceMotion), value: step)
+        // VoiceOver second wave (G8; STAGED, not granted): every step after the push swaps in
+        // place. Reads the step, speaks nothing of its own, decides nothing.
+        .titheAnnouncesScreenChange(on: step)
         .onAppear {
             // Minor (fix round 1): `onAppear` fires again when the push is re-entered or the
             // scene comes back, and `startQuiz()` CLEARS every answer. Read before `reload()`,

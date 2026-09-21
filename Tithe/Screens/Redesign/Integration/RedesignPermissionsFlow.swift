@@ -29,6 +29,9 @@ struct RedesignPermissionsFlow: View {
                           primaryAction: { Task { if await model.tapPrimary() { onComplete() } } },
                           secondaryAction: { model.skip() },
                           backAction: { model.back() })
+            // VoiceOver second wave (G8; STAGED, not granted): one screen redrawn per step. The
+            // driver is the step alone, so a denied line or a request in flight announces nothing.
+            .titheAnnouncesScreenChange(on: model.screen.step)
     }
 
     // MARK: DEBUG state seed

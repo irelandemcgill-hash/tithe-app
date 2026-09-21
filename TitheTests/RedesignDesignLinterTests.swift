@@ -739,4 +739,26 @@ final class RedesignDesignLinterTests: XCTestCase {
         let end = try XCTUnwrap(tail.range(of: "sessionService.phase == .fitnessExitDecision")).lowerBound
         XCTAssertTrue(tail[..<end].contains(".titheAnnouncesScreenChange(on: sessionService.phase)"))
     }
+
+    /// G8 (second wave; STAGED, not granted): every redesign flow that swaps its steps in place
+    /// inside one container tells VoiceOver when the step changes. One row per site. Mutant:
+    /// remove the modifier from any one site -> that site's row fails, naming the file.
+    func test_theStepDrivenFlowsAnnounceEachScreenChangeToVoiceOver() throws {
+        let sites: [(file: String, expected: String)] = [
+            ("RedesignSetupFlow.swift", ".titheAnnouncesScreenChange(on: flow.step)"),
+            ("RedesignPermissionsFlow.swift", ".titheAnnouncesScreenChange(on: model.screen.step)"),
+            ("RedesignLinkFlow.swift", ".titheAnnouncesScreenChange(on: model.state.step)"),
+            ("RedesignHabitsFlow.swift", ".titheAnnouncesScreenChange(on: step)"),
+            ("RedesignFitnessFlow.swift", ".titheAnnouncesScreenChange(on: model.state.step)"),
+            ("RedesignAuditFlow.swift", ".titheAnnouncesScreenChange(on: model.step)"),
+            ("RedesignStartingScheduleFlow.swift", ".titheAnnouncesScreenChange(on: model.state.step)"),
+        ]
+        for site in sites {
+            let source = RedesignSourceScan.codeOnly(
+                try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/\(site.file)"))
+            XCTAssertTrue(source.contains(site.expected), "\(site.file) must carry \(site.expected), once, on its step container")
+            XCTAssertEqual(source.components(separatedBy: ".titheAnnouncesScreenChange(").count - 1, 1,
+                           "\(site.file) must announce from exactly one place")
+        }
+    }
 }

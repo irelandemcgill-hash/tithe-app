@@ -25,24 +25,29 @@ struct RedesignAuditFlow: View {
     }
 
     var body: some View {
-        switch model.step {
-        case .intro:
-            AuditIntroScreen(primaryAction: model.begin, skipAction: onSkip, backAction: onBack)
-        case .platforms:
-            AuditPlatformsScreen(initialSelection: model.platforms,
-                                 primaryAction: model.pickPlatforms,
-                                 skipAction: onSkip, backAction: model.back)
-        case .ratings:
-            ratingsScreen
-        case .commitments:
-            AuditCommitmentsScreen(initialSelection: model.commitments,
-                                   primaryAction: model.pickCommitments,
-                                   backAction: model.back)
-        case .noted:
-            AuditNotedScreen(commitments: model.notedCommitments,
-                             primaryAction: { model.finish(); onComplete() },
-                             backAction: model.back)
+        // The `Group` exists only to give the step switch one container to hang the VoiceOver
+        // announcement on (G8; STAGED, not granted); it draws nothing and lays out nothing.
+        Group {
+            switch model.step {
+            case .intro:
+                AuditIntroScreen(primaryAction: model.begin, skipAction: onSkip, backAction: onBack)
+            case .platforms:
+                AuditPlatformsScreen(initialSelection: model.platforms,
+                                     primaryAction: model.pickPlatforms,
+                                     skipAction: onSkip, backAction: model.back)
+            case .ratings:
+                ratingsScreen
+            case .commitments:
+                AuditCommitmentsScreen(initialSelection: model.commitments,
+                                       primaryAction: model.pickCommitments,
+                                       backAction: model.back)
+            case .noted:
+                AuditNotedScreen(commitments: model.notedCommitments,
+                                 primaryAction: { model.finish(); onComplete() },
+                                 backAction: model.back)
+            }
         }
+        .titheAnnouncesScreenChange(on: model.step)
     }
 
     /// Ruling R9 (ordering) + R10 (empty-pick fallback): when nothing was picked on

@@ -37,35 +37,40 @@ struct RedesignFitnessFlow: View {
     }
 
     var body: some View {
-        switch model.state.step {
-        case .fitGoal:
-            FitGoalScreen(
-                initialSelection: model.state.unit,
-                primaryAction: { unit in
-                    guard let unit else { return }
-                    model.chooseUnit(unit)
-                    model.continueFromGoal()
-                },
-                backAction: { model.back() }
-            )
-        case .fitTarget:
-            FitTargetScreen(
-                initialValue: model.state.target,
-                unit: model.state.unit,
-                bounds: model.state.bounds,
-                step: model.state.stepSize,
-                // `.policy` on every real state; `.prototype` only for the one DEBUG capture
-                // state a `DialOverride` produces, so that seeded shot matches the fixture
-                // route's own fill formula exactly (`FitnessFlowState.isPolicyDriven`'s own doc
-                // comment).
-                fillMode: model.state.isPolicyDriven ? .policy : .prototype,
-                primaryAction: { value in
-                    model.setTarget(value)
-                    model.continueFromTarget()
-                },
-                backAction: { model.back() }
-            )
+        // The `Group` exists only to give the step switch one container to hang the VoiceOver
+        // announcement on (G8; STAGED, not granted); it draws nothing and lays out nothing.
+        Group {
+            switch model.state.step {
+            case .fitGoal:
+                FitGoalScreen(
+                    initialSelection: model.state.unit,
+                    primaryAction: { unit in
+                        guard let unit else { return }
+                        model.chooseUnit(unit)
+                        model.continueFromGoal()
+                    },
+                    backAction: { model.back() }
+                )
+            case .fitTarget:
+                FitTargetScreen(
+                    initialValue: model.state.target,
+                    unit: model.state.unit,
+                    bounds: model.state.bounds,
+                    step: model.state.stepSize,
+                    // `.policy` on every real state; `.prototype` only for the one DEBUG capture
+                    // state a `DialOverride` produces, so that seeded shot matches the fixture
+                    // route's own fill formula exactly (`FitnessFlowState.isPolicyDriven`'s own doc
+                    // comment).
+                    fillMode: model.state.isPolicyDriven ? .policy : .prototype,
+                    primaryAction: { value in
+                        model.setTarget(value)
+                        model.continueFromTarget()
+                    },
+                    backAction: { model.back() }
+                )
+            }
         }
+        .titheAnnouncesScreenChange(on: model.state.step)
     }
 
     // MARK: DEBUG state seed
