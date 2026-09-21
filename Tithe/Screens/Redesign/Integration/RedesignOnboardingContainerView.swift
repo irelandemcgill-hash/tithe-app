@@ -268,6 +268,8 @@ struct RedesignOnboardingContainerView: View {
                 )
             }
         }
+        // VoiceOver fix wave 2026-09-21 (G6): every node is swapped in place; tell VoiceOver.
+        .titheAnnouncesScreenChange(on: state.currentScreen)
     }
 
     /// PROPOSAL (plan 3, Task 2). Annual preselected: the shipped default (`Screen13_Paywall

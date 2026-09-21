@@ -67,6 +67,21 @@ enum TitheConfirmAccessibility {
     static let progressFloor: Double = 0.001
 }
 
+extension View {
+    /// VoiceOver fix wave 2026-09-21 (G6/G7). A flow that swaps screens in place inside one
+    /// container gives VoiceOver no signal. When `driver` changes, tell it the screen changed;
+    /// it then reads the new screen's first element. Speaks no string of its own, and is a no-op
+    /// when VoiceOver is off.
+    func titheAnnouncesScreenChange<V: Equatable>(on driver: V) -> some View {
+        onChange(of: driver) { _, _ in
+            guard UIAccessibility.isVoiceOverRunning else { return }
+            DispatchQueue.main.async {
+                UIAccessibility.post(notification: .screenChanged, argument: nil)
+            }
+        }
+    }
+}
+
 // MARK: - TitheHoldButton
 //
 // Redesign primitive #2 (`_claude_code/03-PRIMITIVES.md` §2). Hold-to-confirm

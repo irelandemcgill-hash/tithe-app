@@ -699,4 +699,15 @@ final class RedesignDesignLinterTests: XCTestCase {
                           "hidden-label switch row \(row) must be combined with its label, directly after its HStack")
         }
     }
+
+    /// G6: a screen swapped in place must tell VoiceOver. Mutant: remove the modifier from the
+    /// onboarding container -> fails.
+    func test_onboardingAnnouncesEachScreenChange() throws {
+        let container = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(
+            "Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift"))
+        XCTAssertTrue(container.contains(".titheAnnouncesScreenChange(on: state.currentScreen)"))
+        let helper = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TitheHoldButton.swift"))
+        XCTAssertTrue(helper.contains("UIAccessibility.post(notification: .screenChanged, argument: nil)"))
+    }
 }
