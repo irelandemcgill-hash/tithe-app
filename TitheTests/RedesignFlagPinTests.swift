@@ -235,6 +235,46 @@ final class RedesignFlagPinTests: XCTestCase {
                        "six shipping targets, six manifest resource entries")
     }
 
+    /// FD-142(a): `AuthService.swift` calls `Crashlytics.crashlytics().setUserID(...)` on every
+    /// auth change, and Crashlytics collection is disabled only under `#if DEBUG` — so in
+    /// Release, crash reports carry the member's Firebase uid. The app's manifest must say so.
+    /// COUPLED, not hard-coded to `true`: it scans first-party Swift under `Tithe/` for
+    /// `setUserID(` and reads whichever way `NSPrivacyCollectedDataTypeLinked` is actually
+    /// declared for `NSPrivacyCollectedDataTypeCrashData`, so the pin stays honest — and fails
+    /// the OTHER way, catching over-declaration — if `setUserID(` is ever removed instead.
+    /// *** NAMED MUTANT (crash-data-linked-flipped) — flip Linked back to false while
+    ///     `setUserID(` still exists: dies here. ***
+    func test_crashDataIsDeclaredLinkedWhileCrashReportsCarryTheMemberID() throws {
+        let swiftFiles = FileManager.default.enumerator(at: repoRoot.appendingPathComponent("Tithe"), includingPropertiesForKeys: nil)!
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        XCTAssertGreaterThan(swiftFiles.count, 100, "sweep guard")
+
+        let callsSetUserID = try swiftFiles.contains { url in
+            RedesignSourceScan.codeOnly(try String(contentsOf: url, encoding: .utf8)).contains("setUserID(")
+        }
+        XCTAssertTrue(callsSetUserID, "the premise (FD-142a): first-party Swift calls Crashlytics setUserID(...)")
+
+        let manifestURL = repoRoot.appendingPathComponent("Tithe/PrivacyInfo.xcprivacy")
+        let manifestData = try Data(contentsOf: manifestURL)
+        guard let plist = try PropertyListSerialization.propertyList(from: manifestData, options: [], format: nil) as? [String: Any],
+              let dataTypes = plist["NSPrivacyCollectedDataTypes"] as? [[String: Any]],
+              let crashDataEntry = dataTypes.first(where: { ($0["NSPrivacyCollectedDataType"] as? String) == "NSPrivacyCollectedDataTypeCrashData" }),
+              let linked = crashDataEntry["NSPrivacyCollectedDataTypeLinked"] as? Bool else {
+            XCTFail("PrivacyInfo.xcprivacy has no NSPrivacyCollectedDataTypeCrashData entry with a Linked bool")
+            return
+        }
+
+        if callsSetUserID {
+            XCTAssertTrue(linked,
+                          "FD-142(a): setUserID(...) links crash reports to the member's uid in Release, "
+                          + "but PrivacyInfo.xcprivacy declares NSPrivacyCollectedDataTypeCrashData's Linked as false")
+        } else {
+            XCTAssertFalse(linked,
+                           "FD-142(a): no first-party Swift calls setUserID(...) anymore, "
+                           + "but PrivacyInfo.xcprivacy still declares NSPrivacyCollectedDataTypeCrashData as Linked — over-declaration")
+        }
+    }
+
     /// A target that uses a required-reason API declares a reason for it. Source scan, and honest
     /// about its limits: it sees first-party Swift only — not a dependency's use, not Objective-C,
     /// and not a call reached through a type alias. It catches the class of gap FD-127 found.
