@@ -395,6 +395,15 @@ struct TitheKnobConfirm: View {
             Circle()
                 .fill(TitheDark.confirmKnob)
                 .frame(width: Metrics.knobSize, height: Metrics.knobSize)
+                // R2 (staged 2026-09-21, unlanded): the control is drag-only and drew nothing
+                // that said so. The same arrow, at the same size, `TitheSlideToCommit`'s knob
+                // carries; inked with the light statement ink this file sets on dark grounds.
+                // Decorative: the element ignores its children for VoiceOver (below).
+                .overlay(
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: Metrics.knobGlyphSize, weight: .regular))
+                        .foregroundStyle(TitheColors.statementInk)
+                )
                 .padding(.leading, Metrics.knobInset)
                 .offset(x: offsetX)
         }
@@ -435,6 +444,8 @@ struct TitheKnobConfirm: View {
         static let height: CGFloat = 56
         static let knobSize: CGFloat = 46
         static let knobInset: CGFloat = 5
+        /// R2 (staged 2026-09-21): `TitheSlideToCommit.Metrics.knobGlyphSize`'s value, same name.
+        static let knobGlyphSize: CGFloat = 19
         /// `Tithe Shield.dc.html`'s own `SLIDE_MAX`, and the `1 - x/120` label
         /// fade the spec names.
         static let travel: CGFloat = 120
