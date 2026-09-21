@@ -629,4 +629,31 @@ final class RedesignDesignLinterTests: XCTestCase {
                           "\(structName) must animate the press Reduce-Motion-wrapped")
         }
     }
+
+    // MARK: - VoiceOver fix wave 2026-09-21
+
+    /// G1: the deck's accessibility adjust moves one card and clamps at both ends.
+    /// Mutant: return `index + step` unclamped -> the two clamp assertions fail.
+    func test_theSwipeDeckAdjustedIndexMovesOneCardAndClamps() {
+        XCTAssertEqual(TitheSwipeDeck.Metrics.adjustedIndex(from: 0, by: 1, count: 2), 1)
+        XCTAssertEqual(TitheSwipeDeck.Metrics.adjustedIndex(from: 1, by: -1, count: 2), 0)
+        XCTAssertEqual(TitheSwipeDeck.Metrics.adjustedIndex(from: 1, by: 1, count: 2), 1)
+        XCTAssertEqual(TitheSwipeDeck.Metrics.adjustedIndex(from: 0, by: -1, count: 2), 0)
+        XCTAssertEqual(TitheSwipeDeck.Metrics.adjustedIndex(from: 0, by: 1, count: 0), 0)
+    }
+
+    /// G1: a VoiceOver member must be able to change the settle choice. The deck is one adjustable
+    /// element that routes through the same `onSettle` a drag uses.
+    /// Mutant: delete `.accessibilityAdjustableAction` from `TitheSwipeDeck.body` -> fails.
+    func test_theSwipeDeckIsAdjustableForVoiceOver() throws {
+        let source = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/SessionLoopContentBlocks.swift"))
+        let start = try XCTUnwrap(source.range(of: "struct TitheSwipeDeck"), "TitheSwipeDeck moved or was renamed")
+        let body = source[start.lowerBound...]
+        let end = body.range(of: "private func cardView")?.lowerBound ?? body.endIndex
+        let deck = body[..<end]
+        XCTAssertTrue(deck.contains(".accessibilityElement(children: .ignore)"))
+        XCTAssertTrue(deck.contains(".accessibilityAdjustableAction"))
+        XCTAssertTrue(deck.contains("onSettle(adjusted)"), "the adjust must report through the same callback a drag uses")
+    }
 }

@@ -230,6 +230,26 @@ struct TitheSwipeDeck: View {
         }
         .padding(.top, Metrics.deckTopPadding)
         .padding(.bottom, Metrics.deckBottomPadding)
+        // VoiceOver fix wave 2026-09-21 (G1): a drag cannot be performed by VoiceOver, and
+        // "Continue" committed card 0 for every such member. One adjustable element; every
+        // spoken word is the selected card's own drawn text.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(cards.indices.contains(index) ? cards[index].name : "")
+        .accessibilityValue(cards.indices.contains(index) ? "\(cards[index].value), \(cards[index].line)" : "")
+        .accessibilityAdjustableAction { direction in
+            let step: Int
+            switch direction {
+            case .increment: step = 1
+            case .decrement: step = -1
+            @unknown default: return
+            }
+            let adjusted = Metrics.adjustedIndex(from: index, by: step, count: cards.count)
+            guard adjusted != index else { return }
+            withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.settleDuration), reduceMotion: reduceMotion)) {
+                index = adjusted
+            }
+            onSettle(adjusted)
+        }
     }
 
     private func cardView(_ card: Card) -> some View {
@@ -309,6 +329,13 @@ struct TitheSwipeDeck: View {
             if drag < -dragCommitDistance { return min(count - 1, index + 1) }
             if drag > dragCommitDistance { return max(0, index - 1) }
             return index
+        }
+
+        /// VoiceOver / Switch Control adjust: one card per step, clamped, the same
+        /// range a settled drag can reach.
+        static func adjustedIndex(from index: Int, by step: Int, count: Int) -> Int {
+            guard count > 0 else { return 0 }
+            return min(count - 1, max(0, index + step))
         }
 
         static func iconSymbol(for icon: Card.Icon) -> String {
