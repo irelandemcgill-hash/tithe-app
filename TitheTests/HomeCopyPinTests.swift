@@ -431,6 +431,28 @@ final class HomeCopyPinTests: XCTestCase {
                        "the derived note carries edge whitespace — the separator was narrowed")
     }
 
+    /// Home gift card, PROPOSED P-64a / P-65a / P-66a (not approved). Future's words are untouched.
+    ///
+    /// Plan `.planning/plans/2026-09-21-home-gift-card.md`, Task 1 (STAGED, unlanded). The plan
+    /// wrote these eight assertions against `HomeScreen.Copy.…`. Two facts of the tree differ:
+    /// the type is `RedesignHomeScreen`, and its `Copy` is `private` (the house pattern; see
+    /// `testTheOutstandingNoteIsPinnedByTheValueTheMemberReads` above). So the four selectors
+    /// are reached through the same kind of internal forwarding window R-C15 opened for
+    /// `outstandingTransferNote`. Expected values are the plan's, byte for byte.
+    ///
+    /// *** NAMED MUTANT `m1-destination-ignores-gift` (`destinationLine` returns `toFuture`
+    /// whatever `isGift` is): dies on the second assertion here. ***
+    func test_homeObligationCopyIsPathAware() {
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(isGift: false), "to Future")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(isGift: true), "to Philanthropy")
+        XCTAssertEqual(RedesignHomeScreen.obligationCTA(isGift: false), "Complete transfer")
+        XCTAssertEqual(RedesignHomeScreen.obligationCTA(isGift: true), CopyBank.Obligation.giveCTA)
+        XCTAssertEqual(RedesignHomeScreen.blockingNote(isGift: false), "Reclaiming starts again once you move it.")
+        XCTAssertEqual(RedesignHomeScreen.blockingNote(isGift: true), "Reclaiming starts again once you give it.")
+        XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: false), "reached Future")
+        XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: true), "reached Philanthropy")
+    }
+
     /// The vocabulary law, applied to the eleven states' own copy rather than
     /// to the tree at large: no banned word, no em dash, no exclamation point,
     /// and "window" retired.

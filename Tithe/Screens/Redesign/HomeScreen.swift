@@ -531,17 +531,17 @@ struct RedesignHomeScreen: View {
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.homeTitleHeadline)
                 Spacer().frame(height: 5)
-                Text(Copy.toFuture)
+                Text(Copy.destinationLine(isGift: content.obligationIsGift))
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.76))
                     .titheLineBox(.bodyMedium)
                 Spacer().frame(height: 14)
-                Text(Copy.completeTransferNote)
+                Text(Copy.blockingNote(isGift: content.obligationIsGift))
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.66))
                     .titheLineBox(.bodyMedium)
                 Spacer().frame(height: 16)
-                TithePillButton(Copy.completeTransferCTA, action: completeTransfer)
+                TithePillButton(Copy.obligationCTA(isGift: content.obligationIsGift), action: completeTransfer)
             }
             .padding(20)
             .background(
@@ -738,7 +738,7 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk.opacity(0.88))
                 .titheLineBox(.clockFigure)
             Spacer().frame(height: 9)
-            Text(Copy.reachedFuture)
+            Text(Copy.settledLine(isGift: content.obligationIsGift))
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.72))
                 .titheLineBox(.bodySmall)
@@ -1014,6 +1014,8 @@ struct RedesignHomeScreen: View {
     // MARK: - The one derived string, exposed for a by-value pin
 
     /// `Copy.completeTransferNote`, and nothing else in `Copy`, readable from the test target.
+    /// (CORRECTED 2026-09-21: "nothing else" held until the Home gift card's four selectors were
+    /// given the same kind of window, directly below this one. STAGED, unlanded.)
     ///
     /// Copy test, fix round 1 (FD-85, ruling R-C15, 2026-09-16). `Copy` is `private` — the house
     /// pattern for every redesign screen — so Task 3's pins could assert the SOURCE
@@ -1028,6 +1030,18 @@ struct RedesignHomeScreen: View {
     /// It mints nothing and renders nothing — it forwards. The card still draws
     /// `Copy.completeTransferNote`.
     static var outstandingTransferNote: String { Copy.completeTransferNote }
+
+    // MARK: - The four path-aware selectors, exposed for a by-value pin
+    //
+    // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). The plan's pin
+    // reads `Copy.destinationLine(isGift:)` and its three siblings directly; `Copy` is `private`
+    // (the house pattern, see above), so these forward them at internal visibility exactly as
+    // `outstandingTransferNote` does. They mint nothing and render nothing. The cards still draw
+    // `Copy`'s own functions.
+    static func destinationLine(isGift: Bool) -> String { Copy.destinationLine(isGift: isGift) }
+    static func obligationCTA(isGift: Bool) -> String { Copy.obligationCTA(isGift: isGift) }
+    static func blockingNote(isGift: Bool) -> String { Copy.blockingNote(isGift: isGift) }
+    static func settledLine(isGift: Bool) -> String { Copy.settledLine(isGift: isGift) }
 
     // MARK: - Locked copy — byte-verbatim, `Tithe Tabs.dc.html`'s own defaults
 
@@ -1098,6 +1112,15 @@ struct RedesignHomeScreen: View {
         static let settleAnotherWay = "Keep it open, or settle it another way"
 
         static let reclaimedThisMonthLabel = "reclaimed this month"
+
+        // PROPOSED 2026-09-21 (P-64a, P-65a, P-66a; not approved). A gift reaches these cards
+        // (`ObligationSurface.swift:21`); Future's words are returned unchanged.
+        static func destinationLine(isGift: Bool) -> String { isGift ? "to Philanthropy" : toFuture }
+        static func obligationCTA(isGift: Bool) -> String { isGift ? CopyBank.Obligation.giveCTA : completeTransferCTA }
+        static func blockingNote(isGift: Bool) -> String {
+            isGift ? "Reclaiming starts again once you give it." : completeTransferNote
+        }
+        static func settledLine(isGift: Bool) -> String { isGift ? "reached Philanthropy" : reachedFuture }
 
     }
 

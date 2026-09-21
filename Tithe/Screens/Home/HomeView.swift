@@ -239,6 +239,9 @@ struct HomeView: View {
         let outstanding = obligationCard(surface)?.0
         let settledAmount: Double? = { if case .settledRecede(let r, _) = surface { return r.amountOrGoal } else { return nil } }()
         let pendingRecord: ConsequenceRecord? = { if case .pending(let r) = surface { return r } else { return nil } }()
+        // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). The settled
+        // card's record, read from the same case `settledAmount` reads, for its method alone.
+        let settledMethod: TitheMethod? = { if case .settledRecede(let r, _) = surface { return r.method } else { return nil } }()
         let carried: String? = storedDebt.flatMap { debt in
             guard debt.isPastAlertThreshold(now: now), case .alert(let remaining, _) = Self.alertStanding(debt: debt) else { return nil }
             return remaining
@@ -301,7 +304,12 @@ struct HomeView: View {
             // the cell draws its title alone.
             upcoming: upcoming.map {
                 RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end, amount: nil, pathName: nil)
-            }
+            },
+            // Home gift card (same plan). The surface is ONE case, so at most one of these two is
+            // non-nil: the outstanding or lapsed card's record, else the settled card's. The
+            // mapping turns `.cause` into the gift's words (PROPOSED, not approved); Future and
+            // no record draw Future's words as before.
+            obligationMethod: outstanding?.method ?? settledMethod
         )
         var variants = RedesignHomeVariants()
         let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0

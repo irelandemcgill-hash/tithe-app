@@ -118,6 +118,17 @@ struct RedesignHomeContent: Equatable {
     /// then draws its title alone.
     var upcomingNote: String = ""
 
+    // MARK: the obligation cards' path (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded)
+
+    /// True when the record the outstanding or settled card states is a GIFT (`.cause`;
+    /// `ObligationSurface.swift:21` admits it). The screen reads it to choose between Future's
+    /// words, unchanged, and the gift's, which are PROPOSED (P-64a, P-65a, P-66a; not approved).
+    /// A `var` with the absent default, like every optional value above it on this type: a `let`
+    /// with an inline default would leave the synthesized memberwise init, so this is the form
+    /// that keeps every fixture call site (`ScreenFixtures`, `HomeSeed`) unchanged and drawing
+    /// Future's words exactly as before.
+    var obligationIsGift: Bool = false
+
     /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.
     var hasCarriedProgress: Bool { !carriedProgressLabel.isEmpty }
     var hasUpcoming: Bool { !upcomingTitle.isEmpty }

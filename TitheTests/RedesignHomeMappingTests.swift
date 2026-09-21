@@ -71,6 +71,24 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(c.reclaimedComparisonLabel, "+8h 12m from July")
     }
 
+    /// Home gift card (plan `2026-09-21-home-gift-card.md`, Task 1; STAGED, unlanded; the words it
+    /// selects are PROPOSED, not approved). The surfaced record's method decides which words the
+    /// two obligation cards draw: a gift (`.cause`) is a gift, Future is not, and so is no record
+    /// at all, which is what every fixture and every existing `Sources` call site passes.
+    ///
+    /// *** NAMED MUTANT `m2-mapping-always-false` (`obligationIsGift: false` in `content`): dies
+    /// on the first assertion here. ***
+    func test_obligationIsGiftFollowsTheSurfacedRecordsMethod() {
+        var s = fullSources(); s.obligationMethod = .cause
+        XCTAssertTrue(RedesignHomeMapping.content(s).obligationIsGift)
+        s.obligationMethod = .future
+        XCTAssertFalse(RedesignHomeMapping.content(s).obligationIsGift)
+        s.obligationMethod = nil
+        XCTAssertFalse(RedesignHomeMapping.content(s).obligationIsGift)
+        XCTAssertFalse(RedesignHomeMapping.content(fullSources()).obligationIsGift,
+                       "a Sources that names no method must draw Future's words, as today")
+    }
+
     /// *** NAMED MUTANT (b) — rendering a comparison when the delta line is nil dies here. ***
     func test_comparisonIsAbsentWithoutBothMonths() {
         var s = fullSources(); s.reclaimedComparison = nil

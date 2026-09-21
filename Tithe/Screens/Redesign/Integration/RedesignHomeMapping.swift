@@ -103,12 +103,17 @@ enum RedesignHomeMapping {
         /// Fix plan A Task 2 (row A5): the next scheduled session, when one is far enough out
         /// that `.upcomingRelevant` is the state. Nil otherwise, and the cell is absent.
         var upcoming: Upcoming?
+        /// Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). The method
+        /// of the record the outstanding or settled card states, from the same resolved surface
+        /// that supplies `outstandingAmount` / `settledAmount`. Nil when no record is surfaced.
+        var obligationMethod: TitheMethod?
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
              outstandingReclaimedSeconds: Int? = nil, settledAmount: Double? = nil, carriedRemaining: String? = nil,
              carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil,
-             carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil) {
+             carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil,
+             obligationMethod: TitheMethod? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -124,6 +129,7 @@ enum RedesignHomeMapping {
             self.carriedProgress = carriedProgress
             self.carriedDaysRemaining = carriedDaysRemaining
             self.upcoming = upcoming
+            self.obligationMethod = obligationMethod
         }
     }
 
@@ -201,7 +207,11 @@ enum RedesignHomeMapping {
             upcomingNote: s.upcoming.flatMap { u -> String? in
                 guard let amount = u.amount, let path = u.pathName else { return nil }
                 return String(format: Copy.upcomingNoteFormat, amount, path)
-            } ?? ""
+            } ?? "",
+            // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). A gift is
+            // a `.cause` record and nothing else; Future, and no record at all, draw Future's
+            // words as before. The gift's words themselves are PROPOSED, not approved.
+            obligationIsGift: s.obligationMethod == .cause
         )
     }
 
