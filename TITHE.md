@@ -99,6 +99,23 @@ five minutes (`donationTimeoutInterval = 300`,
 **two days** and the member's apps stay shielded each day until they meet the elevated
 target. No dollars are involved on this path.
 
+> **CORRECTED 2026-09-21 (found while checking the App Store description, P-63).** The clause
+> above, "the member's apps stay shielded each day until they meet the elevated target", is
+> **false against code** and is kept so the correction is visible. Carrying the gap forward does
+> not shield anything. `SessionService.chooseFitnessDebt()`
+> ([SessionService.swift:1265](Tithe/Services/SessionService.swift#L1265)) saves a `FitnessDebt`
+> record (`:1339`) and ends at `phase = .earlyExit` (`:1362`), with the shields already lifted by
+> the exit gate (`:1368`, "shields that `confirmEarlyExit` lifted"). No file that applies a shield
+> reads `FitnessDebt`, and neither shield extension references it
+> (`grep -rln FitnessDebt Tithe DeviceActivityMonitorExtension ShieldConfigExtension ShieldActionExtension`).
+> What the carried record does: it closes as settled once Health shows the remaining gap delivered
+> since the most recent break (`settleDeliveredFitnessDebtIfNeeded`, `:1820-1844`, R10); it raises
+> the Home alert at day 7 (`FitnessDebt.alertThresholdDays`,
+> [FitnessDebt.swift:296](Tithe/Models/FitnessDebt.swift#L296)); and it closes as lapsed at day 14
+> (`ceilingDays`, `:302`). The apps stay shielded ONLY on the other choice, "Move to unlock now"
+> (the earn-back lock), and only until that goal is met. *Not checked:* whether an open carried
+> record changes the goal of the member's NEXT Fitness session.
+
 The day count is `FitnessDebt.carryForwardDays = 2`
 ([FitnessDebt.swift](Tithe/Models/FitnessDebt.swift)) — **founder ruling 2026-07-31**,
 changed from three. It sets both the length of the window and the height of the daily bar,
