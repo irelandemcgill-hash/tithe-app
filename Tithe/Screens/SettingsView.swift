@@ -201,6 +201,9 @@ struct SettingsView: View {
                 }
                 // VoiceOver fix wave 2026-09-21 (G5): the switch is announced with the row's own label.
                 .accessibilityElement(children: .combine)
+                // Review 2026-09-21: a combined row's double tap lands on the row's centre, which
+                // here is empty space, so the flip is made explicit (same pattern as LedgerView's row).
+                .accessibilityAction { calendarSyncEnabled.toggle() }
                 .padding(.horizontal, TitheSpacing.lg)
                 .padding(.vertical, 14)
                 .onChange(of: calendarSyncEnabled) { _, enabled in
@@ -1201,6 +1204,8 @@ struct SettingsView: View {
         }
         // VoiceOver fix wave 2026-09-21 (G5): the switch is announced with the row's own label.
         .accessibilityElement(children: .combine)
+        // Review 2026-09-21: the flip is made explicit; see the calendar row above.
+        .accessibilityAction { isOn.wrappedValue.toggle() }
         .padding(.horizontal, TitheSpacing.lg)
         .padding(.vertical, 10)
     }

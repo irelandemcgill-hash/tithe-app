@@ -2563,3 +2563,17 @@ itself). The twelve fixture screens that draw the changed components are byte-id
 after (`cmp`, two different builds confirmed by binary timestamp and symbol check). Register §T
 addendum 19.
 
+## 2026-09-21 — floor 2751 → 2753 (review fixes to the VoiceOver wave, inside the same grant)
+
+| Contributor | Δ | Tests |
+|---|---|---|
+| A combined Settings switch row flips through an explicit accessibility action (reviewer: a synthetic tap lands on the row's empty centre; `LedgerView.swift:557-562` is the precedent) | **+1** | `test_settingsSwitchRowsFlipThroughAnExplicitAction` (source pin, two assertions) |
+| The exit cover's announcement is checked against the live phase at post time (reviewer: the post could land while the cover is being dismissed) | **+1** | `test_theExitChainAnnouncementIsGuardedByTheLivePhase` (source pin, two assertions) |
+
+2751 + 2 = **2753**, matching the measured total — `Executed 2753 tests, with 4 tests skipped and
+0 failures (0 unexpected)`, `xcresulttool` 2753 / 2749 passed / 4 skipped / 0 failed, original Mac's
+lane simulator. All four assertions seen failing under their named mutants (controller's run),
+then restored from byte copies. Both remain device-only questions in the end: Leg I S15 (e), (f).
+Independent review of `10f23033..1daec5a8` (swift-reviewer): no Critical or High; these were its
+two Mediums. Register §T addendum 19 covers them (the same two surfaces it granted).
+

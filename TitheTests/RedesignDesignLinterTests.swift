@@ -711,6 +711,24 @@ final class RedesignDesignLinterTests: XCTestCase {
         XCTAssertTrue(helper.contains("UIAccessibility.post(notification: .screenChanged, argument: nil)"))
     }
 
+    /// Review 2026-09-21: a combined switch row flips through an explicit action, not through
+    /// where a synthetic tap happens to land. Mutants: delete either `.accessibilityAction`.
+    func test_settingsSwitchRowsFlipThroughAnExplicitAction() throws {
+        let source = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(source.contains(".accessibilityAction { calendarSyncEnabled.toggle() }"))
+        XCTAssertTrue(source.contains(".accessibilityAction { isOn.wrappedValue.toggle() }"))
+    }
+
+    /// Review 2026-09-21: the exit cover's announcement is checked against the live phase at post
+    /// time. Mutants: drop the `isLive` guard in the helper; drop the trailing check at the cover.
+    func test_theExitChainAnnouncementIsGuardedByTheLivePhase() throws {
+        let helper = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TitheHoldButton.swift"))
+        XCTAssertTrue(helper.contains("guard isLive() else { return }"))
+        let app = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains(".titheAnnouncesScreenChange(on: sessionService.phase) { sessionService.phase.isExitChainGate }"))
+    }
+
     /// G7 (register section T addendum 19, "announce the exit gate"): the three exit gates swap in
     /// place inside one cover; VoiceOver is told when the gate changes. Mutant: remove the modifier
     /// from the exit cover -> fails.

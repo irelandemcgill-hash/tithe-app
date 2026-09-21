@@ -892,7 +892,7 @@ struct TitheApp: App {
                     // VoiceOver fix wave 2026-09-21 (G7; register section T addendum 19): the three
                     // gates swap in place in this one cover. Reads the phase, speaks nothing of its
                     // own, decides nothing.
-                    .titheAnnouncesScreenChange(on: sessionService.phase)
+                    .titheAnnouncesScreenChange(on: sessionService.phase) { sessionService.phase.isExitChainGate }
             }
             // Fitness exit decision screen (charity or two-day carry-forward)
             .fullScreenCover(isPresented: Binding(

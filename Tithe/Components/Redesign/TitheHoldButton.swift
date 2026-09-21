@@ -72,10 +72,16 @@ extension View {
     /// container gives VoiceOver no signal. When `driver` changes, tell it the screen changed;
     /// it then reads the new screen's first element. Speaks no string of its own, and is a no-op
     /// when VoiceOver is off.
-    func titheAnnouncesScreenChange<V: Equatable>(on driver: V) -> some View {
+    ///
+    /// `isLive` (review 2026-09-21): a container that can be torn down by the same change that
+    /// moved `driver` (the exit-chain cover, when the phase leaves the gate set) passes a check
+    /// that is read at post time, so nothing is announced over a cover that is going away; the
+    /// system announces a dismissal itself.
+    func titheAnnouncesScreenChange<V: Equatable>(on driver: V, isLive: @escaping () -> Bool = { true }) -> some View {
         onChange(of: driver) { _, _ in
             guard UIAccessibility.isVoiceOverRunning else { return }
             DispatchQueue.main.async {
+                guard isLive() else { return }
                 UIAccessibility.post(notification: .screenChanged, argument: nil)
             }
         }
