@@ -1,3 +1,3 @@
 - [Launch deadline 2026-09-28](project_launch_deadline_2026-09-28.md) — 2026-09-18 critical-path verdict NOT READY, fork analysis, three longest poles with owners
 - [Release-config gaps hidden by Debug](feedback_release_config_gaps.md) — read Release arms, check entitlements vs frameworks, Debug-on-device shows mocks, dry-run staged patches
-- [Score history](project_score_history.md) — nine-dimension scores per run (65 on 09-19, 72 on 09-20), counting patterns, blocker states, cert pending on app host
+- [Score history](project_score_history.md) — nine-dimension scores per run (65 on 09-19, 72 on 09-20, 74 on 09-21; deadline now Fri 09-25; two-baseline trap), counting patterns, blocker states, cert pending on app host

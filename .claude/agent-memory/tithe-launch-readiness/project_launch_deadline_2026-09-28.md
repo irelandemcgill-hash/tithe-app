@@ -13,3 +13,5 @@ Founder set on 2026-09-18: "We must get Tithe app store ready within the next 10
 
 **Why:** the next run should report movement against these three, not re-derive them.
 **How to apply:** re-verify each pole in code first (see [[release-config-gaps-hidden-by-debug]]); if the founder has picked a fork, audit only that fork.
+
+**UPDATE 2026-09-21:** the founder pulled the target in to **Friday 2026-09-25** at a "number one in category" standard (`.planning/STATUS.md:3`). Pole (1) live linking: closed in source, host and certificate live (FD-126 closed), server still undeployed and the only `.env` is sandbox (FD-141). Pole (2) hardware walk: still unrun, must move to 09-23 for Friday to hold. Pole (3): a Release archive signs on the original Mac with HealthKit and Family Controls; Distribution export asserted by the controller; no upload yet; ASC products and listing (description, Support URL) open. See [[launch-readiness-score-history]].
