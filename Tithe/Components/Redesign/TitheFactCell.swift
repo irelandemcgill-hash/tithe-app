@@ -135,6 +135,8 @@ struct TitheFactCell: View {
         .padding(.horizontal, config.style == .tile ? Metrics.paddingHorizontal : 0)
         .background(config.style == .tile ? tileFill : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: config.style == .tile ? Metrics.radius : 0))
+        // VoiceOver fix wave 2026-09-21 (G4): the label and its figure are one fact, one stop.
+        .accessibilityElement(children: .combine)
         .overlay(alignment: .top) {
             if config.style == .hairline {
                 Rectangle()

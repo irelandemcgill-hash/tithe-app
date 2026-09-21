@@ -674,4 +674,14 @@ final class RedesignDesignLinterTests: XCTestCase {
         let trackEnd = try XCTUnwrap(track.range(of: "Text(windowLine)")).lowerBound
         XCTAssertTrue(track[..<trackEnd].contains(".accessibilityHidden(true)"), "the carried track must be hidden")
     }
+
+    /// G4: "Amount" and its figure are one fact. Mutant: delete the combine -> fails.
+    func test_theFactCellRowIsOneVoiceOverStop() throws {
+        let source = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TitheFactCell.swift"))
+        let start = try XCTUnwrap(source.range(of: "trailingBlock(value: value)"))
+        let tail = source[start.lowerBound...]
+        let end = try XCTUnwrap(tail.range(of: ".overlay(alignment: .top)")).lowerBound
+        XCTAssertTrue(tail[..<end].contains(".accessibilityElement(children: .combine)"))
+    }
 }
