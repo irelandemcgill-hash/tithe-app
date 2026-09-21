@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-09-21, afternoon: the old Mac's `.env` is installed, and it is a SANDBOX file (`PLAID_ENV=sandbox`). Do NOT deploy: it would now succeed and ship sandbox Plaid. Founder edits two lines by hand (Production secret, `PLAID_ENV=production`); FD-141 stays open.**
+>
 > **2026-09-21, later still: the Firestore rules tests are RUN, 54/54, local emulator only (they cover the invite keys). Java IS installed (Homebrew, off PATH in agent shells): the line below saying otherwise is corrected. Nothing deployed. FD-141 still open: the `.env` is the example file.**
 >
 > **2026-09-21, later: FD-141 is NOT closed by the `.env` that appeared at 05:04. It is a copy of `.env.example` (empty credentials, `PLAID_ENV=sandbox`). Do not deploy from it. The founder will copy the real file from the old Mac. Java is not installed here either (stub only).**
