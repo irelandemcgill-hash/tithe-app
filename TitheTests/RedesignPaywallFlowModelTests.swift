@@ -136,6 +136,17 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
 
     // MARK: - in flight
 
+    /// CORRECTED 2026-09-20 (fix round 1, reviewer, U-10). This used to assert
+    /// `XCTAssertFalse(model.isPrimaryEnabled, "pill disabled from the tap until the bridge
+    /// returns")` — true of the OLD design, where `isPrimaryEnabled` doubled as both "does the
+    /// pill look enabled" and "may `startTrial` start a new purchase." Those two questions are
+    /// now split (see `isPrimaryEnabled`'s and `canStartPurchase`'s own dated comments):
+    /// `isPrimaryEnabled` stays `true` through the purchase's own window on purpose (the pill
+    /// must still LOOK enabled while working — `isPurchasing`, asserted below, carries the visual
+    /// and `TithePillButton`'s own `isWorking` guard carries the tap-blocking in the live UI); the
+    /// re-entry protection this test actually exercises (a SECOND, direct call into `startTrial`,
+    /// bypassing the pill) is `canStartPurchase`, private — proved here indirectly, by
+    /// `recorder.advances` staying at exactly 1 after both calls resolve.
     func test_secondTapWhileRequestingIsIgnored() async {
         var continuation: AsyncStream<PaywallPurchaseOutcome>.Continuation!
         let stream = AsyncStream<PaywallPurchaseOutcome> { continuation = $0 }
@@ -145,9 +156,10 @@ final class RedesignPaywallFlowModelTests: XCTestCase {
 
         let first = Task { await model.startTrial(.annual) }
         while !model.state.isRequesting { await Task.yield() }
-        XCTAssertFalse(model.isPrimaryEnabled, "pill disabled from the tap until the bridge returns")
+        XCTAssertTrue(model.isPrimaryEnabled, "the pill still looks enabled through the purchase's own window (U-10)")
+        XCTAssertTrue(model.isPurchasing, "the visual + tap-blocking signal is up")
 
-        await model.startTrial(.monthly) // ignored: returns immediately, nothing changes
+        await model.startTrial(.monthly) // ignored: canStartPurchase is false, nothing changes
         XCTAssertTrue(model.state.isRequesting)
 
         continuation.yield(.subscribed)

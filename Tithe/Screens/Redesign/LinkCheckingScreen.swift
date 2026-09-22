@@ -32,6 +32,9 @@ struct LinkCheckingScreen: View {
     /// three, the same strings the shipped `Screen9B_LinkAccounts` draws at `:228`/`:316`. Absent
     /// by default, so every fixture and reference capture of this node is unchanged.
     var failureLine: String? = nil
+    /// U-10 (UX audit group 3, PROPOSAL 2026-09-20). True only while `linkSource()` is in flight.
+    /// Default keeps every fixture-route render pixel-identical.
+    var isWorking: Bool = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -73,7 +76,7 @@ struct LinkCheckingScreen: View {
     private var bottomCTAs: some View {
         VStack(spacing: Metrics.ctaGap) {
             noticeLine
-            TithePillButton(Copy.cta, enabled: isPrimaryEnabled, action: primaryAction)
+            TithePillButton(Copy.cta, enabled: isPrimaryEnabled, isWorking: isWorking, action: primaryAction)
             // D13 (UX audit 2026-09-20): the control used to disappear from the tree while
             // requesting, jumping the CTA above it. It now stays and disables instead — D12
             // (landed) makes a disabled TitheQuietTextButton visibly dim.

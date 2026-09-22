@@ -26,6 +26,11 @@ struct PaywallFlowState: Equatable {
     /// Hunt #9 (2026-09-20). True only while a "Try again" refresh is in flight — the shipped
     /// screens' own `isRetryingProducts` (`Screen13_Paywall.swift:230`, `PaywallView.swift:216`).
     var isRetrying: Bool = false
+    /// U-10 (UX audit group 3, PROPOSAL 2026-09-20). True only while `startTrial`'s own
+    /// `bridge.purchase(plan)` is in flight — narrower than `isRequesting` (which also covers
+    /// `prepare()`/`restore()`/`retryProducts()`) because the purchase pill is the one control
+    /// that needed a working state distinct from "disabled" (U-10's whole finding).
+    var isPurchasing: Bool = false
 
     static let initial = PaywallFlowState(isPrepared: false, productsAvailable: false, isRequesting: false, alertMessage: nil, hasAdvanced: false)
 }
@@ -54,9 +59,22 @@ final class RedesignPaywallFlowModel: ObservableObject {
         self.onBack = onBack
     }
 
-    /// The pill's enabled state: prepared, a product to buy, nothing in flight.
+    /// The pill's enabled state: prepared, a product to buy, nothing OTHER than the purchase
+    /// itself in flight.
+    ///
+    /// CORRECTED 2026-09-20 (fix round 1, reviewer, U-10). This used to read `!state.isRequesting`
+    /// outright — which, once `startTrial()` started setting `state.isPurchasing` alongside
+    /// `state.isRequesting`, meant the pill went `enabled: false` for the ENTIRE purchase window,
+    /// the same window `isWorking` (`PaywallScreen.isPurchasing`, read from this) is supposed to
+    /// keep looking enabled. `enabled: false` overrides `isWorking`'s full-strength fill at the
+    /// pill (`TithePillButton.body`'s `.disabled(!enabled)`), so the CTA drew dimmed regardless of
+    /// `isWorking` — caught only by looking at the recaptured screenshot, not by any pin.
+    /// `!isRequesting || isPurchasing` reads "not requesting anything, OR the one thing it is
+    /// requesting is the purchase itself" — so `prepare()`/`restore()`/`retryProducts()` still
+    /// disable the pill exactly as before (none of them touch `isPurchasing`), and only the
+    /// purchase's own window stops folding into `enabled`.
     var isPrimaryEnabled: Bool {
-        state.isPrepared && state.productsAvailable && !state.isRequesting && !state.hasAdvanced
+        state.isPrepared && state.productsAvailable && (!state.isRequesting || state.isPurchasing) && !state.hasAdvanced
     }
 
     /// W-3 / F1 (whole-plan review, 2026-09-19). `restore()`'s own guard, drawn: prepared, and
@@ -81,6 +99,21 @@ final class RedesignPaywallFlowModel: ObservableObject {
         !state.isPrepared || state.productsAvailable
     }
 
+    /// U-10 (UX audit group 3, PROPOSAL). Read-through so the view never touches `state` directly
+    /// for this, matching `isPrimaryEnabled`/`isRestoreEnabled`'s own shape.
+    var isPurchasing: Bool { state.isPurchasing }
+
+    /// `startTrial`'s OWN re-entry guard (fix round 1, added alongside `isPrimaryEnabled`'s
+    /// relaxation above). Deliberately NOT the same property: `isPrimaryEnabled` now stays `true`
+    /// through a purchase's own window so the pill looks enabled (`isWorking` carries the visual
+    /// + the tap-blocking there); a SECOND, direct call into `startTrial` — the exact shape
+    /// `test_secondTapWhileRequestingIsIgnored` makes, bypassing the pill entirely — must still be
+    /// refused while one is already in flight, or two concurrent `bridge.purchase()` calls could
+    /// fire. `private`: nothing outside this model reads it.
+    private var canStartPurchase: Bool {
+        state.isPrepared && state.productsAvailable && !state.isRequesting && !state.hasAdvanced
+    }
+
     // MARK: - intents
 
     /// The shipped `.task` (`Screen13_Paywall.swift:79-119`) through the bridge. Runs once.
@@ -101,12 +134,16 @@ final class RedesignPaywallFlowModel: ObservableObject {
     }
 
     /// "Start the trial" for the selected plan: the shipped `handlePurchase` (`:336-362`)
-    /// through the bridge. Ignored while disabled (in flight, unprepared, no product).
+    /// through the bridge. Ignored while disabled (in flight, unprepared, no product) — checked
+    /// via `canStartPurchase`, not the view-facing `isPrimaryEnabled` (see that property's own
+    /// dated comment for why the two split).
     func startTrial(_ plan: RedesignPlan) async {
-        guard isPrimaryEnabled else { return }
+        guard canStartPurchase else { return }
         state.isRequesting = true
+        state.isPurchasing = true
         let outcome = await bridge.purchase(plan)
         state.isRequesting = false
+        state.isPurchasing = false
         guard !hasLeft else { return }
         switch outcome {
         case .subscribed:

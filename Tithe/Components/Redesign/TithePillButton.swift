@@ -129,6 +129,14 @@ struct TithePillButton: View {
     enum Haptic { case action, none }
     var haptic: Haptic = .action
 
+    /// U-10 (UX audit group 3, PROPOSAL 2026-09-20). "Slow looks the same as broken": every
+    /// StoreKit and bank wait rendered only as a disabled pill, with the same look a dead CTA
+    /// gets. `true` keeps the fill at FULL strength (never the `enabled: false` dim — the whole
+    /// point is that "working" reads differently from "gated"), swaps the label for the same
+    /// `ProgressView` treatment `SignInScreen`'s Apple button already uses, and blocks taps.
+    /// Defaulted `false` so every existing call site is byte-identical.
+    var isWorking: Bool = false
+
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -141,6 +149,7 @@ struct TithePillButton: View {
         width: CGFloat? = nil,
         borderAlpha: Double? = nil,
         haptic: Haptic = .action,
+        isWorking: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -149,51 +158,81 @@ struct TithePillButton: View {
         self.width = width
         self.borderAlpha = borderAlpha
         self.haptic = haptic
+        self.isWorking = isWorking
         self.action = action
     }
 
     var body: some View {
         Button(action: handleTap) {
-            Text(title)
-                .font(TitheTypography.ctaLabel)
-                .tracking(TitheTypography.RedesignTracking.ctaLabel)
-                .lineLimit(1)
-                // The CTA label's own 02-TOKENS §3 line box (17 x 1.20 =
-                // 20.4pt). It sits INSIDE the pill's fixed `Metrics.height`
-                // (58, 02-TOKENS §4), which dominates it — so this is a no-op
-                // on the pill's geometry and is here only so the label is not
-                // the one redesign `Text` in the tree without its role's box.
-                // Placement is load-bearing: applied AFTER `.frame(height:)`
-                // it would add 3.4pt of padding OUTSIDE the capsule and make
-                // every screen with a CTA 3.4pt taller. Measured that way
-                // first, this round, and moved here.
-                .titheLineBox(.ctaLabel)
-                .frame(maxWidth: width == nil ? .infinity : nil)
-                .frame(width: width, height: Metrics.height)
-                .foregroundStyle(Metrics.ink(for: style, enabled: enabled))
-                .background(Metrics.fill(for: style, enabled: enabled))
-                .overlay(
-                    Metrics.shape
-                        .stroke(
-                            Metrics.borderColorResolved(for: style, alpha: borderAlpha),
-                            lineWidth: Metrics.borderWidth(for: style)
-                        )
-                )
-                .clipShape(Metrics.shape)
-                // "Press: brightness(0.96) + 1pt downward settle, 140ms
-                // ease-out." `TitheButtonMotion.pressBrightness`'s own doc
-                // comment says it is "passed to SwiftUI's `.brightness()`"
-                // directly — consumed literally here, not as a computed delta.
-                .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
-                .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
+            Group {
+                if isWorking {
+                    // SignInScreen.swift's own Apple-button treatment, reused verbatim: a
+                    // CircularProgressViewStyle tinted from the style's own (full-strength) ink —
+                    // no new token, system-animated so Reduce Motion is honoured for free.
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: Metrics.ink(for: style, enabled: true)))
+                } else {
+                    Text(title)
+                        .font(TitheTypography.ctaLabel)
+                        .tracking(TitheTypography.RedesignTracking.ctaLabel)
+                        .lineLimit(1)
+                        // The CTA label's own 02-TOKENS §3 line box (17 x 1.20 =
+                        // 20.4pt). It sits INSIDE the pill's fixed `Metrics.height`
+                        // (58, 02-TOKENS §4), which dominates it — so this is a no-op
+                        // on the pill's geometry and is here only so the label is not
+                        // the one redesign `Text` in the tree without its role's box.
+                        // Placement is load-bearing: applied AFTER `.frame(height:)`
+                        // it would add 3.4pt of padding OUTSIDE the capsule and make
+                        // every screen with a CTA 3.4pt taller. Measured that way
+                        // first, this round, and moved here.
+                        .titheLineBox(.ctaLabel)
+                }
+            }
+            .frame(maxWidth: width == nil ? .infinity : nil)
+            .frame(width: width, height: Metrics.height)
+            .foregroundStyle(Metrics.ink(for: style, enabled: isWorking ? true : enabled))
+            .background(Metrics.fill(for: style, enabled: isWorking ? true : enabled))
+            .overlay(
+                Metrics.shape
+                    .stroke(
+                        Metrics.borderColorResolved(for: style, alpha: borderAlpha),
+                        lineWidth: Metrics.borderWidth(for: style)
+                    )
+            )
+            .clipShape(Metrics.shape)
+            // "Press: brightness(0.96) + 1pt downward settle, 140ms
+            // ease-out." `TitheButtonMotion.pressBrightness`'s own doc
+            // comment says it is "passed to SwiftUI's `.brightness()`"
+            // directly — consumed literally here, not as a computed delta.
+            .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
+            .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
         }
         .buttonStyle(.plain)
+        // CORRECTED 2026-09-20 (fix round 1, reviewer). This used to read `!enabled ||
+        // isWorking`, which hands the whole button to SwiftUI's own disabled rendering while
+        // working — the opposite of the brief ("the fill stays at full strength"): the ink/fill
+        // overrides above cannot reach past `.disabled(true)`'s own dimming. `isWorking`'s
+        // inertness is carried entirely by the two guards below (`handleTap()`'s and this
+        // gesture's `guard enabled, !isWorking`) — `.disabled` now reflects `enabled` alone, so a
+        // working pill renders exactly as enabled, with the spinner on top.
         .disabled(!enabled)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { _ in guard enabled else { return }; setPressed(true) }
+                .onChanged { _ in guard enabled, !isWorking else { return }; setPressed(true) }
                 .onEnded { _ in setPressed(false) }
         )
+        // U-10. VoiceOver-only — nothing new is drawn as text (the sighted label stays whatever
+        // `title` already is; only the accessibility VALUE changes while working).
+        .accessibilityLabel(title)
+        .accessibilityValue(isWorking ? Copy.working : "")
+        // A working pill's VALUE changes on its own (nothing the member did caused it) — the
+        // same trait `ProgressView` itself carries, so VoiceOver does not re-announce every tick.
+        .accessibilityAddTraits(isWorking ? .updatesFrequently : [])
+    }
+
+    /// P-61, PROPOSED — not final, not in the copy register. VoiceOver only.
+    private enum Copy {
+        static let working = "Working"
     }
 
     private func setPressed(_ pressed: Bool) {
@@ -205,8 +244,12 @@ struct TithePillButton: View {
     private func handleTap() {
         // The enabled guard stays FIRST: a disabled or `.gated` pill stays visible and dead
         // (03-PRIMITIVES §1), and a dead CTA must not buzz — that would be the app answering a
-        // tap it is refusing.
-        guard enabled else { return }
+        // tap it is refusing. `isWorking` joins it (U-10). CORRECTED 2026-09-20 (fix round 1):
+        // `.disabled` no longer carries `isWorking` (see `body`'s own dated comment — it drew the
+        // pill dimmed, which a working pill must not be), so THIS guard is now the only thing
+        // that keeps a real VoiceOver or touch activation from firing `action()` while working,
+        // not a backstop for a direct test call.
+        guard enabled, !isWorking else { return }
         if haptic == .action { TitheHaptics.action() }
         action()
     }

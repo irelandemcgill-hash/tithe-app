@@ -510,8 +510,15 @@ struct DebugScreenRouter: View {
             // `-titheSeedPaywallStore` above. Absent, both default `true`, so today's
             // `linkChecking` reference capture is unaffected.
             LinkCheckingScreen(
-                isPrimaryEnabled: ProcessInfo.processInfo.arguments.value(after: "-titheSeedLinkChecking") != "requesting",
-                showsLater: ProcessInfo.processInfo.arguments.value(after: "-titheSeedLinkChecking") != "requesting"
+                // CORRECTED 2026-09-20 (fix round 1, reviewer, U-10). This tied `isPrimaryEnabled`
+                // to the same flag as `isWorking` below, which is the exact call-site bug the
+                // reviewer's recapture caught in production (`RedesignLinkFlow.swift`'s own dated
+                // correction, same day): `enabled: false` overrides `isWorking`'s full-strength
+                // fill. `true`, matching the corrected production wiring exactly.
+                isPrimaryEnabled: true,
+                showsLater: ProcessInfo.processInfo.arguments.value(after: "-titheSeedLinkChecking") != "requesting",
+                // U-10 capture aid (UX audit group 3, PROPOSAL). Same flag, same shape.
+                isWorking: ProcessInfo.processInfo.arguments.value(after: "-titheSeedLinkChecking") == "requesting"
             )
         case .linkConsent:
             LinkConsentScreen()
@@ -553,7 +560,10 @@ struct DebugScreenRouter: View {
                 isEligibleForTrial: ScreenFixtures.paywallTrialEligible(from: paywallArgs),
                 // FD-129(a) capture aid: `-titheSeedPaywallStore annualOnly|monthlyOnly` drives
                 // this directly; absent, `RedesignPlan.allCases`, so today's capture is unaffected.
-                visiblePlans: store.visiblePlans
+                visiblePlans: store.visiblePlans,
+                // U-10 capture aid: `-titheSeedPaywallPurchasing`. Absent, false, so today's
+                // capture is unaffected.
+                isPurchasing: ScreenFixtures.paywallPurchasing(from: paywallArgs)
             )
         case .startingSchedule:
             StartingScheduleScreen()

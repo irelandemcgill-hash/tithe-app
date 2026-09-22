@@ -57,14 +57,30 @@ final class RedesignLinkFlowPinTests: XCTestCase {
 
     // MARK: - 1 · RedesignLinkFlow.swift call sites (NAMED MUTANT (o))
     //
-    // Hardcoding `isPrimaryEnabled: true` at any one of the four call sites (or dropping
-    // `showsLater:` from any of the three that carry it) drops this count and fails the pin.
+    // Dropping `showsLater:` from any of the three that carry it drops that count and fails the
+    // second pin below. CORRECTED 2026-09-20 (fix round 1, U-10): `isPrimaryEnabled: true` is no
+    // longer the mutant for `.checking`/`.consent`/`.complete` — it is the fix (see the dated
+    // comment on the pin immediately below). It remains the mutant for `.choose` alone, which
+    // ruling S7's original coupling still governs.
 
-    func testRedesignLinkFlowPassesIsPrimaryEnabledAtAllFourCallSites() throws {
+    /// CORRECTED 2026-09-20 (fix round 1, reviewer, U-10). This asserted all four call sites
+    /// passed `isPrimaryEnabled: !model.state.isRequesting` (ruling S7's original shape). Once
+    /// `LinkCheckingScreen`/`LinkConsentScreen`/`LinkCompleteScreen` gained `isWorking:
+    /// model.state.isRequesting` (U-10), that same expression ALSO feeding `isPrimaryEnabled`
+    /// meant `enabled: false` and `isWorking: true` fired together on every request — and
+    /// `TithePillButton`'s `.disabled(!enabled)` dims regardless of `isWorking`, so all three
+    /// requesting pills drew dimmed, not working (caught by recapturing `linkChecking-working`
+    /// and looking). `isRequesting` on each of those three steps means exactly ITS OWN one
+    /// action, which `isWorking` now covers in full, so `isPrimaryEnabled` there is a bare `true`.
+    /// `.choose` is untouched — U-10 did not add `isWorking` there, so ruling S7's original
+    /// coupling still holds for it alone.
+    func testRedesignLinkFlowPassesIsPrimaryEnabledPerRulingS7ExceptWhereIsWorkingNowCoversIt() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLinkFlow.swift"))
-        let count = Self.occurrences(of: "isPrimaryEnabled: !model.state.isRequesting", in: source)
-        XCTAssertEqual(count, 4, "LinkChooseScreen/LinkCheckingScreen/LinkConsentScreen/LinkCompleteScreen must each "
-                       + "receive isPrimaryEnabled: !model.state.isRequesting, per ruling S7")
+        let oldShapeCount = Self.occurrences(of: "isPrimaryEnabled: !model.state.isRequesting", in: source)
+        XCTAssertEqual(oldShapeCount, 1, "only LinkChooseScreen keeps ruling S7's original coupling")
+        let newShapeCount = Self.occurrences(of: "isPrimaryEnabled: true", in: source)
+        XCTAssertEqual(newShapeCount, 3, "LinkCheckingScreen/LinkConsentScreen/LinkCompleteScreen: isWorking owns the "
+                       + "in-flight signal now, so isPrimaryEnabled is unconditional")
     }
 
     func testRedesignLinkFlowPassesShowsLaterAtTheThreeCallSitesThatHaveALater() throws {

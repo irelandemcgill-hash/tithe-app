@@ -98,18 +98,32 @@ struct RedesignLinkFlow: View {
                 primaryAction: { Task { await model.linkSource() } },
                 secondaryAction: { model.skip() },
                 backAction: { model.back() },
-                isPrimaryEnabled: !model.state.isRequesting,
+                // CORRECTED 2026-09-20 (fix round 1, reviewer, U-10). This read
+                // `!model.state.isRequesting`, the ONLY condition that ever gated this screen's
+                // primary — so once `isWorking` below took over signalling "a request is in
+                // flight," `enabled: false` and `isWorking: true` fired together and `enabled`
+                // won (`TithePillButton.body`'s `.disabled(!enabled)` still dims regardless of
+                // `isWorking`). `isRequesting` on `.checking` means exactly one thing —
+                // `linkSource()` — which `isWorking` already covers in full, so nothing else is
+                // left to gate `isPrimaryEnabled` on.
+                isPrimaryEnabled: true,
                 showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
-                failureLine: model.failureLine
+                failureLine: model.failureLine,
+                // U-10 (UX audit group 3, PROPOSAL 2026-09-20).
+                isWorking: model.state.isRequesting
             )
         case .consent:
             LinkConsentScreen(
                 primaryAction: { Task { await model.linkDestination() } },
                 secondaryAction: { model.skip() },
                 backAction: { model.back() },
-                isPrimaryEnabled: !model.state.isRequesting,
+                // CORRECTED 2026-09-20 (fix round 1, reviewer, U-10) — same reasoning as
+                // `.checking` above: `isRequesting` here means exactly `linkDestination()`, which
+                // `isWorking` already covers.
+                isPrimaryEnabled: true,
                 showsLater: !(model.state.isRequesting || model.isVerifyingDestination),
-                failureLine: model.failureLine
+                failureLine: model.failureLine,
+                isWorking: model.state.isRequesting
             )
         case .complete:
             // Audit A1 (2026-09-22, STAGED, unlanded; PROPOSED P-68). The live route draws the
@@ -129,9 +143,12 @@ struct RedesignLinkFlow: View {
             LinkCompleteScreen(
                 primaryAction: { Task { await model.complete() } },
                 backAction: { model.back() },
-                isPrimaryEnabled: !model.state.isRequesting,
+                // CORRECTED 2026-09-20 (fix round 1, reviewer, U-10) — same reasoning: `isRequesting`
+                // here means exactly `complete()`, which `isWorking` already covers.
+                isPrimaryEnabled: true,
                 account: liveBridge != nil ? (model.state.destinationAccount ?? model.state.sourceAccount) : nil,
-                isLiveRoute: liveBridge != nil
+                isLiveRoute: liveBridge != nil,
+                isWorking: model.state.isRequesting
             )
         }
     }
