@@ -479,9 +479,15 @@ final class WorthyHabitsPinTests: XCTestCase {
     ///
     /// `Tithe Habits.dc.html:499-501` — a blocked quiz CTA is `cellBgAlt` /
     /// `inkQuiet` / `cursor:default`, and `:511-512` puts the footnote under
-    /// it. Inert is its own STYLE here, not `enabled:false` on the primary:
-    /// the primitive's disabled path dims the skye fill, which is a different
-    /// picture (see `TithePillButton.Style.gated`'s own comment).
+    /// it. Inert is its own STYLE here, not `enabled:false` on the primary.
+    ///
+    /// RE-POINTED 2026-09-20 (U-9 CORRECTION, same-day coordinator redraw): this used to assert
+    /// `.gated`'s fill was NEVER a disabled `.primary`'s fill ("a different picture"), because
+    /// the primitive's disabled path used to dim the skye fill instead. That first U-9 drawing
+    /// computed to ~2.4-2.7:1 (dark ink over its own dimmed fill), short of AA, and was
+    /// withdrawn — a disabled `.primary`/`.cream` pill now takes `.gated`'s own look exactly
+    /// (`TithePillButton.swift`), so the two ARE now the same picture, on purpose. Flipped to
+    /// `XCTAssertEqual`, not silently dropped.
     func testAcceptanceFourTheUnansweredQuizHasAnInertCtaAndCannotAdvance() {
         XCTAssertTrue(RedesignHabitsScreen.isGated(.quizValues(selection: .none)),
                       "no chip chosen means the CTA is inert")
@@ -495,8 +501,9 @@ final class WorthyHabitsPinTests: XCTestCase {
         XCTAssertEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
                        TitheDark.habitCellAlt,
                        "an inert CTA is cellBgAlt (ink @ 0.10), never a dimmed skye")
-        XCTAssertNotEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
-                          TithePillButton.Metrics.fill(for: .primary, enabled: false))
+        XCTAssertEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
+                       TithePillButton.Metrics.fill(for: .primary, enabled: false),
+                       "U-9 correction: a disabled primary pill now takes .gated's own fill — one disabled look, not two")
     }
 
     /// ACCEPTANCE 5 — "`habCustom` accepts 60 characters, files under one of
@@ -1480,7 +1487,13 @@ final class WorthyHabitsSessionEndPinTests: XCTestCase {
 
     /// `:463` / `:489-491` — the CTA is inert until the count reaches zero, in
     /// the SAME inert style the blocked quiz uses (`cellBgAlt` / `inkQuiet`),
-    /// never a dimmed primary and never a red one.
+    /// never a red one.
+    ///
+    /// RE-POINTED 2026-09-20 (U-9 CORRECTION, same-day coordinator redraw, same reason as
+    /// `testAcceptanceFourTheUnansweredQuizHasAnInertCtaAndCannotAdvance` above): a disabled
+    /// `.primary` pill now takes `.gated`'s own fill exactly (the withdrawn first U-9 drawing
+    /// computed short of AA; see `TithePillButton.swift`), so "never a dimmed primary" no longer
+    /// holds — flipped to `XCTAssertEqual`.
     func testTheLiftCtaIsInertUntilZeroAndUsesTheSameInertStyleAsTheBlockedQuiz() {
         XCTAssertTrue(H.holdCtaIsGated(.none))
         XCTAssertTrue(H.holdCtaIsGated(.some))
@@ -1488,8 +1501,9 @@ final class WorthyHabitsSessionEndPinTests: XCTestCase {
         XCTAssertEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
                        TitheDark.habitCellAlt)
         XCTAssertEqual(TithePillButton.Metrics.ink(for: .gated, enabled: false), TitheDark.ink55)
-        XCTAssertNotEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
-                          TithePillButton.Metrics.fill(for: .primary, enabled: false))
+        XCTAssertEqual(TithePillButton.Metrics.fill(for: .gated, enabled: false),
+                       TithePillButton.Metrics.fill(for: .primary, enabled: false),
+                       "U-9 correction: a disabled primary pill now takes .gated's own fill — one disabled look, not two")
         XCTAssertEqual(TithePillButton.Metrics.height, 58)
     }
 

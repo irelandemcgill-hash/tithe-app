@@ -79,15 +79,50 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TithePillButton.Metrics.borderWidth(for: .destructive), 0)
     }
 
-    func testPillButtonDisabledStateDimsInkAndFillButStaysVisible() {
-        // Disabled: ink and fill at TitheOpacity.disabled — never hidden (alpha stays > 0).
+    /// RE-POINTED 2026-09-20, SAME DAY (U-9 CORRECTION — the coordinator's own withdrawal of
+    /// the first U-9 drawing this pin used to hold, `testPillButtonDisabledStateDimsTheFillOnlyOnPrimaryAndCreamKeepsInkFull`).
+    /// That drawing kept `espressoDeep` (dark) ink at full strength over a dimmed skye/cream
+    /// fill — computed contrast ~2.4-2.7:1 on the real grounds, dark ink reading dark against
+    /// its own medium-dark composited fill, short of the 4.5:1 the evaluator's estimate implied.
+    /// Withdrawn. A disabled `.primary`/`.cream` pill now takes exactly `.gated`'s own look
+    /// (`TitheDark.habitCellAlt` fill, `TitheDark.ink55` ink, both light-on-dark) — one disabled
+    /// look in the app, not two. `.gated` itself and `.outlineDark` are unchanged.
+    func testPillButtonDisabledPrimaryAndCreamTakeTheGatedLook() {
         let disabledPrimaryFill = TithePillButton.Metrics.fill(for: .primary, enabled: false)
-        XCTAssertEqual(alpha(disabledPrimaryFill), TitheOpacity.disabled, accuracy: 0.001)
+        XCTAssertEqual(hex(disabledPrimaryFill), hex(TitheDark.habitCellAlt))
+        XCTAssertEqual(alpha(disabledPrimaryFill), alpha(TitheDark.habitCellAlt), accuracy: 0.001)
         XCTAssertGreaterThan(alpha(disabledPrimaryFill), 0)
 
-        let disabledInk = TithePillButton.Metrics.ink(for: .primary, enabled: false)
-        XCTAssertEqual(alpha(disabledInk), TitheOpacity.disabled, accuracy: 0.001)
-        XCTAssertGreaterThan(alpha(disabledInk), 0)
+        let disabledCreamFill = TithePillButton.Metrics.fill(for: .cream, enabled: false)
+        XCTAssertEqual(hex(disabledCreamFill), hex(TitheDark.habitCellAlt))
+        XCTAssertEqual(alpha(disabledCreamFill), alpha(TitheDark.habitCellAlt), accuracy: 0.001)
+
+        let disabledPrimaryInk = TithePillButton.Metrics.ink(for: .primary, enabled: false)
+        XCTAssertEqual(hex(disabledPrimaryInk), hex(TitheDark.ink55))
+        XCTAssertEqual(alpha(disabledPrimaryInk), alpha(TitheDark.ink55), accuracy: 0.001)
+
+        let disabledCreamInk = TithePillButton.Metrics.ink(for: .cream, enabled: false)
+        XCTAssertEqual(hex(disabledCreamInk), hex(TitheDark.ink55))
+        XCTAssertEqual(alpha(disabledCreamInk), alpha(TitheDark.ink55), accuracy: 0.001)
+
+        // `.gated` itself is untouched — a disabled primary/cream pill now matches it exactly,
+        // rather than `.gated` being re-pointed to match them.
+        XCTAssertEqual(hex(TithePillButton.Metrics.fill(for: .gated, enabled: false)), hex(disabledPrimaryFill))
+        XCTAssertEqual(hex(TithePillButton.Metrics.ink(for: .gated, enabled: false)), hex(disabledPrimaryInk))
+
+        // Enabled `.primary`/`.cream` keep their own recipe — only the DISABLED state moved.
+        XCTAssertEqual(hex(TithePillButton.Metrics.fill(for: .primary, enabled: true)), hex(TitheColors.skye))
+        XCTAssertEqual(alpha(TithePillButton.Metrics.fill(for: .primary, enabled: true)), 1, accuracy: 0.001)
+        XCTAssertEqual(hex(TithePillButton.Metrics.ink(for: .primary, enabled: true)), hex(TitheColors.espressoDeep))
+        XCTAssertEqual(alpha(TithePillButton.Metrics.ink(for: .primary, enabled: true)), 1, accuracy: 0.001)
+
+        // Every other style has no fill to dim (`fill(for:)` returns `.clear` for all of them
+        // regardless of `enabled`), so its ink keeps dimming — the only disabled signal it has.
+        // Unchanged by either U-9 drawing; pinned here so the two-tier rule cannot silently
+        // collapse to one.
+        let disabledOutlineInk = TithePillButton.Metrics.ink(for: .outlineDark, enabled: false)
+        XCTAssertEqual(alpha(disabledOutlineInk), TitheOpacity.disabled, accuracy: 0.001)
+        XCTAssertGreaterThan(alpha(disabledOutlineInk), 0)
     }
 
     // MARK: - 2 · TitheHoldButton

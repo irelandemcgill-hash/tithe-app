@@ -27,11 +27,17 @@ struct TithePillButton: View {
     /// blocked quiz CTA as `ctaBg: t.cellBgAlt` (ink @ 0.10) with
     /// `ctaInk: t.inkQuiet` (ink @ 0.55) and `cursor:default`, and `:494-496`
     /// / `:483-485` compute the same pair for `habCustom`'s empty field and
-    /// `habHold`'s outstanding count. That is a DIFFERENT treatment from this
-    /// primitive's own `enabled: false` (which dims the skye fill and the
-    /// espresso ink to `TitheOpacity.disabled`), so it is its own style rather
-    /// than a disabled `.primary` — and it keeps 03-PRIMITIVES §1's rule that
-    /// a dead CTA stays visible and never hides. REPORTED as a §5 table gap.
+    /// `habHold`'s outstanding count. Kept as its own style (never collapsed into `.primary`)
+    /// because a `.gated` pill's own action is a no-op by construction and it keeps
+    /// 03-PRIMITIVES §1's rule that a dead CTA stays visible and never hides — a disabled
+    /// `.primary`/`.cream` still carries a real `action` a member could tap once re-enabled.
+    ///
+    /// DATED CORRECTION (2026-09-20, U-9 correction): this used to say the primitive's own
+    /// `enabled: false` path draws "a DIFFERENT treatment" (a dimmed skye/cream fill and ink) —
+    /// true when written, no longer true. A withdrawn first U-9 fix (dim the fill, keep the ink
+    /// full) computed to ~2.4-2.7:1, short of AA; `fill(for:enabled:)`/`ink(for:enabled:)` below
+    /// now give a disabled `.primary`/`.cream` EXACTLY `.gated`'s own fill and ink — one disabled
+    /// look in the app, not two. REPORTED as a §5 table gap either way.
     enum Style {
         case primary, quiet, outlineDark, outlineLight, destructive, cream, gated
         /// Phase 9b — the Worthy Habits outline pill ("Add a habit" `:166`,
@@ -242,7 +248,13 @@ struct TithePillButton: View {
                  .outlineHabits, .outlineHabitsPaper: base = .clear
             }
             guard style == .primary || style == .cream else { return base }
-            return enabled ? base : base.opacity(TitheOpacity.disabled)
+            // U-9 CORRECTION (2026-09-20, same-day coordinator redraw): the prior drawing dimmed
+            // this fill to `TitheOpacity.disabled` (0.4) and kept the ink full — computed
+            // contrast ~2.4-2.7:1 on the real grounds, short of AA (see `ink(for:enabled:)`
+            // below). A disabled primary/cream pill now takes `.gated`'s own fill exactly — one
+            // disabled look in the app, not two. `.gated` itself is untouched (still its own
+            // early return, above).
+            return enabled ? base : TitheDark.habitCellAlt
         }
 
         static func ink(for style: Style, enabled: Bool) -> Color {
@@ -273,6 +285,17 @@ struct TithePillButton: View {
             case .gated:
                 // Inert by construction — its own ink does not dim further.
                 return TitheDark.ink55
+            }
+            // U-9 CORRECTION (2026-09-20, same-day coordinator redraw). The prior drawing here
+            // (evaluator D finding 4) kept `espressoDeep` — a DARK ink — at full strength over
+            // the dimmed skye/cream fill above: computed ≈2.4-2.7:1 on the real grounds (dark
+            // ink read against its own medium-dark composited fill), short of the 4.5:1 the
+            // evaluator's estimate implied. Withdrawn. A disabled `.primary`/`.cream` pill now
+            // takes `.gated`'s own ink exactly (`TitheDark.ink55`, LIGHT-on-dark, computed
+            // 4.83-5.28:1 on the three real dark grounds — see the U-9 commit for the numbers)
+            // — one disabled look in the app, not two. `.gated` itself is untouched, above.
+            if style == .primary || style == .cream {
+                return enabled ? base.opacity(baseOpacity) : TitheDark.ink55
             }
             let opacity = enabled ? baseOpacity : TitheOpacity.disabled
             return base.opacity(opacity)
