@@ -228,7 +228,7 @@ enum RedesignObligationMapping {
     // shown on `fulfill` and on Home's obligation card. FUTURE PATH ONLY — a gift has no deadline
     // in code (FD-129(c)), so a Philanthropy caller passes nil and nothing renders (Do-NOT #8).
     //
-    // P-60a/b/c are PROPOSED, not final — not in the copy register; this item is staged and
+    // P-60a/b/c FINAL 2026-09-22 (founder, register T addendum 21; copy register rows added). Was: PROPOSED, not final — not in the copy register; this item is staged and
     // unlanded, and the strings are queued for the register only if the founder converts it.
     enum WindowDisclosureCopy {
         /// P-60c.
