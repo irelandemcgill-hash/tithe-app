@@ -236,26 +236,37 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
             // awaits. `recordLinkedAccount` performs the same local bookkeeping without the
             // exchange. Mock mode keeps calling `handleSuccess` as shipped: it never exchanges
             // in mock, so there is nothing to double.
+            //
+            // Audit A2 (2026-09-22, PROPOSED). Live mode records the account only AFTER the
+            // awaited exchange answers `.linked`: an account the backend holds no access token
+            // for was being saved to the Keychain before the exchange, so a failed link relaunched
+            // as a linked one and the link step was skipped. On `.failed` the store, the
+            // service's `linkedAccount` and `linkState` (already `.idle` from the handoff's own
+            // `reset()`) are left untouched; the spent Plaid handler is cleared either way, the
+            // same clear `recordLinkedAccount` used to perform up front (and `.destination`
+            // below performs itself).
             if bankService.mode == .live {
-                bankService.recordLinkedAccount(account)
-            } else {
-                bankService.handleSuccess(
-                    publicToken: publicToken,
-                    institutionName: institutionName,
-                    accountName: accountName,
-                    accountMask: accountMask,
-                    accountType: accountType,
-                    accountId: accountId
-                )
+                bankService.activeHandler = nil
+                let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
+                if case .linked = outcome {
+                    bankService.recordLinkedAccount(account)
+                }
+                return outcome
             }
+            bankService.handleSuccess(
+                publicToken: publicToken,
+                institutionName: institutionName,
+                accountName: accountName,
+                accountMask: accountMask,
+                accountType: accountType,
+                accountId: accountId
+            )
             let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
             // Task 6 fix round 1 (review M1): the shipped mock branch resets `linkState` back
             // to `.idle` after a mock source link (`Screen9B_LinkAccounts.swift`'s own mock
             // branch, outside the handoff); `LinkAccountsHandoff.linkSource` only resets in
             // live mode, so the bridge does the mock-mode reset here itself.
-            if bankService.mode == .mock {
-                bankService.reset()
-            }
+            bankService.reset()
             return outcome
 
         case .destination:

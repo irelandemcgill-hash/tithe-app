@@ -294,6 +294,62 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
         XCTAssertNil(bridge.pendingLinkToken, "the abandoned fetch's result never triggers a presentation")
     }
 
+    // MARK: - Audit A2 (2026-09-22, PROPOSED patch, unapplied on the branch)
+    //
+    // The bridge's source branch called `bankService.recordLinkedAccount(_:)` BEFORE awaiting
+    // the exchange, so a public token the backend never exchanged still left a linked account
+    // in the Keychain; relaunch then skipped the link step for a bank Tithe cannot witness. The
+    // record must follow a `.linked` outcome, and a `.failed` one must leave the store empty.
+    // Same Keychain-clearing discipline as `LinkedAccountStoreTests`.
+
+    private func clearSourceKeychain() {
+        KeychainService.clear()
+        KeychainService.clear(key: .source)
+    }
+
+    func test_presentPlaidLink_source_liveMode_exchangeFails_leavesLinkedAccountStoreEmpty() async {
+        clearSourceKeychain()
+        defer { clearSourceKeychain() }
+        let bankService = RecordingBankConnectionService()
+        bankService.stubbedExchangeOK = false
+        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
+
+        async let outcome = bridge.presentPlaidLink(token: "tok", purpose: .source)
+        while bridge.pendingLinkToken == nil { await Task.yield() }
+        bridge.resolvePresentation(.success(
+            publicToken: "pub", institutionName: "Chase", accountName: "Checking",
+            accountMask: "4289", accountType: "checking", accountId: "acct-1"
+        ))
+
+        let result = await outcome
+        XCTAssertEqual(result, .failed)
+        XCTAssertNil(LinkedAccountStore().load(), "a failed exchange must never be remembered as a linked account")
+        XCTAssertNil(bankService.linkedAccount, "the service must not publish an account the backend cannot witness")
+        XCTAssertEqual(bankService.linkState, .idle, "no partial link state survives a failed exchange")
+    }
+
+    func test_presentPlaidLink_source_liveMode_exchangeSucceeds_recordsLinkedAccount() async {
+        clearSourceKeychain()
+        defer { clearSourceKeychain() }
+        let bankService = RecordingBankConnectionService()
+        bankService.stubbedExchangeOK = true
+        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
+        let expected = LinkedAccount(institutionName: "Chase", accountName: "Checking", accountMask: "4289", accountType: "checking")
+
+        async let outcome = bridge.presentPlaidLink(token: "tok", purpose: .source)
+        while bridge.pendingLinkToken == nil { await Task.yield() }
+        bridge.resolvePresentation(.success(
+            publicToken: "pub", institutionName: "Chase", accountName: "Checking",
+            accountMask: "4289", accountType: "checking", accountId: "acct-1"
+        ))
+
+        let result = await outcome
+        XCTAssertEqual(result, .linked(expected))
+        XCTAssertEqual(LinkedAccountStore().load(), expected, "a successful exchange is recorded, once")
+        XCTAssertEqual(bankService.linkedAccount, expected)
+        XCTAssertEqual(bankService.exchangePublicTokenCalls.count, 1, "exactly one exchange")
+    }
+
     // MARK: - In-flight guard (Task 6 fix round 1, review I2)
 
     /// A second `requestLink` call while the first is still awaiting `fetchLinkToken()` refuses
