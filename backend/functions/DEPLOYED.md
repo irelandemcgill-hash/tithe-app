@@ -185,4 +185,4 @@ Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NO
 
 ## 2026-09-22 — `config/launch.savingsEnabled = true`, set by the FOUNDER in the Firestore console
 
-- Founder, verbatim: "set flag for config". Set by hand in the console (Firestore → `config` → `launch`, boolean field `savingsEnabled`), not by any command. *Not yet checked by an agent:* the field's type is boolean, not the string "true" — the server treats anything else as off (`index.js:49-56`). Visible proof on a fresh install: the path screen shows Future.
+- Founder, verbatim: "set flag for config". Set by hand in the console (Firestore → `config` → `launch`, boolean field `savingsEnabled`), not by any command. **Verified 2026-09-22 11:10 UTC by the controller:** the deployed public callable `getLaunchConfig` (unauthenticated by design, `index.js:87-92`) answered `{"savingsEnabled":true}`, which requires a boolean `true` (`index.js:56`). The flag is live and the new functions are serving.
