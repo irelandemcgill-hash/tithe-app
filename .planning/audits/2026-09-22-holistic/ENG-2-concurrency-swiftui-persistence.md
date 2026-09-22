@@ -1,5 +1,8 @@
 # ENG-2 — Swift concurrency, SwiftUI architecture and state ownership, persistence, design-system implementation, code quality
 
+> **Controller's check, 2026-09-22.** Agent report, saved unchanged. Re-opened in code: C-3 CONFIRMED (`OnboardingState.linkedAccount`'s `didSet`, `:245-254`, calls `LinkedAccountStore.clear()` whenever the value is nil; `handleProtectedDataAvailable` re-assigns it from `linkedAccountStore.load()` at `:517`, and `KeychainService.load` returns nil for any non-success status, `:75-80`; so one failed Keychain read at the unlock boundary erases the stored account. Not measured how often such a read fails). C-1 CONFIRMED that no `modelContext.save()` / `context.save()` appears in the three schedule writers (grep: 0); the kill-window consequence rests on SwiftData autosave timing, not measured. Others *asserted-by-others*. `OnboardingState` and `LinkedAccountStore` touch the linked account (money-adjacent): proposal.
+
+
 Reviewer slice: REVIEW 2, 3, 5, 15, 16 and section F for those areas. Brief: `PROMPT-ENG.md` (same folder).
 Repo: `/Users/irelandmcgill/Tithe-lane`, branch `redesign-2026-09`, `REDESIGN_ENABLED` on in Debug and Release
 (`Tithe.xcodeproj/project.pbxproj:3258,3314`). Read-only pass: no build, no test run, no simulator. Every claim
