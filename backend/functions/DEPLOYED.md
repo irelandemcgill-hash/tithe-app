@@ -164,3 +164,12 @@ Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NO
       tests run before a rules deploy" item and confirm green.
 - [ ] Then: `cd /Users/irelandmcgill/Tithe/backend && firebase deploy --only firestore:rules`
 - [ ] Replace this section with a real stamp naming the commit, scope, and who ran it.
+
+## 2026-09-22 10:22 UTC — functions, PRODUCTION Plaid, deployed by the FOUNDER from `~/Tithe-lane/backend`
+
+- **Commit deployed:** `0ae5263d` (`redesign-2026-09`; backend source unchanged since `0aa9ed0`, the last of the §T addendum 16 conversions).
+- **Command:** `firebase deploy --only functions --project tithe-app-192e5`, run by the founder in her own terminal; the agent ran nothing and saw no secret.
+- **Env:** `.env` loaded from `~/Tithe-lane/backend/functions/.env` ("Loaded environment variables from .env"). Checked by variable NAME before the deploy: all seven names set, no `DWOLLA_*`, `PLAID_ENV=production`, redirect `https://app.takeyourtithe.com/oauth`, webhook the `plaidWebhook` URL. **This is the first production-Plaid deploy** (FD-131(a), FD-141: closed by this stamp).
+- **Result:** "Deploy complete!" — all 19 functions updated (`getLaunchConfig` … `plaidWebhook`), no deletions offered, no errors. The CLI warned that `firebase-functions` is outdated (upgrade has breaking changes; not for launch).
+- **Carries to production for the first time:** the witness rule's same-day match (`b82c614`), one check resolving every outstanding obligation plus attest after the window (`ef24b7c`, `47f6f83`), Plaid Identity dropped (`8d864fc`), the 60-second refresh cooldown (`168a397`), the community totals cap (`1fb4670`).
+- **Still owed:** `firebase deploy --only firestore:rules` (rules tests 54/54 on this Mac 2026-09-21); `config/launch.savingsEnabled = true`; the visible proof of production Plaid is Link showing real institutions on a device.
