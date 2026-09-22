@@ -226,6 +226,30 @@ final class BranchesPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#"static let footnote = "Tithe watches for the transfer and records it when it arrives. It cannot move money on your behalf.""#))
     }
 
+    /// Audit A1 (2026-09-22, STAGED, unlanded; PROPOSED P-68). The live route draws the member's
+    /// OWN account in the headline slot, built from the linked account's facts in the exact shape
+    /// the fixture literal already has ("Chase Checking, ending 4289."). The `account` parameter
+    /// defaults to nil so the fixture route (`DebugScreenRouter`'s bare `LinkCompleteScreen()`)
+    /// keeps drawing `Copy.headline` and its capture stays byte-identical.
+    func test_linkCompleteHeadlineIsBuiltFromTheLinkedAccount() {
+        XCTAssertEqual(LinkCompleteScreen.headline(institution: "Chase", type: "checking", mask: "4289"), "Chase Checking, ending 4289.")
+        XCTAssertEqual(LinkCompleteScreen.headline(institution: "Ally", type: "savings", mask: "0071"), "Ally Savings, ending 0071.")
+        XCTAssertNil(LinkCompleteScreen().account, "the fixture route passes no account; the default must stay nil")
+        XCTAssertFalse(LinkCompleteScreen().isLiveRoute, "a bare LinkCompleteScreen() is the fixture route")
+    }
+
+    /// A1's fallback rule: fixture route with no account draws the fixture literal; live route
+    /// with no account draws NOTHING (empty slot, never the fixture bank); an account wins on
+    /// either route.
+    func test_linkCompleteHeadlineFallsBackToTheFixtureOnlyOffTheLiveRoute() {
+        let fixture = "Chase Checking, ending 4289."
+        let ally = LinkedAccount(institutionName: "Ally", accountName: "Savings", accountMask: "0071", accountType: "savings")
+        XCTAssertEqual(LinkCompleteScreen.resolvedHeadline(account: nil, isLiveRoute: false, fixture: fixture), fixture)
+        XCTAssertNil(LinkCompleteScreen.resolvedHeadline(account: nil, isLiveRoute: true, fixture: fixture))
+        XCTAssertEqual(LinkCompleteScreen.resolvedHeadline(account: ally, isLiveRoute: true, fixture: fixture), "Ally Savings, ending 0071.")
+        XCTAssertEqual(LinkCompleteScreen.resolvedHeadline(account: ally, isLiveRoute: false, fixture: fixture), "Ally Savings, ending 0071.")
+    }
+
     /// FD-2 resolved: one account + one agreement row, per the frame — not a list. Source-scan
     /// pin: the screen renders exactly ONE `TitheFactCell` call site (no `ForEach`/array of rows).
     func testLinkCompleteRendersExactlyOneRow() throws {

@@ -28,6 +28,17 @@ struct LinkCompleteScreen: View {
     /// fixture-route render pixel-identical. No `showsLater` here: this screen never had a
     /// Later action.
     var isPrimaryEnabled: Bool = true
+    /// Audit A1 (2026-09-22, STAGED, unlanded). The account the live route just linked, drawn in
+    /// the headline slot through `headline(institution:type:mask:)` (PROPOSED P-68). Default `nil`
+    /// keeps the fixture route (`DebugScreenRouter`'s bare `LinkCompleteScreen()`) on `Copy.headline`
+    /// so the `linkComplete` capture stays byte-identical. The live route decides what it passes:
+    /// an account, or `nil` when none is on record, in which case it renders the sub-line alone
+    /// with an empty headline slot (absence over fabrication) — see `RedesignLinkFlow.swift`.
+    var account: LinkedAccount? = nil
+    /// Live-route signal (`RedesignLinkFlow` passes `true` when it holds a live bridge). With
+    /// `account == nil` on the live route the headline slot is left EMPTY rather than drawing the
+    /// fixture bank; on the fixture route (`false`, the default) `Copy.headline` still draws.
+    var isLiveRoute: Bool = false
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -48,13 +59,36 @@ struct LinkCompleteScreen: View {
         }
     }
 
+    /// PROPOSED P-68 (audit A1, 2026-09-22; pending review, not brand-locked). The headline
+    /// template "<Institution> <Type>, ending <mask>." built from the linked account's own facts,
+    /// the exact shape the fixture literal `Copy.headline` already has. Reuses
+    /// `RedesignObligationMapping.accountLabel(institution:type:)` for the "Chase Checking" pair.
+    static func headline(institution: String, type: String, mask: String) -> String {
+        RedesignObligationMapping.accountLabel(institution: institution, type: type) + ", ending " + mask + "."
+    }
+
+    /// Fixture route: the fixture literal. Live route: the member's own account, or nothing
+    /// (`nil` leaves the headline slot empty). Pure, so the fallback is pinned directly.
+    static func resolvedHeadline(account: LinkedAccount?, isLiveRoute: Bool, fixture: String) -> String? {
+        if let account {
+            return headline(institution: account.institutionName, type: account.accountType, mask: account.accountMask)
+        }
+        return isLiveRoute ? nil : fixture
+    }
+
+    private var headlineText: String? {
+        Self.resolvedHeadline(account: account, isLiveRoute: isLiveRoute, fixture: Copy.headline)
+    }
+
     private var head: some View {
         VStack(alignment: .leading, spacing: Metrics.headGap) {
-            Text(Copy.headline)
-                .font(TitheTypography.headlineBold)
-                .tracking(TitheTypography.RedesignTracking.headlineBold)
-                .foregroundStyle(TitheColors.creamInk)
-                .titheLineBox(.headlineBold)
+            if let headlineText {
+                Text(headlineText)
+                    .font(TitheTypography.headlineBold)
+                    .tracking(TitheTypography.RedesignTracking.headlineBold)
+                    .foregroundStyle(TitheColors.creamInk)
+                    .titheLineBox(.headlineBold)
+            }
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)

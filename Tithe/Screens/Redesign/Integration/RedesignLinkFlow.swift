@@ -109,10 +109,26 @@ struct RedesignLinkFlow: View {
                 failureLine: model.failureLine
             )
         case .complete:
+            // Audit A1 (2026-09-22, STAGED, unlanded; PROPOSED P-68). The live route draws the
+            // member's own account. `.complete` follows the DESTINATION slot: it is reached from
+            // `linkDestination()`'s `.linked` outcome (`RedesignLinkFlowModel.swift:129-132`,
+            // `setLinked(.destination, …)` → `OnboardingState.linkedDestinationAccount.didSet` →
+            // `LinkedAccountStore.save(_:role: .destination)`) or on restore only when BOTH are
+            // linked (`initialStep`, `:190-194`, with `destinationAccount: state
+            // .linkedDestinationAccount`, itself `LinkedAccountStore().loadDestination()` at
+            // `OnboardingState.swift:322`). Read from the model's own state rather than a fresh
+            // Keychain hit per body: it is the same record (`RedesignOnboardingContainerView.swift:
+            // 297-303`), plus the account just linked on this visit. Source is the fallback for
+            // the one-role-missing disagreement F5a already measured (`RedesignObligationMapping
+            // .fulfillRowValues`'s doc comment). Neither present: `nil` on the live route draws
+            // NO headline, never the fixture bank. The seeded DEBUG route (`liveBridge == nil`)
+            // passes nothing, keeping its capture byte-identical to the fixture.
             LinkCompleteScreen(
                 primaryAction: { Task { await model.complete() } },
                 backAction: { model.back() },
-                isPrimaryEnabled: !model.state.isRequesting
+                isPrimaryEnabled: !model.state.isRequesting,
+                account: liveBridge != nil ? (model.state.destinationAccount ?? model.state.sourceAccount) : nil,
+                isLiveRoute: liveBridge != nil
             )
         }
     }
