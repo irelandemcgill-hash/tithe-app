@@ -173,3 +173,12 @@ Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NO
 - **Result:** "Deploy complete!" — all 19 functions updated (`getLaunchConfig` … `plaidWebhook`), no deletions offered, no errors. The CLI warned that `firebase-functions` is outdated (upgrade has breaking changes; not for launch).
 - **Carries to production for the first time:** the witness rule's same-day match (`b82c614`), one check resolving every outstanding obligation plus attest after the window (`ef24b7c`, `47f6f83`), Plaid Identity dropped (`8d864fc`), the 60-second refresh cooldown (`168a397`), the community totals cap (`1fb4670`).
 - **Still owed:** `firebase deploy --only firestore:rules` (rules tests 54/54 on this Mac 2026-09-21); `config/launch.savingsEnabled = true`; the visible proof of production Plaid is Link showing real institutions on a device.
+
+## 2026-09-22 10:32 UTC — Firestore rules, deployed by the FOUNDER from `~/Tithe-lane/backend`
+
+- **Commit deployed:** `36b36642` (rules source unchanged since `0aa9ed0`, the invite-keys conversion of §T addendum 16).
+- **Command:** `firebase deploy --only firestore:rules --project tithe-app-192e5`, run by the founder; "rules file firestore.rules compiled successfully", "released rules firestore.rules to cloud.firestore", "Deploy complete!".
+- **Tests before deploy:** `npm run test:rules` 54/54 on this Mac, 2026-09-21 (local emulator).
+- **Carries to production for the first time:** the `users/{uid}` create branch (FD-127(5): first-sign-in mirror of displayName/email no longer silently denied) and `inviteCount` / `inviteLimit` on both blocklists (FD-129(b)).
+- **Still owed:** `config/launch.savingsEnabled = true` in the console (then Future shows on a fresh install).
+- **This closes the 2026-09-20 "PENDING, NOT DEPLOYED" section above.**
