@@ -1,0 +1,122 @@
+diff --git a/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift b/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
+index 2ba24124..b2a28931 100644
+--- a/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
++++ b/Tithe/Screens/Redesign/Integration/LinkAccountsLiveBridge.swift
+@@ -236,26 +236,37 @@ final class LinkAccountsLiveBridge: ObservableObject, LinkAccountsBridge {
+             // awaits. `recordLinkedAccount` performs the same local bookkeeping without the
+             // exchange. Mock mode keeps calling `handleSuccess` as shipped: it never exchanges
+             // in mock, so there is nothing to double.
++            //
++            // Audit A2 (2026-09-22, PROPOSED). Live mode records the account only AFTER the
++            // awaited exchange answers `.linked`: an account the backend holds no access token
++            // for was being saved to the Keychain before the exchange, so a failed link relaunched
++            // as a linked one and the link step was skipped. On `.failed` the store, the
++            // service's `linkedAccount` and `linkState` (already `.idle` from the handoff's own
++            // `reset()`) are left untouched; the spent Plaid handler is cleared either way, the
++            // same clear `recordLinkedAccount` used to perform up front (and `.destination`
++            // below performs itself).
+             if bankService.mode == .live {
+-                bankService.recordLinkedAccount(account)
+-            } else {
+-                bankService.handleSuccess(
+-                    publicToken: publicToken,
+-                    institutionName: institutionName,
+-                    accountName: accountName,
+-                    accountMask: accountMask,
+-                    accountType: accountType,
+-                    accountId: accountId
+-                )
++                bankService.activeHandler = nil
++                let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
++                if case .linked = outcome {
++                    bankService.recordLinkedAccount(account)
++                }
++                return outcome
+             }
++            bankService.handleSuccess(
++                publicToken: publicToken,
++                institutionName: institutionName,
++                accountName: accountName,
++                accountMask: accountMask,
++                accountType: accountType,
++                accountId: accountId
++            )
+             let outcome = await LinkAccountsHandoff.linkSource(bankService: bankService, account: account, publicToken: publicToken, accountId: accountId)
+             // Task 6 fix round 1 (review M1): the shipped mock branch resets `linkState` back
+             // to `.idle` after a mock source link (`Screen9B_LinkAccounts.swift`'s own mock
+             // branch, outside the handoff); `LinkAccountsHandoff.linkSource` only resets in
+             // live mode, so the bridge does the mock-mode reset here itself.
+-            if bankService.mode == .mock {
+-                bankService.reset()
+-            }
++            bankService.reset()
+             return outcome
+ 
+         case .destination:
+diff --git a/TitheTests/LinkAccountsLiveBridgeTests.swift b/TitheTests/LinkAccountsLiveBridgeTests.swift
+index b6639de3..5a78eead 100644
+--- a/TitheTests/LinkAccountsLiveBridgeTests.swift
++++ b/TitheTests/LinkAccountsLiveBridgeTests.swift
+@@ -294,6 +294,62 @@ final class LinkAccountsLiveBridgeTests: XCTestCase {
+         XCTAssertNil(bridge.pendingLinkToken, "the abandoned fetch's result never triggers a presentation")
+     }
+ 
++    // MARK: - Audit A2 (2026-09-22, PROPOSED patch, unapplied on the branch)
++    //
++    // The bridge's source branch called `bankService.recordLinkedAccount(_:)` BEFORE awaiting
++    // the exchange, so a public token the backend never exchanged still left a linked account
++    // in the Keychain; relaunch then skipped the link step for a bank Tithe cannot witness. The
++    // record must follow a `.linked` outcome, and a `.failed` one must leave the store empty.
++    // Same Keychain-clearing discipline as `LinkedAccountStoreTests`.
++
++    private func clearSourceKeychain() {
++        KeychainService.clear()
++        KeychainService.clear(key: .source)
++    }
++
++    func test_presentPlaidLink_source_liveMode_exchangeFails_leavesLinkedAccountStoreEmpty() async {
++        clearSourceKeychain()
++        defer { clearSourceKeychain() }
++        let bankService = RecordingBankConnectionService()
++        bankService.stubbedExchangeOK = false
++        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
++
++        async let outcome = bridge.presentPlaidLink(token: "tok", purpose: .source)
++        while bridge.pendingLinkToken == nil { await Task.yield() }
++        bridge.resolvePresentation(.success(
++            publicToken: "pub", institutionName: "Chase", accountName: "Checking",
++            accountMask: "4289", accountType: "checking", accountId: "acct-1"
++        ))
++
++        let result = await outcome
++        XCTAssertEqual(result, .failed)
++        XCTAssertNil(LinkedAccountStore().load(), "a failed exchange must never be remembered as a linked account")
++        XCTAssertNil(bankService.linkedAccount, "the service must not publish an account the backend cannot witness")
++        XCTAssertEqual(bankService.linkState, .idle, "no partial link state survives a failed exchange")
++    }
++
++    func test_presentPlaidLink_source_liveMode_exchangeSucceeds_recordsLinkedAccount() async {
++        clearSourceKeychain()
++        defer { clearSourceKeychain() }
++        let bankService = RecordingBankConnectionService()
++        bankService.stubbedExchangeOK = true
++        let bridge = LinkAccountsLiveBridge(bankService: bankService, state: OnboardingState())
++        let expected = LinkedAccount(institutionName: "Chase", accountName: "Checking", accountMask: "4289", accountType: "checking")
++
++        async let outcome = bridge.presentPlaidLink(token: "tok", purpose: .source)
++        while bridge.pendingLinkToken == nil { await Task.yield() }
++        bridge.resolvePresentation(.success(
++            publicToken: "pub", institutionName: "Chase", accountName: "Checking",
++            accountMask: "4289", accountType: "checking", accountId: "acct-1"
++        ))
++
++        let result = await outcome
++        XCTAssertEqual(result, .linked(expected))
++        XCTAssertEqual(LinkedAccountStore().load(), expected, "a successful exchange is recorded, once")
++        XCTAssertEqual(bankService.linkedAccount, expected)
++        XCTAssertEqual(bankService.exchangePublicTokenCalls.count, 1, "exactly one exchange")
++    }
++
+     // MARK: - In-flight guard (Task 6 fix round 1, review I2)
+ 
+     /// A second `requestLink` call while the first is still awaiting `fetchLinkToken()` refuses
