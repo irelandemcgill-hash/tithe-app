@@ -1,0 +1,74 @@
+diff --git a/Tithe/Services/SessionService.swift b/Tithe/Services/SessionService.swift
+index fdb05174..75957e7e 100644
+--- a/Tithe/Services/SessionService.swift
++++ b/Tithe/Services/SessionService.swift
+@@ -237,8 +237,22 @@ final class SessionService: ObservableObject {
+     // MARK: - Public API
+ 
+     /// Moves to .setup so the session configuration UI can present.
++    ///
++    /// Audit A3 (2026-09-22, PROPOSED). Refuses from exactly the phases `canStartSession`
++    /// refuses, with the same refusal value: an unguarded `phase = .setup` during the Fitness
++    /// earn-back lock replaced `.fitnessConsequenceActive` with `.setup`, and the next sweep
++    /// lifted the lock's shields with no goal met. The admitted set below is `canStartSession`'s
++    /// own (`.setup` included: re-entering setup from setup is a no-op, not a refusal).
+     func beginSetup() {
+-        phase = .setup
++        switch phase {
++        case .idle, .setup, .completed, .earlyExit,
++             .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
++            phase = .setup
++        case .active, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
++             .fitnessExitDecision, .fitnessConsequenceActive:
++            TitheLog.session.info("beginSetup refused — a session lifecycle is already in progress (\(String(describing: self.phase)))")
++            lastStartRefusal = .lifecycleInProgress
++        }
+     }
+ 
+     /// THE session priority lock (Decision Log §4B). Every session entry point —
+diff --git a/TitheTests/SessionServiceTests.swift b/TitheTests/SessionServiceTests.swift
+index 3b00ca30..7a124b95 100644
+--- a/TitheTests/SessionServiceTests.swift
++++ b/TitheTests/SessionServiceTests.swift
+@@ -1281,6 +1281,41 @@ final class SessionServiceTests: XCTestCase {
+                        "shields must not be cleared without the goal being met")
+     }
+ 
++    // MARK: - Audit A3 (2026-09-22, PROPOSED patch, unapplied on the branch)
++
++    /// `beginSetup()` set `phase = .setup` unguarded, so a Start during the earn-back lock
++    /// replaced `.fitnessConsequenceActive` with `.setup`: the lock's own phase was gone, and
++    /// the next sweep lifted its shields with no goal met. `beginSetup()` must refuse exactly
++    /// the phases `canStartSession` refuses, with the same refusal value.
++    func testBeginSetupIsRefused_duringFitnessEarnBack() {
++        let shield = MockShieldEnforcement()
++        let svc = SessionService(store: MockSessionStore(),
++                                 notificationService: MockNotificationService(),
++                                 shieldService: shield)
++        let scheduledEnd = Date().addingTimeInterval(20 * 60)
++        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: scheduledEnd)
++
++        svc.beginSetup()
++
++        guard case .fitnessConsequenceActive(let end) = svc.phase else {
++            XCTFail("beginSetup must not displace the earn-back lock; got \(svc.phase)")
++            return
++        }
++        XCTAssertEqual(end, scheduledEnd, "the lock's own scheduled end must survive untouched")
++        XCTAssertEqual(svc.lastStartRefusal, .lifecycleInProgress,
++                       "the refusal is the same one canStartSession reports")
++    }
++
++    /// The admitted set is unchanged: from `.idle`, `beginSetup()` still enters `.setup`.
++    func testBeginSetup_fromIdle_entersSetup() {
++        XCTAssertEqual(service.phase, .idle)
++
++        service.beginSetup()
++
++        XCTAssertEqual(service.phase, .setup)
++        XCTAssertNil(service.lastStartRefusal, "an admitted beginSetup records no refusal")
++    }
++
+     /// The fitness path's confirmEarlyExit flips sessionIsActive off and stops
+     /// DeviceActivity monitoring. "Continue session" must restore both — the
+     /// shield extension's strike logic keys off sessionIsActive, and without a
