@@ -2577,3 +2577,22 @@ then restored from byte copies. Both remain device-only questions in the end: Le
 Independent review of `10f23033..1daec5a8` (swift-reviewer): no Critical or High; these were its
 two Mediums. Register §T addendum 19 covers them (the same two surfaces it granted).
 
+## 2026-09-22 — floor 2753 → 2776 (the blanket-grant batch; founder: "proceed with all recommended decisions", register T addendum 21)
+
+| Contributor | Lane commit | Tests |
+|---|---|---|
+| VoiceOver second wave, seven step-driven flows announce screen changes (G8) | `a01c59b7` | `RedesignDesignLinterTests.test_theStepDrivenFlowsAnnounceEachScreenChangeToVoiceOver` |
+| Home's obligation cards say the gift's words (P-64a/65a/66a final) | `f71dfcaf` | `HomeCopyPinTests.test_homeObligationCopyIsPathAware`, `RedesignHomeMappingTests.test_obligationIsGiftFollowsTheSurfacedRecordsMethod` |
+| Link complete draws the member's own account (P-68 final) | `bbe8ee84` | `BranchesPinTests` ×2 |
+| Knob: the slider's arrow; a tap teaches the drag and never confirms | `8b0681f3`, `c8a31fdb` | `RedesignDesignLinterTests` ×2 |
+| FD-142a: crash data declared linked | `75834ddd` | `RedesignFlagPinTests` (coupled pin) |
+| A2: a bank link is recorded only after the exchange succeeds | `ba6d5790` | `LinkAccountsLiveBridgeTests` ×2 |
+| UX audit group 2: U-1, U-4, U-8, U-9 (squash) | four commits | their pins, as staged 2026-09-20 |
+| UX audit group 3: U-12 (+ its calendar-day fix), FD-130(b) option 1 | three commits | their pins, as staged 2026-09-20; **U-10 and U-13 NOT landed** (U-10 conflicted with the same-day link-complete change and the paywall file; U-13 has no chosen label) |
+
+Measured total **2776 executed / 4 skipped / 0 failed** (`xcresulttool` 2776 / 2772 / 4 / 0), original
+Mac's lane simulator, text size `large`. The per-item deltas above sum to the measured number only
+as a whole: the two audit groups were cut from older bases and their pin counts were not re-derived
+one by one here; the floor is the measured total, as the gate requires, not an estimate. No gated
+file changed in the batch (`git diff --name-only 22b03f13..HEAD` against the gated list: none).
+
