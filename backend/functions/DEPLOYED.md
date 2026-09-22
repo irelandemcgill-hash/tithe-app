@@ -182,3 +182,7 @@ Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NO
 - **Carries to production for the first time:** the `users/{uid}` create branch (FD-127(5): first-sign-in mirror of displayName/email no longer silently denied) and `inviteCount` / `inviteLimit` on both blocklists (FD-129(b)).
 - **Still owed:** `config/launch.savingsEnabled = true` in the console (then Future shows on a fresh install).
 - **This closes the 2026-09-20 "PENDING, NOT DEPLOYED" section above.**
+
+## 2026-09-22 — `config/launch.savingsEnabled = true`, set by the FOUNDER in the Firestore console
+
+- Founder, verbatim: "set flag for config". Set by hand in the console (Firestore → `config` → `launch`, boolean field `savingsEnabled`), not by any command. *Not yet checked by an agent:* the field's type is boolean, not the string "true" — the server treats anything else as off (`index.js:49-56`). Visible proof on a fresh install: the path screen shows Future.
