@@ -1,5 +1,7 @@
 # App Review Notes — DRAFT for the first submission
 
+> **2026-09-22, controller: three dependencies are now SETTLED and their tags below can be stripped when pasting.** `[DEPENDS: FUNCTIONS-DEPLOY]`: the functions were deployed by the founder on 2026-09-22 10:22 UTC with `PLAID_ENV=production` (`backend/functions/DEPLOYED.md`); `[DEPENDS: SAVINGS-FLAG]`: `config/launch.savingsEnabled` is `true`, verified live from the deployed `getLaunchConfig` callable; `[DEPENDS: FD-126]`: closed 2026-09-21 (certificate, association file, Apple's CDN). The rules are deployed too. **Still open:** `[DEPENDS: ASC-PRODUCTS]` (both subscriptions purchasable) and FD-130(b). The sentence in §0 below that says "Three backend changes, in source and NOT deployed" and the §4 lines for those three tags are superseded by this note and left in place, dated, rather than rewritten.
+
 > **DRAFT. NOT SENT. The founder sends this, not an agent.**
 > Date: **2026-09-20**. First drafted as of commit `70f315c`.
 > **Re-verified 2026-09-20 evening, as of `4f6da572`** — 34 commits touched `Tithe/` and
@@ -106,7 +108,7 @@ On Philanthropy, the member gives on Every.org in an in-app Safari view; the cha
 the member and Every.org.
 On Future, the member transfers between their own two accounts in their own banking app. Tithe
 then reads that account's transactions through Plaid to see whether it happened: a witness, read
-only. Tithe initiates no ACH. [DEPENDS: FUNCTIONS-DEPLOY] [DEPENDS: SAVINGS-FLAG]
+only. Tithe initiates no ACH.
 On Fitness no money is involved. An unmet movement goal carries forward.
 
 SUBSCRIPTION
