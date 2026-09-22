@@ -2596,3 +2596,13 @@ as a whole: the two audit groups were cut from older bases and their pin counts 
 one by one here; the floor is the measured total, as the gate requires, not an estimate. No gated
 file changed in the batch (`git diff --name-only 22b03f13..HEAD` against the gated list: none).
 
+## 2026-09-22 — floor 2776 → 2783 (U-10 rebased and landed under the same grant, register T addendum 21)
+
+| Contributor | Lane commit | Δ | Tests |
+|---|---|---|---|
+| U-10: a pill can say it is working; P-61 "Working" as a VoiceOver value (final); `canStartPurchase` re-entry guard on the paywall model | `9be62ea1` | **+7** | `TithePrimitivesPinTests`, `RedesignPaywallFlowModelTests`, `RedesignLinkFlowPinTests`, `RedesignFixPlanAPinTests` (as on `staged/ux-audit-group-3`, rebased by hand over the same-day link-complete change) |
+
+2776 + 7 = **2783**, matching the implementer's full-suite run on the rebase worktree (`Executed 2783 tests,
+with 4 tests skipped and 0 failures`); the controller's own full run on the lane is the ship check below.
+`PaywallScreen.swift` still carries no `#if`; flag sites 32; no gated file.
+

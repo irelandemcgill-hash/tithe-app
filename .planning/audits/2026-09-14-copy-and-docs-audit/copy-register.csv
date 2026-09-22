@@ -936,3 +936,4 @@ reached Philanthropy,Tithe/Screens/Redesign/HomeScreen.swift:1134,RedesignHomeSc
 N days left to move it. (template),Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:238,RedesignObligationMapping.Deadline,none,none,final,pass,P-60a; founder 2026-09-22 (T addendum 21)
 1 day left to move it.,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:237,RedesignObligationMapping.Deadline.oneDayLeft,none,none,final,pass,P-60b; founder 2026-09-22 (T addendum 21)
 Today is the last day to move it.,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:235,RedesignObligationMapping.Deadline.lastDay,none,none,final,pass,P-60c; founder 2026-09-22 (T addendum 21)
+Working (VoiceOver value only),Tithe/Components/Redesign/TithePillButton.swift:235,TithePillButton.Copy.working,none,none,final,pass,P-61; founder 2026-09-22 (register T addendum 21); never drawn as text
