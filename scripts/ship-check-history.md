@@ -2606,3 +2606,11 @@ file changed in the batch (`git diff --name-only 22b03f13..HEAD` against the gat
 with 4 tests skipped and 0 failures`); the controller's own full run on the lane is the ship check below.
 `PaywallScreen.swift` still carries no `#if`; flag sites 32; no gated file.
 
+
+## 2026-09-23 — floor unchanged at 2783 (app icon + build 30, register T addendum 23)
+
+| Contributor | Lane commit | Δ | Tests |
+|---|---|---|---|
+| The founder's blue mark as the app icon (iPhone and Watch); `CURRENT_PROJECT_VERSION` 29 → 30 | `1ff8c6c5` | 0 | none (asset and build-number only; no test references either) |
+
+Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend 153/153, Release build. Archive `Tithe-2.0-30-1ff8c6c5.xcarchive`.
