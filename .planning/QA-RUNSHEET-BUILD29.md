@@ -426,6 +426,36 @@ says yes. **Release configuration, real device, a Health-capable Apple Account.*
   "Continue", VoiceOver should start reading the new screen from its top; and on ending a money
   session early, each of the three gates should be read as it arrives.
 
+- **S16. Production Plaid (added 2026-09-23; functions deployed with `PLAID_ENV=production` on
+  09-22).** On the Future path, "Link account" must open Plaid with REAL institutions (Chase, Bank
+  of America, your own bank), never "Platypus" or "First Platypus Bank". If you see sandbox banks,
+  stop and say so: the deploy did not take.
+- **S17. Future appears.** A fresh install's path screen shows three paths: Future, Fitness,
+  Philanthropy. Two paths means the savings flag is not being read.
+- **S18. Link complete shows YOUR bank (landed 09-22, P-68).** After linking, the headline reads your
+  bank and type and last four digits ("<Bank> Savings, ending NNNN."), never "Chase Checking,
+  ending 4289." (unless that is really yours).
+- **S19. The gift card (landed 09-22, P-64a/65a/66a).** End a Philanthropy session early and close
+  Every.org without giving. Home's card must read "$N / to Philanthropy / Reclaiming starts again
+  once you give it. / Give now". Anything saying "Future" or "transfer" here is wrong.
+- **S20. The knob (landed 09-22).** On "Take My Tithe": TAP the knob once. It should nudge right a
+  little and settle back with a light tick, and NOTHING should happen (no exit). Then drag it: the
+  exit proceeds. If a tap ever confirms, stop: that is the one thing this change must never do.
+- **S21. VoiceOver, second wave (landed 09-22).** With VoiceOver on, walk session setup, the
+  permissions steps, a bank link, and the audit: after each step change VoiceOver should read the
+  new screen from its top. Listen for a DOUBLE read where a sheet closes at the same time (habits,
+  link, setup); note it if it happens.
+- **S22. Start during the Fitness lock (audit finding, NOT fixed; the A3 patch is held).** Hold
+  "Move to unlock now" on a Fitness break so the earn-back lock is on. Dismiss the cover. Is
+  "Start reclaiming" offered on Home? If you tap it, what happens to the lock and the shield? Do
+  this LAST in the walk: it can leave a broken session behind.
+- **S23. Calendar re-shield (audit finding, NOT fixed).** With a synced calendar event running,
+  start its session, pay to leave, then background and foreground the app. If the apps re-shield
+  for the rest of the meeting, that is the defect; note the time.
+- **S24. Delete account, then check the bank's connected apps (audit finding, NOT fixed).** After
+  "Remove linked accounts" in Settings, open your bank's connected-apps list: Tithe should be gone,
+  and today it will NOT be. Record what you see; do not re-link on this walk.
+
 Still open and NOT fixed by this, by your earlier rulings: a Fitness session started from the
 Watch, from a calendar event, or by a scheduled block does not ask for Health.
 
