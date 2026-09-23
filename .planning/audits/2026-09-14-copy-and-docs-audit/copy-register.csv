@@ -937,3 +937,7 @@ N days left to move it. (template),Tithe/Screens/Redesign/Integration/RedesignOb
 1 day left to move it.,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:237,RedesignObligationMapping.Deadline.oneDayLeft,none,none,final,pass,P-60b; founder 2026-09-22 (T addendum 21)
 Today is the last day to move it.,Tithe/Screens/Redesign/Integration/RedesignObligationMapping.swift:235,RedesignObligationMapping.Deadline.lastDay,none,none,final,pass,P-60c; founder 2026-09-22 (T addendum 21)
 Working (VoiceOver value only),Tithe/Components/Redesign/TithePillButton.swift:235,TithePillButton.Copy.working,none,none,final,pass,P-61; founder 2026-09-22 (register T addendum 21); never drawn as text
+An hour is easier to keep with company.,Tithe/Screens/Redesign/CommunityScreen.swift,RedesignCommunityPlaceholder.Copy.headline,none,none,final,pass,P-69; founder 2026-09-23 (T addendum 25)
+This space opens in a later update.,Tithe/Screens/Redesign/CommunityScreen.swift,RedesignCommunityPlaceholder.Copy.sub,none,none,final,pass,P-70; founder 2026-09-23 (T addendum 25)
+Bring someone.,Tithe/Screens/Redesign/CommunityScreen.swift,RedesignCommunityPlaceholder.Copy.cta,none,none,final,pass,P-71; founder 2026-09-23 (T addendum 25)
+"Decide where your attention goes, and what it's worth. I'm on Tithe. takeyourtithe.com",Tithe/Screens/Redesign/CommunityScreen.swift,RedesignCommunityPlaceholder.Copy.shareText,none,none,final,pass,P-72; founder 2026-09-23 (T addendum 25); share sheet text; the Member can edit it before sending
