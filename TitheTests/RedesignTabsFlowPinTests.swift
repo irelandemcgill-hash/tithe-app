@@ -405,4 +405,42 @@ final class RedesignTabsFlowPinTests: XCTestCase {
         XCTAssertNil(TabSeed.liveTabNode(arguments: ["-titheTab", "homeIdle"]), "a foreign node name resolves to nil")
         XCTAssertNil(TabSeed.liveTabNode(arguments: []), "no argument resolves to nil")
     }
+
+    // MARK: - 4 · Launch placeholder on the Community tab (register T addendum 25)
+
+    private static let communityScreen = "Tithe/Screens/Redesign/CommunityScreen.swift"
+
+    /// P-69..P-72, FINAL 2026-09-23. Byte-verbatim.
+    /// *** NAMED MUTANT — any character of the four strings dies here. ***
+    func test_communityPlaceholderStringsAreByteVerbatim() {
+        XCTAssertEqual(RedesignCommunityPlaceholder.Copy.headline, "An hour is easier to keep with company.")
+        XCTAssertEqual(RedesignCommunityPlaceholder.Copy.sub, "This space opens in a later update.")
+        XCTAssertEqual(RedesignCommunityPlaceholder.Copy.cta, "Bring someone.")
+        XCTAssertEqual(
+            RedesignCommunityPlaceholder.Copy.shareText,
+            "Decide where your attention goes, and what it's worth. I'm on Tithe. takeyourtithe.com"
+        )
+        XCTAssertTrue(RedesignCommunityPlaceholder.Copy.shareText.hasSuffix("takeyourtithe.com"), "the share line ends with the site")
+    }
+
+    /// In the shell the tab draws the placeholder and never loads the feed; the seeded fixture
+    /// routes keep the feed node as the design record.
+    /// *** NAMED MUTANT — routing the feed in-shell, or loading it unguarded, dies here. ***
+    func test_communityTabDrawsThePlaceholderInShellAndLoadsTheFeedOnlyWhenSeeded() throws {
+        let code = Self.codeOnly(try Self.sourceFile(Self.communityTab))
+        let inShell = try Self.functionBody(code, "private func inShellScreen() -> some View {")
+        XCTAssertTrue(inShell.contains("RedesignCommunityPlaceholder("), "in-shell the tab is the placeholder")
+        XCTAssertFalse(inShell.contains("screen(showsTabBar:"), "in-shell the feed screen is not drawn")
+        let task = try Self.functionBody(code, ".task {")
+        let guardRange = task.range(of: "guard isSeedMode else { return }")
+        let loadRange = task.range(of: "await feedService.load()")
+        XCTAssertNotNil(guardRange, "the task guards on the seeded route")
+        XCTAssertNotNil(loadRange, "the task still loads through the shipped service")
+        if let g = guardRange, let l = loadRange {
+            XCTAssertTrue(g.upperBound <= l.lowerBound, "the guard comes before the load")
+        }
+        let screen = Self.codeOnly(try Self.sourceFile(Self.communityScreen))
+        XCTAssertTrue(screen.contains("UIActivityViewController("), "the CTA opens the system share sheet")
+        XCTAssertFalse(screen.contains("CommunityService"), "no invite token, cap or callable is touched")
+    }
 }
