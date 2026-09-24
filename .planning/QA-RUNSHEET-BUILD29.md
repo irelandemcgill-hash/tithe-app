@@ -455,6 +455,7 @@ says yes. **Release configuration, real device, a Health-capable Apple Account.*
 - **S24. Delete account, then check the bank's connected apps (audit finding, NOT fixed).** After
   "Remove linked accounts" in Settings, open your bank's connected-apps list: Tithe should be gone,
   and today it will NOT be. Record what you see; do not re-link on this walk.
+- **S25. A Fitness session must end on the Fitness screen (founder report 2026-09-24, build 30, NOT explained).** Fresh install. Home, Start reclaiming, on the terms screen pick Fitness and a step count, Continue, on the paths step confirm Fitness is the one drawn as selected, Continue, on Review read the path line aloud (it must name steps, not dollars), Start. Open a blocked app once and note what the shield says (a step goal, or a dollar amount). Then end early through the shield. Expected: the Fitness decision screen, never a dollar figure. On 09-24 this ended on the $10 Future gate; the code has no automatic path writer, so the walk records where the path shows Future first: paths step, Review, the shield, or the exit. Screenshot each.
 
 Still open and NOT fixed by this, by your earlier rulings: a Fitness session started from the
 Watch, from a calendar event, or by a scheduled block does not ask for Health.
