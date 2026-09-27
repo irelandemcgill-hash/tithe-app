@@ -725,7 +725,7 @@ final class CoreLoopCopyTests: XCTestCase {
     }
 
     /// Espresso-dark ground token pin (spec §4.9/§5, `TitheDark.ground` =
-    /// `#1A1211`) — the extension can't import `TitheDesignSystem.swift`
+    /// `#22160C`, was `#1A1211`) — the extension can't import `TitheDesignSystem.swift`
     /// (SwiftUI `Color`-typed, and the established pattern in this very file
     /// is to hardcode a `UIColor` duplicate — see the file's own "Brand
     /// Colors" doc comment), so this pins the literal hex the provider must
@@ -733,8 +733,8 @@ final class CoreLoopCopyTests: XCTestCase {
     func testShieldConfigurationProviderUsesTheEspressoGroundToken() throws {
         let source = try CoreLoopCopySupport.sourceFile("ShieldConfigExtension/ShieldConfigurationProvider.swift")
         XCTAssertTrue(
-            source.contains("1A1211"),
-            "ShieldConfigurationProvider must use the espresso-dark ground token #1A1211 (spec §4.9/§5)"
+            source.contains("22160C"),
+            "ShieldConfigurationProvider must use the handoff ground #22160C (design_handoff_tithe_launch README, 2026-09-27; was #1A1211)"
         )
         XCTAssertFalse(
             source.contains("1E1A17"),

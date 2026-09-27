@@ -37,8 +37,8 @@ enum TitheColors {
     static let warmWhite = Color(hex: "FFFAF5")      // lightest — dark mode text
 
     // Espresso — dark backgrounds, light mode text.
-    static let espresso = Color(hex: "2A2025")
-    static let espressoDeep = Color(hex: "1E1515")   // deepest dark bg
+    static let espresso = Color(hex: "2E1F13")          // handoff surface (design_handoff_tithe_launch README, 2026-09-27; was 2A2025)
+    static let espressoDeep = Color(hex: "22160C")   // handoff ground (README → Design tokens, 2026-09-27, register T addendum 27; was 1E1515)
 
     // Neutrals
     static let stone = Color(hex: "8E8B87")          // warm gray — secondary text
@@ -46,8 +46,8 @@ enum TitheColors {
 
     // Extended Palette (derived, documented for semantic token backing)
     static let creamDark = bone                      // alias — token migration Phase A, 2026-09-18. Same value (F1F1EB).
-    static let espressoMid = Color(hex: "2D2824")     // espresso variant — dark mode surface
-    static let espressoDeepest = Color(hex: "151210") // deepest — immersive session bg
+    static let espressoMid = Color(hex: "2E1F13")     // handoff surface (2026-09-27; was 2D2824)
+    static let espressoDeepest = Color(hex: "22160C") // handoff ground: one ground everywhere (2026-09-27; was 151210)
 
     // MARK: Flow-board comp roles (2026-08-12 flow lanes)
     //
@@ -102,7 +102,7 @@ enum TitheColors {
     static var background: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "1E1515"))   // espressoDeep
+                ? UIColor(Color(hex: "22160C"))   // espressoDeep (handoff ground, 2026-09-27)
                 : UIColor(Color(hex: "A8C8E6"))   // skye — grounds are skye or espresso, never cream (founder ruling 2026-07-19)
         })
     }
@@ -1597,9 +1597,9 @@ struct TitheTypography {
 enum TitheDark {
 
     /// Page ground.
-    static let ground = Color(hex: "1A1211")
+    static let ground = Color(hex: "22160C")   // handoff ground (2026-09-27, addendum 27; was 1A1211)
     /// Card / tile surface, one step up from `ground`.
-    static let tile = Color(hex: "241A18")
+    static let tile = Color(hex: "2E1F13")     // handoff surface: cells, rows, notice module, sheets (2026-09-27; was 241A18)
     /// Redesign Phase 5 (`_claude_code/screens/05-home.md`) — the flat espresso
     /// ground painted behind Home's masked full-bleed photo on the eight
     /// "standard" Home states (`Tithe Tabs.dc.html`'s own `isHome` block,
@@ -1609,7 +1609,7 @@ enum TitheDark {
     /// renderings use different flat grounds in the ground truth itself, not
     /// an inconsistency introduced here. Named separately per this file's own
     /// header rule ("extend this enum... never a second design system").
-    static let homeGround = Color(hex: "241A16")
+    static let homeGround = Color(hex: "22160C") // handoff: one ground (2026-09-27; was 241A16)
     /// 2026-09-03 primitive-fix round (`TitheTabBar`'s `.standard` variant,
     /// `phase5-report.md` §7.1): the translucent tab-bar ground the eight
     /// standard-variant Home states' own reference PNGs show —
@@ -1620,7 +1620,7 @@ enum TitheDark {
     /// tab-bar fill). Applied at `.opacity(0.86)` at the call site, matching
     /// this file's own `homeGround`/`scrimBase` pattern of a base hex plus a
     /// call-site alpha rather than baking the alpha into the token.
-    static let tabBarStandard = Color(hex: "18110E")
+    static let tabBarStandard = Color(hex: "22160C") // handoff ground (2026-09-27; was 18110E)
 
     // Ink opacity ladder — ONE base color at four alphas (1.0 / 0.80 / 0.70 /
     // 0.62). Use the named rung instead of hand-rolling `.opacity()` at the
@@ -1643,7 +1643,20 @@ enum TitheDark {
 
     /// Hairline borders and dividers — ink at 15%. Its own named rung (not
     /// one of the four ladder steps above) built the same way.
-    static let hairline = ink.opacity(0.15)
+    static let hairline = ink.opacity(0)   // handoff: "No hairlines" (Playbook, 2026-09-27; was 0.15). Token kept so call sites compile; it draws nothing.
+
+    // MARK: - Handoff surface grammar (design_handoff_tithe_launch README → Design tokens, 2026-09-27)
+    /// Glass blue fill: "the member acts". `rgba(168,200,230,0.20)`.
+    static let glassFill = TitheColors.skye.opacity(0.20)
+    /// Glass blue stroke, 1.5pt, the only stroked element on any screen. `rgba(168,200,230,0.70)`.
+    static let glassStroke = TitheColors.skye.opacity(0.70)
+    static let glassStrokeWidth: CGFloat = 1.5
+    /// Quiet tone: "step away". Secondary and dismiss pills. `rgba(245,241,234,0.08)`, no stroke.
+    static let quietTone = ink.opacity(0.08)
+    /// Red accent only: a 3pt edge mark, app tile fills, a toggle fill, the earn-back track. Never a container.
+    static let red = Color(hex: "D32929")
+    /// Rouge, text only, on destructive confirms.
+    static let rougeText = Color(hex: "E8706A")
 
     // MARK: - Phase 8 (Schedule / Clarity / Community) surface tints
     //
@@ -1799,7 +1812,7 @@ enum TitheDark {
     // file's own `inkOnBlue` / `exitGround` precedent: that one is a
     // photo-backdrop ground with a brief-sanctioned exemption note attached;
     // this one is the session-loop frame. Cross-ref only, not a shared token.
-    static let sessionFrame = Color(hex: "100B0A")
+    static let sessionFrame = Color(hex: "22160C")   // handoff ground (2026-09-27; was 100B0A)
 
     // The immersive radial ground —
     // `radial-gradient(130% 90% at 50% 0%, #342624 0%, #1A1211 56%, #0E0908 100%)`
