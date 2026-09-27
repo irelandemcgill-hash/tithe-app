@@ -1,0 +1,67 @@
+/* ============================================================
+   TITHE — SPACING, RADIUS, SHADOW, MOTION TOKENS
+   8pt-rooted scale with a few editorial half-steps.
+   ============================================================ */
+:root {
+  /* ---- Spacing scale ---- */
+  --space-0:   0;
+  --space-1:   4px;
+  --space-2:   8px;
+  --space-3:   12px;
+  --space-4:   16px;
+  --space-5:   20px;
+  --space-6:   24px;
+  --space-8:   32px;
+  --space-10:  40px;
+  --space-12:  48px;
+  --space-16:  64px;
+  --space-20:  80px;
+  --space-24:  96px;
+  --space-32:  128px;
+  --space-40:  160px;
+
+  /* Semantic spacing */
+  --gutter:        var(--space-6);
+  --section-pad:   var(--space-24);
+  --card-pad:      var(--space-6);
+  --inline-gap:    var(--space-3);
+
+  /* ---- Radii (soft, editorial) ---- */
+  --radius-xs:   6px;
+  --radius-sm:   10px;
+  --radius-md:   16px;
+  --radius-lg:   22px;   /* default card */
+  --radius-xl:   30px;
+  --radius-2xl:  40px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+
+  /* ---- Shadows (warm-tinted, soft) ---- */
+  --shadow-xs:  0 1px 2px rgba(30,21,21,0.06);
+  --shadow-sm:  0 2px 6px rgba(30,21,21,0.07);
+  --shadow-md:  0 8px 24px rgba(30,21,21,0.09);
+  --shadow-lg:  0 18px 48px rgba(30,21,21,0.12);
+  --shadow-xl:  0 32px 80px rgba(30,21,21,0.16);
+  --shadow-ring: 0 0 0 1px rgba(30,21,21,0.06);
+  --shadow-focus: 0 0 0 3px color-mix(in oklch, var(--tithe-blue) 60%, transparent);
+
+  /* ---- Borders ---- */
+  --border-width: 1px;
+  --border-width-strong: 1.5px;
+
+  /* ---- Motion ---- */
+  --ease-standard: cubic-bezier(0.4, 0.0, 0.2, 1); /* @kind other */
+  --ease-out:      cubic-bezier(0.16, 1, 0.3, 1); /* @kind other */
+  --ease-in-out:   cubic-bezier(0.65, 0, 0.35, 1); /* @kind other */
+  --dur-fast:    140ms;  /* @kind other */
+  --dur-base:    220ms;  /* @kind other */
+  --dur-slow:    420ms;  /* @kind other */
+  --dur-slower:  680ms;  /* @kind other */
+
+  /* ---- Layout ---- */
+  --container-sm:  640px;  /* @kind spacing */
+  --container-md:  860px;  /* @kind spacing */
+  --container-lg:  1120px; /* @kind spacing */
+  --container-xl:  1320px; /* @kind spacing */
+  --container-fluid: min(92vw, 1320px); /* @kind spacing */
+}

@@ -1,0 +1,22 @@
+/* Tithe — typefaces.
+
+   PRIMARY   Neue Haas Grotesk Display Pro (loaded from the design system)
+             Headlines, display, key messaging, the wordmark.
+             Bold 700 · Medium 500 · Roman 400.
+
+   SECONDARY Futura Cyrillic
+             Body copy, supporting text, long-form content.
+             Book 400. */
+/* The supplied Neue Haas TTFs carry a narrow space advance — 0.155em, against
+   0.278em for Helvetica at the same size. At display sizes, where the tracking
+   is already negative, words run together. Compensated once here so every
+   screen inherits it, rather than per element. */
+body { word-spacing: 0.09em; }
+
+@font-face {
+  font-family: 'Futura Cyrillic';
+  src: url('fonts/FuturaCyrillic-Book.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

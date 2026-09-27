@@ -1,0 +1,27 @@
+/* TITHE webfonts — Neue Haas Grotesk Display Pro.
+   Per the 2026 Brand Guidelines, ONE typeface family covers the whole system:
+   Bold (primary / headlines), Medium (secondary / subheadings), Roman (body text).
+   Font files supplied by the user and self-hosted from assets/fonts/ — no CDN,
+   no substitution. There is no Black/900 weight in the guidelines; Bold (700)
+   is the heaviest cut and is what headlines render in. */
+@font-face {
+  font-family: 'Neue Haas Grotesk Display Pro';
+  src: url('../assets/fonts/NeueHaasGroteskDisplayPro-Roman.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Neue Haas Grotesk Display Pro';
+  src: url('../assets/fonts/NeueHaasGroteskDisplayPro-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Neue Haas Grotesk Display Pro';
+  src: url('../assets/fonts/NeueHaasGroteskDisplayPro-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

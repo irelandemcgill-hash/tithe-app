@@ -1,0 +1,33 @@
+# Tithe design handoff
+
+Read this before touching any UI in this repo.
+
+## What this folder is
+`design_handoff_tithe_launch/` is the binding design specification for the Tithe iOS app at launch. It was produced screen by screen against this codebase's Screen Atlas (build 28). Every screen carries the atlas ID of the code path it replaces or adds.
+
+## Reading order
+1. `README.md`: overview, 139-screen inventory, design tokens, state model, known duplicates.
+2. `Playbook.md`: the rules every screen follows (surface grammar, opacity floors, type scale, photography, copy).
+3. `Design Rules.md`: vocabulary and composition law. Copy is governed; do not paraphrase.
+4. `Findings.md`: behaviour items and open decisions per tree. Items under "Confirmed facts" are settled. Everything else needs an owner before it ships.
+5. `screenshots/<board>/<atlas-id>.png`: one 2x PNG per screen. Look at the screenshot for the atlas ID you are implementing before writing code.
+6. `boards/*.dc.html`: the live design boards. Open in a browser for pan and zoom, exact copy, and red-dot notes explaining changes from current code. `boards/atlas/` is what the code did before this spec; reference only.
+
+## How to implement a screen
+- Find its atlas ID in `README.md` → Screen inventory.
+- Open `screenshots/<board>/<id>.png` and the matching board frame.
+- Copy text verbatim from the board. Sizes, colours, opacities and spacing come from `README.md` → Design tokens.
+- Apply the Playbook's surface grammar: glass blue only when the member acts; solid surface when Tithe reports; quiet tone to step away; type only for reflection; red accent only for the shield and its schedule.
+- Check `Findings.md` for that tree before wiring behaviour; the drawn state may depend on a decision listed there.
+- Reuse existing SwiftUI components where they exist; extend them to match rather than adding parallel ones.
+
+## Non-negotiables
+- Dark-only. No light theme.
+- No hairlines, drop shadows, or middle-dot separators.
+- One display number per screen. Nothing below 55% opacity on the dark ground.
+- No zero-value destinations, invented averages, or cached values shown as live.
+- Unreadable is never drawn as empty.
+- Banned words: window, session (except as grammatical fallback), owed, unlock, streak, discipline, failure, punishment.
+
+## Pricing
+$9.99 monthly, $79.99 yearly. Yearly is the default selection on the paywall.

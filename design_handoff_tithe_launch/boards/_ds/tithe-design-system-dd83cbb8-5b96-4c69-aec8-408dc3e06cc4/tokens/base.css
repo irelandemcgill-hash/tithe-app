@@ -1,0 +1,32 @@
+/* ============================================================
+   TITHE — light base resets & helpers (optional for consumers).
+   Kept minimal so the system layers onto any host.
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: var(--font-body);
+  font-weight: var(--fw-regular);
+  font-size: var(--text-sm);
+  line-height: var(--lh-relaxed);
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--tithe-blue); color: var(--espresso-800); }
+
+a { color: inherit; }
+
+/* Focus visibility */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+/* Editorial flourish: thin rule */
+.tithe-rule {
+  border: 0;
+  border-top: var(--border-width) solid var(--hairline);
+}

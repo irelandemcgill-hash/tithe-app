@@ -1,0 +1,7 @@
+/* Tithe — brand mark color.
+   Change these two values to recolor the icon and wordmark on every screen.
+   Individual screens can override via their own tweak props. */
+:root {
+  --tithe-mark: #EDE7D3;      /* the calligraphic T */
+  --tithe-wordmark: #FFFFFF;  /* the TITHE wordmark */
+}

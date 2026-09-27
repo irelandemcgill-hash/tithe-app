@@ -1,0 +1,91 @@
+/* ============================================================
+   TITHE — COLOR TOKENS
+   Five-color brand palette + warm-neutral system.
+   Base values are the canonical brand hexes from the 2026
+   Brand Guidelines. Semantic aliases sit on top.
+   ============================================================ */
+:root {
+  /* ---- Brand base palette (canonical) ---- */
+  --tithe-blue:     #A8C8E6; /* Baby Blue   — trust, focus, calm   */
+  --tithe-butter:   #FFF6D0; /* Butter Cream — warmth, welcome     */
+  --tithe-red:      #D32929; /* Vibrant Red — energy, action       */
+  --tithe-bone:     #F1F1EB; /* Light Gray  — warm breathing room  */
+  --tithe-espresso: #1E1515; /* Deep Charcoal — contrast anchor    */
+
+  /* ---- Tonal ramps (derived, harmonious via oklch) ---- */
+  /* Blue */
+  --blue-50:  oklch(0.97 0.012 240);
+  --blue-100: oklch(0.93 0.030 240);
+  --blue-200: #cfe1f1;
+  --blue-300: #A8C8E6;          /* brand */
+  --blue-400: oklch(0.74 0.075 244);
+  --blue-500: oklch(0.64 0.090 246);
+  --blue-600: oklch(0.53 0.090 248);
+
+  /* Butter */
+  --butter-100: #FFFBEC;
+  --butter-200: #FFF6D0;        /* brand */
+  --butter-300: #F6E7A8;
+  --butter-400: #E8D079;
+
+  /* Red */
+  --red-100: #F7D9D5;
+  --red-300: #E5604F;
+  --red-500: #D32929;           /* brand */
+  --red-600: #B11F1F;
+  --red-700: #8E1818;
+
+  /* Espresso / warm neutral ink */
+  --espresso-900: #120C0C;
+  --espresso-800: #1E1515;      /* brand */
+  --espresso-700: #332525;
+  --espresso-600: #514040;
+  --espresso-500: #756363;
+  --espresso-400: #9C8A8A;
+  --espresso-300: #C2B6B2;
+
+  /* Warm paper / bone neutrals */
+  --paper:    #FAF8F0;          /* page canvas — warmest off-white */
+  --bone-50:  #F6F5EE;
+  --bone-100: #F1F1EB;          /* brand light gray */
+  --bone-200: #E7E6DC;
+  --bone-300: #DAD8CC;
+
+  /* ---- Semantic surfaces ---- */
+  --bg-canvas:      var(--paper);
+  --bg-paper:       var(--bone-50);
+  --surface-card:   #FFFFFF;
+  --surface-sunken: var(--bone-100);
+  --surface-ink:    var(--espresso-800);   /* dark sections      */
+  --surface-blue:   var(--tithe-blue);
+  --surface-butter: var(--tithe-butter);
+
+  /* ---- Semantic text ---- */
+  --text-primary:   var(--espresso-800);
+  --text-secondary: var(--espresso-600);
+  --text-muted:     var(--espresso-400);
+  --text-inverse:   var(--paper);
+  --text-on-blue:   var(--espresso-800);
+  --text-accent:    var(--red-500);
+
+  /* ---- Accent / interactive ---- */
+  --accent:         var(--red-500);
+  --accent-hover:   var(--red-600);
+  --accent-press:   var(--red-700);
+  --accent-soft:    var(--red-100);
+
+  /* ---- Borders & lines ---- */
+  --border-subtle:  rgba(30,21,21,0.10);
+  --border-default: rgba(30,21,21,0.16);
+  --border-strong:  rgba(30,21,21,0.30);
+  --border-ink:     var(--espresso-800);
+  --hairline:       rgba(30,21,21,0.14);
+
+  /* ---- Focus ---- */
+  --focus-ring:     color-mix(in oklch, var(--tithe-blue) 70%, var(--espresso-800));
+
+  /* ---- Status (derived, used sparingly) ---- */
+  --success: oklch(0.60 0.11 150);
+  --warning: var(--butter-400);
+  --danger:  var(--red-500);
+}
