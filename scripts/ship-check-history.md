@@ -2626,3 +2626,13 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Nine stale pins in three classes moved to the ruled values; `testHairlineIsInkAtFifteenPercent` renamed `testHairlineDrawsNothing` | `112ef764` | +0 | +1 / −1 `func test` in `TitheTests` |
 
 2783 +3 = **2786**. First ship check on the merged lane FAILED (7 tests: pins on the pre-handoff palette in `CoreLoopDesignTokenTests`, `RedesignTokenPinTests`, `WorthyHabitsPinTests`, classes the tokens branch's targeted run did not include). Second ship check PASS at `112ef764`: iOS 2786 executed / 4 skipped / 0 failed, backend and Release build clean. `PaywallScreen.swift` carries no `#if`; flag sites 32; no gated file touched.
+
+
+## 2026-09-28, later — floor 2786 → 2785 (ruling 3 of the founder's rulings file, register T addendum 29)
+
+| Contributor | Lane commit | Δ | Tests |
+|---|---|---|---|
+| Revert of the manifesto-removal merge `bd47a488` on the founder's ruling "01–05 stay. Do not land `staged/remove-manifesto`" | `cf0e65d7` | −1 | −3 / +2 `func test` in `TitheTests` (the merge's +1, undone) |
+
+2786 −1 = **2785**. A lowering, with its reason: the branch was landed under "approved. land all" at 08:0x and un-landed under the rulings file that arrived after; the tests that leave are the ones that branch added. Ship check on `cf0e65d7` recorded in STATUS.
+
