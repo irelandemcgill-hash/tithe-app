@@ -77,7 +77,7 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> NoRecord: no settled, pending or delivered figure this month
-    NoRecord --> Drawn: any figure > 0
+    NoRecord --> Drawn: any figure above zero
     Drawn --> NoRecord: month rolls with nothing new
     state Drawn {
         Verified: 100% cream, digit-grouped

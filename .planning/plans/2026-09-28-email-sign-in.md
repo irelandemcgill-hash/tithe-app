@@ -68,7 +68,7 @@ sequenceDiagram
     S->>M: sheet, mode create or signIn, fields empty, CTA disabled
     M->>S: types email and password
     S->>R: validate(email, password, mode)
-    R-->>S: .ok | .invalidEmail | .weakPassword
+    R-->>S: ok, or invalidEmail, or weakPassword
     M->>S: taps Continue
     S->>A: createAccountWithEmail / signInWithEmail
     A->>F: createUser(withEmail:password:) | signIn(withEmail:password:)
@@ -76,7 +76,7 @@ sequenceDiagram
         F-->>A: AuthDataResult(isNewUser: true)
         A->>D: createUserProfile(uid, displayName: "Tithe Member", email)
         A-->>S: currentUser set (listener)
-        S-->>M: sheet dismisses; 22 advances / G2 disappears
+        S-->>M: sheet dismisses, 22 advances, G2 disappears
     else success, existing user
         F-->>A: AuthDataResult
         A-->>S: currentUser set
@@ -92,8 +92,8 @@ sequenceDiagram
         M->>S: taps "Forgot your password?"
         S->>A: sendPasswordReset(email)
         A->>F: sendPasswordReset(withEmail:)
-        F-->>A: ok | error
-        A-->>S: resetSent = true | errorMessage
+        F-->>A: ok, or error
+        A-->>S: resetSent, or errorMessage
         S-->>M: "A reset link is on its way to your email." in place of the control
     end
 ```
@@ -108,7 +108,7 @@ stateDiagram-v2
         Valid --> Incomplete: a field changes and fails
     }
     Editing --> Submitting: Continue (Valid only)
-    Submitting --> SignedIn: Firebase success (system: Auth user exists; Firestore profile created if new)
+    Submitting --> SignedIn: Firebase success (system: Auth user exists, Firestore profile created if new)
     Submitting --> Failed: Firebase error (system: no user change)
     Failed --> Editing: any field edit clears the line
     SignedIn --> Closed: currentUser != nil observed; sheet dismisses
