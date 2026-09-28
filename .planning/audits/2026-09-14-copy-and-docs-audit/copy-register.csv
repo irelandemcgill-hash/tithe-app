@@ -86,7 +86,7 @@ Philanthropy,Tithe/Screens/Redesign/ClarityScreen.swift:682,RedesignClarityScree
 Your attention is clearest before noon.,Tithe/Screens/Redesign/ClarityScreen.swift:700,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1402,Tithe/Utilities/CopyBank.swift:545,final,pass,doc cites :1520-1524
 18h 34m reclaimed before noon this month.,Tithe/Screens/Redesign/ClarityScreen.swift:701,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1403,none,final,pass,doc cites :1520-1524
 Instagram takes the most from your evenings.,Tithe/Screens/Redesign/ClarityScreen.swift:702,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1522,none,final,pass,doc cites :1520-1524
-11 of 14 evening sessions shield it.,Tithe/Screens/Redesign/ClarityScreen.swift:703,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1522,none,final,pass,doc cites :1520-1524
+11 of 14 evening sessions shield it.,Tithe/Screens/Redesign/ClarityScreen.swift:703,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1522,none,final,pass,"doc cites :1520-1524 — P-82 FINAL in her words: ""Shielded 11 of 14 evenings."" (founder 2026-09-28, addendum 32; the agent's ""11 of 14 evenings shield it."" is withdrawn)"
 Your mornings stay yours more often than your evenings.,Tithe/Screens/Redesign/ClarityScreen.swift:704,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1523,none,final,pass,doc cites :1520-1524
 9 of 10 mornings ran to the end.,Tithe/Screens/Redesign/ClarityScreen.swift:705,RedesignClarityScreen.Fixture.insights,Tithe Tabs.dc.html:1523,none,final,pass,doc cites :1520-1524
 Most vulnerable,Tithe/Screens/Redesign/ClarityScreen.swift:715,RedesignClarityScreen.Fixture.auditRows,Tithe Tabs.dc.html:1526,none,final,pass,doc cites :1525-1529
@@ -109,7 +109,7 @@ Two hours. Reclaim them.,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:2
 Nothing moves unless you end early.,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:285,CommitReviewScreen.Copy.note,Tithe Commit Flow.dc.html:573,Tithe/Utilities/CopyBank.swift:2057,final,pass,
 left to reclaim,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:409,ShieldScreen.Copy.clockCaption,Tithe Commit Flow.dc.html:223,Tithe/Utilities/CopyBank.swift:2090,final,pass,"doc cites 06-session-loop.md, :222"
 Stay focused,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:410,ShieldScreen.Copy.primaryCTA,Tithe Commit Flow.dc.html:228,Tithe/ShieldCopy.swift:74,final,pass,
-Unlock options,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:411,ShieldScreen.Copy.secondaryCTA,Tithe Commit Flow.dc.html:229,Tithe/Utilities/CopyBank.swift:2097,final,pass,
+Unlock options,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:411,ShieldScreen.Copy.secondaryCTA,Tithe Commit Flow.dc.html:229,Tithe/Utilities/CopyBank.swift:2097,final,pass," — P-79 FINAL (founder 2026-09-28, addendum 32)"
 Back,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:532,CommitUnlockScreen,SetTermsADark.dc.html:48,Tithe/OnboardingContainerView.swift:126,derived (VoiceOver),pass,
 Reclaimed so far,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:538,CommitUnlockScreen.Copy.figureLabel,Tithe Commit Flow.dc.html:245,Tithe/Utilities/CopyBank.swift:2116,final,pass,
 This is what keeping\nit up looks like.,Tithe/Screens/Redesign/CommitFlowSessionScreens.swift:550,CommitUnlockScreen.Copy.headline,Tithe Commit Flow.dc.html:248,Tithe/Utilities/CopyBank.swift:2119,final,pass,doc cites Tithe Commit Flow.dc.html:247
@@ -133,7 +133,7 @@ Someone writing on a blue sofa,Tithe/Screens/Redesign/CommunityScreen.swift:287,
 The hour before anyone else is awake goes to the page now.,Tithe/Screens/Redesign/CommunityScreen.swift:288,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1554,none,final,pass,doc cites :1552-1556
 Theo,Tithe/Screens/Redesign/CommunityScreen.swift:288,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1554,none,final,pass,doc cites :1552-1556
 A lamb resting on velvet,Tithe/Screens/Redesign/CommunityScreen.swift:290,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,doc cites :1552-1556
-Kept every session this week. Not one of them was easy.,Tithe/Screens/Redesign/CommunityScreen.swift:291,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,doc cites :1552-1556
+Kept every session this week. Not one of them was easy.,Tithe/Screens/Redesign/CommunityScreen.swift:291,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,"doc cites :1552-1556 — P-78 FINAL (founder 2026-09-28, addendum 32)"
 Ines,Tithe/Screens/Redesign/CommunityScreen.swift:291,RedesignCommunityScreen.Fixture.items,Tithe Tabs.dc.html:1555,none,final,pass,doc cites :1552-1556
 A member,Tithe/Screens/Redesign/CommunityScreen.swift:302,RedesignCommunityScreen.Fixture.nameFallback,Flow - All Flows.dc.html:1194,Tithe/Screens/Community/InviteLinkView.swift:27,final,pass,doc cites §6
 Carried,Tithe/Screens/Redesign/ConsequenceScreens.swift:104,ConsequenceCarriedScreen.Copy.eyebrow,Tithe Prototype.dc.html:1414,Tithe/Screens/LedgerView.swift:412,final,pass,
@@ -213,7 +213,7 @@ Optional,Tithe/Screens/Redesign/HabitsScreens.swift:1062,RedesignHabitsScreen.Co
 Put your habits in the terms.,Tithe/Screens/Redesign/HabitsScreens.swift:1063,RedesignHabitsScreen.Copy.bindHeadline,Tithe Habits.dc.html:174,none,final,pass,
 The shield holds past the time until you've marked them. Your Tithe stays exactly as you set it.,Tithe/Screens/Redesign/HabitsScreens.swift:1065,RedesignHabitsScreen.Copy.bindSub,Tithe Habits.dc.html:176,none,final,pass,
 Habits in the terms,Tithe/Screens/Redesign/HabitsScreens.swift:1067,RedesignHabitsScreen.Copy.bindToggleTitle,Tithe Habits.dc.html:180,none,final,pass,"doc cites :179, :180, :468"
-"On. Five habits, every session.",Tithe/Screens/Redesign/HabitsScreens.swift:1068,RedesignHabitsScreen.Copy.bindStateOn,Tithe Habits.dc.html:473,none,final,pass,
+"On. Five habits, every session.",Tithe/Screens/Redesign/HabitsScreens.swift:1068,RedesignHabitsScreen.Copy.bindStateOn,Tithe Habits.dc.html:473,none,final,pass," — P-81 FINAL (founder 2026-09-28, addendum 32)"
 Off. Your Tithe holds the terms alone.,Tithe/Screens/Redesign/HabitsScreens.swift:1069,RedesignHabitsScreen.Copy.bindStateOff,Tithe Habits.dc.html:473,none,final,pass,
 How it reads,Tithe/Screens/Redesign/HabitsScreens.swift:1072,RedesignHabitsScreen.Copy.bindHowItReads,Tithe Habits.dc.html:188,none,final,pass,doc cites :187
 Keep it on,Tithe/Screens/Redesign/HabitsScreens.swift:1074,RedesignHabitsScreen.Copy.bindCtaOn,Tithe Habits.dc.html:477,none,final,pass,doc cites :473
@@ -514,7 +514,7 @@ That is all Tithe will ever send you.,Tithe/Screens/Redesign/PermissionsScreen.s
 Turn on notifications,Tithe/Screens/Redesign/PermissionsScreen.swift:779,PermissionsScreen.Copy.step2CTA,Tithe Permissions.dc.html:157,none,final,pass,
 Not now,Tithe/Screens/Redesign/PermissionsScreen.swift:780,PermissionsScreen.Copy.step2Secondary,Tithe Permissions.dc.html:158,Tithe/Screens/Screen7_FamilyControlsPriming.swift:112,final,pass,
 No reminders. No encouragement. No streaks.,Tithe/Screens/Redesign/PermissionsScreen.swift:781,PermissionsScreen.Copy.step2Footnote,Tithe Permissions.dc.html:159,none,final,"'streaks' named to negate it (banned word in prototype-final copy, decision D-item)",
-Earn the unlock through movement.,Tithe/Screens/Redesign/PermissionsScreen.swift:786,PermissionsScreen.Copy.step3Headline,Tithe Permissions.dc.html:165,none,final,pass,
+Earn the unlock through movement.,Tithe/Screens/Redesign/PermissionsScreen.swift:786,PermissionsScreen.Copy.step3Headline,Tithe Permissions.dc.html:165,none,final,pass," — P-80 FINAL (founder 2026-09-28, addendum 32)"
 Only needed if you send your time to Fitness.,Tithe/Screens/Redesign/PermissionsScreen.swift:787,PermissionsScreen.Copy.step3Sub,Tithe Permissions.dc.html:166,none,final,pass,
 Connect Apple Health,Tithe/Screens/Redesign/PermissionsScreen.swift:788,PermissionsScreen.Copy.step3CTA,Tithe Permissions.dc.html:167,Tithe/Screens/Screen10_HealthKitPriming.swift:62,final,pass,
 Not now,Tithe/Screens/Redesign/PermissionsScreen.swift:789,PermissionsScreen.Copy.step3Secondary,Tithe Permissions.dc.html:158,Tithe/Screens/Screen7_FamilyControlsPriming.swift:112,final,pass,
