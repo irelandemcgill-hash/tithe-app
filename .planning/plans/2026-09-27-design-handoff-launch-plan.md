@@ -6,9 +6,11 @@
 
 **Architecture:** the redesign route already exists behind `REDESIGN_ENABLED` (32 sites) with a Home resolver, flow containers per tree and a debug screen router; the handoff mostly re-skins existing screens, replaces the pre-redesign survivors (the Settings tab, Terms, the root gates, the Fitness exit), and adds twelve states that do not exist. Tokens change first so every screen that follows is drawn on the new ground.
 
-**Spec:** `design_handoff_tithe_launch/README.md`, `Playbook.md`, `Design Rules.md`, `Findings.md`; screenshots under `screenshots/<board>/`; boards under `boards/`. Assets are under `boards/assets/` (the README says `assets/`; the folder is one level down). 48 member photos plus the slot map `boards/assets/photos/user-map.json`.
+**Spec:** `design_handoff_tithe_launch/README.md`, `Playbook.md`, `Design Rules.md`, `Findings.md`; screenshots under `screenshots/<board>/`; boards under `boards/`. Assets are under `boards/assets/` (README corrected 2026-09-28). 47 member photos (`user-*.webp`); `boards/assets/photos/user-map.json` is the source of truth for slots.
 
 **Read on 2026-09-27**, in the handoff's order (CLAUDE.md.handoff → README → Playbook → Design Rules → Findings). The handoff rules are appended to `CLAUDE.md` (`dcfcc117`); the adoption and the token ruling are register §T addendum 27.
+
+> **Revised 2026-09-28** against the updated handoff package (three files changed, verified by checksum against the lane copy; boards, screenshots and assets identical): `Design Rules.md` opens with four superseded lines (both "window" strings, hairlines as elevation, "Light and dark"), the Playbook wins on conflict and every member-facing string comes from the boards; `Playbook.md` counts 14 Home states (H2b and H11 Carried); `README.md` asset paths are `boards/assets/` and the photo count is 47. In this plan: Part 3 renumbered 1 to 8 with the closing paragraph made to agree; G8 and collision 9 split U1/U2 (launch) from U3 to U7 (pending ruling); asset references checked, all `boards/assets/`.
 
 ## Global constraints (from the spec, verbatim where quoted)
 
@@ -31,7 +33,7 @@
 | G5 | Schedule / Clarity | all states drawn | D1 add/edit/day-tap, D2 route to creator, L1 sums, K9 has no reference | launch for D2, rest per Findings | engineering |
 | G6 | Settings | the fifth tab is the shipped `SettingsView` with no redesign branch (`TitheApp.swift:713-716`) | 20 screens to rebuild; "Your data" is new | launch | engineering; T12 wording is counsel |
 | G7 | System surfaces | gates G1/G2/G6 and the root paywall are pre-redesign; shield card cannot draw custom UI | G1/G2/G3/G6 rebuild; X3 stays text-only (platform limit) | launch except X3 | engineering; founder on G3 vs onboarding paywall |
-| G8 | Universal | seven states, six do not exist | reachability and offline queueing are new services, not screens | after launch unless ruled | founder decides scope |
+| G8 | Universal | seven states; U1 exists in part (the root gate), U2 to U7 do not | U1/U2: one trigger for Screen Time revoked, U2 as the resolved in-app state with G6 only when the app was backgrounded (README, Universal states); U3 to U7: reachability per source and offline queueing are new services, not screens | U1/U2 launch; U3 to U7 after launch unless ruled | engineering (U1/U2); founder decides U3 to U7 |
 
 No sequence diagram at this level; the async gaps (U3 offline sync, U7 offline queue, E7 earn-back restore) get theirs in the tree plans.
 
@@ -47,7 +49,7 @@ No sequence diagram at this level; the async gaps (U3 offline sync, U7 offline q
 6. **Dark-only.** Settings offers an appearance switch (`SettingsView.swift:1213-1291`, `appearance_mode`). Remove it, or keep it inert.
 7. **Email sign-in (22, G2).** The build has Sign in with Apple only. Email sign-in is a backend and auth change (magic link or password), not a screen. Launch with Apple only, or delay for it.
 8. **Two paywalls (36 vs G3).** Already on the board from 09-24. The handoff keeps both by design (36 in onboarding, G3 for a lapsed member). Confirm, and confirm G3 is drawn on the new tokens.
-9. **The seven universal states.** Six need new services (reachability per source, offline queue, Health backfill). Launch scope or first update.
+9. **Universal states U3 to U7.** U1 and U2 are launch scope and are not in question: the README ships U2 as the resolved in-app state for Screen Time revoked mid-session, with G6 only when the app was backgrounded, and U1 rides with the H1/G5 single trigger. The other five need new services (reachability per source, offline queue, Health backfill). Launch scope or first update, for U3 to U7 only.
 10. **Date.** Submission was targeted for 2026-09-28. This plan replaces that: see Part 3.
 
 ---
@@ -334,16 +336,16 @@ Owner key: **F** founder ruling in her words · **E** engineering, no gate · **
 
 Each step is a tree plan with its own Gap Audit, P-batch, pins, captures and gate; each lands on the founder's word after pictures; builds are cut only at the marked points. Money-path items inside a step ride as proposals until converted.
 
-0. **Tokens** (ruled, addendum 27): ground, surface, ink, glass, quiet, red, rouge; hairlines to zero; launch colour set; token pins moved. One branch, pictures of Home idle, Terms, Settings, the paywall before landing. Every later step draws on this.
-1. **Home resolver and tab shell**: H9 rank, H1/G5 single trigger, Profile tab onto the redesign shell, H4 route, H11 module, destination from the record, H6/H7 per the rulings. Covers question (H3/H5) as ruled.
-2. **Session loop S1–S7 and E-gates**: S1 rebuilt on the redesign (the largest single screen), S2 per ruling, S3 refusal state, S5 label and Stay focused, S6, S7 per ruling, E1–E4 re-skin, E5 redesign, E6 per FD-139/140, E7 designed then built, E8/E8b/E8c, B4 route to link, B7 unreadable, B8 per FD-6. **Build 31 here**: TestFlight walk of the whole loop.
-3. **Onboarding**: the ruled collisions first, then a re-skin pass over 06–36 against the screenshots, 22 threshold per the email ruling.
-4. **Schedule and Clarity**: D2 route, D1 board, D3, L1 sums, L2/L3, K6p, K9. 
-5. **Settings**: the fifth tab onto the redesign shell with the 20 screens, Your data, T12 wording after counsel.
-6. **System surfaces**: G0 hold, G1/G2/G6 rebuilt, G3 per ruling, G5, X-surfaces text and figures, X7 wording, R6/R7. **Build 32 here**: full hardware walk.
-7. **Universal states**: U1/U2 with the single trigger, U3/U7 offline (new service), U4 (Health revoke and backfill), U5 (superseded by M0 at launch), U6 (per-source reachability).
+1. **Tokens** (ruled, addendum 27): ground, surface, ink, glass, quiet, red, rouge; hairlines to zero; launch colour set; token pins moved. One branch, pictures of Home idle, Terms, Settings, the paywall before landing. Every later step draws on this.
+2. **Home resolver and tab shell**: H9 rank, H1/G5 single trigger (U1 is this state on Home), Profile tab onto the redesign shell, H4 route, H11 module, destination from the record, H6/H7 per the rulings. Covers question (H3/H5) as ruled.
+3. **Session loop S1–S7 and E-gates**: S1 rebuilt on the redesign (the largest single screen), S2 per ruling, S3 refusal state, S5 label and Stay focused, S6, S7 per ruling, E1–E4 re-skin, E5 redesign, E6 per FD-139/140, E7 designed then built, E8/E8b/E8c, B4 route to link, B7 unreadable, B8 per FD-6, U2 as the resolved shield state for Screen Time revoked with G6 only when backgrounded. **Build 31 here**: TestFlight walk of the whole loop.
+4. **Onboarding**: the ruled collisions first, then a re-skin pass over 06–36 against the screenshots, 22 threshold per the email ruling.
+5. **Schedule and Clarity**: D2 route, D1 board, D3, L1 sums, L2/L3, K6p, K9. 
+6. **Settings**: the fifth tab onto the redesign shell with the 20 screens, Your data, T12 wording after counsel.
+7. **System surfaces**: G0 hold, G1/G2/G6 rebuilt, G3 per ruling, G5, X-surfaces text and figures, X7 wording, R6/R7. **Build 32 here**: full hardware walk.
+8. **Universal states U3 to U7**, only if collision 9 rules them into launch: U3/U7 offline (new service), U4 (Health revoke and backfill), U5 (superseded by M0 at launch), U6 (per-source reachability). U1 and U2 are already in steps 2 and 3.
 
-**What this does to the date.** Steps 0 to 2 are the minimum that makes the app one visual system on the path Review walks (Home, the loop, the exit). Read as a submission: step 2 ends with build 31 and a walk; steps 3 to 6 are two to three further builds. The 09-28 date is gone; a date can be set once she has ruled the ten collisions in Part 0, because several of them decide whether whole trees exist at launch.
+**What this does to the date.** Steps 1 to 3 are the minimum that makes the app one visual system on the path Review walks (Home, the loop, the exit). Read as a submission: step 3 ends with build 31 and a walk; steps 4 to 7 are two to three further builds, with build 32 at the end of step 7; step 8 exists only if collision 9 rules it in. The 09-28 date is gone; a date can be set once she has ruled the ten collisions in Part 0, because several of them decide whether whole trees exist at launch.
 
 ---
 
