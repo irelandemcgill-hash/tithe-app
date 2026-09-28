@@ -2614,3 +2614,15 @@ with 4 tests skipped and 0 failures`); the controller's own full run on the lane
 | The founder's blue mark as the app icon (iPhone and Watch); `CURRENT_PROJECT_VERSION` 29 → 30 | `1ff8c6c5` | 0 | none (asset and build-number only; no test references either) |
 
 Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend 153/153, Release build. Archive `Tithe-2.0-30-1ff8c6c5.xcarchive`.
+
+
+## 2026-09-28 — floor 2783 → 2786 ("approved. land all", register T addendum 28)
+
+| Contributor | Lane commit | Δ | Tests |
+|---|---|---|---|
+| Manifesto out; the thesis is the cold open with no back arrow (addendum 26) | `bd47a488` | +1 | +3 / −2 `func test` in `TitheTests` |
+| Community placeholder, P-69 to P-72 on the tab (addendum 25) | `33165f3d` | +2 | +2 / −0 `func test` in `TitheTests` |
+| Handoff tokens: ground, surface, ink, hairlines to zero, new glass/quiet/red/rouge (addendum 27) | `5ba21680` | +0 | +0 / −0 `func test` in `TitheTests` |
+| Nine stale pins in three classes moved to the ruled values; `testHairlineIsInkAtFifteenPercent` renamed `testHairlineDrawsNothing` | `112ef764` | +0 | +1 / −1 `func test` in `TitheTests` |
+
+2783 +3 = **2786**. First ship check on the merged lane FAILED (7 tests: pins on the pre-handoff palette in `CoreLoopDesignTokenTests`, `RedesignTokenPinTests`, `WorthyHabitsPinTests`, classes the tokens branch's targeted run did not include). Second ship check PASS at `112ef764`: iOS 2786 executed / 4 skipped / 0 failed, backend and Release build clean. `PaywallScreen.swift` carries no `#if`; flag sites 32; no gated file touched.
