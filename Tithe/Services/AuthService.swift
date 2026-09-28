@@ -231,6 +231,75 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         }
     }
 
+    // MARK: - Email and password (plan 2026-09-28-email-sign-in, approved, register §T addendum 34)
+
+    /// True once Firebase has queued a password-reset mail for the address the member
+    /// typed; the sheet swaps its control for the sent line. Reset by the next attempt.
+    @Published private(set) var resetSent: Bool = false
+
+    /// Signs an existing member in with email and password. Outcomes reach the member
+    /// through `errorMessage` (register voice, never plumbing) and `currentUser` (the
+    /// listener). Never logs the address.
+    func signInWithEmail(_ email: String, password: String) async {
+        errorMessage = nil
+        resetSent = false
+        TitheLog.auth.notice("email path: sign-in requested")
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            _ = try await Auth.auth().signIn(
+                withEmail: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                password: password)
+            TitheLog.auth.notice("email path: signed in")
+        } catch {
+            TitheLog.auth.error("email path: sign-in failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            errorMessage = EmailAuthRegister.memberMessage(forFirebaseError: error)
+        }
+    }
+
+    /// Creates the account, then the Firestore profile the Apple path creates on a first
+    /// sign-in (`createUserProfile`, same call, same fields). Apple gives a name; email
+    /// does not, so the profile carries the placeholder the Apple path already uses.
+    func createAccountWithEmail(_ email: String, password: String) async {
+        errorMessage = nil
+        resetSent = false
+        TitheLog.auth.notice("email path: create requested")
+        isLoading = true
+        defer { isLoading = false }
+        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let result = try await Auth.auth().createUser(withEmail: trimmed, password: password)
+            TitheLog.auth.notice("email path: created and signed in")
+            await createUserProfile(uid: result.user.uid, displayName: "Tithe Member", email: trimmed)
+        } catch {
+            TitheLog.auth.error("email path: create failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            errorMessage = EmailAuthRegister.memberMessage(forFirebaseError: error)
+        }
+    }
+
+    /// Asks Firebase to mail a reset link. Returns true when queued; the address is never
+    /// logged. Firebase answers `userNotFound` for an unknown address; the sheet shows the
+    /// sent line either way so the control does not reveal which addresses exist (board
+    /// G2e, reset sent: "Shown for an unknown address too, by design").
+    func sendPasswordReset(to email: String) async -> Bool {
+        errorMessage = nil
+        TitheLog.auth.notice("email path: reset requested")
+        do {
+            try await Auth.auth().sendPasswordReset(
+                withEmail: email.trimmingCharacters(in: .whitespacesAndNewlines))
+            resetSent = true
+            return true
+        } catch let error as NSError where error.domain == AuthErrorDomain
+                    && AuthErrorCode(rawValue: error.code) == .userNotFound {
+            resetSent = true   // deliberate: no enumeration through the reset control
+            return true
+        } catch {
+            TitheLog.auth.error("email path: reset failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            errorMessage = EmailAuthRegister.memberMessage(forFirebaseError: error)
+            return false
+        }
+    }
+
     /// Signs out the current user. Auth state listener sets `currentUser` to nil.
     func signOut() throws {
         try Auth.auth().signOut()
