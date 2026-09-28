@@ -45,7 +45,7 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     // MARK: - Brand Colors (UIKit — matches TitheDesignSystem hex values exactly)
     //
-    // Espresso-dark ground token (spec §4.9/§5, `TitheDark.ground` = #1A1211,
+    // Espresso-dark ground token (spec §4.9/§5, `TitheDark.ground` = #22160C (was #1A1211 until 2026-09-27),
     // superseding the pre-rebuild version's background hex) + the four-rung ink ladder
     // (`TitheDark.ink`/`ink80`/`ink70`/`ink62`, one base color at four
     // alphas) + the button pair (`TitheDark.blue`/`inkOnBlue`) that
@@ -55,7 +55,7 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
     // already established — these are hardcoded `UIColor` duplicates, not
     // an import.
 
-    private static let ground     = UIColor(red: 0.102, green: 0.071, blue: 0.067, alpha: 1.0) // #1A1211
+    private static let ground     = UIColor(red: 0.133, green: 0.086, blue: 0.047, alpha: 1.0) // #22160C (handoff ground, 2026-09-27; was #1A1211)
     private static let ink        = UIColor(red: 0.961, green: 0.945, blue: 0.918, alpha: 1.0) // #F5F1EA
     private static let ink70      = ink.withAlphaComponent(0.70) // tertiary/supporting text
     private static let blue       = UIColor(red: 0.659, green: 0.784, blue: 0.902, alpha: 1.0) // #A8C8E6

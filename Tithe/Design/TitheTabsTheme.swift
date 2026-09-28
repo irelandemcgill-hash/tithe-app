@@ -84,7 +84,7 @@ enum TitheTabsTheme {
 
     /// THEME `ground`. The page ground under everything.
     /// paper #FAF8F0 verbatim; espresso is R8's #1E1515, not THEME's #2B1F14.
-    static let ground = role(paper: Color(hex: "FAF8F0"), espresso: Color(hex: "1E1515"))
+    static let ground = role(paper: Color(hex: "FAF8F0"), espresso: Color(hex: "22160C"))   // handoff ground (2026-09-27)
 
     /// THEME `cardBg`. The module/card surface.
     ///
@@ -94,7 +94,7 @@ enum TitheTabsTheme {
     /// #2D2424 on the espresso ground for 1.19:1.
     static let cardFill = role(
         paper: Color(hex: "F1F1EB"),
-        espresso: Color(hex: "F1F1EB").opacity(0.07)
+        espresso: Color(hex: "2E1F13")   // handoff surface: cells are solid (2026-09-27; was F1F1EB @0.07)
     )
 
     /// THEME `tabBarBg`. The tab bar's tint, laid OVER a blur (the comp's
@@ -122,7 +122,7 @@ enum TitheTabsTheme {
     /// carries the selected state instead of a bar-level surface change.
     static let tabBarFill = role(
         paper: Color(hex: "FAF8F0").opacity(0.92),
-        espresso: Color(hex: "1E1514").opacity(0.92)
+        espresso: Color(hex: "22160C").opacity(0.92)   // handoff ground (2026-09-27)
     )
 
     // MARK: Ink ramp
@@ -137,20 +137,20 @@ enum TitheTabsTheme {
     /// shipped that reading; R10a moved the active tab item to `tabActive`.)
     /// paper #1E1515 (R8) on ground → 16.83:1 ✓ AAA. Was 15.09:1 on THEME's anchor.
     /// espresso #F1F1EB on ground → 15.79:1 ✓ AAA.
-    static let ink = role(paper: Color(hex: "1E1515"), espresso: Color(hex: "F1F1EB"))
+    static let ink = role(paper: Color(hex: "1E1515"), espresso: Color(hex: "F5F1EA"))
 
     /// THEME `inkSoft`. Lead body copy.
     /// paper 78% → #4E4745, 8.54:1 ✓ AAA. espresso 80% → #C7C5C0, 10.37:1 ✓ AAA.
     static let inkSoft = role(
         paper: Color(hex: "1E1515").opacity(0.78),
-        espresso: Color(hex: "F1F1EB").opacity(0.80)
+        espresso: Color(hex: "F5F1EA").opacity(0.80)
     )
 
     /// THEME `inkFaint`. Secondary copy, metadata.
     /// paper 68% → #645E5B, 6.01:1 ✓ AA. espresso 70% → #B2AFAB, 8.19:1 ✓ AAA.
     static let inkFaint = role(
         paper: Color(hex: "1E1515").opacity(0.68),
-        espresso: Color(hex: "F1F1EB").opacity(0.70)
+        espresso: Color(hex: "F5F1EA").opacity(0.70)
     )
 
     /// THEME `inkFaintest`. The dimmest text tier the comp uses.
@@ -161,7 +161,7 @@ enum TitheTabsTheme {
     /// is darker, so the comp's dimmest tier now clears AA outright.
     static let inkFaintest = role(
         paper: Color(hex: "1E1515").opacity(0.62),
-        espresso: Color(hex: "F1F1EB").opacity(0.64)
+        espresso: Color(hex: "F5F1EA").opacity(0.64)
     )
 
     /// THEME `tabIdle`. The UNSELECTED tab item's ICON. (Until R10b it colored
@@ -177,7 +177,7 @@ enum TitheTabsTheme {
     /// register), so these figures govern iOS 17/18; the register governs 26.
     static let tabIdle = role(
         paper: Color(hex: "1E1515").opacity(0.66),
-        espresso: Color(hex: "F1F1EB").opacity(0.68)
+        espresso: Color(hex: "F5F1EA").opacity(0.68)
     )
 
     // MARK: Active-tab tile — RULING R10a, not a THEME transcription
@@ -212,7 +212,7 @@ enum TitheTabsTheme {
     /// cards above it (cardFill on ground: 1.19:1).
     static let tabActiveTileFill = role(
         paper: Color(hex: "A8C8E6"),
-        espresso: Color(hex: "F1F1EB").opacity(0.07)
+        espresso: Color(hex: "2E1F13")   // follows cardFill (R10a law; handoff surface, 2026-09-27)
     )
 
     /// R10a: the tile's 1.5px outline (width lives in `TabBar.tileStrokeWidth`).
@@ -233,28 +233,28 @@ enum TitheTabsTheme {
     /// Both are deliberately sub-3:1: a rule that reads as a whisper, per the comp.
     static let hairline = role(
         paper: Color(hex: "1E1515").opacity(0.14),
-        espresso: Color(hex: "F1F1EB").opacity(0.16)
+        espresso: Color(hex: "F5F1EA").opacity(0)   // handoff: no hairlines on the dark ground (2026-09-27; was 0.16)
     )
 
     /// THEME `gridLine`. Calendar/chart gridding — fainter than `hairline`.
     /// paper 9% → #E6E4DC, 1.20:1. espresso 10% → #332B2A, 1.30:1.
     static let gridLine = role(
         paper: Color(hex: "1E1515").opacity(0.09),
-        espresso: Color(hex: "F1F1EB").opacity(0.10)
+        espresso: Color(hex: "F5F1EA").opacity(0.10)
     )
 
     /// THEME `trackBg`. Unfilled progress-track ground.
     /// paper 10% → #E4E1DA, 1.23:1. espresso 14% → #3C3433, 1.47:1.
     static let trackFill = role(
         paper: Color(hex: "1E1515").opacity(0.10),
-        espresso: Color(hex: "F1F1EB").opacity(0.14)
+        espresso: Color(hex: "F5F1EA").opacity(0.14)
     )
 
     /// THEME `segTrack`. Segmented-control trough — the faintest ink wash.
     /// paper 6% → #EDEAE3, 1.13:1. espresso 8% → #2F2726, 1.22:1.
     static let segTrack = role(
         paper: Color(hex: "1E1515").opacity(0.06),
-        espresso: Color(hex: "F1F1EB").opacity(0.08)
+        espresso: Color(hex: "F5F1EA").opacity(0.08)
     )
 
     /// THEME `selCol`. The selected calendar COLUMN wash — the faintest role of
@@ -262,7 +262,7 @@ enum TitheTabsTheme {
     /// paper 4% → #F1EFE7, 1.08:1. espresso 5% → #292020, 1.12:1.
     static let selectionColumn = role(
         paper: Color(hex: "1E1515").opacity(0.04),
-        espresso: Color(hex: "F1F1EB").opacity(0.05)
+        espresso: Color(hex: "F5F1EA").opacity(0.05)
     )
 
     /// THEME `homeBarBg`. The iOS home-indicator pill the comp draws itself.
@@ -271,7 +271,7 @@ enum TitheTabsTheme {
     /// comp's value is not lost.
     static let homeIndicatorFill = role(
         paper: Color(hex: "1E1515").opacity(0.28),
-        espresso: Color(hex: "F1F1EB").opacity(0.36)
+        espresso: Color(hex: "F5F1EA").opacity(0.36)
     )
 
     // MARK: Skeleton (loading)
@@ -282,7 +282,7 @@ enum TitheTabsTheme {
     /// 1.30:1.
     static let skeletonFill = role(
         paper: Color(hex: "EAE4D6"),
-        espresso: Color(hex: "F1F1EB").opacity(0.10)
+        espresso: Color(hex: "F5F1EA").opacity(0.10)
     )
 
     /// THEME `skelImg`, mid stop. The comp animates a 90° linear gradient across
@@ -294,7 +294,7 @@ enum TitheTabsTheme {
     /// the loading state; this is the color half only.
     static let skeletonSheen = role(
         paper: Color(hex: "FAF8F0").opacity(0.85),
-        espresso: Color(hex: "F1F1EB").opacity(0.16)
+        espresso: Color(hex: "F5F1EA").opacity(0.16)
     )
 
     // MARK: Future (the butter-cream aspiration surface)
@@ -353,14 +353,14 @@ enum TitheTabsTheme {
     /// different questions and the comp may move one without the other.)
     static let plainFill = role(
         paper: Color(hex: "1E1515").opacity(0.10),
-        espresso: Color(hex: "F1F1EB").opacity(0.14)
+        espresso: Color(hex: "F5F1EA").opacity(0.14)
     )
 
     /// THEME `plainRail`. The unshielded rail — `shieldRail`'s neutral twin.
     /// paper 24% → #C5C2BB, 1.68:1. espresso 30% → #5D5755, 2.53:1.
     static let plainRail = role(
         paper: Color(hex: "1E1515").opacity(0.24),
-        espresso: Color(hex: "F1F1EB").opacity(0.30)
+        espresso: Color(hex: "F5F1EA").opacity(0.30)
     )
 
     // MARK: Tab bar over the photographic Home — NOT WIRED IN SLICE A
@@ -375,7 +375,7 @@ enum TitheTabsTheme {
     // Bridged here so Slice B inherits the values instead of re-deriving them.
 
     /// THEME `tabBarBg` when Home is selected — `rgba(24,17,14,0.86)`, both modes.
-    static let tabBarFillOverPhoto = Color(hex: "18110E").opacity(0.86)
+    static let tabBarFillOverPhoto = Color(hex: "22160C").opacity(0.86)   // handoff ground (2026-09-27; was 18110E)
 
     /// THEME's active tab color over the photo — `#F5F1EA`, both modes.
     static let tabInkOverPhoto = Color(hex: "F5F1EA")

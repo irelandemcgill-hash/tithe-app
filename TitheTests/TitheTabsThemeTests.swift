@@ -44,33 +44,33 @@ final class TitheTabsThemeTests: XCTestCase {
     ///
     /// Every row is a verbatim transcription EXCEPT where ruling R8 applies:
     /// THEME's #2B1F14 / rgba(43,31,20,α) family is pinned here as the canonical
-    /// #1E1515 / rgba(30,21,21,α) with alphas preserved. Those rows are the ones
+    /// (paper) #1E1515 / rgba(30,21,21,α) with alphas preserved; the espresso column moved to the handoff palette on 2026-09-27 (register T addendum 27). Those rows are the ones
     /// whose light value reads #1E1515 — see
     /// `testR8CanonicalAnchorReplacedTheCompsWarmEspresso`.
     private var rolePins: [(theme: String, swift: String, color: Color, light: String, dark: String)] {
         [
-            ("ground",       "ground",            TitheTabsTheme.ground,            "#FAF8F0 @1.00", "#1E1515 @1.00"),
-            ("cardBg",       "cardFill",          TitheTabsTheme.cardFill,          "#F1F1EB @1.00", "#F1F1EB @0.07"),
-            ("tabBarBg",     "tabBarFill",        TitheTabsTheme.tabBarFill,        "#FAF8F0 @0.92", "#1E1514 @0.92"),
-            ("ink",          "ink",               TitheTabsTheme.ink,               "#1E1515 @1.00", "#F1F1EB @1.00"),
-            ("inkSoft",      "inkSoft",           TitheTabsTheme.inkSoft,           "#1E1515 @0.78", "#F1F1EB @0.80"),
-            ("inkFaint",     "inkFaint",          TitheTabsTheme.inkFaint,          "#1E1515 @0.68", "#F1F1EB @0.70"),
-            ("inkFaintest",  "inkFaintest",       TitheTabsTheme.inkFaintest,       "#1E1515 @0.62", "#F1F1EB @0.64"),
-            ("tabIdle",      "tabIdle",           TitheTabsTheme.tabIdle,           "#1E1515 @0.66", "#F1F1EB @0.68"),
+            ("ground",       "ground",            TitheTabsTheme.ground,            "#FAF8F0 @1.00", "#22160C @1.00"),
+            ("cardBg",       "cardFill",          TitheTabsTheme.cardFill,          "#F1F1EB @1.00", "#2E1F13 @1.00"),
+            ("tabBarBg",     "tabBarFill",        TitheTabsTheme.tabBarFill,        "#FAF8F0 @0.92", "#22160C @0.92"),
+            ("ink",          "ink",               TitheTabsTheme.ink,               "#1E1515 @1.00", "#F5F1EA @1.00"),
+            ("inkSoft",      "inkSoft",           TitheTabsTheme.inkSoft,           "#1E1515 @0.78", "#F5F1EA @0.80"),
+            ("inkFaint",     "inkFaint",          TitheTabsTheme.inkFaint,          "#1E1515 @0.68", "#F5F1EA @0.70"),
+            ("inkFaintest",  "inkFaintest",       TitheTabsTheme.inkFaintest,       "#1E1515 @0.62", "#F5F1EA @0.64"),
+            ("tabIdle",      "tabIdle",           TitheTabsTheme.tabIdle,           "#1E1515 @0.66", "#F5F1EA @0.68"),
             // The three R10a rows have no THEME key: they are RULING values
             // (R10a, 2026-08-12), reusing shieldInk/shieldText's pairing and
             // cardBg's espresso wash — see the R10a section in the bridge.
             ("(R10a)",       "tabActive",         TitheTabsTheme.tabActive,         "#1E1515 @1.00", "#A8C8E6 @1.00"),
-            ("(R10a)",       "tabActiveTileFill", TitheTabsTheme.tabActiveTileFill, "#A8C8E6 @1.00", "#F1F1EB @0.07"),
+            ("(R10a)",       "tabActiveTileFill", TitheTabsTheme.tabActiveTileFill, "#A8C8E6 @1.00", "#2E1F13 @1.00"),
             ("(R10a)",       "tabActiveTileStroke", TitheTabsTheme.tabActiveTileStroke, "#1E1515 @1.00", "#A8C8E6 @1.00"),
-            ("hairline",     "hairline",          TitheTabsTheme.hairline,          "#1E1515 @0.14", "#F1F1EB @0.16"),
-            ("gridLine",     "gridLine",          TitheTabsTheme.gridLine,          "#1E1515 @0.09", "#F1F1EB @0.10"),
-            ("trackBg",      "trackFill",         TitheTabsTheme.trackFill,         "#1E1515 @0.10", "#F1F1EB @0.14"),
-            ("segTrack",     "segTrack",          TitheTabsTheme.segTrack,          "#1E1515 @0.06", "#F1F1EB @0.08"),
-            ("selCol",       "selectionColumn",   TitheTabsTheme.selectionColumn,   "#1E1515 @0.04", "#F1F1EB @0.05"),
-            ("homeBarBg",    "homeIndicatorFill", TitheTabsTheme.homeIndicatorFill, "#1E1515 @0.28", "#F1F1EB @0.36"),
-            ("skelBg",       "skeletonFill",      TitheTabsTheme.skeletonFill,      "#EAE4D6 @1.00", "#F1F1EB @0.10"),
-            ("skelImg mid",  "skeletonSheen",     TitheTabsTheme.skeletonSheen,     "#FAF8F0 @0.85", "#F1F1EB @0.16"),
+            ("hairline",     "hairline",          TitheTabsTheme.hairline,          "#1E1515 @0.14", "#F5F1EA @0.00"),
+            ("gridLine",     "gridLine",          TitheTabsTheme.gridLine,          "#1E1515 @0.09", "#F5F1EA @0.10"),
+            ("trackBg",      "trackFill",         TitheTabsTheme.trackFill,         "#1E1515 @0.10", "#F5F1EA @0.14"),
+            ("segTrack",     "segTrack",          TitheTabsTheme.segTrack,          "#1E1515 @0.06", "#F5F1EA @0.08"),
+            ("selCol",       "selectionColumn",   TitheTabsTheme.selectionColumn,   "#1E1515 @0.04", "#F5F1EA @0.05"),
+            ("homeBarBg",    "homeIndicatorFill", TitheTabsTheme.homeIndicatorFill, "#1E1515 @0.28", "#F5F1EA @0.36"),
+            ("skelBg",       "skeletonFill",      TitheTabsTheme.skeletonFill,      "#EAE4D6 @1.00", "#F5F1EA @0.10"),
+            ("skelImg mid",  "skeletonSheen",     TitheTabsTheme.skeletonSheen,     "#FAF8F0 @0.85", "#F5F1EA @0.16"),
             ("futureBg",     "futureFill",        TitheTabsTheme.futureFill,        "#FFF6D0 @1.00", "#FFF6D0 @0.14"),
             ("futureInk",    "futureInk",         TitheTabsTheme.futureInk,         "#1E1515 @1.00", "#FFF6D0 @1.00"),
             ("futureKicker", "futureKicker",      TitheTabsTheme.futureKicker,      "#1E1515 @0.50", "#FFF6D0 @0.60"),
@@ -78,8 +78,8 @@ final class TitheTabsThemeTests: XCTestCase {
             ("shieldRail",   "shieldRail",        TitheTabsTheme.shieldRail,        "#6F9BC4 @1.00", "#A8C8E6 @1.00"),
             ("shieldText",   "shieldText",        TitheTabsTheme.shieldText,        "#3F6C99 @1.00", "#A8C8E6 @1.00"),
             ("shieldInk",    "shieldInk",         TitheTabsTheme.shieldInk,         "#1E1515 @1.00", "#1E1515 @1.00"),
-            ("plainBg",      "plainFill",         TitheTabsTheme.plainFill,         "#1E1515 @0.10", "#F1F1EB @0.14"),
-            ("plainRail",    "plainRail",         TitheTabsTheme.plainRail,         "#1E1515 @0.24", "#F1F1EB @0.30"),
+            ("plainBg",      "plainFill",         TitheTabsTheme.plainFill,         "#1E1515 @0.10", "#F5F1EA @0.14"),
+            ("plainRail",    "plainRail",         TitheTabsTheme.plainRail,         "#1E1515 @0.24", "#F5F1EA @0.30"),
         ]
     }
 
@@ -89,7 +89,7 @@ final class TitheTabsThemeTests: XCTestCase {
     /// design change and this fails.
     private var photoOverridePins: [(name: String, color: Color, value: String)] {
         [
-            ("tabBarFillOverPhoto", TitheTabsTheme.tabBarFillOverPhoto, "#18110E @0.86"),
+            ("tabBarFillOverPhoto", TitheTabsTheme.tabBarFillOverPhoto, "#22160C @0.86"),
             ("tabInkOverPhoto",     TitheTabsTheme.tabInkOverPhoto,     "#F5F1EA @1.00"),
             ("tabIdleOverPhoto",    TitheTabsTheme.tabIdleOverPhoto,    "#F5F1EA @0.70"),
         ]
@@ -137,7 +137,7 @@ final class TitheTabsThemeTests: XCTestCase {
     /// A future agent handed the comp again, and re-transcribing it faithfully,
     /// fails here and is sent to read R8 rather than silently reverting it.
     func testR8CanonicalAnchorReplacedTheCompsWarmEspresso() {
-        XCTAssertEqual(resolved(TitheTabsTheme.ground, .dark), "#1E1515 @1.00",
+        XCTAssertEqual(resolved(TitheTabsTheme.ground, .dark), "#22160C @1.00",
                        "the comp's espresso ground carries R8's anchor, not THEME's #2B1F14")
         XCTAssertEqual(
             resolved(TitheTabsTheme.ground, .dark),
@@ -234,7 +234,7 @@ final class TitheTabsThemeTests: XCTestCase {
             (UIUserInterfaceStyle.light, "paper",
              "#FAF8F0 @0.92", "#1E1515 @0.14", "#1E1515 @0.66", "#1E1515 @1.00"),
             (UIUserInterfaceStyle.dark, "espresso",
-             "#1E1514 @0.92", "#F1F1EB @0.16", "#F1F1EB @0.68", "#A8C8E6 @1.00"),
+             "#22160C @0.92", "#F5F1EA @0.00", "#F5F1EA @0.68", "#A8C8E6 @1.00"),
         ] {
             XCTAssertEqual(resolved(try XCTUnwrap(appearance.backgroundColor), style), bar,
                            "\(label): bar tint")
@@ -287,7 +287,7 @@ final class TitheTabsThemeTests: XCTestCase {
                            "\(name) layout was left on the system's idle colour")
             XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), .light), "#1E1515 @1.00",
                            "\(name) layout was left on the system's active colour")
-            XCTAssertEqual(resolved(try XCTUnwrap(item.normal.iconColor), .dark), "#F1F1EB @0.68",
+            XCTAssertEqual(resolved(try XCTUnwrap(item.normal.iconColor), .dark), "#F5F1EA @0.68",
                            "\(name) layout lost the espresso idle colour")
             XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), .dark), "#A8C8E6 @1.00",
                            "\(name) layout lost R10a's espresso active blue")
@@ -477,7 +477,7 @@ final class TitheTabsThemeTests: XCTestCase {
              (r: 0xFA, g: 0xF8, b: 0xF0), (r: 0xA8, g: 0xC8, b: 0xE6), (r: 0x1E, g: 0x15, b: 0x15),
              0.0),
             (UIUserInterfaceStyle.dark, "espresso",
-             (r: 0x1E, g: 0x15, b: 0x14), (r: 0x2D, g: 0x24, b: 0x23), (r: 0xA8, g: 0xC8, b: 0xE6),
+             (r: 0x22, g: 0x16, b: 0x0C), (r: 0x2E, g: 0x1F, b: 0x13), (r: 0xA8, g: 0xC8, b: 0xE6),   // handoff ground and solid surface tile, 2026-09-27
              1.0),
         ] {
             let tile = asset.image(with: tileTraits(style))

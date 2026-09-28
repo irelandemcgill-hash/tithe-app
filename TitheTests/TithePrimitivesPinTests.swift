@@ -422,10 +422,10 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertNotEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .home), TitheOpacity.disabled, accuracy: 0.0001)
     }
 
-    /// `rgba(24,17,14,0.86)` — `TitheDark.tabBarStandard` (a base hex) at this call-site alpha.
+    /// `rgba(34,22,12,0.86)` since 2026-09-27 (was `rgba(24,17,14,0.86)`) — `TitheDark.tabBarStandard` (a base hex) at this call-site alpha.
     func testTabBarStandardBackgroundOpacityAndToken() {
         XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity(for: .home), 0.86, accuracy: 0.0001)
-        XCTAssertEqual(hex(TitheDark.tabBarStandard), "#18110E")
+        XCTAssertEqual(hex(TitheDark.tabBarStandard), "#22160C")   // handoff ground, 2026-09-27
     }
 
     /// 0.16em x 12pt — measured from `Tithe Tabs.dc.html`'s own tab label span
