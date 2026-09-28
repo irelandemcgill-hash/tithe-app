@@ -86,7 +86,7 @@ sequenceDiagram
         A->>R: memberMessage(forEmailError:)
         R-->>A: CopyBank string
         A-->>S: errorMessage
-        S-->>M: error line under the fields; CTA enabled again
+        S-->>M: error line under the fields, CTA enabled again
     end
     opt forgot password (signIn mode)
         M->>S: taps "Forgot your password?"
@@ -111,7 +111,7 @@ stateDiagram-v2
     Submitting --> SignedIn: Firebase success (system: Auth user exists, Firestore profile created if new)
     Submitting --> Failed: Firebase error (system: no user change)
     Failed --> Editing: any field edit clears the line
-    SignedIn --> Closed: currentUser != nil observed; sheet dismisses
+    SignedIn --> Closed: currentUser observed, sheet dismisses
     state "Reset (signIn mode only)" as Reset {
         [*] --> ResetIdle
         ResetIdle --> ResetSending: tap Forgot your password (email valid)
