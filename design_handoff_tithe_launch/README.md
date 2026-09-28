@@ -105,9 +105,10 @@ Photography
 - Reachability per source: history, community, bank, health. Each drives its own unreadable state independently (U4, U6).
 
 ## Assets
-- `assets/photos/user-*.webp`: member-supplied photography, final. Slot-to-file map in `assets/photos/user-map.json`.
-- `assets/photos/*.png`: brand campaign stills used on G2 and as fallbacks; replace M1a–c/M3 stand-ins post-launch.
-- `assets/tithe-icon-blue.svg`, `tithe-icon-cream.svg`, `tithe-wordmark-cream.svg`: brand marks. Wordmark appears only on the splash lockup and the threshold/re-gate.
+All assets live under `boards/assets/` (one level down, beside the boards that reference them).
+- `boards/assets/photos/user-*.webp`: member-supplied photography, final (47 files). Slot-to-file map in `boards/assets/photos/user-map.json`.
+- `boards/assets/photos/*.png`: brand campaign stills used on G2 and as fallbacks; replace M1a–c/M3 stand-ins post-launch.
+- `boards/assets/tithe-icon-blue.svg`, `tithe-icon-cream.svg`, `tithe-wordmark-cream.svg`: brand marks. Wordmark appears only on the splash lockup and the threshold/re-gate.
 - Icons: Lucide, 24px, 1.5px stroke, line only.
 - Fonts are licensed and self-hosted by the brand; not included here.
 
@@ -123,4 +124,4 @@ Photography
 - `boards/Tithe Index.dc.html` and seven `*Workbench.dc.html` boards, plus `support.js`, `image-slot.js`, `.image-slots.state.json` (crop offsets) which the boards need to open.
 - `Playbook.md`, `Findings.md`, `Design Rules.md` (vocabulary and composition law).
 - `atlas/` reference dump of current code behaviour.
-- `assets/` as above.
+- `boards/assets/` as above.

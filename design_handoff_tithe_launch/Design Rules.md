@@ -2,6 +2,13 @@
 
 Full spec supplied by Ireland in chat, Aug 2026. These rules govern every Tithe surface in this project.
 
+> **Superseded lines (28 Sept 2026).** Where this document and `Playbook.md` disagree, the Playbook wins. Four lines below are retained verbatim from the Aug spec but are no longer in force:
+> 1. Home idle sub line "Set a window for what you want to keep." — "window" is banned; the board copy on H11 is authoritative.
+> 2. Screen Time copy "Tithe needs Screen Time access to protect your window." — same; use the board copy on 23 / G5.
+> 3. "Elevation via surface tone/hairlines/spacing" — no hairlines anywhere at launch; separation is tone and space only.
+> 4. "Light and dark" under universal states — launch is dark-only; no light theme is designed.
+> Every string in the app comes verbatim from the boards, never from this file.
+
 ## Vocabulary (canonical)
 - User → **Member**. Committed money/movement → **Tithe**. Apps made inaccessible → **Shielded**. Time returned → **Reclaimed** (never "held").
 - **"Window" is retired from all member-facing copy (Aug 2026 migration).** Do not replace it 1:1 with a new universal noun (session, block, period, commitment, terms). Rewrite around what the moment is about: **time / time to reclaim** (duration being chosen), bare time ranges (schedule), **start reclaiming / reclaiming** (beginning/active), **N left to reclaim** (remaining), **end early / end now** (early exit — the member acts; "the window" never ends itself), **reclaimed** (completion — the hero is what was gained), **Schedule / Upcoming / History** (headings). "Session" only as a rare grammatical fallback. Favor: attention, time, worth, reclaim(ing/ed), redirect, shield, keep, choose, decide. North star: "Decide where your attention goes. / And what it's worth." If a phrase sounds like calendar software or rule enforcement, rewrite it.

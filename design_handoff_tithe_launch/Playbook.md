@@ -5,7 +5,7 @@ Decisions taken with Ireland across the workbenches (Sept 2026). Binding for eve
 ## Files
 - Tithe Index: the front door; links every workbench, the Playbook and Findings.
 - Onboarding Workbench: Trees 2 to 5, 39 screens tagged to atlas IDs.
-- Home Workbench: tab shell, 12 Home states in resolver order, surface grammar legend.
+- Home Workbench: tab shell, 14 Home states in resolver order (H1–H12 including H2b and H11 Carried), surface grammar legend.
 - Session Loop Workbench: Trees 7 to 9 (setup, shield, completion, exit gates, consequences, record).
 - Schedule Clarity Workbench: Trees 10 to 11 (Schedule, Clarity, habits).
 - Community Settings Workbench: Trees 12 to 13 (Community, Settings, Your data).
