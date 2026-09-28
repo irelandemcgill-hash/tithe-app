@@ -41,7 +41,7 @@ final class RedesignTokenPinTests: XCTestCase {
     }
 
     func testRedesignGroundAndInkColorsPinTheirHex() {
-        XCTAssertEqual(hex(TitheColors.ground), "#1E1515")
+        XCTAssertEqual(hex(TitheColors.ground), "#22160C", "handoff ground, 2026-09-27, addendum 27 (was #1E1515, ruling 2026-09-18)")
         XCTAssertEqual(hex(TitheColors.groundTile), "#241A18")
         XCTAssertEqual(hex(TitheColors.scrimBase), "#140E0C")
         XCTAssertEqual(hex(TitheColors.paper), "#FAF8F0")
@@ -617,13 +617,13 @@ final class RedesignTokenPinTests: XCTestCase {
     }
 
     func testSemanticColoursResolveToTheirPrimitives() {
-        XCTAssertEqual(hex(TitheColors.backgroundPrimary), "#1E1515", "founder ruling 2026-09-18: ground #1E1515")
-        XCTAssertEqual(hex(TitheColors.backgroundImmersive), "#151210")
+        XCTAssertEqual(hex(TitheColors.backgroundPrimary), "#22160C", "handoff ground, 2026-09-27, addendum 27 (was #1E1515, ruling 2026-09-18)")
+        XCTAssertEqual(hex(TitheColors.backgroundImmersive), "#22160C", "one ground everywhere (handoff, 2026-09-27, addendum 27; was #151210); no call sites outside the design system")
         XCTAssertEqual(hex(TitheColors.backgroundPaper), "#FAF8F0")
         XCTAssertEqual(hex(TitheColors.backgroundUtility), "#F1F1EB")
         XCTAssertEqual(hex(TitheColors.surfaceSubtleDark), "#241A18")
         XCTAssertEqual(hex(TitheColors.actionPrimaryFill), "#A8C8E6")
-        XCTAssertEqual(hex(TitheColors.actionPrimaryInk), "#1E1515")
+        XCTAssertEqual(hex(TitheColors.actionPrimaryInk), "#22160C", "follows espressoDeep, the handoff ground (2026-09-27; was #1E1515); no call sites outside the design system, redesign pills use TitheDark.inkOnBlue #1E1515")
         for c in [TitheColors.actionCritical, TitheColors.stateCritical, TitheColors.financialAccent] {
             XCTAssertEqual(hex(c), "#D32929")
         }

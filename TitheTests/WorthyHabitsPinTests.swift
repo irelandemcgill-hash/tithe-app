@@ -1180,7 +1180,7 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
 
     /// `:389-406`'s two theme blocks, rung by rung. The two grounds are NOT
     /// one ladder at two brightnesses: `inkFaint` is 0.70 / 0.68, `rail` is
-    /// 0.30 / 0.28, `hair` 0.15 / 0.14 and `cellBg` 0.07 / 0.06, while
+    /// 0.30 / 0.28, `hair` 0 / 0.14 (espresso hairlines removed by the handoff, 2026-09-27) and `cellBg` 0.07 / 0.06, while
     /// `inkFaintest`, `inkQuiet` and `cellBgAlt` agree exactly. Pinned as the
     /// exact set that differs, so a later "tidy-up" cannot regularise them.
     func testTheTwoGroundsDifferExactlyWhereTheMarkupSaysTheyDo() {
@@ -1200,7 +1200,7 @@ final class WorthyHabitsPhase9bPinTests: XCTestCase {
         XCTAssertEqual(p.inkFaint, TitheDark.paperInk.opacity(0.68))
         XCTAssertEqual(e.rail, TitheDark.ink.opacity(0.30))
         XCTAssertEqual(p.rail, TitheDark.paperInk.opacity(0.28))
-        XCTAssertEqual(e.hair, TitheDark.ink.opacity(0.15))
+        XCTAssertEqual(e.hair, TitheDark.ink.opacity(0))   // no hairlines on the dark ground (handoff, 2026-09-27, addendum 27; was 0.15)
         XCTAssertEqual(p.hair, TitheDark.paperInk.opacity(0.14))
         XCTAssertEqual(e.cellBg, TitheDark.ink.opacity(0.07))
         XCTAssertEqual(p.cellBg, TitheDark.paperInk.opacity(0.06))

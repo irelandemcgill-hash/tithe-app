@@ -29,11 +29,11 @@ final class CoreLoopDesignTokenTests: XCTestCase {
     // MARK: - TitheDark — hex pins
 
     func testGroundHex() {
-        XCTAssertEqual(TitheDark.ground.hexString, "#1A1211")
+        XCTAssertEqual(TitheDark.ground.hexString, "#22160C")   // handoff ground (2026-09-27, addendum 27; was #1A1211)
     }
 
     func testTileHex() {
-        XCTAssertEqual(TitheDark.tile.hexString, "#241A18")
+        XCTAssertEqual(TitheDark.tile.hexString, "#2E1F13")     // handoff surface (2026-09-27; was #241A18)
     }
 
     func testInkHex() {
@@ -72,7 +72,7 @@ final class CoreLoopDesignTokenTests: XCTestCase {
     // fix wave.
 
     func testRadialMidHex() {
-        XCTAssertEqual(TitheDark.radialMid.hexString, "#1A1211")
+        XCTAssertEqual(TitheDark.radialMid.hexString, "#22160C")   // follows ground (2026-09-27; was #1A1211)
     }
 
     func testRadialMidIsGround() {
@@ -113,11 +113,12 @@ final class CoreLoopDesignTokenTests: XCTestCase {
         XCTAssertEqual(TitheDark.ink62.alphaComponent, 0.62, accuracy: 0.001)
     }
 
-    /// Hairline = ink @ 0.15 — its own named rung, not part of the 4-step
-    /// ladder above, but built the same way (same base color, own alpha).
-    func testHairlineIsInkAtFifteenPercent() {
+    /// Hairline draws nothing: the handoff Playbook says "no hairline dividers
+    /// anywhere" (2026-09-27, addendum 27). The token stays so call sites
+    /// compile; its alpha is pinned at zero. Was ink @ 0.15.
+    func testHairlineDrawsNothing() {
         XCTAssertEqual(TitheDark.hairline.hexString, "#F5F1EA")
-        XCTAssertEqual(TitheDark.hairline.alphaComponent, 0.15, accuracy: 0.001)
+        XCTAssertEqual(TitheDark.hairline.alphaComponent, 0.0, accuracy: 0.001)
     }
 
     // MARK: - Thirds — exact fraction pins
