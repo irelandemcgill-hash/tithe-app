@@ -175,7 +175,10 @@ class OnboardingState: ObservableObject {
 
     // MARK: - Published State
 
-    @Published var currentScreen: OnboardingScreen = .manifesto   // D15: the cold open
+    /// Register §T addendum 26 (2026-09-25, founder: "remove these screens they are redundant in
+    /// the onboarding flow"): the thesis is the cold open. D15's manifesto is no longer routed to;
+    /// the `.manifesto` case and its screen stay in code, unreached (rawValues are frozen).
+    @Published var currentScreen: OnboardingScreen = .thesis
 
     /// True when the most recent navigation was backward (goBack). Screens that
     /// auto-advance on appear (sign-in skips itself for authenticated users) must
@@ -616,7 +619,7 @@ class OnboardingState: ObservableObject {
     /// Resets all onboarding state to defaults for account deletion.
     /// Each property's didSet persists the cleared value to App Group automatically.
     func reset() {
-        currentScreen = .manifesto   // D15: the cold open
+        currentScreen = .thesis   // §T addendum 26: the cold open (was D15's .manifesto)
         selectedMethod = nil
         titheAmount = TitheAmountPolicy.floor
         stepsBenchmark = FitnessGoalPolicy.stepsFloor
@@ -728,7 +731,8 @@ class OnboardingState: ObservableObject {
     // before sign-in with a path already picked no longer restarts at the
     // cold open at all: `init()` derives `currentScreen = .redirect` from the
     // stored `selectedMethod` (see the comment there). A relaunch with NO
-    // path picked, or a relaunch AFTER sign-in, still opens on `.manifesto` —
+    // path picked, or a relaunch AFTER sign-in, still opens on the cold open (`.manifesto` until
+    // 2026-09-25; `.thesis` since register §T addendum 26 removed the manifesto from the flow) —
     // carried, not settled: a member past sign-in resumes at the path screen
     // rather than exactly where they left off.
 

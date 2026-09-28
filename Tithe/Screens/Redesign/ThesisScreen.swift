@@ -32,7 +32,10 @@ struct ThesisScreen: View {
             }
             // Chrome bug fix (iteration 1 → 2) — see `TitheOnboardingSpineChrome`'s own doc
             // comment for the diagnosis. Spine index 1 (`manifesto`=0).
-            TitheOnboardingSpineChrome(index: 1, backAction: backAction)
+            // §T addendum 26 (2026-09-25): the thesis is now the cold open, so it draws no back
+            // arrow. `OnboardingState.previousScreen(.thesis)` was already nil, so the arrow drawn
+            // here before did nothing when tapped.
+            TitheOnboardingSpineChrome(index: 1, showBack: false, backAction: backAction)
         }
     }
 
