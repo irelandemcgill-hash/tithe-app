@@ -491,33 +491,23 @@ final class OnboardingStoreTests: XCTestCase {
                        "the stored path must still be the one the path screen preselects")
     }
 
-    /// The first-ever launch is untouched: the thesis is the cold open (register §T addendum 26,
-    /// 2026-09-25, which superseded D15's manifesto).
+    /// The first-ever launch is untouched: the manifesto is the cold open (D15,
+    /// `OnboardingState.swift:178`).
     /// *** NAMED MUTANT (resume-unconditional) — drop the `if let` guard so the resume runs with no
     ///     stored method: dies here. ***
-    func test_aFirstLaunchStillOpensOnTheThesis() {
+    func test_aFirstLaunchStillOpensOnTheManifesto() {
         XCTAssertNil(store.loadSelectedMethod())
-        XCTAssertEqual(OnboardingState().currentScreen, .thesis)
+        XCTAssertEqual(OnboardingState().currentScreen, .manifesto)
     }
 
     /// `reset()` clears the method, so the next launch is a first launch again — the resume cannot
     /// strand a deleted account on a path screen.
     /// *** NAMED MUTANT (resume-survives-reset) — read the method from a cached copy taken before
     ///     `reset()`: dies here. ***
-    func test_afterResetTheNextLaunchOpensOnTheThesis() {
+    func test_afterResetTheNextLaunchOpensOnTheManifesto() {
         store.saveSelectedMethod(.cause)
         OnboardingState().reset()
-        XCTAssertEqual(OnboardingState().currentScreen, .thesis)
-    }
-
-    /// §T addendum 26: the cold open draws no back arrow (it had one that did nothing).
-    /// *** NAMED MUTANT (thesis-back-arrow) — drop `showBack: false` from the thesis chrome: dies here. ***
-    func test_theColdOpenDrawsNoBackArrow() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Tithe/Screens/Redesign/ThesisScreen.swift")
-        let source = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(source.contains("TitheOnboardingSpineChrome(index: 1, showBack: false"),
-                      "the thesis is the first screen and must not draw a back arrow")
+        XCTAssertEqual(OnboardingState().currentScreen, .manifesto)
     }
 }
 
