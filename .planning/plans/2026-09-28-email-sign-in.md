@@ -14,7 +14,7 @@
 
 ## Decision the founder makes before Task 1 (one word): RULED 2026-09-28 evening, "Password, not magic link." (addendum 33)
 
-> **Revised 2026-09-28 evening against her `Tithe Handoff Docs.html` (addendum 33).** Password is ruled. The sheet is the board's **G2e** (System Surfaces board, Turn 2; four states: create, sign in, refused, reset sent), not the drawing in §3 below: §3 stays as the engineering state model and is corrected where her rules differ (large detent only; the error line is a notice in cream 100% Medium, never rouge). P-88 and P-91 are hers and FINAL. **The G2e captures are not on disk yet** (`screenshots/system/` holds `G2 Sign in again.png` only, checked the same hour), so Task 3 opens them first and every other sheet string is read against the board before it is pinned.
+> **Revised 2026-09-28 evening against her `Tithe Handoff Docs.html` (addendum 33).** Password is ruled. The sheet is the board's **G2e** (System Surfaces board, Turn 2; four states: create, sign in, refused, reset sent), not the drawing in §3 below: §3 stays as the engineering state model and is corrected where her rules differ (large detent only; the error line is a notice in cream 100% Medium, never rouge). P-88 and P-91 are hers and FINAL. **Read against the board 2026-09-28, 19:45** (the package she dropped at `~/Tithe/Tithe/design_handoff_tithe_launch 2/`; `screenshots/system/G2e Create with email.png`, `G2e Sign in with email.png`, `G2e Refused.png`, `G2e Reset sent.png`; notes on `boards/System Surfaces Workbench.dc.html`). Confirmed verbatim by the board: "Create an account", "Sign in" (the title is the mode, a headline, not an eyebrow), "Email", "Password", "Continue", "Reset your password.", "That email and password don't match. Try again, or reset your password.", "A reset link is on its way to your email.", and the entry labels "Create with email" (from 22) and "Sign in with email" (from G2). Board rules taken into Task 3: large detent only ("a medium sheet fights the keyboard"); fields are quiet-tone cells, 18 radius, 6pt air; Continue is the glass pill, disabled at 55% until the register says ok; the error is a notice at 15 Medium, cream 100%, under the fields and above Continue, any field edit clears it, Continue stays enabled; the reset link is replaced in place by the sent line at 70%, shown for an unknown address too; no show/hide control. Not on the board: P-83 "Continue with email" (the threshold's sign-in route) and the four pre-call and Firebase lines P-91 to P-94 beyond the one drawn; P-91 is hers; P-83, P-92, P-93, P-94 stay PROPOSED.
 
 **Password, or magic link.** Ruling 7 allows either. Verified in the code on 2026-09-28:
 
@@ -145,9 +145,9 @@ Component hierarchy with tokens (all from `Tithe/Design/TitheDesignSystem.swift`
 Sheet (presentationDetents .large only (her rule, addendum 33); presentationBackground TitheDark.tile   // surface #2E1F13
       presentationCornerRadius 28)                                                 // Playbook: sheet radius 28
 └── VStack(spacing: TitheSpacing.lg)
-    ├── HStack: eyebrow (createAccount | signInAction, TitheType eyebrow, TitheDark.ink at 0.85), Spacer, close X (44pt)
+    ├── HStack: title (createAccount | signInAction) as a headline, 44 Bold −0.03em, TitheDark.ink 100% (board: "the title is the mode"), Spacer, close X (44pt)
     ├── TextField  email    — TitheType body, TitheDark.ink; field ground TitheDark.quietTone (cream 8%, no stroke); radius TitheRadius.cell (18)
-    ├── SecureField password — same recipe
+    ├── SecureField password — same recipe, 6pt beneath the email field (board: "6px air")
     ├── error line — a notice: TitheType notice (15 Medium), TitheDark.ink at 100%
     ├── Button Continue — TithePillButton .glass (fill TitheDark.glassFill, stroke TitheDark.glassStroke 1.5) height 56
     └── signIn mode only: quiet text link "Reset your password." (TitheType link 16, 70%) | sent line
@@ -591,8 +591,8 @@ struct EmailAuthSheet: View {
         VStack(alignment: .leading, spacing: TitheSpacing.lg) {
             HStack {
                 Text(mode == .create ? CopyBank.SignIn.createAccount : CopyBank.SignIn.signInAction)
-                    .font(TitheType.eyebrow)
-                    .foregroundStyle(TitheDark.ink.opacity(0.85))
+                    .font(TitheType.headline44)   // board G2e: the title is the mode; 44 Bold, -0.03em
+                    .foregroundStyle(TitheDark.ink)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
