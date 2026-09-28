@@ -38,3 +38,14 @@ U1, U2 launch (not in question). U3 (offline during shield) and U7 (offline tran
 
 ## 10. Date
 Submission target 2026-10-01. Steps 1–3 of Part 3 (tokens, Home, session loop, build 31) are the minimum for that date; trees 4–8 ride in the first update if they miss it.
+
+---
+
+## Amendment, 2026-09-28 evening (from the founder's `Tithe Handoff Docs.html`; register §T addendum 33)
+
+Ruling 7 now reads, verbatim:
+
+> Keep it. Both 22 and G2 ship with "Sign in with Apple" (glass pill) and "Sign in with email" (quiet pill) as drawn. Password, not magic link. The sheet behind them is drawn as G2e on the System Surfaces board (Turn 2) with four states; captures in `screenshots/system/G2e *.png`. Rules for the sheet: large detent only; error line is a notice in cream 100% Medium, never rouge; P-88 reads "Reset your password."; P-91 reads "That isn't an email address." Email auth must land before submission; the 10-01 date depends on it.
+
+The other nine rulings in that file are word for word the ones above.
+

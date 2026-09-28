@@ -12,7 +12,9 @@
 
 ---
 
-## Decision the founder makes before Task 1 (one word)
+## Decision the founder makes before Task 1 (one word): RULED 2026-09-28 evening, "Password, not magic link." (addendum 33)
+
+> **Revised 2026-09-28 evening against her `Tithe Handoff Docs.html` (addendum 33).** Password is ruled. The sheet is the board's **G2e** (System Surfaces board, Turn 2; four states: create, sign in, refused, reset sent), not the drawing in §3 below: §3 stays as the engineering state model and is corrected where her rules differ (large detent only; the error line is a notice in cream 100% Medium, never rouge). P-88 and P-91 are hers and FINAL. **The G2e captures are not on disk yet** (`screenshots/system/` holds `G2 Sign in again.png` only, checked the same hour), so Task 3 opens them first and every other sheet string is read against the board before it is pinned.
 
 **Password, or magic link.** Ruling 7 allows either. Verified in the code on 2026-09-28:
 
@@ -89,7 +91,7 @@ sequenceDiagram
         S-->>M: error line under the fields, CTA enabled again
     end
     opt forgot password (signIn mode)
-        M->>S: taps "Forgot your password?"
+        M->>S: taps "Reset your password."
         S->>A: sendPasswordReset(email)
         A->>F: sendPasswordReset(withEmail:)
         F-->>A: ok, or error
@@ -114,7 +116,7 @@ stateDiagram-v2
     SignedIn --> Closed: currentUser observed, sheet dismisses
     state "Reset (signIn mode only)" as Reset {
         [*] --> ResetIdle
-        ResetIdle --> ResetSending: tap Forgot your password (email valid)
+        ResetIdle --> ResetSending: tap Reset your password (email valid)
         ResetSending --> ResetSent: Firebase ok (system: reset mail queued by Firebase)
         ResetSending --> ResetFailed: Firebase error
         ResetFailed --> ResetIdle: field edit
@@ -132,7 +134,7 @@ State matrix
 | Email field | empty, placeholder P-86 | text, cream ink | disabled | text kept | — |
 | Password field | empty, placeholder P-87, secure | text | disabled | text kept | — |
 | Continue pill (glass) | disabled at 55% cream ink | enabled once the register says ok | enabled look, VoiceOver value "Working" (P-61), taps ignored | enabled | sheet dismisses |
-| Error line | hidden | hidden | hidden | one line, `TitheDark.rougeText` per Playbook destructive text (`#E8706A`), 70% opacity rung not used: errors are 100% | hidden |
+| Error line | hidden | hidden | hidden | a notice: `TitheDark.ink` at 100%, Medium weight, never rouge (her rule, addendum 33; Playbook: "Notices: own module, solid surface, medium weight. The sentence is the signal.") | hidden |
 | Forgot control (signIn mode) | quiet text link P-89 | same | disabled | same | — |
 | Reset sent line | hidden | hidden | — | — | replaces the control: P-90, 70% cream |
 | Back / close | close X top right (cover entered from a flow: Playbook chrome rule) | same | same | same | — |
@@ -140,15 +142,15 @@ State matrix
 Component hierarchy with tokens (all from `Tithe/Design/TitheDesignSystem.swift`)
 
 ```
-Sheet (presentationDetents .medium, .large; presentationBackground TitheDark.tile   // surface #2E1F13
+Sheet (presentationDetents .large only (her rule, addendum 33); presentationBackground TitheDark.tile   // surface #2E1F13
       presentationCornerRadius 28)                                                 // Playbook: sheet radius 28
 └── VStack(spacing: TitheSpacing.lg)
     ├── HStack: eyebrow (createAccount | signInAction, TitheType eyebrow, TitheDark.ink at 0.85), Spacer, close X (44pt)
     ├── TextField  email    — TitheType body, TitheDark.ink; field ground TitheDark.quietTone (cream 8%, no stroke); radius TitheRadius.cell (18)
     ├── SecureField password — same recipe
-    ├── error line — TitheType caption, TitheDark.rougeText
+    ├── error line — a notice: TitheType notice (15 Medium), TitheDark.ink at 100%
     ├── Button Continue — TithePillButton .glass (fill TitheDark.glassFill, stroke TitheDark.glassStroke 1.5) height 56
-    └── signIn mode only: quiet text link "Forgot your password?" (TitheType link 16, 70%) | sent line
+    └── signIn mode only: quiet text link "Reset your password." (TitheType link 16, 70%) | sent line
 ```
 
 Interaction rules: presented as a sheet from both entry points; dissolve only (`TitheAnimation` defaults, no slide); keyboard avoidance via the sheet's own scroll; Return in the email field moves focus to the password; Return in the password submits when valid; the close X dismisses without side effects; on `authService.currentUser` becoming non-nil the sheet dismisses itself; VoiceOver reads the error line when it appears (same announcement pattern as `SignInView.swift:75-79`).
@@ -178,10 +180,10 @@ Carried, not settled (listed, not widened): #17 G2 reskin (step 7); a magic-link
 | P-85 | Sign in with email | G2, quiet pill under the Apple pill | verbatim from the G2 board |
 | P-86 | Email | field placeholder | |
 | P-87 | Password | field placeholder | |
-| P-88 | Forgot your password? | sign-in mode, quiet text link | the only question mark in the register; brand rule bans exclamation points, not questions |
+| P-88 | Reset your password. | sign-in mode, quiet text link | **FINAL, her words (addendum 33)**; the agent's "Forgot your password?" is withdrawn |
 | P-89 | A reset link is on its way to your email. | replaces P-88 once sent | |
 | P-90 | That email and password don't match. Try again, or reset your password. | `wrongPassword`, `userNotFound`, `invalidCredential` | one line for all three so accounts are not enumerated |
-| P-91 | That doesn't look like an email address. | register `invalidEmail`, before the call | |
+| P-91 | That isn't an email address. | register `invalidEmail`, before the call | **FINAL, her words (addendum 33)**; the agent's line is withdrawn |
 | P-92 | An account already exists for that email. Sign in instead. | `emailAlreadyInUse` | names the recovery |
 | P-93 | Choose a password with at least 8 characters. | register `weakPassword`, before the call | |
 | P-94 | Too many attempts. Wait a little, then try again. | `tooManyRequests` | |
@@ -245,7 +247,7 @@ final class EmailAuthRegisterTests: XCTestCase {
         XCTAssertEqual(EmailAuthRegister.memberMessage(forFirebaseError: err(.emailAlreadyInUse)),
                        "An account already exists for that email. Sign in instead.")
         XCTAssertEqual(EmailAuthRegister.memberMessage(forFirebaseError: err(.invalidEmail)),
-                       "That doesn't look like an email address.")
+                       "That isn\u{2019}t an email address.")   // P-91, her words
         XCTAssertEqual(EmailAuthRegister.memberMessage(forFirebaseError: err(.weakPassword)),
                        "Choose a password with at least 8 characters.")
         XCTAssertEqual(EmailAuthRegister.memberMessage(forFirebaseError: err(.tooManyRequests)),
@@ -262,7 +264,7 @@ final class EmailAuthRegisterTests: XCTestCase {
         XCTAssertEqual(CopyBank.SignIn.signInWithEmail, "Sign in with email")
         XCTAssertEqual(CopyBank.SignIn.emailPlaceholder, "Email")
         XCTAssertEqual(CopyBank.SignIn.passwordPlaceholder, "Password")
-        XCTAssertEqual(CopyBank.SignIn.forgotPassword, "Forgot your password?")
+        XCTAssertEqual(CopyBank.SignIn.resetPassword, "Reset your password.")   // P-88, her words
         XCTAssertEqual(CopyBank.SignIn.resetSent, "A reset link is on its way to your email.")
     }
 }
@@ -296,14 +298,14 @@ In `Tithe/Utilities/CopyBank.swift`, inside `enum SignIn` after `aboutAccessibil
         /// Field placeholders. // PROPOSED P-86, P-87
         static let emailPlaceholder = "Email"
         static let passwordPlaceholder = "Password"
-        /// Sign-in mode only. // PROPOSED P-88
-        static let forgotPassword = "Forgot your password?"
+        /// Sign-in mode only. // P-88 FINAL, founder 2026-09-28 (addendum 33)
+        static let resetPassword = "Reset your password."
         /// Replaces the control once Firebase has queued the mail. // PROPOSED P-89
         static let resetSent = "A reset link is on its way to your email."
         /// wrongPassword, userNotFound, invalidCredential. // PROPOSED P-90
         static let errorEmailMismatch = "That email and password don't match. Try again, or reset your password."
-        /// Register check before the call, and Firebase invalidEmail. // PROPOSED P-91
-        static let errorInvalidEmail = "That doesn't look like an email address."
+        /// Register check before the call, and Firebase invalidEmail. // P-91 FINAL, founder 2026-09-28 (addendum 33)
+        static let errorInvalidEmail = "That isn\u{2019}t an email address."
         /// emailAlreadyInUse. Names the recovery. // PROPOSED P-92
         static let errorEmailInUse = "An account already exists for that email. Sign in instead."
         /// Register check before the call, and Firebase weakPassword. // PROPOSED P-93
@@ -504,8 +506,10 @@ In `Tithe/Services/AuthService.swift`, after `startSignInWithApple()` (`:105`):
 - Test: `TitheTests/EmailAuthSheetPinTests.swift` (new; four project lines by hand)
 
 **Interfaces:**
-- Consumes: `EmailAuthRegister`, `AuthService.signInWithEmail/createAccountWithEmail/sendPasswordReset/resetSent/errorMessage/isLoading/currentUser`, `TitheDark.tile/ink/quietTone/glassFill/glassStroke/rougeText`, `TithePillButton` (glass style, `Tithe/Components/Redesign/`), `TitheType`.
+- Consumes: `EmailAuthRegister`, `AuthService.signInWithEmail/createAccountWithEmail/sendPasswordReset/resetSent/errorMessage/isLoading/currentUser`, `TitheDark.tile/ink/quietTone/glassFill/glassStroke`, `TithePillButton` (glass style, `Tithe/Components/Redesign/`), `TitheType`.
 - Produces: `struct EmailAuthSheet: View { init(mode: EmailAuthRegister.Mode) }`, presented with `.sheet(isPresented:)` by both entry points.
+
+- [ ] **Step 0: Open `design_handoff_tithe_launch/screenshots/system/G2e *.png` (four states) and the G2e frames on `boards/System Surfaces Workbench.dc.html`.** Read every string and the layout from the board; where the board differs from this task's code (order of elements, labels, the notice module's shape, the close control), the board wins and this task is corrected in place, dated, before any code is written. If the captures are still absent, stop and say so.
 
 - [ ] **Step 1: Write the failing pin tests** (source scans, the house convention for auth-adjacent screens)
 
@@ -521,14 +525,16 @@ final class EmailAuthSheetPinTests: XCTestCase {
         let s = try source()
         XCTAssertTrue(s.contains("presentationBackground(TitheDark.tile)"))
         XCTAssertTrue(s.contains("presentationCornerRadius(28)"))
+        XCTAssertTrue(s.contains("presentationDetents([.large])"), "large detent only (founder, addendum 33)")
+        XCTAssertFalse(s.contains("rougeText"), "the error line is a notice in cream, never rouge (founder, addendum 33)")
     }
     func test_everyStringComesFromCopyBankOrTheRegister() throws {
         let s = try source()
-        for literal in ["\"Email\"", "\"Password\"", "\"Continue\"", "\"Forgot", "\"Sign in\"", "\"Create an account\""] {
+        for literal in ["\"Email\"", "\"Password\"", "\"Continue\"", "\"Reset your", "\"Sign in\"", "\"Create an account\""] {
             XCTAssertFalse(s.contains(literal), "\(literal) must be a CopyBank constant, not a literal")
         }
         XCTAssertTrue(s.contains("CopyBank.SignIn.emailPlaceholder"))
-        XCTAssertTrue(s.contains("CopyBank.SignIn.forgotPassword"))
+        XCTAssertTrue(s.contains("CopyBank.SignIn.resetPassword"))
         XCTAssertTrue(s.contains("CopyBank.SignIn.continueSignedIn"))
     }
     func test_theSheetDismissesItselfWhenTheMemberIsSignedIn() throws {
@@ -608,9 +614,9 @@ struct EmailAuthSheet: View {
                 .submitLabel(.go)
                 .onSubmit { submit() }
             if let line {
-                Text(line)
-                    .font(TitheType.caption)
-                    .foregroundStyle(TitheDark.rougeText)
+                Text(line)   // a notice, not an alarm: cream 100%, Medium (founder, addendum 33)
+                    .font(TitheType.notice)
+                    .foregroundStyle(TitheDark.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Error: \(line)")
             }
@@ -623,7 +629,7 @@ struct EmailAuthSheet: View {
                         .font(TitheType.link)
                         .foregroundStyle(TitheDark.ink.opacity(0.70))
                 } else {
-                    Button(CopyBank.SignIn.forgotPassword) {
+                    Button(CopyBank.SignIn.resetPassword) {
                         Task { _ = await authService.sendPasswordReset(to: email) }
                     }
                     .font(TitheType.link)
@@ -635,7 +641,7 @@ struct EmailAuthSheet: View {
             Spacer(minLength: 0)
         }
         .padding(28)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationBackground(TitheDark.tile)
         .presentationCornerRadius(28)
         .onChange(of: email) { _, _ in authService.errorMessage = nil }
@@ -766,7 +772,7 @@ and add `case email` to `SignInThreshold.AuthRoute` with `shippedAuthRoutes = [.
 
 - [ ] **Step 2: Fresh install on the simulator with `-titheEmulators`**; walk onboarding to the threshold; "Create an account" → "Create with email" → the sheet; a generated test address on the emulator's reserved domain (`example.com`) and a generated 12-character test password (never shown in any report); Continue → the flow advances. Capture: the threshold panel with both controls, the sheet in create mode empty, with the weak-password line, and the moment after (the paywall or the next onboarding step).
 
-- [ ] **Step 3: Settings → Sign out → G2**; "Sign in with email" → the sheet in sign-in mode; wrong password → P-90 line; "Forgot your password?" → the sent line; correct password → Home. Capture each state. Labels on every capture: `simulator iPhone 17 · Debug · REDESIGN_ENABLED on · text size 100% · emulator accounts (no real data)`.
+- [ ] **Step 3: Settings → Sign out → G2**; "Sign in with email" → the sheet in sign-in mode; wrong password → P-90 line; "Reset your password." → the sent line; correct password → Home. Capture each state. Labels on every capture: `simulator iPhone 17 · Debug · REDESIGN_ENABLED on · text size 100% · emulator accounts (no real data)`.
 
 - [ ] **Step 4: Sheet the captures** into `.planning/proposals/2026-09-28-email-sign-in/captures/` with a README carrying the labels; send to the founder. Nothing lands before her word on the pictures.
 
@@ -781,7 +787,7 @@ and add `case email` to `SignInThreshold.AuthRoute` with `shippedAuthRoutes = [.
 - [ ] Firebase console → Authentication → Sign-in method → **Email/Password: enabled** (project `tithe-app-192e5`). Without this every create or sign-in answers `operationNotAllowed`, which the register maps to the generic line.
 - [ ] Firebase console → Authentication → Templates → Password reset: the default template is acceptable; sender name "Tithe" if she wants it (optional).
 - [ ] After build 31 is on TestFlight: create the App Review demo account in the app with an address she controls, and put its email and password in App Store Connect → App Review Information (hers to type; the agent never sees it).
-- [ ] Her word on: password vs magic link (before Task 1); "P-83 to P-95 final" or edits by number (before Task 1, since Task 1 pins them); the pictures (before landing); "land email sign-in".
+- [ ] ~~password vs magic link~~ ruled: password (addendum 33). P-88 and P-91 FINAL in her words. Still hers: the updated package with the G2e captures copied into the lane; her word on the remaining sheet strings once they are read against G2e; the pictures (before landing); "land email sign-in".
 
 ## Self-review
 
