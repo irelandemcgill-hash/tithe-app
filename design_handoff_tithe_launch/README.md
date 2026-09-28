@@ -19,7 +19,7 @@ High fidelity. Colours, type sizes, opacities, radii, copy and spacing are final
 3. Boards in this order: Home, Session Loop, Onboarding, Schedule Clarity, Community Settings, System Surfaces, Universal States.
 4. `atlas/`: the unpacked Screen Atlas, what the code does today. Reference only.
 
-## Screen inventory (139 screens)
+## Screen inventory (140 screens)
 
 **Onboarding (Trees 2 to 5, 39 screens)**: 01–05 manifesto beats; 06 Thesis; 07 Problem; 08 Tagline; 09 How it works; 10 What do you value; 11–13 Nothing is lost (per path); 14–16 Your Tithe (per path); 17–21 Audit; 22 The threshold (sign-in); 23 Screen Time; 24 Notifications; 25 Apple Health; 26 Permissions checklist; 27 What gets shielded; 28 Set your Tithe; 29 Where does your Tithe go; 30 Which account; 31 Link consent; 32 Linked; 33–34 Fitness measure and amount; 35 Which cause; 36 Paywall; 37 A few questions; 38 Your schedule; 39 Enter.
 
@@ -31,7 +31,7 @@ High fidelity. Colours, type sizes, opacities, radii, copy and spacing are final
 
 **Community and Settings (Trees 12 to 13, 24 screens)**: M0 Coming soon; M0b After invites; M1 Members this week; M2 Quiet; M2u Unreadable; M3 Piece; T1 Settings; T2 Schedules (+empty, new); T9 Where it goes (+cause, Fitness goal); T10 Monthly standard (+remove); T11 Checking account; T12 Remove linked; Sign out; Delete account; Delete failed; Your data; T15 Audit history; T17 Time reclaimed; T18 Legal. M1, M2, M3 are post-launch (feed); launch ships M0/M0b only.
 
-**System surfaces (Trees 0, 1, 14, 15, 26 screens)**: G0 Splash; G1 Storage; G2 Sign in again; G3 Paywall again; G5 Screen Time gate; G6 Revoked mid-session; X1 Live Activity (Lock Screen, Dynamic Island, compact); X2 widgets (rectangular, small, inline); X3 shield card (in session, scheduled, Fitness); X6 watch (ready, reclaiming, reclaimed, not set up); X7 notifications (complete, reminder, summary, trial, lapsed); R6 Refused start; R7 Reversed.
+**System surfaces (Trees 0, 1, 14, 15, 27 screens)**: G0 Splash; G1 Storage; G2 Sign in again; G2e Email sheet (create, sign in, refused, reset sent; added 28 Sept, opened from 22 and G2); G3 Paywall again; G5 Screen Time gate; G6 Revoked mid-session; X1 Live Activity (Lock Screen, Dynamic Island, compact); X2 widgets (rectangular, small, inline); X3 shield card (in session, scheduled, Fitness); X6 watch (ready, reclaiming, reclaimed, not set up); X7 notifications (complete, reminder, summary, trial, lapsed); R6 Refused start; R7 Reversed.
 
 **Universal states (cross-tree, 7 screens)**: U1 Home, Screen Time revoked; U2 Active, Screen Time revoked; U3 Active, offline; U4 Clarity, Health revoked; U5 Community first day; U6 Your Data unreadable; U7 Transfer pending, offline. Note: U2 and G6 cover the same event; U2 is the in-app screen, G6 the gate that fires on return. Implement U2 as the resolved state and G6 only if the app was backgrounded when access was revoked.
 
