@@ -29,8 +29,13 @@ struct RedesignCommunityTab: View {
         }
         .onAppear { feedService.recordAppearance() }
         // Re-runs on every appearance (cancelled on disappear) — the shipped view's own contract,
-        // kept verbatim so the "one fetch per appearance" rule lives in one place.
-        .task { await feedService.load() }
+        // kept verbatim so the "one fetch per appearance" rule lives in one place. Register T
+        // addendum 25 (2026-09-23): in the shell the tab draws the launch placeholder and the feed
+        // is never fetched; only the seeded fixture routes (the design record) still load it.
+        .task {
+            guard isSeedMode else { return }
+            await feedService.load()
+        }
     }
 
     /// Plan 4's H6 shape: the node's own bar, the shell's hidden, so a seeded capture is
@@ -41,9 +46,12 @@ struct RedesignCommunityTab: View {
             .toolbar(.hidden, for: .tabBar)
     }
 
-    /// G1: in-shell the shipped bar is the bar, and the surface respects its inset.
+    /// G1: in-shell the shipped bar is the bar, and the surface respects its inset. Register T
+    /// addendum 25 (2026-09-23, founder: "Community with P-69 to P-72"): for launch the in-shell
+    /// tab is the placeholder — four final lines and the share sheet — and the editorial feed
+    /// (Decision #17) stays in code, unmounted, behind the seeded fixture routes only.
     private func inShellScreen() -> some View {
-        screen(showsTabBar: false, respectsBottomInset: true)
+        RedesignCommunityPlaceholder(showsTabBar: false, respectsBottomInset: true)
     }
 
     private func screen(showsTabBar: Bool, respectsBottomInset: Bool) -> some View {

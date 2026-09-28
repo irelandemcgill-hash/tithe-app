@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - RedesignCommunityScreen (`commNormal` / `commQuiet`)
 //
@@ -366,3 +367,88 @@ struct RedesignCommunityScreen: View {
 
 #Preview("commNormal") { RedesignCommunityScreen(state: .normal) }
 #Preview("commQuiet") { RedesignCommunityScreen(state: .quiet) }
+
+// MARK: - RedesignCommunityPlaceholder (launch; register T addendum 25, 2026-09-23)
+//
+// Founder, walking build 30: "I want to keep the community tab on for now, but I want the contents
+// to be hidden ... say something along the lines of "Community coming soon" and then also have a
+// CTA area for them to invite a friend to join them." The words were revised against her verbal
+// identity document and ruled with "Community with P-69 to P-72". The tab keeps its place in the
+// bar; the editorial feed (`RedesignCommunityScreen`, Decision #17) is not drawn or fetched in the
+// shell. The CTA hands P-72 to the system share sheet: no invite token, no cap, no callable — the
+// parked V2 invite layer stays parked (`TitheApp.swift`, "Invite deep links are PARKED for V1").
+//
+// Same surface, same header type and gutters as the feed screen, so the tab does not change
+// character between this and the day the feed returns.
+struct RedesignCommunityPlaceholder: View {
+
+    enum Copy {
+        /// P-69, final 2026-09-23.
+        static let headline = "An hour is easier to keep with company."
+        /// P-70, final 2026-09-23.
+        static let sub = "This space opens in a later update."
+        /// P-71, final 2026-09-23.
+        static let cta = "Bring someone."
+        /// P-72, final 2026-09-23. The Member can edit it in the sheet before sending.
+        static let shareText = "Decide where your attention goes, and what it's worth. I'm on Tithe. takeyourtithe.com"
+    }
+
+    enum Metrics {
+        /// The feed screen's own rungs, reused by name so the two states share one rhythm.
+        static let columnTop = RedesignCommunityScreen.Metrics.columnTop
+        static let gutter = RedesignCommunityScreen.Metrics.gutter
+        static let headGap = RedesignCommunityScreen.Metrics.headGap
+        static let headlineMeasure = RedesignCommunityScreen.Metrics.headlineMeasure
+        static let subMeasure = RedesignCommunityScreen.Metrics.quietSubMeasure
+        static let subToCTA = RedesignCommunityScreen.Metrics.headerToPresence
+    }
+
+    var showsTabBar: Bool = true
+    var respectsBottomInset: Bool = false
+
+    @State private var isSharing = false
+
+    var body: some View {
+        TitheTabSurface(activeTab: RedesignCommunityScreen.activeTab,
+                        showsTabBar: showsTabBar,
+                        respectsBottomInset: respectsBottomInset) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(Copy.headline)
+                    .font(TitheTypography.homeTitleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                    .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.homeTitleHeadline)
+                    .frame(maxWidth: Metrics.headlineMeasure, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer().frame(height: Metrics.headGap)
+                Text(Copy.sub)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.bodySmall)
+                    .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer().frame(height: Metrics.subToCTA)
+                TithePillButton(Copy.cta) { isSharing = true }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, Metrics.columnTop)
+        }
+        .sheet(isPresented: $isSharing) {
+            RedesignShareSheet(activityItems: [Copy.shareText])
+        }
+    }
+}
+
+/// The system share sheet, as `InviteLinkView`'s private bridge draws it; nothing branded is added
+/// so the Member's own apps decide where the line goes.
+private struct RedesignShareSheet: UIViewControllerRepresentable {
+    let activityItems: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
