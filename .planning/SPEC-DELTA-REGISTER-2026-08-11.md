@@ -821,3 +821,58 @@ Same-day, after the flip: FD-123 (a)/(b)/(c) converted (addendum 5, 8), P-48 (ad
 
 **§T addendum 28, 2026-09-28. Instruction, verbatim:** "approved. land all" (in reply to the revised design handoff plan, `.planning/plans/2026-09-27-design-handoff-launch-plan.md` at `a224f580`, and to the three staged branches named in the same message: "land tokens," "land community," "land manifesto removal"). **Rulings: (1) the design handoff plan is approved as the programme of record; its Part 0 collisions remain open until she rules each by number, and no tree starts before its collisions are ruled. (2) Landed onto the lane by merge, in this order: `staged/remove-manifesto` (`d4b9fb55`, addendum 26) at `bd47a488`; `staged/community-placeholder` (`4cb11c24`, addendum 25) at `33165f3d`; `staged/handoff-tokens` (`4b5bc7c3`, addendum 27) at `5ba21680`.** Read narrowly: "all" covers the three branches named in the message it answers. The other staged branches (`audit-client-fixes` with the A2/A3 money-path patches and P-68; `home-gift-card` with P-64a/65a/66a; `ux-rulings-2026-09-21` with R1/R2/R2b; `u10-rebase` with P-61) carry copy P-items or gated files and wait for her words by name. Gate result recorded in STATUS.
 
+**§T addendum 29, 2026-09-28. Instruction: the founder's rulings file `Rulings 2026-09-28.md` (copied verbatim to `.planning/DECISIONS-2026-09-28-handoff-rulings.md`), answering Part 0 of the design handoff plan. Her file says "Enter as register §T addendum 28"; addendum 28 was already taken by "approved. land all" earlier the same morning, so the rulings are entered here as 29 and the file's own reference is corrected by this note, not silently.** The file, verbatim:
+
+> # Founder rulings, 28 Sept 2026
+>
+> Answers to Part 0 of `.planning/plans/2026-09-27-design-handoff-launch-plan.md`. Enter as register §T addendum 28. Where a ruling reverses an earlier addendum or note, the reversal is stated.
+>
+> ## 1. Copy governance
+> Batch per tree. Each tree plan lists its board strings as one P-batch (P-73 onward); the founder approves the batch with the plan. Strings that already exist in the register and match the board stay under their current number.
+>
+> ## 2. Community tab (M0)
+> Hybrid. Playbook layout (full photo, blue icon on the photo, one glass pill, quiet Copy link, four type-only feature cards) with the addendum 25 copy: "An hour is easier to keep with company." / "This space opens in a later update." / "Bring someone." / staged share text. No 14-day offer at launch; M0b (After invites) deferred with it. The token service stays parked.
+>
+> ## 3. Manifesto (01–05)
+> 01–05 stay. They are the onboarding opening beats. The 09-25 ruling (addendum 26) concerned a separate manifesto surface, not these screens. Do not land `staged/remove-manifesto` (d4b9fb55).
+>
+> ## 4. After the paywall (37, 38, 39)
+> Keep all three as drawn: 37 A few questions, 38 Your schedule, 39 Enter. This reverses the 09-24 note ("paywall straight to Home").
+>
+> ## 5. "session" and "unlock" strings
+> Rewrite all eight as P-items. Proposed replacements (approve or edit):
+> - "Your first session starts the record." → "Your first reclaimed hour starts the record."
+> - "You can end a session early at any time…" → "You can end early at any time…"
+> - "During a session" → "While reclaiming"
+> - "Your first session starts the count." → "Your first reclaimed hour starts the count."
+> - "Stay in session" → "Keep reclaiming"
+> - Feed line: agent to supply the string; rewrite on the same pattern.
+> - Two "unlock" strings: agent to supply; "unlock" → "end early" or "open" by context.
+>
+> ## 6. Dark-only
+> Remove the appearance switch (`SettingsView.swift:1213-1291`, `appearance_mode`). Delete the setting; do not leave it inert.
+>
+> ## 7. Email sign-in (22, G2)
+> Keep it. Both 22 and G2 ship with "Sign in with Apple" (glass pill) and "Sign in with email" (quiet pill) as drawn. Email auth (magic link or password) is a backend item that must land before submission; Backend owner to confirm feasibility against the 10-01 date, otherwise the date moves.
+>
+> ## 8. Two paywalls
+> Confirmed. 36 in onboarding for new members; G3 for lapsed members, drawn on the new tokens, yearly default. Same prices ($9.99 monthly, $79.99 yearly).
+>
+> ## 9. Universal states
+> U1, U2 launch (not in question). U3 (offline during shield) and U7 (offline transfer queue) launch. U4, U5, U6 first update. U5 is superseded by M0 at launch regardless.
+>
+> ## 10. Date
+> Submission target 2026-10-01. Steps 1–3 of Part 3 (tokens, Home, session loop, build 31) are the minimum for that date; trees 4–8 ride in the first update if they miss it.
+
+**Controller's record of what each ruling does (verified in code where cited):**
+1. Copy governance: the batch model stands. The eight strings of ruling 5 are P-73 to P-80 below; tree batches start at P-83 (two further strings found, P-81 and P-82).
+2. Community M0: the landed placeholder (`33165f3d`, addendum 25 copy) keeps its copy and takes the Playbook layout in the Community tree plan (step 6). No 14-day offer, no M0b, token service parked.
+3. Manifesto: **read from the pictures, after she asked to "clarify the manifesto element visually first" (the controller's two earlier drafts of this note, written before looking, were wrong and are replaced by this one, same hour).** The app's opening today (`ManifestoScreen.swift`; captures `.planning/redesign/release-flag-walk/01..05-manifesto-beat*.png`, simulator, 2026-09-21) is a five-beat photo screen with a five-dot pager, "Continue" on beats 1 to 4 and the filled "Set the terms" on beat 5, a wordmark and a Skip. The handoff's 01 to 05 (`screenshots/onboarding/01 Beat 1.png` to `05 Beat 5.png`) are the SAME surface redrawn: new copy ("Your attention has a price. / For once, you get to set it.", "The world profits from your attention every day. / The longer you stay, the more valuable it becomes.", "Tithe puts the power back in your pocket. / Your attention is one of the most valuable assets you own. Put more of it toward what makes your life richer.", "Where your attention goes, its value follows. / What you give it to gets more of you.", "Now, you decide. / What your time is for, and where the value goes if you step away."), new photographs, a back chevron from beat 2, no wordmark, no Skip, the glass pill on beat 5. Addendum 26 (2026-09-25) removed this same screen on five phone screenshots of the OLD copy ("For those who know what their attention is worth." …). So ruling 3 keeps the five-beat opening and, with the handoff, replaces its copy and photographs: **in effect it reverses addendum 26**, whichever surface her file had in mind; the register records that plainly and the side-by-side sheet was sent to her. `staged/remove-manifesto` had been landed at `bd47a488` under addendum 28; **un-landed at `cf0e65d7`** on her "Do not land"; floor 2786 → 2785; the branch stays staged and will not be landed. The plan's Part 1 had no rows for 01 to 05 (a mapping omission, corrected the same hour): five rows, PARTIAL (the screen exists; copy, photographs and chrome change). The new strings enter as the onboarding tree's P-batch.
+4. After the paywall: reverses the 09-24 note; 37, 38, 39 stay. Board row closed.
+5. Strings: her five replacements are her words and enter FINAL; the three she asked the agent to supply, and two more the sweep found, enter PROPOSED. P-73 "Your first reclaimed hour starts the record." (Clarity empty headline, replaces "Your first session starts the record.", FINAL). P-74 "You can end early at any time. The terms you set still apply." (replaces the habits bind footnote, which was already CUT 2026-09-16 under FD-85; applies only if that line returns; FINAL). P-75 "While reclaiming" (habits bind facts, replaces "During a session", FINAL). P-76 "Your first reclaimed hour starts the count." (Home empty sub line, replaces "Your first session starts the count.", FINAL). P-77 "Keep reclaiming" for the shield confirm quiet CTA (replaces "Stay in session"; the string already exists FINAL on `CommitUnlockScreen` and `FitnessExitScreen`, so no new string enters; FINAL). P-78 PROPOSED "Kept every hour this week. Not one of them was easy." (Community feed fixture line, replaces "Kept every session this week. Not one of them was easy."; the feed is unmounted at launch). P-79 PROPOSED "End early" (shield secondary CTA, replaces "Unlock options"; it opens the screen whose choices are "Keep reclaiming" / "End now"). P-80 PROPOSED "Earn it back through movement." (permissions Fitness step headline, replaces "Earn the unlock through movement."; the handoff names this flow "Earn back", E7). Found by the sweep beyond the eight: P-81 PROPOSED "On. Five habits, every time you reclaim." (habits bind state, replaces "On. Five habits, every session."); P-82 PROPOSED "11 of 14 evenings shield it." (Clarity insight FIXTURE, debug only, replaces "11 of 14 evening sessions shield it."). Code strings change only in the tree plans that own them; the register rows carry the P number now.
+6. Dark-only: the appearance switch is deleted, not left inert. Settings code (`SettingsView.swift:1213-1291`, `appearance_mode`); planned in the step 2 tree plan (Home resolver and tab shell) so no light theme can render on the Review path, rather than waiting for step 6.
+7. Email sign-in: ships on 22 and G2. Backend owner's feasibility read is in STATUS (2026-09-28); the code has Sign in with Apple only (`AuthService.swift`; no email-link or password path exists).
+8. Two paywalls: confirmed; G3 on the new tokens, yearly default, $9.99 / $79.99.
+9. Universal states: U1, U2, U3, U7 launch; U4, U5, U6 first update. U7 (offline transfer queue) touches the obligation and settlement path and enters as a money-path proposal, not autonomous code.
+10. Date: submission 2026-10-01; steps 1 to 3 minimum; trees 4 to 8 ride in the first update if they miss it. Controller's finding on reachability is in STATUS.
+

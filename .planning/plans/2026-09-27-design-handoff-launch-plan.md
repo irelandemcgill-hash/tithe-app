@@ -52,11 +52,13 @@ No sequence diagram at this level; the async gaps (U3 offline sync, U7 offline q
 9. **Universal states U3 to U7.** U1 and U2 are launch scope and are not in question: the README ships U2 as the resolved in-app state for Screen Time revoked mid-session, with G6 only when the app was backgrounded, and U1 rides with the H1/G5 single trigger. The other five need new services (reachability per source, offline queue, Health backfill). Launch scope or first update, for U3 to U7 only.
 10. **Date.** Submission was targeted for 2026-09-28. This plan replaces that: see Part 3.
 
+**Ruled 2026-09-28** (her rulings file, register §T addendum 29; the file is at `.planning/DECISIONS-2026-09-28-handoff-rulings.md`): 1 batch per tree, P-73 onward. 2 hybrid: Playbook layout, addendum 25 copy, no 14-day offer, no M0b. 3 **01–05 stay**; the manifesto-removal landing was reverted at `cf0e65d7`. 4 37, 38, 39 stay; the 09-24 note is reversed. 5 eight strings become P-73 to P-80 (her five FINAL, three PROPOSED by the agent), plus P-81 and P-82 found by the sweep. 6 the appearance switch is deleted (pulled into step 2). 7 email sign-in ships on 22 and G2; backend feasibility read in STATUS. 8 two paywalls confirmed, G3 on the new tokens, yearly default. 9 U1, U2, U3, U7 launch; U4, U5, U6 first update; U7 is a money-path proposal. 10 submission 2026-10-01, steps 1 to 3 minimum. Every tree is unblocked on rulings; what remains before a tree starts is its own plan and P-batch.
+
 ---
 
 ## Part 1. Atlas ID → Swift file today
 
-Verification: 173 file:line citations from five read-only mapping agents were checked by script (file exists, line within the file, named symbol within four lines of the cited line): all 173 hold. Status words are the mappers' judgement from reading the code, not a pixel comparison with the boards; NEW claims rest on the mappers' repo-wide greps and are marked as theirs. Totals over 147 rows (grouped IDs counted once): 95 EXISTS, 40 PARTIAL (a view exists on the pre-redesign system or with a material difference), 12 NEW.
+Verification: 173 file:line citations from five read-only mapping agents were checked by script (file exists, line within the file, named symbol within four lines of the cited line): all 173 hold. Status words are the mappers' judgement from reading the code, not a pixel comparison with the boards; NEW claims rest on the mappers' repo-wide greps and are marked as theirs. Totals over 152 rows (grouped IDs counted once): 95 EXISTS, 45 PARTIAL (a view exists on the pre-redesign system or with a material difference; 01 to 05 added 2026-09-28 from the pictures, the 09-27 mapping had no rows for them), 12 NEW.
 
 ### Home (Tree 6) and Universal states
 
@@ -125,6 +127,11 @@ Resolver: shipped `HomeStateResolver` (`HomeView.swift:434-466` doc, `:467-497` 
 | ID | Existing file(s) and lines | Status | Note |
 |---|---|---|---|
 | 01–05 Manifesto beats | `Tithe/Screens/Redesign/ManifestoScreen.swift:23` (`Copy.beats` `:360-407`); container `RedesignOnboardingContainerView.swift:55-56`; `OnboardingState.swift:109,178,619` | EXISTS | Founder ruled them OUT on 09-25 (addendum 26; staged `staged/remove-manifesto` @ `d4b9fb55`, unlanded). The handoff still lists them: collision to rule |
+| 01 Beat 1 | `ManifestoScreen.swift` (five photo beats, five-dot pager, Continue / "Set the terms", wordmark, Skip; captures `.planning/redesign/release-flag-walk/0N-manifesto-beatN.png`) | PARTIAL | added 2026-09-28, from the pictures: same surface; the board changes the copy (five headlines, five sub lines), the photographs, drops the wordmark and Skip, adds a back chevron from beat 2 |
+| 02 Beat 2 | `ManifestoScreen.swift` (five photo beats, five-dot pager, Continue / "Set the terms", wordmark, Skip; captures `.planning/redesign/release-flag-walk/0N-manifesto-beatN.png`) | PARTIAL | added 2026-09-28, from the pictures: same surface; the board changes the copy (five headlines, five sub lines), the photographs, drops the wordmark and Skip, adds a back chevron from beat 2 |
+| 03 Beat 3 | `ManifestoScreen.swift` (five photo beats, five-dot pager, Continue / "Set the terms", wordmark, Skip; captures `.planning/redesign/release-flag-walk/0N-manifesto-beatN.png`) | PARTIAL | added 2026-09-28, from the pictures: same surface; the board changes the copy (five headlines, five sub lines), the photographs, drops the wordmark and Skip, adds a back chevron from beat 2 |
+| 04 Beat 4 | `ManifestoScreen.swift` (five photo beats, five-dot pager, Continue / "Set the terms", wordmark, Skip; captures `.planning/redesign/release-flag-walk/0N-manifesto-beatN.png`) | PARTIAL | added 2026-09-28, from the pictures: same surface; the board changes the copy (five headlines, five sub lines), the photographs, drops the wordmark and Skip, adds a back chevron from beat 2 |
+| 05 Beat 5 | `ManifestoScreen.swift` (five photo beats, five-dot pager, Continue / "Set the terms", wordmark, Skip; captures `.planning/redesign/release-flag-walk/0N-manifesto-beatN.png`) | PARTIAL | added 2026-09-28, from the pictures: same surface; the board changes the copy (five headlines, five sub lines), the photographs, drops the wordmark and Skip, adds a back chevron from beat 2 |
 | 06 Thesis | `ThesisScreen.swift:15`; container `:57-58` | EXISTS | |
 | 07 Problem | `ProblemScreen.swift:12`; `:59-60` | EXISTS | |
 | 08 Tagline | `TaglineScreen.swift:11`; `:61-62` | EXISTS | |
@@ -343,9 +350,9 @@ Each step is a tree plan with its own Gap Audit, P-batch, pins, captures and gat
 5. **Schedule and Clarity**: D2 route, D1 board, D3, L1 sums, L2/L3, K6p, K9. 
 6. **Settings**: the fifth tab onto the redesign shell with the 20 screens, Your data, T12 wording after counsel.
 7. **System surfaces**: G0 hold, G1/G2/G6 rebuilt, G3 per ruling, G5, X-surfaces text and figures, X7 wording, R6/R7. **Build 32 here**: full hardware walk.
-8. **Universal states U3 to U7**, only if collision 9 rules them into launch: U3/U7 offline (new service), U4 (Health revoke and backfill), U5 (superseded by M0 at launch), U6 (per-source reachability). U1 and U2 are already in steps 2 and 3.
+8. **Universal states** (ruled 2026-09-28): U3 (offline during the shield) and U7 (offline transfer queue, a money-path proposal) move into step 3 with the session loop; U4 (Health revoke and backfill), U5 (superseded by M0) and U6 (per-source reachability) are first update. U1 and U2 are already in steps 2 and 3.
 
-**What this does to the date.** Steps 1 to 3 are the minimum that makes the app one visual system on the path Review walks (Home, the loop, the exit). Read as a submission: step 3 ends with build 31 and a walk; steps 4 to 7 are two to three further builds, with build 32 at the end of step 7; step 8 exists only if collision 9 rules it in. The 09-28 date is gone; a date can be set once she has ruled the ten collisions in Part 0, because several of them decide whether whole trees exist at launch.
+**What this does to the date.** Steps 1 to 3 are the minimum that makes the app one visual system on the path Review walks (Home, the loop, the exit). Read as a submission: step 3 ends with build 31 and a walk; steps 4 to 7 are two to three further builds, with build 32 at the end of step 7; step 8's launch half (U3, U7) folds into step 3. **Ruled 2026-09-28: submission 2026-10-01, steps 1 to 3 minimum, trees 4 to 8 in the first update if they miss it.** Step 2 also carries the appearance-switch deletion (ruling 6). Email sign-in (ruling 7) is a backend item on the same date; the controller's reachability finding is in STATUS, dated 2026-09-28.
 
 ---
 
