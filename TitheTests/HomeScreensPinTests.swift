@@ -124,20 +124,110 @@ final class HomeScreensPinTests: XCTestCase {
 
     // MARK: - Empty's own subtext never zero-fills / never renders for other states
 
-    /// Iteration-1 bug (fixed): the "Your first session starts the count."
-    /// subtext was nested INSIDE the bottom-aligned state block, corrupting
-    /// the CTA's own position. Pins the fix's shape: the subtext is gated
-    /// on `state == .empty` specifically, not rendered as part of every
-    /// state's own block.
-    func testEmptySubtextIsGatedOnTheEmptyStateOnly() throws {
-        let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
-        let source = Self.codeOnly(raw)
-        guard let range = source.range(of: "private var emptyBelowBlockSub: some View {") else {
-            XCTFail("could not locate emptyBelowBlockSub")
-            return
+    /// Iteration-1 bug (fixed): the "Your first session starts the count." subtext was nested
+    /// INSIDE the bottom-aligned state block, corrupting the CTA's own position.
+    ///
+    /// Step 2, Task 11 (DATED CORRECTION, 2026-09-29). The board's H10 is one top-anchored column
+    /// (`Home Workbench.dc.html`, H10: the headline, the pill, then P-76 at `margin-top:48px` on
+    /// the column's `gap:18px`), so the sibling `emptyBelowBlockSub` is gone and P-76 lives in
+    /// `emptyBlock`, which only the `.empty` state draws (`stateBlock`'s `case .empty`). It sits
+    /// AFTER the pill and the block carries no record card ("no other modules").
+    ///
+    /// *** NAMED MUTANT `11-empty-sub-sibling`: restore an `emptyBelowBlockSub` sibling; dies. ***
+    func testEmptySubtextIsInTheEmptyBlockAfterThePillAndNothingElseFollows() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertFalse(source.contains("emptyBelowBlockSub"), "P-76 is inside the column now")
+        let block = try Self.block("private var emptyBlock: some View {", in: source)
+        guard let pill = block.range(of: "TithePillButton(Copy.startReclaimingCTA"),
+              let sub = block.range(of: "Text(Copy.emptySub)") else {
+            return XCTFail("emptyBlock must draw the pill and P-76")
         }
-        let tail = source[range.upperBound...].prefix(120)
-        XCTAssertTrue(tail.contains("state == .empty"))
+        XCTAssertLessThan(pill.lowerBound, sub.lowerBound, "P-76 sits under the pill")
+        XCTAssertTrue(block.contains("style: .glass"), "the board's pill is the glass tone")
+        XCTAssertTrue(block.contains(".foregroundStyle(TitheDark.ink60)"), "P-76 is Roman 17 at 60%")
+        XCTAssertFalse(block.contains("HomeRecordCard"), "a member with no record has no record card")
+        XCTAssertTrue(source.contains("case .empty: emptyBlock"))
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .empty) ?? 0, 404 - 58 - 14.4, accuracy: 0.01)
+        XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .empty), 460)
+    }
+
+    /// Isolates one `private var x: some View {` body (to its closing brace at the same indent).
+    private static func block(_ opener: String, in source: String) throws -> String {
+        guard let start = source.range(of: opener),
+              let end = source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex) else {
+            throw XCTSkip("could not isolate \(opener) — the scan broke, not the code")
+        }
+        return String(source[start.upperBound..<end.lowerBound])
+    }
+
+    // MARK: - Step 2, Task 11: H8, H9, H10
+
+    /// H8 (her v2 `H8 Upcoming.jpg`, the board's H8): the Upcoming card carries the 3pt red edge
+    /// and a chevron, and tapping it opens the Schedule tab through `viewTerms` (which
+    /// `HomeView.redesignActions` answers with `selectTab(.schedule)` when no session runs; that
+    /// half is pinned in `RedesignHomeMappingTests`). The record card is inside the column and
+    /// carries P-108; the pill is the glass tone; the column is top-anchored at 344pt.
+    ///
+    /// *** NAMED MUTANTS `11-upcoming-taps-nothing` (`viewTerms()` replaced by `startReclaiming()`
+    /// in the card), `11-upcoming-no-edge` (drop `HomeShieldEdge()`), `11-upcoming-plain-pill`
+    /// (drop `style: .glass`): each dies on its own assertion. ***
+    func testUpcomingCardIsTheBoardsWithTheShieldEdgeAndOpensSchedule() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let card = try Self.block("private var upcomingCell: some View {", in: source)
+        XCTAssertTrue(card.contains("viewTerms()"), "the card opens the Schedule tab through viewTerms")
+        XCTAssertFalse(card.contains("startReclaiming()"))
+        XCTAssertTrue(card.contains(".overlay(alignment: .leading) { HomeShieldEdge() }"), "the 3pt red edge marks scheduled time")
+        XCTAssertTrue(card.contains("Image(systemName: \"chevron.right\")"))
+        XCTAssertTrue(card.contains("Text(Copy.upcomingLabel)"))
+        XCTAssertTrue(source.contains("static let upcomingLabel = \"Upcoming\""), "the label as her v2 draws it (new copy, pending review)")
+        XCTAssertTrue(card.contains("fill(TitheDark.tile)"), "the board's #2E1F13")
+        let block = try Self.block("private var upcomingBlock: some View {", in: source)
+        XCTAssertTrue(block.contains("style: .glass"), "the board's pill is the glass tone")
+        XCTAssertTrue(block.contains("HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)"),
+                      "P-108 rides the record card")
+        XCTAssertTrue(source.contains("&& state != .upcomingRelevant"), "the shared record card stays out of H8's column")
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .upcomingRelevant) ?? 0, 344 - 58 - 14.4, accuracy: 0.01)
+        XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .upcomingRelevant), 400)
+    }
+
+    /// H9 (the board's `H9 Unreadable.png`, her ruling): framed photograph, the headline, Clarity's
+    /// L3 sub reused (one source), and "Try again" as the quiet-tone pill, top-anchored 22pt under
+    /// the photograph. History that cannot be read is never drawn as empty: no record card.
+    ///
+    /// *** NAMED MUTANTS `11-unreadable-own-sub` (a second literal instead of Clarity's line),
+    /// `11-unreadable-outline` (`.outlineDark` back on "Try again"): each dies. ***
+    func testUnreadableIsTheBoardsWithClaritysSubAndAQuietTryAgain() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let block = try Self.block("private var unreadableBlock: some View {", in: source)
+        XCTAssertTrue(block.contains("Text(Copy.unreadableSub)"))
+        XCTAssertTrue(block.contains("TithePillButton(Copy.tryAgainCTA, style: .quietTone, action: tryAgain)"))
+        XCTAssertFalse(block.contains("borderAlpha"), "no 0.40 outline: the board draws cream at 8%")
+        XCTAssertFalse(block.contains("HomeRecordCard"))
+        XCTAssertTrue(source.contains("static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }"),
+                      "reused from Clarity's L3, not re-typed")
+        XCTAssertEqual(RedesignClarityScreen.Copy.unreadableSub, "Nothing is lost. It just can't be shown yet.")
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .unreadable), 22)
+        XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: .unreadable), .framed)
+    }
+
+    /// H8's capture route (her ruling: "This state needs a debug route before it can be
+    /// captured."). `homeUpcoming` resolves, the router draws `.upcomingRelevant` over a fixture
+    /// slot, and only that state's fixture carries a scheduled session.
+    ///
+    /// *** NAMED MUTANT `11-upcoming-fixture-everywhere` (give every state's fixture the slot): the
+    /// `.idle` assertion here and `RedesignHomeMappingTests`' default check die. ***
+    func testHomeUpcomingIsARoutedCaptureNodeOverAFixtureSlot() throws {
+        XCTAssertEqual(DebugScreenRouter.resolve("homeUpcoming"), .homeUpcoming)
+        let router = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        guard let arm = router.range(of: "case .homeUpcoming:\n            RedesignHomeScreen(") else {
+            return XCTFail("the router must draw homeUpcoming with RedesignHomeScreen")
+        }
+        XCTAssertTrue(String(router[arm.upperBound...].prefix(200)).contains("state: .upcomingRelevant"))
+        let upcoming = ScreenFixtures.homeContent(for: .upcomingRelevant)
+        XCTAssertTrue(upcoming.hasUpcoming)
+        XCTAssertEqual(upcoming.upcomingTitle, "Tuesday 9:00 AM to 11:00 AM")
+        XCTAssertFalse(ScreenFixtures.homeContent(for: .idle).hasUpcoming)
+        XCTAssertFalse(upcoming.recordComparisonLabel.isEmpty, "P-108 rides H8's record card")
     }
 
     // MARK: - TitheTabBar variant table (2026-09-03 primitive-fix round)

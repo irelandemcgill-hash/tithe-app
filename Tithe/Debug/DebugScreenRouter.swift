@@ -37,7 +37,7 @@ struct DebugScreenRouter: View {
              linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
              charityPicker, paywall, startingSchedule, celebration, homeFailure, obOutstanding,
              obDayTen, homeActive, homeSoon, homeReclaimed, obPending, obVerified, homeIdle,
-             homeEmpty, homeUnreadable, sessionSetup, commitPaths, commitReview,
+             homeEmpty, homeUnreadable, homeUpcoming, sessionSetup, commitPaths, commitReview,
              sessionSetupDark, sessionActive, shield, shieldConfirm, shieldEnded, commitUnlock,
              exitPending, exitConfirm, sessionComplete, fitnessExit, conseqActive,
              conseqCompleted, conseqExpired, conseqConfirm, obLapsed, obDebtSettle, fulfill,
@@ -123,6 +123,10 @@ struct DebugScreenRouter: View {
         /// the Commit-Flow "isMoved" variant).
         case homeFailure, obOutstanding, obDayTen, homeActive, homeSoon,
              homeReclaimed, obPending, obVerified, homeEmpty, homeUnreadable
+        /// Step 2, Task 11 (her H8 ruling: "This state needs a debug route before it can be
+        /// captured."). H8 Upcoming, `RedesignHomeState.upcomingRelevant` with a fixture slot; not
+        /// one of `screen-index.json`'s ids, a capture route like `fulfill`.
+        case homeUpcoming
         /// Phase 6 (Session loop, 17 screens) —
         /// `_claude_code/screens/06-session-loop.md`. Router-only, exactly
         /// like every phase above; see each screen file's own header for its
@@ -314,6 +318,8 @@ struct DebugScreenRouter: View {
             return .homeEmpty
         case .homeUnreadable:
             return .homeUnreadable
+        case .homeUpcoming:
+            return .homeUpcoming
         case .sessionSetup:
             return .sessionSetup
         case .sessionSetupDark:
@@ -649,6 +655,12 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(
                 state: .unreadable,
                 content: ScreenFixtures.homeContent(for: .unreadable),
+                dateLabel: ScreenFixtures.homeStandardDateLabel
+            )
+        case .homeUpcoming:
+            RedesignHomeScreen(
+                state: .upcomingRelevant,
+                content: ScreenFixtures.homeContent(for: .upcomingRelevant),
                 dateLabel: ScreenFixtures.homeStandardDateLabel
             )
 

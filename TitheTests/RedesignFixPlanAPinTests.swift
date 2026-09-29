@@ -319,12 +319,12 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         //   5 detected consumers
         // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
         //   rather than a struct member, so the resolver above cannot see it — named here
-        // + 1 `RedesignHomeScreen.startReclaiming`'s SECOND pill (`idleBlock` and `emptyBlock`
-        //   both draw one from the same parameter)
-        // = 7.
-        XCTAssertEqual(optedOutCount, detected.count + 2,
+        // + 2 more `RedesignHomeScreen.startReclaiming` pills (`idleBlock`, `emptyBlock` and, since
+        //   step 2 Task 11, `upcomingBlock` each draw one from the same parameter)
+        // = 8.
+        XCTAssertEqual(optedOutCount, detected.count + 3,
                        "opted-out pill sites == resolved consumers + the named two-hop "
-                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's second startReclaiming pill")
+                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's two further startReclaiming pills")
     }
 
     /// Ruling R-Y's second hop. `RedesignHomeFlow` passes `actions.startReclaiming` into a
@@ -860,9 +860,13 @@ extension RedesignFixPlanAPinTests {
         }
         XCTAssertTrue(String(src[chevron.upperBound...].prefix(400)).contains(".accessibilityHidden(true)"),
                       "the chevron is decoration; VoiceOver must not read a nameless image after the two lines")
-        // Ruling R-AB: the 17pt −0.015em tracking is a ladder rung, not a call-site constant.
-        XCTAssertTrue(src.contains("TitheTypography.RedesignTracking.bodyMedium"),
-                      "the title's tracking comes from the ladder")
+        // Ruling R-AB: the title's type is a ladder rung, not a call-site constant.
+        // Step 2, Task 11 (DATED CORRECTION, 2026-09-29): the card is the board's now, Medium 18
+        // with no tracking (`Home Workbench.dc.html`, H8), so the rung is `labelMedium` in its
+        // `homeStatusCellValue` box, not the retired 17pt -0.015em `bodyMedium`.
+        XCTAssertTrue(src.contains(".font(TitheTypography.labelMedium)")
+                      && src.contains(".titheLineBox(.homeStatusCellValue)"),
+                      "the title's type comes from the ladder")
         XCTAssertFalse(src.contains("upcomingTitleTracking"), "and the call-site constant is gone, not shadowed")
     }
 

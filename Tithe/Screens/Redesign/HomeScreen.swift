@@ -343,9 +343,12 @@ struct RedesignHomeScreen: View {
     /// nor the board's H3 has one.
     /// Step 2, Task 10: H7 (`.transferSettled`) draws its record card inside its own column, 32pt
     /// under the Done pill (the board's `gap:22px` plus the card's `margin-top:10px`).
+    /// Step 2, Task 11: H8 (`.upcomingRelevant`) draws its record card inside its own column too,
+    /// 18pt under the Upcoming card (the board's `gap:18px`).
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
             && state != .actionOutstanding && state != .sessionActive && state != .transferSettled
+            && state != .upcomingRelevant
             && content.hasReclaimedRecord
     }
 
@@ -354,13 +357,16 @@ struct RedesignHomeScreen: View {
     /// H3 at the board's content top. The value is the gap under the date row.
     /// Step 2, Task 10: H7 is top-anchored too, directly under its framed photograph (which the
     /// column draws first), at the board's `gap:22px`; so its value is the gap under the photograph.
+    /// Step 2, Task 11: H9 the same way as H7 (framed photograph, then the column at `gap:22px`);
+    /// H8 and H10 at the board's column top under their photograph slots (344pt and 404pt).
     static func topAnchoredBlockGap(for state: RedesignHomeState) -> CGFloat? {
         switch state {
         case .actionOutstanding: return Metrics.outstandingBlockGap
         case .sessionActive: return Metrics.activeBlockGap
-        case .transferSettled: return Metrics.statusModuleGap
-        case .shieldFailure, .idle, .startingSoon, .justReclaimed, .transferPending,
-             .upcomingRelevant, .empty, .unreadable:
+        case .transferSettled, .unreadable: return Metrics.statusModuleGap
+        case .upcomingRelevant: return Metrics.upcomingBlockGap
+        case .empty: return Metrics.emptyBlockGap
+        case .shieldFailure, .idle, .startingSoon, .justReclaimed, .transferPending:
             return nil
         }
     }
@@ -368,8 +374,14 @@ struct RedesignHomeScreen: View {
     /// Step 2, Task 9. The height of the board's photograph slot on H3 (`Home Workbench.dc.html`:
     /// `position:relative;height:360px`, the photograph `object-fit:cover`, `user-map.json` view
     /// 0,0: centred), or nil where the state keeps its full-screen masked photograph.
+    /// Step 2, Task 11: H8's slot is 400pt and H10's 460pt (same board, same view 0,0).
     static func boardPhotoSlotHeight(for state: RedesignHomeState) -> CGFloat? {
-        state == .sessionActive ? Metrics.activePhotoSlotHeight : nil
+        switch state {
+        case .sessionActive: return Metrics.activePhotoSlotHeight
+        case .upcomingRelevant: return Metrics.upcomingPhotoSlotHeight
+        case .empty: return Metrics.emptyPhotoSlotHeight
+        default: return nil
+        }
     }
 
     /// The state block's region: the source's fixed 472pt, less the framed photograph (and the
@@ -506,8 +518,6 @@ struct RedesignHomeScreen: View {
                 }
 
                 noticeLine
-
-                emptyBelowBlockSub
 
                 standingCard
                     .padding(.horizontal, Metrics.gutter)
@@ -1066,61 +1076,51 @@ struct RedesignHomeScreen: View {
             : (String(format: Copy.reachedFormat, destination), Copy.settled)         // P-106, "Settled"
     }
 
-    /// `Tithe Tabs.dc.html:206-212` (inside the `min-height:472` bottom-
-    /// aligned column) vs `:223-226` (a SEPARATE `sc-if value="hsEmpty"`
-    /// block, a SIBLING after that column, not nested inside it — "below,
-    /// at 64pt of space" (`05-home.md` §"Empty") is measured from the
-    /// column's own bottom, not from inside it. Iteration 1 nested the
-    /// 64pt-gap subtext INSIDE this block, which is itself bottom-aligned
-    /// inside a fixed-height box (`RedesignHomeScreen.stateBlock`'s own
-    /// `.frame(height:...,alignment:.bottom)`) — that made the WHOLE
-    /// headline+CTA+subtext group bottom-align together, leaving the CTA
-    /// sitting well ABOVE the box's true bottom (measured: 82pt short,
-    /// the Done-pill-top pixel check). Splitting the subtext out into
-    /// `emptyBelowBlockSub` (rendered as a sibling AFTER the box, in
-    /// `stateBlock`'s caller) fixes the CTA position without touching the
-    /// shared 472pt box value other states already pass with.
+    /// H10 (`Home Workbench.dc.html`, H10; her v2 `rulings-v2/H10 Empty.jpg`). One column under the
+    /// 460pt photograph slot at `gap:18px`: the statement, the glass "Start reclaiming", and P-76
+    /// (Roman 17 at 60%, `margin-top:48px`). No other module: a member with no record has no record
+    /// card, and nothing here is drawn as a zero. D5: P-76 is reworded to "Your first reclaimed
+    /// time starts the count." (before this task the sub was a sibling 64pt under a bottom-aligned
+    /// box, the retired board's layout).
     private var emptyBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.emptyHeadline)
-                .font(TitheTypography.homeIdleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.homeIdleHeadline)
-            Spacer().frame(height: 26)
-            // Ruling R-Y — see `idleBlock`'s note above; same supplier, same deferral.
-            TithePillButton(Copy.startReclaimingCTA, haptic: .none, action: startReclaiming)
-        }
-    }
-
-    @ViewBuilder
-    private var emptyBelowBlockSub: some View {
-        if state == .empty {
+            statementHeadline(Copy.emptyHeadline)
+            Spacer().frame(height: Metrics.statementGap)
+            // Ruling R-Y: see `idleBlock`. The board's pill is the glass tone (`rgba(168,200,230,
+            // 0.2)` with a 1.5pt stroke at 0.7), as H1's "Restore access".
+            TithePillButton(Copy.startReclaimingCTA, style: .glass, haptic: .none, action: startReclaiming)
+            Spacer().frame(height: Metrics.statementGap + Metrics.emptySubMargin)
             Text(Copy.emptySub)
                 .font(TitheTypography.bodyMedium)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.80))
-                .titheLineBox(.bodyMedium)
-                .padding(.top, 64)
-                .padding(.horizontal, Metrics.gutter)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.homeRecordLabel)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// H9 (`Home Workbench.dc.html`, H9; the board picture `H9 Unreadable.png`). The framed
+    /// photograph, then the column at `gap:22px`: the headline (Bold 44 at -0.03em), the sub (Roman
+    /// 20 / 1.35 at 75%) and "Try again" as the quiet-tone pill (cream 8%, no stroke, as H7's
+    /// "Done"). Her ruling: H9 ranks above Upcoming and Settled, so history that cannot be read is
+    /// never drawn as empty: the sub is Clarity's L3 line, reused (`RedesignClarityScreen.Copy
+    /// .unreadableSub`), and there is no record card and no zero.
     private var unreadableBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Metrics.statusModuleGap) {
             Text(Copy.unreadableHeadline)
-                .font(TitheTypography.homeTitleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.homeTitleHeadline)
-                .frame(maxWidth: 300, alignment: .leading)
-            Spacer().frame(height: 26)
-            // `Tithe Tabs.dc.html:218` — the same 0.40 the settled state's "Done"
-            // draws at `:190`. The four DEGRADED TAB states are a different pill and
-            // stay at 0.15: `:353`/`:450` draw `{{ hairline }}`, which `:1023`
-            // resolves to `rgba(245,241,234,0.15)`. See `TabSurfaceBlocks`.
-            TithePillButton(Copy.tryAgainCTA, style: .outlineDark,
-                            borderAlpha: Metrics.homeOutlineBorderAlpha, action: tryAgain)
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Copy.unreadableSub)
+                .font(TitheTypography.homeStatementBody)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeStatementBody)
+                .fixedSize(horizontal: false, vertical: true)
+            TithePillButton(Copy.tryAgainCTA, style: .quietTone, action: tryAgain)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - The obligation notice (row A3, ruling R-B)
@@ -1150,25 +1150,49 @@ struct RedesignHomeScreen: View {
         }
     }
 
-    // MARK: - The upcoming cell (row A5, ruling R-C)
+    // MARK: - H8 Upcoming (row A5, ruling R-C; rebuilt to the board and her v2 in step 2, Task 11)
 
-    /// `.upcomingRelevant` is idle with a scheduled session ahead: the idle statement stands,
-    /// and the prototype's own cell states the session under it
-    /// (`Tithe Commit Flow.dc.html:113-117`, `05-home.md:56-58`). No second CTA — the cell is
-    /// the reach, and Home stays calm.
+    /// H8 (`Home Workbench.dc.html`, H8; her v2 `rulings-v2/H8 Upcoming.jpg`): idle with a
+    /// scheduled session ahead. The statement, the glass "Start reclaiming", the Upcoming card and
+    /// the record card, one column at `gap:18px` (the Upcoming card's own `margin-top:10px` on
+    /// top). The record card carries P-108 whenever both months have data (her "Comparison line"
+    /// rule and her H8 ruling). No session ahead, no card (Do-NOT #8).
     private var upcomingBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            idleBlock
+            statementHeadline(Copy.idleHeadline)
+            Spacer().frame(height: Metrics.statementGap)
+            // Ruling R-Y: see `idleBlock`. The board's pill is the glass tone (`rgba(168,200,230,
+            // 0.2)` with a 1.5pt stroke at 0.7), as H1's "Restore access".
+            TithePillButton(Copy.startReclaimingCTA, style: .glass, haptic: .none, action: startReclaiming)
             if content.hasUpcoming {
-                Spacer().frame(height: Metrics.upcomingCellGap)
+                Spacer().frame(height: Metrics.statementGap + Metrics.upcomingCardMargin)
                 upcomingCell
             }
+            if content.hasReclaimedRecord {
+                Spacer().frame(height: Metrics.statementGap)
+                HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// `border-radius:18px;background:#241A18;padding:15px 17px;gap:14px` with a 3pt column gap,
-    /// title Medium 17 at `#F5F1EA`, note 14pt at 0.58, an 18pt chevron at 0.4
-    /// (`Tithe Commit Flow.dc.html:114-119`).
+    /// The board's statement (H1, H5, H8, H10: Bold 46 at -0.03em, `line-height:0.98`, drawn at the
+    /// face's natural line as `homeStatementHeadline` says).
+    private func statementHeadline(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.homeStatementHeadline)
+            .tracking(TitheTypography.RedesignTracking.homeStatementHeadline)
+            .foregroundStyle(TitheDark.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The Upcoming card (`Home Workbench.dc.html`, H8: `background:#2E1F13;border-radius:18px;
+    /// padding:18px 20px;gap:12px`, "Upcoming" Roman 14 at 60%, the slot Medium 18, a 20pt chevron
+    /// at 60%, the two lines 4pt apart) with the 3pt red edge, which marks scheduled time and
+    /// nothing else (her red-edge rule). It is the reach to the Schedule tab: it calls `viewTerms`,
+    /// which the container answers by selecting Schedule when no session runs
+    /// (`HomeView.redesignActions`), her Task 9 ruling after H4's "View terms".
     private var upcomingCell: some View {
         Button {
             TitheHaptics.tap()
@@ -1176,38 +1200,45 @@ struct RedesignHomeScreen: View {
         } label: {
             HStack(spacing: Metrics.upcomingRowGap) {
                 VStack(alignment: .leading, spacing: Metrics.upcomingLineGap) {
+                    Text(Copy.upcomingLabel)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheDark.ink60)
+                        .titheLineBox(.homeStatusCellLabel)
                     Text(content.upcomingTitle)
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(TitheTypography.RedesignTracking.bodyMedium)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.bodyMedium)
+                        .font(TitheTypography.labelMedium)
+                        .foregroundStyle(TitheDark.ink)
+                        .titheLineBox(.homeStatusCellValue)
                         .fixedSize(horizontal: false, vertical: true)
                     // Do-NOT #8: a slot with no dollar stake draws no note at all rather than a
-                    // fabricated one. Fitness is native units, never dollars (Do-NOT #12), and
-                    // the shipped accessor carries no figure for it — so the title stands alone.
+                    // fabricated one (Fitness is native units, never dollars, Do-NOT #12). The
+                    // board and her v2 draw none; the shipped route passes no stake to this card.
                     if !content.upcomingNote.isEmpty {
                         Text(content.upcomingNote)
                             .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.upcomingNoteOpacity))
-                            .titheLineBox(.subtitleSmall)
+                            .foregroundStyle(TitheDark.ink60)
+                            .titheLineBox(.homeStatusCellLabel)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Row R-AB: the chevron is the cell's affordance, drawn for the eye; the Button
+                // already carries the lines as its label, so VoiceOver must not read a nameless
+                // image after them.
                 Image(systemName: "chevron.right")
-                    .font(.system(size: Metrics.upcomingChevronSize, weight: .medium))
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.upcomingChevronOpacity))
+                    .font(.system(size: Metrics.upcomingChevronSize, weight: .regular))
+                    .foregroundStyle(TitheDark.ink60)
                     .accessibilityHidden(true)
-                    // Fix round 1 (ruling R-AB). The chevron is the cell's affordance, drawn for
-                    // the eye; the Button already carries the two lines as its label, so leaving
-                    // the glyph in the tree makes VoiceOver read a nameless image after them.
-
             }
             .padding(.vertical, Metrics.upcomingPadV)
             .padding(.horizontal, Metrics.upcomingPadH)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Metrics.upcomingRadius).fill(TitheDark.tile))
+            .overlay(alignment: .leading) { HomeShieldEdge() }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.upcomingRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.upcomingRadius))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Carried Fitness standing (a SECTION, not a resolver branch)
@@ -1442,6 +1473,9 @@ struct RedesignHomeScreen: View {
 
         static let idleHeadline = "Your time is still yours."
         static let startReclaimingCTA = "Start reclaiming"
+        /// H8's card label, as both the board and her v2 `H8 Upcoming.jpg` draw it. Not in her
+        /// numbered table; new copy, pending review.
+        static let upcomingLabel = "Upcoming"
 
         /// P-106 (step 2 rulings, addendum 36; H7 matched). Replaces "reached Future" (and the
         /// unlanded P-66a "reached Philanthropy").
@@ -1459,7 +1493,14 @@ struct RedesignHomeScreen: View {
         /// "Your first session starts the count."
         static let emptySub = "Your first reclaimed time starts the count."
 
-        static let unreadableHeadline = "We can't read your Tithe history right now."
+        /// Step 2, Task 11: the board's own wrap ("We can't read / your Tithe history / right
+        /// now.", `text-wrap:pretty` in the markup, which SwiftUI's greedy wrap does not do: it
+        /// breaks after "your" and strands "now."). The break is embedded, as `failureHeadline`'s
+        /// is; the copy pins normalise `\n` to a space, so the words are unchanged.
+        static let unreadableHeadline = "We can't read\nyour Tithe history\nright now."
+        /// Clarity's L3 line, reused (her H9 ruling: "so unreadable never reads as empty"). One
+        /// source: `RedesignClarityScreen.Copy.unreadableSub`, not a second copy of the words.
+        static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }
         static let tryAgainCTA = "Try again"
 
         static let settleAnotherWay = "Keep it open, or settle it another way"
@@ -1497,16 +1538,33 @@ struct RedesignHomeScreen: View {
         /// The notice caption's own gap under the state block — the same 18pt the shipped route
         /// gives it (`HomeView.swift`'s `#else` arm, `.padding(.top, 18)`).
         static let noticeTopGap: CGFloat = 18
-        /// `Tithe Commit Flow.dc.html:114-118` — the upcoming cell.
-        static let upcomingCellGap: CGFloat = 26
+        // MARK: step 2, Task 11 (H8, H9, H10; `Home Workbench.dc.html`, measured against her v2
+        // pictures at 402pt)
+
+        /// H8's Upcoming card: `border-radius:18px;padding:18px 20px;gap:12px`, the two lines 4pt
+        /// apart, a 20pt chevron, and the card's own `margin-top:10px` on the column's `gap:18px`.
         static let upcomingRadius: CGFloat = 18
-        static let upcomingPadV: CGFloat = 15
-        static let upcomingPadH: CGFloat = 17
-        static let upcomingRowGap: CGFloat = 14
-        static let upcomingLineGap: CGFloat = 3
-        static let upcomingNoteOpacity: Double = 0.58
-        static let upcomingChevronSize: CGFloat = 18
-        static let upcomingChevronOpacity: Double = 0.4
+        static let upcomingPadV: CGFloat = 18
+        static let upcomingPadH: CGFloat = 20
+        static let upcomingRowGap: CGFloat = 12
+        static let upcomingLineGap: CGFloat = 4
+        static let upcomingChevronSize: CGFloat = 20
+        static let upcomingCardMargin: CGFloat = 10
+        /// The column's `gap:18px` on H8 and H10.
+        static let statementGap: CGFloat = 18
+        /// H8's photograph slot (`height:400px`) and its column's `margin-top:-56px`: the column
+        /// starts at 344pt. H10's slot is 460pt, its column at 404pt. The block gap is measured
+        /// under the date row, as H2's and H3's are.
+        static let upcomingPhotoSlotHeight: CGFloat = 400
+        static let upcomingContentTop: CGFloat = upcomingPhotoSlotHeight - 56
+        static let upcomingBlockGap: CGFloat = upcomingContentTop - headerTop
+            - TitheTypography.LineBox.microValue.height
+        static let emptyPhotoSlotHeight: CGFloat = 460
+        static let emptyContentTop: CGFloat = emptyPhotoSlotHeight - 56
+        static let emptyBlockGap: CGFloat = emptyContentTop - headerTop
+            - TitheTypography.LineBox.microValue.height
+        /// P-76's own `margin-top:48px` on H10, on top of the column's `gap:18px`.
+        static let emptySubMargin: CGFloat = 48
 
         // MARK: step 2, Task 9 (H3; the board's H3 markup, measured against her v2 picture
         // `rulings-v2/H3 Active.jpg` at 402pt, 2026-09-29)
@@ -1607,13 +1665,6 @@ struct RedesignHomeScreen: View {
         static let noticeModuleRadius: CGFloat = 18
         static let noticeModulePadV: CGFloat = 18
         static let noticeModulePadH: CGFloat = 20
-        /// `Tithe Tabs.dc.html:190` (`hsSettled` = the `obVerified` node's "Done")
-        /// and `:218` (`hsUnreadable` = `homeUnreadable`'s "Try again")
-        /// both draw
-        /// `border:1px solid rgba(245,241,234,0.40)` — a literal in the markup,
-        /// not the sheet's `{{ hairline }}` token, which `:1023` puts at 0.15.
-        /// `02-TOKENS.md §5` names only the 0.15; these two nodes say 0.40.
-        static let homeOutlineBorderAlpha: Double = 0.40
         /// The date row's top, from the real screen top (`.ignoresSafeArea()` renders the column
         /// behind the status bar). Was `62 + 18` (`Tithe Tabs.dc.html:55,61`, the retired board):
         /// the step 2 handoff draws the date at `top:58px` on every Home state

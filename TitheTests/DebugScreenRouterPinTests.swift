@@ -94,6 +94,10 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// health, done) plus a denied variant — `permissionsNotifications`, `permissionsHealth`,
     /// `permissionsDone`, `permissionsDenied` — same "real addition, not a renumbering"
     /// reasoning as the FD-19 correction above.
+    ///
+    /// 2026-09-29 DATED CORRECTION (step 2, Task 11): the count moved 104 -> 105. `homeUpcoming`
+    /// is H8's capture route (her ruling: "This state needs a debug route before it can be
+    /// captured."), an addition to the universe, not a renumbering.
     func testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder() {
         var unbuilt: [String] = []
         for node in DebugScreenRouter.ScreenNode.allCases {
@@ -102,8 +106,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
             }
         }
         XCTAssertEqual(unbuilt, [], "these node ids fell back to the placeholder: \(unbuilt)")
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 104,
-                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19) plus the four permissions states (plan 1b)")
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 105,
+                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19) plus the four permissions states (plan 1b) plus H8's capture route `homeUpcoming` (step 2, Task 11)")
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still
@@ -132,7 +136,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// `appSelectionSet` (FD-19, 2026-09-08) = 100, plus the four permissions states (plan 1b,
     /// 2026-09-09) = 104.
     func testScreenNodeCoversAllOneHundredHandoffIds() {
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 104)
+        // Step 2, Task 11: 104 + `homeUpcoming` (H8's capture route) = 105.
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 105)
     }
 
     func testScreenNodeIncludesHomeIdleAndASampleAcrossTheUniverse() {

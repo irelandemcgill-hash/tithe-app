@@ -306,9 +306,16 @@ enum ScreenFixtures {
             carriedWindowLabel: carriedWindowLabel,
             reclaimedThisMonthLabel: reclaimedThisMonth.label,
             reclaimedComparisonLabel: reclaimedComparisonLabel,
+            // Step 2, Task 11: H8's slot, only on the state that draws it, so no other fixture
+            // (and no `RedesignHomeMappingTests` default check) sees a scheduled session.
+            upcomingTitle: state == .upcomingRelevant ? homeUpcomingTitle : "",
             recordComparisonLabel: recordComparisonLabel
         )
     }
+
+    /// `homeUpcoming` (H8): the slot as the board and her v2 draw it, in the mapping's own shape
+    /// (`RedesignHomeMapping.upcomingTitle`: weekday, start, "to", end).
+    static let homeUpcomingTitle = "Tuesday 9:00 AM to 11:00 AM"
 
     /// Step 2, Task 8 capture aid (DEBUG only): `-titheSeedNoRecentSession` draws H2 as a member
     /// sees it once her 120 s have passed since the session ended. Reads nothing, writes nothing.
