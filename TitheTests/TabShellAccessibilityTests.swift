@@ -31,6 +31,8 @@ final class TabShellAccessibilityTests: XCTestCase {
 
     private final class SelectionModel: ObservableObject {
         @Published var tab = 0
+        /// The bottom safe area the Home tab's content actually sees.
+        @Published var homeBottomInset: CGFloat = -1
     }
 
     private struct Harness: View {
@@ -38,7 +40,14 @@ final class TabShellAccessibilityTests: XCTestCase {
         var hidesBarOnHome = false
         var body: some View {
             TitheTabShell(selectedTab: $model.tab) {
-                if hidesBarOnHome { Color.clear.titheHidesShellTabBar() } else { Color.clear }
+                NavigationStack {
+                    GeometryReader { proxy in
+                        Color.clear.onChange(of: proxy.safeAreaInsets.bottom, initial: true) { _, new in
+                            model.homeBottomInset = new
+                        }
+                    }
+                    .modifier(HideIf(hides: hidesBarOnHome))
+                }
             } schedule: {
                 Color.clear
             } clarity: {
@@ -48,6 +57,13 @@ final class TabShellAccessibilityTests: XCTestCase {
             } profile: {
                 Color.clear
             }
+        }
+    }
+
+    private struct HideIf: ViewModifier {
+        let hides: Bool
+        @ViewBuilder func body(content: Content) -> some View {
+            if hides { content.titheHidesShellTabBar() } else { content }
         }
     }
 
@@ -101,6 +117,28 @@ final class TabShellAccessibilityTests: XCTestCase {
         return found
     }
 
+    /// Every node in the accessibility tree that carries the system tab-bar trait.
+    private func tabBarContainers() -> [NSObject] {
+        guard let window else { return [] }
+        var found: [NSObject] = []
+        var seen = Set<ObjectIdentifier>()
+        func walk(_ node: NSObject) {
+            guard seen.insert(ObjectIdentifier(node)).inserted else { return }
+            if let view = node as? UIView, view.isHidden || view.alpha < 0.01 { return }
+            if node.accessibilityTraits.contains(.tabBar), !(node is UITabBar) { found.append(node) }
+            if let children = node.accessibilityElements as? [NSObject] { for child in children { walk(child) } }
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound && count > 0 {
+                for index in 0..<count {
+                    if let child = node.accessibilityElement(at: index) as? NSObject { walk(child) }
+                }
+            }
+            if let view = node as? UIView { for sub in view.subviews { walk(sub) } }
+        }
+        walk(window)
+        return found
+    }
+
     private func item(_ name: String) -> NSObject? {
         elements().first { $0.accessibilityLabel == name }
     }
@@ -115,19 +153,55 @@ final class TabShellAccessibilityTests: XCTestCase {
     // MARK: - The pins
 
     /// Every one of the five tabs is reachable: one element each, carrying its title-case name (not the
-    /// uppercase the bar draws), the button trait, and its position.
+    /// uppercase the bar draws) and the button trait; the container carries the system tab-bar trait, so
+    /// VoiceOver announces "Tab, 1 of 5" in its own words (no string of ours).
     ///
     /// Mutation-verified: dropping the `Button` wrapper (the `onSelect` branch) in `TitheTabBar.tabItem`
-    /// fails the button-trait row; renaming a tab fails the name row.
-    func testAllFiveTabsAreReachableButtonsWithTheirNamesAndPositions() throws {
+    /// fails the button-trait row; dropping `.isTabBar` fails the container test below.
+    func testAllFiveTabsAreReachableButtonsWithTheirNames() throws {
         _ = hostShell()
-        for (index, name) in expectedNames.enumerated() {
+        for name in expectedNames {
             let element = try XCTUnwrap(item(name), "no accessibility element named \"\(name)\" — VoiceOver cannot reach it")
             XCTAssertTrue(element.accessibilityTraits.contains(.button), "\(name) is not a button")
-            XCTAssertEqual(element.accessibilityValue, "\(index + 1) of 5", "\(name) does not announce its position")
         }
         XCTAssertFalse(elements().contains { $0.accessibilityLabel == "HOME" },
                        "the name must stay title case; uppercase is display only")
+    }
+
+    /// The five items sit in ONE container that carries the tab-bar trait: that trait is what makes
+    /// VoiceOver say each item's position on its own.
+    func testTheItemsSitInOneContainerWithTheSystemTabBarTrait() throws {
+        _ = hostShell()
+        XCTAssertEqual(tabBarContainers().count, 1, "exactly one drawn tab-bar container must be on screen")
+    }
+
+    /// The tab pages get the drawn bar's height as bottom safe area, written onto the
+    /// UITabBarController (a SwiftUI inset around the TabView never reaches the UIKit-hosted pages;
+    /// that is how Clarity's pill ended up under the bar). Both the mechanism and its effect are read.
+    ///
+    /// Mutation-verified: an inset of 0 in `TitheTabShell`'s `TabBarInsetWriter` fails both rows.
+    func testTabContentIsInsetByTheDrawnBarsHeight() throws {
+        let model = hostShell()
+        settle(0.8)
+        let window = try XCTUnwrap(self.window)
+        window.layoutIfNeeded()
+        settle(0.5)
+        let bar = try XCTUnwrap(nativeTabBars(in: window).first)
+        let controller = try XCTUnwrap(TabBarInsetView.tabBarController(of: bar))
+        XCTAssertEqual(controller.additionalSafeAreaInsets.bottom, TitheTabBar.Metrics.shellBarHeight)
+        XCTAssertGreaterThanOrEqual(model.homeBottomInset, TitheTabBar.Metrics.shellBarHeight,
+                                    "the Home page's own bottom safe area does not include the bar's height")
+    }
+
+    /// A screen that hides the drawn bar gets the inset back (full-bleed), and the count restores it.
+    func testAHidingScreenGivesTheInsetBack() throws {
+        let model = hostShell(hidesBarOnHome: true)
+        settle(0.8)
+        let window = try XCTUnwrap(self.window)
+        let bar = try XCTUnwrap(nativeTabBars(in: window).first)
+        let controller = try XCTUnwrap(TabBarInsetView.tabBarController(of: bar))
+        XCTAssertEqual(controller.additionalSafeAreaInsets.bottom, 0)
+        XCTAssertLessThan(model.homeBottomInset, TitheTabBar.Metrics.shellBarHeight)
     }
 
     /// `.selected` sits on the active tab and only there, and it MOVES when the selection flips.

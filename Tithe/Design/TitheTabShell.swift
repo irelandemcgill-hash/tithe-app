@@ -109,9 +109,13 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
             tabRoot(profile(), index: 4)
         }
         .environment(\.titheTabBarVisibility, visibility)
-        // An inset, not an overlay: it hands the tab content the bar's height as a bottom safe
-        // area, so nothing sits under the bar, and it collapses to nothing when a screen hides it.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // The content's inset is written onto the UITabBarController itself. A SwiftUI
+        // `.safeAreaInset` / `.safeAreaPadding` around the TabView never reaches the tab pages
+        // (they, and their NavigationStacks, are UIKit-hosted and take their safe area from the
+        // controller chain; measured on iOS 26.2: Clarity's pill sat under the bar). The native
+        // bar did exactly this, so nothing in a tab needs to know the bar is drawn.
+        .background(TabBarInsetWriter(inset: visibility.isHidden ? 0 : TitheTabBar.Metrics.shellBarHeight))
+        .overlay(alignment: .bottom) {
             if !visibility.isHidden {
                 TitheTabBar(active: activeTab, style: .standard, surface: .tab, isShellBar: true) { tab in
                     if let index = TitheTabBar.Tab.allCases.firstIndex(of: tab) { selectedTab = index }
@@ -132,5 +136,86 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
                                                  isSelected: selectedTab == index))
             }
             .tag(index)
+    }
+}
+
+// MARK: - The content inset (D1)
+
+/// Sets the hidden native bar's slot on the shell's `UITabBarController` to the drawn bar's height,
+/// as `additionalSafeAreaInsets.bottom`, so every tab page (and every push inside it) gets the same
+/// bottom safe area the native bar used to give. Zero while a screen hides the drawn bar.
+///
+/// MECHANISM. A zero-size view in the TabView's background. Once in a window it walks the window's
+/// tree to the `UITabBar` SwiftUI's TabView is backed by (hidden, but present), climbs the responder
+/// chain to its `UITabBarController`, and writes the inset; it re-applies after each SwiftUI update
+/// and retries briefly after joining a window because the bar is built around, not before, it.
+///
+/// FRAGILITY, stated honestly: this is introspection (SwiftUI backs TabView with a UITabBarController
+/// on iOS 17 to 26). If that ever changes it finds nothing and does nothing, and
+/// `TabShellAccessibilityTests.testTabContentIsInsetByTheDrawnBarsHeight` is what fails.
+struct TabBarInsetWriter: UIViewRepresentable {
+    let inset: CGFloat
+
+    func makeUIView(context: Context) -> TabBarInsetView {
+        let view = TabBarInsetView()
+        view.inset = inset
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        return view
+    }
+
+    func updateUIView(_ view: TabBarInsetView, context: Context) {
+        view.inset = inset
+        DispatchQueue.main.async { [weak view] in view?.apply() }
+    }
+}
+
+final class TabBarInsetView: UIView {
+    var inset: CGFloat = 0
+    private var retriesRemaining = 0
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        retriesRemaining = 20
+        applyWhenReady()
+    }
+
+    private func applyWhenReady() {
+        guard !apply(), retriesRemaining > 0 else { return }
+        retriesRemaining -= 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.applyWhenReady() }
+    }
+
+    /// One write. Returns false when the controller does not exist yet.
+    @discardableResult
+    func apply() -> Bool {
+        guard let window,
+              let bar = Self.firstTabBar(in: window),
+              let controller = Self.tabBarController(of: bar) else { return false }
+        var insets = controller.additionalSafeAreaInsets
+        if insets.bottom != inset {
+            insets.bottom = inset
+            controller.additionalSafeAreaInsets = insets
+        }
+        return true
+    }
+
+    /// Depth-first search for the window's tab bar. The app has exactly one TabView.
+    static func firstTabBar(in view: UIView) -> UITabBar? {
+        if let bar = view as? UITabBar { return bar }
+        for subview in view.subviews {
+            if let bar = firstTabBar(in: subview) { return bar }
+        }
+        return nil
+    }
+
+    static func tabBarController(of bar: UITabBar) -> UITabBarController? {
+        var responder: UIResponder? = bar
+        while let next = responder {
+            if let controller = next as? UITabBarController { return controller }
+            responder = next.next
+        }
+        return nil
     }
 }

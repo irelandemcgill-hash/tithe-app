@@ -106,8 +106,8 @@ struct TitheTabBar: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(Tab.allCases.enumerated()), id: \.element.id) { index, tab in
-                    tabItem(tab, index: index)
+                ForEach(Tab.allCases) { tab in
+                    tabItem(tab)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -117,6 +117,7 @@ struct TitheTabBar: View {
         }
         .frame(height: isShellBar ? Metrics.shellBarHeight : Metrics.height(for: style))
         .background(background)
+        .modifier(TabBarContainer(isInteractive: onSelect != nil))
         .overlay(alignment: .bottom) {
             if !isShellBar {
                 // Home indicator — 00-SHELL.md Chrome table geometry (left 131,
@@ -130,6 +131,22 @@ struct TitheTabBar: View {
         }
     }
 
+    /// The interactive bar is a tab bar to VoiceOver: the container carries the system's tab-bar
+    /// trait, so VoiceOver announces each item's position ("Tab, 1 of 5") in its own words, with
+    /// no string of ours. A picture of the bar (fixtures) stays a plain group.
+    private struct TabBarContainer: ViewModifier {
+        let isInteractive: Bool
+        @ViewBuilder func body(content: Content) -> some View {
+            if isInteractive {
+                content
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isTabBar)
+            } else {
+                content
+            }
+        }
+    }
+
     /// Solid ground for both styles. The shell bar's ground runs under the home-indicator
     /// inset (tab content never sits under the bar, so nothing needs to show through it).
     private var background: some View {
@@ -139,7 +156,7 @@ struct TitheTabBar: View {
     }
 
     @ViewBuilder
-    private func tabItem(_ tab: Tab, index: Int) -> some View {
+    private func tabItem(_ tab: Tab) -> some View {
         let isActive = tab == active
         let content = VStack(spacing: Metrics.iconLabelGap) {
             icon(for: tab, isActive: isActive)
@@ -154,8 +171,6 @@ struct TitheTabBar: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(tab.accessibilityLabel)
-            .accessibilityValue(String(format: CopyBank.Redesign.Navigation.tabPositionFormat,
-                                       index + 1, Tab.allCases.count))
             .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : [.isButton])
             .accessibilityAction { onSelect(tab) }
         } else {
