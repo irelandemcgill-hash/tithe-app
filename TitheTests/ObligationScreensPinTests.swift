@@ -171,17 +171,11 @@ final class ObligationScreensPinTests: XCTestCase {
     func testObligationCopyIsByteIdenticalToThePrototype() throws {
         // `:1447-1455`. The headline's apostrophe is the source's own U+2019;
         // the CTA's is the source's own ASCII '. They differ IN THE SOURCE.
-        XCTAssertEqual(
-            ObLapsedScreen.Copy.headline.replacingOccurrences(of: "\n", with: " "),
-            "The 7 days passed. The transfer hasn\u{2019}t moved."
-        )
-        // Step 2 (2026-09-29, rulings addendum 36): "P-99 replaces P-49".
-        XCTAssertEqual(
-            ObLapsedScreen.Copy.sub,
-            "It stays open until you move it or confirm on your word. Reclaiming starts again once it does."
-        )
-        XCTAssertEqual(ObLapsedScreen.Copy.cta, "I've made the transfer")
-        XCTAssertEqual(ObLapsedScreen.Copy.secondary, "View details")
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): `ObLapsedScreen` is retired by her v2
+        // ("The old full-screen headline and the "View details" button are removed"). H2b is Home's
+        // card; its P-99 and P-114 are pinned by value in `HomeScreensPinTests
+        // .test_theTransferCardCarriesEachPicturesLines`, and the absence of the old headline and
+        // of "View details" in `test_startReclaimingAndViewDetailsAreAbsentWhileATransferIsOpen`.
 
         // `:1429-1445`.
         XCTAssertEqual(ObDebtSettleScreen.Copy.eyebrow, "Carried 10 days")
@@ -230,21 +224,8 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(LedgerScreen.Copy.cta, "Done")
     }
 
-    /// The embedded line breaks in `obLapsed`'s headline place WHERE the
-    /// reference breaks; they must never change WHAT it says. Pinned as its
-    /// own assertion because "reproduce the copy verbatim" is a founder rule
-    /// and a `\n` is the one edit that can hide inside a string literal.
-    func testObLapsedHeadlineBreaksPlaceLinesWithoutChangingTheWords() {
-        let raw = ObLapsedScreen.Copy.headline
-        XCTAssertEqual(raw.split(separator: "\n").count, 3,
-                       "the reference sets this headline in three lines")
-        XCTAssertEqual(
-            raw.replacingOccurrences(of: "\n", with: " "),
-            "The 7 days passed. The transfer hasn\u{2019}t moved.",
-            "the words are the prototype's, byte for byte"
-        )
-        XCTAssertFalse(raw.contains("  "), "a break must replace a space, never add one")
-    }
+    // Step 2, Task 8: `testObLapsedHeadlineBreaksPlaceLinesWithoutChangingTheWords` is retired
+    // with the headline it pinned (her v2 removed it; see `HomeScreensPinTests`).
 
     // MARK: - 4 · Vocabulary law (copy only — node ids are exempt)
 
@@ -259,11 +240,11 @@ final class ObligationScreensPinTests: XCTestCase {
     func testNoObligationCopyUsesABannedWord() {
         let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "penalty"]
         var strings: [String] = [
-            ObLapsedScreen.Copy.headline, ObLapsedScreen.Copy.sub,
-            ObLapsedScreen.Copy.cta, ObLapsedScreen.Copy.secondary,
+            RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings").body,
+            RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings").firstLine ?? "",
             ObDebtSettleScreen.Copy.eyebrow, ObDebtSettleScreen.Copy.headline,
             ObDebtSettleScreen.Copy.cta,
-            FulfillScreen.Copy.figureLabel, FulfillScreen.Copy.footnote,
+            FulfillScreen.Copy.footnote,
             FulfillScreen.Copy.cta, FulfillScreen.Copy.secondary,
             LedgerScreen.Copy.headline, LedgerScreen.Copy.cta,
         ]

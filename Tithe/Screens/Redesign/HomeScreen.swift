@@ -54,6 +54,11 @@ struct RedesignHomeScreen: View {
     /// existing terms cells, "View terms" and "End early" all stay exactly
     /// where they are and a third cell appears below them.
     var habitsBound: Bool = false
+    /// Step 2, Task 8 (the founder's v2, `H2b Home.jpg`): `.actionOutstanding` is one rank and two
+    /// pictures. False draws H2 (the transfer is open), true draws H2b (the 7 days passed): the same
+    /// layout, its own photograph, the record as the hero, and the lapsed card's two lines. Carried
+    /// here rather than as a state because the resolver ranks the two together.
+    var outstandingIsLapsed: Bool = false
 
     // Plan 4, Task 1 (G4; ruling H1): the actions the shipped Home wires, as parameters with no-op
     // defaults so the fixture route is unchanged. The container passes the shipped closures
@@ -307,8 +312,17 @@ struct RedesignHomeScreen: View {
         state == .unreadable ? Metrics.unreadablePhotoOffsetY : 0
     }
 
+    /// Step 2, Task 8. Her v2 H2 and H2b draw the full-bleed photograph at the screen's width,
+    /// top-aligned: matched against `rulings-v2/H2b Home.jpg` and `H2 Home.jpg` at every scale and
+    /// offset (2026-09-29), the best fit is scale 1.0 of the width at top 0 (correlation 0.99 and
+    /// 0.93), where filling the screen's height drew the photograph 1.45x too large. The other
+    /// full-bleed states keep their fill until their own tasks measure them.
+    static func photoFitsWidth(for state: RedesignHomeState) -> Bool {
+        state == .actionOutstanding
+    }
+
     private var photoAssetName: String? {
-        Self.photoAsset(for: state, standing: fitnessStanding)
+        Self.photoAsset(for: state, standing: fitnessStanding, isLapsed: outstandingIsLapsed)
     }
 
     /// The framed photograph's asset, only on the framed states.
@@ -317,8 +331,12 @@ struct RedesignHomeScreen: View {
     }
 
     /// "`showRecord: hs !== 'shield failure' && hs !== 'empty' && hs !== 'unreadable'`".
+    ///
+    /// Step 2, Task 8: `.actionOutstanding` draws its record INSIDE its own column (as the hero, or
+    /// as the card under the transfer), so the shared card below the column never draws there.
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
+            && state != .actionOutstanding
             && content.hasReclaimedRecord
     }
 
@@ -382,6 +400,30 @@ struct RedesignHomeScreen: View {
                         }
                     }
                     .padding(.top, Metrics.textLedBlockGap)
+                    .padding(.horizontal, Metrics.gutter)
+                    .onAppear {
+                        guard entranceRise else { return }
+                        withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.stateBlockRiseDuration),
+                                                            reduceMotion: reduceMotion)) {
+                            hasRisen = true
+                        }
+                    }
+                } else if state == .actionOutstanding {
+                    // Step 2, Task 8 (the founder's v2, `H2 Home.jpg` / `H2b Home.jpg`). TOP-anchored
+                    // like H1: the hero's line starts at the same height on both pictures (its
+                    // figure's ink at 306pt), and the transfer card and the record follow it down.
+                    // When there is no hero at all, the card rises to that height.
+                    VStack(alignment: .leading, spacing: 0) {
+                        if entranceRise {
+                            if hasRisen {
+                                actionOutstandingBlock
+                                    .transition(.opacity.combined(with: .offset(y: Metrics.stateBlockRise)))
+                            }
+                        } else {
+                            actionOutstandingBlock
+                        }
+                    }
+                    .padding(.top, Metrics.outstandingBlockGap)
                     .padding(.horizontal, Metrics.gutter)
                     .onAppear {
                         guard entranceRise else { return }
@@ -467,7 +509,17 @@ struct RedesignHomeScreen: View {
     @ViewBuilder
     private var photoLayer: some View {
         ZStack {
-            if let name = photoAssetName, UIImage(named: name) != nil {
+            if let name = photoAssetName, UIImage(named: name) != nil, Self.photoFitsWidth(for: state) {
+                // Step 2, Task 8: H2 and H2b draw the photograph at the screen's width from the
+                // top (402 x 603 for the 461 x 692 source), as her v2 pictures do.
+                Image(name)
+                    .resizable()
+                    .scaledToFit()
+                    .containerRelativeFrame(.horizontal)
+                    .mask(photoMask)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .accessibilityHidden(true)
+            } else if let name = photoAssetName, UIImage(named: name) != nil {
                 Image(name)
                     .resizable()
                     .scaledToFill()
@@ -589,66 +641,210 @@ struct RedesignHomeScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: - H2 and H2b (step 2, Task 8; the founder's v2, rulings 2026-09-29)
+
+    /// What stands at the top of `.actionOutstanding`. Her words (H2): "The hero is the reclaimed
+    /// figure ("1h 30m / reclaimed") when a session ended within the last 120 s. Otherwise the
+    /// month's record moves up to become the hero, as on H2b." (H2b): "The hero is the month's
+    /// record with its comparison line." The 120 s rule is `RedesignHomeMapping
+    /// .outstandingHeroSeconds`, which leaves `outstandingReclaimedLabel` empty past it. With no
+    /// record either, there is no hero and the card rises to its place.
+    enum OutstandingHero: Equatable { case reclaimed, record, none }
+
+    static func outstandingHero(reclaimedLabel: String, recordLabel: String, isLapsed: Bool) -> OutstandingHero {
+        if !isLapsed && !reclaimedLabel.isEmpty { return .reclaimed }
+        return RedesignHomeContent.showsReclaimedBlock(value: recordLabel) ? .record : .none
+    }
+
+    /// H2: "Below it, the record card with its comparison line." Only under the reclaimed hero:
+    /// when the record IS the hero it is not stated twice.
+    static func showsRecordCardUnderTransfer(hero: OutstandingHero, recordLabel: String) -> Bool {
+        hero == .reclaimed && RedesignHomeContent.showsReclaimedBlock(value: recordLabel)
+    }
+
+    /// The transfer card's words, per picture. H2: "amount, "to %@" (P-97), "Reclaiming starts
+    /// again once you move it." and a "Complete transfer" pill". H2b: "the amount, "to %@", "The 7
+    /// days passed." (Medium), the P-99 body and a "Complete transfer" pill". A gift keeps today's
+    /// gift note and CTA (revision "Reading"); a gift has no deadline, so it never lapses.
+    struct TransferCardCopy: Equatable {
+        let destinationLine: String
+        /// H2b's first line (P-114); nil on H2.
+        let firstLine: String?
+        let body: String
+        let cta: String
+    }
+
+    static func transferCardCopy(isLapsed: Bool, isGift: Bool, destination: String) -> TransferCardCopy {
+        TransferCardCopy(
+            destinationLine: Copy.destinationLine(destination: destination),
+            firstLine: isLapsed ? Copy.lapsedFirstLine : nil,
+            body: isLapsed ? Copy.lapsedBody : Copy.blockingNote(isGift: isGift),
+            cta: Copy.obligationCTA(isGift: isGift)
+        )
+    }
+
+    /// The column: the hero (or none), ONE transfer card, the notice module when a notice is
+    /// open, and the record card under the card only while the reclaimed figure is the hero.
+    /// "Start reclaiming" is not here: it does not show while a transfer is open (her H2 rule).
     private var actionOutstandingBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Plain body caption, NOT `TitheHeroFigure`'s own `label`
-            // parameter — that path always renders through `TitheMicroLabel`
-            // (uppercase, tracked), but "reclaimed" here is ordinary
-            // sentence-case 16px Roman at 0.78 (`Tithe Tabs.dc.html:131`),
-            // a different role than the figure-label micro-caption the
-            // primitive's `label` slot is built for (confirmed against
-            // `reference/obOutstanding.png`: lowercase, not tracked-caps).
-            // Plan 4 (ruling H8): an empty label means the flow found no session to read the
-            // reclaimed time from; the figure and its word are absent, never a zero.
-            if !content.outstandingReclaimedLabel.isEmpty {
-                TitheHeroFigure(content.outstandingReclaimedLabel, variant: .clock, ink: TitheColors.statementInk)
-                Spacer().frame(height: 9)
-                Text(Copy.reclaimedLabel)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                    .titheLineBox(.bodySmall)
-                Spacer().frame(height: 24)
+        let hero = Self.outstandingHero(reclaimedLabel: content.outstandingReclaimedLabel,
+                                        recordLabel: content.reclaimedThisMonthLabel,
+                                        isLapsed: outstandingIsLapsed)
+        let words = Self.transferCardCopy(isLapsed: outstandingIsLapsed, isGift: content.obligationIsGift,
+                                          destination: content.destination)
+        return VStack(alignment: .leading, spacing: 0) {
+            switch hero {
+            case .reclaimed:
+                outstandingHeroFigure(content.outstandingReclaimedLabel, label: Copy.reclaimedLabel, comparison: "")
+                Spacer().frame(height: Metrics.outstandingModuleGap)
+            case .record:
+                outstandingHeroFigure(content.reclaimedThisMonthLabel, label: Copy.reclaimedThisMonthLabel,
+                                      comparison: content.recordComparisonLabel)
+                Spacer().frame(height: Metrics.outstandingModuleGap)
+            case .none:
+                EmptyView()
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(content.outstandingAmountLabel)
-                    .font(TitheTypography.homeTitleHeadline)
-                    .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.homeTitleHeadline)
-                Spacer().frame(height: 5)
-                Text(Copy.destinationLine(destination: content.destination))
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.76))
-                    .titheLineBox(.bodyMedium)
-                // U-12 (UX audit group 3, PROPOSAL 2026-09-20). The same fine-print rung the
-                // neighbouring `completeTransferNote` sub line already uses on this card — no new
-                // token, no re-spacing of anything but this added line. Empty (the default for
-                // Philanthropy, Fitness, or no record) omits it, not a blank (Do-NOT #8).
-                if !content.outstandingWindowLabel.isEmpty {
-                    Spacer().frame(height: 14)
-                    Text(content.outstandingWindowLabel)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheColors.statementInk.opacity(0.66))
-                        .titheLineBox(.bodyMedium)
-                }
-                Spacer().frame(height: 14)
-                Text(Copy.blockingNote(isGift: content.obligationIsGift))
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.66))
-                    .titheLineBox(.bodyMedium)
-                Spacer().frame(height: 16)
-                TithePillButton(Copy.obligationCTA(isGift: content.obligationIsGift), action: completeTransfer)
+            transferCard(words)
+            if !notice.isEmpty {
+                outstandingNoticeModule
+                    .padding(.top, Metrics.outstandingNoticeGap)
             }
-            .padding(20)
-            .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(TitheColors.espressoDeep.opacity(0.44))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .strokeBorder(TitheColors.statementInk.opacity(0.20), lineWidth: 1)
-                    )
-            )
+            if Self.showsRecordCardUnderTransfer(hero: hero, recordLabel: content.reclaimedThisMonthLabel) {
+                outstandingRecordCard
+                    .padding(.top, Metrics.outstandingModuleGap)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The hero: Bold 64 at -0.04em (measured on both v2 pictures: 46pt digit ink, "42h 18m"
+    /// 227pt wide), its word at 17 / 75% (the board's `font-size:17px`), and P-108 under the
+    /// record at 14 / 60% when both months have data.
+    private func outstandingHeroFigure(_ figure: String, label: String, comparison: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(figure)
+                .font(TitheTypography.homeHeroFigure)
+                .tracking(TitheTypography.RedesignTracking.homeHeroFigure)
+                .foregroundStyle(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.heroMinimumScale)
+            Spacer().frame(height: Metrics.heroLabelGap)
+            Text(label)
+                .font(TitheTypography.bodyMedium)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.bodyMedium)
+            if RedesignHomeContent.showsComparison(value: comparison) {
+                Spacer().frame(height: Metrics.heroComparisonGap)
+                Text(comparison)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink60)
+                    .titheLineBox(.subtitleSmall)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// ONE transfer card on the surface (`TitheDark.tile`, radius 22, padding 22; the board's
+    /// `background:#2E1F13;border-radius:22px;padding:22px`). The amount at Bold 30, P-97 at 16 /
+    /// 75%, the note (H2, full ink) or P-114 Medium over P-99 at 75% (H2b), then the glass pill.
+    /// The U-12 line ("N days left to move it.", P-60, final 2026-09-22) keeps its place under the
+    /// destination line when the record carries one; her v2 does not draw it (raised in the report).
+    private func transferCard(_ words: TransferCardCopy) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(content.outstandingAmountLabel)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeTitleHeadline)
+            Spacer().frame(height: Metrics.cardAmountGap)
+            Text(words.destinationLine)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.bodySmall)
+                .fixedSize(horizontal: false, vertical: true)
+            if !content.outstandingWindowLabel.isEmpty {
+                Spacer().frame(height: Metrics.cardLineGap)
+                Text(content.outstandingWindowLabel)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer().frame(height: Metrics.cardNoteGap)
+            if let firstLine = words.firstLine {
+                Text(firstLine)
+                    .font(TitheTypography.linkMedium16)
+                    .foregroundStyle(TitheDark.ink)
+                    .titheLineBox(.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer().frame(height: Metrics.cardLineGap)
+            }
+            Text(words.body)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(words.firstLine == nil ? TitheDark.ink : TitheDark.ink75)
+                .titheLineBox(.bodySmall)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer().frame(height: Metrics.cardPillGap)
+            // The card's pill opens B4 as a sheet (`HomeView`, `isPresentingFulfill`). The closure
+            // plays nothing, so the pill keeps its own `.action` acknowledgement.
+            TithePillButton(words.cta, style: .glass, action: completeTransfer)
+        }
+        .padding(Metrics.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Metrics.cardRadius).fill(TitheDark.tile))
+    }
+
+    /// The board's notice module (`H2 Complete transfer`: `background:#2E1F13;border-radius:18px;
+    /// padding:18px 20px;font-weight:500;font-size:17px`), holding the one-render notice
+    /// `HomeView.applyObligationResult` writes. Shown once, then retired by the latch.
+    private var outstandingNoticeModule: some View {
+        Text(notice)
+            .font(TitheTypography.Handoff.labelStrong)
+            .foregroundStyle(TitheDark.ink)
+            .titheLineBox(.bodyMedium)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Metrics.noticeModulePadV)
+            .padding(.horizontal, Metrics.noticeModulePadH)
+            .background(RoundedRectangle(cornerRadius: Metrics.noticeModuleRadius).fill(TitheDark.tile))
+            .accessibilityLabel(notice)
+            .onAppear(perform: onNoticeShown)
+    }
+
+    /// The record card under H2's card: the handoff's glass record card (`background:rgba(168,200,
+    /// 230,0.2);border:1.5px solid rgba(168,200,230,0.7);border-radius:22px`), the figure at Bold
+    /// 30, "reclaimed this month" at 16 / 75%, and P-108 at 14 / 60% when both months have data.
+    private var outstandingRecordCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(content.reclaimedThisMonthLabel)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeTitleHeadline)
+            Text(Copy.reclaimedThisMonthLabel)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.bodySmall)
+            if RedesignHomeContent.showsComparison(value: content.recordComparisonLabel) {
+                Spacer().frame(height: Metrics.recordComparisonGap)
+                Text(content.recordComparisonLabel)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink60)
+                    .titheLineBox(.subtitleSmall)
+            }
+        }
+        .padding(.vertical, Metrics.recordCardPadV)
+        .padding(.horizontal, Metrics.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.cardRadius)
+                .fill(TitheDark.glassFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.cardRadius)
+                        .strokeBorder(TitheDark.glassStroke, lineWidth: TitheDark.glassStrokeWidth)
+                )
+        )
+        .accessibilityElement(children: .combine)
     }
 
     private var sessionActiveBlock: some View {
@@ -913,9 +1109,12 @@ struct RedesignHomeScreen: View {
     /// ONE caption line under the state block, `TitheDark.ink62` / `subtitleSmall` — the plan's
     /// §3 row. Slice 5's own rule: drawn once, cleared on the next refresh, never a modal and
     /// never a control. It states a fact about money that did not move; it does not judge.
+    ///
+    /// Step 2, Task 8: `.actionOutstanding` draws its notice as the board's solid module inside its
+    /// own column (`outstandingNoticeModule`), so the caption stays out of that state.
     @ViewBuilder
     private var noticeLine: some View {
-        if !notice.isEmpty {
+        if !notice.isEmpty && state != .actionOutstanding {
             Text(notice)
                 .font(TitheTypography.subtitleSmall)
                 .foregroundStyle(TitheDark.ink62)
@@ -1142,6 +1341,11 @@ struct RedesignHomeScreen: View {
     static func obligationCTA(isGift: Bool) -> String { Copy.obligationCTA(isGift: isGift) }
     static func blockingNote(isGift: Bool) -> String { Copy.blockingNote(isGift: isGift) }
     static func settledLine(destination: String) -> String { Copy.settledLine(destination: destination) }
+    /// The record card's comparison line (P-108), forwarded for `RedesignHomeMapping
+    /// .recordComparisonLine` (the one composer) and its pin.
+    static func recordComparisonLine(duration: String, month: String) -> String {
+        String(format: Copy.recordMonthFormat, duration, month)
+    }
 
     // MARK: - Locked copy — byte-verbatim, `Tithe Tabs.dc.html`'s own defaults
 
@@ -1180,9 +1384,12 @@ struct RedesignHomeScreen: View {
         /// "to Future" (and the unlanded P-64a "to Philanthropy": a gift's destination is its
         /// cause name, from the same resolver).
         static let toDestinationFormat = "to %@"
-        /// P-114 (step 2 rulings, addendum 36; H2b card, first line, Medium). Not drawn yet:
-        /// Task 8 rebuilds the H2b card.
+        /// P-114 (step 2 rulings, addendum 36; H2b card, first line, Medium). Drawn by
+        /// `transferCard` since step 2 Task 8.
         static let lapsedFirstLine = "The 7 days passed."
+        /// P-99 (step 2 rulings, addendum 36; H2b card): "P-99 replaces P-49". Moved here from the
+        /// retired `ObLapsedScreen.Copy.sub` in Task 8, when H2b became this screen's card.
+        static let lapsedBody = "It stays open until you move it or confirm on your word. Reclaiming starts again once it does."
         /// Copy test, Task 3 (FD-85, ruling R-C13, 2026-09-16). This read
         /// "Complete the transfer you set." — the pill immediately below it
         /// (`completeTransferCTA`, "Complete transfer") in prose, over a card that
@@ -1234,7 +1441,9 @@ struct RedesignHomeScreen: View {
 
         static let reclaimedThisMonthLabel = "reclaimed this month"
         /// P-108 (step 2 rulings, addendum 36; the record card, on every record card whenever
-        /// both months have data). Not drawn yet: Tasks 9 to 12 draw it per state.
+        /// both months have data). Composed by `RedesignHomeMapping.recordComparisonLine` into
+        /// `RedesignHomeContent.recordComparisonLabel`; drawn on H2 and H2b since Task 8, and by
+        /// Tasks 9 to 12 on their states' cards.
         static let recordMonthFormat = "%@ in %@"
 
         // Step 2 rulings (addendum 36): every destination line takes the ONE resolved destination
@@ -1299,7 +1508,45 @@ struct RedesignHomeScreen: View {
         static let framedPhotoTopGap: CGFloat = 24
         /// Measured against `H9 Unreadable.png` at 402pt width, 2026-09-29.
         static let unreadablePhotoOffsetY: CGFloat = -41
-        static let gutter: CGFloat = 26
+        /// Step 2, Task 8: 28, the handoff's column (`Home Workbench.dc.html`: the date at
+        /// `left:28px`, every state's column `padding:0 28px`; the v2 pictures draw the date's and
+        /// the hero's ink from 29.3pt). Was 26, 2pt left of the board on every standard state
+        /// (Task 7's review). One shared figure, so the header and every standard column move
+        /// together.
+        static let gutter: CGFloat = 28
+
+        // MARK: step 2, Task 8 (H2 and H2b, the founder's v2; measured at 402pt on `H2 Home.jpg`
+        // and `H2b Home.jpg`, 2026-09-29, the board's markup where it states a number)
+
+        /// The hero's line top from the screen top: its figure's ink starts at 306pt on both
+        /// pictures, 0.12em (7.7pt) under the line top of a Bold 64.
+        static let outstandingContentTop: CGFloat = 298
+        static let outstandingBlockGap: CGFloat = outstandingContentTop - headerTop
+            - TitheTypography.LineBox.microValue.height
+        /// The figure's word, 6pt under the figure's line (ink at 372.7pt).
+        static let heroLabelGap: CGFloat = 6
+        /// The comparison line (P-108) under the hero's word (ink at 403.3pt on H2b).
+        static let heroComparisonGap: CGFloat = 8
+        /// At accessibility sizes the one-line figure scales down rather than wrap.
+        static let heroMinimumScale: CGFloat = 0.5
+        /// Hero to card, card to record: 20 (H2 card 411 to 619, record 640 to 766).
+        static let outstandingModuleGap: CGFloat = 20
+        static let outstandingNoticeGap: CGFloat = 12
+        /// The transfer card: `border-radius:22px;padding:22px` (board), the amount's line to
+        /// P-97's 2pt, P-97 to the note 12pt, the lapsed card's two lines 6pt, the note to the pill 20.
+        static let cardRadius: CGFloat = 22
+        static let cardPadding: CGFloat = 22
+        static let cardAmountGap: CGFloat = 2
+        static let cardLineGap: CGFloat = 6
+        static let cardNoteGap: CGFloat = 12
+        static let cardPillGap: CGFloat = 20
+        /// The record card: 20 above and below, 22 at the sides, P-108 10pt under its word.
+        static let recordCardPadV: CGFloat = 20
+        static let recordComparisonGap: CGFloat = 10
+        /// The notice module: `border-radius:18px;padding:18px 20px` (board).
+        static let noticeModuleRadius: CGFloat = 18
+        static let noticeModulePadV: CGFloat = 18
+        static let noticeModulePadH: CGFloat = 20
         /// `Tithe Tabs.dc.html:190` (`hsSettled` = the `obVerified` node's "Done")
         /// and `:218` (`hsUnreadable` = `homeUnreadable`'s "Try again")
         /// both draw

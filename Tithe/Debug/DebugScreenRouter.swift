@@ -578,10 +578,14 @@ struct DebugScreenRouter: View {
         case .obOutstanding:
             // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>` (ScreenFixtures.swift).
             // Without it this node is byte-identical to before the item.
+            // Step 2, Task 8: `-titheSeedNoRecentSession` draws H2 past her 120 s (the record is
+            // the hero), `-titheSeedHomeNotice` the notice module.
             RedesignHomeScreen(
                 state: .actionOutstanding,
-                content: ScreenFixtures.homeContent(for: .actionOutstanding, windowLabel: ScreenFixtures.windowLabelOverride()),
-                dateLabel: ScreenFixtures.homeStandardDateLabel
+                content: ScreenFixtures.homeContent(for: .actionOutstanding, windowLabel: ScreenFixtures.windowLabelOverride(),
+                                                    recentSession: ScreenFixtures.recentSession()),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obDayTen:
             RedesignHomeScreen(
@@ -720,7 +724,15 @@ struct DebugScreenRouter: View {
 
         // MARK: Phase 7 — obligation
         case .obLapsed:
-            ObLapsedScreen()
+            // Step 2, Task 8 (the founder's v2, `H2b Home.jpg`): H2b is the standard screen's
+            // `.actionOutstanding` card with `outstandingIsLapsed`; the full-screen node is retired.
+            RedesignHomeScreen(
+                state: .actionOutstanding,
+                content: ScreenFixtures.homeContent(for: .actionOutstanding),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                outstandingIsLapsed: true,
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
+            )
         case .obDebtSettle:
             // Native units on the carry card, the member's own set Tithe on
             // the give card — both fixtures, both rendered, neither routed.

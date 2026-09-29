@@ -34,6 +34,10 @@ enum ScreenFixtures {
     /// (`Tithe Commit Flow.dc.html:84`, a literal string in the source, not
     /// itself computed from another fixture). Added Task 6.
     static let reclaimedComparisonLabel = "+8h 12m from July"
+    /// Step 2, Task 8 (P-108, "%@ in %@"): the record card's comparison line as her v2 draws it
+    /// ("38h 02m in August" under "Saturday 26 September"), in the app's duration idiom and
+    /// against this table's own date (`homeStandardDateLabel`, August), so July.
+    static let recordComparisonLabel = "38h 2m in July"
 
     /// $25 Tithe into Future.
     static let futureAmount = Decimal(25)
@@ -298,9 +302,13 @@ enum ScreenFixtures {
     /// the same table today. The parameter is the seam: Part 2's mapping layer
     /// builds a `RedesignHomeContent` from real member data, where the values
     /// very much do depend on which state resolved.
-    static func homeContent(for state: RedesignHomeState, windowLabel: String? = nil) -> RedesignHomeContent {
+    ///
+    /// Step 2, Task 8: `recentSession` false leaves the outstanding figure empty, which is what
+    /// the live route hands H2 once her 120 s have passed (the record becomes the hero).
+    static func homeContent(for state: RedesignHomeState, windowLabel: String? = nil,
+                            recentSession: Bool = true) -> RedesignHomeContent {
         RedesignHomeContent(
-            outstandingReclaimedLabel: obOutstandingReclaimedLabel,
+            outstandingReclaimedLabel: recentSession ? obOutstandingReclaimedLabel : "",
             outstandingAmountLabel: futureAmountLabel,
             outstandingWindowLabel: windowLabel ?? "",
             activeHeadline: homeActiveHeadline,
@@ -312,8 +320,15 @@ enum ScreenFixtures {
             carriedRemainingLabel: carriedRemainingLabel,
             carriedWindowLabel: carriedWindowLabel,
             reclaimedThisMonthLabel: reclaimedThisMonth.label,
-            reclaimedComparisonLabel: reclaimedComparisonLabel
+            reclaimedComparisonLabel: reclaimedComparisonLabel,
+            recordComparisonLabel: recordComparisonLabel
         )
+    }
+
+    /// Step 2, Task 8 capture aid (DEBUG only): `-titheSeedNoRecentSession` draws H2 as a member
+    /// sees it once her 120 s have passed since the session ended. Reads nothing, writes nothing.
+    static func recentSession(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        !arguments.contains("-titheSeedNoRecentSession")
     }
 
     /// U-12 capture aid (UX audit group 3, PROPOSAL 2026-09-20, DEBUG only). `-titheWindowLabel

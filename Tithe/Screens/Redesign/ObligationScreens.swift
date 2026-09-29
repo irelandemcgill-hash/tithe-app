@@ -6,9 +6,8 @@ import SwiftUI
 // `Tithe Prototype.dc.html`'s own `isNew` shell (`:532-535` list them as
 // `'NEW'`); node definitions at `:1429-1483`.
 //
-// VOICE. Nothing here scolds and nothing here is a fine. `obLapsed` states the
-// consequence as a fact (the prototype line "It stays open until you move it. Reclaiming cannot
-// start again until it does.") — no eyebrow, no red, no "overdue". `ledger`
+// VOICE. Nothing here scolds and nothing here is a fine. (`obLapsed` moved to Home's card in
+// step 2 Task 8, and states its consequence as a fact there.) `ledger`
 // carries status in the WORD, never in colour: lapsed is not red, settled is
 // not green, and only PENDING is tinted, because pending is the only status
 // still moving. Every string below is byte-identical to the prototype.
@@ -22,156 +21,12 @@ import SwiftUI
 // gated and is NOT answered here. Pinned, not asserted, by
 // `ObligationScreensPinTests.testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine`.
 
-// MARK: - ObLapsedScreen (`obLapsed`)
-
-/// `Tithe Prototype.dc.html:1447-1455`: `gutter: '24px'`, headline, sub, a
-/// skye CTA with espresso ink, and a "View details" quiet link. No `gap` key,
-/// no `statement` key, no `back` key.
-///
-/// STATEMENT BY DERIVATION. The node sets no `statement`, but `:754` computes
-/// `stmt = !!d.statement || (dark && !hasBlock && !!d.headline)` and this node
-/// carries none of `hasBlock`'s nine blocks — so `stmt` is TRUE. That settles
-/// four things at once, none of them guessed: the headline is the 38pt
-/// statement rung (`:127`), the head gap is 16 (`headGap: stmt ? '16px' :
-/// '11px'`), the content column is bottom-anchored (`contentJustify: stmt ?
-/// 'flex-end' : 'flex-start'`), the content gap is 30 (`contentGap: d.gap ||
-/// (stmt ? '30px' : '28px')`), and the CTA block takes NO top padding
-/// (`ctaPad: stmt ? '0px' : '20px'`). `reference/obLapsed.png` confirms the
-/// bottom-anchored block.
-struct ObLapsedScreen: View {
-    var transferAction: () -> Void = {}
-    var detailsAction: () -> Void = {}
-    var backAction: () -> Void = {}
-    /// `TitheSessionChrome(showBack:)`. The fixture route and every existing
-    /// call site keep the chrome's own default (a back control); the mapping
-    /// layer sets this false where the flow gives `obLapsed` no back step.
-    var showsBack: Bool = true
-    /// Obligation plan Task 2 (fix round 1, F2): the Task 0 in-shell inset flag, passed straight
-    /// through to `TitheGroundScreen`'s own `respectsBottomInset` below — this screen has no outer
-    /// `.ignoresSafeArea()` of its own (unlike `ObPendingScreen`/`RedesignHomeScreen`);
-    /// `TitheGroundScreen` is what owns safe-area handling here, and now takes the same flag.
-    var respectsBottomInset: Bool = false
-    /// Fix plan A Task 2, fix round 1 (row A3, ruling R-W). The one-render obligation notice —
-    /// the same caption `RedesignHomeScreen` and `HomeIdleScreen` draw, in the same tokens.
-    /// `obLapsed` is one of the states `.actionOutstanding` resolves to, so a withdrawn transfer
-    /// or a failed check can land here; before this it landed on a screen with no renderer and
-    /// said nothing. Empty (the default) draws nothing, so the `obLapsed` fixture capture does
-    /// not move by a byte.
-    var notice: String = ""
-    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
-    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
-    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
-    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
-    /// that had not been drawn. No-op by default, which is every fixture capture.
-    var onNoticeShown: () -> Void = {}
-
-    var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .standard,
-                gutter: .dense,
-                justify: .bottom,
-                respectsBottomInset: respectsBottomInset
-            ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Copy.headline)
-                        .font(TitheTypography.statementHeadline)
-                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.headGap)
-
-                    Text(Copy.sub)
-                        .font(TitheTypography.subLarge)
-                        .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        .titheLineBox(.subLargeStatement)
-                        // `:869` — `stmt` derives true (see the type note), so
-                        // the sub takes the 30ch branch.
-                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    // Row A3 (ruling R-W). ONE caption line, `TitheDark.ink62` /
-                    // `subtitleSmall` — the same view, the same tokens, as the other two Home
-                    // screens' `noticeLine`. Never a modal, never a control.
-                    if !notice.isEmpty {
-                        Spacer().frame(height: Metrics.headGap)
-                        Text(notice)
-                            .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheDark.ink62)
-                            .titheLineBox(.subtitleSmall)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityLabel(notice)
-                            // Fix wave (ruling W-1, 2026-09-16). The render half of the latch:
-                            // the caption reports its own appearance, and only then may
-                            // `HomeView.refresh()` retire the notice. Inside the gate, so an
-                            // absent caption reports nothing.
-                            .onAppear(perform: onNoticeShown)
-                    }
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    // 00-SHELL's CTA block: `align-items:center;gap:8px`, and
-                    // `padding-top: ctaPad`, which is 0 on a statement screen.
-                    VStack(spacing: Metrics.ctaBlockGap) {
-                        // `ctaBg: '#A8C8E6'` + `ctaInk: '#1E1515'` is exactly
-                        // `.primary`'s own fill/ink pair on dark — the node
-                        // states the default explicitly rather than overriding
-                        // it, so no new style is needed here.
-                        TithePillButton(Copy.cta, action: transferAction)
-                        TitheQuietLink(Copy.secondary, action: detailsAction)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            TitheSessionChrome(showBack: showsBack, backAction: backAction)
-        }
-    }
-
-    /// Byte-identical to `:1447-1455`. The headline's apostrophe is the
-    /// prototype's own `’` (a typographic right single quote); the CTA's
-    /// is the prototype's own straight ASCII `'`. The two differ IN THE
-    /// SOURCE and are reproduced as they are, not normalised to each other.
-    enum Copy {
-        /// Breaks embedded at the reference's own measured wrap points.
-        /// `:127` sets the statement headline `text-wrap:pretty`, Chromium's
-        /// last-line balancer, which SwiftUI has no equivalent for: inside the
-        /// same 354pt column the reference breaks
-        /// "The 7 days passed. / The transfer / hasn't moved." while SwiftUI
-        /// wraps greedily and produces "The 7 days passed. / The transfer
-        /// hasn't / moved." — three lines either way, different words on line
-        /// 2, measured on iteration 1's own capture. Same mechanism and the
-        /// same precedent as `AuditIntroScreen.Copy.headline`,
-        /// `CommitUnlockScreen.Copy.headline` and `FitnessExitScreen`'s card
-        /// line. THE WORDS ARE BYTE-IDENTICAL to the prototype; only the
-        /// line breaks are placed.
-        static let headline = "The 7 days passed.\nThe transfer\nhasn\u{2019}t moved."
-        /// P-99 (step 2 rulings, addendum 36; H2b card): "P-99 replaces P-49". Replaces P-49 "It
-        /// stays open until you move it or confirm on your word. Reclaiming cannot start again
-        /// until it does." (FINAL 2026-09-19, founder "P-b-1", itself superseding the prototype's
-        /// `Tithe Prototype.dc.html:1466`). Both ways out stay named; the second sentence now says
-        /// what happens, in the refusal notice's own words.
-        static let sub = "It stays open until you move it or confirm on your word. Reclaiming starts again once it does."
-        static let cta = "I've made the transfer"
-        static let secondary = "View details"
-    }
-
-    enum Metrics {
-        /// `headGap: stmt ? '16px' : '11px'` — stmt derives true.
-        static let headGap: CGFloat = 16
-        /// `contentGap: d.gap || (stmt ? '30px' : '28px')` — no `gap` key.
-        static let gap: CGFloat = 30
-        /// 00-SHELL CTA block `gap:8px`.
-        static let ctaBlockGap: CGFloat = 8
-    }
-}
+// MARK: - `obLapsed` (retired as a screen, step 2 Task 8)
+//
+// The founder's v2 (`rulings-v2/H2b Home.jpg`, rulings 2026-09-29): "Same pattern as H2 ... The
+// old full-screen headline and the "View details" button are removed; the details are now in the
+// sheet." H2b is `RedesignHomeScreen`'s `.actionOutstanding` card with `outstandingIsLapsed`; its
+// P-99 body moved to `RedesignHomeScreen.Copy.lapsedBody`. The `obLapsed` router node draws that.
 
 // MARK: - ObDebtSettleScreen (`obDebtSettle`)
 
@@ -828,15 +683,14 @@ struct RedesignLedgerRow: Identifiable, Equatable {
 // a property default did. The previews stay fixture-driven; the fence is what keeps
 // them out of Release (integration plan Part 1, Task 1).
 #if DEBUG
-#Preview("obLapsed") { ObLapsedScreen() }
 #Preview("obDebtSettle") {
     ObDebtSettleScreen(carryValue: ScreenFixtures.fitnessStepTargetLabel,
                        giveValue: ScreenFixtures.futureAmountLabel)
 }
-#Preview("fulfill — not linked") {
+#Preview("fulfill, not linked") {
     FulfillScreen(linkState: .notLinked, amount: ScreenFixtures.futureAmountLabel)
 }
-#Preview("fulfill — linked") {
+#Preview("fulfill, linked") {
     FulfillScreen(linkState: .linked, amount: ScreenFixtures.futureAmountLabel)
 }
 #Preview("ledger") { LedgerScreen() }

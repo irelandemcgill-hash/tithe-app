@@ -428,31 +428,26 @@ final class HomeScreensPinTests: XCTestCase {
 
     // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
 
-    /// The obligation card's new line is gated on `content.outstandingWindowLabel` being
-    /// non-empty and sits between "to Future" and the existing fine-print sub line, using that
-    /// sub line's own font/ink rung — no new token. The EXISTING `Spacer().frame(height: 14)`
-    /// right before `completeTransferNote` is untouched: when the label is absent the card is
-    /// byte-identical to before this item (Do-NOT #8).
+    /// The obligation card's U-12 line is gated on `content.outstandingWindowLabel` being
+    /// non-empty and sits under P-97 at P-97's own rung.
+    ///
+    /// Step 2, Task 8 (DATED CORRECTION, 2026-09-29): the card was rebuilt as her v2
+    /// (`transferCard`), so the pin reads that card; the old spacer count went with the old card.
     ///
     /// Named mutant: delete the `if !content.outstandingWindowLabel.isEmpty` guard (always
     /// render, even empty) — dies on the "absent when empty" assertion.
     func testActionOutstandingWindowLineIsGatedAndUsesTheCardsOwnFinePrintRung() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        guard let blockStart = source.range(of: "private var actionOutstandingBlock: some View {"),
-              let blockEnd = source.range(of: "private var sessionActiveBlock: some View {") else {
-            return XCTFail("could not isolate actionOutstandingBlock")
+        guard let blockStart = source.range(of: "private func transferCard(_ words: TransferCardCopy) -> some View {"),
+              let blockEnd = source.range(of: "private var outstandingNoticeModule: some View {") else {
+            return XCTFail("could not isolate transferCard")
         }
         let block = String(source[blockStart.upperBound..<blockEnd.lowerBound])
         XCTAssertTrue(block.contains("if !content.outstandingWindowLabel.isEmpty"),
                       "the line is absent, not blank, when there is nothing to say")
         XCTAssertTrue(block.contains("Text(content.outstandingWindowLabel)"))
-        XCTAssertTrue(block.contains(".foregroundStyle(TitheColors.statementInk.opacity(0.66))"),
-                      "the same ink rung completeTransferNote already uses on this exact card")
-        // The pre-existing spacer that sits before completeTransferNote is untouched: it still
-        // appears once verbatim, outside the new conditional (checked by counting the literal —
-        // a duplicate inside the guard would mean the ungated layout moved).
-        XCTAssertEqual(block.components(separatedBy: "Spacer().frame(height: 14)").count - 1, 2,
-                       "one 14pt gap before the new (gated) line, one unchanged before completeTransferNote")
+        XCTAssertEqual(block.components(separatedBy: ".foregroundStyle(TitheDark.ink75)").count - 1, 2,
+                       "P-97 and the window line share one rung")
     }
 
     /// `RedesignHomeMapping.content(_:)` carries the new field through from `Sources`, empty by
@@ -671,5 +666,87 @@ final class HomeScreensPinTests: XCTestCase {
             XCTAssertTrue(note.contains("boards/assets/photos/user-\(slot).webp"), "\(slot) names its source")
             XCTAssertNotNil(note.range(of: #"\d+x\d+"#, options: .regularExpression), "\(slot) records its size")
         }
+    }
+
+    // MARK: - Step 2, Task 8: H2 and H2b as her v2 (rulings 2026-09-29)
+
+    /// Her H2 and H2b heroes. H2: the reclaimed figure within 120 s (the mapping leaves the label
+    /// empty past it), otherwise the record; H2b: the record always. No record: no hero. The
+    /// record card sits under the transfer only while the reclaimed figure is the hero.
+    ///
+    /// *** NAMED MUTANTS: `8-lapsed-reclaimed` (drop `!isLapsed` from the first rule) dies on the
+    /// H2b assertion; `8-record-twice` (`showsRecordCardUnderTransfer` true for `.record`) dies on
+    /// the record-hero assertion. ***
+    func test_h2HeroIsTheReclaimedFigureOnlyForARecentSessionElseTheRecord() {
+        typealias S = RedesignHomeScreen
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "1h 30m", recordLabel: "42h 18m", isLapsed: false), .reclaimed)
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "", recordLabel: "42h 18m", isLapsed: false), .record,
+                       "past 120 s the month's record moves up to become the hero")
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "1h 30m", recordLabel: "42h 18m", isLapsed: true), .record,
+                       "H2b: the hero is the month's record")
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "", recordLabel: "", isLapsed: false), .none, "no record: the card rises")
+        // The v2 photograph: the screen's width from the top, on H2 and H2b only (measured fit).
+        XCTAssertTrue(S.photoFitsWidth(for: .actionOutstanding))
+        XCTAssertFalse(S.photoFitsWidth(for: .sessionActive), "other states keep their fill until measured")
+        XCTAssertEqual(S.photoAsset(for: .actionOutstanding, isLapsed: true), "homePhoto-h2b")
+        XCTAssertTrue(S.showsRecordCardUnderTransfer(hero: .reclaimed, recordLabel: "42h 18m"))
+        XCTAssertFalse(S.showsRecordCardUnderTransfer(hero: .reclaimed, recordLabel: ""), "no record, no card")
+        XCTAssertFalse(S.showsRecordCardUnderTransfer(hero: .record, recordLabel: "42h 18m"), "the record is not stated twice")
+        XCTAssertFalse(S.showsRecordCardUnderTransfer(hero: .none, recordLabel: ""))
+    }
+
+    /// The card's content per picture. H2: "amount, "to %@" (P-97), "Reclaiming starts again once
+    /// you move it." and a "Complete transfer" pill". H2b: "the amount, "to %@", "The 7 days
+    /// passed." (Medium), the P-99 body and a "Complete transfer" pill".
+    ///
+    /// *** NAMED MUTANTS: `8-lapsed-lines` (`firstLine` nil for a lapsed card) dies on the H2b
+    /// assertion; `8-h2-body` (the H2 body swapped for P-99) dies on the H2 assertion. ***
+    func test_theTransferCardCarriesEachPicturesLines() {
+        XCTAssertEqual(
+            RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: false, destination: "Chase Savings"),
+            .init(destinationLine: "to Chase Savings", firstLine: nil,
+                  body: "Reclaiming starts again once you move it.", cta: "Complete transfer"))
+        XCTAssertEqual(
+            RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings"),
+            .init(destinationLine: "to Chase Savings", firstLine: "The 7 days passed.",
+                  body: "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.",
+                  cta: "Complete transfer"))
+        XCTAssertEqual(
+            RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: false, destination: DestinationNaming.noAccountFallback)
+                .destinationLine,
+            "to your financial future")
+        // A gift keeps today's gift words; the destination is the cause name from the resolver.
+        let gift = RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: true, destination: "American Red Cross")
+        XCTAssertEqual(gift.destinationLine, "to American Red Cross")
+        XCTAssertEqual(gift.cta, CopyBank.Obligation.giveCTA)
+    }
+
+    /// Her H2 rule: ""Start reclaiming" does not show while a transfer is open." H2b: "The old
+    /// full-screen headline and the "View details" button are removed." Scanned on the whole
+    /// `.actionOutstanding` column (block, hero, card, notice, record card), and on every file
+    /// that drew H2b.
+    ///
+    /// *** NAMED MUTANT `8-start-while-open`: add a `TithePillButton(Copy.startReclaimingCTA, ...)`
+    /// to `transferCard`; dies here. ***
+    func test_startReclaimingAndViewDetailsAreAbsentWhileATransferIsOpen() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        guard let start = code.range(of: "private var actionOutstandingBlock: some View {"),
+              let end = code.range(of: "private var sessionActiveBlock: some View {") else {
+            return XCTFail("could not isolate the .actionOutstanding column")
+        }
+        let column = String(code[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(column.contains("transferCard(words)"), "the scan reads the column that draws the card")
+        XCTAssertFalse(column.contains("startReclaiming"), "Start reclaiming is drawn while a transfer is open")
+        XCTAssertFalse(column.contains("Copy.startReclaimingCTA"))
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/ObligationScreens.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift", "Tithe/Debug/DebugScreenRouter.swift"] {
+            let source = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(source.contains("\"View details\""), "\(file): H2b's View details is back")
+            XCTAssertFalse(source.contains("ObLapsedScreen("), "\(file): the full-screen H2b is constructed again")
+            XCTAssertFalse(source.contains("hasn\\u{2019}t moved"), "\(file): the old H2b headline is back")
+        }
+        // The column is top-anchored at the hero's line (her pictures: the figure's ink at 306pt).
+        XCTAssertTrue(code.contains("static let outstandingContentTop: CGFloat = 298"))
+        XCTAssertTrue(code.contains("static let gutter: CGFloat = 28"), "the handoff's 28pt column")
     }
 }

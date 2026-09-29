@@ -490,7 +490,8 @@ final class HomeCopyPinTests: XCTestCase {
         ("P-96", "Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on.", home),
         ("P-97", "to %@", home),
         ("P-98", "Couldn\u{2019}t check just now.", copyBank),
-        ("P-99", "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.", obligationScreens),
+        // Step 2, Task 8: P-99 moved with H2b from `ObLapsedScreen` to Home's card.
+        ("P-99", "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.", home),
         ("P-114", "The 7 days passed.", home),
         ("P-100", "Protected until %@.", copyBank),
         ("P-101", "to %@ if ended early", home),
@@ -540,8 +541,10 @@ final class HomeCopyPinTests: XCTestCase {
 
     /// The values the member reads, for the strings today's layouts already draw.
     func test_herStep2StringsReadAsTheMemberSeesThem() {
-        XCTAssertEqual(ObLapsedScreen.Copy.sub,
+        XCTAssertEqual(RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings").body,
                        "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.")
+        XCTAssertEqual(RedesignHomeScreen.recordComparisonLine(duration: "38h 2m", month: "August"), "38h 2m in August",
+                       "P-108 as the member reads it")
         XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: "Chase Savings"), "Move it into Chase Savings.")
         XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: DestinationNaming.noAccountFallback),
                        "Move it into your financial future.")

@@ -113,6 +113,8 @@ struct RedesignHomeFlow: View {
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
     /// outstanding card, and `obLapsed` when the gating record's own state is `.lapsed`. Pure so
     /// the branch is assertable without a render pass (`RedesignObligationFlowPinTests`).
+    /// Step 2, Task 8: both nodes are the standard screen now; this answers its
+    /// `outstandingIsLapsed` (H2b's photograph, hero and card lines).
     static func showsLapsedNode(state: RedesignHomeState, isLapsed: Bool) -> Bool {
         state == .actionOutstanding && isLapsed
     }
@@ -123,21 +125,10 @@ struct RedesignHomeFlow: View {
             case .shieldFailure, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
                 standard
             case .actionOutstanding:
-                if Self.showsLapsedNode(state: state, isLapsed: variants.outstandingIsLapsed) {
-                    ObLapsedScreen(
-                        transferAction: actions.completeTransfer,
-                        detailsAction: actions.pendingDone,
-                        showsBack: false,
-                        respectsBottomInset: !showsTabBar,
-                        // Fix round 1 (ruling R-W). `obLapsed` is a state `.actionOutstanding`
-                        // resolves to, so the notice can land here; round 0 passed it to the two
-                        // other screens and left this one silent.
-                        notice: notice ?? "",
-                        onNoticeShown: onNoticeShown
-                    )
-                } else {
-                    standard
-                }
+                // Step 2, Task 8 (the founder's v2): H2 and H2b are one layout on the standard
+                // screen, the lapsed record choosing H2b's photograph, hero and card lines. The
+                // full-screen `ObLapsedScreen`, its headline and its "View details" are retired.
+                standard
             case .idle:
                 // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
                 // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
@@ -229,6 +220,7 @@ struct RedesignHomeFlow: View {
             fitnessStanding: standing,
             dateLabel: dateLabel,
             habitsBound: habitsBound,
+            outstandingIsLapsed: Self.showsLapsedNode(state: state, isLapsed: variants.outstandingIsLapsed),
             restoreAccess: actions.restoreAccess,
             completeTransfer: actions.completeTransfer,
             viewTerms: actions.viewTerms,

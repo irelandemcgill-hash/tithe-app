@@ -110,6 +110,9 @@ enum RedesignHomeMapping {
         /// `DestinationNaming.destination(method:causeName:linkedAccountName:memberName:)`.
         /// Defaults to the rulings' own fallback, never to "Future" or "your savings".
         var destination: String
+        /// Step 2, Task 8 (P-108). `recordComparisonLine(...)` over the month's narrative; nil
+        /// unless both months have data.
+        var recordComparison: String?
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
@@ -118,7 +121,8 @@ enum RedesignHomeMapping {
              carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil,
              carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil,
              obligationMethod: TitheMethod? = nil,
-             destination: String = DestinationNaming.noAccountFallback) {
+             destination: String = DestinationNaming.noAccountFallback,
+             recordComparison: String? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -137,6 +141,7 @@ enum RedesignHomeMapping {
             self.upcoming = upcoming
             self.obligationMethod = obligationMethod
             self.destination = destination
+            self.recordComparison = recordComparison
         }
     }
 
@@ -220,7 +225,8 @@ enum RedesignHomeMapping {
             // a `.cause` record and nothing else; Future, and no record at all, draw Future's
             // words as before. The gift's words themselves are PROPOSED, not approved.
             obligationIsGift: s.obligationMethod == .cause,
-            destination: s.destination
+            destination: s.destination,
+            recordComparisonLabel: s.recordComparison ?? ""
         )
     }
 
@@ -362,6 +368,40 @@ enum RedesignHomeMapping {
             .filter { abs($0.endedAt.timeIntervalSince(triggeredAt)) <= joinWindow }
             .min { abs($0.endedAt.timeIntervalSince(triggeredAt)) < abs($1.endedAt.timeIntervalSince(triggeredAt)) }?
             .durationSeconds
+    }
+
+    /// Step 2, Task 8. The founder's H2 rule (rulings 2026-09-29): "The hero is the reclaimed
+    /// figure ("1h 30m / reclaimed") when a session ended within the last 120 s. Otherwise the
+    /// month's record moves up to become the hero, as on H2b." Her 120 s, measured from `now`.
+    static let reclaimedHeroWindow: TimeInterval = 120
+
+    /// The H2 hero figure: the joined session's length (ruling H8, above), and only while the most
+    /// recent recorded session ended within `reclaimedHeroWindow` of `now`. Past it, nil: the
+    /// figure drops out and the record becomes the hero. Reads the recorded stamps only
+    /// (`HomeView.redesignSessionStamps`, SwiftData, read-only); nothing is added to the session
+    /// engine. `now` is the `TimelineView` tick, so the hero rolls over on its own.
+    static func outstandingHeroSeconds(triggeredAt: Date, sessions: [SessionStamp], now: Date) -> Int? {
+        guard let latest = sessions.map(\.endedAt).max(),
+              abs(now.timeIntervalSince(latest)) <= reclaimedHeroWindow else { return nil }
+        return outstandingReclaimedSeconds(triggeredAt: triggeredAt, sessions: sessions)
+    }
+
+    /// P-108, "38h 2m in August": last month's reclaimed time and last month's name, whenever
+    /// both months have data (her rule, "Comparison line"). `focusSecondsDelta` is the narrative's
+    /// own "both windows have a session" fact (nil otherwise), so last month's total is
+    /// `focusSeconds - focusSecondsDelta`. The month is the one before `now`'s, named the way the
+    /// narrative names its comparison month (`Period.comparisonName`). Durations read "38h 2m"
+    /// (`TitheType.fmtDur`).
+    static func recordComparisonLine(focusSeconds: Int, focusSecondsDelta: Int?, now: Date,
+                                     calendar: Calendar = .current) -> String? {
+        guard let delta = focusSecondsDelta else { return nil }
+        let previous = focusSeconds - delta
+        guard previous > 0,
+              let thisMonth = calendar.dateInterval(of: .month, for: now),
+              let previousStart = calendar.date(byAdding: .month, value: -1, to: thisMonth.start) else { return nil }
+        let month = LedgerNarrative.Period.month.comparisonName(
+            for: DateInterval(start: previousStart, end: thisMonth.start), calendar: calendar)
+        return RedesignHomeScreen.recordComparisonLine(duration: TitheType.fmtDur(previous), month: month)
     }
 
     /// The frame's own sentences and units (`ScreenFixtures.swift:180-191` carry the same

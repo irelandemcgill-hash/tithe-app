@@ -19,17 +19,11 @@ final class RedesignObligationFlowPinTests: XCTestCase {
             XCTAssertTrue(code.contains("var respectsBottomInset: Bool = false"), "\(path) declares the inset flag")
             XCTAssertTrue(code.contains("respectsBottomInset ? [.top, .horizontal] : .all"), "\(path) conditions its outer ignoresSafeArea")
         }
-        // Fix round 1 (F2): `ObLapsedScreen` has no outer `.ignoresSafeArea()` of its own — it
-        // passes its flag straight through to `TitheGroundScreen`'s, which is what the loop above
-        // actually conditions.
-        let obligationScreens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
-        XCTAssertTrue(obligationScreens.contains("var respectsBottomInset: Bool = false"), "ObligationScreens.swift declares the inset flag on ObLapsedScreen")
-        XCTAssertTrue(obligationScreens.contains("respectsBottomInset: respectsBottomInset"), "ObLapsedScreen passes the flag through to TitheGroundScreen")
-
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): `ObLapsedScreen` (fix round 1, F2's
+        // sixth site) is retired; H2b is the standard screen's card, which the loop above covers.
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
-        // Task 2 (controller ruling R-c) adds the sixth site: the lapsed variant's `ObLapsedScreen`.
-        XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 6,
-                       "the flow passes the inset at its six construction sites (standard, idle, soon, reclaimed, pending, lapsed)")
+        XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 5,
+                       "the flow passes the inset at its five construction sites (standard, idle, soon, reclaimed, pending)")
     }
 
     // Fix round 1 (must-fix 18, controller ruling 2026-09-13): `RedesignHomeScreen`'s content

@@ -219,6 +219,68 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertNil(RedesignHomeMapping.attestedValue(claimedAt: nil, now: nextDay, locale: locale, calendar: calendar))
     }
 
+    // MARK: - Step 2, Task 8: her 120 s rule and P-108
+
+    /// Her H2 rule (rulings 2026-09-29): "The hero is the reclaimed figure ("1h 30m / reclaimed")
+    /// when a session ended within the last 120 s. Otherwise the month's record moves up to become
+    /// the hero." The figure is the joined session's length, and only while the latest recorded
+    /// session ended within 120 s of now.
+    ///
+    /// *** NAMED MUTANTS: `8-window-wide` (`reclaimedHeroWindow` 120 -> 1200) dies on the 121 s
+    /// assertion; `8-no-recency` (the recency guard dropped) dies on the same; `8-latest-wrong`
+    /// (`.min()` for `.max()`) dies on the older-session assertion. ***
+    func test_theReclaimedHeroHoldsOnlyWithinHer120Seconds() {
+        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroWindow, 120, "her 120 s")
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let ended = RedesignHomeMapping.SessionStamp(endedAt: t, durationSeconds: 90 * 60)
+        let older = RedesignHomeMapping.SessionStamp(endedAt: t.addingTimeInterval(-86_400), durationSeconds: 600)
+        let sessions = [older, ended]
+        XCTAssertEqual(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(5)), 90 * 60)
+        XCTAssertEqual(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(120)), 90 * 60,
+                       "120 s is still within the last 120 s")
+        XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(121)),
+                     "past 120 s the figure drops out and the record is the hero")
+        XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(3_600)))
+        XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: [older], now: t.addingTimeInterval(5)),
+                     "an old session is not a recent one")
+        XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: [], now: t))
+        // Past the window the content carries no figure, so the screen's hero is the record.
+        var s = RedesignHomeMapping.Sources(outstandingAmount: 40)
+        s.outstandingReclaimedSeconds = RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(121))
+        XCTAssertEqual(RedesignHomeMapping.content(s).outstandingReclaimedLabel, "")
+        s.outstandingReclaimedSeconds = RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(30))
+        XCTAssertEqual(RedesignHomeMapping.content(s).outstandingReclaimedLabel, "1h 30m", "Durations read \"1h 30m\"")
+    }
+
+    /// P-108 ("%@ in %@"), her "Comparison line": "Whenever both months have data, P-108 shows on
+    /// the record card". Last month's figure is `focusSeconds - focusSecondsDelta`; nil delta is
+    /// the narrative's own "one of the months has no session".
+    ///
+    /// *** NAMED MUTANTS: `8-month-same` (`value: -1` -> `0`, this month's name) dies on
+    /// "August"; `8-no-delta` (last month = `focusSeconds`) dies on "38h 2m". ***
+    func test_recordComparisonLineNamesLastMonthWhenBothMonthsHaveData() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let now = calendar.date(from: DateComponents(year: 2026, month: 9, day: 26, hour: 9, minute: 41))!
+        let thisMonth = 42 * 3_600 + 18 * 60
+        let lastMonth = 38 * 3_600 + 2 * 60
+        XCTAssertEqual(RedesignHomeMapping.recordComparisonLine(focusSeconds: thisMonth, focusSecondsDelta: thisMonth - lastMonth,
+                                                                now: now, calendar: calendar),
+                       "38h 2m in August")
+        XCTAssertNil(RedesignHomeMapping.recordComparisonLine(focusSeconds: thisMonth, focusSecondsDelta: nil, now: now, calendar: calendar),
+                     "one month without data: no line")
+        XCTAssertNil(RedesignHomeMapping.recordComparisonLine(focusSeconds: thisMonth, focusSecondsDelta: thisMonth, now: now, calendar: calendar),
+                     "a last month of zero is not data")
+        let january = calendar.date(from: DateComponents(year: 2027, month: 1, day: 3))!
+        XCTAssertEqual(RedesignHomeMapping.recordComparisonLine(focusSeconds: 7_200, focusSecondsDelta: 3_600, now: january, calendar: calendar),
+                       "1h in December", "the year turns")
+        // Carried through the content, absent by default.
+        var s = RedesignHomeMapping.Sources()
+        XCTAssertEqual(RedesignHomeMapping.content(s).recordComparisonLabel, "")
+        s.recordComparison = "38h 2m in August"
+        XCTAssertEqual(RedesignHomeMapping.content(s).recordComparisonLabel, "38h 2m in August")
+    }
+
     /// *** NAMED MUTANT (e) — taking the latest session instead of the one that ended at the
     /// record's trigger dies here. ***
     func test_outstandingReclaimedSecondsJoinsTheSessionThatEndedAtTheTrigger() {

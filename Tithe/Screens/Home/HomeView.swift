@@ -222,17 +222,10 @@ struct HomeView: View {
                              dateLabel: fixture.dateLabel, habitsBound: fixture.habitsBound,
                              actions: actions, showsTabBar: true)
                 .titheHidesShellTabBar()
-        } else if ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) == "obLapsed" {
-            // Fix round 1 (F3, controller-confirmed): `obLapsed` shares plan 4's seed-mode shape
-            // (its own drawn bar, `respectsBottomInset` false) rather than the live in-shell shape
-            // (the real bar, `respectsBottomInset` true) — the live route's tab bar covered the
-            // node's own "View details" link (measured this session, see the Task 2 report).
-            // Content/variants still come from the REAL seeded record via `redesignLiveSurface`
-            // (there is no `HomeSeed.fixture(for: "obLapsed")` entry to borrow, and none is
-            // needed: `ObLapsedScreen` draws fixed copy regardless of `content`/`variants`).
-            redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now, showsTabBar: true)
-                .titheHidesShellTabBar()
         } else {
+            // Step 2, Task 8: the `obLapsed` seed no longer takes a seed-mode shape of its own. Its
+            // special case existed because the shell's bar covered `ObLapsedScreen`'s "View details";
+            // H2b is now the standard screen's card, with no "View details", in the live shape.
             redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now)
         }
         #else
@@ -299,8 +292,11 @@ struct HomeView: View {
                     ? RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: ObligationPolicy.windowCloses(for: record))
                     : nil
             },
+            // Step 2, Task 8 (H2): the figure is the hero only while the most recent recorded
+            // session ended within her 120 s (`RedesignHomeMapping.reclaimedHeroWindow`); `now` is
+            // this render's tick, so the record takes the hero's place on its own.
             outstandingReclaimedSeconds: outstanding.flatMap {
-                RedesignHomeMapping.outstandingReclaimedSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps)
+                RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps, now: now)
             },
             settledAmount: settledAmount,
             carriedRemaining: carried,
@@ -337,7 +333,13 @@ struct HomeView: View {
             // mapping turns `.cause` into the gift's words (PROPOSED, not approved); Future and
             // no record draw Future's words as before.
             obligationMethod: outstanding?.method ?? settledMethod,
-            destination: destination
+            destination: destination,
+            // Step 2, Task 8 (P-108): last month's figure and name, from the same month narrative
+            // the record figure reads; nil unless both months have data.
+            recordComparison: ledgerNarrative.flatMap {
+                RedesignHomeMapping.recordComparisonLine(focusSeconds: $0.focusSeconds,
+                                                         focusSecondsDelta: $0.focusSecondsDelta, now: now)
+            }
         )
         var variants = RedesignHomeVariants()
         let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0

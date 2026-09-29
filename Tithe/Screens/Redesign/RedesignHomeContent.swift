@@ -142,6 +142,16 @@ struct RedesignHomeContent: Equatable {
     /// (`ScreenFixtures`, `HomeSeed`) reads as the board does without a call-site change.
     var destination: String = "Chase Savings"
 
+    // MARK: the record card's comparison line (step 2, Task 8; P-108)
+
+    /// P-108, "38h 2m in August": last month's reclaimed time and its month, composed by
+    /// `RedesignHomeMapping.recordComparisonLine`. Her rule ("Comparison line"): "Whenever both
+    /// months have data, P-108 ("%@ in %@") shows on the record card, on every Home state that has
+    /// one." Empty (the default) when either month has none, and then no line is drawn. H2 and H2b
+    /// draw it from Task 8; the other states' cards move to it in Tasks 9 to 12 (they still draw
+    /// `reclaimedComparisonLabel` today).
+    var recordComparisonLabel: String = ""
+
     /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.
     var hasCarriedProgress: Bool { !carriedProgressLabel.isEmpty }
     var hasUpcoming: Bool { !upcomingTitle.isEmpty }

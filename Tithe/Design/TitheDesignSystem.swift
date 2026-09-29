@@ -967,6 +967,10 @@ struct TitheTypography {
     /// Step 2, Task 7 — the body line under that statement, H1's P-96 (`Home Workbench.dc.html:56`:
     /// `font-size:20px;line-height:1.35`; README "Body / sub line: 20px ... Roman, line-height 1.35").
     static let homeStatementBody = Font.custom(Face.roman, size: 20, relativeTo: .body)
+    /// Step 2, Task 8 — the H2 / H2b hero figure ("1h 30m", "42h 18m"): Bold 64 at -0.04em,
+    /// measured on the founder's v2 pictures (`rulings-v2/H2 Home.jpg`, `H2b Home.jpg`: 46pt digit
+    /// ink, "42h 18m" 227pt wide at 402pt). Natural 1.0 line, so no `LineBox`.
+    static let homeHeroFigure = Font.custom(Face.bold, size: 64, relativeTo: .largeTitle)
 
     /// Phase 8 — the Tabs surfaces' tracked-caps eyebrow: **Neue Haas Medium**
     /// 11pt, not Futura. See `LineBox.tabEyebrow`'s doc comment for the eleven
@@ -1040,6 +1044,8 @@ struct TitheTypography {
         static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
         /// Step 2, Task 7 — see `homeStatementHeadline`'s own doc comment.
         static let homeStatementHeadline: CGFloat = -1.38   // 46 × -0.03
+        /// Step 2, Task 8 — see `homeHeroFigure`'s own doc comment.
+        static let homeHeroFigure: CGFloat = -2.56   // 64 × -0.04
     }
 
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
@@ -1468,6 +1474,8 @@ struct TitheTypography {
         ("homeTitleHeadline", homeTitleHeadline), ("homeIdleHeadline", homeIdleHeadline),
         // Step 2, Task 7 (H1) — `design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`.
         ("homeStatementHeadline", homeStatementHeadline), ("homeStatementBody", homeStatementBody),
+        // Step 2, Task 8 (H2 / H2b hero) — measured on `rulings-v2/H2 Home.jpg`.
+        ("homeHeroFigure", homeHeroFigure),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not

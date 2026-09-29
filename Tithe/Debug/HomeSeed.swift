@@ -126,7 +126,8 @@ enum HomeSeed {
             futureIfEndedLabel: c.futureIfEndedLabel, boundHabitsCountLabel: c.boundHabitsCountLabel,
             settledFigureLabel: c.settledFigureLabel, carriedRemainingLabel: c.carriedRemainingLabel,
             carriedWindowLabel: c.carriedWindowLabel,
-            reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel
+            reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel,
+            recordComparisonLabel: c.recordComparisonLabel
         )
     }
 }
