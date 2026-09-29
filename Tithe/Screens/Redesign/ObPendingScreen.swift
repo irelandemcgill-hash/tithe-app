@@ -215,8 +215,9 @@ struct ObPendingScreen: View {
         static let topPadding: CGFloat = containerTop + eyebrowSpacer
         /// Step 2, Task 6. The date row's top: 58pt puts its centre at 65pt, where `H6 On its way.png`
         /// draws it (the frame then starts at 96pt, the picture's own figure). The standard Home
-        /// column's 80 is 22pt lower than the same picture; that is Task 5's, noted in the report.
-        static let headerTop: CGFloat = 58
+        /// column's 80 was 22pt lower than the same picture; Task 7 moved both onto the one shared
+        /// figure, `RedesignHomeDateHeader.top`.
+        static let headerTop: CGFloat = RedesignHomeDateHeader.top
         /// The frame sits 24pt under the date and the eyebrow 24pt under the frame
         /// (`H6 On its way.png`: date line box ends 72pt, frame 96 to 246pt, eyebrow ~270pt).
         static let framedPhotoTopGap: CGFloat = 24

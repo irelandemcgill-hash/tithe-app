@@ -591,6 +591,24 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertEqual(TitheFramedPhoto.Metrics.radius, 22, "README: radius 22px")
     }
 
+    // MARK: - Step 2, Task 7: the date header
+
+    /// The date header sits where the board draws it: `top:58px`, one shared figure for the
+    /// standard column and H6 (the old standard `62 + 18` put every state 22pt low).
+    /// *** NAMED MUTANTS: `hdr-58` (`RedesignHomeDateHeader.top` back to 80), `hdr-shared` (the
+    /// standard column's `headerTop` back to its own literal). ***
+    func test_theDateHeaderSitsWhereTheBoardDrawsIt() throws {
+        XCTAssertEqual(RedesignHomeDateHeader.top, 58)
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("static let headerTop: CGFloat = RedesignHomeDateHeader.top"))
+        XCTAssertFalse(code.contains("62 + 18"))
+        let pending = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(pending.contains("static let headerTop: CGFloat = RedesignHomeDateHeader.top"))
+        // The framed photograph then starts 96pt down, the board's figure (H7, H9): the header's
+        // top, its Futura 12 / 1.20 box, and the 24pt gap.
+        XCTAssertEqual(RedesignHomeDateHeader.top + TitheTypography.LineBox.microValue.height + 24, 96.4, accuracy: 0.01)
+    }
+
     /// Each imageset names its handoff source and measured size.
     func test_everyImportedSlotRecordsItsSourceAndSize() throws {
         for slot in ["h2", "h2b", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "h11c", "h11f", "h12"] {

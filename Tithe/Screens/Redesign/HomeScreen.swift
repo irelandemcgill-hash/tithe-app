@@ -1279,14 +1279,13 @@ struct RedesignHomeScreen: View {
         /// not the sheet's `{{ hairline }}` token, which `:1023` puts at 0.15.
         /// `02-TOKENS.md §5` names only the 0.15; these two nodes say 0.40.
         static let homeOutlineBorderAlpha: Double = 0.40
-        /// `Tithe Tabs.dc.html:55,61`: the scrollable content container
-        /// itself is `position:absolute;top:62px` (below the status-bar
-        /// chrome), THEN a `height:18px` spacer, THEN the header row — 80
-        /// total from the real screen top, not 18. Iteration 1 used 18 alone
-        /// and the date row collided with the simulator's own status bar
-        /// (`.ignoresSafeArea()` renders content behind it); fixed by
-        /// including the container's own 62pt base offset.
-        static let headerTop: CGFloat = 62 + 18
+        /// The date row's top, from the real screen top (`.ignoresSafeArea()` renders the column
+        /// behind the status bar). Was `62 + 18` (`Tithe Tabs.dc.html:55,61`, the retired board):
+        /// the step 2 handoff draws the date at `top:58px` on every Home state
+        /// (`Home Workbench.dc.html`, `left:28px;top:58px`), and the old 80 put every standard
+        /// state's content 22pt low (Task 6: frames at 118pt against the board's 96pt). Step 2,
+        /// Task 7: the one shared figure, `RedesignHomeDateHeader.top`.
+        static let headerTop: CGFloat = RedesignHomeDateHeader.top
         static let stateBlockMinHeight: CGFloat = 472
         /// `Tithe Tabs.dc.html:265` (`<div style="height:56px"></div>`,
         /// immediately before the reclaimed record card) — iteration 1 used
@@ -1437,6 +1436,13 @@ extension TitheTypography {
 /// own header (`RedesignHomeScreen`, `HomeIdleScreen`, `HomeCommitFlowLayout`) draws this.
 struct RedesignHomeDateHeader: View {
     let label: String
+
+    /// Where the date row starts, from the real screen top: 58pt, the handoff's `top:58px`
+    /// (`design_handoff_tithe_launch/boards/Home Workbench.dc.html`, every Home state). Its
+    /// Futura 12 / 1.20 line box then centres at 65pt, where `H1 Screen Time off.png`,
+    /// `H7 Settled.png` and `H9 Unreadable.png` draw it. Step 2, Task 7: one figure for the
+    /// standard column and `ObPendingScreen`.
+    static let top: CGFloat = 58
 
     var body: some View {
         Text(label)
