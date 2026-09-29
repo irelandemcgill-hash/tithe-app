@@ -3,6 +3,10 @@ import SwiftData
 import FamilyControls
 import FirebaseCore
 import FirebaseCrashlytics
+#if DEBUG
+import FirebaseAuth
+import FirebaseFirestore
+#endif
 import BackgroundTasks
 import os
 
@@ -80,6 +84,20 @@ struct TitheApp: App {
         // Firebase must be configured before any Firebase usage.
         // Called here — before ModelContainer, before any service init.
         FirebaseApp.configure()
+        #if DEBUG
+        // Plan 2026-09-28-email-sign-in, Task 6. The QA walk of the email path runs against
+        // the Firebase Local Emulator Suite so no real account, address or password is ever
+        // created or typed. DEBUG only, and only when the launch argument is present, so an
+        // ordinary Debug run still talks to the project.
+        if CommandLine.arguments.contains("-titheEmulators") {
+            Auth.auth().useEmulator(withHost: "127.0.0.1", port: 9099)
+            let settings = Firestore.firestore().settings
+            settings.host = "127.0.0.1:8080"
+            settings.cacheSettings = MemoryCacheSettings()
+            settings.isSSLEnabled = false
+            Firestore.firestore().settings = settings
+        }
+        #endif
 
         // Crashlytics — disabled in DEBUG to avoid polluting reports during development.
         #if DEBUG

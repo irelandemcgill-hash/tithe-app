@@ -16,7 +16,8 @@ import SwiftUI
 // flow is the only live auth — so the panel renders the Apple path ONLY.
 // The pure register below (`SignInThreshold.shippedAuthRoutes`) is the gate:
 // the panel renders exactly that list, and a route added without an A8
-// reversal dies in `SignInThresholdTests.testTheOnlyShippedAuthRouteIsApple_A8`.
+// reversal dies in `SignInThresholdTests.testTheShippedAuthRoutesAreAppleThenEmail_A8Reversed`
+// (A8 itself was REVERSED by the founder on 2026-09-28; register §T addenda 29, 33, 34).
 //
 // BOARD OVERRIDES (flow board 02·Threshold cell, which wins over comp
 // defaults): apple-bg #FFFFFF, wordmark-color #FFFFFF. (cta-bg #A8C8E6 /
@@ -73,14 +74,15 @@ enum SignInThreshold {
         case about
     }
 
-    /// A8 GATE. Email/password auth is PROPOSED, NOT SHIPPED (ruling A8;
-    /// D9 holds the comp's email panel behind it). The Apple path is the only
-    /// live auth route, the panel renders exactly this list, and
-    /// `testTheOnlyShippedAuthRouteIsApple_A8` dies on any addition.
+    /// A8 (email/password PROPOSED, NOT SHIPPED) was REVERSED by the founder on 2026-09-28:
+    /// ruling 7 of register §T addendum 29, amended by 33 ("Password, not magic link"),
+    /// plan approved at 34. Apple first (guideline 4.8), email second. The panel renders
+    /// exactly this list; `testTheShippedAuthRoutesAreAppleThenEmail_A8Reversed` pins it.
     enum AuthRoute: Equatable, Hashable {
         case apple
+        case email
     }
-    static let shippedAuthRoutes: [AuthRoute] = [.apple]
+    static let shippedAuthRoutes: [AuthRoute] = [.apple, .email]
 
     /// comp: panelKicker = view === 'create' ? createLabel : signInLabel.
     static func panelKicker(for pane: Pane) -> String? {
@@ -219,6 +221,7 @@ struct Screen3_SignIn: View {
 
     @State private var pane: SignInThreshold.Pane = Screen3_SignIn.initialPane
     @State private var showWhyModal = false
+    @State private var showEmailSheet = false
 
     /// Verification-only (same convention as `TITHE_START_SCREEN`, and
     /// removed by the same ios-clean pass): jump to a pane via simctl launch
@@ -409,6 +412,7 @@ struct Screen3_SignIn: View {
                 ForEach(SignInThreshold.shippedAuthRoutes, id: \.self) { route in
                     switch route {
                     case .apple: appleButton
+                    case .email: emailButton
                     }
                 }
 
@@ -461,6 +465,20 @@ struct Screen3_SignIn: View {
         .accessibilityHint(isSignedIn
             ? "You are already signed in. Proceeds to the next step"
             : "Creates or signs into your Tithe account using Apple ID")
+    }
+
+    // Ruling 7 (2026-09-28): email beside Apple. This pre-redesign threshold is compiled but
+    // is not the launch route (both configurations compile REDESIGN_ENABLED); it offers the
+    // same sheet so the shared register stays truthful wherever it is drawn.
+    private var emailButton: some View {
+        TithePillButton(pane == .create ? CopyBank.SignIn.createWithEmail : CopyBank.SignIn.continueWithEmail,
+                        style: .quietTone) {
+            showEmailSheet = true
+        }
+        .sheet(isPresented: $showEmailSheet) {
+            EmailAuthSheet(mode: pane == .create ? .create : .signIn)
+                .environmentObject(authService)
+        }
     }
 
     // MARK: About (the info dot's panel — D10-confirmed trial terms)

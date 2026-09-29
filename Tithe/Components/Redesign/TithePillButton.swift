@@ -51,6 +51,15 @@ struct TithePillButton: View {
         /// (`#2B1F14`, NOT `espressoDeep`, which is what `outlineLight`
         /// carries) over `rail` at 0.28.
         case outlineHabitsPaper
+        /// Handoff surface grammar 1 (`Playbook.md`): "Glass blue … the member acts. Primary
+        /// pills". `TitheDark.glassFill` under a 1.5pt `glassStroke`, cream label, 56pt tall
+        /// (README: "Pill height 56px"). Disabled keeps the glass and drops the label to 55%
+        /// (board G2e: "disabled at 55% until the register says ok"). Added 2026-09-28 for the
+        /// email sheet; step 2 reuses it.
+        case glass
+        /// Handoff surface grammar 3: "Quiet tone (cream 8%, no stroke): step away", and the
+        /// quiet pills beneath a glass one (G2 "Sign in with email").
+        case quietTone
     }
 
     let title: String
@@ -189,7 +198,7 @@ struct TithePillButton: View {
                 }
             }
             .frame(maxWidth: width == nil ? .infinity : nil)
-            .frame(width: width, height: Metrics.height)
+            .frame(width: width, height: Metrics.height(for: style))
             .foregroundStyle(Metrics.ink(for: style, enabled: isWorking ? true : enabled))
             .background(Metrics.fill(for: style, enabled: isWorking ? true : enabled))
             .overlay(
@@ -260,6 +269,15 @@ struct TithePillButton: View {
     // directly by tests without instantiating the view.
     enum Metrics {
         static let height: CGFloat = TitheLayout.ctaHeight
+        /// The handoff's two styles are 56 tall (README → Spacing and shape); every style that
+        /// predates the handoff keeps `height` (58) until its own tree re-skins it.
+        static let handoffHeight: CGFloat = 56
+        static func height(for style: Style) -> CGFloat {
+            switch style {
+            case .glass, .quietTone: return handoffHeight
+            default: return height
+            }
+        }
         /// 0.02em × 17pt CTA label tracking, in points.
         static let labelTracking: CGFloat = TitheTypography.RedesignTracking.ctaLabel
         static let pressDuration: Double = 0.14 // "140ms ease-out"
@@ -284,6 +302,8 @@ struct TithePillButton: View {
         static func fill(for style: Style, enabled: Bool) -> Color {
             let base: Color
             switch style {
+            case .glass: return TitheDark.glassFill
+            case .quietTone: return TitheDark.quietTone
             case .primary: base = TitheColors.skye
             case .cream: base = TitheColors.statementInk
             case .gated: return TitheDark.habitCellAlt
@@ -304,6 +324,9 @@ struct TithePillButton: View {
             let base: Color
             let baseOpacity: Double
             switch style {
+            case .glass, .quietTone:
+                // Cream on glass or on the quiet tone; disabled drops to the 55% floor.
+                return enabled ? TitheDark.ink : TitheDark.ink.opacity(0.55)
             case .primary, .cream:
                 base = TitheColors.espressoDeep
                 baseOpacity = 1
@@ -350,7 +373,8 @@ struct TithePillButton: View {
             case .outlineLight: return TitheColors.espressoDeep
             case .outlineHabits: return TitheDark.ink
             case .outlineHabitsPaper: return TitheDark.paperInk
-            case .primary, .quiet, .destructive, .cream, .gated: return .clear
+            case .glass: return TitheColors.skye
+            case .primary, .quiet, .destructive, .cream, .gated, .quietTone: return .clear
             }
         }
 
@@ -361,14 +385,16 @@ struct TithePillButton: View {
             // `Tithe Habits.dc.html:393`/`:402` — `rail`, not `hair`.
             case .outlineHabits: return 0.30
             case .outlineHabitsPaper: return 0.28
-            case .primary, .quiet, .destructive, .cream, .gated: return 0
+            case .glass: return 0.70   // `TitheDark.glassStroke`
+            case .primary, .quiet, .destructive, .cream, .gated, .quietTone: return 0
             }
         }
 
         static func borderWidth(for style: Style) -> CGFloat {
             switch style {
             case .outlineDark, .outlineLight, .outlineHabits, .outlineHabitsPaper: return 1
-            case .primary, .quiet, .destructive, .cream, .gated: return 0
+            case .glass: return TitheDark.glassStrokeWidth   // 1.5
+            case .primary, .quiet, .destructive, .cream, .gated, .quietTone: return 0
             }
         }
 

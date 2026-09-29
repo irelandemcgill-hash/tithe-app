@@ -197,6 +197,7 @@
 		AAA00104 /* SwiftDataMigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00104 /* SwiftDataMigrationService.swift */; };
 		AAA00105 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00105 /* SchemaV2.swift */; };
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
+		AAAEM004 /* EmailAuthSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBEM004 /* EmailAuthSheet.swift */; };
 		AAA00120 /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00120 /* SubscriptionService.swift */; };
 		AAA00130 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00130 /* PaywallView.swift */; };
 		AAA00131 /* PlanCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00131 /* PlanCardView.swift */; };
@@ -217,6 +218,7 @@
 		AAAMF002 /* ManifestoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBMF002 /* ManifestoTests.swift */; };
 		AAACL001 /* CoreLoopPhaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL001 /* CoreLoopPhaseTests.swift */; };
 		AAAEM001 /* EmailAuthRegisterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBEM001 /* EmailAuthRegisterTests.swift */; };
+		AAAEM003 /* EmailAuthSheetPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBEM003 /* EmailAuthSheetPinTests.swift */; };
 		AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL002 /* CoreLoopDesignTokenTests.swift */; };
 		AAAHB002 /* HabitsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB002 /* HabitsServiceTests.swift */; };
 		AAAHB003 /* SchemaV5Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB003 /* SchemaV5Tests.swift */; };
@@ -866,6 +868,7 @@
 		BBB00104 /* SwiftDataMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwiftDataMigrationService.swift; path = Tithe/Services/SwiftDataMigrationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00105 /* SchemaV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SchemaV2.swift; path = Tithe/Models/SchemaV2.swift; sourceTree = SOURCE_ROOT; };
 		BBB00110 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInView.swift; path = Tithe/Screens/Auth/SignInView.swift; sourceTree = SOURCE_ROOT; };
+		BBBEM004 /* EmailAuthSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EmailAuthSheet.swift; path = Tithe/Screens/Auth/EmailAuthSheet.swift; sourceTree = SOURCE_ROOT; };
 		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00131 /* PlanCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlanCardView.swift; path = Tithe/Screens/Paywall/PlanCardView.swift; sourceTree = SOURCE_ROOT; };
@@ -889,6 +892,7 @@
 		BBBMF002 /* ManifestoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ManifestoTests.swift; sourceTree = "<group>"; };
 		BBBCL001 /* CoreLoopPhaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopPhaseTests.swift; sourceTree = "<group>"; };
 		BBBEM001 /* EmailAuthRegisterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EmailAuthRegisterTests.swift; sourceTree = "<group>"; };
+		BBBEM003 /* EmailAuthSheetPinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EmailAuthSheetPinTests.swift; sourceTree = "<group>"; };
 		BBBCL002 /* CoreLoopDesignTokenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopDesignTokenTests.swift; sourceTree = "<group>"; };
 		BBBHB002 /* HabitsServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitsServiceTests.swift; sourceTree = "<group>"; };
 		BBBHB003 /* SchemaV5Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SchemaV5Tests.swift; sourceTree = "<group>"; };
@@ -1375,6 +1379,7 @@
 			isa = PBXGroup;
 			children = (
 				BBB00110 /* SignInView.swift */,
+				BBBEM004 /* EmailAuthSheet.swift */,
 				BBB00130 /* PaywallView.swift */,
 				BBB00131 /* PlanCardView.swift */,
 				BBB00132 /* UpsellModalView.swift */,
@@ -1973,6 +1978,7 @@
 				BBBMF002 /* ManifestoTests.swift */,
 				BBBCL001 /* CoreLoopPhaseTests.swift */,
 				BBBEM001 /* EmailAuthRegisterTests.swift */,
+				BBBEM003 /* EmailAuthSheetPinTests.swift */,
 				BBBCL002 /* CoreLoopDesignTokenTests.swift */,
 				BBBHB002 /* HabitsServiceTests.swift */,
 				BBBHB003 /* SchemaV5Tests.swift */,
@@ -2567,6 +2573,7 @@
 				AAAEM002 /* EmailAuthRegister.swift in Sources */,
 				AAA00104 /* SwiftDataMigrationService.swift in Sources */,
 				AAA00110 /* SignInView.swift in Sources */,
+				AAAEM004 /* EmailAuthSheet.swift in Sources */,
 				AAA00120 /* SubscriptionService.swift in Sources */,
 				AAA00130 /* PaywallView.swift in Sources */,
 				AAA00131 /* PlanCardView.swift in Sources */,
@@ -2813,6 +2820,7 @@
 				AAAMF002 /* ManifestoTests.swift in Sources */,
 				AAACL001 /* CoreLoopPhaseTests.swift in Sources */,
 				AAAEM001 /* EmailAuthRegisterTests.swift in Sources */,
+				AAAEM003 /* EmailAuthSheetPinTests.swift in Sources */,
 				AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */,
 				AAAHB002 /* HabitsServiceTests.swift in Sources */,
 				AAAHB003 /* SchemaV5Tests.swift in Sources */,

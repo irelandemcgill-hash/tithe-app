@@ -20,13 +20,13 @@ final class SignInThresholdTests: XCTestCase {
 
     // MARK: - The A8 gate
 
-    func testTheOnlyShippedAuthRouteIsApple_A8() {
+    func testTheShippedAuthRoutesAreAppleThenEmail_A8Reversed() {
         XCTAssertEqual(
-            SignInThreshold.shippedAuthRoutes, [.apple],
-            "A8: email/password auth is PROPOSED, NOT SHIPPED (ruling A8; D9 holds the comp's "
-            + "email panel behind it). The panel renders exactly this list, so adding a route "
-            + "here ships an auth path that does not exist. If A8 has been REVERSED, ship the "
-            + "email form deliberately and update this pin in the same change, citing the reversal."
+            SignInThreshold.shippedAuthRoutes, [.apple, .email],
+            "A8 (email/password PROPOSED, NOT SHIPPED) was REVERSED by the founder on 2026-09-28: "
+            + "ruling 7 of register §T addendum 29 keeps email sign-in at launch, addendum 33 rules "
+            + "password, addendum 34 approves the plan. Apple first (guideline 4.8), email second. "
+            + "The email form ships deliberately: EmailAuthSheet, EmailAuthRegister, AuthService."
         )
     }
 
@@ -120,7 +120,11 @@ final class SignInThresholdTests: XCTestCase {
         XCTAssertTrue(screen.contains("var errorLine: String?"), "the message is injected, never invented here")
         XCTAssertTrue(screen.contains("var isWorking: Bool"), "the wait is injected")
         let container = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift")
-        XCTAssertTrue(container.contains("errorLine: authService.errorMessage"), "wired to the real service fact")
+        // 2026-09-28 (plan 2026-09-28-email-sign-in): still the real service fact, and hidden
+        // only while the email sheet is up, where G2e draws the same line as its own notice;
+        // one refusal is never drawn or spoken twice.
+        XCTAssertTrue(container.contains("errorLine: showEmailSheet ? nil : authService.errorMessage"),
+                      "wired to the real service fact, and silent behind the email sheet")
         XCTAssertTrue(container.contains("isWorking: authService.isLoading"), "wired to the real service fact")
     }
 
