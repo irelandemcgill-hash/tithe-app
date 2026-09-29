@@ -882,7 +882,12 @@ struct TitheTypography {
     static let headlineBold      = Font.custom(Face.bold,   size: 34, relativeTo: .title)
     static let blockTitle        = Font.custom(Face.bold,   size: 22, relativeTo: .title3)
     static let subLarge          = Font.custom(Face.roman,  size: 19, relativeTo: .body)
-    static let ctaLabel          = Font.custom(Face.bold,   size: 17, relativeTo: .body)
+    /// The pill label. CORRECTED 2026-09-29 (step 2, Task 12, controller ruling): Medium 17, was
+    /// Bold 17 (02-TOKENS §3). The launch handoff is the binding spec: `design_handoff_tithe_launch/
+    /// README.md:66`, "Pill label: 17px Medium", and every pill on the boards is
+    /// `font-weight:500;font-size:17px`. Every `TithePillButton`, `TitheHoldButton` and the two
+    /// onboarding labels that draw this token move together.
+    static let ctaLabel          = Font.custom(Face.medium, size: 17, relativeTo: .body)
     /// Handoff type scale (`design_handoff_tithe_launch/README.md` → Design tokens): "Notice
     /// line: 15px" at Medium on the email sheet (board G2e: "15px Medium, cream at 100%").
     static let noticeMedium15    = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)

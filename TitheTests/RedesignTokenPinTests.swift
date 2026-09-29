@@ -120,10 +120,12 @@ final class RedesignTokenPinTests: XCTestCase {
         assertToken(TitheTypography.subLarge, face: Face.roman, size: 19, style: .body)
     }
 
-    /// The named mutant target. Flip `Face.bold` to `Face.roman` here and this
+    /// The named mutant target. Flip `Face.medium` to `Face.roman` here and this
     /// fails; restore byte-identical and it passes again.
+    /// CORRECTED 2026-09-29 (step 2, Task 12): the pill label is Medium 17, the launch handoff's
+    /// "Pill label: 17px Medium" (`design_handoff_tithe_launch/README.md:66`); it was Bold 17.
     func testCTAAndMicroLabelTokensPinFaceSizeAndTracking() {
-        assertToken(TitheTypography.ctaLabel, face: Face.bold, size: 17, style: .body)
+        assertToken(TitheTypography.ctaLabel, face: Face.medium, size: 17, style: .body)
         assertToken(TitheTypography.microLabel, face: Face.accent, size: 11, style: .caption)
         assertToken(TitheTypography.microValue, face: Face.accent, size: 12, style: .caption)
 

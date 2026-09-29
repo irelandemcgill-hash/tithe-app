@@ -172,7 +172,8 @@ final class BrandFontTests: XCTestCase {
         (name: "headlineBold", font: TitheTypography.headlineBold, face: Face.bold, size: 34, style: .title),
         (name: "blockTitle", font: TitheTypography.blockTitle, face: Face.bold, size: 22, style: .title3),
         (name: "subLarge", font: TitheTypography.subLarge, face: Face.roman, size: 19, style: .body),
-        (name: "ctaLabel", font: TitheTypography.ctaLabel, face: Face.bold, size: 17, style: .body),
+        // Step 2, Task 12 (2026-09-29): Medium 17, the handoff's "Pill label: 17px Medium".
+        (name: "ctaLabel", font: TitheTypography.ctaLabel, face: Face.medium, size: 17, style: .body),
         (name: "microLabel", font: TitheTypography.microLabel, face: Face.accent, size: 11, style: .caption),
         (name: "microValue", font: TitheTypography.microValue, face: Face.accent, size: 12, style: .caption),
         (name: "priceFigure", font: TitheTypography.priceFigure, face: Face.bold, size: 26, style: .title),
