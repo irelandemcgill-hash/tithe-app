@@ -606,11 +606,12 @@ struct DebugScreenRouter: View {
             )
         case .obOutstanding:
             // Step 2, Task 8: `-titheSeedNoRecentSession` draws H2 past her 120 s (the record is
-            // the hero), `-titheSeedHomeNotice` the notice module. Fix round 1 (ruling B): the U-12
-            // line left the H2 card, so `-titheWindowLabel` now reaches only the `fulfill` node.
+            // the hero), `-titheSeedHomeNotice` the notice module. The U-12 line is back on the H2
+            // card (founder, T addendum 40): the fixture's six days, or `-titheWindowLabel` to pick.
             RedesignHomeScreen(
                 state: .actionOutstanding,
                 content: ScreenFixtures.homeContent(for: .actionOutstanding,
+                                                    windowLabel: ScreenFixtures.windowLabelOverride() ?? ScreenFixtures.outstandingWindowLabel,
                                                     recentSession: ScreenFixtures.recentSession()),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""

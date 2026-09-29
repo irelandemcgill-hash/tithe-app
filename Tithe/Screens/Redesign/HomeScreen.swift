@@ -815,9 +815,10 @@ struct RedesignHomeScreen: View {
     /// ONE transfer card on the surface (`TitheDark.tile`, radius 22, padding 22; the board's
     /// `background:#2E1F13;border-radius:22px;padding:22px`). The amount at Bold 30, P-97 at 16 /
     /// 75%, the note (H2, full ink) or P-114 Medium over P-99 at 75% (H2b), then the glass pill.
-    /// Fix round 1 (controller ruling B): the U-12 line ("N days left to move it.", P-60) is NOT on
-    /// this card — her card list omits it — and stays in the B4 sheet ("the details are now in the
-    /// sheet").
+    /// The U-12 line ("N days left to move it.", P-60, final) keeps its place under the destination
+    /// line on H2 when the record carries one (founder, 2026-09-29, T addendum 40, reversing fix
+    /// round 1's ruling B); H2b (the seven days have passed) never draws it, and the B4 sheet keeps
+    /// its own line.
     private func transferCard(_ words: TransferCardCopy) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(content.outstandingAmountLabel)
@@ -831,6 +832,14 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheDark.ink75)
                 .titheLineBox(.bodySmall)
                 .fixedSize(horizontal: false, vertical: true)
+            if !outstandingIsLapsed, !content.outstandingWindowLabel.isEmpty {
+                Spacer().frame(height: Metrics.cardLineGap)
+                Text(content.outstandingWindowLabel)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer().frame(height: Metrics.cardNoteGap)
             if let firstLine = words.firstLine {
                 Text(firstLine)

@@ -271,6 +271,13 @@ enum ScreenFixtures {
     /// pictures compare (it was `fitnessStepTargetLabel`, "1,500 steps").
     static let carriedRemainingLabel = "3,000 steps"
 
+    /// H2's days-left line (T addendum 40): the FINAL P-60 format for a fresh Future record,
+    /// through the same function `HomeView` uses, so the fixture cannot drift from the live words.
+    static var outstandingWindowLabel: String {
+        let now = Date()
+        return RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: now.addingTimeInterval(6 * 86_400 + 1)) ?? ""
+    }
+
     /// The alert card's "carried N days" sub-line — the fixture's own literal ten
     /// (`RedesignObligationMapping.carriedWindowLabel(days: 10)`, `CopyBank.Home.carriedDaysLabel`).
     static let carriedWindowLabel = "carried 10 days"
