@@ -212,6 +212,19 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         }
     }
 
+    /// D1 (2026-09-29): the shell draws its own tab bar, so `titheRedesignPush()` must take THAT bar
+    /// away for the life of the push (the native bar it used to hide is hidden by the shell anyway).
+    /// Mutation-verified: dropping `.titheHidesShellTabBar()` from `titheRedesignPush()` dies here.
+    func test_theSharedPushChromeHidesTheShellsDrawnTabBar() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/RedesignPushChrome.swift"))
+        guard let start = code.range(of: "func titheRedesignPush() -> some View {") else {
+            return XCTFail("could not locate titheRedesignPush()")
+        }
+        let body = code[start.upperBound...].prefix(200)
+        XCTAssertTrue(body.contains(".titheHidesShellTabBar()"), "the push no longer hides the shell's drawn tab bar")
+        XCTAssertTrue(body.contains(".toolbar(.hidden, for: .navigationBar)"), "the push no longer hides the system nav bar")
+    }
+
     /// `TitheTabSurface` gains the same `showsTabBar`/`respectsBottomInset` shape plan 6 Task 0
     /// gave the Home screens, so the Phase-8 tab nodes can render inside the shipped tab shell.
     func test_theTabSurfaceConditionsItsBarAndItsSafeAreaForTheShell() throws {

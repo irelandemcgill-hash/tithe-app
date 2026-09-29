@@ -31,13 +31,15 @@ final class TabShellAccessibilityTests: XCTestCase {
 
     private final class SelectionModel: ObservableObject {
         @Published var tab = 0
-        /// The bottom safe area the Home tab's content actually sees.
-        @Published var homeBottomInset: CGFloat = -1
+        /// The bottom safe area the Home tab's content actually sees; nil until it reports, so a
+        /// row that reads it cannot pass before the page has laid out.
+        @Published var homeBottomInset: CGFloat?
+        /// Whether the Home page currently hides the shell's bar (as a push or a seeded fixture does).
+        @Published var hidesBar = false
     }
 
     private struct Harness: View {
         @ObservedObject var model: SelectionModel
-        var hidesBarOnHome = false
         var body: some View {
             TitheTabShell(selectedTab: $model.tab) {
                 NavigationStack {
@@ -46,7 +48,7 @@ final class TabShellAccessibilityTests: XCTestCase {
                             model.homeBottomInset = new
                         }
                     }
-                    .modifier(HideIf(hides: hidesBarOnHome))
+                    .modifier(HideIf(hides: model.hidesBar))
                 }
             } schedule: {
                 Color.clear
@@ -67,7 +69,7 @@ final class TabShellAccessibilityTests: XCTestCase {
         }
     }
 
-    /// The five names asserted from CopyBank directly (not from the shell's own array) so a shell that
+    /// The five names as literals (not read from the shell's own array or CopyBank) so a shell that
     /// wires the wrong names cannot certify itself.
     private let expectedNames = ["Home", "Schedule", "Clarity", "Community", "Settings"]
 
@@ -79,20 +81,38 @@ final class TabShellAccessibilityTests: XCTestCase {
         super.tearDown()
     }
 
-    private func hostShell(hidesBarOnHome: Bool = false) -> SelectionModel {
+    /// Hosts the real shell and returns once the drawn bar's five items are on screen.
+    private func hostShell(file: StaticString = #filePath, line: UInt = #line) -> SelectionModel {
         let model = SelectionModel()
-        let host = UIHostingController(rootView: Harness(model: model, hidesBarOnHome: hidesBarOnHome))
+        let host = UIHostingController(rootView: Harness(model: model))
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.rootViewController = host
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         self.window = window
-        settle()
+        XCTAssertTrue(pump { self.allItemsPresent() }, "the drawn bar never appeared", file: file, line: line)
         return model
     }
 
-    private func settle(_ seconds: TimeInterval = 0.4) {
-        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    /// Pumps the main run loop until `condition` holds or the deadline passes (no fixed sleeps: the
+    /// house rule). Returns whether the condition held.
+    @discardableResult
+    private func pump(timeout: TimeInterval = 5, until condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < deadline {
+            window?.layoutIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        return condition()
+    }
+
+    private func allItemsPresent() -> Bool { expectedNames.allSatisfy { item($0) != nil } }
+    private func noItemsPresent() -> Bool { expectedNames.allSatisfy { item($0) == nil } }
+
+    /// The shell's UITabBarController, found the way the inset writer finds it.
+    private func shellController() -> UITabBarController? {
+        guard let window, let bar = nativeTabBars(in: window).first else { return nil }
+        return TabBarInsetView.tabBarController(of: bar)
     }
 
     private func elements() -> [NSObject] {
@@ -182,26 +202,52 @@ final class TabShellAccessibilityTests: XCTestCase {
     /// Mutation-verified: an inset of 0 in `TitheTabShell`'s `TabBarInsetWriter` fails both rows.
     func testTabContentIsInsetByTheDrawnBarsHeight() throws {
         let model = hostShell()
-        settle(0.8)
-        let window = try XCTUnwrap(self.window)
-        window.layoutIfNeeded()
-        settle(0.5)
-        let bar = try XCTUnwrap(nativeTabBars(in: window).first)
-        let controller = try XCTUnwrap(TabBarInsetView.tabBarController(of: bar))
-        XCTAssertEqual(controller.additionalSafeAreaInsets.bottom, TitheTabBar.Metrics.shellBarHeight)
-        XCTAssertGreaterThanOrEqual(model.homeBottomInset, TitheTabBar.Metrics.shellBarHeight,
+        let bar = TitheTabBar.Metrics.shellBarHeight
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == bar
+            && (model.homeBottomInset ?? 0) >= bar },
+                      "the tab page never received the bar's height as bottom safe area "
+                      + "(controller \(String(describing: shellController()?.additionalSafeAreaInsets.bottom)), "
+                      + "page \(String(describing: model.homeBottomInset)))")
+        XCTAssertEqual(try XCTUnwrap(shellController()).additionalSafeAreaInsets.bottom, bar)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(model.homeBottomInset), bar,
                                     "the Home page's own bottom safe area does not include the bar's height")
     }
 
-    /// A screen that hides the drawn bar gets the inset back (full-bleed), and the count restores it.
-    func testAHidingScreenGivesTheInsetBack() throws {
-        let model = hostShell(hidesBarOnHome: true)
-        settle(0.8)
-        let window = try XCTUnwrap(self.window)
-        let bar = try XCTUnwrap(nativeTabBars(in: window).first)
-        let controller = try XCTUnwrap(TabBarInsetView.tabBarController(of: bar))
-        XCTAssertEqual(controller.additionalSafeAreaInsets.bottom, 0)
-        XCTAssertLessThan(model.homeBottomInset, TitheTabBar.Metrics.shellBarHeight)
+    /// A screen that hides the drawn bar (a push, a seeded fixture) takes the bar AND its inset away, and
+    /// when it goes both come back. Driven through the model in three steps: shown (5 items, inset 58),
+    /// hidden (no items, inset 0, the page reports a smaller inset), shown again (5 items, inset 58).
+    /// The page's reported inset is reset to nil before each flip so it can only pass on a fresh report.
+    ///
+    /// Mutation-verified: `TitheTabBarVisibility.show()` that does not decrement fails the last step;
+    /// `titheHidesShellTabBar()` made a no-op fails the middle step; the writer not re-applying on a
+    /// value change fails the inset rows.
+    func testAHidingScreenRemovesTheBarAndInsetAndItsReturnRestoresBoth() throws {
+        let model = hostShell()
+        let bar = TitheTabBar.Metrics.shellBarHeight
+
+        // 1 · shown
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == bar
+            && (model.homeBottomInset ?? 0) >= bar }, "step 1: bar and inset present")
+        XCTAssertTrue(allItemsPresent(), "step 1: all five items")
+
+        // 2 · hidden
+        model.homeBottomInset = nil
+        model.hidesBar = true
+        XCTAssertTrue(pump { self.noItemsPresent() }, "step 2: the drawn bar is still on screen while a screen hides it")
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == 0 },
+                      "step 2: the inset was not given back")
+        XCTAssertTrue(pump { (model.homeBottomInset ?? bar) < bar },
+                      "step 2: the page never reported an inset smaller than the bar's height "
+                      + "(last report \(String(describing: model.homeBottomInset)))")
+
+        // 3 · shown again
+        model.homeBottomInset = nil
+        model.hidesBar = false
+        XCTAssertTrue(pump { self.allItemsPresent() }, "step 3: the bar did not come back")
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == bar },
+                      "step 3: the inset did not come back")
+        XCTAssertTrue(pump { (model.homeBottomInset ?? 0) >= bar },
+                      "step 3: the page does not see the bar's height again (\(String(describing: model.homeBottomInset)))")
     }
 
     /// `.selected` sits on the active tab and only there, and it MOVES when the selection flips.
@@ -209,7 +255,8 @@ final class TabShellAccessibilityTests: XCTestCase {
         let model = hostShell()
         for selected in 0..<5 {
             model.tab = selected
-            settle()
+            XCTAssertTrue(pump { self.item(self.expectedNames[selected])?.accessibilityTraits.contains(.selected) == true },
+                          "\(expectedNames[selected]) never became selected")
             for (index, name) in expectedNames.enumerated() {
                 let element = try XCTUnwrap(item(name))
                 XCTAssertEqual(element.accessibilityTraits.contains(.selected), index == selected,
@@ -224,10 +271,10 @@ final class TabShellAccessibilityTests: XCTestCase {
     func testActivatingATabSelectsIt() throws {
         let model = hostShell()
         for target in [3, 1, 4, 0, 2] {
-            let element = try XCTUnwrap(item(expectedNames[target]))
-            XCTAssertTrue(element.accessibilityActivate(), "\(expectedNames[target]) did not activate")
-            settle()
-            XCTAssertEqual(model.tab, target, "activating \(expectedNames[target]) did not select tab \(target)")
+            // Activation is idempotent (selecting the selected tab), so it is retried until the bar
+            // has finished laying out and the binding has moved.
+            XCTAssertTrue(pump { _ = self.item(self.expectedNames[target])?.accessibilityActivate(); return model.tab == target },
+                          "activating \(expectedNames[target]) did not select tab \(target)")
         }
     }
 
@@ -235,21 +282,10 @@ final class TabShellAccessibilityTests: XCTestCase {
     func testTheNativeTabBarIsHiddenInTheShell() throws {
         _ = hostShell()
         let window = try XCTUnwrap(self.window)
-        for bar in nativeTabBars(in: window) {
-            XCTAssertTrue(bar.isHidden || bar.alpha == 0 || bar.window == nil || bar.frame.height == 0,
-                          "the native UITabBar is visible under the drawn bar")
-        }
-    }
-
-    /// A screen that draws its own chrome (a push, a seeded fixture) takes the shell's drawn bar away, and
-    /// the bar comes back when it goes. With nothing hiding, all five items are present.
-    ///
-    /// Mutation-verified: making `titheHidesShellTabBar()` a no-op leaves the five items and dies here.
-    func testAHidingScreenRemovesTheDrawnBar() throws {
-        _ = hostShell(hidesBarOnHome: true)
-        for name in expectedNames {
-            XCTAssertNil(item(name), "\(name) is still on screen while a screen hides the shell's bar")
-        }
+        let bars = nativeTabBars(in: window)
+        XCTAssertFalse(bars.isEmpty, "no native UITabBar found: the probe would pass vacuously")
+        XCTAssertTrue(pump { bars.allSatisfy { $0.isHidden || $0.alpha == 0 || $0.window == nil || $0.frame.height == 0 } },
+                      "the native UITabBar is visible under the drawn bar")
     }
 
     func testTheVisibilityCountNeverGoesNegativeAndRestoresTheBar() {

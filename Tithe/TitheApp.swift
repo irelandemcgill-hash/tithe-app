@@ -769,26 +769,14 @@ struct TitheApp: App {
                 }
             }
             #endif
-            // The selected item's color. `UITabBarAppearance` already sets
-            // it, but SwiftUI's tint overrides the appearance's icon color
-            // — so the two must NAME THE SAME ROLE or the glyph and its
-            // label end up different colors. Was `TitheColors.interactive`
-            // (rougeDark in light / skye in dark), then Slice A's
-            // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
-            // the active item onto the tile, so both this and the
-            // appearance now name `tabSelected` (D1, 2026-09-29: full cream, no tile).
+            // The app-wide tint. It no longer colours the tab bar: since D1 (2026-09-29) the shell's
+            // bar is the drawn `TitheTabBar`, which takes its inks from `TitheDark` and never reads the
+            // tint. What `.tint` still reaches is every default control under the TabView: TextField
+            // carets (the save-preset field in HomeView's save-preset sheet, the friends search field,
+            // Community/FriendsListView.swift:114) and system controls with no local tint. It is
+            // `tabSelected` (#1E1515 light, full cream #F5F1EA dark). Deliberately unchanged.
             //
-            // NOT bar-scoped: `.tint` is an environment value and reaches
-            // every descendant of the TabView. Two TextFields with no
-            // local tint changed caret color with it — the save-preset
-            // field (moved from the retired DashboardView into
-            // HomeView's save-preset sheet, Slice B) and the friends
-            // search field (Community/FriendsListView.swift:114).
-            // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
-            // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
-            // (the shield blue — on-palette, 10.29:1 on the espresso
-            // ground). Deliberate KEEP, same grounds as Slice A: it is
-            // palette-consistent and DashboardView is retired in Slice B.
+            // NOT bar-scoped: `.tint` is an environment value and reaches every descendant of the TabView.
             .tint(TitheTabsTheme.tabSelected)
             .environmentObject(onboardingState)
             .environmentObject(authService)
