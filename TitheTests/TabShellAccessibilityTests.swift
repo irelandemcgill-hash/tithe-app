@@ -172,8 +172,69 @@ final class TabShellAccessibilityTests: XCTestCase {
         return found
     }
 
+    /// The DRAWN bar's item of that name, and only the drawn bar's.
+    ///
+    /// 2026-09-29 DATED CORRECTION (step 2 final review, follow-up): this used to be
+    /// `elements().first { $0.accessibilityLabel == name }` over the whole window. Probed on
+    /// iOS 26.2, right after the drawn bar appears the hidden native `UITabBar` is not yet hidden
+    /// (`isHidden` false, alpha 1), so the first match for each name was the native `_UITabButton`,
+    /// which carries its own `.selected` and activates the same TabView. The pins below could then
+    /// certify the native items instead of the drawn ones. Items are now read only from inside the
+    /// drawn bar's own container (the one node carrying `.isTabBar` that is not a `UITabBar`).
     private func item(_ name: String) -> NSObject? {
-        elements().first { $0.accessibilityLabel == name }
+        drawnItems().first { $0.accessibilityLabel == name }
+    }
+
+    /// The accessibility elements inside the drawn `TitheTabBar`'s container, in order.
+    private func drawnItems() -> [NSObject] {
+        let containers = tabBarContainers()
+        guard containers.count == 1, let container = containers.first else { return [] }
+        var found: [NSObject] = []
+        func walk(_ node: NSObject) {
+            if node !== container, node.isAccessibilityElement { found.append(node); return }
+            if let children = node.accessibilityElements as? [NSObject] { children.forEach(walk); return }
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound && count > 0 {
+                for index in 0..<count {
+                    if let child = node.accessibilityElement(at: index) as? NSObject { walk(child) }
+                }
+            }
+        }
+        walk(container)
+        return found
+    }
+
+    /// What VoiceOver can visit: accessibility elements on screen, skipping any subtree that is
+    /// hidden, transparent or marked `accessibilityElementsHidden` (VoiceOver skips all three).
+    /// Each is returned with whether it sits inside a native `UITabBar`.
+    private func voiceOverReachable() -> [(element: NSObject, inNativeBar: Bool)] {
+        guard let window else { return [] }
+        var found: [(NSObject, Bool)] = []
+        var seen = Set<ObjectIdentifier>()
+        func walk(_ node: NSObject, inNativeBar: Bool) {
+            guard seen.insert(ObjectIdentifier(node)).inserted else { return }
+            if node.accessibilityElementsHidden { return }
+            if let view = node as? UIView, view.isHidden || view.alpha < 0.01 { return }
+            let inBar = inNativeBar || node is UITabBar
+            if node.isAccessibilityElement {
+                if node.accessibilityFrame.intersects(window.bounds) { found.append((node, inBar)) }
+                return
+            }
+            if let children = node.accessibilityElements as? [NSObject] {
+                children.forEach { walk($0, inNativeBar: inBar) }
+                return
+            }
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound && count > 0 {
+                for index in 0..<count {
+                    if let child = node.accessibilityElement(at: index) as? NSObject { walk(child, inNativeBar: inBar) }
+                }
+                return
+            }
+            if let view = node as? UIView { view.subviews.forEach { walk($0, inNativeBar: inBar) } }
+        }
+        walk(window, inNativeBar: false)
+        return found
     }
 
     private func nativeTabBars(in view: UIView) -> [UITabBar] {
@@ -185,6 +246,9 @@ final class TabShellAccessibilityTests: XCTestCase {
 
     // MARK: - The pins
 
+    /// Follow-up (2026-09-29): `item(_:)` reads the drawn bar only. *** NAMED MUTANT
+    /// `ff11-drawn-not-button` (the drawn item's `.isButton` removed) dies here on all five. ***
+    ///
     /// Every one of the five tabs is reachable: one element each, carrying its title-case name (not the
     /// uppercase the bar draws) and the button trait; the container carries the system tab-bar trait, so
     /// VoiceOver announces "Tab, 1 of 5" in its own words (no string of ours).
@@ -264,6 +328,9 @@ final class TabShellAccessibilityTests: XCTestCase {
     }
 
     /// `.selected` sits on the active tab and only there, and it MOVES when the selection flips.
+    /// *** NAMED MUTANT `ff10-drawn-not-selected` (`.isSelected` removed from the drawn item) dies
+    /// here: before the follow-up, `item(_:)` could return the native `_UITabButton`, which
+    /// carries its own `.selected`. ***
     func testTheSelectedTraitFollowsTheSelection() throws {
         let model = hostShell()
         for selected in 0..<5 {
@@ -281,6 +348,8 @@ final class TabShellAccessibilityTests: XCTestCase {
     /// Activating an item (VoiceOver double-tap) selects its tab through the shell's binding.
     ///
     /// Mutation-verified: an `onSelect` that ignores the tab fails here.
+    /// *** NAMED MUTANT `ff12-drawn-activates-home` (the drawn item's `.accessibilityAction`
+    /// calls `onSelect(.home)`) dies here on four of the five. ***
     func testActivatingATabSelectsIt() throws {
         let model = hostShell()
         for target in [3, 1, 4, 0, 2] {
@@ -399,6 +468,39 @@ final class TabShellAccessibilityTests: XCTestCase {
         if let writer = view as? TabBarInsetView { found.append(writer) }
         for sub in view.subviews { found += insetViews(in: sub) }
         return found
+    }
+
+    /// Follow-up to the final review (2026-09-29). VoiceOver reaches exactly five tab items, the
+    /// drawn ones, and never the hidden native bar's `_UITabButton`s. Probed on iOS 26.2: once the
+    /// shell settles, UIKit itself marks the native `UITabBar` `isHidden`, alpha 0 and
+    /// `accessibilityElementsHidden`, so no production change was needed; this pin holds it.
+    /// For a moment right after the drawn bar first appears, before the native bar settles, its
+    /// buttons ARE in the tree (not hidden, alpha 1); the pin waits for the settled state and
+    /// says so rather than asserting the first frame.
+    ///
+    /// *** NAMED MUTANT `ff9-native-reachable` (the shell's `.toolbar(.hidden, for: .tabBar)` on
+    /// each tab root removed, so the native bar stays drawn) dies on the `_UITabButton`, the
+    /// five-items and the drawn-item assertions (10 tab items reachable, not 5). ***
+    func testVoiceOverReachesTheFiveDrawnItemsAndNoNativeTabButton() throws {
+        _ = hostShell()
+        let window = try XCTUnwrap(self.window)
+        let settled = pump { self.voiceOverReachable().allSatisfy { !$0.inNativeBar } }
+        let reachable = voiceOverReachable()
+        XCTAssertTrue(settled, "native tab bar elements are still reachable: "
+                      + reachable.filter(\.inNativeBar).map { "\(type(of: $0.element)) \($0.element.accessibilityLabel ?? "")" }
+                          .joined(separator: ", "))
+        XCTAssertFalse(reachable.contains { String(describing: type(of: $0.element)).contains("TabButton") },
+                       "a native _UITabButton is reachable by VoiceOver")
+        let tabs = reachable.map(\.element).filter { expectedNames.contains($0.accessibilityLabel ?? "") }
+        XCTAssertEqual(tabs.count, 5, "exactly five tab items are reachable, one per tab")
+        let drawn = drawnItems()
+        XCTAssertEqual(drawn.map(\.accessibilityLabel), expectedNames.map { Optional($0) }, "the drawn items, in tab order")
+        for tab in tabs {
+            XCTAssertTrue(drawn.contains { $0 === tab }, "\(tab.accessibilityLabel ?? "") is not a drawn item")
+        }
+        for bar in nativeTabBars(in: window) {
+            XCTAssertTrue(bar.isHidden || bar.accessibilityElementsHidden, "the native bar is exposed to VoiceOver")
+        }
     }
 
     func testTheVisibilityCountNeverGoesNegativeAndRestoresTheBar() {
