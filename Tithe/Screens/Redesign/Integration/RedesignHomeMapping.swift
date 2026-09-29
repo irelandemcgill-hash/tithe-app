@@ -175,7 +175,9 @@ enum RedesignHomeMapping {
     /// modules disappear"). Every figure goes through the shipped formatter that renders it on
     /// the shipped Home today.
     static func content(_ s: Sources) -> RedesignHomeContent {
-        let remaining = LedgerNarrative.formatDuration(seconds: max(0, s.remainingSeconds))
+        // Step 2, Task 10: H3's figure is time left, so it rounds UP to the minute (the S5 dial's
+        // `timeLeftLabel`); a running shield never reads "0m left to reclaim".
+        let remaining = RedesignSessionLoopMapping.timeLeftLabel(seconds: s.remainingSeconds)
         return RedesignHomeContent(
             outstandingReclaimedLabel: s.outstandingReclaimedSeconds.map { LedgerNarrative.formatDuration(seconds: max(0, $0)) } ?? "",
             outstandingAmountLabel: s.outstandingAmount.map(LedgerNarrative.formatDollars) ?? "",

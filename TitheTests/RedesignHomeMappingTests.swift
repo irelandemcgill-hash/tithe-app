@@ -64,6 +64,16 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertFalse(RedesignHomeMapping.settledIsAttested(.none))
     }
 
+    /// Step 2, Task 10 (controller ruling, carried from Task 9's review): H3's figure is time
+    /// left, and rounds UP to the minute, so a running shield never reads "0m left to reclaim".
+    /// *** NAMED MUTANT `10-time-left-floor` (the same mutant as the dial's pin) dies here too. ***
+    func test_h3sTimeLeftRoundsUpToTheMinute() {
+        for (seconds, label) in [(59, "1m"), (60, "1m"), (61, "2m"), (5_220, "1h 27m"), (0, "0m")] {
+            var s = fullSources(); s.remainingSeconds = seconds
+            XCTAssertEqual(RedesignHomeMapping.content(s).activeRemainingLabel, label, "\(seconds) s")
+        }
+    }
+
     func test_contentRendersEveryValueThroughTheShippedFormatters() {
         let c = RedesignHomeMapping.content(fullSources())
         XCTAssertEqual(c.outstandingReclaimedLabel, "1h 13m")

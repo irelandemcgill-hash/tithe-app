@@ -40,8 +40,9 @@ struct RedesignShieldFlow: View {
     /// The dial's time left. Step 2 (her durations rule): "Durations read "1h 27m", or "42m" under
     /// an hour. Wherever a member reads time left, never use a clock-style countdown like "1:27"."
     /// It read "1:12" through `RedesignSessionLoopMapping.clockLabel`, deleted with this change.
+    /// Step 2, Task 10: time left rounds up to the minute (`timeLeftLabel`).
     static func dialLabel(remainingSeconds: Int) -> String {
-        RedesignSessionLoopMapping.durationLabel(seconds: remainingSeconds)
+        RedesignSessionLoopMapping.timeLeftLabel(seconds: remainingSeconds)
     }
 
     /// Fix plan A (2026-09-15), row A13 / ruling R-J. `SessionService.requestUnlockOptions()`

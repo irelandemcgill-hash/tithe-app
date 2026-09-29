@@ -188,6 +188,18 @@ enum RedesignSessionLoopMapping {
         TitheType.fmtDur(max(0, seconds))
     }
 
+    /// Time LEFT, "1h 27m" / "42m", rounded UP to the whole minute (step 2, Task 10; controller
+    /// ruling on Task 9's review), so a running shield never reads "0m left to reclaim": 59 s and
+    /// 60 s read "1m", 61 s reads "2m". Zero reads "0m", the session's end. Elapsed and reclaimed
+    /// figures keep `durationLabel`'s rounding down. The S5 dial and H3's figure read this.
+    static func timeLeftLabel(seconds: Int) -> String {
+        let clamped = max(0, seconds)
+        let wholeMinutes = (clamped + secondsPerMinute - 1) / secondsPerMinute
+        return TitheType.fmtDur(wholeMinutes * secondsPerMinute)
+    }
+
+    private static let secondsPerMinute = 60
+
     static func amountLabel(amount: Double) -> String {
         LedgerNarrative.formatDollars(amount)
     }

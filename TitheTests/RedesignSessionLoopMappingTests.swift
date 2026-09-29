@@ -74,10 +74,27 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     func test_theShieldDialReadsADurationNeverAClock() {
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 5_220), "1h 27m")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 2_520), "42m")
-        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 62 * 60 + 59), "1h 2m", "seconds drop, as before")
+        // Step 2, Task 10 (controller ruling on Task 9's review): time left rounds UP to the minute.
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 62 * 60 + 59), "1h 3m", "time left rounds up")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 3_600), "1h")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: -5), "0m", "never negative")
         XCTAssertFalse(ScreenFixtures.shieldClockLabel.contains(":"), "the fixture dial reads a duration too")
+    }
+
+    /// Step 2, Task 10 (controller ruling, carried from Task 9's review). "Time-left surfaces
+    /// round UP to the whole minute so a running shield never reads "0m left to reclaim"."
+    /// Elapsed and reclaimed figures keep rounding down (`durationLabel`, `fmtDur`).
+    ///
+    /// *** NAMED MUTANT `10-time-left-floor`: `timeLeftLabel` floors (`fmtDur(seconds)`); the
+    /// 59 s and 61 s rows die. ***
+    func test_timeLeftRoundsUpToTheMinuteAndElapsedStillRoundsDown() {
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 59), "1m", "a running shield never reads 0m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 60), "1m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 61), "2m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 5_220), "1h 27m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 0), "0m", "at zero the session has ended")
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 59), "0m", "elapsed keeps rounding down")
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 61), "1m", "elapsed keeps rounding down")
     }
 
     func test_progressIsTheClampedElapsedFraction() {
