@@ -263,15 +263,17 @@ enum RedesignHomeMapping {
     /// `ObligationPolicy.state(of:now:)`'s own answer, read and never recomputed.
     ///
     /// - Verified (P-109): money records the policy reads `.verified` (settled with no attestation:
-    ///   a witnessed match, or a gift's own round trip), counted in the month they SETTLED.
+    ///   a witnessed match, or a gift's own round trip), counted in the month they SETTLED; and the
+    ///   exit-time gift (T addendum 41, 2026-09-29, superseding fix round 1's Pending reading): the
+    ///   record is written only when Every.org's completion redirect returns
+    ///   (`ConsequenceService.handleDonationComplete`), the same proof that already makes a settled
+    ///   owed gift read Verified, and the ledger and the exit confirm screen already call it
+    ///   settled. It reads `.notAnObligation` to the policy (`.completed`, no `settledAt`), so it is
+    ///   counted here in the month it was triggered, under the cause.
     /// - Pending (P-110), her P-105 ("Only a matched transfer reads as verified"):
     ///   - money claimed and not yet matched (`.pendingWitness`): every claim OPEN NOW, whatever
     ///     month it was claimed in (fix round 1, controller ruling);
     ///   - money settled on the member's word (`.attested`), in the month it settled;
-    ///   - the exit-time gift (fix round 1, controller ruling): `ConsequenceService`'s donation
-    ///     completion writes a `.cause` record `.completed` with no `settledAt`, which the policy
-    ///     reads `.notAnObligation`; its amount is what Tithe asked for, not a verified figure (the
-    ///     service's own note), so it reads Pending, in the month it was triggered, under the cause.
     /// - Delivered (P-111): steps only (fix round 1, her words "shows steps"): Fitness records with a
     ///   steps goal that was delivered (`outcome == .completed`, the only outcome
     ///   `FitnessConsequenceService.handleGoalMet` writes), in the month they were recorded, summed.
@@ -304,7 +306,7 @@ enum RedesignHomeMapping {
                     add(record.amountOrGoal, to: &pending, at: name)
                 case .notAnObligation:
                     if isExitTimeGift(record), month.contains(record.triggeredAt) {
-                        add(record.amountOrGoal, to: &pending, at: name)
+                        add(record.amountOrGoal, to: &verified, at: name)
                     }
                 case .outstanding, .lapsed:
                     break

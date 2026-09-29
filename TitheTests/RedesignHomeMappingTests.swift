@@ -961,21 +961,23 @@ final class RedesignHomeMappingTests: XCTestCase {
         ]), [RedirectCell(kind: .delivered, figure: "8,000 steps", line: "read from Apple Health")])
     }
 
-    /// Fix round 1 (controller ruling). The live exit-time gift (`ConsequenceService`'s donation
-    /// completion) writes a `.cause` record `.completed` with no `settledAt`, which
-    /// `ObligationPolicy.state` reads `.notAnObligation`. Its amount is what Tithe asked for, not a
-    /// verified figure (the service's own note), so it reads Pending (her P-105), in the month it
-    /// was triggered, under the cause's name. Last month's gift draws nothing.
+    /// The live exit-time gift (`ConsequenceService`'s donation completion) writes a `.cause` record
+    /// `.completed` with no `settledAt`, which `ObligationPolicy.state` reads `.notAnObligation`.
+    /// Fix round 1 read it Pending; DATED CORRECTION 2026-09-29 (T addendum 41): it reads Verified,
+    /// in the month it was triggered, under the cause's name, because the record exists only once
+    /// Every.org's completion redirect has returned (the same proof that settles an owed gift).
+    /// Last month's gift draws nothing.
     ///
     /// *** NAMED MUTANT `12f-gift-dropped` (remove the exit-time gift arm): dies. ***
-    func test_redirects_anExitTimeGiftReadsPendingUnderItsCause() {
+    /// *** NAMED MUTANT `a41-gift-pending` (the arm adds to `pending` again): dies. ***
+    func test_redirects_anExitTimeGiftReadsVerifiedUnderItsCause() {
         let gift = ConsequenceRecord(id: UUID(), triggeredAt: Self.day(9, 20), method: .cause, amountOrGoal: 25,
                                      goalType: nil, outcome: .completed)
         let lastMonth = ConsequenceRecord(id: UUID(), triggeredAt: Self.day(8, 20), method: .cause, amountOrGoal: 40,
                                           goalType: nil, outcome: .completed)
         XCTAssertEqual(ObligationPolicy.state(of: gift, now: Self.redirectNow), .notAnObligation, "the policy's own reading")
         XCTAssertEqual(Self.redirects([gift, lastMonth]),
-                       [RedirectCell(kind: .pending, figure: "$25", line: "Water.org")])
+                       [RedirectCell(kind: .verified, figure: "$25", line: "Water.org")])
     }
 
     /// Fix round 1 (controller ruling). Pending is the claims OPEN NOW, whatever month they were

@@ -337,7 +337,13 @@ enum ScreenFixtures {
     /// two matched transfers ($80 and $40), one claimed and unmatched ($25), one settled on the
     /// member's word ($15), two delivered step goals (10,000 and 14,000). Her v2's three cells:
     /// "$120", "$40", "24,000 steps". Every record is stamped `now`, so the month is always this one.
-    static func homeRedirectCells(now: Date = Date()) -> [RedirectCell] {
+    ///
+    /// Capture aid (T addendum 41, DEBUG only): `-titheSeedHomeExitGift` adds one exit-time gift
+    /// ($30, the shape `ConsequenceService`'s donation completion writes) under the cause "Water.org",
+    /// so the Verified reading of a gift given at the moment of ending early can be photographed.
+    /// Absent, the cells are exactly as before.
+    static func homeRedirectCells(now: Date = Date(),
+                                  arguments: [String] = ProcessInfo.processInfo.arguments) -> [RedirectCell] {
         func money(_ amount: Double, outcome: ConsequenceOutcome, settled: Bool = false, claimed: Bool = false,
                    witnessed: Bool = false, attested: Bool = false) -> ConsequenceRecord {
             ConsequenceRecord(id: UUID(), triggeredAt: now, method: .future, amountOrGoal: amount, goalType: nil,
@@ -348,14 +354,18 @@ enum ScreenFixtures {
             ConsequenceRecord(id: UUID(), triggeredAt: now, method: .wellbeing, amountOrGoal: goal, goalType: .steps,
                               outcome: .completed)
         }
-        let records = [
+        var records = [
             money(80, outcome: .completed, settled: true, witnessed: true),
             money(40, outcome: .completed, settled: true, witnessed: true),
             money(25, outcome: .owed, claimed: true),
             money(15, outcome: .completed, settled: true, attested: true),
             steps(10_000), steps(14_000),
         ]
-        return RedesignHomeMapping.redirects(records: records, now: now) { _ in "Chase Savings" }
+        if arguments.contains("-titheSeedHomeExitGift") {
+            records.append(ConsequenceRecord(id: UUID(), triggeredAt: now, method: .cause, amountOrGoal: 30,
+                                             goalType: nil, outcome: .completed))
+        }
+        return RedesignHomeMapping.redirects(records: records, now: now) { $0 == .cause ? "Water.org" : "Chase Savings" }
     }
 
     /// H11's insight line as her v2 draws it, through Clarity's own string.
