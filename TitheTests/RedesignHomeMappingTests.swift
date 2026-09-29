@@ -543,7 +543,6 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(fixture.carriedProgressFraction, 0, accuracy: 0.0001)
         XCTAssertEqual(fixture.carriedDaysRemainingLabel, "")
         XCTAssertEqual(fixture.upcomingTitle, "")
-        XCTAssertEqual(fixture.upcomingNote, "")
         XCTAssertFalse(fixture.hasCarriedProgress)
         XCTAssertFalse(fixture.hasUpcoming)
     }
@@ -578,7 +577,7 @@ final class RedesignHomeMappingTests: XCTestCase {
         let start = calendar.date(from: DateComponents(year: 2026, month: 9, day: 17, hour: 20))!
         let end = calendar.date(from: DateComponents(year: 2026, month: 9, day: 17, hour: 22))!
         var s = fullSources()
-        s.upcoming = .init(start: start, end: end, amount: "$25", pathName: "Future")
+        s.upcoming = .init(start: start, end: end)
         let c = RedesignHomeMapping.content(s)
         // 17 September 2026 is a THURSDAY — the prototype's own example day, seeded deliberately.
         XCTAssertTrue(c.upcomingTitle.hasPrefix("Thursday"),
@@ -595,7 +594,6 @@ final class RedesignHomeMappingTests: XCTestCase {
         clock.timeStyle = .short
         XCTAssertTrue(c.upcomingTitle.contains(clock.string(from: start)), "the start time, in the member's own clock")
         XCTAssertTrue(c.upcomingTitle.contains(clock.string(from: end)), "and the end time")
-        XCTAssertEqual(c.upcomingNote, "$25 to Future if it ends early")
         XCTAssertTrue(c.hasUpcoming)
     }
 
@@ -616,22 +614,26 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(none.carriedEyebrowLabel, "")
     }
 
-    /// A Fitness slot carries no dollar figure, so the cell draws its TITLE alone rather than a
-    /// fabricated amount (Do-NOT #12 and #8 at once).
-    func test_theUpcomingNoteIsAbsentWithoutADollarStake() {
-        let start = Date()
-        var s = fullSources()
-        s.upcoming = .init(start: start, end: start.addingTimeInterval(7_200), amount: nil, pathName: "Fitness")
-        let c = RedesignHomeMapping.content(s)
-        XCTAssertFalse(c.upcomingTitle.isEmpty)
-        XCTAssertEqual(c.upcomingNote, "")
+    /// Step 2, Task 12 (Task 11 review). The upcoming card is two lines ("Upcoming" and the slot),
+    /// as the board and her v2 draw it. Its third line, the note "%@ to %@ if it ends early", is
+    /// deleted end to end: the field, the mapping arm and the template. It was unreachable (the
+    /// shipped route passes no stake, FD-D-B2-a) and its template named a path.
+    ///
+    /// *** NAMED MUTANT (t12-note-back): restore `upcomingNoteFormat` in the mapping: dies. ***
+    func test_theUpcomingCardHasNoNoteLine() throws {
+        for path in ["Tithe/Screens/Redesign/RedesignHomeContent.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift",
+                     "Tithe/Screens/Redesign/HomeScreen.swift"] {
+            let code = try Self.code(path)
+            XCTAssertFalse(code.contains("upcomingNote"), "\(path) still carries the upcoming note")
+            XCTAssertFalse(code.contains("if it ends early"), "\(path) still carries the note's template")
+        }
     }
 
     /// No scheduled session, no cell.
     func test_noUpcomingSessionLeavesTheCellAbsent() {
         let c = RedesignHomeMapping.content(fullSources())
         XCTAssertEqual(c.upcomingTitle, "")
-        XCTAssertEqual(c.upcomingNote, "")
         XCTAssertFalse(c.hasUpcoming)
     }
 
@@ -644,10 +646,9 @@ final class RedesignHomeMappingTests: XCTestCase {
     func test_theUpcomingCellQuotesNoPerBlockPrice() throws {
         let start = Date(timeIntervalSince1970: 1_700_000_000)
         let s = RedesignHomeMapping.Sources(
-            upcoming: .init(start: start, end: start.addingTimeInterval(3_600), amount: nil, pathName: nil)
+            upcoming: .init(start: start, end: start.addingTimeInterval(3_600))
         )
-        XCTAssertEqual(RedesignHomeMapping.content(s).upcomingNote, "",
-                       "no amount, no path, no note — the cell draws its title alone")
+        XCTAssertFalse(RedesignHomeMapping.content(s).upcomingTitle.isEmpty, "the cell states when, and only when")
 
         let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
         XCTAssertFalse(source.contains("amount: $0.stake"),

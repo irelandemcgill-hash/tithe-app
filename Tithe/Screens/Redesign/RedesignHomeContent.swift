@@ -119,10 +119,9 @@ struct RedesignHomeContent: Equatable {
     /// session for a full 24 hours, so the member could not tell tonight from tomorrow night
     /// (ruling R-X). The shipped card's own line is unchanged; this one carries the day it omits.
     var upcomingTitle: String = ""
-    /// "$25 to Future if it ends early" — the prototype's own composition. Empty when the slot
-    /// carries no dollar stake (a Fitness slot is native units, never dollars), and the cell
-    /// then draws its title alone.
-    var upcomingNote: String = ""
+    // Step 2, Task 12 (Task 11 review): `upcomingNote` ("$25 to Future if it ends early") is
+    // deleted with its mapping arm. The shipped route never passed it a stake (FD-D-B2-a), the
+    // board and her v2 draw the card as two lines, and its template named a path.
 
     // MARK: the obligation cards' path (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded)
 

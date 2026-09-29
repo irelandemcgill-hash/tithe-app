@@ -167,7 +167,10 @@ final class OutlinePillBorderAlphaPinTests: XCTestCase {
     /// board's quiet tone in Task 10, and H9's "Try again" does now (`Home Workbench.dc.html`, H9:
     /// `background:rgba(245,241,234,0.08)`, no stroke). Home passes no border alpha at all, and the
     /// 0.40 constant is gone; the outline pill's own 0.15 stays pinned above.
-    func testHomeOutlinePillsPassTheZeroPointFourZeroFromTabsMarkup() throws {
+    ///
+    /// Step 2, Task 12 (Task 11 review): renamed from `testHomeOutlinePillsPassTheZeroPointFourZero
+    /// FromTabsMarkup`, which named the opposite of what it now asserts.
+    func testHomeDrawsNoOutlinePillAndItsTwoStepAwayPillsAreQuietTone() throws {
         let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
         let code = Self.codeOnly(raw)
         XCTAssertFalse(code.contains("homeOutlineBorderAlpha"), "no Home pill draws the 0.40 outline any more")

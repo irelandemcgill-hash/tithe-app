@@ -152,13 +152,20 @@ final class HomeScreensPinTests: XCTestCase {
     }
 
     /// Isolates one `private var x: some View {` body (to its closing brace at the same indent).
+    ///
+    /// Step 2, Task 12 (Task 11 review): a scan miss FAILS. It threw `XCTSkip`, which reported a
+    /// renamed or deleted block as a skipped test, so every pin reading it went quiet exactly when
+    /// the code it guards moved.
     private static func block(_ opener: String, in source: String) throws -> String {
         guard let start = source.range(of: opener),
               let end = source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex) else {
-            throw XCTSkip("could not isolate \(opener) — the scan broke, not the code")
+            XCTFail("could not isolate \(opener): the block was renamed, moved or deleted, or the scan broke")
+            throw ScanMiss(opener: opener)
         }
         return String(source[start.upperBound..<end.lowerBound])
     }
+
+    private struct ScanMiss: Error { let opener: String }
 
     // MARK: - Step 2, Task 11: H8, H9, H10
 

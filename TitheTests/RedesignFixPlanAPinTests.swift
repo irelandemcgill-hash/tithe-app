@@ -849,8 +849,10 @@ extension RedesignFixPlanAPinTests {
         }
         XCTAssertTrue(String(body[ownArm.upperBound...].prefix(60)).contains("upcomingBlock"),
                       "`.upcomingRelevant` draws its own block")
-        XCTAssertTrue(src.contains("content.upcomingTitle") && src.contains("content.upcomingNote"),
-                      "the cell draws the prototype's two lines")
+        // Step 2, Task 12 (Task 11 review): the card's two lines are "Upcoming" and the slot; the
+        // note line is deleted (`RedesignHomeMappingTests.test_theUpcomingCardHasNoNoteLine`).
+        XCTAssertTrue(src.contains("content.upcomingTitle") && !src.contains("content.upcomingNote"),
+                      "the cell draws the board's two lines")
         XCTAssertTrue(src.contains("content.hasUpcoming"), "no scheduled session, no cell")
         // Ruling R-AB: the chevron is decoration the Button's own label already names.
         //

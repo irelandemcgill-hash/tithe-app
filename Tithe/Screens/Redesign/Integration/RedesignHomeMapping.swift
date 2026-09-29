@@ -160,14 +160,12 @@ enum RedesignHomeMapping {
         var goalType: FitnessGoalType?
     }
 
-    /// The scheduled session the upcoming cell states. `amount`/`pathName` are the NOTE's two
-    /// halves and are optional together: a slot with no dollar stake (Fitness is native units,
-    /// never dollars) draws the title alone rather than a fabricated figure.
+    /// The scheduled session the upcoming cell states: when it starts and ends, nothing else.
+    /// Step 2, Task 12 (Task 11 review): `amount` and `pathName`, the retired note's two halves,
+    /// are deleted with the note; the card is two lines (the board, her v2).
     struct Upcoming: Equatable {
         var start: Date
         var end: Date
-        var amount: String?
-        var pathName: String?
     }
 
     /// The eleven display strings. An empty string means "absent": the screens omit the tile,
@@ -229,10 +227,6 @@ enum RedesignHomeMapping {
             // prototype's own shape carries the day — `Tithe Commit Flow.dc.html:113-117`,
             // `'Thursday 20:00 to ' + end + ':00'` — and that is what this renders.
             upcomingTitle: s.upcoming.map { upcomingTitle(start: $0.start, end: $0.end) } ?? "",
-            upcomingNote: s.upcoming.flatMap { u -> String? in
-                guard let amount = u.amount, let path = u.pathName else { return nil }
-                return String(format: Copy.upcomingNoteFormat, amount, path)
-            } ?? "",
             // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). A gift is
             // a `.cause` record and nothing else; Future, and no record at all, draw Future's
             // words as before. The gift's words themselves are PROPOSED, not approved.
@@ -464,9 +458,6 @@ enum RedesignHomeMapping {
         /// one resolved destination (`DestinationNaming.destination`), not the destination type.
         static let pendingHeadlineFormat = "On its way to %@."
         static let attestedTodayFormat = "Today %@"
-        /// `Tithe Commit Flow.dc.html:534` — `money + ' to ' + path + ' if it ends early'`. The
-        /// prototype's own string (ruling R-C), composed here exactly as the markup composes it.
-        static let upcomingNoteFormat = "%@ to %@ if it ends early"
         /// `Tithe Commit Flow.dc.html:113-117` — `'Thursday 20:00 to ' + end + ':00'`, i.e.
         /// weekday, start, "to", end. The prototype's own shape (rulings R-C, R-X).
         static let upcomingTitleFormat = "%@ %@ to %@"

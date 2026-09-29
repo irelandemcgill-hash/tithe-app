@@ -1209,16 +1209,6 @@ struct RedesignHomeScreen: View {
                         .foregroundStyle(TitheDark.ink)
                         .titheLineBox(.homeStatusCellValue)
                         .fixedSize(horizontal: false, vertical: true)
-                    // Do-NOT #8: a slot with no dollar stake draws no note at all rather than a
-                    // fabricated one (Fitness is native units, never dollars, Do-NOT #12). The
-                    // board and her v2 draw none; the shipped route passes no stake to this card.
-                    if !content.upcomingNote.isEmpty {
-                        Text(content.upcomingNote)
-                            .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheDark.ink60)
-                            .titheLineBox(.homeStatusCellLabel)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // Row R-AB: the chevron is the cell's affordance, drawn for the eye; the Button
@@ -1471,7 +1461,13 @@ struct RedesignHomeScreen: View {
         static let viewTerms = "View terms"
         static let endEarly = "End early"
 
-        static let idleHeadline = "Your time is still yours."
+        /// Step 2, Task 12 (Task 11 review): the board's and her v2's wrap, "Your time is still /
+        /// yours.", embedded as `failureHeadline`'s is. Not a width cap: `statementHeadline` has
+        /// none and the column is 346pt, where "Your time is still" fits (about 300pt at Bold 46).
+        /// SwiftUI's `Text` avoids a one-word last line (the system's standard line-break strategy
+        /// pushes a word down so "yours." is not alone), which drew "Your time is / still
+        /// yours.". The copy pins normalise `\n` to a space, so the words are unchanged.
+        static let idleHeadline = "Your time is still\nyours."
         static let startReclaimingCTA = "Start reclaiming"
         /// H8's card label, as both the board and her v2 `H8 Upcoming.jpg` draw it. Not in her
         /// numbered table; new copy, pending review.

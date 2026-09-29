@@ -355,10 +355,10 @@ struct HomeView: View {
             // FD-D-B2-a (D-B2's sibling, ruled 2026-09-19). The cell states WHEN, never what it
             // costs: the slot's stored `redirectAmount` is not what ending the adopted session
             // charges — the member's standing amount is (FD-119; `ScheduleService.ingest` reads
-            // no per-block terms). With no amount and no path the mapping's note is absent and
-            // the cell draws its title alone.
+            // no per-block terms). The card is two lines, "Upcoming" and the slot; its note is
+            // deleted (step 2, Task 12).
             upcoming: upcoming.map {
-                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end, amount: nil, pathName: nil)
+                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end)
             },
             // Home gift card (same plan). The surface is ONE case, so at most one of these two is
             // non-nil: the outstanding or lapsed card's record, else the settled card's. The
