@@ -75,7 +75,7 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeIdle", text: "And what it\u{2019}s worth.", source: "Commit:524", file: idle),
         .init(node: "homeIdle", text: "Start reclaiming", source: "Tabs:210", file: idle),
         .init(node: "homeIdle", text: "Reclaimed this month", source: "Commit:83", file: idle),
-        .init(node: "homeIdle", text: "Thursday, Aug 28", source: "Commit:65", file: fixtures),
+        .init(node: "homeIdle", text: "Thursday 28 August", source: "Commit:65", file: fixtures),
         .init(node: "homeIdle", text: "+8h 12m from July", source: "Commit:84", file: fixtures),
 
         // MARK: homeFailure
@@ -96,7 +96,7 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeActive", text: "Future if ended early", source: "Tabs:95", file: home),
         .init(node: "homeActive", text: "View terms", source: "Tabs:107", file: home),
         .init(node: "homeActive", text: "End early", source: "Tabs:108", file: home),
-        .init(node: "homeActive", text: "Tuesday, Aug 11", source: "Tabs:1367", file: fixtures),
+        .init(node: "homeActive", text: "Tuesday 11 August", source: "Tabs:1367", file: fixtures),
 
         // MARK: homeSoon
         .init(node: "homeSoon", text: "You start reclaiming in 20 minutes.", source: "Commit:522", file: fixtures),
@@ -342,7 +342,7 @@ final class HomeCopyPinTests: XCTestCase {
         // The behavioural half: the parameter's default renders nothing.
         XCTAssertEqual(
             HomeReclaimedScreen(
-                dateLabel: "Thursday, Aug 28", heroLine: "38 minutes came back to you.",
+                dateLabel: "Thursday 28 August", heroLine: "38 minutes came back to you.",
                 reclaimedValueLabel: "42h 56m", comparisonLabel: "", widgetValue: "", widgetLabel: ""
             ).subLine, "",
             "HomeReclaimedScreen.subLine's default must stay EMPTY: a caller that passes no sub "

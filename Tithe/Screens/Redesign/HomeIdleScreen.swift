@@ -33,7 +33,7 @@ struct HomeIdleScreen: View {
     // DEBUG`-fenced) passes `ScreenFixtures.*` explicitly at its call site
     // instead of relying on these defaults, so the calibration capture is
     // still provably fixture-driven, not coincidentally-correct literals.
-    var dateLabel: String = "Thursday, Aug 28"
+    var dateLabel: String = "Thursday 28 August"
     var reclaimedValueLabel: String = "42h 18m"
     var comparisonLabel: String = "+8h 12m from July"
     /// Plan 4, Task 1 (G4): the pill's action, default no-op so the fixture route is unchanged;

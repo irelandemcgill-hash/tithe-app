@@ -7,7 +7,7 @@ import Foundation
 // simulator capture and `reference/<nodeId>.png` is a design difference, never a data
 // difference:
 //
-//   fixed date `Thursday, Aug 28`, time `9:41`, `42h 18m` reclaimed this month, `$25` Tithe
+//   fixed date `Thursday 28 August`, time `9:41`, `42h 18m` reclaimed this month, `$25` Tithe
 //   into Future, 14 apps shielded, `2h 30m` duration, `1,500 steps` Fitness target.
 //
 // Entirely `#if DEBUG`: these are launch-arg-driven calibration values, never real member
@@ -17,8 +17,10 @@ import Foundation
 #if DEBUG
 enum ScreenFixtures {
 
-    /// "Thursday, Aug 28" — the fixed date every fixture-driven screen shows.
-    static let dateLabel = "Thursday, Aug 28"
+    /// "Thursday 28 August" — the fixed date every fixture-driven screen shows, in the live header's
+    /// `EEEE d MMMM` shape (`RedesignHomeMapping.dateLabel`). A pin in `DebugScreenRouterPinTests`
+    /// derives it from a fixed date through that same formatter, so the two cannot drift.
+    static let dateLabel = "Thursday 28 August"
 
     /// "9:41" — the in-screen clock reads this; the runbook additionally sets the simulator's
     /// OWN status bar to match via `simctl status_bar override`, so the status bar is never
@@ -198,7 +200,7 @@ enum ScreenFixtures {
     /// `homeEmpty.png`, `homeUnreadable.png` (all seven), which do NOT show
     /// `dateLabel`'s "Thursday, Aug 28" above. A real, reported divergence
     /// from `dateLabel` above — not a duplicate constant by mistake.
-    static let homeStandardDateLabel = "Tuesday, Aug 11"
+    static let homeStandardDateLabel = "Tuesday 11 August"
 
     /// `obOutstanding` — the reclaimed-time figure shown FIRST, per
     /// `05-home.md` §2 ("The reclaimed time is still stated first").

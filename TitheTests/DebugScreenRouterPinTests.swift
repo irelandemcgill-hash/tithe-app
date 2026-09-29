@@ -162,7 +162,15 @@ final class DebugScreenRouterPinTests: XCTestCase {
     // MARK: - 4 · ScreenFixtures (05-VISUAL-VERIFICATION.md §2, verbatim)
 
     func testScreenFixturesPinTheVerbatimHandoffNumbers() {
-        XCTAssertEqual(ScreenFixtures.dateLabel, "Thursday, Aug 28")
+        XCTAssertEqual(ScreenFixtures.dateLabel, "Thursday 28 August")
+        XCTAssertEqual(ScreenFixtures.homeStandardDateLabel, "Tuesday 11 August")
+        // The fixture header is the live header: the same dates through the live formatter.
+        let cal = Calendar(identifier: .gregorian)
+        let us = Locale(identifier: "en_US")
+        XCTAssertEqual(ScreenFixtures.dateLabel, RedesignHomeMapping.dateLabel(
+            now: cal.date(from: DateComponents(year: 2025, month: 8, day: 28, hour: 12))!, locale: us, calendar: cal))
+        XCTAssertEqual(ScreenFixtures.homeStandardDateLabel, RedesignHomeMapping.dateLabel(
+            now: cal.date(from: DateComponents(year: 2026, month: 8, day: 11, hour: 12))!, locale: us, calendar: cal))
         XCTAssertEqual(ScreenFixtures.timeLabel, "9:41")
         XCTAssertEqual(ScreenFixtures.reclaimedThisMonth, .init(hours: 42, minutes: 18))
         XCTAssertEqual(ScreenFixtures.reclaimedThisMonth.label, "42h 18m")

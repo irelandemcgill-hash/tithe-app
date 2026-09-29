@@ -103,10 +103,10 @@ final class HomeIdleScreenPinTests: XCTestCase {
     }
 
     /// The init-parameter defaults are the exact `ScreenFixtures` numbers, verbatim — "Thursday,
-    /// Aug 28" / "42h 18m" / "+8h 12m from July".
+    /// 28 August" / "42h 18m" / "+8h 12m from July".
     func testDefaultDataParametersMatchTheFixtureNumbersVerbatim() throws {
         let source = try Self.source()
-        XCTAssertTrue(source.contains(#"var dateLabel: String = "Thursday, Aug 28""#))
+        XCTAssertTrue(source.contains(#"var dateLabel: String = "Thursday 28 August""#))
         XCTAssertTrue(source.contains(#"var reclaimedValueLabel: String = "42h 18m""#))
         XCTAssertTrue(source.contains(#"var comparisonLabel: String = "+8h 12m from July""#))
     }
