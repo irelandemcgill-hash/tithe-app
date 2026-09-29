@@ -171,9 +171,13 @@ final class OutlinePillBorderAlphaPinTests: XCTestCase {
             code.contains("static let homeOutlineBorderAlpha: Double = 0.40"),
             "Tithe Tabs.dc.html:190/:218 draw rgba(245,241,234,0.40)"
         )
+        // Step 2, Task 10 (DATED CORRECTION, 2026-09-29): H7's "Done" is now the handoff board's
+        // quiet tone (`Home Workbench.dc.html`, H7: `background:rgba(245,241,234,0.08)`, no stroke),
+        // pinned in `HomeScreensPinTests.testTransferSettledDrawsTheBoardsH7`. The unreadable
+        // "Try again" is the one Home outline pill left passing 0.40 (H9's task re-reads it).
         XCTAssertEqual(
-            code.components(separatedBy: "borderAlpha: Metrics.homeOutlineBorderAlpha").count - 1, 2,
-            "both the settled 'Done' and the unreadable 'Try again' pass it"
+            code.components(separatedBy: "borderAlpha: Metrics.homeOutlineBorderAlpha").count - 1, 1,
+            "the unreadable 'Try again' passes it"
         )
         // Neither may quietly fall back to the bare style.
         XCTAssertFalse(code.contains("TithePillButton(Copy.doneCTA, style: .outlineDark) {}"))

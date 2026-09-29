@@ -302,80 +302,50 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertTrue(code.contains("HStack(spacing: Metrics.activeLinkGap) {"))
     }
 
-    /// `Tithe Commit Flow.dc.html:272-273`: the `isMoved` content container is
-    /// `position:absolute;left:0;right:0;top:56px;bottom:0;padding:0 26px 26px` and its
-    /// first child is a bare `<div style="height:76px"></div>` — so the eyebrow's own box
-    /// starts at 56 + 76 = 132pt from the frame top, and the Done pill's bottom edge sits
-    /// 26pt above the frame bottom. The build had `topPadding = 76` (the spacer alone) and
-    /// no bottom inset at all. Measured with PIL on `reference/obPending.png` (804x1750px
-    /// @2x) vs `build/shots/obPending.png` (1206x2622px @3x), normalised to pt: the
-    /// eyebrow's gold (`#E3C87E`) ink started at 136.50pt in the reference and 79.33pt in
-    /// the build; the pill's skye (`#A8C8E6`) fill ended 25.50pt above the frame bottom in
-    /// the reference and 0.33pt above it in the build. Named mutant targets: collapsing
-    /// `topPadding` back to a bare `76`, or dropping the `.padding(.bottom,
-    /// Metrics.bottomInset)`, each fails this.
-    func testObPendingContentGeometryMatchesTheCommitFlowContainer() throws {
+    /// Step 2, Task 10 (DATED CORRECTION, 2026-09-29). Three pins stood here for the retired
+    /// Commit Flow "isMoved" layout: its container offsets (56 + 76, a 26pt inset), its flat gold
+    /// eyebrow, and its note's 34ch measure. H6 is now the handoff board's (`Home Workbench.dc.html`,
+    /// `data-screen-label="H6 On its way"`) and the founder's v2 `H6 On its way.jpg`, which draw
+    /// none of the three: the eyebrow is cream at 60%, the note has no max-width, and the column is
+    /// `padding:96px 28px 0;gap:22px` with the pill 20pt above the bar. Pinned to those numbers.
+    ///
+    /// *** NAMED MUTANTS: `10-h6-gold` (the eyebrow back to `TitheDark.gold`) and `10-h6-skye`
+    /// (the pill back to the default `.primary` skye) each die here. ***
+    func testObPendingLaysOutTheBoardsColumn() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
-        XCTAssertTrue(code.contains("static let containerTop: CGFloat = 56"))
-        XCTAssertTrue(code.contains("static let eyebrowSpacer: CGFloat = 76"))
-        XCTAssertTrue(
-            code.contains("static let topPadding: CGFloat = containerTop + eyebrowSpacer"),
-            "topPadding must be derived from the container offset plus the spacer, not a single literal"
-        )
-        XCTAssertTrue(code.contains("static let bottomInset: CGFloat = 26"))
-        XCTAssertTrue(code.contains(".padding(.bottom, Metrics.bottomInset)"))
+        XCTAssertEqual(ObPendingScreen.Metrics.gutter, 28)
+        XCTAssertEqual(ObPendingScreen.Metrics.moduleGap, 22)
+        XCTAssertEqual(ObPendingScreen.Metrics.figureGap, 10)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellGap, 12)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellRadius, 18)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellPadding, 18)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellLineGap, 6)
+        XCTAssertEqual(ObPendingScreen.Metrics.pillBottomMargin, 20)
+        XCTAssertEqual(ObPendingScreen.Metrics.framedPhotoTopGap, 24)
+        XCTAssertTrue(code.contains("TitheMicroLabel(Copy.eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink60)"),
+                      "the board's eyebrow is Futura 12 caps at 60% cream, not the retired gold")
+        XCTAssertFalse(code.contains("TitheDark.gold"))
+        XCTAssertTrue(code.contains("TithePillButton(Copy.doneCTA, style: .glass, action: done)"),
+                      "Done is the board's glass pill")
+        XCTAssertTrue(code.contains("HStack(alignment: .top, spacing: Metrics.cellGap) {"),
+                      "the two cells sit side by side (`grid-template-columns:1fr 1fr`)")
+        XCTAssertFalse(code.contains("noteMaxWidth"), "the board's note has no max-width")
+        // The column scrolls, so a large text size never pushes the cells under the pill.
+        XCTAssertTrue(code.contains("ScrollView(.vertical, showsIndicators: false)"))
     }
 
-    // MARK: - Phase 6 carry-in (fix6-geometry-report.md's own two open items)
-
-    /// `Tithe Commit Flow.dc.html:274` sets `obPending`'s eyebrow
-    /// `color:#E3C87E` FLAT — no alpha. It shipped at `.faint` (0.58), which
-    /// measured `rgb(143,124,80)` against the reference's own full-strength
-    /// `rgb(227,200,126)`; a tolerance match on the literal colour found ZERO
-    /// gold pixels in the build. Named mutant: revert the tone to `.faint`.
-    func testObPendingEyebrowRendersTheGoldFlatWithNoAlpha() throws {
-        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
-        XCTAssertTrue(
-            code.contains("TitheMicroLabel(Copy.eyebrow, tone: .flat, ink: TitheDark.gold)"),
-            "the eyebrow must carry the flat #E3C87E the markup declares, not an alpha rung"
-        )
-        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .flat), TitheOpacity.full)
-        XCTAssertNotEqual(
-            TitheMicroLabel.Metrics.opacity(for: .flat),
-            TitheMicroLabel.Metrics.opacity(for: .faint),
-            "`.flat` exists precisely because `.faint` was the wrong rung here"
-        )
-    }
-
-    /// `Tithe Commit Flow.dc.html:279` sets the note `max-width:34ch`. A `ch`
-    /// is the "0" advance in the element's own font, so the value is a font
-    /// measurement, not a transcribable constant — the build approximated it
-    /// with a literal `300` and wrapped one word early. Resolved by measuring:
-    /// `NeueHaasDisplay-Roman` at 16pt advances 9.92pt per "0", so 34ch =
-    /// 337.28pt. Named mutant: put the literal `300` back.
-    func testObPendingNoteWidthIsThirtyFourChOfTheRomanBodyFace() throws {
-        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
-        XCTAssertTrue(
-            code.contains(".frame(maxWidth: Metrics.noteMaxWidth, alignment: .leading)"),
-            "the note must measure in ch, not a literal point width"
-        )
-        XCTAssertFalse(
-            code.contains("maxWidth: 300"),
-            "the literal 300 was the approximation this pin replaces"
-        )
-        XCTAssertEqual(ObPendingScreen.Metrics.noteMeasureCharacters, 34)
-        XCTAssertEqual(ObPendingScreen.Metrics.noteFontSize, 16)
-
-        // The measured unit itself, to 0.01pt: CoreText's own horizontal
-        // advance for "0" in NeueHaasDisplay-Roman @16 is 9.92pt.
-        let unit = TitheMeasure.zeroAdvance(face: TitheTypography.Face.roman, size: 16)
-        XCTAssertEqual(unit, 9.92, accuracy: 0.01)
-        XCTAssertEqual(ObPendingScreen.Metrics.noteMaxWidth, 337.28, accuracy: 0.02)
-        XCTAssertLessThan(
-            ObPendingScreen.Metrics.noteMaxWidth,
-            402 - 2 * ObPendingScreen.Metrics.gutter,
-            "34ch must still fit inside the screen's own content width"
-        )
+    /// Step 2, Task 10: H7 is the board's (`Home Workbench.dc.html`, H7) — the receded figure at
+    /// 85%, the quiet-tone Done (cream 8%, no stroke) in place of the retired 0.40 outline, the
+    /// record card inside its own column, top-anchored under the framed photograph.
+    ///
+    /// *** NAMED MUTANT `10-h7-outline`: the Done back to `.outlineDark`; dies. ***
+    func testTransferSettledDrawsTheBoardsH7() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("TithePillButton(Copy.doneCTA, style: .quietTone, action: done)"))
+        XCTAssertTrue(code.contains(".foregroundStyle(TitheDark.ink85)"))
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .transferSettled), 22)
+        XCTAssertTrue(code.contains("let lines = Self.settledLines(attested: settledIsAttested, destination: content.destination)"))
+        XCTAssertTrue(code.contains("HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)"))
     }
 
     /// U-3 (UX audit 2026-09-20): the active-session Home's "View terms" / "End early" row

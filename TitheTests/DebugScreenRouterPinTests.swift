@@ -184,17 +184,15 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(ScreenFixtures.reclaimedComparisonLabel, "+8h 12m from July")
     }
 
-    /// `obPendingHeadline` break point embedded at `reference/obPending.png`'s own measured
-    /// line break (`Tithe Commit Flow.dc.html:277`'s `movedLine` span, `text-wrap:pretty`,
-    /// no explicit max-width — the 402pt frame minus this screen's 26pt gutters wraps
-    /// "On its way to Vanguard / brokerage." in Chromium; SwiftUI's greedy wrap breaks one
-    /// word earlier without the embedded `\n`). FIXTURE-LEVEL ONLY — `ScreenFixtures.swift`
-    /// is entirely `#if DEBUG` (§5 above) and `ObPendingScreen.headline` takes an arbitrary
-    /// institution name in production, so this break point belongs only in the calibration
-    /// fixture, never in production copy. Named mutant target: dropping the `\n` back to a
-    /// single space (the pre-fix string) fails this pin.
-    func testObPendingHeadlineFixtureBreaksAtTheReferencesMeasuredPoint() {
-        XCTAssertEqual(ScreenFixtures.obPendingHeadline, "On its way to Vanguard\nbrokerage.")
+    /// Step 2, Task 10 (DATED CORRECTION, 2026-09-29). This pinned the retired Commit Flow
+    /// fixture "On its way to Vanguard\nbrokerage." and its embedded break. H6 is now the board's
+    /// (`Home Workbench.dc.html`, H6: Medium 28, one line), and the fixture is P-104 over the
+    /// fixture destination through the live template, which is what her v2 `H6 On its way.jpg`
+    /// draws. Named mutant: a literal fixture string that drifts from the template dies here.
+    func testObPendingHeadlineFixtureIsTheLiveTemplateOverTheFixtureDestination() {
+        XCTAssertEqual(ScreenFixtures.obPendingHeadline, "On its way to Chase Savings.")
+        XCTAssertEqual(ScreenFixtures.obPendingHeadline,
+                       RedesignHomeMapping.pendingHeadline(destination: "Chase Savings"))
     }
 
     // MARK: - 6 · Router mapping (Task 6) — homeIdle renders the real screen

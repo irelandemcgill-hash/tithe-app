@@ -59,6 +59,11 @@ struct RedesignHomeScreen: View {
     /// layout, its own photograph, the record as the hero, and the lapsed card's two lines. Carried
     /// here rather than as a state because the resolver ranks the two together.
     var outstandingIsLapsed: Bool = false
+    /// Step 2, Task 10 (D4, addendum 36): H7's two forms. False draws the matched form her board
+    /// draws ("reached %@" + "Settled"); true, a transfer settled on the member's word with no
+    /// match, draws "moved to %@" + "On your word". The container passes
+    /// `ObligationSurface.settledRecede`'s own `attested` bool.
+    var settledIsAttested: Bool = false
 
     // Plan 4, Task 1 (G4; ruling H1): the actions the shipped Home wires, as parameters with no-op
     // defaults so the fixture route is unchanged. The container passes the shipped closures
@@ -336,20 +341,25 @@ struct RedesignHomeScreen: View {
     /// as the card under the transfer), so the shared card below the column never draws there.
     /// Step 2, Task 9: H3 (`.sessionActive`) draws no record card; neither her v2 `H3 Active.jpg`
     /// nor the board's H3 has one.
+    /// Step 2, Task 10: H7 (`.transferSettled`) draws its record card inside its own column, 32pt
+    /// under the Done pill (the board's `gap:22px` plus the card's `margin-top:10px`).
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
-            && state != .actionOutstanding && state != .sessionActive
+            && state != .actionOutstanding && state != .sessionActive && state != .transferSettled
             && content.hasReclaimedRecord
     }
 
     /// Step 2, Tasks 8 and 9. The states whose column is TOP-anchored at a measured height rather
     /// than bottom-aligned in the retired board's 472pt region: H2 and H2b at their hero's line,
     /// H3 at the board's content top. The value is the gap under the date row.
+    /// Step 2, Task 10: H7 is top-anchored too, directly under its framed photograph (which the
+    /// column draws first), at the board's `gap:22px`; so its value is the gap under the photograph.
     static func topAnchoredBlockGap(for state: RedesignHomeState) -> CGFloat? {
         switch state {
         case .actionOutstanding: return Metrics.outstandingBlockGap
         case .sessionActive: return Metrics.activeBlockGap
-        case .shieldFailure, .idle, .startingSoon, .justReclaimed, .transferPending, .transferSettled,
+        case .transferSettled: return Metrics.statusModuleGap
+        case .shieldFailure, .idle, .startingSoon, .justReclaimed, .transferPending,
              .upcomingRelevant, .empty, .unreadable:
             return nil
         }
@@ -1006,29 +1016,54 @@ struct RedesignHomeScreen: View {
         }
     }
 
+    /// H7 Settled (step 2, Task 10). The build reference is the founder's v2 `rulings-v2/H7 Settled
+    /// matched.jpg`, the numbers the board's H7 markup (`Home Workbench.dc.html`): the framed
+    /// photograph, then (`gap:22px`) the figure Bold 64 at -0.03em and 85% ("Recedes: figure at
+    /// 85% cream"), 10pt under it the line (Roman 22 at 70%), 14pt under that the small line
+    /// (Futura 12 caps at 55%), then the quiet-tone "Done" (cream 8%, no stroke) and the record
+    /// card 32pt under the pill.
+    ///
+    /// D4, her two forms (`settledLines`): matched reads "reached %@" + "Settled"; attested without
+    /// a match reads "moved to %@" + "On your word".
     private var transferSettledBlock: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(content.settledFigureLabel)
-                .font(TitheTypography.clockFigure)
-                .tracking(TitheTypography.RedesignTracking.clockFigure)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.88))
-                .titheLineBox(.clockFigure)
-            Spacer().frame(height: 9)
-            Text(Copy.settledLine(destination: content.destination))
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.72))
-                .titheLineBox(.bodySmall)
-            Spacer().frame(height: 12)
-            Text(Copy.settled)
-                .font(TitheTypography.subtitleSmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.68))
-                .titheLineBox(.subtitleSmall)
-            Spacer().frame(height: 26)
-            // `Tithe Tabs.dc.html:190` — `border:1px solid rgba(245,241,234,0.40)`,
-            // NOT the 0.15 hairline `02-TOKENS.md §5` names for the outline pill.
-            TithePillButton(Copy.doneCTA, style: .outlineDark,
-                            borderAlpha: Metrics.homeOutlineBorderAlpha, action: done)
+        let lines = Self.settledLines(attested: settledIsAttested, destination: content.destination)
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(content.settledFigureLabel)
+                    .font(TitheTypography.homeHeroFigure)
+                    .tracking(TitheTypography.RedesignTracking.homeStatusFigure)
+                    .foregroundStyle(TitheDark.ink85)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.heroMinimumScale)
+                Spacer().frame(height: Metrics.statusFigureGap)
+                Text(lines.main)
+                    .font(TitheTypography.homeSettledLine)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.homeSettledLine)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer().frame(height: Metrics.statusFigureGap + Metrics.settledSmallLineMargin)
+                TitheMicroLabel(lines.small, variant: .value, tone: .flat, ink: TitheDark.ink55)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer().frame(height: Metrics.statusModuleGap)
+            // `Home Workbench.dc.html`, H7: `height:56px;background:rgba(245,241,234,0.08)`, no
+            // stroke: the handoff's quiet tone ("step away"), not the retired board's 0.40 outline.
+            TithePillButton(Copy.doneCTA, style: .quietTone, action: done)
+            if content.hasReclaimedRecord {
+                Spacer().frame(height: Metrics.statusModuleGap + Metrics.settledRecordMargin)
+                HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// D4 (addendum 36). Matched: "reached %@" + "Settled". Attested without a match:
+    /// "moved to %@" + "On your word". `attested` comes from `ObligationSurface.settledRecede`
+    /// (`ObligationSurface.swift:11,43`), read-only.
+    static func settledLines(attested: Bool, destination: String) -> (main: String, small: String) {
+        attested
+            ? (String(format: Copy.movedToFormat, destination), Copy.onYourWord)      // P-115, P-107
+            : (String(format: Copy.reachedFormat, destination), Copy.settled)         // P-106, "Settled"
     }
 
     /// `Tithe Tabs.dc.html:206-212` (inside the `min-height:472` bottom-
@@ -1411,11 +1446,10 @@ struct RedesignHomeScreen: View {
         /// P-106 (step 2 rulings, addendum 36; H7 matched). Replaces "reached Future" (and the
         /// unlanded P-66a "reached Philanthropy").
         static let reachedFormat = "reached %@"
-        /// P-115, her P-106b (step 2 rulings, addendum 36; D4; H7 attested). Not drawn yet:
-        /// Task 10 draws H7's two forms.
+        /// P-115, her P-106b (step 2 rulings, addendum 36; D4; H7 attested). Drawn by
+        /// `transferSettledBlock` through `settledLines` since step 2 Task 10.
         static let movedToFormat = "moved to %@"
-        /// P-107 (step 2 rulings, addendum 36; D4; H7 attested, small line). Not drawn yet
-        /// (Task 10).
+        /// P-107 (step 2 rulings, addendum 36; D4; H7 attested, small line). Drawn since Task 10.
         static let onYourWord = "On your word"
         static let settled = "Settled"
         static let doneCTA = "Done"
@@ -1500,6 +1534,17 @@ struct RedesignHomeScreen: View {
         static let activeCellLineGap: CGFloat = 6
         /// The links: `gap:28px`.
         static let activeLinkGap: CGFloat = 28
+
+        // MARK: step 2, Task 10 (H7; the board's H7 markup, `Home Workbench.dc.html`)
+
+        /// The column's `gap:22px` (photograph, figure group, pill, record card).
+        static let statusModuleGap: CGFloat = 22
+        /// The figure group's `gap:10px`.
+        static let statusFigureGap: CGFloat = 10
+        /// The small line's own `margin-top:4px`.
+        static let settledSmallLineMargin: CGFloat = 4
+        /// The record card's own `margin-top:10px`.
+        static let settledRecordMargin: CGFloat = 10
 
         /// `Tithe Tabs.dc.html:99-101` — the bound cell's own `height:10px`
         /// spacer above it, and its `padding:14px 16px` / `gap:12px`.

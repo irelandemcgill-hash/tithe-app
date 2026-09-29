@@ -259,6 +259,12 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeRecordLabel,    17, 1.20),   // the record card's word
         (.homeLink,           16, 1.20),   // H3 / H4 quiet links
         (.homeCellLabel,      15, 1.20),   // H3 cell line, the record card's P-108
+        // Step 2, Task 10: H6 and H7 (`Home Workbench.dc.html`).
+        (.homeStatusHeadline, 28, 1.15),   // H6 P-104
+        (.homeStatusBody,     17, 1.40),   // H6 P-105
+        (.homeStatusCellLabel, 14, 1.20),  // H6 "Attested" / "Verified"
+        (.homeStatusCellValue, 18, 1.20),  // H6 cell values
+        (.homeSettledLine,    22, 1.20),   // H7 P-106 / P-115
         // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
         // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
         // below is transcribed from the markup declaration cited, not from §3,

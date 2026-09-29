@@ -76,6 +76,13 @@ enum HomeSeed {
         arguments.contains("-titheSeedHomeCoverHidden")
     }
 
+    /// Step 2, Task 10 capture aid. `-titheSeedHomeAttested`: `obVerified` draws H7's attested
+    /// form (D4: "moved to %@" + "On your word") rather than the matched form the board draws.
+    /// Reads nothing and writes nothing; the live form comes from `ObligationSurface.settledRecede`.
+    static func attested(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeAttested")
+    }
+
     /// Everything the fixture router hands the node's screen, gathered for the flow. `state` is
     /// what the router's own case resolves to (`DebugScreenRouter.swift`); the flow renders the
     /// REAL resolver's state and these values, so a mismatch shows.

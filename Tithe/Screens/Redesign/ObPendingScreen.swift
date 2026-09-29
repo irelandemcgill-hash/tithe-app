@@ -2,148 +2,63 @@ import SwiftUI
 
 // MARK: - ObPendingScreen
 //
-// Redesign Phase 5 (`_claude_code/screens/05-home.md` §6a). The Commit Flow
-// "isMoved" variant — `Tithe Commit Flow.dc.html:270-296` — confirmed as
-// ground truth for `obPending`'s own node by direct pixel inspection of
-// `reference/obPending.png`: full-bleed flat ground, no photo, no tab bar,
-// eyebrow/figure/headline/note/two-cell layout, a single "Done" pill at the
-// bottom. This is NOT `Tithe Tabs.dc.html`'s own standard `hsPending` block
-// (`05-home.md`'s own prose describes THAT rendering — eyebrow, "$25", "to
-// Future", a 16pt note, a quiet "View details" link); the reference PNG
-// settles which of the two the calibration build matches, per this
-// program's own "never build a screen you have not looked at" discipline.
+// H6 On its way (step 2, Task 10). The build reference is the founder's v2 `rulings-v2/H6 On its
+// way.jpg`; the numbers are the handoff board's H6 markup (`design_handoff_tithe_launch/boards/
+// Home Workbench.dc.html`, `data-screen-label="H6 On its way"`). Her words: "P-104 headline, P-105
+// body, and the Attested and Verified cells. "Done" dismisses the screen (today it opens the
+// ledger)."
 //
-// One further reported divergence: `05-home.md`'s own prose gives the
-// destination as "Chase Savings" ("headline 'On its way to Chase
-// Savings.'"); the ground truth (`Tithe Commit Flow.dc.html:393`,
-// `Future: { dest: 'Vanguard brokerage', ... }`) and the reference PNG both
-// read "Vanguard brokerage." Ground truth wins per `07-DECISIONS.md` §1 —
-// this is what ships; the prose mismatch is reported here, not resolved in
-// the doc.
+// The column (`padding:96px 28px 0;gap:22px`): the date, the framed photograph (150pt, radius 22),
+// the eyebrow (Futura 12 caps at 60%), the figure (Bold 64 at -0.03em) with P-104 10pt under it
+// (Medium 28 / 1.15 at -0.02em), P-105 (Roman 17 / 1.4 at 75%), and two tile cells side by side
+// (`gap:12px`; radius 18, padding 18, the label Roman 14 at 60%, the value Medium 18, "Not yet" at
+// 70%). The glass "Done" sits at the foot (`margin-top:auto;margin-bottom:20px`), 20pt above the
+// bar. This replaces the retired Commit Flow "isMoved" layout (a gold eyebrow, stacked caps cells,
+// a skye pill) the screen was first built from.
 //
-// BOUNDARY: router-only visual, built only from `Tithe/Components/Redesign/`
-// primitives as they ship today — no edits to that directory this phase.
+// The column scrolls, so a large text size never pushes P-105 or the cells under the pill; the
+// pill stays at the foot.
 struct ObPendingScreen: View {
     let figureLabel: String
     let headline: String
     let attestedValue: String
-    /// Step 2, Task 6 (H6 board picture): the date header the framed photograph sits under. Empty
-    /// (the default) draws no header.
+    /// The date header the framed photograph sits under. Empty (the default) draws no header.
     var dateLabel: String = ""
-    /// Step 2, Task 6 (H6 board picture): the standard tab bar, drawn on the fixture route only.
-    /// In the shipped tab shell the real bar is the one functional bar, so the flow passes false
-    /// (the same rule the four other Home screens follow).
+    /// The standard tab bar, drawn on the fixture route only. In the shipped tab shell the real
+    /// bar is the one functional bar, so the flow passes false (the rule every Home screen follows).
     var showsTabBar: Bool = true
-    /// Plan 4, Task 1 (G4; ruling H7): Done's action, default no-op (fixture route unchanged);
-    /// the container passes the shipped view-details route.
+    /// "Done". Step 2, Task 10: the container passes `HomeView.dismissPending`, which dismisses
+    /// this screen for the record (her ruling); it used to open the ledger.
     var done: () -> Void = {}
-    /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, where the outer
-    /// `.ignoresSafeArea()` below must leave the bottom inset alone so the Done pill clears the
-    /// real tab bar; false (default) on the fixture route, which lays out for the full 874pt
-    /// frame and keeps this screen byte-identical to before.
+    /// True in the shipped tab shell, where the outer `.ignoresSafeArea()` below must leave the
+    /// bottom inset alone so the Done pill clears the real tab bar; false (default) on the fixture
+    /// route, which lays out for the full frame.
     var respectsBottomInset: Bool = false
-    /// Fix plan A Task 2, fix round 2 (row A3, ruling R-AD). The one-render obligation notice, in
-    /// the R-W shape: a caption under the record's two cells, empty by default so `obPending`'s
-    /// fixture capture does not move by a byte. This screen is a member's transfer in flight —
-    /// exactly where a `withdrawn` or `needsRelink` result lands — and round 1 left it silent.
+    /// Fix plan A Task 2, fix round 2 (row A3, ruling R-AD). The one-render obligation notice: a
+    /// caption under the cells, empty by default so the fixture capture carries none.
     var notice: String = ""
-    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
-    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
-    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
-    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
-    /// that had not been drawn. No-op by default, which is every fixture capture.
+    /// Fix wave (ruling W-1). Called from the caption's own `.onAppear`, inside the
+    /// `notice.isEmpty` gate, so `HomeView.refresh()` retires a notice only once it was drawn.
     var onNoticeShown: () -> Void = {}
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TitheDark.ground.ignoresSafeArea()
+            TitheDark.homeGround.ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 0) {
-                // Step 2, Task 6: the framed photograph under the date (`H6 On its way.png`: date
-                // row, then a 150pt frame with radius 22, then the eyebrow). This replaces the
-                // source's flat 132pt top spacer with the header, the frame and the gap under it;
-                // the eyebrow onward is Task 10's to re-lay against the board.
-                Spacer().frame(height: Metrics.headerTop)
-                if !dateLabel.isEmpty {
-                    RedesignHomeDateHeader(label: dateLabel)
+            VStack(spacing: 0) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    column
                 }
-                TitheFramedPhoto(assetName: Metrics.photoAssetName)
-                    .padding(.top, Metrics.framedPhotoTopGap)
-                Spacer().frame(height: Metrics.framedPhotoBottomGap)
+                .scrollBounceBehavior(.basedOnSize)
 
-                // 2026-09-03 (Phase 6 carry-in). `Tithe Commit Flow.dc.html:274`
-                // sets this eyebrow `color:#E3C87E` FLAT — no alpha. It shipped
-                // as `.faint` (0.58), measured `rgb(143,124,80)` against the
-                // reference's own full-strength `rgb(227,200,126)`; a tolerance
-                // match on the literal colour found ZERO gold pixels in the
-                // build (fix6-geometry-report.md PART A). `.flat` is the tone
-                // added for exactly this row.
-                TitheMicroLabel(Copy.eyebrow, tone: .flat, ink: TitheDark.gold)
-                Spacer().frame(height: 18)
-
-                // 74pt Bold — one point off `clockFigure` (76pt), the
-                // nearest existing rung on the hero-figure ladder
-                // (68/76/88/54). Reported rather than adding a fifth,
-                // single-call-site font token for a 2pt difference.
-                Text(figureLabel)
-                    .font(TitheTypography.clockFigure)
-                    .tracking(TitheTypography.RedesignTracking.clockFigure)
-                    .monospacedDigit()
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.clockFigure)
-                Spacer().frame(height: 14)
-
-                // 27pt Bold — one point off `priceFigure` (26pt), the
-                // nearest existing rung. Same "report, don't add a
-                // single-use token" reasoning as the figure above.
-                Text(headline)
-                    .font(TitheTypography.priceFigure)
-                    .tracking(TitheTypography.RedesignTracking.priceFigure)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.priceFigure)
-                Spacer().frame(height: 12)
-
-                Text(Copy.note)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.66))
-                    .titheLineBox(.bodySmall)
-                    .frame(maxWidth: Metrics.noteMaxWidth, alignment: .leading)
-                Spacer().frame(height: 26)
-
-                VStack(spacing: 8) {
-                    cell(label: Copy.attested, value: attestedValue, valueOpacity: 1)
-                    cell(label: Copy.verified, value: Copy.notYet, valueOpacity: 0.5)
-                }
-
-                // Fix round 2 (ruling R-AD). ONE caption line, `TitheDark.ink62` /
-                // `subtitleSmall` — the same view and the same tokens as the other four Home
-                // screens' `noticeLine`. Never a modal, never a control. Its own preceding gap
-                // sits inside the gate, so an empty notice adds no spacer either.
-                if !notice.isEmpty {
-                    Spacer().frame(height: Metrics.noticeGap)
-                    Text(notice)
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheDark.ink62)
-                        .titheLineBox(.subtitleSmall)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(notice)
-                        // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: the
-                        // caption reports its own appearance, and only then may
-                        // `HomeView.refresh()` retire the notice. Inside the gate, so an absent
-                        // caption reports nothing.
-                        .onAppear(perform: onNoticeShown)
-                }
-
-                Spacer(minLength: 0)
-
-                TithePillButton(Copy.doneCTA, action: done)
+                TithePillButton(Copy.doneCTA, style: .glass, action: done)
+                    .padding(.top, Metrics.moduleGap)
+                    .padding(.horizontal, Metrics.gutter)
+                    .padding(.bottom, Metrics.pillBottomMargin)
+                    // On the fixture route the drawn bar overlays the frame's foot, so the pill
+                    // clears it by the board's 20pt.
+                    .padding(.bottom, showsTabBar ? TitheTabBar.Metrics.height(for: .standard) : 0)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.bottom, Metrics.bottomInset)
-            // Task 6: on the fixture route the drawn bar overlays the frame's foot, so the pill
-            // clears it (`H6 On its way.png`: pill bottom 26pt above the bar's top edge).
-            .padding(.bottom, showsTabBar ? TitheTabBar.Metrics.height(for: .standard) : 0)
 
             if showsTabBar {
                 VStack(spacing: 0) {
@@ -157,18 +72,87 @@ struct ObPendingScreen: View {
         .preferredColorScheme(.dark)
     }
 
-    private func cell(label: String, value: String, valueOpacity: Double) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            TitheMicroLabel(label, tone: .faint)
-            Spacer(minLength: 14)
-            Text(value)
-                .font(TitheTypography.bodyMedium)
-                .foregroundStyle(TitheColors.statementInk.opacity(valueOpacity))
-                .titheLineBox(.bodyMedium)
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: Metrics.headerTop)
+            if !dateLabel.isEmpty {
+                RedesignHomeDateHeader(label: dateLabel)
+            }
+            TitheFramedPhoto(assetName: Metrics.photoAssetName)
+                .padding(.top, Metrics.framedPhotoTopGap)
+
+            VStack(alignment: .leading, spacing: Metrics.moduleGap) {
+                TitheMicroLabel(Copy.eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink60)
+
+                VStack(alignment: .leading, spacing: Metrics.figureGap) {
+                    Text(figureLabel)
+                        .font(TitheTypography.homeHeroFigure)
+                        .tracking(TitheTypography.RedesignTracking.homeStatusFigure)
+                        .foregroundStyle(TitheDark.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Metrics.figureMinimumScale)
+                    Text(headline)
+                        .font(TitheTypography.headlineMedium)
+                        .tracking(TitheTypography.RedesignTracking.homeStatusHeadline)
+                        .foregroundStyle(TitheDark.ink)
+                        .titheLineBox(.homeStatusHeadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .accessibilityElement(children: .combine)
+
+                Text(Copy.note)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeStatusBody)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                // The board's grid stretches both cells to the taller one. An empty attested
+                // value (a record with no claim stamp) draws no cell, never an empty one.
+                HStack(alignment: .top, spacing: Metrics.cellGap) {
+                    if !attestedValue.isEmpty {
+                        cell(label: Copy.attested, value: attestedValue, valueInk: TitheDark.ink)
+                    }
+                    cell(label: Copy.verified, value: Copy.notYet, valueInk: TitheDark.ink70)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                // Fix round 2 (ruling R-AD). ONE caption line, `TitheDark.ink62` / `subtitleSmall`,
+                // the same view and tokens as the other Home screens' notice. Never a modal.
+                if !notice.isEmpty {
+                    Text(notice)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheDark.ink62)
+                        .titheLineBox(.subtitleSmall)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(notice)
+                        .onAppear(perform: onNoticeShown)
+                }
+            }
+            .padding(.top, Metrics.moduleGap)
         }
-        .padding(.vertical, 15)
-        .padding(.horizontal, 17)
-        .background(RoundedRectangle(cornerRadius: 18).fill(TitheDark.tile))
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One of the two cells (`background:#2E1F13;border-radius:18px;padding:18px;gap:6px`).
+    private func cell(label: String, value: String, valueInk: Color) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.cellLineGap) {
+            Text(label)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.homeStatusCellLabel)
+            Text(value)
+                .font(TitheTypography.labelMedium)
+                .foregroundStyle(valueInk)
+                .titheLineBox(.homeStatusCellValue)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Metrics.cellPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Metrics.cellRadius).fill(TitheDark.tile))
+        .accessibilityElement(children: .combine)
     }
 
     private enum Copy {
@@ -182,77 +166,29 @@ struct ObPendingScreen: View {
         static let doneCTA = "Done"
     }
 
-    /// Internal (not `private`) so `HomeScreensPinTests` can pin the measured
-    /// values directly rather than only source-scanning for them — the note
-    /// width in particular is a runtime font measurement, not a literal, and a
-    /// source scan alone cannot check the number it produces.
+    /// Internal (not `private`) so `HomeScreensPinTests` can pin the board's numbers directly.
     enum Metrics {
-        /// 2026-09-03 DATED CORRECTION (fix6 geometry round). The comment
-        /// that stood here argued `topPadding` should stay at 76 and that
-        /// the CTA needed no bottom inset, from an "iteration 1" percent-of-
-        /// frame-height eyeball of the Done pill. Both halves were wrong,
-        /// and a real pixel measurement settles it. Measured with PIL on
-        /// `reference/obPending.png` (804x1750px @2x) against
-        /// `build/shots/obPending.png` (1206x2622px @3x), both normalised to
-        /// pt: the eyebrow's own gold (`#E3C87E`) ink started at 136.50pt in
-        /// the reference and 79.33pt in the build (57pt too high), and the
-        /// Done pill's skye (`#A8C8E6`) fill ended 25.50pt above the frame
-        /// bottom in the reference and 0.33pt above it in the build (24pt
-        /// too low — the pill hugged the frame edge). The markup says the
-        /// same thing directly, and it is the markup these two constants now
-        /// cite, not a percentage.
-        ///
-        /// `Tithe Commit Flow.dc.html:272` — the `isMoved` content container
-        /// is `position:absolute;left:0;right:0;top:56px;bottom:0;
-        /// padding:0 26px 26px`.
-        static let containerTop: CGFloat = 56
-        /// `Tithe Commit Flow.dc.html:273` — that container's FIRST child,
-        /// a bare `<div style="height:76px"></div>` spacer sitting above the
-        /// eyebrow. The eyebrow's own box therefore starts at 56 + 76 = 132pt
-        /// from the frame top; the two constants are kept separate because
-        /// they are two distinct values in the source, not one number.
-        static let eyebrowSpacer: CGFloat = 76
-        static let topPadding: CGFloat = containerTop + eyebrowSpacer
-        /// Step 2, Task 6. The date row's top: 58pt puts its centre at 65pt, where `H6 On its way.png`
-        /// draws it (the frame then starts at 96pt, the picture's own figure). The standard Home
-        /// column's 80 was 22pt lower than the same picture; Task 7 moved both onto the one shared
-        /// figure, `RedesignHomeDateHeader.top`.
+        /// The date row's top: the one shared figure, `RedesignHomeDateHeader.top` (58).
         static let headerTop: CGFloat = RedesignHomeDateHeader.top
-        /// The frame sits 24pt under the date and the eyebrow 24pt under the frame
-        /// (`H6 On its way.png`: date line box ends 72pt, frame 96 to 246pt, eyebrow ~270pt).
+        /// The frame sits 24pt under the date (`H6 On its way.png`: date line box ends 72pt, frame
+        /// 96 to 246pt).
         static let framedPhotoTopGap: CGFloat = 24
-        static let framedPhotoBottomGap: CGFloat = 24
         static let photoAssetName = RedesignHomeScreen.photoAsset(for: .transferPending) ?? ""
-        /// Fix round 2 (ruling R-AD). The caption's own gap under the record's two cells — the
-        /// same 26 the note above the cells takes (`:104`), which is the only gap value this
-        /// column uses between blocks. Read only inside the notice gate, so an absent notice
-        /// costs nothing.
-        static let noticeGap: CGFloat = 26
-        /// The `26px` bottom half of that container's own `padding:0 26px
-        /// 26px` — absent before this fix, which is why the Done pill sat
-        /// flush against the frame's bottom edge.
-        static let bottomInset: CGFloat = 26
-        /// The `26px` horizontal half of the same `padding` declaration.
-        static let gutter: CGFloat = 26
-
-        /// `Tithe Commit Flow.dc.html:279` — the note's own `max-width:34ch`.
-        /// fix6-geometry-report.md left this open ("`ch` is font-metric-
-        /// dependent and not directly transcribable — reported, not guessed
-        /// at"), and the build approximated it with a literal `300`, which
-        /// wraps one word differently from the reference. Resolved here by
-        /// measuring the unit instead of guessing a point value: see
-        /// `TitheMeasure`. The note renders in `bodySmall` (Roman 16), which
-        /// is the font the `ch` is measured against — the two must stay in
-        /// step, so the size is named once below and used for both.
-        static let noteMeasureCharacters: CGFloat = 34
-        static let noteFontSize: CGFloat = 16
-        static var noteMaxWidth: CGFloat {
-            TitheMeasure.ch(
-                noteMeasureCharacters,
-                face: TitheTypography.Face.roman,
-                size: noteFontSize
-            )
-        }
+        /// The column: `padding:96px 28px 0;gap:22px`.
+        static let gutter: CGFloat = 28
+        static let moduleGap: CGFloat = 22
+        /// The figure and P-104: `gap:10px`.
+        static let figureGap: CGFloat = 10
+        /// At accessibility sizes the one-line figure scales down rather than wrap.
+        static let figureMinimumScale: CGFloat = 0.5
+        /// The two cells: `grid-template-columns:1fr 1fr;gap:12px`, `border-radius:18px;
+        /// padding:18px;gap:6px`.
+        static let cellGap: CGFloat = 12
+        static let cellRadius: CGFloat = 18
+        static let cellPadding: CGFloat = 18
+        static let cellLineGap: CGFloat = 6
+        /// The pill's `margin-bottom:20px` above the bar.
+        static let pillBottomMargin: CGFloat = 20
     }
 }
 

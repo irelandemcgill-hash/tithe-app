@@ -148,8 +148,9 @@ final class HomeCopyPinTests: XCTestCase {
 
         // MARK: obPending
         .init(node: "obPending", text: "Transfer pending", source: "Tabs:170", file: obPending),
-        .init(node: "obPending", text: "On its way to Vanguard brokerage.",
-              source: "template Commit:585 — 'On its way to ' + pd.dest + '.', dest at Commit:393", file: fixtures),
+        // Step 2, Task 10: the fixture headline is P-104 composed by the live template
+        // (`ScreenFixtures.obPendingHeadline`), so the words live in the mapping's one constant.
+        .init(node: "obPending", text: "On its way to %@.", source: "Rulings 2026-09-29 P-104", file: homeMapping),
         // Step 2 (2026-09-29): `Commit:586`'s note is replaced by her P-105. Moved, not deleted.
         .init(node: "obPending",
               text: "On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified.",
@@ -157,7 +158,8 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "obPending", text: "Attested", source: "Tabs:1570", file: obPending),
         .init(node: "obPending", text: "Verified", source: "Tabs:1534", file: obPending),
         .init(node: "obPending", text: "Not yet", source: "Commit:289", file: obPending),
-        .init(node: "obPending", text: "Today 21:22", source: "Commit:285", file: fixtures),
+        // Step 2, Task 10: the fixture stamp her v2 H6 draws (the live value is `attestedValue`).
+        .init(node: "obPending", text: "Today 4:12 PM", source: "Commit:285", file: fixtures),
         .init(node: "obPending", text: "Done", source: "Tabs:121", file: obPending),
 
         // MARK: obVerified
@@ -286,7 +288,6 @@ final class HomeCopyPinTests: XCTestCase {
         let templates = Self.pins.filter(\.isTemplate).map(\.text).sorted()
         XCTAssertEqual(templates, [
             "14 apps will be shielded until 22:00.",
-            "On its way to Vanguard brokerage.",
             // Step 2, Task 9: the widget's template left with the widget; H5's hero is a template
             // now (the duration is `fmtDur`'s, the words the frame's).
             "38m came back to you.",
@@ -491,6 +492,23 @@ final class HomeCopyPinTests: XCTestCase {
         XCTAssertEqual(RedesignHomeScreen.settledLine(destination: "American Red Cross"), "reached American Red Cross")
         XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: "Chase Savings"), "to Chase Savings if ended early")
         XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: "the house"), "to the house if ended early")
+    }
+
+    /// Step 2, Task 10 (D4, addendum 36). Her table: "| Attested, not matched | moved to %@ (P-106b,
+    /// numbered P-115) | On your word (P-107) |" and "| Matched | reached %@ (P-106) | Settled |".
+    /// `attested` is `ObligationSurface.settledRecede`'s own bool, read only.
+    ///
+    /// *** NAMED MUTANT `10-attested-inverted`: swap the two arms of `settledLines` (`!attested`);
+    /// both forms' assertions die. ***
+    func test_h7ReadsOnYourWordUntilAMatch() {
+        let matched = RedesignHomeScreen.settledLines(attested: false, destination: "Chase Savings")
+        XCTAssertEqual(matched.main, "reached Chase Savings")
+        XCTAssertEqual(matched.small, "Settled")
+        let onWord = RedesignHomeScreen.settledLines(attested: true, destination: "Chase Savings")
+        XCTAssertEqual(onWord.main, "moved to Chase Savings")
+        XCTAssertEqual(onWord.small, "On your word")
+        XCTAssertEqual(RedesignHomeScreen.settledLines(attested: true, destination: "American Red Cross").main,
+                       "moved to American Red Cross", "a gift's destination is its cause name, from the resolver")
     }
 
     // MARK: - Task 5: her strings, each under its P-number (step 2 rulings, addendum 36)

@@ -333,6 +333,14 @@ enum RedesignHomeMapping {
         String(format: Copy.pendingHeadlineFormat, destination)
     }
 
+    /// Step 2, Task 10 (D4, addendum 36). Which of H7's two forms the surface asks for: the
+    /// `attested` bool `ObligationSurface.settledRecede` already carries (`ObligationSurface.swift:11,43`,
+    /// `attestedAt != nil`), read and never recomputed. Every other surface answers false.
+    static func settledIsAttested(_ surface: ObligationSurface) -> Bool {
+        if case .settledRecede(_, let attested) = surface { return attested }
+        return false
+    }
+
     /// "Today 9:22 PM" the day the member claimed the transfer, "Thursday 9:22 PM" afterwards;
     /// nil when the record carries no claim stamp (then the cell shows nothing, never a
     /// fabricated time). The frame's own "Today 21:22" is the fixture literal.

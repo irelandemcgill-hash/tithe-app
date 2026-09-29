@@ -397,6 +397,8 @@ struct HomeView: View {
         // P-104 (step 2 rulings): the destination is the resolver's, not the destination type's label.
         variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: destination)
         variants.pendingAttestedValue = RedesignHomeMapping.attestedValue(claimedAt: pendingRecord?.claimedAt, now: now) ?? ""
+        // D4 (step 2, Task 10): H7 reads "On your word" until a match, from the surface's own bool.
+        variants.settledIsAttested = RedesignHomeMapping.settledIsAttested(surface)
         // Obligation plan Task 2, site (v): the lapsed variant of `.actionOutstanding`. Same
         // nested-flag reasoning as site (vi) above — this function only compiles under
         // REDESIGN_ENABLED already.
@@ -470,7 +472,9 @@ struct HomeView: View {
             endEarly: { sessionService.requestUnlockOptions() },
             startReclaiming: beginSetupFlow,
             settledDone: { if case .settledRecede(let record, _) = surface { dismissRecede(record) } },
-            pendingDone: { showLedgerFromLine = true },
+            // Step 2, Task 10 (her H6 ruling): "Done" dismisses the screen; it no longer opens the
+            // ledger, which stays reachable from Clarity.
+            pendingDone: { if case .pending(let record) = surface { dismissPending(record) } },
             tryAgain: refresh,
             carriedAlertTap: { isPresentingDebtSettle = true }
         )
@@ -1549,12 +1553,38 @@ struct HomeView: View {
     /// The surface for this render — the pure resolver's answer, minus a
     /// settled card the member already dismissed.
     private func obligationSurface(now: Date) -> ObligationSurface {
-        let surface = ObligationSurface.resolve(records: obligationRecords, now: now)
-        if case .settledRecede(let r, _) = surface,
-           AppGroup.defaults.bool(forKey: "tithe.witness.recedeDismissed.\(r.id.uuidString)") {
+        Self.visibleSurface(
+            records: obligationRecords, now: now,
+            isPendingDismissed: { AppGroup.defaults.bool(forKey: Self.pendingDismissedKey($0)) },
+            isRecedeDismissed: { AppGroup.defaults.bool(forKey: "tithe.witness.recedeDismissed.\($0.uuidString)") }
+        )
+    }
+
+    /// Step 2, Task 10 (her H6 ruling: ""Done" dismisses the screen (today it opens the ledger)").
+    /// The surface Home draws, pure so it pins without a view: the resolver's answer over the
+    /// records, less any record whose PENDING state the member dismissed with H6's "Done", and
+    /// less a settled card the member dismissed with H7's "Done" (unchanged). The pending
+    /// dismissal hides that record only while `ObligationPolicy` still reads it as
+    /// `.pendingWitness` (read only), so the state beneath shows now and, once the record is
+    /// matched or lapses, its next state surfaces as before. No record is read or written here.
+    static func visibleSurface(records: [ConsequenceRecord], now: Date,
+                               isPendingDismissed: (UUID) -> Bool,
+                               isRecedeDismissed: (UUID) -> Bool) -> ObligationSurface {
+        let shown = records.filter { record in
+            !(isPendingDismissed(record.id) && ObligationPolicy.state(of: record, now: now) == .pendingWitness)
+        }
+        let surface = ObligationSurface.resolve(records: shown, now: now)
+        if case .settledRecede(let r, _) = surface, isRecedeDismissed(r.id) {
             return .none
         }
         return surface
+    }
+
+    /// Home's own flag for a dismissed H6, one per record, beside the settled card's
+    /// `tithe.witness.recedeDismissed.<id>`. A display preference Home owns: nothing on the money
+    /// path reads it.
+    static func pendingDismissedKey(_ id: UUID) -> String {
+        "tithe.witness.pendingDismissed.\(id.uuidString)"
     }
 
     /// Unpacks the two gating cases into one card payload.
@@ -1722,6 +1752,14 @@ struct HomeView: View {
 
     private func dismissRecede(_ record: ConsequenceRecord) {
         AppGroup.defaults.set(true, forKey: "tithe.witness.recedeDismissed.\(record.id.uuidString)")
+        refresh()
+    }
+
+    /// Step 2, Task 10: H6's "Done". Writes Home's own display flag for this record and
+    /// re-resolves; the record, the witness check and the settlement are untouched (the check still
+    /// runs on every foreground, `TitheApp`'s `checkPendingTransfers`).
+    private func dismissPending(_ record: ConsequenceRecord) {
+        AppGroup.defaults.set(true, forKey: Self.pendingDismissedKey(record.id))
         refresh()
     }
 

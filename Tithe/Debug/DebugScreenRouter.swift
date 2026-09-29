@@ -635,7 +635,9 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(
                 state: .transferSettled,
                 content: ScreenFixtures.homeContent(for: .transferSettled),
-                dateLabel: ScreenFixtures.homeStandardDateLabel
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                // Step 2, Task 10 (D4): `-titheSeedHomeAttested` draws the attested form.
+                settledIsAttested: HomeSeed.attested(arguments: ProcessInfo.processInfo.arguments)
             )
         case .homeEmpty:
             RedesignHomeScreen(

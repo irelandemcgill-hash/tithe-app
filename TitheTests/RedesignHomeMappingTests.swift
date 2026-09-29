@@ -50,6 +50,20 @@ final class RedesignHomeMappingTests: XCTestCase {
         )
     }
 
+    /// Step 2, Task 10 (D4). H7's form comes from the surface's own `attested` bool
+    /// (`ObligationSurface.settledRecede(_, attested:)`), and from nothing else; every other surface
+    /// answers false (the matched form is the board's, and it is never drawn off `.settledRecede`).
+    ///
+    /// *** NAMED MUTANT `10-attested-constant`: return `false` always; the attested row dies. ***
+    func test_h7sFormIsTheSurfacesAttestedBool() {
+        let record = ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_800_000_000),
+                                       method: .future, amountOrGoal: 40, goalType: nil, outcome: .owed)
+        XCTAssertTrue(RedesignHomeMapping.settledIsAttested(.settledRecede(record, attested: true)))
+        XCTAssertFalse(RedesignHomeMapping.settledIsAttested(.settledRecede(record, attested: false)))
+        XCTAssertFalse(RedesignHomeMapping.settledIsAttested(.pending(record)))
+        XCTAssertFalse(RedesignHomeMapping.settledIsAttested(.none))
+    }
+
     func test_contentRendersEveryValueThroughTheShippedFormatters() {
         let c = RedesignHomeMapping.content(fullSources())
         XCTAssertEqual(c.outstandingReclaimedLabel, "1h 13m")

@@ -52,6 +52,10 @@ struct RedesignHomeVariants: Equatable {
     /// MODEL.md §2`) already groups outstanding/lapsed under one rank — this is a display fact
     /// about that rank, not a different rank.
     var outstandingIsLapsed: Bool = false
+    /// Step 2, Task 10 (D4, addendum 36): which of H7's two forms to draw, the `attested` bool of
+    /// `ObligationSurface.settledRecede` (`RedesignHomeMapping.settledIsAttested`). False, the
+    /// matched form the board draws, by default.
+    var settledIsAttested: Bool = false
 
     static func == (lhs: RedesignHomeVariants, rhs: RedesignHomeVariants) -> Bool {
         lhs.soonHeroLine == rhs.soonHeroLine && lhs.soonSubLine == rhs.soonSubLine
@@ -60,6 +64,7 @@ struct RedesignHomeVariants: Equatable {
             && lhs.pendingFigure == rhs.pendingFigure && lhs.pendingHeadline == rhs.pendingHeadline
             && lhs.pendingAttestedValue == rhs.pendingAttestedValue
             && lhs.outstandingIsLapsed == rhs.outstandingIsLapsed
+            && lhs.settledIsAttested == rhs.settledIsAttested
     }
 }
 
@@ -219,6 +224,7 @@ struct RedesignHomeFlow: View {
             dateLabel: dateLabel,
             habitsBound: habitsBound,
             outstandingIsLapsed: Self.showsLapsedNode(state: state, isLapsed: variants.outstandingIsLapsed),
+            settledIsAttested: variants.settledIsAttested,
             restoreAccess: actions.restoreAccess,
             completeTransfer: actions.completeTransfer,
             viewTerms: actions.viewTerms,
