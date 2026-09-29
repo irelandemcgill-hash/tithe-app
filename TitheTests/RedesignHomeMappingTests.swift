@@ -790,7 +790,7 @@ final class RedesignHomeMappingTests: XCTestCase {
 
         let flow = try Self.code("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
         // 2026-09-29 DATED CORRECTION (step 2 final review, item 5): the label is read once, on
-        // appear, into `StoredNames` (`test_theB4SheetReadsTheStoresOnceOnAppear`), not in `body`.
+        // creation, into `StoredNames` (`test_theB4SheetReadsTheStoresOnceAtCreationAndIsNeverBlank`), not in `body`.
         XCTAssertTrue(flow.contains("linkedDestinationLabel: RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())"))
         XCTAssertTrue(flow.contains("linkedAccountName: linkedDestinationLabel,"), "the headline reads the one label")
         XCTAssertFalse(flow.contains(".accountName"), "the raw Plaid account name reaches no destination string")
@@ -800,20 +800,33 @@ final class RedesignHomeMappingTests: XCTestCase {
 
     /// Step 2 final review, item 5. The B4 sheet read the Keychain (and the onboarding store) in
     /// its `body`, again on every state change, the check's `working` flips included. The stores
-    /// are now read once, on appear, into `@State`, as `HomeView.refresh()` caches its names.
+    /// are now read once, when the sheet is created, into a `@StateObject` holder (its autoclosure
+    /// runs once per sheet identity), as `HomeView.refresh()` caches its names.
     ///
-    /// *** NAMED MUTANT `ff5-body-read` (`sheet(_:)` reads `StoredNames.read()` itself in place of
-    /// its parameter) dies on the render-path assertion. ***
-    func test_theB4SheetReadsTheStoresOnceOnAppear() throws {
+    /// 2026-09-29 DATED CORRECTION (scoped re-review): the first version read them in `.onAppear`
+    /// on a `Group` that was EMPTY until the read landed, with the names optional. `.onAppear` on
+    /// an empty `Group` need not fire, which could leave B4 blank with no buttons. The names are
+    /// now never optional and `body` draws the sheet unconditionally.
+    ///
+    /// *** NAMED MUTANTS: `ff5-body-read` (`sheet(_:)` reads `StoredNames.read()` itself in place
+    /// of its parameter) dies on the "nowhere else" count; `ff5-blank` (the optional `Group` +
+    /// `.onAppear` body restored) dies on the body assertion. ***
+    func test_theB4SheetReadsTheStoresOnceAtCreationAndIsNeverBlank() throws {
         let flow = try Self.code("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
-        XCTAssertTrue(flow.contains("@State private var storedNames: StoredNames?"))
-        XCTAssertTrue(flow.contains("if storedNames == nil { storedNames = StoredNames.read() }"),
-                      "read once, on appear")
+        XCTAssertTrue(flow.contains("@StateObject private var storedNames = StoredNamesHolder()"))
+        XCTAssertTrue(flow.contains("init(names: StoredNames = StoredNames.read()) { self.names = names }"),
+                      "read once, when the holder is created")
         XCTAssertEqual(flow.components(separatedBy: "StoredNames.read()").count - 1, 1, "and nowhere else")
+        XCTAssertTrue(flow.contains("""
+            var body: some View {
+                sheet(storedNames.names)
+            }
+        """), "the sheet is drawn unconditionally: never blank")
+        XCTAssertFalse(flow.contains(".onAppear"), "no read waits on an appearance")
         guard let bodyStart = flow.range(of: "var body: some View {"),
               let renderEnd = flow.range(of: "private var attestVisible: Bool {", range: bodyStart.upperBound..<flow.endIndex),
               let readStart = flow.range(of: "static func read() -> StoredNames {"),
-              let readEnd = flow.range(of: "@State private var storedNames", range: readStart.upperBound..<flow.endIndex) else {
+              let readEnd = flow.range(of: "final class StoredNamesHolder", range: readStart.upperBound..<flow.endIndex) else {
             return XCTFail("could not isolate body and the one read")
         }
         let renderPath = flow[bodyStart.upperBound..<renderEnd.lowerBound]
@@ -822,6 +835,10 @@ final class RedesignHomeMappingTests: XCTestCase {
         let reads = flow[readStart.upperBound..<readEnd.lowerBound]
         XCTAssertEqual(reads.components(separatedBy: "LinkedAccountStore(").count - 1, 2, "both Keychain reads live in read()")
         XCTAssertEqual(flow.components(separatedBy: "LinkedAccountStore(").count - 1, 2, "and nowhere else in the flow")
+        // The holder keeps exactly what it was given (the seam the one read goes through).
+        let names = RedesignFulfillFlow.StoredNames(linkedDestinationLabel: "Chase Savings",
+                                                    memberDestinationName: "the house", sourceLabel: "Chase Checking")
+        XCTAssertEqual(RedesignFulfillFlow.StoredNamesHolder(names: names).names, names)
     }
 
     // MARK: - H11's "Where it redirects" (step 2, Task 12)

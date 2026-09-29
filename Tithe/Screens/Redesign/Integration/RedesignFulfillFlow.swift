@@ -73,21 +73,23 @@ struct RedesignFulfillFlow: View {
         }
     }
 
-    /// Final review fix (2026-09-29): the stores are read ONCE, on appear, the way `HomeView`
-    /// caches its own two names in `refresh()`, and never in `body` (which re-evaluates on every
-    /// state change, the check's included). Nil until then, and nothing is drawn until then, so a
-    /// fallback name never flashes before the real one.
-    @State private var storedNames: StoredNames?
+    /// Holds the names read once. A `@StateObject`, because its initial value is an autoclosure
+    /// SwiftUI runs once per sheet identity; a `@State` initial value would be re-evaluated (the
+    /// Keychain read again, then discarded) every time `HomeView` rebuilds the sheet's content.
+    final class StoredNamesHolder: ObservableObject {
+        let names: StoredNames
+        init(names: StoredNames = StoredNames.read()) { self.names = names }
+    }
+
+    /// Final review fix (2026-09-29), restructured in the re-review: the stores are read ONCE,
+    /// when the sheet is created, the way `HomeView` caches its own two names in `refresh()`, and
+    /// never in `body` (which re-evaluates on every state change, the check's included). Never
+    /// optional, so the sheet can never draw blank: an earlier version read them in `.onAppear`
+    /// on an empty `Group`, which need not fire.
+    @StateObject private var storedNames = StoredNamesHolder()
 
     var body: some View {
-        Group {
-            if let storedNames {
-                sheet(storedNames)
-            }
-        }
-        .onAppear {
-            if storedNames == nil { storedNames = StoredNames.read() }
-        }
+        sheet(storedNames.names)
     }
 
     private func sheet(_ names: StoredNames) -> some View {
