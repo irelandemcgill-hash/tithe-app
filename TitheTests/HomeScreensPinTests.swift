@@ -591,7 +591,40 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertEqual(TitheFramedPhoto.Metrics.radius, 22, "README: radius 22px")
     }
 
-    // MARK: - Step 2, Task 7: the date header
+    // MARK: - Step 2, Task 7: H1 and the date header
+
+    /// H1 (`homeFailure`) draws the board's four elements and nothing else: eyebrow, the
+    /// statement with its break, P-96, and "Restore access" as the glass pill; no photograph;
+    /// top-anchored at the text-led content top; the router routes the node to this state.
+    /// *** NAMED MUTANTS: `h1-body` (the P-96 `Text` removed), `h1-pill` (the pill back to the
+    /// default blue `.primary`), `h1-anchor` (H1 back in the bottom-aligned 472 region). ***
+    func test_h1DrawsTheBoardsFourElements() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let start = try XCTUnwrap(code.range(of: "private var shieldFailureBlock: some View {"))
+        let end = try XCTUnwrap(code.range(of: "private var actionOutstandingBlock", range: start.upperBound..<code.endIndex))
+        let block = String(code[start.upperBound..<end.lowerBound])
+        let order = ["TitheMicroLabel(Copy.failureEyebrow", "Text(Copy.failureHeadline)",
+                     "Text(Copy.failureBody)", "TithePillButton(Copy.failureCTA, style: .glass"]
+        var cursor = block.startIndex
+        for element in order {
+            let hit = try XCTUnwrap(block.range(of: element, range: cursor..<block.endIndex),
+                                    "H1 lost (or reordered) \(element)")
+            cursor = hit.upperBound
+        }
+        XCTAssertTrue(block.contains(".foregroundStyle(TitheDark.ink75)"), "P-96 at 75%")
+        XCTAssertTrue(block.contains("ink: TitheDark.ink60"), "the eyebrow at 60%, as the board draws it")
+        XCTAssertFalse(block.contains("Image("), "H1 has no photograph")
+        XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: .shieldFailure), .none)
+        XCTAssertNil(RedesignHomeScreen.photoAsset(for: .shieldFailure))
+        XCTAssertTrue(code.contains("if state == .shieldFailure {"), "H1 is top-anchored, not in the 472 region")
+        XCTAssertTrue(code.contains("static let textLedContentTop: CGFloat = 140"), "Home Workbench.dc.html:56, padding-top 140")
+        XCTAssertTrue(code.contains(#"static let failureHeadline = "Screen Time\naccess is off.""#))
+
+        let router = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        let routerBody = try XCTUnwrap(router.range(of: "var body: some View {"))
+        let node = try XCTUnwrap(router.range(of: "case .homeFailure:\n", range: routerBody.upperBound..<router.endIndex))
+        XCTAssertTrue(router[node.upperBound...].prefix(160).contains("RedesignHomeScreen(\n                state: .shieldFailure"))
+    }
 
     /// The date header sits where the board draws it: `top:58px`, one shared figure for the
     /// standard column and H6 (the old standard `62 + 18` put every state 22pt low).

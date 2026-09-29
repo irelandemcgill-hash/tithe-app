@@ -251,6 +251,7 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeDateLabel,      14, 1.40),   // Tithe Commit Flow.dc.html
         (.homeTitleHeadline,  30, 1.10),   // Tithe Tabs.dc.html
         (.homeIdleHeadline,   40, 1.02),   // Tithe Tabs.dc.html
+        (.homeStatementBody,  20, 1.35),   // Home Workbench.dc.html:56 (step 2, H1)
         // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
         // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
         // below is transcribed from the markup declaration cited, not from §3,

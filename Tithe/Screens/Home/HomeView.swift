@@ -393,7 +393,14 @@ struct HomeView: View {
     /// the schedule (the shipped soon hero has no terms surface; the upcoming card's own reach).
     private func redesignActions(surface: ObligationSurface) -> RedesignHomeActions {
         RedesignHomeActions(
-            restoreAccess: { Task { await focusAuthService.requestAuthorization() } },
+            // Step 2, Task 7 (D3): H1's "Restore access" does what the full-screen gate's CTA does
+            // (`TitheApp`'s `GateScreenTimeScreen` primaryAction, ruling R15): it opens Settings,
+            // where a member who turned Screen Time access off turns it back on.
+            restoreAccess: {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            },
             completeTransfer: {
                 // Obligation plan Task 2, site (iv): the card now pushes to `RedesignFulfillFlow`
                 // (which claims via `settlementService.settle` itself) rather than settling
@@ -452,10 +459,11 @@ struct HomeView: View {
     ///
     /// Source map (every input, its live source, read in `body`/`refresh`):
     ///   shieldFailure         ← !focusAuthService.isAuthorized (§8.21 rank 1;
-    ///                           the re-authorization cover in TitheApp sits
-    ///                           over the same condition today — this state is
-    ///                           what a member sees the moment that cover is
-    ///                           rethought, and previews/tests see it now)
+    ///                           since step 2 D3 (2026-09-29) TitheApp's
+    ///                           cover presents only on
+    ///                           `ScreenTimeGate.showsFullScreenGate`, so a
+    ///                           member who granted access and later turned
+    ///                           it off sees this state, H1, on Home)
     ///   pendingTransferAction ← TransferEngineGate.pendingTransferAction
     ///                           (§8.8 — CONSTANT false until the self-
     ///                           transfer engine lands; absence, not

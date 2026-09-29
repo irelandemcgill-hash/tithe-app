@@ -366,6 +366,31 @@ struct RedesignHomeScreen: View {
                 // this component's own geometry once, the reference's own
                 // geometry once — the tell that this is a pure Y-offset
                 // bug, not literal duplicate content).
+                // Step 2, Task 7 (H1). The text-led state is TOP-anchored, not bottom-aligned in
+                // the 472pt region: the handoff draws its eyebrow at 140pt from the screen top
+                // (`Home Workbench.dc.html:56`, `padding:140px 28px 0`), the README's "Content top:
+                // 150px on text-led states" rung. Same block and same entrance, other anchor.
+                if state == .shieldFailure {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if entranceRise {
+                            if hasRisen {
+                                stateBlock
+                                    .transition(.opacity.combined(with: .offset(y: Metrics.stateBlockRise)))
+                            }
+                        } else {
+                            stateBlock
+                        }
+                    }
+                    .padding(.top, Metrics.textLedBlockGap)
+                    .padding(.horizontal, Metrics.gutter)
+                    .onAppear {
+                        guard entranceRise else { return }
+                        withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.stateBlockRiseDuration),
+                                                            reduceMotion: reduceMotion)) {
+                            hasRisen = true
+                        }
+                    }
+                } else {
                 VStack(alignment: .leading, spacing: 0) {
                     // `05-home.md:30`'s 380ms rise, carried as a TRANSITION on the block's own
                     // insertion so nothing is left holding the settled view.
@@ -402,6 +427,7 @@ struct RedesignHomeScreen: View {
                                                         reduceMotion: reduceMotion)) {
                         hasRisen = true
                     }
+                }
                 }
 
                 noticeLine
@@ -530,35 +556,34 @@ struct RedesignHomeScreen: View {
         }
     }
 
+    /// H1, Screen Time off (step 2, Task 7; `H1 Screen Time off.png`, markup
+    /// `Home Workbench.dc.html:56`). Four elements, left-aligned, 18pt apart: the eyebrow (Futura
+    /// 12, 0.16em, caps, 60%), the statement (Bold 46 / 0.98, -0.03em; the `\n` keeps the board's
+    /// "Screen Time / access is off." break), P-96 (Roman 20 / 1.35 at 75%), and "Restore access"
+    /// as the glass pill (8pt more above it: `margin-top:8px`). No photograph (`photoTreatment`
+    /// `.none`); the tab bar is the screen's own or, live, the shell's.
+    ///
+    /// The eyebrow stays (the handoff's note: "Eyebrow kept: the state can't be inferred"), and
+    /// The body line is the one the handoff added "so the state explains itself" (P-96, step 2
+    /// rulings, addendum 36); it supersedes the FD-85 cut of the older sub line, which stays cut.
     private var shieldFailureBlock: some View {
-        VStack(spacing: 0) {
-            // "`NOTHING IS SHIELDED`" is `rgba(245,241,234,0.70)`
-            // (`Tithe Tabs.dc.html:196`) — 2026-09-03 primitive-fix round:
-            // `TitheMicroLabel.Tone` now carries the `.strongDark` (0.70)
-            // rung (`TitheMicroLabel.swift`'s own dated comment); repointed
-            // from the `.soft` (0.66) approximation this comment used to
-            // document, now that the primitive itself has the exact rung.
-            TitheMicroLabel(Copy.failureEyebrow, tone: .strongDark)
-            Spacer().frame(height: 16)
+        VStack(alignment: .leading, spacing: Metrics.textLedGap) {
+            TitheMicroLabel(Copy.failureEyebrow, variant: .value, tone: .flat, ink: TitheDark.ink60)
             Text(Copy.failureHeadline)
-                .font(TitheTypography.headlineBold)
-                .tracking(TitheTypography.RedesignTracking.headlineBold)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.headlineBold)
-                .frame(maxWidth: 300)
-            // Copy test, Task 3 (FD-85, 2026-09-16). The sub line
-            // "Tithe can't shield anything without it." was CUT here, with its
-            // headline-to-sub rung (`Spacer().frame(height: 14)`): it stated a
-            // third time the fact the eyebrow above ("Nothing is shielded") and
-            // the headline ("Screen Time\naccess is off.") already state by
-            // being stacked, and the pill below ("Restore access") already
-            // answers. Stacking the state on its cause IS the statement of the
-            // dependency. The content-to-CTA rung (34) survives, alone.
-            Spacer().frame(height: 34)
-            TithePillButton(Copy.failureCTA, action: restoreAccess)
+                .font(TitheTypography.homeStatementHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeStatementHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Copy.failureBody)
+                .font(TitheTypography.homeStatementBody)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeStatementBody)
+                .fixedSize(horizontal: false, vertical: true)
+            TithePillButton(Copy.failureCTA, style: .glass, action: restoreAccess)
+                .padding(.top, Metrics.textLedPillExtraGap)
         }
-        .frame(maxWidth: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var actionOutstandingBlock: some View {
@@ -1142,9 +1167,8 @@ struct RedesignHomeScreen: View {
         /// Nothing replaces it: `failureEyebrow` above and `failureHeadline` beside it carry
         /// the state and its cause, and `failureCTA` below carries the act.
         static let failureCTA = "Restore access"
-        /// P-96 (step 2 rulings, addendum 36; H1 body). Not drawn yet: Task 7 rebuilds H1 with
-        /// eyebrow, headline, this body and the CTA. The same words are FINAL on
-        /// `GateScreenTimeScreen.Copy.sub`.
+        /// P-96 (step 2 rulings, addendum 36; H1 body). Drawn by `shieldFailureBlock` since step 2
+        /// Task 7, at 75%. The same words are FINAL on `GateScreenTimeScreen.Copy.sub`.
         static let failureBody = "Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on."
 
         static let reclaimedLabel = "reclaimed"
@@ -1287,6 +1311,14 @@ struct RedesignHomeScreen: View {
         /// Task 7: the one shared figure, `RedesignHomeDateHeader.top`.
         static let headerTop: CGFloat = RedesignHomeDateHeader.top
         static let stateBlockMinHeight: CGFloat = 472
+        /// Step 2, Task 7 (H1): the text-led content top, 140pt from the screen top
+        /// (`Home Workbench.dc.html:56`, `padding:140px 28px 0`), less the date row above it.
+        static let textLedContentTop: CGFloat = 140
+        static let textLedBlockGap: CGFloat = textLedContentTop - headerTop
+            - TitheTypography.LineBox.microValue.height
+        /// `gap:18px` between H1's four elements, and the pill's own `margin-top:8px` on top.
+        static let textLedGap: CGFloat = 18
+        static let textLedPillExtraGap: CGFloat = 8
         /// `Tithe Tabs.dc.html:265` (`<div style="height:56px"></div>`,
         /// immediately before the reclaimed record card) — iteration 1 used
         /// 26 (the alert/carried/settled card's own PRECEDING gap, `:230`/

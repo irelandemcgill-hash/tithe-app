@@ -113,6 +113,32 @@ enum FocusAuthorizationPrompt: Equatable {
     }
 }
 
+// MARK: - ScreenTimeGate (step 2, D3)
+
+/// When Screen Time being off takes the whole screen, and when it is a state of Home.
+///
+/// The founder's ruling D3 (step 2 rulings, 2026-09-29, "as recommended"): "after onboarding,
+/// when Screen Time is off, H1 draws on Home with the tab bar. The full-screen gate shows only
+/// when access was never granted, or when it was revoked while the app was in the background
+/// during a shielded hour." Pure: `TitheApp`'s re-authorization cover reads the answer, and
+/// every other off-state falls through to Home, whose resolver already ranks `.shieldFailure`
+/// first (`HomeView.makeInputs`, `shieldFailure: !isShieldAuthorized`).
+///
+/// `isMembershipRevoked` (three permission strikes, `FocusAuthorizationService.incrementStrike`)
+/// is a different fact from Screen Time being off: it is membership state, and its surface is
+/// the shipped `ReAuthorizationModalView` with its revoked notice. D3 does not speak to it, so it
+/// keeps today's behaviour exactly: a revoked membership shows the gate whatever else is true.
+enum ScreenTimeGate {
+    static func showsFullScreenGate(isAuthorized: Bool,
+                                    hasEverBeenAuthorized: Bool,
+                                    revokedDuringShieldedSession: Bool,
+                                    isMembershipRevoked: Bool) -> Bool {
+        if isMembershipRevoked { return true }
+        if isAuthorized { return false }
+        return !hasEverBeenAuthorized || revokedDuringShieldedSession
+    }
+}
+
 // MARK: - FocusAuthorizationServiceProtocol
 
 /// Contract for authorization status tracking and strike-based membership revocation.
@@ -160,8 +186,27 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
 
     // MARK: - Published Properties
 
-    @Published private(set) var isAuthorized: Bool = false
+    @Published private(set) var isAuthorized: Bool = false {
+        didSet { if isAuthorized { noteApproved() } }
+    }
     @Published private(set) var strikeCount: Int = 0
+
+    /// Step 2, D3. True once access has been observed as approved on this install; persisted
+    /// (`AppGroup.Keys.screenTimeEverAuthorized`) and never cleared by a later revocation.
+    @Published private(set) var hasEverBeenAuthorized: Bool = false
+
+    /// Step 2, D3. True when a foreground found access off while a shielded session was running
+    /// (`recordForeground(shieldedSessionRunning:)`). Latched and persisted until access is
+    /// approved again, so a later foreground or relaunch cannot quietly lower the gate to H1.
+    @Published private(set) var wasRevokedDuringShieldedSession: Bool = false
+
+    /// D3's answer for this service's state. `TitheApp`'s re-authorization cover presents on it.
+    var showsFullScreenGate: Bool {
+        ScreenTimeGate.showsFullScreenGate(isAuthorized: isAuthorized,
+                                           hasEverBeenAuthorized: hasEverBeenAuthorized,
+                                           revokedDuringShieldedSession: wasRevokedDuringShieldedSession,
+                                           isMembershipRevoked: isMembershipRevoked)
+    }
     @Published private(set) var isMembershipRevoked: Bool = false
 
     /// Why the last authorization request failed. Cleared on a successful grant.
@@ -219,6 +264,31 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
             isMembershipRevoked = false
         }
         #endif
+        // Observers do not run for assignments made in the type's own init, so a grant read
+        // above is recorded here (an existing member who already granted access is marked on
+        // their first launch of this build).
+        if isAuthorized { noteApproved() }
+    }
+
+    /// Step 2, D3. Called by `TitheApp` as the app goes to the background, with whether a
+    /// shielded session is running (`SessionPhase.isRunningFocusSession`). Persisted, because the
+    /// process may be ended while away; read and consumed by the next `recordForeground`.
+    func noteBackground(shieldedSessionRunning: Bool) {
+        defaults.set(shieldedSessionRunning, forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
+    }
+
+    /// Step 2, D3. Called by `TitheApp` at every foreground and at cold launch, after
+    /// `checkAuthorization()` and after schedule adoption, with whether a shielded session is
+    /// running now. Access off while a shielded session is running now, or was running when the
+    /// app went to the background, latches the gate. Latches only; clearing is `noteApproved()`'s,
+    /// on the next grant. The background note is consumed here either way.
+    func recordForeground(shieldedSessionRunning: Bool) {
+        let wasRunningWhenBackgrounded = defaults.bool(forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
+        defaults.set(false, forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
+        guard !isAuthorized, shieldedSessionRunning || wasRunningWhenBackgrounded,
+              !wasRevokedDuringShieldedSession else { return }
+        wasRevokedDuringShieldedSession = true
+        defaults.set(true, forKey: AppGroup.Keys.screenTimeRevokedMidSession)
     }
 
     // MARK: - Public Methods
@@ -330,5 +400,20 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     private func loadPersistedState() {
         strikeCount = defaults.integer(forKey: AppGroup.Keys.strikeCount)
         isMembershipRevoked = defaults.bool(forKey: AppGroup.Keys.membershipRevoked)
+        hasEverBeenAuthorized = defaults.bool(forKey: AppGroup.Keys.screenTimeEverAuthorized)
+        wasRevokedDuringShieldedSession = defaults.bool(forKey: AppGroup.Keys.screenTimeRevokedMidSession)
+    }
+
+    /// Step 2, D3. Access is approved: record that it was granted once, and lower the
+    /// mid-session latch. Writes only on a change.
+    private func noteApproved() {
+        if !hasEverBeenAuthorized {
+            hasEverBeenAuthorized = true
+            defaults.set(true, forKey: AppGroup.Keys.screenTimeEverAuthorized)
+        }
+        if wasRevokedDuringShieldedSession {
+            wasRevokedDuringShieldedSession = false
+            defaults.set(false, forKey: AppGroup.Keys.screenTimeRevokedMidSession)
+        }
     }
 }

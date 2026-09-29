@@ -808,7 +808,12 @@ struct TitheApp: App {
             // the later Home plan's node to wire — recorded as a divergence in the section
             // report, not resolved here.
             .fullScreenCover(isPresented: Binding(
-                get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
+                // Step 2, D3 (2026-09-29): the gate is no longer every off-state. It presents only
+                // for a member who never granted access, one whose access went off while a
+                // shielded session ran in the background, or a revoked membership (today's
+                // behaviour, unchanged). Every other off-state is H1 on Home, with the tab bar.
+                // The rule is `ScreenTimeGate.showsFullScreenGate`, pure and pinned.
+                get: { focusAuthService.showsFullScreenGate },
                 set: { _ in }
             )) {
                 #if REDESIGN_ENABLED
@@ -1087,6 +1092,12 @@ struct TitheApp: App {
                 } catch {
                     TitheLog.schedule.error("Cold launch adopted no scheduled block — the early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
                 }
+                // Step 2, D3. Access off during a shielded hour raises the full-screen gate, not
+                // H1: the service latches it if a shielded session is running NOW (read after
+                // reconcile and adoption, so a block that started while the app was away counts)
+                // or was running when the app last went to the background (`noteBackground`
+                // below). Read-only on the phase, and BELOW adoption: it gates nothing there.
+                focusAuthService.recordForeground(shieldedSessionRunning: sessionService.phase.isRunningFocusSession)
                 // The sweep is LAST, and after `reconcile()` above, on purpose (ruling R-SH9): a
                 // relaunch mid-session presents as phase `.idle` over a live shield until
                 // `reconcile()` has resumed it, and the rescan may adopt a calendar-owned shield
@@ -1235,6 +1246,9 @@ struct TitheApp: App {
                     } catch {
                         TitheLog.schedule.error("Foreground adopted no scheduled block — the early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
                     }
+                    // Step 2, D3: the same record as the cold launch's, after `checkAuthorization()`
+                    // above and below adoption.
+                    focusAuthService.recordForeground(shieldedSessionRunning: sessionService.phase.isRunningFocusSession)
                     NotificationService.shared.refreshScheduledNotifications()
                     Task {
                         await calendarService.rescanIfEnabled()
@@ -1256,6 +1270,10 @@ struct TitheApp: App {
                 }
                 if newPhase == .background {
                     calendarService.scheduleNextRescan()
+                    // Step 2, D3: remember whether the member left during a shielded hour, so a
+                    // revocation made while away raises the gate on return even if the session
+                    // has ended by then. Persisted: the process may not survive the background.
+                    focusAuthService.noteBackground(shieldedSessionRunning: sessionService.phase.isRunningFocusSession)
                 }
             }
             // Observe fitness consequence state — update SessionService phase on terminal states

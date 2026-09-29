@@ -187,6 +187,9 @@ final class BrandFontTests: XCTestCase {
         // Home states, not 02-TOKENS §3's table (see the token's own doc comment).
         (name: "homeTitleHeadline", font: TitheTypography.homeTitleHeadline, face: Face.bold, size: 30, style: .title2),
         (name: "homeIdleHeadline", font: TitheTypography.homeIdleHeadline, face: Face.bold, size: 40, style: .title),
+        // Step 2, Task 7 (H1) — `design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`.
+        (name: "homeStatementHeadline", font: TitheTypography.homeStatementHeadline, face: Face.bold, size: 46, style: .largeTitle),
+        (name: "homeStatementBody", font: TitheTypography.homeStatementBody, face: Face.roman, size: 20, style: .body),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

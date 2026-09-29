@@ -957,6 +957,16 @@ struct TitheTypography {
     /// cross-renderer noise — closed by adding the correct 40pt token
     /// rather than fighting the wrap with a narrower frame.
     static let homeIdleHeadline = Font.custom(Face.bold, size: 40, relativeTo: .title)
+    /// Step 2, Task 7 — the handoff's text-led Home statement, H1 "Screen Time access is off."
+    /// (`design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`: `font-weight:700;
+    /// font-size:46px;line-height:0.98;letter-spacing:-0.03em`). Deliberately NO `LineBox`: 0.98 is
+    /// under Neue Haas's 1.000em natural line, and a compressed box is a FIXED frame per line
+    /// (`TitheLineBoxModifier`), which a wrapping statement at a larger text size would overflow.
+    /// Drawn at its natural 1.0 line, 0.9pt per line taller than the markup.
+    static let homeStatementHeadline = Font.custom(Face.bold, size: 46, relativeTo: .largeTitle)
+    /// Step 2, Task 7 — the body line under that statement, H1's P-96 (`Home Workbench.dc.html:56`:
+    /// `font-size:20px;line-height:1.35`; README "Body / sub line: 20px ... Roman, line-height 1.35").
+    static let homeStatementBody = Font.custom(Face.roman, size: 20, relativeTo: .body)
 
     /// Phase 8 — the Tabs surfaces' tracked-caps eyebrow: **Neue Haas Medium**
     /// 11pt, not Futura. See `LineBox.tabEyebrow`'s doc comment for the eleven
@@ -1028,6 +1038,8 @@ struct TitheTypography {
         static let takeoverHeadline: CGFloat = -0.96  // 32 × -0.030
         /// Phase 5 — see `homeIdleHeadline`'s own doc comment.
         static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
+        /// Step 2, Task 7 — see `homeStatementHeadline`'s own doc comment.
+        static let homeStatementHeadline: CGFloat = -1.38   // 46 × -0.03
     }
 
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
@@ -1128,6 +1140,8 @@ struct TitheTypography {
         /// The 40px Bold headline `hsIdle`/`hsEmpty` share — Bold 40 / 1.02
         /// (`Tithe Tabs.dc.html`: `font-size:40px;line-height:1.02`).
         case homeIdleHeadline
+        /// Step 2, Task 7 — H1's body line, Roman 20 / 1.35 (`Home Workbench.dc.html:56`).
+        case homeStatementBody
 
         // --- 2026-09-03 (Phase 7 Task 0d). The THREE roles
         // `lineheight-round-report.md` §Concerns 8 reported as 02-TOKENS §3
@@ -1268,7 +1282,7 @@ struct TitheTypography {
             case .cellFigure: return 24
             case .blockTitle: return 22
             case .dealSentence: return 21
-            case .stepBody: return 20
+            case .stepBody, .homeStatementBody: return 20
             case .subLarge, .subLargeStatement, .labelLarge: return 19
             case .labelMedium: return 18
             case .bodyMedium, .ctaLabel: return 17
@@ -1285,6 +1299,7 @@ struct TitheTypography {
         var lineHeight: CGFloat {
             switch self {
             case .amountFigure, .clockFigure, .heroFigure, .recordFigure: return 0.92
+            case .homeStatementBody: return 1.35
             case .displayHeadline, .statementHeadline, .homeCommitHero, .homeIdleHeadline: return 1.02
             case .headlineBold, .homeTitleHeadline, .takeoverHeadline: return 1.10
             case .priceFigure, .cellFigure, .statTile: return 1.16
@@ -1327,7 +1342,7 @@ struct TitheTypography {
                  .tabEyebrow:
                 return Face.medium
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
-                 .subtitleSmall, .dayLetter, .caption13:
+                 .subtitleSmall, .dayLetter, .caption13, .homeStatementBody:
                 return Face.roman
             }
         }
@@ -1451,6 +1466,8 @@ struct TitheTypography {
         ("homeDateLabel", homeDateLabel),
         // Home Phase 5 (Sept 2026) — not in 02-TOKENS §3's table.
         ("homeTitleHeadline", homeTitleHeadline), ("homeIdleHeadline", homeIdleHeadline),
+        // Step 2, Task 7 (H1) — `design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`.
+        ("homeStatementHeadline", homeStatementHeadline), ("homeStatementBody", homeStatementBody),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
@@ -1648,6 +1665,14 @@ enum TitheDark {
     /// 02-TOKENS §2's ink ladder has no 0.62 rung — reported gap; this is
     /// `THEME.espresso`'s `inkFaintest` (`Tithe Tabs.dc.html:1021`).
     static let inkFaintestAlpha: Double = 0.62
+
+    // Step 2, Task 7 (H1): the handoff README's own two rungs (design_handoff_tithe_launch
+    // README → Opacity / Type): "75% sub lines under a hero" and "Caption / cell label: 14px at
+    // 60%". H1 draws its eyebrow at 0.6 and P-96 at 0.75 (`Home Workbench.dc.html:56`).
+    /// A body or sub line under a statement. Alpha 0.75.
+    static let ink75 = ink.opacity(0.75)
+    /// Caption rung; H1's eyebrow. Alpha 0.60 (above the 55% floor).
+    static let ink60 = ink.opacity(0.60)
 
     /// Hairline borders and dividers — ink at 15%. Its own named rung (not
     /// one of the four ladder steps above) built the same way.
