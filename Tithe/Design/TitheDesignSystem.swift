@@ -1153,7 +1153,7 @@ struct TitheTypography {
         case microLabel
         /// Micro label — record cell value — Futura 12 / 1.20.
         case microValue
-        /// CTA label — Bold 17 / 1.20.
+        /// CTA label — Medium 17 / 1.20 (Bold until step 2, Task 12; the handoff's pill label).
         case ctaLabel
 
         // --- Roles later phases read off the markup; NOT in §3's table. Each
@@ -1410,12 +1410,13 @@ struct TitheTypography {
             case .amountFigure, .clockFigure, .heroFigure, .dealMoneyValue,
                  .recordFigure, .displayHeadline, .homeCommitHero,
                  .homeIdleHeadline, .statementHeadline, .headlineBold,
-                 .homeTitleHeadline, .priceFigure, .blockTitle, .ctaLabel,
+                 .homeTitleHeadline, .priceFigure, .blockTitle,
                  .takeoverHeadline, .statTile:
                 return Face.bold
             case .cellFigure, .stepBody, .dealSentence, .labelLarge,
                  .labelMedium, .bodyMedium15, .homeDateLabel, .tabLabel,
-                 .tabEyebrow, .homeProtectedLine, .homeLink, .homeStatusHeadline, .homeStatusCellValue:
+                 .tabEyebrow, .homeProtectedLine, .homeLink, .homeStatusHeadline, .homeStatusCellValue,
+                 .ctaLabel:
                 return Face.medium
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
                  .subtitleSmall, .dayLetter, .caption13, .homeStatementBody,

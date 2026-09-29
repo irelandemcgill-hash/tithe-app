@@ -126,6 +126,7 @@ final class RedesignTokenPinTests: XCTestCase {
     /// "Pill label: 17px Medium" (`design_handoff_tithe_launch/README.md:66`); it was Bold 17.
     func testCTAAndMicroLabelTokensPinFaceSizeAndTracking() {
         assertToken(TitheTypography.ctaLabel, face: Face.medium, size: 17, style: .body)
+        XCTAssertEqual(TitheTypography.LineBox.ctaLabel.face, Face.medium, "the line box names the token's face")
         assertToken(TitheTypography.microLabel, face: Face.accent, size: 11, style: .caption)
         assertToken(TitheTypography.microValue, face: Face.accent, size: 12, style: .caption)
 
