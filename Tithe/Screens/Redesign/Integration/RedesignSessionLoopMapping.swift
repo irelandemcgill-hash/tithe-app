@@ -160,12 +160,6 @@ enum RedesignSessionLoopMapping {
         String(format: Copy.pathLineFormat, redirectLabel(method: method))
     }
 
-    /// "1:12" — hours unpadded, minutes padded, seconds dropped (the dial re-renders by the minute).
-    static func clockLabel(remainingSeconds: Int) -> String {
-        let minutes = max(0, remainingSeconds) / 60
-        return "\(minutes / 60):" + String(format: "%02d", minutes % 60)
-    }
-
     static func progress(elapsedSeconds: Int, totalSeconds: Int) -> Double {
         guard totalSeconds > 0 else { return 0 }
         return min(1, max(0, Double(elapsedSeconds) / Double(totalSeconds)))
@@ -188,6 +182,8 @@ enum RedesignSessionLoopMapping {
 
     // MARK: - exitPending / exitConfirm / sessionComplete (G10, G11, G16)
 
+    /// "1h 27m", "42m" under an hour (`TitheType.fmtDur`). Step 2: also the S5 shield dial's time
+    /// left, which read "1:27" through the deleted `clockLabel` until her durations rule.
     static func durationLabel(seconds: Int) -> String {
         TitheType.fmtDur(max(0, seconds))
     }

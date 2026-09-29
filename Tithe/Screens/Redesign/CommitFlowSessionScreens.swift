@@ -412,10 +412,14 @@ struct ShieldScreen: View {
 
                 TitheShieldDial(progress: progress) {
                     VStack(spacing: 0) {
+                        // Step 2: `clock` is a duration now ("1h 12m"), wider than "1:12"; at an
+                        // accessibility size it scales down inside the dial rather than wrap.
                         Text(clock)
                             .font(TitheTypography.recordFigure)   // Bold 54 for a 58pt role — REPORTED
                             .tracking(TitheTypography.RedesignTracking.recordFigure)
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(Metrics.clockMinimumScale)
                             .foregroundStyle(TitheColors.statementInk)
                             .titheLineBox(.recordFigure)
                         Spacer().frame(height: Metrics.clockToCaption)
@@ -468,6 +472,8 @@ struct ShieldScreen: View {
         static let nameTracking: CGFloat = 0.01 * 29
         static let pathLineOpacity: Double = 0.76
         static let clockToCaption: CGFloat = 8
+        /// The dial's figure may shrink to half before it would wrap (step 2, the duration form).
+        static let clockMinimumScale: CGFloat = 0.5
         static let clockCaptionOpacity: Double = 0.72
         static let ctaGap: CGFloat = 10
         static let contentBottom: CGFloat = 24

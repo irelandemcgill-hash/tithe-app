@@ -50,7 +50,7 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     func test_shieldStringsReproduceTheFixture() {
         XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 19), calendar: utcCalendar), ScreenFixtures.shieldSessionName)
         XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .future), ScreenFixtures.shieldPathLine)
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 72 * 60), ScreenFixtures.shieldClockLabel)
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 72 * 60), ScreenFixtures.shieldClockLabel)
     }
 
     func test_sessionNameFollowsTheClockUnlessAScheduleLabelExists() {   // P-2
@@ -64,11 +64,20 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: "  ", now: date(hour: 3), calendar: utcCalendar), "Night")
     }
 
-    func test_clockLabelPadsMinutesAndDropsSeconds() {
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 62 * 60 + 59), "1:02")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 45 * 60), "0:45")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: -5), "0:00")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 10 * 3_600), "10:00")
+    /// Step 2 (her durations rule, 2026-09-29): "Durations read "1h 27m", or "42m" under an hour.
+    /// Wherever a member reads time left, never use a clock-style countdown like "1:27"." The S5
+    /// dial's time left goes through `RedesignShieldFlow.dialLabel`; `clockLabel` ("1:27") is
+    /// deleted, with its old pin `test_clockLabelPadsMinutesAndDropsSeconds`.
+    ///
+    /// *** NAMED MUTANT `9-dial-clock`: restore `clockLabel` and have `dialLabel` return it; dies
+    /// on the first two assertions ("1:27", "0:42"). ***
+    func test_theShieldDialReadsADurationNeverAClock() {
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 5_220), "1h 27m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 2_520), "42m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 62 * 60 + 59), "1h 2m", "seconds drop, as before")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 3_600), "1h")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: -5), "0m", "never negative")
+        XCTAssertFalse(ScreenFixtures.shieldClockLabel.contains(":"), "the fixture dial reads a duration too")
     }
 
     func test_progressIsTheClampedElapsedFraction() {

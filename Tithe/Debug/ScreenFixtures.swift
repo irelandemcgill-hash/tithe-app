@@ -419,7 +419,8 @@ enum ScreenFixtures {
     /// The session name is a literal in the markup, not a state value.
     static let shieldSessionName = "Evening"
     static let shieldPathLine = "Redirecting to Future"
-    static let shieldClockLabel = "1:12"
+    /// Step 2 (her durations rule): the dial's time left as a duration, never "1:12".
+    static let shieldClockLabel = "1h 12m"
 
     /// `shieldConfirm` — `LINES.Future[0]` (`Tithe Shield.dc.html:139`). The
     /// prototype passes no `lineVariant`, so index 0 ships. See
