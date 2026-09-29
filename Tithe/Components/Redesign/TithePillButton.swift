@@ -378,7 +378,10 @@ struct TithePillButton: View {
             if style == .primary || style == .cream {
                 return enabled ? base.opacity(baseOpacity) : TitheDark.ink55
             }
-            let opacity = enabled ? baseOpacity : TitheOpacity.disabled
+            // Step 2, Task 10 fix round 1 (controller ruling): a disabled outline, quiet or
+            // destructive label dims to the 0.55 rung, the floor ("nothing below 55%"); it was
+            // `TitheOpacity.disabled` (0.40).
+            let opacity = enabled ? baseOpacity : TitheDark.inkQuietAlpha
             return base.opacity(opacity)
         }
 

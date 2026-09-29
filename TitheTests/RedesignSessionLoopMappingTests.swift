@@ -97,6 +97,21 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 61), "1m", "elapsed keeps rounding down")
     }
 
+    /// Step 2, Task 10 fix round 1 (controller ruling): E2's "still yours" and the fitness exit's
+    /// remaining time are time left too, and read `RedesignExitChain.remainingLabel`, which rounds up.
+    ///
+    /// *** NAMED MUTANT `10r1-exit-floor`: `remainingLabel` returns `durationLabel` (floor); dies. ***
+    func test_theExitChainsTimeLeftRoundsUp() throws {
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 30), "1m")
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 61), "2m")
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 3 * 3_600), "3h")
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertEqual(code.components(separatedBy: "remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds)").count - 1, 2,
+                       "E2 and the fitness exit both read the rounded-up label")
+        XCTAssertFalse(code.contains("durationLabel(seconds: sessionService.remainingSeconds)"))
+    }
+
     func test_progressIsTheClampedElapsedFraction() {
         XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 48 * 60, totalSeconds: 120 * 60), 0.4, accuracy: 0.0001)
         XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: -1, totalSeconds: 60), 0)

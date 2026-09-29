@@ -39,9 +39,17 @@ enum RedesignExitChain {
 
     // MARK: Gate 2 — exitPending
 
+    /// Step 2, Task 10 fix round 1 (controller ruling). E2's "still yours" figure and the fitness
+    /// exit's remaining time are time LEFT, so they round up to the minute like the S5 dial and
+    /// H3 (`RedesignSessionLoopMapping.timeLeftLabel`). Her words: "Wherever a member reads time
+    /// left". 30 s reads "1m", never "0m".
+    nonisolated static func remainingLabel(seconds: Int) -> String {
+        RedesignSessionLoopMapping.timeLeftLabel(seconds: seconds)
+    }
+
     static func pending(sessionService: SessionService) -> ExitPendingScreen {
         ExitPendingScreen(
-            remainingLabel: RedesignSessionLoopMapping.durationLabel(seconds: sessionService.remainingSeconds),
+            remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds),
             keepGoingAction: { sessionService.reapplyShields() },
             stepAwayAction: { sessionService.confirmEarlyExit() }
         )
@@ -80,7 +88,7 @@ enum RedesignExitChain {
         let goalType = FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
         return FitnessExitScreen(
             carryValue: RedesignSessionLoopMapping.carryValue(target: progress.target, current: progress.current, goalType: goalType),
-            remainingLabel: RedesignSessionLoopMapping.durationLabel(seconds: sessionService.remainingSeconds),
+            remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds),
             continueAction: { choice in
                 switch choice {
                 case .carryForward: sessionService.chooseFitnessDebt()

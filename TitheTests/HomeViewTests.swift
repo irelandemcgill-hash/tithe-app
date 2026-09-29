@@ -589,21 +589,22 @@ final class HomeViewTests: XCTestCase {
         let now = Self.witnessT0.addingTimeInterval(Self.day)
         let pending = witnessRecord(claimedAt: Self.witnessT0.addingTimeInterval(3_600))
         let never: (UUID) -> Bool = { _ in false }
+        let notDismissed: (ConsequenceRecord) -> Bool = { _ in false }
 
         guard case .pending(let shown) = HomeView.visibleSurface(records: [pending], now: now,
-                                                                  isPendingDismissed: never, isRecedeDismissed: never)
+                                                                  isPendingDismissed: notDismissed, isRecedeDismissed: never)
         else { return XCTFail("an undismissed pending record is H6") }
         XCTAssertEqual(shown.id, pending.id)
 
         XCTAssertEqual(HomeView.visibleSurface(records: [pending], now: now,
-                                               isPendingDismissed: { $0 == pending.id }, isRecedeDismissed: never),
+                                               isPendingDismissed: { $0.id == pending.id }, isRecedeDismissed: never),
                        .none, "Done dismisses H6: Home returns to the state beneath")
 
         // A second pending record is the state beneath the first.
         let second = witnessRecord(claimedAt: Self.witnessT0.addingTimeInterval(7_200),
                                    triggeredAt: Self.witnessT0.addingTimeInterval(60))
         guard case .pending(let next) = HomeView.visibleSurface(records: [pending, second], now: now,
-                                                                 isPendingDismissed: { $0 == pending.id },
+                                                                 isPendingDismissed: { $0.id == pending.id },
                                                                  isRecedeDismissed: never)
         else { return XCTFail("the next pending record surfaces") }
         XCTAssertEqual(next.id, second.id)
@@ -623,6 +624,48 @@ final class HomeViewTests: XCTestCase {
         XCTAssertEqual(HomeView.visibleSurface(records: [matched], now: now,
                                                isPendingDismissed: { _ in false }, isRecedeDismissed: { _ in true }),
                        .none, "H7's own Done still dismisses the settled card")
+    }
+
+    /// Fix round 1 (review finding 1). "Done" dismisses the CLAIM, not the record:
+    /// `ObligationPolicy.withdraw` sets `claimedAt` back to nil and keeps the id
+    /// (`ObligationPolicy.swift:160-163`), so claim, H6, Done, withdraw (H2), claim again must show
+    /// H6 again. The dismissal is stored under `pendingDismissedKey(for:)` and read back the way
+    /// `HomeView.obligationSurface` reads it.
+    ///
+    /// *** NAMED MUTANT `10r1-key-on-id`: `pendingDismissedKey(for:)` drops the claim stamp; the
+    /// second-claim assertion dies. ***
+    func test_aSecondClaimOnTheSameRecordShowsH6Again() {
+        let firstClaim = Self.witnessT0.addingTimeInterval(3_600)
+        let claimed = witnessRecord(claimedAt: firstClaim)
+        var stored: Set<String> = [HomeView.pendingDismissedKey(for: claimed)]   // Done on the first claim
+        let dismissed: (ConsequenceRecord) -> Bool = { stored.contains(HomeView.pendingDismissedKey(for: $0)) }
+        let never: (UUID) -> Bool = { _ in false }
+        let now = Self.witnessT0.addingTimeInterval(Self.day)
+
+        XCTAssertEqual(HomeView.visibleSurface(records: [claimed], now: now, isPendingDismissed: dismissed,
+                                               isRecedeDismissed: never), .none, "the first claim's H6 was dismissed")
+
+        // Withdrawn: the same id, no claim. It gates again (H2), untouched by the dismissal.
+        let withdrawn = ObligationPolicy.withdraw(claimed)
+        XCTAssertEqual(withdrawn.id, claimed.id)
+        XCTAssertNil(withdrawn.claimedAt)
+        guard case .outstanding = HomeView.visibleSurface(records: [withdrawn], now: now, isPendingDismissed: dismissed,
+                                                          isRecedeDismissed: never)
+        else { return XCTFail("a withdrawn record is H2 again") }
+
+        // Claimed again, inside the window: a new claim, so H6 shows.
+        let reclaimed = ConsequenceRecord(id: claimed.id, triggeredAt: claimed.triggeredAt, method: .future,
+                                          amountOrGoal: 40, goalType: nil, outcome: .owed,
+                                          claimedAt: now.addingTimeInterval(-600))
+        guard case .pending(let shown) = HomeView.visibleSurface(records: [reclaimed], now: now,
+                                                                  isPendingDismissed: dismissed, isRecedeDismissed: never)
+        else { return XCTFail("a second claim on the same record shows H6 again") }
+        XCTAssertEqual(shown.id, claimed.id)
+
+        // And Done on the second claim dismisses that claim.
+        stored.insert(HomeView.pendingDismissedKey(for: reclaimed))
+        XCTAssertEqual(HomeView.visibleSurface(records: [reclaimed], now: now, isPendingDismissed: dismissed,
+                                               isRecedeDismissed: never), .none)
     }
 
     /// H6's "Done" is wired to the dismissal and to nothing on the money path: it does not open the

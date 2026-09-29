@@ -1555,7 +1555,7 @@ struct HomeView: View {
     private func obligationSurface(now: Date) -> ObligationSurface {
         Self.visibleSurface(
             records: obligationRecords, now: now,
-            isPendingDismissed: { AppGroup.defaults.bool(forKey: Self.pendingDismissedKey($0)) },
+            isPendingDismissed: { AppGroup.defaults.bool(forKey: Self.pendingDismissedKey(for: $0)) },
             isRecedeDismissed: { AppGroup.defaults.bool(forKey: "tithe.witness.recedeDismissed.\($0.uuidString)") }
         )
     }
@@ -1567,11 +1567,21 @@ struct HomeView: View {
     /// dismissal hides that record only while `ObligationPolicy` still reads it as
     /// `.pendingWitness` (read only), so the state beneath shows now and, once the record is
     /// matched or lapses, its next state surfaces as before. No record is read or written here.
+    ///
+    /// Fix round 1 (review finding 1): the dismissal is of the CLAIM, not the record.
+    /// `isPendingDismissed` receives the whole record so the caller can key on its `claimedAt`
+    /// (`pendingDismissedKey(for:)`): a withdrawal sets `claimedAt` back to nil and keeps the id, so
+    /// a second claim on the same record is a new claim and shows H6 again.
+    ///
+    /// Not flag-gated: the shipped (Release) Home resolves its surface through this too. There
+    /// nothing writes the pending key (its only writer is the redesign H6's "Done"), so the filter
+    /// removes nothing and the shipped surface is exactly `ObligationSurface.resolve` less the
+    /// settled card's dismissal, as before.
     static func visibleSurface(records: [ConsequenceRecord], now: Date,
-                               isPendingDismissed: (UUID) -> Bool,
+                               isPendingDismissed: (ConsequenceRecord) -> Bool,
                                isRecedeDismissed: (UUID) -> Bool) -> ObligationSurface {
         let shown = records.filter { record in
-            !(isPendingDismissed(record.id) && ObligationPolicy.state(of: record, now: now) == .pendingWitness)
+            !(isPendingDismissed(record) && ObligationPolicy.state(of: record, now: now) == .pendingWitness)
         }
         let surface = ObligationSurface.resolve(records: shown, now: now)
         if case .settledRecede(let r, _) = surface, isRecedeDismissed(r.id) {
@@ -1580,11 +1590,14 @@ struct HomeView: View {
         return surface
     }
 
-    /// Home's own flag for a dismissed H6, one per record, beside the settled card's
-    /// `tithe.witness.recedeDismissed.<id>`. A display preference Home owns: nothing on the money
-    /// path reads it.
-    static func pendingDismissedKey(_ id: UUID) -> String {
-        "tithe.witness.pendingDismissed.\(id.uuidString)"
+    /// Home's own flag for a dismissed H6, one per CLAIM (fix round 1): the record's id and its
+    /// `claimedAt` in whole seconds since 1970, beside the settled card's
+    /// `tithe.witness.recedeDismissed.<id>`. A record with no claim has no pending state to
+    /// dismiss and keys as `.unclaimed`. A display preference Home owns: nothing on the money path
+    /// reads it.
+    static func pendingDismissedKey(for record: ConsequenceRecord) -> String {
+        let claim = record.claimedAt.map { String(Int($0.timeIntervalSince1970)) } ?? "unclaimed"
+        return "tithe.witness.pendingDismissed.\(record.id.uuidString).\(claim)"
     }
 
     /// Unpacks the two gating cases into one card payload.
@@ -1755,11 +1768,11 @@ struct HomeView: View {
         refresh()
     }
 
-    /// Step 2, Task 10: H6's "Done". Writes Home's own display flag for this record and
+    /// Step 2, Task 10: H6's "Done". Writes Home's own display flag for this record's claim and
     /// re-resolves; the record, the witness check and the settlement are untouched (the check still
     /// runs on every foreground, `TitheApp`'s `checkPendingTransfers`).
     private func dismissPending(_ record: ConsequenceRecord) {
-        AppGroup.defaults.set(true, forKey: Self.pendingDismissedKey(record.id))
+        AppGroup.defaults.set(true, forKey: Self.pendingDismissedKey(for: record))
         refresh()
     }
 

@@ -118,20 +118,22 @@ final class TithePrimitivesPinTests: XCTestCase {
 
         // Every other style has no fill to dim (`fill(for:)` returns `.clear` for all of them
         // regardless of `enabled`), so its ink keeps dimming — the only disabled signal it has.
-        // Unchanged by either U-9 drawing; pinned here so the two-tier rule cannot silently
-        // collapse to one.
-        let disabledOutlineInk = TithePillButton.Metrics.ink(for: .outlineDark, enabled: false)
-        XCTAssertEqual(alpha(disabledOutlineInk), TitheOpacity.disabled, accuracy: 0.001)
-        XCTAssertGreaterThan(alpha(disabledOutlineInk), 0)
+        // Pinned here so the two-tier rule cannot silently collapse to one.
+        //
+        // Step 2, Task 10 fix round 1 (controller ruling, DATED CORRECTION 2026-09-29): the dim
+        // rises from `TitheOpacity.disabled` (0.40) to the 0.55 rung, "nothing below 55%".
+        // *** NAMED MUTANT `10-outline-disabled-40`: back to `TitheOpacity.disabled`; dies. ***
+        for style in [TithePillButton.Style.outlineDark, .outlineLight, .outlineHabits, .outlineHabitsPaper,
+                      .quiet, .destructive] {
+            let disabledInk = TithePillButton.Metrics.ink(for: style, enabled: false)
+            XCTAssertEqual(alpha(disabledInk), TitheDark.inkQuietAlpha, accuracy: 0.001, "\(style) disabled")
+        }
     }
 
-    // MARK: - 2 · TitheHoldButton
-
-    /// Named mutant target: `holdDuration` 900ms → 500ms.
     /// Step 2, Task 10 (carried from Task 8, round 2). "Nothing may sit below 55%." A disabled
     /// glass pill's label is drawn at the 55% rung by `Metrics.ink(for: .glass, enabled: false)`;
-    /// SwiftUI's `.plain` button style dimmed a disabled label AGAIN on top (about 32% measured on
-    /// G2e's Continue). Rendered, not read: the brightest label pixel of a disabled glass pill over
+    /// SwiftUI's `.plain` button style dimmed a disabled label AGAIN on top (27.8% measured on
+    /// G2e's Continue on the simulator; 54.9% after the fix). Rendered, not read: the brightest label pixel of a disabled glass pill over
     /// black must be cream at 0.55 over the glass fill (skye at 0.20 over black), red channel
     /// 0.55 x 245 + 0.45 x (0.20 x 168) = 149.9.
     ///
@@ -167,6 +169,9 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(disabled, 149.9, accuracy: 5, "a disabled glass pill's label sits exactly at the 55% rung")
     }
 
+    // MARK: - 2 · TitheHoldButton
+
+    /// Named mutant target: `holdDuration` 900ms → 500ms.
     func testHoldButtonTimingPinsDurations() {
         XCTAssertEqual(TitheHoldButton.Metrics.holdDuration, 0.9, accuracy: 0.0001)
         XCTAssertEqual(TitheHoldButton.Metrics.releaseDrainDuration, 0.2, accuracy: 0.0001)
