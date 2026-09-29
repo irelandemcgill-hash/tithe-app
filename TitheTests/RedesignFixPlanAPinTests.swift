@@ -109,13 +109,16 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         // The RULE this pin holds is unchanged and is the `haptic: .none` — `RedesignFulfillFlow
         // .claim` still plays the only haptic on this tap, including on the arm that opens the
         // cause picker instead of the rail.
-        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, haptic: .none, action: transferAction)"),
+        // Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her sheet's pill is glass, so the call
+        // gained `style: .glass`; the rule held here, `haptic: .none`, is unchanged.
+        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, style: .glass, haptic: .none, action: transferAction)"),
                       "FulfillScreen's pill defers to RedesignFulfillFlow.claim's own action()")
-        // …and only that one. `ObLapsedScreen` draws the same call shape but its
-        // `transferAction` is `RedesignHomeFlow`'s `completeTransfer`, which plays nothing, so
-        // it keeps the default and stays acknowledged. Mutant: opt it out too — this fails.
-        XCTAssertTrue(obligation.contains("TithePillButton(Copy.cta, action: transferAction)"),
-                      "ObLapsedScreen's pill keeps the default .action")
+        // …and only that one. The H2 / H2b card's pill (was `ObLapsedScreen`'s, retired in step 2
+        // Task 8) runs `RedesignHomeFlow`'s `completeTransfer`, which plays nothing, so it keeps
+        // the default and stays acknowledged. Mutant: opt it out too — this fails.
+        let home = try code("Tithe/Screens/Redesign/HomeScreen.swift")
+        XCTAssertTrue(home.contains("TithePillButton(words.cta, style: .glass, action: completeTransfer)"),
+                      "the transfer card's pill keeps the default .action")
         let schedule = try code(Self.startingSchedule)
         XCTAssertTrue(schedule.contains("TithePillButton(Copy.cta, haptic: .none, action: primaryAction)"),
                       "the accept pill defers to the container's commit()")

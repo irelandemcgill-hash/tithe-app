@@ -72,8 +72,7 @@ struct RedesignFulfillFlow: View {
             rows: RedesignObligationMapping.fulfillRows(
                 linkState: linkState,
                 amount: amount,
-                source: values.from,
-                destination: values.into
+                source: values.from
             ),
             transferDestination: transferDestination
         )
@@ -83,7 +82,6 @@ struct RedesignFulfillFlow: View {
             rows: copy.rows,
             transferAction: claim,
             attestAction: attest,
-            backAction: { dismiss() },
             attestVisible: attestVisible,
             // Obligation plan 6 final-review fix (item 3): the shipped `FulfillSheet`'s own
             // VoiceOver string for this exact wait (`Tithe/Screens/LedgerView.swift:740`,
@@ -100,7 +98,8 @@ struct RedesignFulfillFlow: View {
             // (`ObligationPolicy.state`, `.wellbeing` is always `.notAnObligation`).
             windowLabel: record.method == .future
                 ? RedesignObligationMapping.daysLeftToMoveLabel(now: Date(), windowCloses: ObligationPolicy.windowCloses(for: record))
-                : nil
+                : nil,
+            destination: transferDestination
         )
         .disabled(working)
         .opacity(working ? 0.5 : 1)
@@ -109,10 +108,11 @@ struct RedesignFulfillFlow: View {
         .sheet(isPresented: $isPresentingCausePicker) {
             Screen9C_CharityPicker(settingsMode: true)
         }
-        // Plan 7 Task 0: the shared chrome `RedesignLedgerFlow`/`RedesignDebtSettleFlow` also
-        // apply — see `RedesignPushChrome.swift` for the iOS 26 floating-tab-bar and
-        // double-back-button reasoning this replaces.
-        .titheRedesignPush()
+        // Step 2, Task 8b: B4 is a SHEET now (`HomeView`, `.sheet(isPresented: $isPresentingFulfill)`),
+        // not a push, so the push chrome (`titheRedesignPush()`: hide the shell's bar and the nav
+        // bar for the life of a push) is not applied. A sheet covers the bar itself, and has no
+        // navigation bar; the grabber is the way back. `dismiss()` in `claim()`/`attest()` below
+        // dismisses the sheet, exactly as it popped the push.
     }
 
     /// The live rule (Ruling C via `RedesignObligationMapping.attestVisible`), overridden true

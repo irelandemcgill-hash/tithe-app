@@ -404,9 +404,9 @@ struct HomeView: View {
                 }
             },
             completeTransfer: {
-                // Obligation plan Task 2, site (iv): the card now pushes to `RedesignFulfillFlow`
-                // (which claims via `settlementService.settle` itself) rather than settling
-                // directly from Home. Same nested-flag reasoning as sites (v)/(vi): this whole
+                // Obligation plan Task 2, site (iv): the card opens `RedesignFulfillFlow` (which
+                // claims via `settlementService.settle` itself) rather than settling directly from
+                // Home. Step 2, Task 8b: as B4's sheet; this is the one Release writer. Same nested-flag reasoning as sites (v)/(vi): this whole
                 // function only compiles under REDESIGN_ENABLED already.
                 #if REDESIGN_ENABLED
                 guard let (record, _, _) = obligationCard(surface) else { return }
@@ -1071,12 +1071,26 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
             #endif
-            // Obligation plan Task 2, site (ii): the fulfill push. Release has no destination for
+            // Obligation plan Task 2, site (ii): the fulfill destination. Release has none for
             // `isPresentingFulfill` — the shipped card still settles directly via
             // `obligationPrimaryAction`, unchanged.
+            //
+            // Step 2, Task 8b (the founder's B4 ruling, 2026-09-29): a SHEET, not a push. "Large
+            // detent only. Espresso surface #2E1F13 with a 28pt top radius, matching G2e ... The
+            // pill opens B4 as a sheet. The sheet never opens by itself." The card's pill is the
+            // one Release writer of `isPresentingFulfill` (`redesignActions.completeTransfer`); the
+            // DEBUG capture seed in `refresh()` is the other (pinned). `RedesignFulfillFlow`'s
+            // `dismiss()` after a result closes the sheet, and the swipe-down closes it with nothing
+            // claimed.
             #if REDESIGN_ENABLED
-            .navigationDestination(isPresented: $isPresentingFulfill) {
-                if let fulfillRecord { RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult) }
+            .sheet(isPresented: $isPresentingFulfill) {
+                if let fulfillRecord {
+                    RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult)
+                        .presentationDetents([.large])
+                        .presentationBackground(TitheDark.tile)
+                        .presentationCornerRadius(TitheDark.sheetTopRadius)
+                        .presentationDragIndicator(.visible)
+                }
             }
             #else
             #endif
@@ -1731,13 +1745,16 @@ struct HomeView: View {
                                      startDate: start, weeklyBreakCount: 1, latestBreakDate: start)
         }
         // Obligation plan Task 2: the push trigger for the three seeded nodes that need one.
+        // Step 2, Task 8b: the fulfill seeds open B4's SHEET, the only writer of
+        // `isPresentingFulfill` besides the card's pill (pinned); DEBUG only, so in Release the
+        // sheet never opens by itself.
         // `ObligationSeed.apply` (run once from `OnboardingState`'s DEBUG init) already wrote the
         // real records/accounts/debt these read; this only opens the destination that shows them.
         // `obLapsed` needs no trigger — it renders in-shell as Home's own live `.actionOutstanding`
         // state once the lapsed record is present, no push involved.
         if let node = ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) {
             switch node {
-            case "fulfillLinked", "fulfillNotLinked":
+            case "fulfillLinked", "fulfillNotLinked", "fulfillLapsed":
                 if let (record, _, _) = obligationCard(obligationSurface(now: Date())) {
                     fulfillRecord = record
                     isPresentingFulfill = true

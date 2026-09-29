@@ -91,14 +91,16 @@ enum RedesignObligationMapping {
         hasDestination ? .linked : .notLinked
     }
 
-    /// Linked shows the two account names; not-linked shows the amount and
-    /// "Not linked" — the fixture's own two-row shapes, with real names substituted.
-    static func fulfillRows(linkState: FulfillScreen.LinkState, amount: String, source: String?, destination: String?) -> [TitheMoveRows.Row] {
+    /// Step 2, Task 8b (her B4 sheet, v2): "Rows: Amount and From." Linked draws the amount and
+    /// the account it leaves; not linked draws the Amount row alone (D7: there is no From to show,
+    /// and an empty row is never drawn). The destination is the headline's ("Move it into %@."),
+    /// so no Into row repeats it.
+    static func fulfillRows(linkState: FulfillScreen.LinkState, amount: String, source: String?) -> [TitheMoveRows.Row] {
         switch linkState {
         case .linked:
-            return [.init("From", source ?? ""), .init("Into", destination ?? "")]
+            return [.init(FulfillScreen.Copy.amountKey, amount), .init(FulfillScreen.Copy.fromKey, source ?? "")]
         case .notLinked:
-            return [.init("Amount", amount), .init("Into", "Not linked")]
+            return [.init(FulfillScreen.Copy.amountKey, amount)]
         }
     }
 
@@ -149,7 +151,7 @@ enum RedesignObligationMapping {
         }
         return (headline: CopyBank.Obligation.giveInstruction(amount: amount, cause: destination),
                 sub: nil,
-                rows: [.init("Amount", LedgerNarrative.formatDollars(Double(amount)))],
+                rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount)))],
                 footnote: nil,
                 cta: CopyBank.Obligation.giveCTA)
     }

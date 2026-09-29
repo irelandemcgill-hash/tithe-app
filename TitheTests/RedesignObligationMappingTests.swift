@@ -76,14 +76,16 @@ final class RedesignObligationMappingTests: XCTestCase {
         )
     }
 
+    /// Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her B4 sheet's rows are "Amount and From";
+    /// D7 draws the Amount row alone when nothing is linked. Was From/Into and Amount/Into.
     func test_fulfillRowsFollowTheLinkStateAndTheAccountNames() {
         XCTAssertEqual(
-            RedesignObligationMapping.fulfillRows(linkState: .linked, amount: "$25", source: "Chase Checking", destination: "Chase Savings"),
-            [.init("From", "Chase Checking"), .init("Into", "Chase Savings")]
+            RedesignObligationMapping.fulfillRows(linkState: .linked, amount: "$25", source: "Chase Checking"),
+            [.init("Amount", "$25"), .init("From", "Chase Checking")]
         )
         XCTAssertEqual(
-            RedesignObligationMapping.fulfillRows(linkState: .notLinked, amount: "$25", source: nil, destination: nil),
-            [.init("Amount", "$25"), .init("Into", "Not linked")]
+            RedesignObligationMapping.fulfillRows(linkState: .notLinked, amount: "$25", source: nil),
+            [.init("Amount", "$25")]
         )
     }
 
