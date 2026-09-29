@@ -62,9 +62,10 @@ enum HomeStateResolver {
         if i.startingSoonMinutes != nil { return .startingSoon } // 4
         if i.justReclaimed { return .reclaimed }              // 5
         if case .pending = i.obligation { return .transferPending }      // 6a
+        // Findings H9: unreadable outranks settled and upcoming; pending stays above it
+        if i.ledgerUnreadable { return .unreadable }          // record trouble
         if case .settledRecede = i.obligation { return .transferSettled } // 6b
         if i.upcomingSession != nil { return .upcoming }      // 7
-        if i.ledgerUnreadable { return .unreadable }          // record trouble
         if i.noHistory { return .empty }                      // record empty
         return .idle                                          // 8
     }

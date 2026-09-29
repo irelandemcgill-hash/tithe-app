@@ -61,6 +61,18 @@ final class HomeStateResolverTests: XCTestCase {
                        "operational state outranks record trouble; the record section shows the trouble inline")
     }
 
+    /// Findings H9: an unreadable record outranks the settled and upcoming cards read from
+    /// that same store; a pending transfer (member action in flight) still outranks it.
+    func testUnreadableOutranksUpcomingAndSettled() {
+        let recede = ObligationSurface.settledRecede(obligationRecord(settledAt: Date()), attested: true)
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: recede, upcomingSession: .stub, ledgerUnreadable: true)),
+                       .unreadable)
+        XCTAssertEqual(HomeStateResolver.resolve(.init(upcomingSession: .stub, ledgerUnreadable: true)), .unreadable)
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: .pending(obligationRecord(claimedAt: Date())),
+                                                       ledgerUnreadable: true)),
+                       .transferPending, "pending still outranks unreadable")
+    }
+
     func testUnreadableOutranksEmptyWhenBothHold() {
         // §8.19: a record we can't read must never impersonate a legitimate
         // empty account — when both hold, "can't read" wins. (The empty↔

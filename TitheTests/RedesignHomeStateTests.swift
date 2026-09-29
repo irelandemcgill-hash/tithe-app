@@ -182,14 +182,18 @@ final class RedesignHomeStateTests: XCTestCase {
         XCTAssertEqual(RedesignHomeStateResolver.resolve(i), .transferPending)
     }
 
-    /// Unreadable/empty sit below every other rank — an upcoming session
-    /// still wins over either.
-    func testUpcomingRelevantOutranksUnreadableAndEmpty() {
+    /// Findings Tree 6 (handoff, 2026-09-27): "H9 unreadable ranks below upcoming and settled;
+    /// should outrank both." An unreadable store can never go unstated behind a card that
+    /// was itself read from that store.
+    func testUnreadableOutranksUpcomingAndSettled() {
         var i = RedesignHomeInputs()
         i.upcomingSession = true
+        i.obligation = .settled
         i.ledgerUnreadable = true
-        i.noHistory = true
-        XCTAssertEqual(RedesignHomeStateResolver.resolve(i), .upcomingRelevant)
+        XCTAssertEqual(RedesignHomeStateResolver.resolve(i), .unreadable)
+        i.obligation = .pending
+        XCTAssertEqual(RedesignHomeStateResolver.resolve(i), .transferPending,
+                       "pending is a member action in flight and still outranks unreadable")
     }
 
     // MARK: - Exhaustiveness — every `RedesignHomeState` case has a table row
