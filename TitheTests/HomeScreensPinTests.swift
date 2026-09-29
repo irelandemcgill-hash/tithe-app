@@ -226,6 +226,11 @@ final class HomeScreensPinTests: XCTestCase {
     func test_h11IsTheBoardsColumnWithEveryModuleAbsentWhenEmpty() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
         XCTAssertTrue(source.contains(".padding(.top, RedesignHomeDateHeader.top)"), "the shared 58pt, not 64")
+        // Fix round 1: the scroll capture aid lives on the DEBUG router, not on the Release screen.
+        XCTAssertFalse(source.contains("opensAtEnd") || source.contains("defaultScrollAnchor"),
+                       "no capture parameter on the Release screen")
+        let router = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(router.contains(".defaultScrollAnchor(HomeSeed.scrolledToEnd(arguments: args) ? .bottom : nil)"))
         XCTAssertTrue(source.contains("TithePillButton(Copy.startCTA, style: .glass, haptic: .none, action: startReclaiming)"))
         let hero = try Self.block("private var heroColumn: some View {", in: source)
         XCTAssertTrue(hero.contains("if hasCarriedStanding {\n                HomeCarriedStandingCard("),
@@ -236,10 +241,19 @@ final class HomeScreensPinTests: XCTestCase {
                       "no records, no module")
         XCTAssertTrue(record.contains("if !insightLine.isEmpty {"))
         XCTAssertTrue(record.contains("if !upcomingTitle.isEmpty {\n                HomeScheduledCard(title: upcomingTitle, action: viewUpcoming)"))
-        XCTAssertEqual(HomeIdleScreen.Frame.for(carried: false),
-                       .init(photoSlotHeight: 420, photoOffsetY: 0, isCarried: false))
-        XCTAssertEqual(HomeIdleScreen.Frame.for(carried: true),
-                       .init(photoSlotHeight: 340, photoOffsetY: -86, isCarried: true))
+        // Fix round 1: the gaps around the sub, measured against the board pictures.
+        let idleFrame = HomeIdleScreen.Frame.for(carried: false)
+        XCTAssertEqual(idleFrame.photoSlotHeight, 420)
+        XCTAssertEqual(idleFrame.photoOffsetY, 0)
+        XCTAssertFalse(idleFrame.isCarried)
+        XCTAssertEqual(idleFrame.statementToSub, 14.8, accuracy: 0.001)
+        XCTAssertEqual(idleFrame.subToPill, 25.9, accuracy: 0.001)
+        let carried = HomeIdleScreen.Frame.for(carried: true)
+        XCTAssertEqual(carried.photoSlotHeight, 340)
+        XCTAssertEqual(carried.photoOffsetY, -86)
+        XCTAssertEqual(carried.statementToSub, 13.3, accuracy: 0.001)
+        XCTAssertEqual(carried.subToPill, 15.7, accuracy: 0.001)
+        XCTAssertEqual(HomeIdleScreen.Metrics.heroOverlap, 57)
         let module = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/HomeRedirectsModule.swift"))
         XCTAssertTrue(module.contains("if !cells.isEmpty {"), "the module draws nothing without cells")
         XCTAssertTrue(module.contains("fill(TitheDark.tile)"), "the solid surface, Tithe reports")
@@ -279,6 +293,16 @@ final class HomeScreensPinTests: XCTestCase {
         let card = try Self.block("struct HomeCarriedAlertCard: View {", in: source)
         XCTAssertTrue(card.contains("fill(TitheDark.tile)"))
         XCTAssertFalse(card.contains("HomeShieldEdge"))
+        // Fix round 1 (controller ruling): H12 draws no record card; the board has none.
+        //
+        // *** NAMED MUTANT `12f-h12-record` (drop `&& state != .idle` from `showsRecord`): dies. ***
+        XCTAssertFalse(idle.contains("HomeRecordCard"))
+        guard let shows = source.range(of: "private var showsRecord: Bool {") else { return XCTFail("showsRecord is gone") }
+        XCTAssertTrue(source[shows.upperBound...].prefix(400).contains("&& state != .idle"),
+                      "H12 draws no record card under the alert card")
+        // Fix round 1: the chevron matches the board's 11pt glyph (13pt SF, 0.85pt ink per point).
+        XCTAssertEqual(HomeCarriedAlertCard.Metrics.chevronSize, 13)
+        XCTAssertEqual(HomeScheduledCard.Metrics.chevronSize, 13)
         XCTAssertTrue(HomeStandingFigure.parts("3,000 steps") == ("3,000", " steps"))
         XCTAssertTrue(HomeStandingFigure.parts("7,000 of 10,000") == ("7,000", " of 10,000"))
         XCTAssertTrue(HomeStandingFigure.parts("12") == ("12", ""))

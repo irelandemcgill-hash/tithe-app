@@ -470,9 +470,12 @@ struct DebugScreenRouter: View {
                 carriedEyebrowLabel: carried?.carriedEyebrowLabel ?? "",
                 redirectCells: full && !HomeSeed.noRedirects(arguments: args) ? ScreenFixtures.homeRedirectCells() : [],
                 insightLine: full ? ScreenFixtures.homeInsightLine : "",
-                upcomingTitle: full ? ScreenFixtures.homeUpcomingTitle : "",
-                opensAtEnd: HomeSeed.scrolledToEnd(arguments: args)
+                upcomingTitle: full ? ScreenFixtures.homeUpcomingTitle : ""
             )
+            // Capture aid, DEBUG only (fix round 1: kept off the Release screen's parameters).
+            // `-titheSeedHomeScrolledToEnd` opens the column at its end so the modules below the
+            // fold can be photographed; absent, the default anchor (the top).
+            .defaultScrollAnchor(HomeSeed.scrolledToEnd(arguments: args) ? .bottom : nil)
         case .splash:
             SplashView()
         case .gateScreenTime:

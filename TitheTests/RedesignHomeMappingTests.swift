@@ -779,8 +779,8 @@ final class RedesignHomeMappingTests: XCTestCase {
                           outcome: outcome)
     }
 
-    private static func redirects(_ records: [ConsequenceRecord]) -> [RedirectCell] {
-        RedesignHomeMapping.redirects(records: records, now: redirectNow, calendar: redirectCalendar) { method in
+    private static func redirects(_ records: [ConsequenceRecord], now: Date = redirectNow) -> [RedirectCell] {
+        RedesignHomeMapping.redirects(records: records, now: now, calendar: redirectCalendar) { method in
             method == .cause ? "Water.org" : "Chase Savings"
         }
     }
@@ -850,16 +850,51 @@ final class RedesignHomeMappingTests: XCTestCase {
         ])
     }
 
-    /// Fitness figures stay in their own unit, one Delivered cell per unit, never summed across.
-    func test_redirects_deliveredStaysInEachGoalsOwnUnit() {
-        let cells = Self.redirects([
-            Self.fitness(8_000, .steps, on: Self.day(9, 5)),
+    /// Fix round 1 (controller ruling, her words "shows steps"): Delivered counts steps goals only.
+    /// A minutes, calories, workouts or unset goal draws no Delivered cell in this module.
+    ///
+    /// *** NAMED MUTANT `12f-any-unit` (drop the `.steps` filter): the minutes row dies. ***
+    func test_redirects_deliveredIsStepsOnly() {
+        XCTAssertEqual(Self.redirects([Self.fitness(30, .exerciseMinutes, on: Self.day(9, 6))]), [],
+                       "a minutes goal draws no Delivered cell")
+        XCTAssertEqual(Self.redirects([
             Self.fitness(300, .activeCalories, on: Self.day(9, 6)),
-        ])
-        XCTAssertEqual(cells, [
-            RedirectCell(kind: .delivered, figure: "8,000 steps", line: "read from Apple Health"),
-            RedirectCell(kind: .delivered, figure: "300 cal", line: "read from Apple Health"),
-        ])
+            Self.fitness(2, .specificWorkout, on: Self.day(9, 7)),
+            Self.fitness(8_000, .steps, on: Self.day(9, 5)),
+        ]), [RedirectCell(kind: .delivered, figure: "8,000 steps", line: "read from Apple Health")])
+    }
+
+    /// Fix round 1 (controller ruling). The live exit-time gift (`ConsequenceService`'s donation
+    /// completion) writes a `.cause` record `.completed` with no `settledAt`, which
+    /// `ObligationPolicy.state` reads `.notAnObligation`. Its amount is what Tithe asked for, not a
+    /// verified figure (the service's own note), so it reads Pending (her P-105), in the month it
+    /// was triggered, under the cause's name. Last month's gift draws nothing.
+    ///
+    /// *** NAMED MUTANT `12f-gift-dropped` (remove the exit-time gift arm): dies. ***
+    func test_redirects_anExitTimeGiftReadsPendingUnderItsCause() {
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: Self.day(9, 20), method: .cause, amountOrGoal: 25,
+                                     goalType: nil, outcome: .completed)
+        let lastMonth = ConsequenceRecord(id: UUID(), triggeredAt: Self.day(8, 20), method: .cause, amountOrGoal: 40,
+                                          goalType: nil, outcome: .completed)
+        XCTAssertEqual(ObligationPolicy.state(of: gift, now: Self.redirectNow), .notAnObligation, "the policy's own reading")
+        XCTAssertEqual(Self.redirects([gift, lastMonth]),
+                       [RedirectCell(kind: .pending, figure: "$25", line: "Water.org")])
+    }
+
+    /// Fix round 1 (controller ruling). Pending is the claims OPEN NOW, whatever month they were
+    /// claimed in: a claim made 30 August and still inside its window on 3 September shows.
+    /// Verified stays this month's settlements.
+    ///
+    /// *** NAMED MUTANT `12f-pending-by-month` (gate the claim on the month again): dies. ***
+    func test_redirects_anOpenClaimReadsPendingWhateverMonthItWasClaimed() {
+        let claim = Self.money(30, triggered: Self.day(8, 29), outcome: .owed, claimedAt: Self.day(8, 30))
+        let settledLastMonth = Self.money(60, triggered: Self.day(8, 20), outcome: .completed,
+                                          settledAt: Self.day(8, 21), witnessed: "tx-8")
+        let now = Self.day(9, 3)
+        XCTAssertEqual(ObligationPolicy.state(of: claim, now: now), .pendingWitness)
+        XCTAssertEqual(Self.redirects([claim, settledLastMonth], now: now),
+                       [RedirectCell(kind: .pending, figure: "$30", line: "Chase Savings")],
+                       "the open claim shows; last month's settlement does not")
     }
 
     /// The content carries the cells as given and the FIRST insight line, empty when none.

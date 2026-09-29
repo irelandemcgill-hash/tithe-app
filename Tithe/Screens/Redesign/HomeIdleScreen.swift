@@ -31,9 +31,9 @@ struct HomeIdleScreen: View {
     // `ScreenFixtures.*` explicitly, so the capture is provably fixture-driven.
     var dateLabel: String = "Thursday 28 August"
     var reclaimedValueLabel: String = "42h 18m"
-    /// P-108 ("38h 2m in July"), `RedesignHomeContent.recordComparisonLabel`: empty unless both
+    /// P-108 ("38h 2m in August"), `RedesignHomeContent.recordComparisonLabel`: empty unless both
     /// months have data, and then the card draws no line.
-    var comparisonLabel: String = "38h 2m in July"
+    var comparisonLabel: String = "38h 2m in August"
     /// Plan 4, Task 1 (G4): the pill's action, default no-op so the fixture route is unchanged;
     /// the container passes the shipped `beginSetupFlow`.
     var startReclaiming: () -> Void = {}
@@ -67,10 +67,6 @@ struct HomeIdleScreen: View {
     var upcomingTitle: String = ""
     /// The Upcoming card's reach to the Schedule tab (`RedesignHomeActions.viewTerms`).
     var viewUpcoming: () -> Void = {}
-    /// Capture aid: the column opens scrolled to its end, so the fixture route can photograph the
-    /// modules below the fold (`-titheSeedHomeScrolledToEnd`). False, the top, everywhere else;
-    /// the live route never sets it.
-    var opensAtEnd: Bool = false
 
     private var hasCarriedStanding: Bool { !carriedProgressLabel.isEmpty }
 
@@ -83,15 +79,25 @@ struct HomeIdleScreen: View {
     /// The board draws the two H11 frames at two sizes: the full idle page with a 420pt slot, a
     /// 46pt statement and a 22pt sub; the carried frame with a 340pt slot, 44 and 20. Pure, so the
     /// fork pins without a render.
+    ///
+    /// Fix round 1 (controller: "H11 carried sits 5-6pt low"): the two gaps around the sub line are
+    /// per frame, the board's `gap:16px` (and the idle pill's `margin-top:8px`) corrected by what
+    /// was measured against the board pictures, because this build draws the statement at its
+    /// natural 1.0 line (0.02em per line taller than the board's 0.98) and the sub in a 1.20 or 1.35
+    /// box where the board's is 1.30. See `Metrics.idleStatementToSub` and its three siblings.
     struct Frame: Equatable {
         let photoSlotHeight: CGFloat
         let photoOffsetY: CGFloat
         let isCarried: Bool
+        let statementToSub: CGFloat
+        let subToPill: CGFloat
 
         static func `for`(carried: Bool) -> Frame {
             carried
-                ? Frame(photoSlotHeight: Metrics.carriedPhotoSlot, photoOffsetY: Metrics.carriedPhotoOffsetY, isCarried: true)
-                : Frame(photoSlotHeight: Metrics.idlePhotoSlot, photoOffsetY: 0, isCarried: false)
+                ? Frame(photoSlotHeight: Metrics.carriedPhotoSlot, photoOffsetY: Metrics.carriedPhotoOffsetY, isCarried: true,
+                        statementToSub: Metrics.carriedStatementToSub, subToPill: Metrics.carriedSubToPill)
+                : Frame(photoSlotHeight: Metrics.idlePhotoSlot, photoOffsetY: 0, isCarried: false,
+                        statementToSub: Metrics.idleStatementToSub, subToPill: Metrics.idleSubToPill)
         }
     }
 
@@ -105,7 +111,6 @@ struct HomeIdleScreen: View {
                 column
             }
             .scrollBounceBehavior(.basedOnSize)
-            .defaultScrollAnchor(opensAtEnd ? .bottom : .top)
 
             if showsTabBar {
                 VStack(spacing: 0) {
@@ -149,7 +154,7 @@ struct HomeIdleScreen: View {
     // MARK: - The statement, the pill and the carried standing
 
     private var heroColumn: some View {
-        VStack(alignment: .leading, spacing: Metrics.heroGap) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(Copy.heroLine)
                 .font(frame.isCarried ? TitheTypography.displayHeadline : TitheTypography.homeStatementHeadline)
                 .tracking(frame.isCarried ? TitheTypography.RedesignTracking.homeSoonHeadline
@@ -157,12 +162,13 @@ struct HomeIdleScreen: View {
                 .foregroundStyle(TitheDark.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+            Spacer().frame(height: frame.statementToSub)
             subLine
+            Spacer().frame(height: frame.subToPill)
             // Fix round 1 (ruling R-Y). The container passes `HomeView.beginSetupFlow`, which
             // plays `TitheHaptics.action()` itself; the pill defers rather than double-firing.
-            // The board's glass tone; the idle frame gives it `margin-top:8px`.
+            // The board's glass tone.
             TithePillButton(Copy.startCTA, style: .glass, haptic: .none, action: startReclaiming)
-                .padding(.top, frame.isCarried ? 0 : Metrics.pillExtraTop)
             // Row A4 (ruling R-AA): the one drawing, under the pill, absent when nothing is carried.
             if hasCarriedStanding {
                 HomeCarriedStandingCard(
@@ -172,7 +178,7 @@ struct HomeIdleScreen: View {
                     daysRemainingLabel: carriedDaysRemainingLabel,
                     eyebrowLabel: carriedEyebrowLabel
                 )
-                .padding(.top, Metrics.carriedCardExtraTop)
+                .padding(.top, Metrics.heroGap + Metrics.carriedCardExtraTop)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,11 +274,23 @@ struct HomeIdleScreen: View {
         /// `H11 Carried.png` at every offset (2026-09-29, grayscale correlation 0.9989): the
         /// photograph sits 86pt above its centred fill. h11f matches centred (0.9994).
         static let carriedPhotoOffsetY: CGFloat = -86
-        /// The column's `margin-top:-56px` over the slot.
-        static let heroOverlap: CGFloat = 56
+        /// The column's `margin-top:-56px` over the slot, plus 1pt: the statement's first line drew
+        /// 0.7pt (idle) and 1.2pt (carried) below the board's (fix round 1, measured on
+        /// `H11 Idle full.png` and `H11 Carried.png`).
+        static let heroOverlap: CGFloat = 56 + 1
         /// The column's `gap:16px`, and the pill's own `margin-top:8px` on the idle frame.
         static let heroGap: CGFloat = 16
         static let pillExtraTop: CGFloat = 8
+        /// Fix round 1, measured at 402pt against the board pictures (ink rows; before: idle sub
+        /// +2.2pt, pill +0.3; carried sub +3.7, pill +4.0, card +4.0). The statement's three lines
+        /// at the natural 1.0 line run 0.02em each taller than the board's 0.98 (2.8pt at 46, 2.6 at
+        /// 44); the idle sub's 1.20 box is 2.2pt shorter than the board's 22/1.3, the carried sub's
+        /// 1.35 box 1pt taller than its 20/1.3. After the 1pt lift above, these put the sub and the
+        /// pill on the board's rows: idle 16 - 1.2 and 16 + 8 + 1.9; carried 16 - 2.7 and 16 - 0.3.
+        static let idleStatementToSub: CGFloat = heroGap - 1.2
+        static let idleSubToPill: CGFloat = heroGap + pillExtraTop + 1.9
+        static let carriedStatementToSub: CGFloat = heroGap - 2.7
+        static let carriedSubToPill: CGFloat = heroGap - 0.3
         /// The carried card's own `margin-top:8px` on the column's gap.
         static let carriedCardExtraTop: CGFloat = 8
         /// The record section: `padding:40px 28px 0;gap:28px`.

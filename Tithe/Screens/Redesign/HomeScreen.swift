@@ -345,10 +345,14 @@ struct RedesignHomeScreen: View {
     /// under the Done pill (the board's `gap:22px` plus the card's `margin-top:10px`).
     /// Step 2, Task 11: H8 (`.upcomingRelevant`) draws its record card inside its own column too,
     /// 18pt under the Upcoming card (the board's `gap:18px`).
+    /// Step 2, Task 12, fix round 1 (controller ruling): H12 (`.idle` on this screen, always with
+    /// the alert standing) draws no record card; the board's `H12 Carried alert.png` has none under
+    /// the alert card. With that, no state this screen renders draws the shared card here; the
+    /// three bespoke states (`.startingSoon`, `.justReclaimed`, `.transferPending`) draw their own.
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
             && state != .actionOutstanding && state != .sessionActive && state != .transferSettled
-            && state != .upcomingRelevant
+            && state != .upcomingRelevant && state != .idle
             && content.hasReclaimedRecord
     }
 
@@ -527,7 +531,7 @@ struct RedesignHomeScreen: View {
                     .padding(.horizontal, Metrics.gutter)
 
                 // Step 2, Task 12: the one record card, carrying P-108 (her "Comparison line" rule),
-                // where the retired board's translucent card stood.
+                // where the retired board's translucent card stood. Fix round 1: H12 draws none.
                 if showsRecord {
                     HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)
                         .padding(.horizontal, Metrics.gutter)
@@ -1014,7 +1018,7 @@ struct RedesignHomeScreen: View {
     /// the alert standing (`RedesignHomeFlow`; `obDayTen` on the router); plain idle is
     /// `HomeIdleScreen`. The 340pt photograph slot, then the column at 284pt: the statement (Bold 46,
     /// "Your time is still / yours."), `gap:16px`, the glass "Start reclaiming". The alert card
-    /// follows through `standingCard`, and the record card (P-108) under it when there is a record.
+    /// follows through `standingCard`, and nothing under it (fix round 1: no record card, as drawn).
     private var idleBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             statementHeadline(Copy.idleHeadline)
@@ -1725,7 +1729,10 @@ struct HomeCarriedAlertCard: View {
         static let radius: CGFloat = 22
         static let rowGap: CGFloat = 14
         static let inlineGap: CGFloat = 12
-        static let chevronSize: CGFloat = 20
+        /// Fix round 1: sized by GLYPH height, not box. The board's chevron is a 12/24 path in a 20pt
+        /// box at stroke 1.5, 11pt of ink on `H12 Carried alert.png` and `H11 Idle full.png`; SF
+        /// `chevron.right` draws 0.85pt of ink per point (17pt at 20, measured), so 13 draws 11.
+        static let chevronSize: CGFloat = 13
     }
 }
 
@@ -1826,7 +1833,10 @@ struct HomeScheduledCard: View {
         static let padH: CGFloat = 20
         static let rowGap: CGFloat = 12
         static let lineGap: CGFloat = 4
-        static let chevronSize: CGFloat = 20
+        /// Fix round 1: sized by GLYPH height, not box. The board's chevron is a 12/24 path in a 20pt
+        /// box at stroke 1.5, 11pt of ink on `H12 Carried alert.png` and `H11 Idle full.png`; SF
+        /// `chevron.right` draws 0.85pt of ink per point (17pt at 20, measured), so 13 draws 11.
+        static let chevronSize: CGFloat = 13
     }
 }
 

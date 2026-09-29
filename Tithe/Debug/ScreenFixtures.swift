@@ -35,9 +35,10 @@ enum ScreenFixtures {
     /// itself computed from another fixture). Added Task 6.
     static let reclaimedComparisonLabel = "+8h 12m from July"
     /// Step 2, Task 8 (P-108, "%@ in %@"): the record card's comparison line as her v2 draws it
-    /// ("38h 02m in August" under "Saturday 26 September"), in the app's duration idiom and
-    /// against this table's own date (`homeStandardDateLabel`, August), so July.
-    static let recordComparisonLabel = "38h 2m in July"
+    /// ("38h 02m in August" under "Saturday 26 September"), in the app's duration idiom ("2m", her
+    /// durations rule). Task 12, fix round 1 (controller ruling): the board's month, "August", so
+    /// the pictures compare; it was "July", read against this table's own August date.
+    static let recordComparisonLabel = "38h 2m in August"
 
     /// $25 Tithe into Future.
     static let futureAmount = Decimal(25)
@@ -266,7 +267,9 @@ enum ScreenFixtures {
     /// Carried Fitness standing — the ten-day butter alert card
     /// (`obDayTen`) and the non-alert carried card, `Tithe Tabs.dc.html`'s
     /// own `carriedRemaining`/`carriedProgress` defaults.
-    static let carriedRemainingLabel = fitnessStepTargetLabel  // "1,500 steps"
+    /// Task 12, fix round 1 (controller ruling): the board's H12 figure, "3,000 steps", so the
+    /// pictures compare (it was `fitnessStepTargetLabel`, "1,500 steps").
+    static let carriedRemainingLabel = "3,000 steps"
 
     /// The alert card's "carried N days" sub-line — the fixture's own literal ten
     /// (`RedesignObligationMapping.carriedWindowLabel(days: 10)`, `CopyBank.Home.carriedDaysLabel`).

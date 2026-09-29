@@ -112,6 +112,7 @@ final class HomeIdleScreenPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#"var dateLabel: String = "Thursday 28 August""#))
         XCTAssertTrue(source.contains(#"var reclaimedValueLabel: String = "42h 18m""#))
         // Step 2, Task 12: the comparison is P-108 now (`ScreenFixtures.recordComparisonLabel`).
-        XCTAssertTrue(source.contains(#"var comparisonLabel: String = "38h 2m in July""#))
+        // Fix round 1: the board's month, "August" (`ScreenFixtures.recordComparisonLabel`).
+        XCTAssertTrue(source.contains(#"var comparisonLabel: String = "38h 2m in August""#))
     }
 }

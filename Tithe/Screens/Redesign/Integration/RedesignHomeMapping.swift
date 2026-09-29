@@ -264,13 +264,18 @@ enum RedesignHomeMapping {
     ///
     /// - Verified (P-109): money records the policy reads `.verified` (settled with no attestation:
     ///   a witnessed match, or a gift's own round trip), counted in the month they SETTLED.
-    /// - Pending (P-110): money records claimed and not yet matched (`.pendingWitness`), counted in
-    ///   the month they were CLAIMED, and money settled on the member's word (`.attested`), counted
-    ///   in the month they settled. Her P-105: "Only a matched transfer reads as verified."
-    /// - Delivered (P-111): Fitness records whose goal was delivered (`outcome == .completed`, the
-    ///   only outcome `FitnessConsequenceService.handleGoalMet` writes), in the month they were
-    ///   recorded, summed per goal type in that goal's own unit (`LedgerNarrative.movementPhrase`).
-    ///   The primary goal only, as every Fitness figure on Home reads it.
+    /// - Pending (P-110), her P-105 ("Only a matched transfer reads as verified"):
+    ///   - money claimed and not yet matched (`.pendingWitness`): every claim OPEN NOW, whatever
+    ///     month it was claimed in (fix round 1, controller ruling);
+    ///   - money settled on the member's word (`.attested`), in the month it settled;
+    ///   - the exit-time gift (fix round 1, controller ruling): `ConsequenceService`'s donation
+    ///     completion writes a `.cause` record `.completed` with no `settledAt`, which the policy
+    ///     reads `.notAnObligation`; its amount is what Tithe asked for, not a verified figure (the
+    ///     service's own note), so it reads Pending, in the month it was triggered, under the cause.
+    /// - Delivered (P-111): steps only (fix round 1, her words "shows steps"): Fitness records with a
+    ///   steps goal that was delivered (`outcome == .completed`, the only outcome
+    ///   `FitnessConsequenceService.handleGoalMet` writes), in the month they were recorded, summed.
+    ///   Other goal types are not drawn in this module. The primary goal only.
     ///
     /// A money cell is keyed by kind AND destination: each record names its own destination
     /// (`destination(record.method)`, the one resolver), so a month that mixes a gift and a savings
@@ -282,7 +287,7 @@ enum RedesignHomeMapping {
         guard let month = calendar.dateInterval(of: .month, for: now) else { return [] }
         var verified: [(String, Double)] = []
         var pending: [(String, Double)] = []
-        var delivered: [FitnessGoalType?: Double] = [:]
+        var deliveredSteps: Double = 0
         func add(_ amount: Double, to list: inout [(String, Double)], at name: String) {
             if let i = list.firstIndex(where: { $0.0 == name }) { list[i].1 += amount } else { list.append((name, amount)) }
         }
@@ -296,13 +301,18 @@ enum RedesignHomeMapping {
                 case .attested:
                     if let settled = record.settledAt, month.contains(settled) { add(record.amountOrGoal, to: &pending, at: name) }
                 case .pendingWitness:
-                    if let claimed = record.claimedAt, month.contains(claimed) { add(record.amountOrGoal, to: &pending, at: name) }
-                case .notAnObligation, .outstanding, .lapsed:
+                    add(record.amountOrGoal, to: &pending, at: name)
+                case .notAnObligation:
+                    if isExitTimeGift(record), month.contains(record.triggeredAt) {
+                        add(record.amountOrGoal, to: &pending, at: name)
+                    }
+                case .outstanding, .lapsed:
                     break
                 }
             case .wellbeing:
-                guard record.outcome == .completed, month.contains(record.triggeredAt) else { continue }
-                delivered[record.goalType, default: 0] += record.amountOrGoal
+                guard record.outcome == .completed, record.goalType == .steps,
+                      month.contains(record.triggeredAt) else { continue }
+                deliveredSteps += record.amountOrGoal
             }
         }
         func money(_ kind: RedirectCell.Kind, _ list: [(String, Double)]) -> [RedirectCell] {
@@ -311,13 +321,17 @@ enum RedesignHomeMapping {
                              line: String(format: HomeRedirectsModule.Copy.destinationFormat, $0.0))
             }
         }
-        let units: [FitnessGoalType?] = FitnessGoalType.allCases.map { Optional($0) } + [nil]
-        let fitness = units.compactMap { unit -> RedirectCell? in
-            guard let total = delivered[unit], total > 0 else { return nil }
-            return RedirectCell(kind: .delivered, figure: LedgerNarrative.movementPhrase(goalType: unit, amount: total),
-                                line: HomeRedirectsModule.Copy.stepsSource)
-        }
+        let fitness = deliveredSteps > 0
+            ? [RedirectCell(kind: .delivered, figure: LedgerNarrative.movementPhrase(goalType: .steps, amount: deliveredSteps),
+                            line: HomeRedirectsModule.Copy.stepsSource)]
+            : []
         return money(.verified, verified) + money(.pending, pending) + fitness
+    }
+
+    /// The exit-time gift's shape as `ConsequenceService` writes it (donation completion): a
+    /// `.cause` record, `.completed`, never settled. Read only; the policy's own state is untouched.
+    static func isExitTimeGift(_ record: ConsequenceRecord) -> Bool {
+        record.method == .cause && record.outcome == .completed && record.settledAt == nil
     }
 
     /// Ruling R-X. The prototype's own shape for the upcoming cell's title
