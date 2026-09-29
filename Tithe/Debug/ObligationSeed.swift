@@ -37,6 +37,12 @@ enum ObligationSeed {
         arguments.contains("-titheSeedSheetRefused")
     }
 
+    /// Step 2 fix round 2: `-titheSeedSheetChecking` draws B4 mid-check (the pill in its working
+    /// treatment). Reads nothing, writes nothing.
+    static func startsChecking(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedSheetChecking")
+    }
+
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedObligation"), nodes.contains(name) else { return nil }
         return name

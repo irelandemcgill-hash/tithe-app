@@ -337,6 +337,15 @@ final class RedesignObligationFlowPinTests: XCTestCase {
                       "checking: the pill works under the shipped VoiceOver string, no new copy")
         XCTAssertTrue(flow.contains(".interactiveDismissDisabled(working)"), "no swipe-down during the check")
         XCTAssertFalse(flow.contains(".opacity(working"), "finding 8: the sheet itself never dims")
+        // Fix round 2: no inherited `.disabled` (it could take the quiet link under 55%); the
+        // sheet takes no taps during the check instead. *** NAMED MUTANT `fr2-disabled` (the
+        // outer `.disabled(working)` restored) dies here. ***
+        XCTAssertTrue(flow.contains(".allowsHitTesting(!working)"), "the sheet takes no taps while checking")
+        XCTAssertFalse(flow.contains(".disabled(working)"), "no inherited disabled dimming on the sheet")
+        let link = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        XCTAssertTrue(link.contains(".foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))"),
+                      "the quiet link's own ink, which the checking state leaves untouched")
+        XCTAssertGreaterThanOrEqual(TitheOpacity.soft, 0.55, "the 55% floor")
     }
 
     // MARK: - Step 2 fix round 1: the refused state (controller ruling A)
@@ -370,7 +379,12 @@ final class RedesignObligationFlowPinTests: XCTestCase {
             return XCTFail("the refused state is not drawn")
         }
         XCTAssertLessThan(notice.lowerBound, pill.lowerBound, "P-98 sits above the pill")
-        XCTAssertTrue(screens.contains("enabled: !working"), "the pill is enabled in the refused state")
+        // Fix round 2: the pill is never disabled (SwiftUI's disabled dimming breaks the floor);
+        // checking dims it to the 55% rung alone, and the refused state leaves it at full.
+        XCTAssertFalse(screens.contains("enabled: !working"), "the pill is enabled in the refused state")
+        XCTAssertTrue(screens.contains(".opacity(working ? TitheDark.inkQuietAlpha : 1)"),
+                      "checking: the pill alone, at the 55% floor")
+        XCTAssertEqual(TitheDark.inkQuietAlpha, 0.55)
         // Home does not duplicate it: a failed sheet check never reaches applyObligationResult.
         let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
         guard let start = home.range(of: "func applySheetResult("),

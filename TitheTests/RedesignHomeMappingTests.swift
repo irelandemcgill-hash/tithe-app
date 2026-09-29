@@ -308,8 +308,10 @@ final class RedesignHomeMappingTests: XCTestCase {
         let older = RedesignHomeMapping.SessionStamp(endedAt: t.addingTimeInterval(-86_400), durationSeconds: 600)
         let sessions = [older, ended]
         XCTAssertEqual(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(5)), 90 * 60)
-        XCTAssertEqual(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(120)), 90 * 60,
-                       "120 s is still within the last 120 s")
+        // Fix round 2 (DATED CORRECTION): the window is strict. 119 s is within the last 120 s;
+        // 120 s exactly is not (`test_theHeroRollsAtHer120SecondsNotAtTheNextMinute`).
+        XCTAssertEqual(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(119)), 90 * 60,
+                       "119 s is within the last 120 s")
         XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(121)),
                      "past 120 s the figure drops out and the record is the hero")
         XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: t, sessions: sessions, now: t.addingTimeInterval(3_600)))
@@ -349,9 +351,18 @@ final class RedesignHomeMappingTests: XCTestCase {
                        "the minutes, plus one entry at the deadline, in order")
         let plain = Array(HomeTimelineSchedule(rollAt: nil, calendar: calendar).entries(from: start, mode: .normal).prefix(3))
         XCTAssertEqual(plain, [minute, minute.addingTimeInterval(60), minute.addingTimeInterval(120)], "no deadline: minutes alone")
-        // At the deadline entry the figure is gone.
+        // Fix round 2: at the deadline entry itself (exactly 120 s) the figure is gone; a tenth
+        // of a second before, it stands. *** NAMED MUTANT `fr2-inclusive` (`<` back to `<=`) dies
+        // on the first assertion. ***
         XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: ended, sessions: sessions,
-                                                                now: ended.addingTimeInterval(120.5)))
+                                                                now: ended.addingTimeInterval(120)),
+                     "at exactly 120 s, the deadline entry, the record is the hero")
+        XCTAssertEqual(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: ended, sessions: sessions,
+                                                                  now: ended.addingTimeInterval(119.9)), 5_400)
+        let entry = RedesignHomeMapping.reclaimedHeroDeadline(sessions: sessions, now: ended.addingTimeInterval(5))
+        XCTAssertNotNil(entry)
+        XCTAssertNil(entry.flatMap { RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: ended, sessions: sessions, now: $0) },
+                     "the scheduled entry's own date draws no figure")
     }
 
     /// Fix round 1 (review finding 2; controller ruling). H2b keys on the record's window having

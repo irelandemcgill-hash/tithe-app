@@ -384,9 +384,13 @@ enum RedesignHomeMapping {
     /// a moment BEFORE the stamp it is judged against: the first render after a session ends is a
     /// minute entry that began before the SwiftData mirror wrote `endedAt`, so the age reads
     /// slightly negative, and a negative age is "just ended", not "no session".
+    ///
+    /// Fix round 2: STRICT `<`. "Within the last 120 s" is under 120; at exactly 120 s the extra
+    /// timeline entry lands (`reclaimedHeroDeadline` is latest + 120), and there the figure must
+    /// already be gone, or it would stand until the next minute entry.
     static func outstandingHeroSeconds(triggeredAt: Date, sessions: [SessionStamp], now: Date) -> Int? {
         guard let latest = sessions.map(\.endedAt).max(),
-              abs(now.timeIntervalSince(latest)) <= reclaimedHeroWindow else { return nil }
+              abs(now.timeIntervalSince(latest)) < reclaimedHeroWindow else { return nil }
         return outstandingReclaimedSeconds(triggeredAt: triggeredAt, sessions: sessions)
     }
 

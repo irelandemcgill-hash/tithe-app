@@ -27,7 +27,15 @@ struct RedesignFulfillFlow: View {
     let record: ConsequenceRecord
     let onResult: (SettlementService.SettleResult) -> Void
 
-    @State private var working = false
+    @State private var working: Bool = {
+        #if DEBUG
+        // Capture aid (DEBUG only): `-titheSeedSheetChecking` opens the seeded sheet mid-check,
+        // so the checking state can be looked at; a real check returns too fast to capture.
+        return ObligationSeed.startsChecking(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return false
+        #endif
+    }()
     /// Fix round 1 (controller ruling A): the refused state. Her B4 rule: "a failed check shows
     /// the P-98 notice inside the sheet". Raised by `claim()` on `.failed`, lowered only by the
     /// next attempt; closing the sheet discards it with the view. Shown once, then retired.
@@ -113,7 +121,11 @@ struct RedesignFulfillFlow: View {
                 : nil,
             destination: transferDestination
         )
-        .disabled(working)
+        // Fix round 2: `allowsHitTesting`, not `.disabled`. An inherited `.disabled` may dim
+        // `TitheQuietLink` (a `.plain` button) under the 55% floor; the link and the rest of the
+        // sheet keep their ink and simply take no taps while the check runs. The pill keeps its own
+        // `enabled: !working` treatment, and `claim()`/`attest()` still guard on `working`.
+        .allowsHitTesting(!working)
         // Fix round 1 (review finding 4): no swipe-down while the check is in flight. Here rather
         // than on HomeView's `.sheet`: `working` is this view's state, and the modifier governs the
         // sheet that presents it.

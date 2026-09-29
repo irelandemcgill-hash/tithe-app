@@ -201,8 +201,8 @@ struct FulfillScreen: View {
     /// call: the VoiceOver label the shipped `FulfillSheet` already uses for the same wait
     /// (`Tithe/Screens/LedgerView.swift:740`, "Checking for your transfer"), not new copy.
     var workingLabel: String? = nil
-    /// Fix round 1 (review finding 8): true while the check runs. Only the pill shows it, with the
-    /// glass pill's own disabled treatment; nothing else on the sheet dims (the 55% floor).
+    /// Fix round 1 (review finding 8): true while the check runs. Only the pill shows it, at the
+    /// 55% "inert CTA" rung (fix round 2); nothing else on the sheet dims.
     var working: Bool = false
     /// Fix round 1 (controller ruling A): the refused state. P-98, handed in by the flow after a
     /// failed check, drawn once above the pill while the pill stays enabled. `nil` draws nothing.
@@ -288,7 +288,13 @@ struct FulfillScreen: View {
                 // Ruling A-3's de-duplication: `RedesignFulfillFlow.claim` plays
                 // `TitheHaptics.action()` on this tap inside its double-tap latch, so the pill
                 // defers. `attestAction` rides a `TitheQuietLink`, which plays nothing of its own.
-                TithePillButton(ctaOverride ?? Copy.cta, style: .glass, enabled: !working, haptic: .none, action: transferAction)
+                // Fix round 2 (measured): `enabled: false` stacks SwiftUI's own disabled dimming on
+                // the pill's 55% ink (the label read ~32% on the tile), under the floor. So the pill
+                // stays enabled and the checking state is the "inert CTA" rung, `inkQuietAlpha`
+                // (0.55), on the pill alone; taps are held by the flow's `allowsHitTesting(!working)`
+                // and `claim()`'s own `working` guard.
+                TithePillButton(ctaOverride ?? Copy.cta, style: .glass, haptic: .none, action: transferAction)
+                    .opacity(working ? TitheDark.inkQuietAlpha : 1)
                     // 2026-09-20 (hunt #20): the fallback is the SIGHTED label, which is
                     // `ctaOverride` wherever one is supplied.
                     .accessibilityLabel(workingLabel ?? ctaOverride ?? Copy.cta)
