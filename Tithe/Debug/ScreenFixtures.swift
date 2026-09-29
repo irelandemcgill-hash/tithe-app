@@ -212,7 +212,11 @@ enum ScreenFixtures {
 
     /// `homeActive` — headline and remaining-time figure
     /// (`Tithe Tabs.dc.html`'s own `activeHeadline`/`activeTime` defaults).
-    static let homeActiveHeadline = "Your morning is protected until 11."
+    ///
+    /// Step 2, Task 9: P-100 in the live shape ("Protected until %@.", `CopyBank.Home
+    /// .activeHeadlineFormat`), as the fixture dates took the live shape: the picture she approves
+    /// shows what a member reads. It was the retired board's "Your morning is protected until 11."
+    static let homeActiveHeadline = String(format: CopyBank.Home.activeHeadlineFormat, "11:00 AM")
     /// The literal value baked into `reference/homeActive.png` — measured
     /// by direct inspection, NOT `Tithe Tabs.dc.html`'s own schema default
     /// ("1h 42m"/"14 apps"); matching the reference's own capture values
@@ -236,13 +240,15 @@ enum ScreenFixtures {
 
     /// `homeReclaimed` — the Commit Flow ("after") variant
     /// (`Tithe Commit Flow.dc.html`'s own `s === 'after'` branch,
-    /// `reference/homeReclaimed.png` confirms): the hero line, the sheet's
-    /// own reclaimed-this-month figure (which has already moved to "42h
-    /// 56m" per `05-home.md` §5), and the pending-transfer widget card.
-    static let homeReclaimedHeroLine = "38 minutes came back to you."
+    /// `reference/homeReclaimed.png` confirms): the hero line and the record
+    /// card's reclaimed-this-month figure (which has already moved to "42h
+    /// 56m" per `05-home.md` §5).
+    ///
+    /// Step 2, Task 9: the hero reads the duration her rule gives ("38m", `TitheType.fmtDur`), the
+    /// sub line is the live template over a fixture clock, and the pending widget is gone.
+    static let homeReclaimedHeroLine = "38m came back to you."
+    static let homeReclaimedSubLine = "Finished at 9:22 PM."
     static let homeReclaimedMonthLabel = "42h 56m"
-    static let homeReclaimedWidgetValue = "$25"
-    static let homeReclaimedWidgetLabel = "moved to Future \u{2014} pending"
 
     /// `obPending` — the Commit Flow ("isMoved") variant
     /// (`Tithe Commit Flow.dc.html:270-296`, `reference/obPending.png`

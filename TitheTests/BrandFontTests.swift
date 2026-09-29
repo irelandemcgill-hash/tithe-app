@@ -192,6 +192,8 @@ final class BrandFontTests: XCTestCase {
         (name: "homeStatementBody", font: TitheTypography.homeStatementBody, face: Face.roman, size: 20, style: .body),
         // Step 2, Task 8 (H2 / H2b hero) — measured on `rulings-v2/H2 Home.jpg`.
         (name: "homeHeroFigure", font: TitheTypography.homeHeroFigure, face: Face.bold, size: 64, style: .largeTitle),
+        (name: "homeActiveFigure", font: TitheTypography.homeActiveFigure, face: Face.bold, size: 84, style: .largeTitle),
+        (name: "homeProtectedLine", font: TitheTypography.homeProtectedLine, face: Face.medium, size: 22, style: .title3),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

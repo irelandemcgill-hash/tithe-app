@@ -607,7 +607,8 @@ struct DebugScreenRouter: View {
                 heroLine: ScreenFixtures.homeSoonHeroLine,
                 subLine: ScreenFixtures.homeSoonSubLine,
                 reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                // Step 2, Task 9: P-108 on the record card.
+                comparisonLabel: ScreenFixtures.recordComparisonLabel,
                 // Fix round 2 (ruling R-AD): `-titheSeedHomeNotice` gives the caption a capture
                 // on this route too. Absent by default, so `homeSoon` does not move.
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
@@ -616,10 +617,10 @@ struct DebugScreenRouter: View {
             HomeReclaimedScreen(
                 dateLabel: ScreenFixtures.dateLabel,
                 heroLine: ScreenFixtures.homeReclaimedHeroLine,
+                subLine: ScreenFixtures.homeReclaimedSubLine,
                 reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
-                widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
-                widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel,
+                // Step 2, Task 9: P-108 on the record card; the widget is removed (her H5 ruling).
+                comparisonLabel: ScreenFixtures.recordComparisonLabel,
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obPending:

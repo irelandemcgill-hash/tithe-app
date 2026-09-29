@@ -230,6 +230,9 @@ struct HomeView: View {
     /// outstanding state's reclaimed figure (ruling H8: joined to the session that ended at the
     /// record's trigger, or absent).
     @State private var redesignSessionStamps: [RedesignHomeMapping.SessionStamp] = []
+    /// Step 2, Task 9 (her H4 ruling: ""View terms" opens the Schedule tab"). The shell's own
+    /// selection, handed down by `TitheTabShell`; nil outside the shell (tests, previews).
+    @Environment(\.titheSelectTab) private var selectTab
 
     @ViewBuilder
     private func redesignSurface(state: HomeState, now: Date) -> some View {
@@ -275,6 +278,15 @@ struct HomeView: View {
         // itself is pure.
         let destination = DestinationNaming.destination(
             method: outstanding?.method ?? settledMethod ?? pendingRecord?.method,
+            causeName: onboardingState.selectedCharity?.name,
+            linkedAccountName: cachedLinkedDestinationLabel,
+            memberName: cachedMemberDestinationName
+        )
+        // Step 2, Task 9 (H3's stake cell, P-101; Task 5 review). The stake is what ending THIS
+        // session would move, so it names the member's CURRENT path's destination, never the
+        // surfaced record's: a gift receding while a Future session runs must not name the cause.
+        let stakeDestination = DestinationNaming.destination(
+            method: onboardingState.selectedMethod,
             causeName: onboardingState.selectedCharity?.name,
             linkedAccountName: cachedLinkedDestinationLabel,
             memberName: cachedMemberDestinationName
@@ -354,6 +366,7 @@ struct HomeView: View {
             // no record draw Future's words as before.
             obligationMethod: outstanding?.method ?? settledMethod,
             destination: destination,
+            stakeDestination: stakeDestination,
             // Step 2, Task 8 (P-108): last month's figure and name, from the same month narrative
             // the record figure reads; nil unless both months have data.
             recordComparison: ledgerNarrative.flatMap {
@@ -378,9 +391,8 @@ struct HomeView: View {
         variants.reclaimedSubLine = RedesignHomeMapping.reclaimedSubLine(
             endedAt: redesignSessionStamps.map(\.endedAt).max()
         )
-        // `.completed` is never an early exit (that path ends in `.earlyExit` under the terminal
-        // cover), so on the live route nothing has moved and the widget is absent (ruling H5).
-        variants.reclaimedWidget = RedesignHomeMapping.reclaimedWidget(pendingAmount: nil)
+        // Step 2, Task 9: the "moved to Future, pending" widget is removed (her H5 ruling); it
+        // was always nil here, since `.completed` is never an early exit.
         variants.pendingFigure = pendingRecord.map { LedgerNarrative.formatDollars($0.amountOrGoal) } ?? ""
         // P-104 (step 2 rulings): the destination is the resolver's, not the destination type's label.
         variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: destination)
@@ -437,8 +449,25 @@ struct HomeView: View {
                 #else
                 #endif
             },
-            viewTerms: { if sessionService.phase.isRunningFocusSession { sessionCoverHidden = false } else { showSchedule = true } },
-            endEarly: { sessionService.requestEarlyExit() },
+            // H3 (a running session): the shield cover IS the terms, so "View terms" lifts it. H4
+            // and the upcoming cell: step 2, Task 9, her H4 ruling, ""View terms" opens the
+            // Schedule tab" through the shell's own selection (the pushed shipped month view only
+            // outside the shell, where there is no tab to select).
+            viewTerms: {
+                if sessionService.phase.isRunningFocusSession {
+                    sessionCoverHidden = false
+                } else if let selectTab {
+                    selectTab(.schedule)
+                } else {
+                    showSchedule = true
+                }
+            },
+            // Step 2, Task 9 (her H3 ruling: ""End early" goes through the same cover the shield
+            // uses"). The shield's "Unlock options" calls `requestUnlockOptions()`, whose
+            // `.earlyExitUnlock` presents E1 (commitUnlock) in `TitheApp`'s one exit-chain cover;
+            // H3 calls the same method, so E1 comes first here too ("Keep reclaiming" returns to
+            // H3). It was `requestEarlyExit()`, which skipped E1 for E2. No `SessionService` change.
+            endEarly: { sessionService.requestUnlockOptions() },
             startReclaiming: beginSetupFlow,
             settledDone: { if case .settledRecede(let record, _) = surface { dismissRecede(record) } },
             pendingDone: { showLedgerFromLine = true },

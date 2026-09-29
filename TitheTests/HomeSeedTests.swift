@@ -33,7 +33,8 @@ final class HomeSeedTests: XCTestCase {
         let reclaimed = HomeSeed.fixture(for: "homeReclaimed")
         XCTAssertEqual(reclaimed.content.reclaimedThisMonthLabel, ScreenFixtures.homeReclaimedMonthLabel, "the router hands the moved figure")
         XCTAssertEqual(reclaimed.variants.reclaimedHeroLine, ScreenFixtures.homeReclaimedHeroLine)
-        XCTAssertEqual(reclaimed.variants.reclaimedWidget?.value, ScreenFixtures.homeReclaimedWidgetValue)
+        // Step 2, Task 9: the widget is gone (her H5 ruling); the seed hands the sub line instead.
+        XCTAssertEqual(reclaimed.variants.reclaimedSubLine, ScreenFixtures.homeReclaimedSubLine)
     }
 
     func test_pendingAndBoundNodes() {

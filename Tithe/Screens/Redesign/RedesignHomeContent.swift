@@ -43,12 +43,13 @@ struct RedesignHomeContent: Equatable {
     /// The active session's headline — data in the prototype, not a locked
     /// string (`Tithe Tabs.dc.html`'s own `activeHeadline`).
     let activeHeadline: String
-    /// The remaining-time figure.
+    /// The remaining-time figure, a DURATION ("1h 27m", "42m" under an hour), never a clock
+    /// (step 2, her durations rule).
     let activeRemainingLabel: String
     /// Finished display string for the shielded-apps terms tile, e.g. "4 apps"
     /// — the count is formatted before it reaches the screen.
     let appsShieldedLabel: String
-    /// The "Future if ended early" terms tile's value.
+    /// The stake cell's value ("$40"); its line is P-101 over `stakeDestination`.
     let futureIfEndedLabel: String
     /// `homeActiveBound`'s third cell: the count of habits still to mark. A
     /// count and nothing else — no colour, no warning, nothing that reads as
@@ -142,14 +143,21 @@ struct RedesignHomeContent: Equatable {
     /// (`ScreenFixtures`, `HomeSeed`) reads as the board does without a call-site change.
     var destination: String = "Chase Savings"
 
+    /// Step 2, Task 9 (H3's stake cell, P-101 "to %@ if ended early"). The destination of the
+    /// member's CURRENT path, resolved by `HomeView` through the same `DestinationNaming
+    /// .destination` with `onboardingState.selectedMethod`, not with the surfaced record's method:
+    /// the stake is what ending THIS session would move, and a gift record receding while a Future
+    /// session runs must not name the charity (Task 5 review). Same fixture default as above.
+    var stakeDestination: String = "Chase Savings"
+
     // MARK: the record card's comparison line (step 2, Task 8; P-108)
 
     /// P-108, "38h 2m in August": last month's reclaimed time and its month, composed by
     /// `RedesignHomeMapping.recordComparisonLine`. Her rule ("Comparison line"): "Whenever both
     /// months have data, P-108 ("%@ in %@") shows on the record card, on every Home state that has
     /// one." Empty (the default) when either month has none, and then no line is drawn. H2 and H2b
-    /// draw it from Task 8; the other states' cards move to it in Tasks 9 to 12 (they still draw
-    /// `reclaimedComparisonLabel` today).
+    /// draw it from Task 8, H4 and H5 from Task 9 (`HomeRecordCard`); the remaining states' cards
+    /// move to it in Tasks 10 to 12 (they still draw `reclaimedComparisonLabel` today).
     var recordComparisonLabel: String = ""
 
     /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.

@@ -34,15 +34,14 @@ struct RedesignHomeVariants: Equatable {
     /// when the slot has no countable apps.
     var soonHeroLine: String = ""
     var soonSubLine: String? = nil
-    /// `homeReclaimed`: the frame's sentence with the session's duration; the widget only for a
-    /// pending early exit (ruling H5).
+    /// `homeReclaimed`: the frame's sentence with the session's duration. Step 2, Task 9: the
+    /// "moved to Future, pending" widget is removed (her H5 ruling; it was always nil live).
     var reclaimedHeroLine: String = ""
     /// D-1 (copy test, Task 3; FD-85, 2026-09-16). "Finished at 21:22." — the sub line with the
     /// session's REAL end stamp, from `RedesignHomeMapping.reclaimedSubLine(endedAt:)`. Nil when
     /// the record carries no stamp, and the screen then draws no line: the screen's parameter
     /// default used to carry the prototype's fixture literal and nothing here ever overrode it.
     var reclaimedSubLine: String? = nil
-    var reclaimedWidget: (value: String, label: String)? = nil
     /// `obPending`: the record's amount, the destination sentence, the attested stamp.
     var pendingFigure: String = ""
     var pendingHeadline: String = ""
@@ -58,7 +57,6 @@ struct RedesignHomeVariants: Equatable {
         lhs.soonHeroLine == rhs.soonHeroLine && lhs.soonSubLine == rhs.soonSubLine
             && lhs.reclaimedHeroLine == rhs.reclaimedHeroLine
             && lhs.reclaimedSubLine == rhs.reclaimedSubLine
-            && lhs.reclaimedWidget?.value == rhs.reclaimedWidget?.value && lhs.reclaimedWidget?.label == rhs.reclaimedWidget?.label
             && lhs.pendingFigure == rhs.pendingFigure && lhs.pendingHeadline == rhs.pendingHeadline
             && lhs.pendingAttestedValue == rhs.pendingAttestedValue
             && lhs.outstandingIsLapsed == rhs.outstandingIsLapsed
@@ -170,7 +168,8 @@ struct RedesignHomeFlow: View {
                     heroLine: variants.soonHeroLine,
                     subLine: variants.soonSubLine ?? "",
                     reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                    comparisonLabel: content.reclaimedComparisonLabel,
+                    // Step 2, Task 9: P-108 on the record card (her "Comparison line" rule).
+                    comparisonLabel: content.recordComparisonLabel,
                     viewTerms: actions.viewTerms,
                     showsTabBar: showsTabBar,
                     respectsBottomInset: !showsTabBar,
@@ -189,9 +188,8 @@ struct RedesignHomeFlow: View {
                     // Empty means no stamp, and an empty sub line draws no line.
                     subLine: variants.reclaimedSubLine ?? "",
                     reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                    comparisonLabel: content.reclaimedComparisonLabel,
-                    widgetValue: variants.reclaimedWidget?.value ?? "",
-                    widgetLabel: variants.reclaimedWidget?.label ?? "",
+                    // Step 2, Task 9: P-108 on the record card; the widget is gone (her H5 ruling).
+                    comparisonLabel: content.recordComparisonLabel,
                     showsTabBar: showsTabBar,
                     respectsBottomInset: !showsTabBar,
                     notice: notice ?? "",

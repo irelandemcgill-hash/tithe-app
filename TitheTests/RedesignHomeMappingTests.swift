@@ -65,6 +65,66 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(c.reclaimedComparisonLabel, "+8h 12m from July")
     }
 
+    /// Step 2, Task 9 (H3's stake cell, P-101; carried from Task 5's review). The stake names the
+    /// member's CURRENT path's destination, which `HomeView` resolves with `onboardingState
+    /// .selectedMethod`, and never the surfaced record's (a gift receding while a Future session
+    /// runs would otherwise name the cause). The mapping carries the two apart; the screen draws
+    /// the stake's.
+    ///
+    /// *** NAMED MUTANT `9-stake-record-method`: resolve `stakeDestination` in `HomeView` with the
+    /// record's method (`outstanding?.method ?? settledMethod ?? pendingRecord?.method`); dies on the
+    /// source assertion. `9-stake-uses-destination`: draw `content.destination` in the stake cell;
+    /// dies on the screen assertion. ***
+    func test_theStakeCellNamesTheCurrentPathsDestinationNotTheRecords() throws {
+        var s = fullSources()
+        s.destination = "Hope Fund"
+        s.stakeDestination = "Chase Savings"
+        let c = RedesignHomeMapping.content(s)
+        XCTAssertEqual(c.destination, "Hope Fund")
+        XCTAssertEqual(c.stakeDestination, "Chase Savings")
+        // P-100's clock: Foundation's narrow no-break space before the meridiem reads as a space.
+        s.activeEndTime = "2:03\u{202F}PM"
+        XCTAssertEqual(RedesignHomeMapping.content(s).activeHeadline, "Protected until 2:03 PM.")
+        XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: c.stakeDestination),
+                       "to Chase Savings if ended early")
+
+        let view = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        let compact = view.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "\n", with: "")
+        XCTAssertTrue(compact.contains("letstakeDestination=DestinationNaming.destination(method:onboardingState.selectedMethod,"),
+                      "the stake's destination is resolved with the member's current path")
+        XCTAssertTrue(compact.contains("stakeDestination:stakeDestination,"), "and handed to the mapping")
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(home.contains("Copy.stakeIfEndedLabel(destination: content.stakeDestination)"),
+                      "H3's stake cell draws the current path's destination")
+        XCTAssertFalse(home.contains("Copy.stakeIfEndedLabel(destination: content.destination)"))
+    }
+
+    /// Step 2, Task 9. Her H3 ruling: ""End early" goes through the same cover the shield uses."
+    /// The shield's "Unlock options" is `requestUnlockOptions()` (`RedesignShieldFlow`), whose
+    /// `.earlyExitUnlock` presents E1 in `TitheApp`'s exit-chain cover; H3's "End early" calls the
+    /// same method, where it called `requestEarlyExit()` (E2 directly, skipping E1). Her H4 ruling:
+    /// ""View terms" opens the Schedule tab", through the shell's selection.
+    ///
+    /// *** NAMED MUTANTS `9-end-early-skips-e1` (`requestEarlyExit()` back) and
+    /// `9-terms-pushes-month` (`showSchedule = true` in place of `selectTab(.schedule)`): each dies
+    /// on its own assertion. ***
+    func test_h3EndEarlyTakesTheShieldsRouteAndH4TermsOpenTheScheduleTab() throws {
+        let view = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        guard let start = view.range(of: "private func redesignActions(surface: ObligationSurface) -> RedesignHomeActions {"),
+              let end = view.range(of: "private var heroRollAt: Date? {", range: start.upperBound..<view.endIndex) else {
+            return XCTFail("could not isolate redesignActions — the scan broke, not the code")
+        }
+        let actions = String(view[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(actions.contains("endEarly: { sessionService.requestUnlockOptions() }"),
+                      "H3's End early takes the shield's own route to E1")
+        XCTAssertFalse(actions.contains("requestEarlyExit()"), "H3's End early skips E1 again")
+        XCTAssertTrue(actions.contains("selectTab(.schedule)"), "H4's View terms selects the Schedule tab")
+        XCTAssertTrue(actions.contains("sessionCoverHidden = false"), "H3's View terms still lifts the shield cover")
+        let shield = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(shield.contains("unlockAction: { sessionService.requestUnlockOptions() }"),
+                      "the shield's own route is the one H3 now shares")
+    }
+
     /// Home gift card (plan `2026-09-21-home-gift-card.md`, Task 1; STAGED, unlanded; the words it
     /// selects are PROPOSED, not approved). The surfaced record's method decides which words the
     /// two obligation cards draw: a gift (`.cause`) is a gift, Future is not, and so is no record
@@ -130,13 +190,17 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertNil(RedesignHomeMapping.soonSubLine(appCount: 0, endTime: "22:00"))
     }
 
-    func test_reclaimedHeroLineUsesProseUnits() {
-        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroLine(durationSeconds: 38 * 60), "38 minutes came back to you.")
-        XCTAssertEqual(RedesignHomeMapping.proseDuration(seconds: 60), "1 minute")
-        XCTAssertEqual(RedesignHomeMapping.proseDuration(seconds: 3_600), "1 hour")
-        XCTAssertEqual(RedesignHomeMapping.proseDuration(seconds: 2 * 3_600 + 30 * 60), "2 hours 30 minutes")
-        XCTAssertEqual(RedesignHomeMapping.proseDuration(seconds: 20), "1 minute", "seconds still came back; never zero")
-        XCTAssertEqual(RedesignHomeMapping.proseDuration(seconds: 7_200), "2 hours")
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29; was `test_reclaimedHeroLineUsesProseUnits`).
+    /// Her durations rule and the board's H5 note ("1 hour 30 minutes" became "1h 30m"): the hero
+    /// states the session's length as a duration. Under a minute still reads one minute.
+    ///
+    /// *** NAMED MUTANT `9-h5-prose`: put the prose units back; dies on the first assertion. ***
+    func test_reclaimedHeroLineReadsADuration() {
+        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroLine(durationSeconds: 90 * 60), "1h 30m came back to you.")
+        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroLine(durationSeconds: 38 * 60), "38m came back to you.")
+        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroLine(durationSeconds: 7_200), "2h came back to you.")
+        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroLine(durationSeconds: 20), "1m came back to you.",
+                       "seconds still came back; never zero")
     }
 
     /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The `after` state's sub line states the
@@ -184,12 +248,21 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.Copy.reclaimedSubFormat, "Finished at %@.")
     }
 
-    /// *** NAMED MUTANT (d) — showing the widget after a completed session (nil pending amount) dies here. ***
-    func test_reclaimedWidgetOnlyForAPendingEarlyExit() {
-        XCTAssertNil(RedesignHomeMapping.reclaimedWidget(pendingAmount: nil))
-        let widget = RedesignHomeMapping.reclaimedWidget(pendingAmount: 25)
-        XCTAssertEqual(widget?.value, "$25")
-        XCTAssertEqual(widget?.label, "moved to Future \u{2014} pending")
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29; was `test_reclaimedWidgetOnlyForAPendingEarlyExit`).
+    /// Her H5 ruling: "The "moved to Future, pending" widget is removed." Gone from the mapping, the
+    /// flow's variants, the screen and the fixtures, so it cannot come back through any route.
+    func test_theH5WidgetIsGoneFromEveryRoute() throws {
+        for file in ["Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift",
+                     "Tithe/Screens/Home/HomeView.swift",
+                     "Tithe/Debug/ScreenFixtures.swift", "Tithe/Debug/HomeSeed.swift",
+                     "Tithe/Debug/DebugScreenRouter.swift"] {
+            let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(file))
+            XCTAssertFalse(code.contains("reclaimedWidget"), "\(file): the H5 widget is back")
+            XCTAssertFalse(code.contains("widgetValue"), "\(file): the H5 widget is back")
+            XCTAssertFalse(code.contains("moved to Future"), "\(file): the widget's words are back")
+        }
     }
 
     func test_fixtureSentencesMatchTheMappingsGrammar() {
@@ -198,7 +271,6 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.soonHeroLine(minutes: 20), ScreenFixtures.homeSoonHeroLine)
         XCTAssertEqual(RedesignHomeMapping.soonSubLine(appCount: 14, endTime: "22:00"), ScreenFixtures.homeSoonSubLine)
         XCTAssertEqual(RedesignHomeMapping.reclaimedHeroLine(durationSeconds: 38 * 60), ScreenFixtures.homeReclaimedHeroLine)
-        XCTAssertEqual(RedesignHomeMapping.reclaimedWidget(pendingAmount: 25)?.label, ScreenFixtures.homeReclaimedWidgetLabel)
     }
 
     // MARK: - obPending values and the outstanding-figure join (rulings H7, H8)
@@ -368,10 +440,18 @@ final class RedesignHomeMappingTests: XCTestCase {
         for path in ["Tithe/Screens/Redesign/HomeIdleScreen.swift", "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
             let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
             XCTAssertTrue(code.contains("if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel)"), "\(path) gates its figure block")
-            // Final review: the comparison line inside that figure block gates on its own value,
-            // not on the figure's — a first-month member has a figure with no comparison to show.
-            XCTAssertTrue(code.contains("if RedesignHomeContent.showsComparison(value: comparisonLabel)"), "\(path) gates its comparison line")
         }
+        // Final review: the comparison line inside that figure block gates on its own value,
+        // not on the figure's — a first-month member has a figure with no comparison to show.
+        // Step 2, Task 9 (DATED CORRECTION, 2026-09-29): H4 and H5 draw the shared `HomeRecordCard`,
+        // which owns that gate now; `HomeIdleScreen` keeps its own until Task 12.
+        let idle = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertTrue(idle.contains("if RedesignHomeContent.showsComparison(value: comparisonLabel)"), "HomeIdleScreen gates its comparison line")
+        let commit = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel)"),
+                      "H4 and H5 draw the shared record card with P-108")
+        XCTAssertTrue(home.contains("if RedesignHomeContent.showsComparison(value: comparison)"),
+                      "the shared record card gates P-108 on its own value")
     }
 
     // MARK: - Fix plan A, Task 2 (gap-audit rows A4, A5; rulings R-C, R-D)
@@ -564,8 +644,13 @@ final class RedesignHomeMappingTests: XCTestCase {
     /// render-path assertions. ***
     func test_homeViewResolvesTheDestinationOnceFromCachedNames() throws {
         let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
-        XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 1,
-                       "HomeView resolves the destination exactly once per render")
+        // Step 2, Task 9 (DATED CORRECTION, 2026-09-29): twice. The second is H3's stake, resolved
+        // with the member's CURRENT path from the same cached names
+        // (`test_theStakeCellNamesTheCurrentPathsDestinationNotTheRecords`).
+        XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 2,
+                       "HomeView resolves the record's destination and the stake's, once each per render")
+        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 2,
+                       "both read the cached name, never the Keychain in the render path")
         XCTAssertTrue(source.contains("linkedAccountName: cachedLinkedDestinationLabel"))
         XCTAssertTrue(source.contains("memberName: cachedMemberDestinationName"))
         XCTAssertTrue(source.contains("causeName: onboardingState.selectedCharity?.name"))

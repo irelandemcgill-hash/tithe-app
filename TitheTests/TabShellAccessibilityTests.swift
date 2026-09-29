@@ -36,6 +36,18 @@ final class TabShellAccessibilityTests: XCTestCase {
         @Published var homeBottomInset: CGFloat?
         /// Whether the Home page currently hides the shell's bar (as a push or a seeded fixture does).
         @Published var hidesBar = false
+        /// Step 2, Task 9: the shell's select-tab action as the Home page reads it from its
+        /// environment; nil until the page appears.
+        var selectTab: ((TitheTabBar.Tab) -> Void)?
+    }
+
+    /// Reads `titheSelectTab` where a tab's content reads it (inside the tab's NavigationStack).
+    private struct SelectTabProbe: View {
+        let model: SelectionModel
+        @Environment(\.titheSelectTab) private var selectTab
+        var body: some View {
+            Color.clear.onAppear { model.selectTab = selectTab }
+        }
     }
 
     private struct Harness: View {
@@ -49,6 +61,7 @@ final class TabShellAccessibilityTests: XCTestCase {
                         }
                     }
                     .modifier(HideIf(hides: model.hidesBar))
+                    .background(SelectTabProbe(model: model))
                 }
             } schedule: {
                 Color.clear
@@ -276,6 +289,23 @@ final class TabShellAccessibilityTests: XCTestCase {
             XCTAssertTrue(pump { _ = self.item(self.expectedNames[target])?.accessibilityActivate(); return model.tab == target },
                           "activating \(expectedNames[target]) did not select tab \(target)")
         }
+    }
+
+    /// Step 2, Task 9 (her H4 ruling: ""View terms" opens the Schedule tab"). A tab's content reaches
+    /// the shell's selection through `titheSelectTab`, and selecting `.schedule` moves the shell's
+    /// binding to the Schedule tab (1), as a tap on the bar's own item does.
+    ///
+    /// *** NAMED MUTANT `9-select-tab-noop`: the shell's `.environment(\.titheSelectTab)` closure
+    /// ignores its tab; dies on the binding assertion. ***
+    func testATabsContentSelectsTheScheduleTabThroughTheShell() throws {
+        let model = hostShell()
+        XCTAssertTrue(pump { model.selectTab != nil }, "the shell hands its tab content no select-tab action")
+        XCTAssertEqual(TitheTabBar.Tab.schedule.shellIndex, 1)
+        XCTAssertEqual(TitheTabBar.Tab.home.shellIndex, 0)
+        model.selectTab?(.schedule)
+        XCTAssertTrue(pump { model.tab == 1 }, "selecting .schedule did not move the shell to the Schedule tab")
+        model.selectTab?(.home)
+        XCTAssertTrue(pump { model.tab == 0 }, "selecting .home did not move the shell back")
     }
 
     /// The native bar is not drawn: two bars would double the tab stops for VoiceOver and the sight.

@@ -334,10 +334,32 @@ struct RedesignHomeScreen: View {
     ///
     /// Step 2, Task 8: `.actionOutstanding` draws its record INSIDE its own column (as the hero, or
     /// as the card under the transfer), so the shared card below the column never draws there.
+    /// Step 2, Task 9: H3 (`.sessionActive`) draws no record card; neither her v2 `H3 Active.jpg`
+    /// nor the board's H3 has one.
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
-            && state != .actionOutstanding
+            && state != .actionOutstanding && state != .sessionActive
             && content.hasReclaimedRecord
+    }
+
+    /// Step 2, Tasks 8 and 9. The states whose column is TOP-anchored at a measured height rather
+    /// than bottom-aligned in the retired board's 472pt region: H2 and H2b at their hero's line,
+    /// H3 at the board's content top. The value is the gap under the date row.
+    static func topAnchoredBlockGap(for state: RedesignHomeState) -> CGFloat? {
+        switch state {
+        case .actionOutstanding: return Metrics.outstandingBlockGap
+        case .sessionActive: return Metrics.activeBlockGap
+        case .shieldFailure, .idle, .startingSoon, .justReclaimed, .transferPending, .transferSettled,
+             .upcomingRelevant, .empty, .unreadable:
+            return nil
+        }
+    }
+
+    /// Step 2, Task 9. The height of the board's photograph slot on H3 (`Home Workbench.dc.html`:
+    /// `position:relative;height:360px`, the photograph `object-fit:cover`, `user-map.json` view
+    /// 0,0: centred), or nil where the state keeps its full-screen masked photograph.
+    static func boardPhotoSlotHeight(for state: RedesignHomeState) -> CGFloat? {
+        state == .sessionActive ? Metrics.activePhotoSlotHeight : nil
     }
 
     /// The state block's region: the source's fixed 472pt, less the framed photograph (and the
@@ -408,22 +430,23 @@ struct RedesignHomeScreen: View {
                             hasRisen = true
                         }
                     }
-                } else if state == .actionOutstanding {
+                } else if let topGap = Self.topAnchoredBlockGap(for: state) {
                     // Step 2, Task 8 (the founder's v2, `H2 Home.jpg` / `H2b Home.jpg`). TOP-anchored
                     // like H1: the hero's line starts at the same height on both pictures (its
                     // figure's ink at 306pt), and the transfer card and the record follow it down.
                     // When there is no hero at all, the card rises to that height.
+                    // Step 2, Task 9: H3 the same way, at the board's content top (312pt).
                     VStack(alignment: .leading, spacing: 0) {
                         if entranceRise {
                             if hasRisen {
-                                actionOutstandingBlock
+                                stateBlock
                                     .transition(.opacity.combined(with: .offset(y: Metrics.stateBlockRise)))
                             }
                         } else {
-                            actionOutstandingBlock
+                            stateBlock
                         }
                     }
-                    .padding(.top, Metrics.outstandingBlockGap)
+                    .padding(.top, topGap)
                     .padding(.horizontal, Metrics.gutter)
                     .onAppear {
                         guard entranceRise else { return }
@@ -508,6 +531,19 @@ struct RedesignHomeScreen: View {
 
     @ViewBuilder
     private var photoLayer: some View {
+        if let slotHeight = Self.boardPhotoSlotHeight(for: state) {
+            // Step 2, Task 9 (H3): the board's photograph slot and its own gradient, with no
+            // full-screen scrim or grain over it (the board draws neither on H3).
+            HomeBoardPhoto(assetName: photoAssetName, height: slotHeight)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
+        } else {
+            maskedPhotoLayer
+        }
+    }
+
+    @ViewBuilder
+    private var maskedPhotoLayer: some View {
         ZStack {
             if let name = photoAssetName, UIImage(named: name) != nil, Self.photoFitsWidth(for: state) {
                 // Step 2, Task 8: H2 and H2b draw the photograph at the screen's width from the
@@ -806,131 +842,109 @@ struct RedesignHomeScreen: View {
             .onAppear(perform: onNoticeShown)
     }
 
-    /// The record card under H2's card: the handoff's glass record card (`background:rgba(168,200,
-    /// 230,0.2);border:1.5px solid rgba(168,200,230,0.7);border-radius:22px`), the figure at Bold
-    /// 30, "reclaimed this month" at 16 / 75%, and P-108 at 14 / 60% when both months have data.
+    /// The record card under H2's card: the one shared `HomeRecordCard` (step 2, Task 9). Task 8
+    /// drew its word at 16 / 75% and P-108 at 14 / 60%; her v2 H2 draws both at the board's 17 and
+    /// 15 (the two lines measure 145pt and 116pt wide on `H2 Home.jpg`, as on `H4 Starting
+    /// soon.png`), so H2 takes the shared card with every other record card.
     private var outstandingRecordCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(content.reclaimedThisMonthLabel)
-                .font(TitheTypography.homeTitleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
-                .foregroundStyle(TitheDark.ink)
-                .titheLineBox(.homeTitleHeadline)
-            Text(Copy.reclaimedThisMonthLabel)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheDark.ink75)
-                .titheLineBox(.bodySmall)
-            if RedesignHomeContent.showsComparison(value: content.recordComparisonLabel) {
-                Spacer().frame(height: Metrics.recordComparisonGap)
-                Text(content.recordComparisonLabel)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheDark.ink60)
-                    .titheLineBox(.subtitleSmall)
-            }
-        }
-        .padding(.vertical, Metrics.recordCardPadV)
-        .padding(.horizontal, Metrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Metrics.cardRadius)
-                .fill(TitheDark.glassFill)
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.cardRadius)
-                        .strokeBorder(TitheDark.glassStroke, lineWidth: TitheDark.glassStrokeWidth)
-                )
-        )
-        .accessibilityElement(children: .combine)
+        HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)
     }
 
+    /// H3 Active (step 2, Task 9). The build reference is the founder's v2 `rulings-v2/H3
+    /// Active.jpg`; the board's H3 markup (`Home Workbench.dc.html`) states the numbers her picture
+    /// keeps. Her words: "P-100 sits above the countdown, which reads "1h 27m / left to reclaim".
+    /// The two cells are "14 apps / shielded" (the red edge stays) and "$40 / to %@ if ended
+    /// early" (P-101). Links: "View terms" and "End early"." The countdown is a DURATION, never a
+    /// clock (her durations rule); `activeRemainingLabel` is `LedgerNarrative.formatDuration`, the
+    /// same arithmetic as `TitheType.fmtDur`.
+    ///
+    /// Column (the board's, `gap:22px`): P-100 (Medium 22 at 80%), the figure (Bold 84) with
+    /// "left to reclaim" 4pt under it (Roman 18 at 75%), the two cells, the links (Medium 16 at
+    /// 70%, 28pt apart). No record card on this state.
     private var sessionActiveBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(content.activeHeadline)
-                .font(TitheTypography.homeTitleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.homeTitleHeadline)
-                .frame(maxWidth: 320, alignment: .leading)
-            Spacer().frame(height: 26)
-            TitheHeroFigure(content.activeRemainingLabel, variant: .clock, ink: TitheColors.statementInk)
-            Spacer().frame(height: 9)
-            Text(Copy.remainingLabel)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                .titheLineBox(.bodySmall)
-            Spacer().frame(height: 26)
-            // Plan 4 (ruling H4): an empty value is an absent tile — no countable apps, or a
+                .font(TitheTypography.homeProtectedLine)
+                .foregroundStyle(TitheDark.ink80)
+                .titheLineBox(.homeProtectedLine)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer().frame(height: Metrics.activeLineToFigure)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(content.activeRemainingLabel)
+                    .font(TitheTypography.homeActiveFigure)
+                    .tracking(TitheTypography.RedesignTracking.homeActiveFigure)
+                    .foregroundStyle(TitheDark.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.heroMinimumScale)
+                Spacer().frame(height: Metrics.activeFigureToCaption)
+                Text(Copy.remainingLabel)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeFigureCaption)
+            }
+            .accessibilityElement(children: .combine)
+            // Plan 4 (ruling H4): an empty value is an absent cell — no countable apps, or a
             // member off the Future path (the shipped `activeAppCount`/`futureStakeText` rules).
-            HStack(spacing: 10) {
-                if !content.appsShieldedLabel.isEmpty {
-                    termsTile(value: content.appsShieldedLabel, label: Copy.shieldedLabel)
+            if !content.appsShieldedLabel.isEmpty || !content.futureIfEndedLabel.isEmpty {
+                Spacer().frame(height: Metrics.activeModuleGap)
+                HStack(alignment: .top, spacing: Metrics.activeCellGap) {
+                    if !content.appsShieldedLabel.isEmpty {
+                        activeCell(value: content.appsShieldedLabel, label: Copy.shieldedLabel, marksShield: true)
+                    }
+                    if !content.futureIfEndedLabel.isEmpty {
+                        // Her rule, carried from Task 5's review: the stake names the member's
+                        // CURRENT path's destination (`stakeDestination`), never the receding
+                        // record's.
+                        activeCell(value: content.futureIfEndedLabel,
+                                   label: Copy.stakeIfEndedLabel(destination: content.stakeDestination),
+                                   marksShield: false)
+                    }
                 }
-                if !content.futureIfEndedLabel.isEmpty {
-                    termsTile(value: content.futureIfEndedLabel, label: Copy.stakeIfEndedLabel(destination: content.destination))
-                }
+                // The board's grid stretches both cells to the taller one.
+                .fixedSize(horizontal: false, vertical: true)
             }
             if habitsBound {
                 Spacer().frame(height: Metrics.boundCellGap)
                 boundHabitsCell
             }
-            Spacer().frame(height: 4)
-            // 2026-09-03 fix6 geometry round. `Tithe Tabs.dc.html:107-108`
-            // draws both quiet links as `<button ... style="...padding:10px
-            // 0...">` — 10pt above and 10pt below the 15px line, inside the
-            // bottom-aligned `min-height:472px` column. The build had no
-            // vertical padding here, so this row was 20pt shorter than the
-            // reference's; because the column is bottom-aligned, that 20pt
-            // pushed everything ABOVE it down by the same amount. Measured
-            // on `reference/homeActive.png` vs `build/shots/homeActive.png`:
-            // the distance from the terms-tile value ink to the links ink
-            // was 81.50pt in the reference and 61.00pt in the build — a
-            // 20.50pt shortfall, this exact padding.
-            HStack(spacing: 30) {
-                // Row A9. Both are quiet links in every sense but the primitive (they are drawn
-                // inline here, over the photo, at this screen's own measured geometry), so they
-                // carry the quiet link's own `tap()`. Neither closure plays one of its own:
-                // `viewTerms` opens the schedule or lifts the cover, `endEarly` calls
-                // `sessionService.requestEarlyExit()` — the exit chain's `moneyConfirm()` is two
-                // screens further on and cannot double with this.
-                Button {
-                    TitheHaptics.tap()
-                    viewTerms()
-                } label: {
-                    Text(Copy.viewTerms)
-                        .font(TitheTypography.bodySmall)
-                        .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                        .titheLineBox(.bodySmall)
-                        // U-3 (UX audit 2026-09-20): the row's own `Metrics.quietLinkVerticalPadding`
-                        // sits on the enclosing HStack (Row A9's own measured spacing, untouched
-                        // above) and never enlarged either button's OWN hit area, which stayed the
-                        // drawn text's line box (Roman 16/1.45 = 23.2pt) — well under 44. This
-                        // padding cancels to net zero before layout (the house idiom,
-                        // `AuditContentBlocks.ratingPill`), so nothing above moves; only the
-                        // tap/VoiceOver region grows, to 23.2 + 2*11 = 45.2pt.
-                        .padding(.vertical, 11)
-                        .contentShape(Rectangle())
-                        .contentShape(.accessibility, Rectangle())
-                        .padding(.vertical, -11)
-                }
-                .buttonStyle(.plain)
-                Button {
-                    TitheHaptics.tap()
-                    endEarly()
-                } label: {
-                    Text(Copy.endEarly)
-                        .font(TitheTypography.bodySmall)
-                        .foregroundStyle(TitheColors.statementInk.opacity(0.60))
-                        .titheLineBox(.bodySmall)
-                        // U-3, same fix as "View terms" above.
-                        .padding(.vertical, 11)
-                        .contentShape(Rectangle())
-                        .contentShape(.accessibility, Rectangle())
-                        .padding(.vertical, -11)
-                }
-                .buttonStyle(.plain)
+            Spacer().frame(height: Metrics.activeModuleGap)
+            HStack(spacing: Metrics.activeLinkGap) {
+                // Row A9. Both are quiet links; neither closure plays a haptic of its own, so the
+                // tap lands in `HomeQuietLink`. `viewTerms` lifts the shield cover (the cover IS the
+                // terms); `endEarly` is the shield's own route, `requestUnlockOptions()`, so E1 is
+                // the next screen exactly as from the shield's "Unlock options" (her H3 ruling).
+                HomeQuietLink(title: Copy.viewTerms, action: viewTerms)
+                HomeQuietLink(title: Copy.endEarly, action: endEarly)
             }
-            .padding(.vertical, Metrics.quietLinkVerticalPadding)
-            .frame(maxWidth: .infinity, alignment: .center)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One of H3's two cells (`background:#2E1F13;border-radius:18px;padding:18px;gap:6px`): the
+    /// figure at Bold 30 (-0.02em), the line at Roman 15 / 75%. The shielded cell carries the red
+    /// edge, which marks the shield and nothing else (her red-edge rule).
+    private func activeCell(value: String, label: String, marksShield: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.activeCellLineGap) {
+            Text(value)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeCellFigure)
+                .foregroundStyle(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.heroMinimumScale)
+            Text(label)
+                .font(TitheTypography.Handoff.body)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeCellLabel)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Metrics.activeCellPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Metrics.activeCellRadius).fill(TitheDark.tile))
+        .overlay(alignment: .leading) {
+            if marksShield { HomeShieldEdge() }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.activeCellRadius))
+        .accessibilityElement(children: .combine)
     }
 
     /// `Tithe Tabs.dc.html:99-104` — the third cell. Same glass treatment as
@@ -958,31 +972,6 @@ struct RedesignHomeScreen: View {
         }
         .padding(.vertical, Metrics.boundCellPadV)
         .padding(.horizontal, Metrics.boundCellPadH)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(TitheColors.espressoDeep.opacity(0.38))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(TitheColors.statementInk.opacity(0.20), lineWidth: 1)
-                )
-        )
-    }
-
-    private func termsTile(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(value)
-                .font(TitheTypography.blockTitle)
-                .tracking(TitheTypography.RedesignTracking.blockTitle)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.blockTitle)
-            Text(label)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.74))
-                .titheLineBox(.bodySmall)
-        }
-        .padding(.vertical, 15)
-        .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 16)
@@ -1336,6 +1325,10 @@ struct RedesignHomeScreen: View {
     static func obligationCTA(isGift: Bool) -> String { Copy.obligationCTA(isGift: isGift) }
     static func blockingNote(isGift: Bool) -> String { Copy.blockingNote(isGift: isGift) }
     static func settledLine(destination: String) -> String { Copy.settledLine(destination: destination) }
+    /// "reclaimed this month", the record card's word, for `HomeRecordCard` (step 2, Task 9).
+    static var reclaimedThisMonthLabel: String { Copy.reclaimedThisMonthLabel }
+    /// "View terms", for H4's link in `HomeCommitFlowLayout` (step 2, Task 9).
+    static var viewTermsTitle: String { Copy.viewTerms }
     /// The record card's comparison line (P-108), forwarded for `RedesignHomeMapping
     /// .recordComparisonLine` (the one composer) and its pin.
     static func recordComparisonLine(duration: String, month: String) -> String {
@@ -1402,7 +1395,10 @@ struct RedesignHomeScreen: View {
         }
         static let completeTransferCTA = "Complete transfer"
 
-        static let remainingLabel = "remaining"
+        /// Step 2, Task 9 (H3): her words, "the countdown, which reads "1h 27m / left to
+        /// reclaim"". The existing shield string (`CopyBank.Shield.dialSubtitle`, the S5 dial's
+        /// caption), named rather than re-typed; it replaces the retired board's "remaining".
+        static var remainingLabel: String { CopyBank.Shield.dialSubtitle }
         static let shieldedLabel = "shielded"
         /// P-101 (step 2 rulings, addendum 36; H3 stake cell). Replaces "Future if ended early".
         static let stakeIfEndedFormat = "to %@ if ended early"
@@ -1478,6 +1474,33 @@ struct RedesignHomeScreen: View {
         static let upcomingChevronSize: CGFloat = 18
         static let upcomingChevronOpacity: Double = 0.4
 
+        // MARK: step 2, Task 9 (H3; the board's H3 markup, measured against her v2 picture
+        // `rulings-v2/H3 Active.jpg` at 402pt, 2026-09-29)
+
+        /// The board's photograph slot (`height:360px`) and its column's `margin-top:-48px`: the
+        /// column starts at 312pt, where P-100's line box starts (its cap at 316pt on her picture).
+        static let activePhotoSlotHeight: CGFloat = 360
+        static let activeContentTop: CGFloat = 312
+        static let activeBlockGap: CGFloat = activeContentTop - headerTop
+            - TitheTypography.LineBox.microValue.height
+        /// The column's `gap:22px` between P-100, the figure, the cells and the links.
+        static let activeModuleGap: CGFloat = 22
+        /// P-100 to the figure, and the figure to "left to reclaim". The board's `gap:22px` and
+        /// `gap:4px` around a `line-height:0.95` figure; measured on her v2 picture instead, where
+        /// the figure's digits sit 2pt higher than those two gaps put them (capture 1: "2" ink at
+        /// 367pt against her 365.3, "left to reclaim" already at her 448). So 2pt moves from above
+        /// the figure to below it, and nothing else moves.
+        static let activeLineToFigure: CGFloat = 18
+        static let activeFigureToCaption: CGFloat = 4
+        /// The two cells: `grid-template-columns:1fr 1fr;gap:12px`, `border-radius:18px;
+        /// padding:18px;gap:6px`.
+        static let activeCellGap: CGFloat = 12
+        static let activeCellRadius: CGFloat = 18
+        static let activeCellPadding: CGFloat = 18
+        static let activeCellLineGap: CGFloat = 6
+        /// The links: `gap:28px`.
+        static let activeLinkGap: CGFloat = 28
+
         /// `Tithe Tabs.dc.html:99-101` — the bound cell's own `height:10px`
         /// spacer above it, and its `padding:14px 16px` / `gap:12px`.
         static let boundCellGap: CGFloat = 10
@@ -1535,9 +1558,6 @@ struct RedesignHomeScreen: View {
         static let cardLineGap: CGFloat = 6
         static let cardNoteGap: CGFloat = 12
         static let cardPillGap: CGFloat = 20
-        /// The record card: 20 above and below, 22 at the sides, P-108 10pt under its word.
-        static let recordCardPadV: CGFloat = 20
-        static let recordComparisonGap: CGFloat = 10
         /// The notice module: `border-radius:18px;padding:18px 20px` (board).
         static let noticeModuleRadius: CGFloat = 18
         static let noticeModulePadV: CGFloat = 18
@@ -1571,11 +1591,6 @@ struct RedesignHomeScreen: View {
         /// `:242`/`:258`) for this different, LATER gap by mistake; the two
         /// are distinct values in the source, not one reused constant.
         static let recordCardGap: CGFloat = 56
-        /// `Tithe Tabs.dc.html:107-108` — the `padding:10px 0` both
-        /// `sessionActiveBlock` quiet links ("View terms" / "End early")
-        /// carry in the source. See that block's own dated comment for the
-        /// measurement that found it missing.
-        static let quietLinkVerticalPadding: CGFloat = 10
         /// The content column's own bottom clip — flush with `TitheTabBar`'s
         /// `.standard` top edge, reusing that style's own height constant
         /// rather than a second literal, so the two can't drift apart. See
@@ -1734,5 +1749,173 @@ struct RedesignHomeDateHeader: View {
 
     private enum Metrics {
         static let inkOpacity: Double = 0.85
+    }
+}
+
+// MARK: - HomeRecordCard (step 2, Task 9)
+
+/// The one record card: every Home state that draws the month's record as a card draws this one
+/// (H2 under the transfer card, H4, H5; the later states' tasks move to it). The handoff board's
+/// markup, identical on H4, H5, H7 and H11 (`Home Workbench.dc.html`):
+/// `background:rgba(168,200,230,0.2);border:1.5px solid rgba(168,200,230,0.7);border-radius:22px;
+/// padding:22px 22px 20px;gap:4px`, the figure Bold 30 at -0.03em on a 1.0 line, "reclaimed this
+/// month" Roman 17 at 75%, and P-108 Roman 15 at 55% with `margin-top:10px`. Measured: 131.4pt
+/// tall on `H4 Starting soon.png` with all three lines.
+///
+/// CSS lays the 1.5pt border OUTSIDE the padding (`content-box`), and `strokeBorder` draws inside
+/// the shape, so the content is inset by the padding plus the stroke.
+///
+/// Her rule ("Comparison line"): "Whenever both months have data, P-108 ("%@ in %@") shows on the
+/// record card, on every Home state that has one." An empty `comparison` is the "not both months"
+/// answer, and then no line is drawn.
+struct HomeRecordCard: View {
+    let figure: String
+    var comparison: String = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(figure)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.figureMinimumScale)
+            Spacer().frame(height: Metrics.lineGap)
+            Text(RedesignHomeScreen.reclaimedThisMonthLabel)
+                .font(TitheTypography.bodyMedium)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeRecordLabel)
+            if RedesignHomeContent.showsComparison(value: comparison) {
+                Spacer().frame(height: Metrics.lineGap + Metrics.comparisonTopMargin)
+                Text(comparison)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink55)
+                    .titheLineBox(.homeCellLabel)
+            }
+        }
+        .padding(.top, Metrics.topInset)
+        .padding(.horizontal, Metrics.sideInset)
+        .padding(.bottom, Metrics.bottomInset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(TitheDark.glassFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(TitheDark.glassStroke, lineWidth: TitheDark.glassStrokeWidth)
+                )
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    enum Metrics {
+        static let radius: CGFloat = 22
+        static let topInset: CGFloat = 22 + TitheDark.glassStrokeWidth
+        static let sideInset: CGFloat = 22 + TitheDark.glassStrokeWidth
+        static let bottomInset: CGFloat = 20 + TitheDark.glassStrokeWidth
+        static let lineGap: CGFloat = 4
+        static let comparisonTopMargin: CGFloat = 10
+        /// At accessibility sizes the one-line figure scales down rather than wrap.
+        static let figureMinimumScale: CGFloat = 0.5
+    }
+}
+
+// MARK: - HomeBoardPhoto (step 2, Task 9)
+
+/// The handoff board's photograph slot on the Home states it draws that way (H3 at 360pt, H4 and
+/// H5 at 400pt): the member's photograph `object-fit:cover` at the screen's width, centred (the
+/// slot map `user-map.json` gives h3, h4 and h5 the view 0,0), under the board's own gradient
+/// `linear-gradient(180deg, rgba(34,22,12,0.6) 0%, rgba(34,22,12,0) 28%, rgba(34,22,12,0) 55%,
+/// #22160C 100%)`, which is the ground at those four alphas. Decorative: hidden from VoiceOver.
+struct HomeBoardPhoto: View {
+    let assetName: String?
+    let height: CGFloat
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .containerRelativeFrame(.horizontal)
+            .overlay {
+                if let assetName, UIImage(named: assetName) != nil {
+                    Image(assetName)
+                        .resizable()
+                        .scaledToFill()
+                        .accessibilityHidden(true)
+                } else {
+                    TitheDark.ground
+                }
+            }
+            .overlay {
+                LinearGradient(stops: Self.gradientStops, startPoint: .top, endPoint: .bottom)
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+
+    static var gradientStops: [Gradient.Stop] {
+        [
+            .init(color: TitheDark.ground.opacity(0.6), location: 0),
+            .init(color: TitheDark.ground.opacity(0), location: 0.28),
+            .init(color: TitheDark.ground.opacity(0), location: 0.55),
+            .init(color: TitheDark.ground, location: 1),
+        ]
+    }
+}
+
+// MARK: - HomeShieldEdge (step 2, Task 9)
+
+/// The 3pt red edge. Her rule ("Red edge"): "the 3px red edge marks the shield: shielded apps and
+/// scheduled time (the H3 shielded cell, the H8 and H11 Upcoming cards, Schedule). It never marks
+/// money, state or a warning." The board: `position:absolute;left:0;top:14px;bottom:14px;
+/// width:3px;border-radius:3px;background:#D32929`. Draw it as a leading overlay on the cell it
+/// marks. Decorative: the cell's own words say "shielded".
+struct HomeShieldEdge: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: Metrics.radius)
+            .fill(TitheDark.red)
+            .frame(width: Metrics.width)
+            .padding(.vertical, Metrics.inset)
+            .accessibilityHidden(true)
+    }
+
+    enum Metrics {
+        static let width: CGFloat = 3
+        static let radius: CGFloat = 3
+        static let inset: CGFloat = 14
+    }
+}
+
+// MARK: - HomeQuietLink (step 2, Task 9)
+
+/// Home's quiet text link: "View terms" and "End early" on H3, "View terms" on H4. The board:
+/// `font-weight:500;font-size:16px;color:rgba(245,241,234,0.7)` in a `normal` line box. Row A9:
+/// the link plays the quiet tap itself; the closures it calls play nothing of their own.
+///
+/// U-3 (UX audit 2026-09-20): the drawn box is 19.2pt, so the tap and VoiceOver region grows by
+/// `hitInset` above and below and cancels to net zero before layout (the house idiom,
+/// `AuditContentBlocks.ratingPill`): 19.2 + 2 x 12.5 = 44.2pt, and nothing on screen moves.
+struct HomeQuietLink: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            TitheHaptics.tap()
+            action()
+        } label: {
+            Text(title)
+                .font(TitheTypography.linkMedium16)
+                .foregroundStyle(TitheDark.ink70)
+                .titheLineBox(.homeLink)
+                .padding(.vertical, Metrics.hitInset)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(.vertical, -Metrics.hitInset)
+        }
+        .buttonStyle(.plain)
+    }
+
+    enum Metrics {
+        static let hitInset: CGFloat = 12.5
     }
 }

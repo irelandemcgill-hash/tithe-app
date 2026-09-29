@@ -106,7 +106,7 @@ enum HomeSeed {
             // moved), not the standard "42h 18m" (`DebugScreenRouter.swift`, `.homeReclaimed`).
             content = withReclaimedMonth(content, ScreenFixtures.homeReclaimedMonthLabel)
             variants.reclaimedHeroLine = ScreenFixtures.homeReclaimedHeroLine
-            variants.reclaimedWidget = (ScreenFixtures.homeReclaimedWidgetValue, ScreenFixtures.homeReclaimedWidgetLabel)
+            variants.reclaimedSubLine = ScreenFixtures.homeReclaimedSubLine
         case "obPending":
             variants.pendingFigure = ScreenFixtures.obPendingFigureLabel
             variants.pendingHeadline = ScreenFixtures.obPendingHeadline
@@ -127,6 +127,7 @@ enum HomeSeed {
             settledFigureLabel: c.settledFigureLabel, carriedRemainingLabel: c.carriedRemainingLabel,
             carriedWindowLabel: c.carriedWindowLabel,
             reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel,
+            destination: c.destination, stakeDestination: c.stakeDestination,
             recordComparisonLabel: c.recordComparisonLabel
         )
     }

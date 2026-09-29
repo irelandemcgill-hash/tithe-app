@@ -162,11 +162,16 @@ final class HomeScreensPinTests: XCTestCase {
     /// default parameter value (`.commitFlow`) is what they already rely on, and adding an
     /// explicit style argument to either would be an unreviewed, out-of-scope behavior change
     /// for screens this fix was not asked to touch.
+    ///
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29): H4 and H5 are rebuilt to the handoff board,
+    /// which draws its one bar (D1, `.standard`) on them as on every Home state, so
+    /// `HomeCommitFlowScreens.swift` draws `.standard` on its fixture route now. `HomeIdleScreen`
+    /// keeps the default until its own task (Task 12).
     func testCommitFlowHomeScreensDoNotAdoptTheStandardStyle() throws {
-        for path in ["Tithe/Screens/Redesign/HomeIdleScreen.swift", "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
-            let code = Self.codeOnly(try Self.sourceFile(path))
-            XCTAssertFalse(code.contains("style: .standard"), "\(path) must keep the default .commitFlow style")
-        }
+        let idle = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertFalse(idle.contains("style: .standard"), "HomeIdleScreen keeps the default .commitFlow style until Task 12")
+        let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("TitheTabBar(active: .home, style: .standard)"), "H4 and H5 draw the handoff's bar")
     }
 
     // MARK: - Router-only boundary: this phase's screens never touch the shipped Home state machine
@@ -284,10 +289,17 @@ final class HomeScreensPinTests: XCTestCase {
     /// terms-tile value ink to links ink distance was 81.50pt in the reference and 61.00pt
     /// in the build — a 20.50pt shortfall. Named mutant target: setting
     /// `quietLinkVerticalPadding` to 0 (the pre-fix behaviour) fails this.
-    func testSessionActiveQuietLinksCarryTheSourcesOwnVerticalPadding() throws {
+    ///
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29). The retired board's `padding:10px 0` is gone
+    /// with it: the handoff board draws H3's links as a plain row under the cells at the column's
+    /// `gap:22px`, 28pt apart (`Home Workbench.dc.html`, H3), and her v2 picture puts the links'
+    /// ink at 621pt, 25pt under the cells. The row is pinned to the board's numbers instead.
+    func testSessionActiveQuietLinksSitAtTheBoardsGap() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        XCTAssertTrue(code.contains("static let quietLinkVerticalPadding: CGFloat = 10"))
-        XCTAssertTrue(code.contains(".padding(.vertical, Metrics.quietLinkVerticalPadding)"))
+        XCTAssertFalse(code.contains("quietLinkVerticalPadding"), "the retired board's row padding is back")
+        XCTAssertTrue(code.contains("static let activeModuleGap: CGFloat = 22"))
+        XCTAssertTrue(code.contains("static let activeLinkGap: CGFloat = 28"))
+        XCTAssertTrue(code.contains("HStack(spacing: Metrics.activeLinkGap) {"))
     }
 
     /// `Tithe Commit Flow.dc.html:272-273`: the `isMoved` content container is
@@ -382,48 +394,33 @@ final class HomeScreensPinTests: XCTestCase {
     ///
     /// *** NAMED MUTANT (U-3-quiet-link-tap-target) — delete the `.padding(.vertical,
     ///     -11)` (or its whole triple) from "View terms"'s label: dies here. ***
+    ///
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29). H3's links (and H4's "View terms") are the
+    /// shared `HomeQuietLink` now: the board's Medium 16 at 70% in its `normal` 19.2pt box
+    /// (`LineBox.homeLink`), so the idiom grows by 12.5 either side: 19.2 + 2 x 12.5 = 44.2pt.
     func testActiveSessionQuietLinksReachFortyFourPointTapTargetsWithoutMovingTheirText() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("HomeQuietLink(title: Copy.viewTerms, action: viewTerms)"))
+        XCTAssertTrue(code.contains("HomeQuietLink(title: Copy.endEarly, action: endEarly)"))
+        let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("HomeQuietLink(title: RedesignHomeScreen.viewTermsTitle, action: viewTerms)"))
 
-        // The row's own visual spacing (Row A9's measured fix) is untouched: still on the
-        // HStack, still the same token.
-        XCTAssertTrue(
-            code.contains(".padding(.vertical, Metrics.quietLinkVerticalPadding)"),
-            "the row's own measured vertical padding must stay exactly where it was"
-        )
-
-        func labelBody(after marker: String) throws -> String {
-            let markerRange = try XCTUnwrap(code.range(of: marker), "\(marker) not found")
-            let labelStart = try XCTUnwrap(code.range(of: "} label: {", range: markerRange.upperBound..<code.endIndex))
-            let buttonStyleRange = try XCTUnwrap(code.range(of: ".buttonStyle(.plain)", range: labelStart.upperBound..<code.endIndex))
-            return String(code[labelStart.upperBound..<buttonStyleRange.lowerBound])
+        guard let start = code.range(of: "struct HomeQuietLink: View {") else {
+            return XCTFail("HomeQuietLink not found — the scan broke, not the code")
         }
-
-        /// The enlargement idiom, in order, ignoring indentation: a positive vertical padding,
-        /// a contentShape for interaction, one for accessibility, then the matching negative
-        /// padding that cancels it before layout.
-        func hasHitAreaIdiom(_ label: String) -> Bool {
-            let needles = [".padding(.vertical, 11)", ".contentShape(Rectangle())",
-                            ".contentShape(.accessibility, Rectangle())", ".padding(.vertical, -11)"]
-            var searchFrom = label.startIndex
-            for needle in needles {
-                guard let found = label.range(of: needle, range: searchFrom..<label.endIndex) else { return false }
-                searchFrom = found.upperBound
+        let link = String(code[start.upperBound...])
+        let needles = [".titheLineBox(.homeLink)", ".padding(.vertical, Metrics.hitInset)", ".contentShape(Rectangle())",
+                       ".contentShape(.accessibility, Rectangle())", ".padding(.vertical, -Metrics.hitInset)"]
+        var searchFrom = link.startIndex
+        for needle in needles {
+            guard let found = link.range(of: needle, range: searchFrom..<link.endIndex) else {
+                return XCTFail("HomeQuietLink lost \(needle), or its order — the 44pt idiom is broken")
             }
-            return true
+            searchFrom = found.upperBound
         }
-
-        let viewTermsLabel = try labelBody(after: "viewTerms()")
-        XCTAssertTrue(hasHitAreaIdiom(viewTermsLabel), "\"View terms\" must carry the 44pt hit-area idiom")
-        XCTAssertTrue(viewTermsLabel.contains(".titheLineBox(.bodySmall)"), "the drawn text box must be unchanged")
-
-        let endEarlyLabel = try labelBody(after: "endEarly()")
-        XCTAssertTrue(hasHitAreaIdiom(endEarlyLabel), "\"End early\" must carry the 44pt hit-area idiom")
-        XCTAssertTrue(endEarlyLabel.contains(".titheLineBox(.bodySmall)"), "the drawn text box must be unchanged")
-
-        // 23.2 (Roman 16 / 1.45) + 2*11 = 45.2, comfortably clears the 44pt floor.
-        let effectiveHeight = 23.2 + 2 * 11
-        XCTAssertGreaterThanOrEqual(effectiveHeight, 44)
+        let box = TitheTypography.LineBox.homeLink.height
+        XCTAssertEqual(box, 19.2, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(box + 2 * HomeQuietLink.Metrics.hitInset, 44)
     }
 
     // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
@@ -629,8 +626,13 @@ final class HomeScreensPinTests: XCTestCase {
     /// (`TitheFramedPhoto`). Task 6 review, fixed in Task 7.
     /// *** NAMED MUTANT: `a11y-photo` (`.accessibilityHidden(true)` removed from one site). ***
     func test_everyHomePhotoLayerIsHiddenFromVoiceOver() throws {
+        // Step 2, Task 9: H4 and H5 draw their photograph through `HomeBoardPhoto`, which lives in
+        // `HomeScreen.swift` and is scanned there; `HomeCommitFlowScreens.swift` draws none itself.
+        let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
+        XCTAssertFalse(commit.contains("Image("), "a photograph drawn outside HomeBoardPhoto")
         for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
-                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift", "Tithe/Components/Redesign/TitheFramedPhoto.swift"] {
+                     "Tithe/Components/Redesign/TitheFramedPhoto.swift"] {
             let code = Self.codeOnly(try Self.sourceFile(file))
             var cursor = code.startIndex
             var sites = 0

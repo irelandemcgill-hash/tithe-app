@@ -424,9 +424,7 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
             dateLabel: ScreenFixtures.dateLabel,
             heroLine: ScreenFixtures.homeReclaimedHeroLine,
             reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
-            comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
-            widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
-            widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+            comparisonLabel: ScreenFixtures.recordComparisonLabel
         ))
     }
 
@@ -438,9 +436,7 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
             heroLine: ScreenFixtures.homeReclaimedHeroLine,
             subLine: subLine,
             reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
-            comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
-            widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
-            widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+            comparisonLabel: ScreenFixtures.recordComparisonLabel
         ))
     }
 

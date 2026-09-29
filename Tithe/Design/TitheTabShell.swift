@@ -52,6 +52,28 @@ extension EnvironmentValues {
     }
 }
 
+// MARK: - Selecting a tab from inside one (step 2, Task 9)
+
+private struct TitheSelectTabKey: EnvironmentKey {
+    static let defaultValue: ((TitheTabBar.Tab) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// The shell's own tab selection, for a screen that sends the member to another tab (her H4
+    /// ruling: ""View terms" opens the Schedule tab"). Set by `TitheTabShell`; nil outside it, where
+    /// there is no tab to select.
+    var titheSelectTab: ((TitheTabBar.Tab) -> Void)? {
+        get { self[TitheSelectTabKey.self] }
+        set { self[TitheSelectTabKey.self] = newValue }
+    }
+}
+
+extension TitheTabBar.Tab {
+    /// The tab's position in `TitheTabShell`: the order of `allCases`, which is the order the five
+    /// roots are tagged in (home 0, schedule 1, clarity 2, community 3, profile 4).
+    var shellIndex: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+}
+
 private struct HidesShellTabBar: ViewModifier {
     @Environment(\.titheTabBarVisibility) private var visibility
     @State private var isHiding = false
@@ -109,6 +131,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
             tabRoot(profile(), index: 4)
         }
         .environment(\.titheTabBarVisibility, visibility)
+        .environment(\.titheSelectTab) { tab in selectedTab = tab.shellIndex }
         // The content's inset is written onto the UITabBarController itself. A SwiftUI
         // `.safeAreaInset` / `.safeAreaPadding` around the TabView never reaches the tab pages
         // (they, and their NavigationStacks, are UIKit-hosted and take their safe area from the
@@ -118,7 +141,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
         .overlay(alignment: .bottom) {
             if !visibility.isHidden {
                 TitheTabBar(active: activeTab, style: .standard, surface: .tab, isShellBar: true) { tab in
-                    if let index = TitheTabBar.Tab.allCases.firstIndex(of: tab) { selectedTab = index }
+                    selectedTab = tab.shellIndex
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .transition(.opacity)

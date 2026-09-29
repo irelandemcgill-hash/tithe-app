@@ -110,6 +110,10 @@ enum RedesignHomeMapping {
         /// `DestinationNaming.destination(method:causeName:linkedAccountName:memberName:)`.
         /// Defaults to the rulings' own fallback, never to "Future" or "your savings".
         var destination: String
+        /// Step 2, Task 9. The destination of the member's CURRENT path, for H3's stake cell
+        /// (P-101): `DestinationNaming.destination` over `onboardingState.selectedMethod`, where
+        /// `destination` above takes the surfaced record's method.
+        var stakeDestination: String
         /// Step 2, Task 8 (P-108). `recordComparisonLine(...)` over the month's narrative; nil
         /// unless both months have data.
         var recordComparison: String?
@@ -122,6 +126,7 @@ enum RedesignHomeMapping {
              carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil,
              obligationMethod: TitheMethod? = nil,
              destination: String = DestinationNaming.noAccountFallback,
+             stakeDestination: String = DestinationNaming.noAccountFallback,
              recordComparison: String? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
@@ -141,6 +146,7 @@ enum RedesignHomeMapping {
             self.upcoming = upcoming
             self.obligationMethod = obligationMethod
             self.destination = destination
+            self.stakeDestination = stakeDestination
             self.recordComparison = recordComparison
         }
     }
@@ -177,7 +183,11 @@ enum RedesignHomeMapping {
             // `Screen13`-style precedent: the shipped active hero's own sentence
             // (`CopyBank.Home.activeHeadlineFormat`, `HomeView.swift:704-707`), the end time when
             // the phase carries one, else the remaining duration.
-            activeHeadline: String(format: CopyBank.Home.activeHeadlineFormat, s.activeEndTime ?? remaining),
+            // Step 2, Task 9: the narrow no-break space Foundation puts before the meridiem is a
+            // plain space, as `attestedValue` and `reclaimedSubLine` normalise theirs (capture:
+            // "Protected until 2:03PM." drew the two runs touching).
+            activeHeadline: String(format: CopyBank.Home.activeHeadlineFormat,
+                                   s.activeEndTime.map { $0.replacingOccurrences(of: "\u{202F}", with: " ") } ?? remaining),
             activeRemainingLabel: remaining,
             appsShieldedLabel: s.appCount.map { String(format: Copy.appsFormat, $0) } ?? "",
             futureIfEndedLabel: s.stake ?? "",
@@ -226,6 +236,7 @@ enum RedesignHomeMapping {
             // words as before. The gift's words themselves are PROPOSED, not approved.
             obligationIsGift: s.obligationMethod == .cause,
             destination: s.destination,
+            stakeDestination: s.stakeDestination,
             recordComparisonLabel: s.recordComparison ?? ""
         )
     }
@@ -276,24 +287,18 @@ enum RedesignHomeMapping {
         return String(format: Copy.soonSubFormat, "\(appCount) " + (appCount == 1 ? Copy.appNoun : Copy.appsNoun), endTime)
     }
 
-    /// "38 minutes came back to you." — the frame's sentence with the session's real duration,
-    /// in prose units (the frame writes "38 minutes", not the record idiom's "38m").
+    /// "1h 30m came back to you." — the frame's sentence with the session's real duration.
+    /// Step 2, Task 9: her durations rule ("Durations read "1h 27m", or "42m" under an hour") and
+    /// the board's H5 ("1 hour 30 minutes" became "1h 30m") replace the prose units ("38
+    /// minutes") this read before. `TitheType.fmtDur`, the house duration. Under a minute reads
+    /// "1m": the sentence names what came back, and a session that ran seconds still came back
+    /// (the prose form's rule, kept).
     static func reclaimedHeroLine(durationSeconds: Int) -> String {
-        String(format: Copy.reclaimedHeroFormat, proseDuration(seconds: durationSeconds))
+        String(format: Copy.reclaimedHeroFormat, TitheType.fmtDur(max(minimumReclaimedSeconds, durationSeconds)))
     }
 
-    /// "38 minutes" / "1 hour" / "2 hours 30 minutes" / "1 minute". Under a minute reads as
-    /// "1 minute": the sentence names what came back, and a session that ran seconds still
-    /// came back.
-    static func proseDuration(seconds: Int) -> String {
-        let totalMinutes = max(1, Int((Double(max(0, seconds)) / 60).rounded()))
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        var parts: [String] = []
-        if hours > 0 { parts.append("\(hours) " + (hours == 1 ? Copy.hourNoun : Copy.hoursNoun)) }
-        if minutes > 0 || hours == 0 { parts.append("\(minutes) " + (minutes == 1 ? Copy.minuteNoun : Copy.minutesNoun)) }
-        return parts.joined(separator: " ")
-    }
+    /// One minute: the least a "came back to you" sentence states.
+    static let minimumReclaimedSeconds = 60
 
     /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The `after` state's sub line, with the
     /// session's REAL end stamp: `endedAt` is the most recent recorded session's own end
@@ -317,14 +322,6 @@ enum RedesignHomeMapping {
         time.timeStyle = .short; time.dateStyle = .none
         let clock = time.string(from: endedAt).replacingOccurrences(of: "\u{202F}", with: " ")
         return String(format: Copy.reclaimedSubFormat, clock)
-    }
-
-    /// The reclaimed variant's "$25 / moved to Future, pending" widget renders only for an early
-    /// exit whose transfer is pending (the frame's `isMoved` variant); after a completed session
-    /// there is nothing moved and the widget is absent.
-    static func reclaimedWidget(pendingAmount: Double?) -> (value: String, label: String)? {
-        guard let pendingAmount else { return nil }
-        return (LedgerNarrative.formatDollars(pendingAmount), Copy.reclaimedWidgetLabel)
     }
 
     // MARK: - obPending (ruling H7) and the outstanding figure (ruling H8)
@@ -431,9 +428,9 @@ enum RedesignHomeMapping {
         return RedesignHomeScreen.recordComparisonLine(duration: TitheType.fmtDur(previous), month: month)
     }
 
-    /// The frame's own sentences and units (`ScreenFixtures.swift:180-191` carry the same
-    /// literals for the fixture route). The widget label keeps the frame's em dash: a frame
-    /// literal, listed under FD-32 for the founder (the brand rule bars em dashes in app copy).
+    /// The frame's own sentences and units (`ScreenFixtures.swift` carries the fixture route's
+    /// values). Step 2, Task 9: the H5 widget's "moved to Future — pending" is deleted with the
+    /// widget (her H5 ruling), and with it the family's one em dash.
     enum Copy {
         static let appsFormat = "%d apps"
         /// P-102 (step 2 rulings, addendum 36; H4). Replaces "You start reclaiming in %@ %@.": the
@@ -449,7 +446,6 @@ enum RedesignHomeMapping {
         /// stood as `HomeReclaimedScreen.subLine`'s parameter default and shipped 21:22 to
         /// every member; it exists nowhere in the app now.
         static let reclaimedSubFormat = "Finished at %@."
-        static let reclaimedWidgetLabel = "moved to Future \u{2014} pending"
         /// P-104 (step 2 rulings, addendum 36; H6). Already this string; its argument is now the
         /// one resolved destination (`DestinationNaming.destination`), not the destination type.
         static let pendingHeadlineFormat = "On its way to %@."
@@ -462,8 +458,6 @@ enum RedesignHomeMapping {
         static let upcomingTitleFormat = "%@ %@ to %@"
         static let minuteNoun = "minute"
         static let minutesNoun = "minutes"
-        static let hourNoun = "hour"
-        static let hoursNoun = "hours"
         static let appNoun = "app"
         static let appsNoun = "apps"
     }

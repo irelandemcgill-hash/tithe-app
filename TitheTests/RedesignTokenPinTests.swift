@@ -252,6 +252,13 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeTitleHeadline,  30, 1.10),   // Tithe Tabs.dc.html
         (.homeIdleHeadline,   40, 1.02),   // Tithe Tabs.dc.html
         (.homeStatementBody,  20, 1.35),   // Home Workbench.dc.html:56 (step 2, H1)
+        // Step 2, Task 9: the board's `line-height:normal` rows, 1.20 em on Neue Haas (hhea
+        // 818 + 182 + line gap 200). `Home Workbench.dc.html`, H3 / H4 / H5.
+        (.homeProtectedLine,  22, 1.20),   // H3 P-100
+        (.homeFigureCaption,  18, 1.20),   // H3 "left to reclaim"
+        (.homeRecordLabel,    17, 1.20),   // the record card's word
+        (.homeLink,           16, 1.20),   // H3 / H4 quiet links
+        (.homeCellLabel,      15, 1.20),   // H3 cell line, the record card's P-108
         // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
         // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
         // below is transcribed from the markup declaration cited, not from §3,

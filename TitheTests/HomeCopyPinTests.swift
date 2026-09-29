@@ -90,8 +90,12 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeFailure", text: "Restore access", source: "Tabs:202", file: home),
 
         // MARK: homeActive
-        .init(node: "homeActive", text: "Your morning is protected until 11.", source: "Tabs:1367", file: fixtures),
-        .init(node: "homeActive", text: "remaining", source: "Tabs:86", file: home),
+        // Step 2, Task 9 (2026-09-29): H3 to her v2. `Tabs:1367`'s "Your morning is protected until
+        // 11." is replaced by P-100 (the fixture now takes the live shape), and `Tabs:86`'s
+        // "remaining" by her "left to reclaim", the shield dial's existing caption.
+        .init(node: "homeActive", text: "Protected until %@.", source: "Rulings 2026-09-29 P-100", file: copyBank),
+        .init(node: "homeActive", text: "left to reclaim",
+              source: "CopyBank:Shield.dialSubtitle (her H3 ruling, 2026-09-29)", file: copyBank),
         .init(node: "homeActive", text: "shielded", source: "Tabs:91", file: home),
         // Step 2 (2026-09-29): `Tabs:95`'s "Future if ended early" is replaced by her P-101, the
         // destination filled by the one resolver. Moved, not deleted.
@@ -106,7 +110,9 @@ final class HomeCopyPinTests: XCTestCase {
               source: "template Commit:525 — '14 apps will be shielded until ' + end + ':00.'", file: fixtures),
 
         // MARK: homeReclaimed
-        .init(node: "homeReclaimed", text: "38 minutes came back to you.", source: "Commit:523", file: fixtures),
+        // Step 2, Task 9: her durations rule; the board's H5 ("1 hour 30 minutes" became "1h 30m").
+        .init(node: "homeReclaimed", text: "38m came back to you.",
+              source: "template Commit:523 — TitheType.fmtDur(duration) + ' came back to you.'", file: fixtures),
         // D-1 (copy test, Task 3; FD-85, 2026-09-16). `Commit:526`'s "Finished at 21:22." was
         // this table's one pin on a FIXTURE literal that shipped as live copy: it stood as
         // `HomeReclaimedScreen.subLine`'s parameter default and the live route never overrode
@@ -116,8 +122,7 @@ final class HomeCopyPinTests: XCTestCase {
         // Re-cited as absence + behaviour in
         // `testTheTwoSanctionedDeletionsAreGoneAndTheirSurvivorsStand`.
         .init(node: "homeReclaimed", text: "42h 56m", source: "Commit:520", file: fixtures),
-        .init(node: "homeReclaimed", text: "moved to Future \u{2014} pending",
-              source: "template Commit:531 — 'moved to ' + path + ' \u{2014} pending'", file: fixtures),
+        // Step 2, Task 9: "moved to Future — pending" is DELETED with the widget (her H5 ruling).
 
         // MARK: obOutstanding
         // Step 2 (2026-09-29): `Tabs:136`'s "to Future" is replaced by her P-97. Moved, not deleted.
@@ -239,15 +244,20 @@ final class HomeCopyPinTests: XCTestCase {
         // on purpose, so the number moves 46 -> 44 AND this message is rewritten to say what it
         // now guards. Moving the number without the message would leave a pin that no longer
         // names what it protects.
+        // Step 2, Task 9 (2026-09-29): a THIRD sanctioned deletion, 44 -> 43, with the founder's own
+        // word: her H5 ruling, "The "moved to Future, pending" widget is removed." The widget's
+        // absence is pinned in `RedesignHomeMappingTests.test_theH5WidgetIsGoneFromEveryRoute`.
         XCTAssertGreaterThanOrEqual(
-            Self.pins.count, 44,
-            "the Home copy table shrank below the TWO deletions sanctioned on 2026-09-16 under "
-            + "FD-85 (copy test, Task 3), which are the only two rows ever removed from it: "
+            Self.pins.count, 43,
+            "the Home copy table shrank below the THREE sanctioned deletions, the only rows ever "
+            + "removed from it. On 2026-09-29 her H5 ruling removed homeReclaimed's widget, "
+            + "\"moved to Future \u{2014} pending\" (pinned absent in RedesignHomeMappingTests). On "
+            + "2026-09-16, under FD-85 (copy test, Task 3), two: "
             + "homeFailure's \"Tithe can\u{27}t shield anything without it.\" (Tabs:200 — the "
             + "third statement of one fact on a four-element screen, CUT), and homeReclaimed's "
             + "\"Finished at 21:22.\" (Commit:526 — a fixture literal that shipped as every "
             + "member\u{27}s finish time, D-1, replaced by the record\u{27}s real endedAt stamp). "
-            + "Both are re-cited as absence pins in "
+            + "Those two are re-cited as absence pins in "
             + "testTheTwoSanctionedDeletionsAreGoneAndTheirSurvivorsStand. Any FURTHER row that "
             + "disappears is a deletion rather than a correction: re-cite the string where it "
             + "now lives, or record its cut with the founder\u{27}s word. Do not lower this "
@@ -277,7 +287,9 @@ final class HomeCopyPinTests: XCTestCase {
         XCTAssertEqual(templates, [
             "14 apps will be shielded until 22:00.",
             "On its way to Vanguard brokerage.",
-            "moved to Future \u{2014} pending",
+            // Step 2, Task 9: the widget's template left with the widget; H5's hero is a template
+            // now (the duration is `fmtDur`'s, the words the frame's).
+            "38m came back to you.",
         ].sorted(),
         "the set of template-derived Home strings changed — a literal that became a template, or the reverse, "
         + "is a copy-provenance change and needs its citation re-checked against the prototype")
@@ -299,11 +311,14 @@ final class HomeCopyPinTests: XCTestCase {
                            "\(pin.node): \"\(pin.text)\" cites \(id), which is not that string in her table")
         }
         let fromCopyBank = Self.pins.filter { $0.source.hasPrefix("CopyBank:") }
-        XCTAssertEqual(fromCopyBank.map(\.text), ["Reclaiming starts again once you move it."],
-                       "exactly one Home row is sourced from CopyBank rather than the prototype — "
-                       + "obOutstanding's note, under R-C13. Another one appearing here means a "
-                       + "string reached a Home surface without a prototype citation and without "
-                       + "its own ruling")
+        // Step 2, Task 9 (DATED CORRECTION, 2026-09-29): a second, H3's "left to reclaim", which her
+        // H3 ruling quotes ("the countdown, which reads "1h 27m / left to reclaim"") and which is the
+        // shield dial's existing caption. Its own ruling, named here.
+        XCTAssertEqual(fromCopyBank.map(\.text), ["left to reclaim", "Reclaiming starts again once you move it."],
+                       "exactly two Home rows are sourced from CopyBank rather than the prototype — "
+                       + "obOutstanding's note, under R-C13, and H3's caption, under her H3 ruling. "
+                       + "Another one appearing here means a string reached a Home surface without "
+                       + "a prototype citation and without its own ruling")
     }
 
     /// Copy test, Task 3 (FD-85, 2026-09-16). The three findings this task landed on the Home
@@ -355,8 +370,8 @@ final class HomeCopyPinTests: XCTestCase {
         // The behavioural half: the parameter's default renders nothing.
         XCTAssertEqual(
             HomeReclaimedScreen(
-                dateLabel: "Thursday 28 August", heroLine: "38 minutes came back to you.",
-                reclaimedValueLabel: "42h 56m", comparisonLabel: "", widgetValue: "", widgetLabel: ""
+                dateLabel: "Thursday 28 August", heroLine: "38m came back to you.",
+                reclaimedValueLabel: "42h 56m", comparisonLabel: ""
             ).subLine, "",
             "HomeReclaimedScreen.subLine's default must stay EMPTY: a caller that passes no sub "
             + "line has no stamp to state, and an empty sub line draws no line at all"
@@ -555,9 +570,8 @@ final class HomeCopyPinTests: XCTestCase {
 
     /// Her words: "Never hard-code 'Future' or 'your savings'." On the redesign Home and B4
     /// surfaces no string literal names a destination any more; each destination comes from the
-    /// resolver. ONE literal is left, named here: H5's "moved to Future — pending" widget, which
-    /// the live route never draws (`HomeView` passes `pendingAmount: nil`) and which Task 9
-    /// deletes with the widget. Her table has no string for it, so none is minted.
+    /// resolver. Step 2, Task 9 (DATED CORRECTION, 2026-09-29): the one literal this allowed, H5's
+    /// "moved to Future — pending" widget, is deleted with the widget, so nothing is allowed now.
     ///
     /// *** NAMED MUTANT `5-future-back`: put "to Future" back as `destinationLine`'s literal; dies
     /// here and on `test_homeObligationCopyIsPathAware`. ***
@@ -565,7 +579,7 @@ final class HomeCopyPinTests: XCTestCase {
         let files = [Self.home, Self.idle, Self.commitFlow, Self.obPending, Self.obligationScreens, Self.homeMapping,
                      "Tithe/Screens/Redesign/RedesignHomeContent.swift",
                      "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"]
-        let allowed: Set<String> = ["moved to Future \u{2014} pending"]
+        let allowed: Set<String> = []
         for file in files {
             for literal in try Self.stringLiterals(in: file) where !allowed.contains(literal) {
                 let lowered = literal.lowercased()
@@ -686,12 +700,10 @@ final class HomeCopyPinTests: XCTestCase {
             }
             XCTAssertFalse(pin.text.contains("!"), "\(pin.node): exclamation point in \"\(pin.text)\"")
         }
-        // The one em dash in the family is the prototype's own, inside a
-        // template it builds itself — recorded rather than forbidden.
+        // The one em dash the family carried was the prototype's own, inside the H5 widget's
+        // template. Step 2, Task 9 (DATED CORRECTION, 2026-09-29): the widget is deleted, so the
+        // brand rule now holds without exception.
         let emDashed = Self.pins.filter { $0.text.contains("\u{2014}") }
-        XCTAssertEqual(emDashed.count, 1)
-        XCTAssertEqual(emDashed.first?.text, "moved to Future \u{2014} pending")
-        XCTAssertTrue(emDashed.first?.isTemplate ?? false,
-                      "an em dash appeared in Home copy that is NOT the prototype's own widget template")
+        XCTAssertEqual(emDashed.map(\.text), [], "an em dash appeared in Home copy")
     }
 }
