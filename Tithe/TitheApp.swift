@@ -46,9 +46,6 @@ struct TitheApp: App {
     @State private var showAuditCheckIn = false
     @State private var auditCheckInTrigger: AuditService.CheckInTrigger = .thirtyDays
 
-    /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
-    @AppStorage("appearance_mode") private var appearanceMode: Int = 0
-
     /// Splash handoff (flow board "Tithe Splash"): the crossfade collapses to
     /// a cut under Reduce Motion, mirroring the comp's reduced-motion opt-out.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -435,14 +432,6 @@ struct TitheApp: App {
             authRestored: authService.hasRestoredInitialAuth,
             authWaitExpired: authWaitExpired
         )
-    }
-
-    private var colorSchemeOverride: ColorScheme? {
-        switch appearanceMode {
-        case 1: return .light
-        case 2: return .dark
-        default: return nil  // follow system
-        }
     }
 
     private func handleUniversalLink(_ url: URL) {
@@ -1325,7 +1314,7 @@ struct TitheApp: App {
                     }
                 }
             }
-            .preferredColorScheme(colorSchemeOverride)
+            .preferredColorScheme(.dark)
             // Dynamic Type ceiling (founder ruling 2026-09-19: "i want to cap
             // text at 100%"; supersedes the 2026-07-19 `.accessibility1`, ~135%,
             // ceiling after the path screen's headline overprinted the status

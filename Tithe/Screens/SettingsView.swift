@@ -59,9 +59,6 @@ struct SettingsView: View {
         return googleCalendar.isConnected ? "Google Calendar connected" : "Connect Google Calendar"
     }
 
-    /// 0 = System, 1 = Light, 2 = Dark
-    @AppStorage("appearance_mode") private var appearanceMode: Int = 0
-
     /// Sign-out threw (Firebase keychain error class) — surfaced instead of
     /// silently leaving the member signed in (2026-07 hardening).
     @State private var showSignOutError = false
@@ -88,7 +85,6 @@ struct SettingsView: View {
                 auditSection
                 sessionSection
                 shieldSection
-                appearanceSection
                 legalSection
                 aboutSection
             }
@@ -1210,40 +1206,6 @@ struct SettingsView: View {
         .padding(.vertical, 10)
     }
 
-    // MARK: - Appearance
-
-    private var appearanceSection: some View {
-        settingsGroup(title: "APPEARANCE") {
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    appearancePill("System", index: 0)
-                    appearancePill("Light", index: 1)
-                    appearancePill("Dark", index: 2)
-                }
-                .padding(TitheSpacing.xs)
-            }
-            .background(TitheColors.surface)
-            .cornerRadius(TitheRadius.md)
-        }
-    }
-
-    /// Brand-ground swatch for the appearance pills (founder ruling 2026-07-19:
-    /// appearance expressed in core brand colors — skye = light ground,
-    /// espresso = dark ground, System = both).
-    @ViewBuilder
-    private func appearanceSwatch(index: Int) -> some View {
-        switch index {
-        case 1: Circle().fill(TitheColors.skye).frame(width: 12, height: 12)
-        case 2: Circle().fill(TitheColors.espresso).frame(width: 12, height: 12)
-        default:
-            ZStack {
-                Circle().fill(TitheColors.skye)
-                Circle().trim(from: 0, to: 0.5).fill(TitheColors.espresso)
-            }
-            .frame(width: 12, height: 12)
-        }
-    }
-
     // MARK: - Shield ground (spec §4.4, CL-8)
 
     /// Espresso radial DEFAULT vs the `shieldPhotoGround` photograph behind
@@ -1283,37 +1245,6 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(sessionGround == ground ? .isSelected : [])
-    }
-
-    private func appearancePill(_ label: String, index: Int) -> some View {
-        Button(action: {
-            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
-                appearanceMode = index
-            }
-        }) {
-            HStack(spacing: TitheSpacing.xs) {
-                appearanceSwatch(index: index)
-                Text(label)
-            }
-                .font(TitheTypography.labelSmall)
-                .foregroundColor(appearanceMode == index ? TitheColors.accentForeground : TitheColors.secondaryText)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(
-                    appearanceMode == index
-                        ? TitheColors.accent
-                        : Color.clear
-                )
-                .cornerRadius(TitheRadius.sm)
-                // Visual pill is ~34pt tall (14pt label + 20pt padding).
-                // 44pt minHeight + contentShape extends the tappable region
-                // to HIG minimum without disturbing the segmented row's
-                // visual proportions.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(appearanceMode == index ? .isSelected : [])
     }
 
     // MARK: - Legal
