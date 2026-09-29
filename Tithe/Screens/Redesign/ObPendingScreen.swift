@@ -27,6 +27,13 @@ struct ObPendingScreen: View {
     let figureLabel: String
     let headline: String
     let attestedValue: String
+    /// Step 2, Task 6 (H6 board picture): the date header the framed photograph sits under. Empty
+    /// (the default) draws no header.
+    var dateLabel: String = ""
+    /// Step 2, Task 6 (H6 board picture): the standard tab bar, drawn on the fixture route only.
+    /// In the shipped tab shell the real bar is the one functional bar, so the flow passes false
+    /// (the same rule the four other Home screens follow).
+    var showsTabBar: Bool = true
     /// Plan 4, Task 1 (G4; ruling H7): Done's action, default no-op (fixture route unchanged);
     /// the container passes the shipped view-details route.
     var done: () -> Void = {}
@@ -52,7 +59,17 @@ struct ObPendingScreen: View {
             TitheDark.ground.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer().frame(height: Metrics.topPadding)
+                // Step 2, Task 6: the framed photograph under the date (`H6 On its way.png`: date
+                // row, then a 150pt frame with radius 22, then the eyebrow). This replaces the
+                // source's flat 132pt top spacer with the header, the frame and the gap under it;
+                // the eyebrow onward is Task 10's to re-lay against the board.
+                Spacer().frame(height: Metrics.headerTop)
+                if !dateLabel.isEmpty {
+                    RedesignHomeDateHeader(label: dateLabel)
+                }
+                TitheFramedPhoto(assetName: Metrics.photoAssetName)
+                    .padding(.top, Metrics.framedPhotoTopGap)
+                Spacer().frame(height: Metrics.framedPhotoBottomGap)
 
                 // 2026-09-03 (Phase 6 carry-in). `Tithe Commit Flow.dc.html:274`
                 // sets this eyebrow `color:#E3C87E` FLAT — no alpha. It shipped
@@ -124,6 +141,17 @@ struct ObPendingScreen: View {
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, Metrics.bottomInset)
+            // Task 6: on the fixture route the drawn bar overlays the frame's foot, so the pill
+            // clears it (`H6 On its way.png`: pill bottom 26pt above the bar's top edge).
+            .padding(.bottom, showsTabBar ? TitheTabBar.Metrics.height(for: .standard) : 0)
+
+            if showsTabBar {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    TitheTabBar(active: .home, style: .standard)
+                }
+                .ignoresSafeArea(edges: .bottom)
+            }
         }
         .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
@@ -185,6 +213,15 @@ struct ObPendingScreen: View {
         /// they are two distinct values in the source, not one number.
         static let eyebrowSpacer: CGFloat = 76
         static let topPadding: CGFloat = containerTop + eyebrowSpacer
+        /// Step 2, Task 6. The date row's top: 58pt puts its centre at 65pt, where `H6 On its way.png`
+        /// draws it (the frame then starts at 96pt, the picture's own figure). The standard Home
+        /// column's 80 is 22pt lower than the same picture; that is Task 5's, noted in the report.
+        static let headerTop: CGFloat = 58
+        /// The frame sits 24pt under the date and the eyebrow 24pt under the frame
+        /// (`H6 On its way.png`: date line box ends 72pt, frame 96 to 246pt, eyebrow ~270pt).
+        static let framedPhotoTopGap: CGFloat = 24
+        static let framedPhotoBottomGap: CGFloat = 24
+        static let photoAssetName = RedesignHomeScreen.photoAsset(for: .transferPending) ?? ""
         /// Fix round 2 (ruling R-AD). The caption's own gap under the record's two cells — the
         /// same 26 the note above the cells takes (`:104`), which is the only gap value this
         /// column uses between blocks. Read only inside the notice gate, so an absent notice

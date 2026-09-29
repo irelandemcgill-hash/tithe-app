@@ -462,6 +462,7 @@
 		RDSNTBBF /* TitheTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTBFR /* TitheTabBar.swift */; };
 		RDSNTGBF /* TitheTabGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTGFR /* TitheTabGlyph.swift */; };
 		RDSNAGBF /* TitheArrowGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNAGFR /* TitheArrowGlyph.swift */; };
+		RDSNFPBF /* TitheFramedPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNFPFR /* TitheFramedPhoto.swift */; };
 		RDSNAFBF /* TitheAccessibilitySizeFallback.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNAFFR /* TitheAccessibilitySizeFallback.swift */; };
 		RDSNMKABF /* TitheMarkAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNMKAFR /* TitheMarkAccessibility.swift */; };
 		P8CMYBF /* CommunityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P8CMYFR /* CommunityScreen.swift */; };
@@ -1111,6 +1112,7 @@
 		RDSNTBFR /* TitheTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabBar.swift; path = Tithe/Components/Redesign/TitheTabBar.swift; sourceTree = SOURCE_ROOT; };
 		RDSNTGFR /* TitheTabGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabGlyph.swift; path = Tithe/Components/Redesign/TitheTabGlyph.swift; sourceTree = SOURCE_ROOT; };
 		RDSNAGFR /* TitheArrowGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheArrowGlyph.swift; path = Tithe/Components/Redesign/TitheArrowGlyph.swift; sourceTree = SOURCE_ROOT; };
+		RDSNFPFR /* TitheFramedPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheFramedPhoto.swift; path = Tithe/Components/Redesign/TitheFramedPhoto.swift; sourceTree = SOURCE_ROOT; };
 		RDSNAFFR /* TitheAccessibilitySizeFallback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheAccessibilitySizeFallback.swift; path = Tithe/Components/Redesign/TitheAccessibilitySizeFallback.swift; sourceTree = SOURCE_ROOT; };
 		RDSNMKAFR /* TitheMarkAccessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheMarkAccessibility.swift; path = Tithe/Components/Redesign/TitheMarkAccessibility.swift; sourceTree = SOURCE_ROOT; };
 		P8CMYFR /* CommunityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommunityScreen.swift; path = Tithe/Screens/Redesign/CommunityScreen.swift; sourceTree = SOURCE_ROOT; };
@@ -2102,6 +2104,7 @@
 				RDSNTBFR /* TitheTabBar.swift */,
 				RDSNTGFR /* TitheTabGlyph.swift */,
 				RDSNAGFR /* TitheArrowGlyph.swift */,
+				RDSNFPFR /* TitheFramedPhoto.swift */,
 				RDSNAFFR /* TitheAccessibilitySizeFallback.swift */,
 				RDSNMKAFR /* TitheMarkAccessibility.swift */,
 				P8TSBFR /* TabSurfaceBlocks.swift */,
@@ -2670,6 +2673,7 @@
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
 				RDSNTGBF /* TitheTabGlyph.swift in Sources */,
 				RDSNAGBF /* TitheArrowGlyph.swift in Sources */,
+				RDSNFPBF /* TitheFramedPhoto.swift in Sources */,
 				RDSNAFBF /* TitheAccessibilitySizeFallback.swift in Sources */,
 				RDSNMKABF /* TitheMarkAccessibility.swift in Sources */,
 				P8CMYBF /* CommunityScreen.swift in Sources */,

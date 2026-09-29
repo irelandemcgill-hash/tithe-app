@@ -248,12 +248,86 @@ struct RedesignHomeScreen: View {
     /// shows the photo EXCEPT `shieldFailure`, including `empty`/
     /// `unreadable` (confirmed against `reference/homeEmpty.png` and
     /// `reference/homeUnreadable.png`, both of which show the photo).
-    private var showsPhoto: Bool { state != .shieldFailure }
+    private var showsPhoto: Bool { Self.photoTreatment(for: state) == .fullBleed }
+
+    /// Step 2, Task 6 (the handoff home screenshots and the v2 rulings). How a state carries its
+    /// member photograph: not at all (H1), in a 150pt rounded frame under the date on the three
+    /// decision states that speak of money or a read that failed (H6, H7, H9; Playbook: "Never
+    /// full-bleed behind a question about money"), or full-bleed behind the content (every other
+    /// state). H2 and H2b (`.actionOutstanding`) are FULL-BLEED: the founder's v2 screens
+    /// `H2 Home.jpg` and `H2b Home.jpg` draw them so, where the handoff board pictures
+    /// `H2 Complete transfer.png` and `H2b The 7 days passed.png` had them framed.
+    /// 2026-09-29: the pictures were opened one by one before this table was written.
+    enum PhotoTreatment: Equatable { case none, framed, fullBleed }
+
+    static func photoTreatment(for state: RedesignHomeState) -> PhotoTreatment {
+        switch state {
+        case .shieldFailure:
+            return .none
+        case .transferPending, .transferSettled, .unreadable:
+            return .framed
+        case .actionOutstanding, .sessionActive, .startingSoon, .justReclaimed,
+             .upcomingRelevant, .empty, .idle:
+            return .fullBleed
+        }
+    }
+
+    /// The catalog name of the state's photograph (`homePhoto-<slot>`, imported from the handoff's
+    /// `boards/assets/photos/user-<slot>.webp` by `scripts/import-handoff-photos.py`), or nil where
+    /// the state carries none. Slots follow the atlas ids: H2 outstanding, H2b lapsed, H3 active,
+    /// H4 soon, H5 reclaimed, H6 pending, H7 settled, H8 upcoming, H9 unreadable, H10 empty, H11
+    /// idle (`h11f`) and carried (`h11c`), H12 the Day-10 alert (idle + `.alert`).
+    static func photoAsset(for state: RedesignHomeState,
+                           standing: RedesignFitnessStanding = .none,
+                           isLapsed: Bool = false) -> String? {
+        let slot: String
+        switch state {
+        case .shieldFailure: return nil
+        case .actionOutstanding: slot = isLapsed ? "h2b" : "h2"
+        case .sessionActive: slot = "h3"
+        case .startingSoon: slot = "h4"
+        case .justReclaimed: slot = "h5"
+        case .transferPending: slot = "h6"
+        case .transferSettled: slot = "h7"
+        case .upcomingRelevant: slot = "h8"
+        case .unreadable: slot = "h9"
+        case .empty: slot = "h10"
+        case .idle:
+            slot = standing == .alert ? "h12" : (standing == .carried ? "h11c" : "h11f")
+        }
+        return "homePhoto-\(slot)"
+    }
+
+    /// Where the framed photograph sits in its frame. H9's lamb is low in its tall source
+    /// (`user-h9.webp`, 389x692): the board picture `H9 Unreadable.png` matched against the
+    /// asset at every offset (2026-09-29) lands 41pt above the centred fit. H6 and H7 match centred.
+    /// The map's own `view.y` for h9 (-26.9) is in the board editor's units and did not reproduce
+    /// the picture, so the measured figure is used.
+    static func framedPhotoOffset(for state: RedesignHomeState) -> CGFloat {
+        state == .unreadable ? Metrics.unreadablePhotoOffsetY : 0
+    }
+
+    private var photoAssetName: String? {
+        Self.photoAsset(for: state, standing: fitnessStanding)
+    }
+
+    /// The framed photograph's asset, only on the framed states.
+    private var framedPhotoAsset: String? {
+        Self.photoTreatment(for: state) == .framed ? photoAssetName : nil
+    }
 
     /// "`showRecord: hs !== 'shield failure' && hs !== 'empty' && hs !== 'unreadable'`".
     private var showsRecord: Bool {
         state != .shieldFailure && state != .empty && state != .unreadable
             && content.hasReclaimedRecord
+    }
+
+    /// The state block's region: the source's fixed 472pt, less the framed photograph (and the
+    /// gap under it) on a framed state, so the block's bottom edge does not move.
+    private var regionHeightForStateBlock: CGFloat {
+        framedPhotoAsset == nil
+            ? Metrics.stateBlockMinHeight
+            : Metrics.stateBlockMinHeight - Metrics.framedPhotoTopGap - TitheFramedPhoto.Metrics.height
     }
 
     /// The scrolling content column, extracted so `body` can apply the fixture's fixed frame +
@@ -269,6 +343,15 @@ struct RedesignHomeScreen: View {
                 headerRow
                     .padding(.top, Metrics.headerTop)
                     .padding(.horizontal, Metrics.gutter)
+
+                // Task 6: the framed photograph sits under the date on H6/H7/H9. It takes its
+                // height out of the state block's own region below, so the block keeps its
+                // bottom-anchored position and nothing else on the screen moves.
+                if let framed = framedPhotoAsset {
+                    TitheFramedPhoto(assetName: framed, verticalOffset: Self.framedPhotoOffset(for: state))
+                        .padding(.top, Metrics.framedPhotoTopGap)
+                        .padding(.horizontal, Metrics.gutter)
+                }
 
                 // "`min-height:472px;display:flex;flex-direction:column;
                 // justify-content:flex-end`" — a FIXED 472pt region with the
@@ -311,7 +394,7 @@ struct RedesignHomeScreen: View {
                         stateBlock
                     }
                 }
-                .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
+                .frame(height: regionHeightForStateBlock, alignment: .bottom)
                 .padding(.horizontal, Metrics.gutter)
                 .onAppear {
                     guard entranceRise else { return }
@@ -358,8 +441,8 @@ struct RedesignHomeScreen: View {
     @ViewBuilder
     private var photoLayer: some View {
         ZStack {
-            if UIImage(named: Metrics.photoAssetName) != nil {
-                Image(Metrics.photoAssetName)
+            if let name = photoAssetName, UIImage(named: name) != nil {
+                Image(name)
                     .resizable()
                     .scaledToFill()
                     .containerRelativeFrame(.horizontal)
@@ -1184,7 +1267,10 @@ struct RedesignHomeScreen: View {
         /// `CLAUDE.md` visual-verification section) — needed here only to
         /// compute `contentRegionHeight` below.
         static let frameHeight: CGFloat = 874
-        static let photoAssetName = "homeStandardGround-default"
+        /// Step 2, Task 6: the gap under the date before a framed photo. The board draws the frame
+        /// 24pt under the date row (`H7 Settled.png`: date line box ends at 72pt, frame top at 96pt).
+        static let framedPhotoTopGap: CGFloat = 24
+        static let unreadablePhotoOffsetY: CGFloat = -41
         static let gutter: CGFloat = 26
         /// `Tithe Tabs.dc.html:190` (`hsSettled` = the `obVerified` node's "Done")
         /// and `:218` (`hsUnreadable` = `homeUnreadable`'s "Try again")

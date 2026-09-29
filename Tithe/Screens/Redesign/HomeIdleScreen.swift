@@ -68,6 +68,12 @@ struct HomeIdleScreen: View {
 
     private var hasCarriedStanding: Bool { !carriedProgressLabel.isEmpty }
 
+    /// Step 2, Task 6: H11's two photographs. `homePhoto-h11c` behind a carried Fitness standing,
+    /// `homePhoto-h11f` otherwise (`RedesignHomeScreen.photoAsset`).
+    private var photoAssetName: String? {
+        RedesignHomeScreen.photoAsset(for: .idle, standing: hasCarriedStanding ? .carried : .none)
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             TitheDark.ground.ignoresSafeArea()
@@ -124,8 +130,8 @@ struct HomeIdleScreen: View {
         // height matches the box (scale is height-bound, not width-bound),
         // so `.scaledToFill()` + center-crop is pixel-identical to the CSS
         // 50%/42% anchor here — verified by the math, not assumed.
-        if UIImage(named: Metrics.photoAssetName) != nil {
-            Image(Metrics.photoAssetName)
+        if let name = photoAssetName, UIImage(named: name) != nil {
+            Image(name)
                 .resizable()
                 .scaledToFill()
         } else {
@@ -337,7 +343,6 @@ struct HomeIdleScreen: View {
     // `isHomeish` block (lines 60-134), the source `reference/homeIdle.png`
     // was captured from.
     private enum Metrics {
-        static let photoAssetName = "homeIdleGround-default"
 
         // Act I
         static let photoHeight: CGFloat = 620          // :61-63 height:620px

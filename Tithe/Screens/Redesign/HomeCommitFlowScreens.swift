@@ -54,6 +54,7 @@ struct HomeSoonScreen: View {
             heroLine: heroLine,
             subLine: subLine,
             cta: .viewTermsLink,
+            photoAssetName: RedesignHomeScreen.photoAsset(for: .startingSoon),
             notice: notice,
             onNoticeShown: onNoticeShown,
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopResting,
@@ -109,6 +110,7 @@ struct HomeReclaimedScreen: View {
             heroLine: heroLine,
             subLine: subLine,
             cta: .none,
+            photoAssetName: RedesignHomeScreen.photoAsset(for: .justReclaimed),
             notice: notice,
             onNoticeShown: onNoticeShown,
             sheetTop: HomeCommitFlowLayout.Metrics.sheetTopRestingAfter,
@@ -135,6 +137,8 @@ struct HomeCommitFlowLayout: View {
     let heroLine: String
     let subLine: String
     let cta: CTAKind
+    /// Step 2, Task 6: this layout serves two states, each with its own photograph (H4 and H5).
+    let photoAssetName: String?
     /// Fix round 2 (ruling R-AD). The one-render obligation notice, drawn as ONE caption line in
     /// the record sheet — the same view and the same tokens as `HomeIdleScreen.noticeLine` and
     /// `RedesignHomeScreen.noticeLine`. Empty draws nothing, which is both fixture captures.
@@ -202,8 +206,8 @@ struct HomeCommitFlowLayout: View {
 
     @ViewBuilder
     private var photoLayer: some View {
-        if UIImage(named: Metrics.photoAssetName) != nil {
-            Image(Metrics.photoAssetName)
+        if let name = photoAssetName, UIImage(named: name) != nil {
+            Image(name)
                 .resizable()
                 .scaledToFill()
         } else {
@@ -376,7 +380,6 @@ struct HomeCommitFlowLayout: View {
         /// deliberately — the flexible-frame form was tried first and moved
         /// ten nodes by 4.5-38.5%, because it changes what is PROPOSED to the
         /// children, not just the reported width.
-        static let photoAssetName = "homeIdleGround-default"
         static let photoHeight: CGFloat = 620
         static let grainOpacity: Double = 0.05
         static let dateLeft: CGFloat = 26

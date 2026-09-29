@@ -211,6 +211,8 @@ struct RedesignHomeFlow: View {
                     figureLabel: variants.pendingFigure,
                     headline: variants.pendingHeadline,
                     attestedValue: variants.pendingAttestedValue,
+                    dateLabel: dateLabel,
+                    showsTabBar: showsTabBar,
                     done: actions.pendingDone,
                     respectsBottomInset: !showsTabBar,
                     notice: notice ?? "",

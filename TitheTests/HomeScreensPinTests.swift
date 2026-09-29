@@ -487,4 +487,116 @@ final class HomeScreensPinTests: XCTestCase {
             XCTAssertFalse(src.contains("homeDateLabel"), "\(file) no longer draws its own date text")
         }
     }
+
+    // MARK: - Step 2, Task 6: per-state photography and the framed photo
+
+    /// Every case, by an exhaustive switch: adding a state to `RedesignHomeState` stops compiling
+    /// here until the new state has been given a row in the tables below.
+    private static let allStates: [RedesignHomeState] = {
+        let seed: [RedesignHomeState] = [.shieldFailure, .actionOutstanding, .sessionActive, .startingSoon,
+                                         .justReclaimed, .transferPending, .transferSettled,
+                                         .upcomingRelevant, .idle, .empty, .unreadable]
+        for state in seed {
+            switch state {
+            case .shieldFailure, .actionOutstanding, .sessionActive, .startingSoon, .justReclaimed,
+                 .transferPending, .transferSettled, .upcomingRelevant, .idle, .empty, .unreadable: break
+            }
+        }
+        return seed
+    }()
+
+    /// The treatment each state's picture draws (`screenshots/home/*.png`, opened one by one), with
+    /// the controller's ruling for H2 and H2b: the v2 screens draw them full-bleed.
+    func test_thePhotoTreatmentOfEveryStateFollowsItsPicture() {
+        let expected: [(RedesignHomeState, RedesignHomeScreen.PhotoTreatment)] = [
+            (.shieldFailure, .none),                                  // H1
+            (.actionOutstanding, .fullBleed),                         // H2, H2b (v2 rulings)
+            (.sessionActive, .fullBleed),                             // H3
+            (.startingSoon, .fullBleed),                              // H4
+            (.justReclaimed, .fullBleed),                             // H5
+            (.transferPending, .framed),                              // H6
+            (.transferSettled, .framed),                              // H7
+            (.upcomingRelevant, .fullBleed),                          // H8
+            (.unreadable, .framed),                                   // H9
+            (.empty, .fullBleed),                                     // H10
+            (.idle, .fullBleed),                                      // H11, H12
+        ]
+        XCTAssertEqual(expected.count, Self.allStates.count, "every state has a treatment row")
+        for (state, treatment) in expected {
+            XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: state), treatment, "\(state)")
+        }
+    }
+
+    /// Every state maps to a slot that exists in the catalog; H1 maps to none.
+    func test_everyStateNamesAPhotographThatExistsInTheCatalog() {
+        for state in Self.allStates {
+            let name = RedesignHomeScreen.photoAsset(for: state)
+            if state == .shieldFailure {
+                XCTAssertNil(name, "H1 carries no photograph")
+                XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: state), .none)
+                continue
+            }
+            guard let name else { return XCTFail("\(state) has no photograph") }
+            XCTAssertNotNil(UIImage(named: name), "\(state) names \(name), which is not in the catalog")
+        }
+    }
+
+    /// The slot each state and variant resolves to, and that all thirteen imported slots load.
+    func test_theSlotMapNamesTheHandoffSlots() {
+        let expected: [(RedesignHomeState, RedesignFitnessStanding, Bool, String)] = [
+            (.actionOutstanding, .none, false, "homePhoto-h2"),
+            (.actionOutstanding, .none, true, "homePhoto-h2b"),
+            (.sessionActive, .none, false, "homePhoto-h3"),
+            (.startingSoon, .none, false, "homePhoto-h4"),
+            (.justReclaimed, .none, false, "homePhoto-h5"),
+            (.transferPending, .none, false, "homePhoto-h6"),
+            (.transferSettled, .none, false, "homePhoto-h7"),
+            (.upcomingRelevant, .none, false, "homePhoto-h8"),
+            (.unreadable, .none, false, "homePhoto-h9"),
+            (.empty, .none, false, "homePhoto-h10"),
+            (.idle, .none, false, "homePhoto-h11f"),
+            (.idle, .carried, false, "homePhoto-h11c"),
+            (.idle, .alert, false, "homePhoto-h12"),
+        ]
+        for (state, standing, lapsed, name) in expected {
+            XCTAssertEqual(RedesignHomeScreen.photoAsset(for: state, standing: standing, isLapsed: lapsed), name,
+                           "\(state) \(standing) lapsed=\(lapsed)")
+        }
+        XCTAssertEqual(Set(expected.map { $0.3 }).count, 13, "thirteen distinct slots")
+        for (_, _, _, name) in expected {
+            XCTAssertNotNil(UIImage(named: name), "\(name) is not in the catalog")
+        }
+    }
+
+    /// The four Home surfaces that draw a photograph read the slot map, not a fixed asset name,
+    /// and the framed component carries the README's numbers.
+    func test_theHomeSurfacesReadTheSlotMapAndTheFramedPhotoHoldsItsNumbers() throws {
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift", "Tithe/Screens/Redesign/ObPendingScreen.swift"] {
+            let src = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(src.contains("homeStandardGround-default"), "\(file) still reads the single standard photograph")
+            XCTAssertFalse(src.contains("homeIdleGround-default"), "\(file) still reads the single idle photograph")
+            XCTAssertTrue(src.contains("photoAsset(for:"), "\(file) reads the slot map")
+        }
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(screen.contains("photoTreatment(for: state) == .fullBleed"),
+                      "the full-bleed layer draws only on a full-bleed state")
+        XCTAssertTrue(screen.contains("TitheFramedPhoto(assetName: framed, verticalOffset:"), "framed states draw the framed photo")
+        let pending = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(pending.contains("TitheFramedPhoto(assetName: Metrics.photoAssetName)"))
+        XCTAssertTrue(pending.contains("TitheTabBar(active: .home, style: .standard)"), "H6 draws the standard bar")
+        XCTAssertEqual(RedesignHomeScreen.framedPhotoOffset(for: .unreadable), -41, "H9's lamb, measured against its board picture")
+        XCTAssertEqual(RedesignHomeScreen.framedPhotoOffset(for: .transferSettled), 0)
+        XCTAssertEqual(TitheFramedPhoto.Metrics.height, 150, "README: 150px tall")
+        XCTAssertEqual(TitheFramedPhoto.Metrics.radius, 22, "README: radius 22px")
+    }
+
+    /// Each imageset names its handoff source and measured size.
+    func test_everyImportedSlotRecordsItsSourceAndSize() throws {
+        for slot in ["h2", "h2b", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "h11c", "h11f", "h12"] {
+            let note = try Self.sourceFile("Tithe/Assets.xcassets/homePhoto-\(slot).imageset/SOURCE.md")
+            XCTAssertTrue(note.contains("boards/assets/photos/user-\(slot).webp"), "\(slot) names its source")
+            XCTAssertNotNil(note.range(of: #"\d+x\d+"#, options: .regularExpression), "\(slot) records its size")
+        }
+    }
 }

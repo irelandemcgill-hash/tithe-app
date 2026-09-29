@@ -622,6 +622,7 @@ struct DebugScreenRouter: View {
                 figureLabel: ScreenFixtures.obPendingFigureLabel,
                 headline: ScreenFixtures.obPendingHeadline,
                 attestedValue: ScreenFixtures.obPendingAttestedValue,
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obVerified:
