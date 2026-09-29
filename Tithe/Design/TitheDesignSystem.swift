@@ -882,6 +882,13 @@ struct TitheTypography {
     static let blockTitle        = Font.custom(Face.bold,   size: 22, relativeTo: .title3)
     static let subLarge          = Font.custom(Face.roman,  size: 19, relativeTo: .body)
     static let ctaLabel          = Font.custom(Face.bold,   size: 17, relativeTo: .body)
+    /// Handoff type scale (`design_handoff_tithe_launch/README.md` → Design tokens): "Notice
+    /// line: 15px" at Medium on the email sheet (board G2e: "15px Medium, cream at 100%").
+    static let noticeMedium15    = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
+    /// Handoff: "secondary text link 16px Medium at 70%".
+    static let linkMedium16      = Font.custom(Face.medium, size: 16, relativeTo: .subheadline)
+    /// Handoff: "Body / sub line: 20px or 19px Roman"; the email sheet's field text.
+    static let fieldRoman20      = Font.custom(Face.roman,  size: 20, relativeTo: .body)
     static let microLabel        = Font.custom(Face.accent, size: 11, relativeTo: .caption)
     static let microValue        = Font.custom(Face.accent, size: 12, relativeTo: .caption)
 

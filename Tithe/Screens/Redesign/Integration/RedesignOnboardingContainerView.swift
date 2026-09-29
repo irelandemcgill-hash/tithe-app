@@ -35,6 +35,9 @@ struct RedesignOnboardingContainerView: View {
     // Plan 3, Task 4 (G14; ruling C5): the shipped `Screen14_Celebration` success haptic
     // (`:150-153`), fired once, guarded against a re-appearance the same way.
     @State private var didFireCelebrationHaptic = false
+    /// G2e, opened from the threshold's quiet pill (ruling 7; plan 2026-09-28-email-sign-in).
+    @State private var showEmailSheet = false
+    @State private var emailSheetMode: EmailAuthRegister.Mode = .create
     // Part 2 plan 2, Task 6 (staged proposal on `proposal/link-accounts-live-bridge`, this
     // branch only). Gate 1's modifier chain (`TitheApp.swift` `.environmentObject(bankService)`)
     // already carries this, the same instance the shipped `Screen9B_LinkAccounts` reads.
@@ -118,8 +121,12 @@ struct RedesignOnboardingContainerView: View {
                     toSignInWithApple: {
                         if authService.currentUser != nil { state.advance() } else { authService.startSignInWithApple() }
                     },
+                    toContinueWithEmail: { mode in
+                        emailSheetMode = mode
+                        showEmailSheet = true
+                    },
                     backAction: { state.goBack() },
-                    errorLine: authService.errorMessage,
+                    errorLine: showEmailSheet ? nil : authService.errorMessage,
                     isWorking: authService.isLoading
                 )
                 .onAppear {
@@ -129,6 +136,10 @@ struct RedesignOnboardingContainerView: View {
                 }
                 .onChange(of: authService.currentUser) { _, newUser in
                     if newUser != nil { state.advance() }
+                }
+                .sheet(isPresented: $showEmailSheet) {
+                    EmailAuthSheet(mode: emailSheetMode)
+                        .environmentObject(authService)
                 }
             case .amount:
                 // Plan 2, Task 2 (G3, G4, ruling B1). `.amount` is reached only with

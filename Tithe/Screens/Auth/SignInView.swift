@@ -3,6 +3,8 @@ import SwiftUI
 struct SignInView: View {
 
     @EnvironmentObject var authService: AuthService
+    /// G2e, opened by the quiet pill beneath the Apple button (ruling 7, addenda 29 / 33 / 34).
+    @State private var showEmailSheet = false
 
     var body: some View {
         ZStack {
@@ -48,8 +50,16 @@ struct SignInView: View {
                 }
                 .padding(.horizontal, TitheSpacing.onboardingHorizontal)
 
+                // Sign in with email: the quiet pill beneath (Playbook chrome: "with 'Sign in
+                // with email' as a quiet-tone pill beneath"). The full G2 re-skin is step 7.
+                TithePillButton(CopyBank.SignIn.signInWithEmail, style: .quietTone) {
+                    showEmailSheet = true
+                }
+                .padding(.horizontal, TitheSpacing.onboardingHorizontal)
+                .padding(.top, TitheSpacing.sm)
+
                 // Error message
-                if let errorMsg = authService.errorMessage {
+                if let errorMsg = authService.errorMessage, !showEmailSheet {
                     Text(errorMsg)
                         .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.destructive)
@@ -77,6 +87,17 @@ struct SignInView: View {
                 AccessibilityNotification.Announcement(newValue).post()
             }
         }
+        .sheet(isPresented: $showEmailSheet) {
+            EmailAuthSheet(mode: .signIn)
+                .environmentObject(authService)
+        }
+        // Launch is dark-only (ruling 6, register §T addendum 29; Playbook). Until step 2 pins
+        // the root, this gate pins itself: the quiet email pill is cream on the ground and is
+        // unreadable on the light appearance's blue (seen on the 2026-09-28 walk).
+        .preferredColorScheme(.dark)
+        // The preference alone did not take under the root's own (nil) preference on the
+        // 2026-09-28 walk; the environment value is what the adaptive tokens read.
+        .environment(\.colorScheme, .dark)
     }
 
 }

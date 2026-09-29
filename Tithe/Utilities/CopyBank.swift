@@ -131,6 +131,36 @@ enum CopyBank {
         /// VoiceOver label for the threshold's info dot (the flow board:
         /// "The info dot carries the trial terms."). // pending review
         static let aboutAccessibilityLabel = "About Tithe"
+
+        // ── Email path (plan 2026-09-28-email-sign-in, approved, register §T addendum 34;
+        //    ruling 7 of addendum 29 as amended by addendum 33: password, not magic link) ──
+        // The register's voice: the condition and the path back; never plumbing, never an
+        // apology. One line for a wrong password and an unknown address so accounts cannot
+        // be enumerated. Board: System Surfaces, G2e (four states).
+
+        /// 22 panel, sign-in route. Mirrors `continueWithApple`. // PROPOSED P-83 (not on the board)
+        static let continueWithEmail = "Continue with email"
+        /// 22 panel, create route; the board names it as G2e's opener from 22. // P-84
+        static let createWithEmail = "Create with email"
+        /// G2, the quiet pill under the Apple pill; verbatim from the G2 board. // P-85
+        static let signInWithEmail = "Sign in with email"
+        /// Field placeholders, board G2e. // P-86, P-87
+        static let emailPlaceholder = "Email"
+        static let passwordPlaceholder = "Password"
+        /// Sign-in mode only. // P-88 FINAL, founder 2026-09-28 (addendum 33)
+        static let resetPassword = "Reset your password."
+        /// Replaces the control once Firebase has queued the mail; board G2e, reset sent. // P-89
+        static let resetSent = "A reset link is on its way to your email."
+        /// wrongPassword, userNotFound, invalidCredential; board G2e, refused. // P-90
+        static let errorEmailMismatch = "That email and password don\u{2019}t match. Try again, or reset your password."
+        /// Register check before the call, and Firebase invalidEmail. // P-91 FINAL, founder 2026-09-28 (addendum 33)
+        static let errorInvalidEmail = "That isn\u{2019}t an email address."
+        /// emailAlreadyInUse. Names the recovery. // PROPOSED P-92
+        static let errorEmailInUse = "An account already exists for that email. Sign in instead."
+        /// Register check before the call, and Firebase weakPassword. // PROPOSED P-93
+        static let errorWeakPassword = "Choose a password with at least 8 characters."
+        /// tooManyRequests. // PROPOSED P-94
+        static let errorTooManyAttempts = "Too many attempts. Wait a little, then try again."
     }
 
     /// The blocking re-authorization gate (ReAuthorizationModalView) and the

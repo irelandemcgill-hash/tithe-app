@@ -67,6 +67,10 @@ import SwiftUI
 struct SignInScreen: View {
     var toCreateAccount: () -> Void = {}
     var toSignInWithApple: () -> Void = {}
+    /// Ruling 7 (register §T addenda 29, 33, 34): email beside Apple. The panel's quiet pill
+    /// hands the route it was opened on to the container, which presents G2e. Router-only
+    /// like every closure here: this screen still makes no auth call.
+    var toContinueWithEmail: (EmailAuthRegister.Mode) -> Void = { _ in }
     /// U-4 (2026-09-20 UX heuristic audit, evaluator A finding 5): the threshold state was the
     /// only screen in the onboarding spine with no way back. Defaulted `{}` so every other call
     /// site (there is only one, `RedesignOnboardingContainerView.swift`) is unaffected until wired.
@@ -299,6 +303,7 @@ struct SignInScreen: View {
                 .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.kickerOpacity))
 
             appleButton
+            emailButton
             noticeLine
             backTextButton
         }
@@ -377,6 +382,17 @@ struct SignInScreen: View {
         .opacity(isWorking ? TitheOpacity.heavy : 1)
     }
 
+    /// The quiet pill beneath the Apple control. Its label follows the route in, as the Apple
+    /// label does: "Create with email" (P-84, named by the G2e board) on the create route,
+    /// "Continue with email" (P-83, PROPOSED) on the sign-in route.
+    private var emailButton: some View {
+        TithePillButton(view == .create ? Copy.createWithEmail : Copy.continueWithEmail,
+                        style: .quietTone) {
+            toContinueWithEmail(view == .create ? .create : .signIn)
+        }
+        .disabled(isWorking)
+    }
+
     // corrected 2026-09-20, whole-plan review F1: `isWorking` is held across a Firestore
     // `getDocument`/`setData` pair with no client timeout, so a stall on a degraded network
     // after Apple auth succeeds left Back disabled alongside the Apple button — no way off the
@@ -435,6 +451,8 @@ struct SignInScreen: View {
         static let signIn = "Sign in"
         static let createWithApple = "Create with Apple"
         static let continueWithApple = "Continue with Apple"
+        static let createWithEmail = CopyBank.SignIn.createWithEmail
+        static let continueWithEmail = CopyBank.SignIn.continueWithEmail
         static let back = "Back"
         static let aboutHeadline = "The world profits from your attention. It is time you did too."
         static let aboutBody = "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay."
