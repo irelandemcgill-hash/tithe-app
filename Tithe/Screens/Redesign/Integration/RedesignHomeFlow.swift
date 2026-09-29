@@ -34,15 +34,14 @@ struct RedesignHomeVariants: Equatable {
     /// when the slot has no countable apps.
     var soonHeroLine: String = ""
     var soonSubLine: String? = nil
-    /// `homeReclaimed`: the frame's sentence with the session's duration; the widget only for a
-    /// pending early exit (ruling H5).
+    /// `homeReclaimed`: the frame's sentence with the session's duration. Step 2, Task 9: the
+    /// "moved to Future, pending" widget is removed (her H5 ruling; it was always nil live).
     var reclaimedHeroLine: String = ""
     /// D-1 (copy test, Task 3; FD-85, 2026-09-16). "Finished at 21:22." — the sub line with the
     /// session's REAL end stamp, from `RedesignHomeMapping.reclaimedSubLine(endedAt:)`. Nil when
     /// the record carries no stamp, and the screen then draws no line: the screen's parameter
     /// default used to carry the prototype's fixture literal and nothing here ever overrode it.
     var reclaimedSubLine: String? = nil
-    var reclaimedWidget: (value: String, label: String)? = nil
     /// `obPending`: the record's amount, the destination sentence, the attested stamp.
     var pendingFigure: String = ""
     var pendingHeadline: String = ""
@@ -53,15 +52,19 @@ struct RedesignHomeVariants: Equatable {
     /// MODEL.md §2`) already groups outstanding/lapsed under one rank — this is a display fact
     /// about that rank, not a different rank.
     var outstandingIsLapsed: Bool = false
+    /// Step 2, Task 10 (D4, addendum 36): which of H7's two forms to draw, the `attested` bool of
+    /// `ObligationSurface.settledRecede` (`RedesignHomeMapping.settledIsAttested`). False, the
+    /// matched form the board draws, by default.
+    var settledIsAttested: Bool = false
 
     static func == (lhs: RedesignHomeVariants, rhs: RedesignHomeVariants) -> Bool {
         lhs.soonHeroLine == rhs.soonHeroLine && lhs.soonSubLine == rhs.soonSubLine
             && lhs.reclaimedHeroLine == rhs.reclaimedHeroLine
             && lhs.reclaimedSubLine == rhs.reclaimedSubLine
-            && lhs.reclaimedWidget?.value == rhs.reclaimedWidget?.value && lhs.reclaimedWidget?.label == rhs.reclaimedWidget?.label
             && lhs.pendingFigure == rhs.pendingFigure && lhs.pendingHeadline == rhs.pendingHeadline
             && lhs.pendingAttestedValue == rhs.pendingAttestedValue
             && lhs.outstandingIsLapsed == rhs.outstandingIsLapsed
+            && lhs.settledIsAttested == rhs.settledIsAttested
     }
 }
 
@@ -71,7 +74,6 @@ struct RedesignHomeFlow: View {
     let content: RedesignHomeContent
     let variants: RedesignHomeVariants
     let dateLabel: String
-    let monogram: String
     let habitsBound: Bool
     let actions: RedesignHomeActions
     /// Ruling H2: false in the shipped tab shell (its real bar is the functional one); true on the
@@ -114,6 +116,8 @@ struct RedesignHomeFlow: View {
     /// Obligation plan Task 2: `.actionOutstanding` is one rank, but two nodes — the standard
     /// outstanding card, and `obLapsed` when the gating record's own state is `.lapsed`. Pure so
     /// the branch is assertable without a render pass (`RedesignObligationFlowPinTests`).
+    /// Step 2, Task 8: both nodes are the standard screen now; this answers its
+    /// `outstandingIsLapsed` (H2b's photograph, hero and card lines).
     static func showsLapsedNode(state: RedesignHomeState, isLapsed: Bool) -> Bool {
         state == .actionOutstanding && isLapsed
     }
@@ -124,21 +128,10 @@ struct RedesignHomeFlow: View {
             case .shieldFailure, .sessionActive, .transferSettled, .upcomingRelevant, .empty, .unreadable:
                 standard
             case .actionOutstanding:
-                if Self.showsLapsedNode(state: state, isLapsed: variants.outstandingIsLapsed) {
-                    ObLapsedScreen(
-                        transferAction: actions.completeTransfer,
-                        detailsAction: actions.pendingDone,
-                        showsBack: false,
-                        respectsBottomInset: !showsTabBar,
-                        // Fix round 1 (ruling R-W). `obLapsed` is a state `.actionOutstanding`
-                        // resolves to, so the notice can land here; round 0 passed it to the two
-                        // other screens and left this one silent.
-                        notice: notice ?? "",
-                        onNoticeShown: onNoticeShown
-                    )
-                } else {
-                    standard
-                }
+                // Step 2, Task 8 (the founder's v2): H2 and H2b are one layout on the standard
+                // screen, the lapsed record choosing H2b's photograph, hero and card lines. The
+                // full-screen `ObLapsedScreen`, its headline and its "View details" are retired.
+                standard
             case .idle:
                 // `obDayTen` is `idle` plus the alert standing, drawn by the standard screen exactly as
                 // the fixture router draws it (`DebugScreenRouter.swift`, `.obDayTen`); plain `idle` is
@@ -158,10 +151,14 @@ struct RedesignHomeFlow: View {
                 if standing == .alert {
                     standard
                 } else {
+                    // Step 2, Task 12: H11 to the board and her v2. The record card carries P-108
+                    // (`recordComparisonLabel`), and "Where it redirects", the insight line and the
+                    // Upcoming card arrive as content, each absent when empty. The sheet and its
+                    // `respectsBottomInset` scroll fork above are retired: the whole column scrolls.
                     HomeIdleScreen(
                         dateLabel: dateLabel,
                         reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                        comparisonLabel: content.reclaimedComparisonLabel,
+                        comparisonLabel: content.recordComparisonLabel,
                         startReclaiming: actions.startReclaiming,
                         showsTabBar: showsTabBar,
                         respectsBottomInset: !showsTabBar,
@@ -171,7 +168,11 @@ struct RedesignHomeFlow: View {
                         carriedDeliveredLabel: content.carriedDeliveredLabel,
                         carriedProgressFraction: content.carriedProgressFraction,
                         carriedDaysRemainingLabel: content.carriedDaysRemainingLabel,
-                        carriedEyebrowLabel: content.carriedEyebrowLabel
+                        carriedEyebrowLabel: content.carriedEyebrowLabel,
+                        redirectCells: content.redirectCells,
+                        insightLine: content.insightLine,
+                        upcomingTitle: content.upcomingTitle,
+                        viewUpcoming: actions.viewTerms
                     )
                 }
             case .startingSoon:
@@ -180,7 +181,8 @@ struct RedesignHomeFlow: View {
                     heroLine: variants.soonHeroLine,
                     subLine: variants.soonSubLine ?? "",
                     reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                    comparisonLabel: content.reclaimedComparisonLabel,
+                    // Step 2, Task 9: P-108 on the record card (her "Comparison line" rule).
+                    comparisonLabel: content.recordComparisonLabel,
                     viewTerms: actions.viewTerms,
                     showsTabBar: showsTabBar,
                     respectsBottomInset: !showsTabBar,
@@ -199,9 +201,8 @@ struct RedesignHomeFlow: View {
                     // Empty means no stamp, and an empty sub line draws no line.
                     subLine: variants.reclaimedSubLine ?? "",
                     reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                    comparisonLabel: content.reclaimedComparisonLabel,
-                    widgetValue: variants.reclaimedWidget?.value ?? "",
-                    widgetLabel: variants.reclaimedWidget?.label ?? "",
+                    // Step 2, Task 9: P-108 on the record card; the widget is gone (her H5 ruling).
+                    comparisonLabel: content.recordComparisonLabel,
                     showsTabBar: showsTabBar,
                     respectsBottomInset: !showsTabBar,
                     notice: notice ?? "",
@@ -212,6 +213,8 @@ struct RedesignHomeFlow: View {
                     figureLabel: variants.pendingFigure,
                     headline: variants.pendingHeadline,
                     attestedValue: variants.pendingAttestedValue,
+                    dateLabel: dateLabel,
+                    showsTabBar: showsTabBar,
                     done: actions.pendingDone,
                     respectsBottomInset: !showsTabBar,
                     notice: notice ?? "",
@@ -219,10 +222,6 @@ struct RedesignHomeFlow: View {
                 )
             }
         }
-        // Obligation plan Task 0 (must-fix 18, walk W2): the shipped tab bar rendered light over
-        // every in-shell node (measured against `obPending`'s dark ground). Applied on the flow's
-        // own root so it reaches the shipped `TabView`'s chrome for whichever tab hosts this flow.
-        .toolbarColorScheme(.dark, for: .tabBar)
     }
 
     private var standard: some View {
@@ -231,8 +230,9 @@ struct RedesignHomeFlow: View {
             content: content,
             fitnessStanding: standing,
             dateLabel: dateLabel,
-            monogram: monogram,
             habitsBound: habitsBound,
+            outstandingIsLapsed: Self.showsLapsedNode(state: state, isLapsed: variants.outstandingIsLapsed),
+            settledIsAttested: variants.settledIsAttested,
             restoreAccess: actions.restoreAccess,
             completeTransfer: actions.completeTransfer,
             viewTerms: actions.viewTerms,

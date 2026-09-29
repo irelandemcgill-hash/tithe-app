@@ -499,6 +499,8 @@ enum CopyBank {
         /// morning is protected until 11." — a generated witness sentence no
         /// code can produce yet. This states the same fact from the session's
         /// own clock. Placeholder: the scheduled end, short time style.
+        /// P-100 (step 2 rulings, addendum 36; H3): FINAL on her file, this exact string. The
+        /// redesign's H3 already draws it (`RedesignHomeMapping.content`, `activeHeadline`).
         // pending review
         static let activeHeadlineFormat = "Protected until %@."
 
@@ -1898,6 +1900,8 @@ enum CopyBank {
         static let linkInstruction = "Link the account you put it into, so Tithe can see it arrive."
         static var lapsedLine: String { "The \(WitnessRule.windowDays) days passed. The transfer hasn\u{2019}t moved." }
         static let withdrawnNotice = "Your bank reversed the transfer. It stays open until you move it."
+        /// P-98 (step 2 rulings, addendum 36; B4 sheet, a failed check, once): FINAL on her file,
+        /// this exact string. Home's notice already renders it; Task 8b draws it inside the sheet.
         static let checkFailedNotice = "Couldn\u{2019}t check just now."
         static let watchingLine = "Tithe is watching for it."
         static let refusalNotice = "Your Tithe is due. Reclaiming starts again once you move it."

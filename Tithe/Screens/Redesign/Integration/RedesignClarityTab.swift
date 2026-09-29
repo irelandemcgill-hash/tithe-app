@@ -76,7 +76,7 @@ struct RedesignClarityTab: View {
     /// (Important 4): a named helper, so a pin can hold each arm's two values by name.
     private func seededScreen() -> some View {
         screen(showsTabBar: true, respectsBottomInset: false)
-            .toolbar(.hidden, for: .tabBar)
+            .titheHidesShellTabBar()
     }
 
     /// G1: in-shell the shipped bar is the bar, and the surface respects its inset.
@@ -348,7 +348,9 @@ struct RedesignClarityTab: View {
     /// `PatternsEngine` consumes the value-type `FocusSession`; this is
     /// `LedgerNarrative.fetchSessions`' own mapping, kept here rather than reached for because
     /// that one is private to its own fetch.
-    private static func value(from model: SchemaV4.FocusSession) -> FocusSession {
+    /// Internal since step 2, Task 12: `HomeView` reads H11's insight line through the same
+    /// conversion, so Home and Clarity state the same weekday from the same sessions.
+    static func value(from model: SchemaV4.FocusSession) -> FocusSession {
         FocusSession(
             id: model.id,
             startedAt: model.startedAt,

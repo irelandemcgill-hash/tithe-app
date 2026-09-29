@@ -2647,3 +2647,12 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 
 2785 +16 = **2801**, the count the suite executed on the branch (`Executed 2801 tests, with 4 tests skipped and 0 failures`). The controller first wrote 2802 (an arithmetic slip: 17 counted for 16) and the gate refused it; corrected here before any commit carried the wrong number. `PaywallScreen.swift` carries no `#if`; flag sites 32; no gated file touched.
 
+
+
+## 2026-09-29 — floor 2801 → 2875 (step 2: Home and the tab shell, register T addenda 36, 37)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Step 2, Tasks 1 to 12 and the final review's fix wave, 35 commits `830678ba..5a4af827` on `staged/step2-home-shell`: the drawn tab bar, dark-only, H9 rank, date header, destination resolver and her strings, per-state photographs, H1 and the D3 gate, H2/H2b v2 and B4 as a sheet, H3 to H12, Where it redirects, pill label 17 Medium, disabled pill at 55%, time left rounding up | `5a4af827` | +74 | new pins across `TabShellAccessibilityTests`, `HomeScreensPinTests`, `HomeCopyPinTests`, `RedesignHomeMappingTests`, `RedesignObligationFlowPinTests`, `FocusEnforcementTests`, `HomeViewTests`, `TithePrimitivesPinTests` and others; tests retired with the native tab bar's tile and writer (R10a/R10b, superseded by D1) replaced on the drawn bar |
+
+2801 +74 = **2875**, the count the suite executed on the branch (`Executed 2875 tests, with 4 tests skipped and 0 failures`). `PaywallScreen.swift` carries no `#if`; flag sites 32; no gated file touched.

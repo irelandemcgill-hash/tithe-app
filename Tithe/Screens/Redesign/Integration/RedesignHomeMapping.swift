@@ -43,21 +43,14 @@ enum RedesignHomeMapping {
 
     // MARK: - header (ruling H3)
 
-    /// "Thursday, Aug 28": the frame's header grammar, in the member's locale.
+    /// "Saturday 26 September": the header is the date alone, `EEEE d MMMM` in the member's locale
+    /// (uppercased at render).
     static func dateLabel(now: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
-        formatter.setLocalizedDateFormatFromTemplate("EEEEMMMd")
+        formatter.dateFormat = "EEEE d MMMM"
         return formatter.string(from: now)
-    }
-
-    /// The first letter of the member's given name, uppercased; the mark's own initial when no
-    /// name is known (Apple credentials carry the name on the first sign-in only,
-    /// `AuthService.swift:19`). The fallback was PROPOSED (plan 4, H3) and ruled final by the founder on 2026-09-13 with the Home packet.
-    static func monogram(givenName: String?) -> String {
-        guard let first = givenName?.trimmingCharacters(in: .whitespacesAndNewlines).first else { return Copy.monogramFallback }
-        return String(first).uppercased()
     }
 
     // MARK: - content (ruling H4)
@@ -112,6 +105,24 @@ enum RedesignHomeMapping {
         /// of the record the outstanding or settled card states, from the same resolved surface
         /// that supplies `outstandingAmount` / `settledAmount`. Nil when no record is surfaced.
         var obligationMethod: TitheMethod?
+        /// Task 4b (step 2 rulings, addendum 36; D6). The ONE destination string every
+        /// destination line on Home states, resolved once per render by the flow through
+        /// `DestinationNaming.destination(method:causeName:linkedAccountName:memberName:)`.
+        /// Defaults to the rulings' own fallback, never to "Future" or "your savings".
+        var destination: String
+        /// Step 2, Task 9. The destination of the member's CURRENT path, for H3's stake cell
+        /// (P-101): `DestinationNaming.destination` over `onboardingState.selectedMethod`, where
+        /// `destination` above takes the surfaced record's method.
+        var stakeDestination: String
+        /// Step 2, Task 8 (P-108). `recordComparisonLine(...)` over the month's narrative; nil
+        /// unless both months have data.
+        var recordComparison: String?
+        /// Step 2, Task 12. H11's module cells, `redirects(records:now:destination:)` over the
+        /// records the flow already holds; empty when no record this month has a figure.
+        var redirectCells: [RedirectCell]
+        /// Step 2, Task 12. Clarity's weekday pattern line (`PatternsEngine.weekdayPatternCopy`
+        /// through `RedesignClarityMapping.insights`), nil when the engine has none.
+        var insightLine: String?
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
@@ -119,7 +130,12 @@ enum RedesignHomeMapping {
              outstandingReclaimedSeconds: Int? = nil, settledAmount: Double? = nil, carriedRemaining: String? = nil,
              carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil,
              carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil,
-             obligationMethod: TitheMethod? = nil) {
+             obligationMethod: TitheMethod? = nil,
+             destination: String = DestinationNaming.noAccountFallback,
+             stakeDestination: String = DestinationNaming.noAccountFallback,
+             recordComparison: String? = nil,
+             redirectCells: [RedirectCell] = [],
+             insightLine: String? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -137,6 +153,11 @@ enum RedesignHomeMapping {
             self.carriedDaysRemaining = carriedDaysRemaining
             self.upcoming = upcoming
             self.obligationMethod = obligationMethod
+            self.destination = destination
+            self.stakeDestination = stakeDestination
+            self.recordComparison = recordComparison
+            self.redirectCells = redirectCells
+            self.insightLine = insightLine
         }
     }
 
@@ -149,14 +170,12 @@ enum RedesignHomeMapping {
         var goalType: FitnessGoalType?
     }
 
-    /// The scheduled session the upcoming cell states. `amount`/`pathName` are the NOTE's two
-    /// halves and are optional together: a slot with no dollar stake (Fitness is native units,
-    /// never dollars) draws the title alone rather than a fabricated figure.
+    /// The scheduled session the upcoming cell states: when it starts and ends, nothing else.
+    /// Step 2, Task 12 (Task 11 review): `amount` and `pathName`, the retired note's two halves,
+    /// are deleted with the note; the card is two lines (the board, her v2).
     struct Upcoming: Equatable {
         var start: Date
         var end: Date
-        var amount: String?
-        var pathName: String?
     }
 
     /// The eleven display strings. An empty string means "absent": the screens omit the tile,
@@ -164,7 +183,9 @@ enum RedesignHomeMapping {
     /// modules disappear"). Every figure goes through the shipped formatter that renders it on
     /// the shipped Home today.
     static func content(_ s: Sources) -> RedesignHomeContent {
-        let remaining = LedgerNarrative.formatDuration(seconds: max(0, s.remainingSeconds))
+        // Step 2, Task 10: H3's figure is time left, so it rounds UP to the minute (the S5 dial's
+        // `timeLeftLabel`); a running shield never reads "0m left to reclaim".
+        let remaining = RedesignSessionLoopMapping.timeLeftLabel(seconds: s.remainingSeconds)
         return RedesignHomeContent(
             outstandingReclaimedLabel: s.outstandingReclaimedSeconds.map { LedgerNarrative.formatDuration(seconds: max(0, $0)) } ?? "",
             outstandingAmountLabel: s.outstandingAmount.map(LedgerNarrative.formatDollars) ?? "",
@@ -172,7 +193,11 @@ enum RedesignHomeMapping {
             // `Screen13`-style precedent: the shipped active hero's own sentence
             // (`CopyBank.Home.activeHeadlineFormat`, `HomeView.swift:704-707`), the end time when
             // the phase carries one, else the remaining duration.
-            activeHeadline: String(format: CopyBank.Home.activeHeadlineFormat, s.activeEndTime ?? remaining),
+            // Step 2, Task 9: the narrow no-break space Foundation puts before the meridiem is a
+            // plain space, as `attestedValue` and `reclaimedSubLine` normalise theirs (capture:
+            // "Protected until 2:03PM." drew the two runs touching).
+            activeHeadline: String(format: CopyBank.Home.activeHeadlineFormat,
+                                   s.activeEndTime.map { $0.replacingOccurrences(of: "\u{202F}", with: " ") } ?? remaining),
             activeRemainingLabel: remaining,
             appsShieldedLabel: s.appCount.map { String(format: Copy.appsFormat, $0) } ?? "",
             futureIfEndedLabel: s.stake ?? "",
@@ -186,10 +211,14 @@ enum RedesignHomeMapping {
             // for line (`HomeView.swift:613-627`): the delivered count through `Int.formatted()`,
             // the obligation through `LedgerNarrative.movementPhrase` so the unit noun has one
             // source, both inside `CopyBank.Home.carriedProgressFormat`.
+            //
+            // Step 2, Task 12 (the board's H11 Carried): the same words on two lines, "7,000 of
+            // 10,000" and "steps delivered". The unit moves from the end of the figure line to the
+            // head of the delivered line; `LedgerNarrative.movementUnit` is still its one source.
             carriedProgressLabel: s.carriedProgress.map {
                 String(format: CopyBank.Home.carriedProgressFormat,
                        Int(max(0, $0.delivered)).formatted(),
-                       LedgerNarrative.movementPhrase(goalType: $0.goalType, amount: $0.target))
+                       Int(max(0, $0.target)).formatted())
             } ?? "",
             // A target of zero cannot divide. 0 is the ABSENT fraction, not a rendered one: the
             // card itself is gated on the label, so the track never draws alone.
@@ -201,7 +230,9 @@ enum RedesignHomeMapping {
             // Fix round 1 (ruling R-AB). The card's two fixed words come from the shipped bank
             // and travel as data; the screen file mints neither. They are supplied only when
             // there IS a carried standing, so an absent module stays empty end to end.
-            carriedDeliveredLabel: s.carriedProgress.map { _ in CopyBank.Home.deliveredCaption } ?? "",
+            carriedDeliveredLabel: s.carriedProgress.map {
+                LedgerNarrative.movementUnit(goalType: $0.goalType) + " " + CopyBank.Home.deliveredCaption
+            } ?? "",
             carriedEyebrowLabel: s.carriedProgress.map { _ in CopyBank.Home.carriedLabel } ?? "",
             // Fix plan A Task 2 (row A5, rulings R-C and R-X). CORRECTED 2026-09-15 (fix round
             // 1): round 0 took the title from the SHIPPED `HomeView.upcomingTimeLine`, which
@@ -212,15 +243,95 @@ enum RedesignHomeMapping {
             // prototype's own shape carries the day — `Tithe Commit Flow.dc.html:113-117`,
             // `'Thursday 20:00 to ' + end + ':00'` — and that is what this renders.
             upcomingTitle: s.upcoming.map { upcomingTitle(start: $0.start, end: $0.end) } ?? "",
-            upcomingNote: s.upcoming.flatMap { u -> String? in
-                guard let amount = u.amount, let path = u.pathName else { return nil }
-                return String(format: Copy.upcomingNoteFormat, amount, path)
-            } ?? "",
             // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). A gift is
             // a `.cause` record and nothing else; Future, and no record at all, draw Future's
             // words as before. The gift's words themselves are PROPOSED, not approved.
-            obligationIsGift: s.obligationMethod == .cause
+            obligationIsGift: s.obligationMethod == .cause,
+            destination: s.destination,
+            stakeDestination: s.stakeDestination,
+            recordComparisonLabel: s.recordComparison ?? "",
+            redirectCells: s.redirectCells,
+            insightLine: RedesignClarityMapping.insights(patternLine: s.insightLine).first?.line ?? ""
         )
+    }
+
+    // MARK: - H11's "Where it redirects" (step 2, Task 12)
+
+    /// The module's cells, read from the consequence records and never entered by hand (her H11
+    /// ruling). Pure and read-only: the records are the ones `HomeView` already loads for the
+    /// obligation surface (`ConsequenceStore().loadAll()`), and each record's state is
+    /// `ObligationPolicy.state(of:now:)`'s own answer, read and never recomputed.
+    ///
+    /// - Verified (P-109): money records the policy reads `.verified` (settled with no attestation:
+    ///   a witnessed match, or a gift's own round trip), counted in the month they SETTLED.
+    /// - Pending (P-110), her P-105 ("Only a matched transfer reads as verified"):
+    ///   - money claimed and not yet matched (`.pendingWitness`): every claim OPEN NOW, whatever
+    ///     month it was claimed in (fix round 1, controller ruling);
+    ///   - money settled on the member's word (`.attested`), in the month it settled;
+    ///   - the exit-time gift (fix round 1, controller ruling): `ConsequenceService`'s donation
+    ///     completion writes a `.cause` record `.completed` with no `settledAt`, which the policy
+    ///     reads `.notAnObligation`; its amount is what Tithe asked for, not a verified figure (the
+    ///     service's own note), so it reads Pending, in the month it was triggered, under the cause.
+    /// - Delivered (P-111): steps only (fix round 1, her words "shows steps"): Fitness records with a
+    ///   steps goal that was delivered (`outcome == .completed`, the only outcome
+    ///   `FitnessConsequenceService.handleGoalMet` writes), in the month they were recorded, summed.
+    ///   Other goal types are not drawn in this module. The primary goal only.
+    ///
+    /// A money cell is keyed by kind AND destination: each record names its own destination
+    /// (`destination(record.method)`, the one resolver), so a month that mixes a gift and a savings
+    /// transfer draws a cell per destination rather than one figure under one name. A figure of zero
+    /// is no cell; no cell is no module. Order: Verified, Pending, then Delivered, each in the order
+    /// its destination first appears.
+    static func redirects(records: [ConsequenceRecord], now: Date, calendar: Calendar = .current,
+                          destination: (TitheMethod) -> String) -> [RedirectCell] {
+        guard let month = calendar.dateInterval(of: .month, for: now) else { return [] }
+        var verified: [(String, Double)] = []
+        var pending: [(String, Double)] = []
+        var deliveredSteps: Double = 0
+        func add(_ amount: Double, to list: inout [(String, Double)], at name: String) {
+            if let i = list.firstIndex(where: { $0.0 == name }) { list[i].1 += amount } else { list.append((name, amount)) }
+        }
+        for record in records where record.amountOrGoal > 0 {
+            switch record.method {
+            case .future, .cause:
+                let name = destination(record.method)
+                switch ObligationPolicy.state(of: record, now: now) {
+                case .verified:
+                    if let settled = record.settledAt, month.contains(settled) { add(record.amountOrGoal, to: &verified, at: name) }
+                case .attested:
+                    if let settled = record.settledAt, month.contains(settled) { add(record.amountOrGoal, to: &pending, at: name) }
+                case .pendingWitness:
+                    add(record.amountOrGoal, to: &pending, at: name)
+                case .notAnObligation:
+                    if isExitTimeGift(record), month.contains(record.triggeredAt) {
+                        add(record.amountOrGoal, to: &pending, at: name)
+                    }
+                case .outstanding, .lapsed:
+                    break
+                }
+            case .wellbeing:
+                guard record.outcome == .completed, record.goalType == .steps,
+                      month.contains(record.triggeredAt) else { continue }
+                deliveredSteps += record.amountOrGoal
+            }
+        }
+        func money(_ kind: RedirectCell.Kind, _ list: [(String, Double)]) -> [RedirectCell] {
+            list.filter { $0.1 > 0 }.map {
+                RedirectCell(kind: kind, figure: LedgerNarrative.formatDollars($0.1),
+                             line: String(format: HomeRedirectsModule.Copy.destinationFormat, $0.0))
+            }
+        }
+        let fitness = deliveredSteps > 0
+            ? [RedirectCell(kind: .delivered, figure: LedgerNarrative.movementPhrase(goalType: .steps, amount: deliveredSteps),
+                            line: HomeRedirectsModule.Copy.stepsSource)]
+            : []
+        return money(.verified, verified) + money(.pending, pending) + fitness
+    }
+
+    /// The exit-time gift's shape as `ConsequenceService` writes it (donation completion): a
+    /// `.cause` record, `.completed`, never settled. Read only; the policy's own state is untouched.
+    static func isExitTimeGift(_ record: ConsequenceRecord) -> Bool {
+        record.method == .cause && record.outcome == .completed && record.settledAt == nil
     }
 
     /// Ruling R-X. The prototype's own shape for the upcoming cell's title
@@ -259,34 +370,28 @@ enum RedesignHomeMapping {
     /// "You start reclaiming in 20 minutes." — the frame's sentence with the live countdown.
     static func soonHeroLine(minutes: Int) -> String {
         let m = max(0, minutes)
-        return String(format: Copy.soonHeroFormat, "\(m)", m == 1 ? Copy.minuteNoun : Copy.minutesNoun)
+        return String(format: Copy.soonHeroFormat, "\(m) " + (m == 1 ? Copy.minuteNoun : Copy.minutesNoun))
     }
 
     /// "14 apps will be shielded until 22:00." — nil when the slot has no countable apps (the
     /// frame's second line is then omitted, never "0 apps").
     static func soonSubLine(appCount: Int?, endTime: String) -> String? {
         guard let appCount, appCount > 0 else { return nil }
-        return String(format: Copy.soonSubFormat, "\(appCount)", appCount == 1 ? Copy.appNoun : Copy.appsNoun, endTime)
+        return String(format: Copy.soonSubFormat, "\(appCount) " + (appCount == 1 ? Copy.appNoun : Copy.appsNoun), endTime)
     }
 
-    /// "38 minutes came back to you." — the frame's sentence with the session's real duration,
-    /// in prose units (the frame writes "38 minutes", not the record idiom's "38m").
+    /// "1h 30m came back to you." — the frame's sentence with the session's real duration.
+    /// Step 2, Task 9: her durations rule ("Durations read "1h 27m", or "42m" under an hour") and
+    /// the board's H5 ("1 hour 30 minutes" became "1h 30m") replace the prose units ("38
+    /// minutes") this read before. `TitheType.fmtDur`, the house duration. Under a minute reads
+    /// "1m": the sentence names what came back, and a session that ran seconds still came back
+    /// (the prose form's rule, kept).
     static func reclaimedHeroLine(durationSeconds: Int) -> String {
-        String(format: Copy.reclaimedHeroFormat, proseDuration(seconds: durationSeconds))
+        String(format: Copy.reclaimedHeroFormat, TitheType.fmtDur(max(minimumReclaimedSeconds, durationSeconds)))
     }
 
-    /// "38 minutes" / "1 hour" / "2 hours 30 minutes" / "1 minute". Under a minute reads as
-    /// "1 minute": the sentence names what came back, and a session that ran seconds still
-    /// came back.
-    static func proseDuration(seconds: Int) -> String {
-        let totalMinutes = max(1, Int((Double(max(0, seconds)) / 60).rounded()))
-        let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
-        var parts: [String] = []
-        if hours > 0 { parts.append("\(hours) " + (hours == 1 ? Copy.hourNoun : Copy.hoursNoun)) }
-        if minutes > 0 || hours == 0 { parts.append("\(minutes) " + (minutes == 1 ? Copy.minuteNoun : Copy.minutesNoun)) }
-        return parts.joined(separator: " ")
-    }
+    /// One minute: the least a "came back to you" sentence states.
+    static let minimumReclaimedSeconds = 60
 
     /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The `after` state's sub line, with the
     /// session's REAL end stamp: `endedAt` is the most recent recorded session's own end
@@ -312,14 +417,6 @@ enum RedesignHomeMapping {
         return String(format: Copy.reclaimedSubFormat, clock)
     }
 
-    /// The reclaimed variant's "$25 / moved to Future, pending" widget renders only for an early
-    /// exit whose transfer is pending (the frame's `isMoved` variant); after a completed session
-    /// there is nothing moved and the widget is absent.
-    static func reclaimedWidget(pendingAmount: Double?) -> (value: String, label: String)? {
-        guard let pendingAmount else { return nil }
-        return (LedgerNarrative.formatDollars(pendingAmount), Copy.reclaimedWidgetLabel)
-    }
-
     // MARK: - obPending (ruling H7) and the outstanding figure (ruling H8)
 
     /// "On its way to Savings account." — the frame's sentence (`Tithe Commit Flow.dc.html`'s
@@ -327,6 +424,14 @@ enum RedesignHomeMapping {
     /// .label`, the same label the shipped settled hero names).
     static func pendingHeadline(destination: String) -> String {
         String(format: Copy.pendingHeadlineFormat, destination)
+    }
+
+    /// Step 2, Task 10 (D4, addendum 36). Which of H7's two forms the surface asks for: the
+    /// `attested` bool `ObligationSurface.settledRecede` already carries (`ObligationSurface.swift:11,43`,
+    /// `attestedAt != nil`), read and never recomputed. Every other surface answers false.
+    static func settledIsAttested(_ surface: ObligationSurface) -> Bool {
+        if case .settledRecede(_, let attested) = surface { return attested }
+        return false
     }
 
     /// "Today 9:22 PM" the day the member claimed the transfer, "Thursday 9:22 PM" afterwards;
@@ -363,14 +468,82 @@ enum RedesignHomeMapping {
             .durationSeconds
     }
 
-    /// The frame's own sentences and units (`ScreenFixtures.swift:180-191` carry the same
-    /// literals for the fixture route). The widget label keeps the frame's em dash: a frame
-    /// literal, listed under FD-32 for the founder (the brand rule bars em dashes in app copy).
+    /// Step 2, Task 8. The founder's H2 rule (rulings 2026-09-29): "The hero is the reclaimed
+    /// figure ("1h 30m / reclaimed") when a session ended within the last 120 s. Otherwise the
+    /// month's record moves up to become the hero, as on H2b." Her 120 s, measured from `now`.
+    static let reclaimedHeroWindow: TimeInterval = 120
+
+    /// The H2 hero figure: the joined session's length (ruling H8, above), and only while the most
+    /// recent recorded session ended within `reclaimedHeroWindow` of `now`. Past it, nil: the
+    /// figure drops out and the record becomes the hero. Reads the recorded stamps only
+    /// (`HomeView.redesignSessionStamps`, SwiftData, read-only); nothing is added to the session
+    /// engine.
+    ///
+    /// `now` is the date of the `TimelineView` entry being drawn: a minute boundary, or the one
+    /// extra entry `HomeTimelineSchedule` adds at `reclaimedHeroDeadline` (fix round 1: the minute
+    /// cadence alone let the figure stand up to ~179 s). `abs()` because that entry's date can sit
+    /// a moment BEFORE the stamp it is judged against: the first render after a session ends is a
+    /// minute entry that began before the SwiftData mirror wrote `endedAt`, so the age reads
+    /// slightly negative, and a negative age is "just ended", not "no session".
+    ///
+    /// Fix round 2: STRICT `<`. "Within the last 120 s" is under 120; at exactly 120 s the extra
+    /// timeline entry lands (`reclaimedHeroDeadline` is latest + 120), and there the figure must
+    /// already be gone, or it would stand until the next minute entry.
+    static func outstandingHeroSeconds(triggeredAt: Date, sessions: [SessionStamp], now: Date) -> Int? {
+        guard let latest = sessions.map(\.endedAt).max(),
+              abs(now.timeIntervalSince(latest)) < reclaimedHeroWindow else { return nil }
+        return outstandingReclaimedSeconds(triggeredAt: triggeredAt, sessions: sessions)
+    }
+
+    /// Fix round 1 (review finding 1). The moment the H2 hero must roll over to the record: the
+    /// latest session's end plus her 120 s, while that moment is still ahead of `now`; nil once it
+    /// has passed or with no session. `HomeView` adds it to its minute timeline as one extra entry.
+    static func reclaimedHeroDeadline(sessions: [SessionStamp], now: Date) -> Date? {
+        guard let latest = sessions.map(\.endedAt).max() else { return nil }
+        let deadline = latest.addingTimeInterval(reclaimedHeroWindow)
+        return deadline > now ? deadline : nil
+    }
+
+    /// Fix round 1 (review finding 2; controller ruling). H2b is the record's WINDOW having passed,
+    /// not `ObligationSurface.lapsed`: foreground maintenance (`ObligationPolicy.lapse`) clears a
+    /// Future record's `claimedAt`, which turns the surface back to `.outstanding` while the seven
+    /// days are long gone. So: the record was lapsed (`lapsedAt`), or its window has passed by
+    /// `ObligationPolicy`'s own clock (read-only). A gift past its window reads H2b too (P-114 and
+    /// P-99; "Confirm on my word" is offered to it there, FD-130(b)).
+    static func outstandingIsLapsed(record: ConsequenceRecord?, now: Date) -> Bool {
+        guard let record else { return false }
+        return record.lapsedAt != nil || ObligationPolicy.windowHasPassed(for: record, now: now)
+    }
+
+    /// P-108, "38h 2m in August": last month's reclaimed time and last month's name, whenever
+    /// both months have data (her rule, "Comparison line"). `focusSecondsDelta` is the narrative's
+    /// own "both windows have a session" fact (nil otherwise), so last month's total is
+    /// `focusSeconds - focusSecondsDelta`. The month is the one before `now`'s, named the way the
+    /// narrative names its comparison month (`Period.comparisonName`). Durations read "38h 2m"
+    /// (`TitheType.fmtDur`).
+    static func recordComparisonLine(focusSeconds: Int, focusSecondsDelta: Int?, now: Date,
+                                     calendar: Calendar = .current) -> String? {
+        guard let delta = focusSecondsDelta else { return nil }
+        let previous = focusSeconds - delta
+        guard previous > 0,
+              let thisMonth = calendar.dateInterval(of: .month, for: now),
+              let previousStart = calendar.date(byAdding: .month, value: -1, to: thisMonth.start) else { return nil }
+        let month = LedgerNarrative.Period.month.comparisonName(
+            for: DateInterval(start: previousStart, end: thisMonth.start), calendar: calendar)
+        return RedesignHomeScreen.recordComparisonLine(duration: TitheType.fmtDur(previous), month: month)
+    }
+
+    /// The frame's own sentences and units (`ScreenFixtures.swift` carries the fixture route's
+    /// values). Step 2, Task 9: the H5 widget's "moved to Future — pending" is deleted with the
+    /// widget (her H5 ruling), and with it the family's one em dash.
     enum Copy {
-        static let monogramFallback = "T"
         static let appsFormat = "%d apps"
-        static let soonHeroFormat = "You start reclaiming in %@ %@."
-        static let soonSubFormat = "%@ %@ will be shielded until %@."
+        /// P-102 (step 2 rulings, addendum 36; H4). Replaces "You start reclaiming in %@ %@.": the
+        /// argument is the whole span ("20 minutes"), so the sentence the member reads is unchanged.
+        static let soonHeroFormat = "You start reclaiming in %@."
+        /// P-103 (step 2 rulings, addendum 36; H4). Replaces "%@ %@ will be shielded until %@.":
+        /// the first argument is the whole count ("14 apps"), the second the end time.
+        static let soonSubFormat = "%@ will be shielded until %@."
         static let reclaimedHeroFormat = "%@ came back to you."
         /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The frame's own sentence
         /// (`Tithe Commit Flow.dc.html:526`, "Finished at 21:22.") as the template it always
@@ -378,19 +551,15 @@ enum RedesignHomeMapping {
         /// stood as `HomeReclaimedScreen.subLine`'s parameter default and shipped 21:22 to
         /// every member; it exists nowhere in the app now.
         static let reclaimedSubFormat = "Finished at %@."
-        static let reclaimedWidgetLabel = "moved to Future \u{2014} pending"
+        /// P-104 (step 2 rulings, addendum 36; H6). Already this string; its argument is now the
+        /// one resolved destination (`DestinationNaming.destination`), not the destination type.
         static let pendingHeadlineFormat = "On its way to %@."
         static let attestedTodayFormat = "Today %@"
-        /// `Tithe Commit Flow.dc.html:534` — `money + ' to ' + path + ' if it ends early'`. The
-        /// prototype's own string (ruling R-C), composed here exactly as the markup composes it.
-        static let upcomingNoteFormat = "%@ to %@ if it ends early"
         /// `Tithe Commit Flow.dc.html:113-117` — `'Thursday 20:00 to ' + end + ':00'`, i.e.
         /// weekday, start, "to", end. The prototype's own shape (rulings R-C, R-X).
         static let upcomingTitleFormat = "%@ %@ to %@"
         static let minuteNoun = "minute"
         static let minutesNoun = "minutes"
-        static let hourNoun = "hour"
-        static let hoursNoun = "hours"
         static let appNoun = "app"
         static let appsNoun = "apps"
     }

@@ -48,8 +48,10 @@ enum SessionSeed {
         case "sessionSetup", "commitPaths", "commitReview":
             return Values(phase: "setup", durationMinutes: 120, remainingSeconds: 120 * 60, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
         case "sessionActive":
-            // 125 min total; 0.42 elapsed = 3,150 s; 4,350 s left = "1:12".
-            return Values(phase: "active", durationMinutes: 125, remainingSeconds: 4_350, elapsedSeconds: 3_150, lastSessionDurationSeconds: 0)
+            // 125 min total; 0.42 elapsed = 3,150 s (the dial's progress). Step 2, Task 10: time left
+            // rounds up to the minute, so the fixture dial's "1h 12m" is 72 whole minutes, 4,320 s
+            // (it was 4,350 s, which floored to 1h 12m and now rounds to 1h 13m).
+            return Values(phase: "active", durationMinutes: 125, remainingSeconds: 4_320, elapsedSeconds: 3_150, lastSessionDurationSeconds: 0)
         case "commitUnlock":
             return Values(phase: "earlyExitUnlock", durationMinutes: 120, remainingSeconds: 82 * 60, elapsedSeconds: 38 * 60, lastSessionDurationSeconds: 0)
         case "exitPending":

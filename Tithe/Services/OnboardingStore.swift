@@ -532,4 +532,20 @@ enum DestinationNaming {
         let destination = sanitize(customName) ?? fallbackLabel
         return "$\(amount) to \(destination) if you break early"
     }
+
+    /// Step 2 rulings, 2026-09-29 (addendum 36): "Every destination string uses the account name
+    /// on record … Philanthropy uses the cause name. When no account name is on record, use
+    /// 'your financial future'. Never hard-code 'Future' or 'your savings'." Order per D6.
+    static let noAccountFallback = "your financial future"
+
+    /// The one source of every destination string on Home and in the B4 sheet. D6 (taken as
+    /// recommended, addendum 37): the linked Plaid destination account's name first, then the
+    /// member's own name for the destination, then `noAccountFallback`. A `.cause` record reads
+    /// the cause name and never an account's. Every input goes through `sanitize`, so a blank
+    /// name is no name and a long one is capped at `maxLength`.
+    static func destination(method: TitheMethod?, causeName: String?,
+                            linkedAccountName: String?, memberName: String?) -> String {
+        if method == .cause { return sanitize(causeName) ?? noAccountFallback }
+        return sanitize(linkedAccountName) ?? sanitize(memberName) ?? noAccountFallback
+    }
 }

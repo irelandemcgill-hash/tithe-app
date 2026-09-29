@@ -120,10 +120,13 @@ final class RedesignTokenPinTests: XCTestCase {
         assertToken(TitheTypography.subLarge, face: Face.roman, size: 19, style: .body)
     }
 
-    /// The named mutant target. Flip `Face.bold` to `Face.roman` here and this
+    /// The named mutant target. Flip `Face.medium` to `Face.roman` here and this
     /// fails; restore byte-identical and it passes again.
+    /// CORRECTED 2026-09-29 (step 2, Task 12): the pill label is Medium 17, the launch handoff's
+    /// "Pill label: 17px Medium" (`design_handoff_tithe_launch/README.md:66`); it was Bold 17.
     func testCTAAndMicroLabelTokensPinFaceSizeAndTracking() {
-        assertToken(TitheTypography.ctaLabel, face: Face.bold, size: 17, style: .body)
+        assertToken(TitheTypography.ctaLabel, face: Face.medium, size: 17, style: .body)
+        XCTAssertEqual(TitheTypography.LineBox.ctaLabel.face, Face.medium, "the line box names the token's face")
         assertToken(TitheTypography.microLabel, face: Face.accent, size: 11, style: .caption)
         assertToken(TitheTypography.microValue, face: Face.accent, size: 12, style: .caption)
 
@@ -251,6 +254,20 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeDateLabel,      14, 1.40),   // Tithe Commit Flow.dc.html
         (.homeTitleHeadline,  30, 1.10),   // Tithe Tabs.dc.html
         (.homeIdleHeadline,   40, 1.02),   // Tithe Tabs.dc.html
+        (.homeStatementBody,  20, 1.35),   // Home Workbench.dc.html:56 (step 2, H1)
+        // Step 2, Task 9: the board's `line-height:normal` rows, 1.20 em on Neue Haas (hhea
+        // 818 + 182 + line gap 200). `Home Workbench.dc.html`, H3 / H4 / H5.
+        (.homeProtectedLine,  22, 1.20),   // H3 P-100
+        (.homeFigureCaption,  18, 1.20),   // H3 "left to reclaim"
+        (.homeRecordLabel,    17, 1.20),   // the record card's word
+        (.homeLink,           16, 1.20),   // H3 / H4 quiet links
+        (.homeCellLabel,      15, 1.20),   // H3 cell line, the record card's P-108
+        // Step 2, Task 10: H6 and H7 (`Home Workbench.dc.html`).
+        (.homeStatusHeadline, 28, 1.15),   // H6 P-104
+        (.homeStatusBody,     17, 1.40),   // H6 P-105
+        (.homeStatusCellLabel, 14, 1.20),  // H6 "Attested" / "Verified"
+        (.homeStatusCellValue, 18, 1.20),  // H6 cell values
+        (.homeSettledLine,    22, 1.20),   // H7 P-106 / P-115
         // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
         // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
         // below is transcribed from the markup declaration cited, not from §3,

@@ -172,7 +172,8 @@ final class BrandFontTests: XCTestCase {
         (name: "headlineBold", font: TitheTypography.headlineBold, face: Face.bold, size: 34, style: .title),
         (name: "blockTitle", font: TitheTypography.blockTitle, face: Face.bold, size: 22, style: .title3),
         (name: "subLarge", font: TitheTypography.subLarge, face: Face.roman, size: 19, style: .body),
-        (name: "ctaLabel", font: TitheTypography.ctaLabel, face: Face.bold, size: 17, style: .body),
+        // Step 2, Task 12 (2026-09-29): Medium 17, the handoff's "Pill label: 17px Medium".
+        (name: "ctaLabel", font: TitheTypography.ctaLabel, face: Face.medium, size: 17, style: .body),
         (name: "microLabel", font: TitheTypography.microLabel, face: Face.accent, size: 11, style: .caption),
         (name: "microValue", font: TitheTypography.microValue, face: Face.accent, size: 12, style: .caption),
         (name: "priceFigure", font: TitheTypography.priceFigure, face: Face.bold, size: 26, style: .title),
@@ -187,6 +188,17 @@ final class BrandFontTests: XCTestCase {
         // Home states, not 02-TOKENS §3's table (see the token's own doc comment).
         (name: "homeTitleHeadline", font: TitheTypography.homeTitleHeadline, face: Face.bold, size: 30, style: .title2),
         (name: "homeIdleHeadline", font: TitheTypography.homeIdleHeadline, face: Face.bold, size: 40, style: .title),
+        // Step 2, Task 7 (H1) — `design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`.
+        (name: "homeStatementHeadline", font: TitheTypography.homeStatementHeadline, face: Face.bold, size: 46, style: .largeTitle),
+        (name: "homeStatementBody", font: TitheTypography.homeStatementBody, face: Face.roman, size: 20, style: .body),
+        // Step 2, Task 8 (H2 / H2b hero) — measured on `rulings-v2/H2 Home.jpg`.
+        (name: "homeHeroFigure", font: TitheTypography.homeHeroFigure, face: Face.bold, size: 64, style: .largeTitle),
+        (name: "homeActiveFigure", font: TitheTypography.homeActiveFigure, face: Face.bold, size: 84, style: .largeTitle),
+        (name: "homeProtectedLine", font: TitheTypography.homeProtectedLine, face: Face.medium, size: 22, style: .title3),
+        // Step 2, Task 10 (H7's line) — the board's H7 markup.
+        (name: "homeSettledLine", font: TitheTypography.homeSettledLine, face: Face.roman, size: 22, style: .title3),
+        // Step 2, Task 12 (H11) — the board's H11 markup.
+        (name: "homeRecordDisplayFigure", font: TitheTypography.homeRecordDisplayFigure, face: Face.bold, size: 52, style: .largeTitle),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

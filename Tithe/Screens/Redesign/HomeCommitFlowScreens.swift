@@ -2,64 +2,58 @@ import SwiftUI
 
 // MARK: - HomeSoonScreen / HomeReclaimedScreen
 //
-// Redesign Phase 5 (`_claude_code/screens/05-home.md` §4/§5). The Commit
-// Flow variant of `startingSoon`/`justReclaimed` — `Tithe Commit
-// Flow.dc.html`'s own `isHomeish` block (lines 60-134), the SAME component
-// `HomeIdleScreen` (Phase 0 Task 6, untouched this phase) already rebuilt
-// for its own `home` (`s === 'home'`) state. This file mirrors that
-// screen's exact architecture (fixed-position Act I photo + Act II sliding
-// sheet, not the standard variant's single scrolling column
-// `RedesignHomeScreen` uses) for the `soon`/`after` branches of the SAME
-// ground-truth component, confirmed against `reference/homeSoon.png` and
-// `reference/homeReclaimed.png` directly (both show the identical
-// bedroom-photo / house-icon tab bar treatment `homeIdle`'s own reference
-// shows, not the tennis-photo standard variant the other 8 states use).
+// Step 2, Task 9 (2026-09-29). H4 "Starting soon" and H5 "Came back to you", rebuilt to the handoff
+// board (`design_handoff_tithe_launch/boards/Home Workbench.dc.html`; the pictures
+// `screenshots/home/H4 Starting soon.png` and `H5 Came back to you.png`) and the founder's rulings
+// (`revision.md`): H4 "P-102 and P-103. "View terms" opens the Schedule tab." H5 "P-108 comparison
+// line. The "moved to Future, pending" widget is removed."
 //
-// Ground truth citations below are `Tithe Commit Flow.dc.html:60-134`,
-// specifically the `heroLine`/`subLine`/`showStartPill`/`showViewTerms`/
-// `showWidget`/`reclaimedValue`/`sheetTop` computed props (lines 510-529).
+// Until this task both drew the retired Commit Flow variant (`Tithe Commit Flow.dc.html`'s
+// `isHomeish` block): a 620pt photograph under a sliding record sheet with a drag handle, the
+// hero bottom-anchored over it, and on H5 a butter widget. The board draws neither sheet nor
+// widget: the photograph in a 400pt slot, one column from 344pt (`margin-top:-56px`, `gap:18px`),
+// the headline, the sub line, H4's "View terms", then the record card (`margin-top:14px`).
 //
-// BOUNDARY: router-only visual, built only from `Tithe/Components/Redesign/`
-// primitives as they ship today — no edits to that directory this phase.
+// BOUNDARY: router-only visual; built from `Tithe/Components/Redesign/` primitives and the shared
+// Home views in `HomeScreen.swift` (`RedesignHomeDateHeader`, `HomeBoardPhoto`, `HomeRecordCard`,
+// `HomeQuietLink`).
 struct HomeSoonScreen: View {
     let dateLabel: String
     let heroLine: String
     let subLine: String
     let reclaimedValueLabel: String
+    /// P-108 ("38h 2m in August"), empty unless both months have data.
     let comparisonLabel: String
     /// Plan 4, Task 1 (G4): the "View terms" link's action, default no-op (fixture route
-    /// unchanged); the container passes the shipped terms surface.
+    /// unchanged). Step 2, Task 9: the container passes the Schedule tab (her H4 ruling).
     var viewTerms: () -> Void = {}
     /// Plan 4, Task 1 (G6, ruling H2).
     var showsTabBar: Bool = true
     /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, false (default) on
     /// the fixture route. Threaded straight through to `HomeCommitFlowLayout`.
     var respectsBottomInset: Bool = false
-    /// Fix plan A Task 2, fix round 2 (row A3, ruling R-AD). The one-render obligation notice, in
-    /// the same shape `ObLapsedScreen` took under R-W: a caption in the record sheet, empty by
-    /// default so `homeSoon`'s fixture capture does not move by a byte. Round 1 reached three of
-    /// the six redesign Home surfaces, so a withdrawn transfer or a refused start that landed
-    /// while a session was about to begin still said nothing. Threaded to `HomeCommitFlowLayout`.
+    /// Fix plan A Task 2, fix round 2 (row A3, ruling R-AD). The one-render obligation notice, a
+    /// caption in the column, empty by default so the fixture capture does not move. Threaded to
+    /// `HomeCommitFlowLayout`.
     var notice: String = ""
     /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
     /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
     /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
-    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
-    /// that had not been drawn. No-op by default, which is every fixture capture.
+    /// reported. No-op by default, which is every fixture capture.
     var onNoticeShown: () -> Void = {}
 
     var body: some View {
         HomeCommitFlowLayout(
             dateLabel: dateLabel,
             heroLine: heroLine,
+            hero: .soon,
             subLine: subLine,
             cta: .viewTermsLink,
+            photoAssetName: RedesignHomeScreen.photoAsset(for: .startingSoon),
             notice: notice,
             onNoticeShown: onNoticeShown,
-            sheetTop: HomeCommitFlowLayout.Metrics.sheetTopResting,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
-            widget: nil,
             viewTerms: viewTerms,
             showsTabBar: showsTabBar,
             respectsBottomInset: respectsBottomInset
@@ -75,257 +69,169 @@ struct HomeReclaimedScreen: View {
     /// stamp and handed in by `RedesignHomeFlow`.
     ///
     /// D-1 (copy test, Task 3; FD-85, 2026-09-16). This parameter carried the prototype's own
-    /// fixture literal ("Finished at 21:22.", `Tithe Commit Flow.dc.html:524`) as its DEFAULT,
-    /// and the live route never overrode it — so every member who finished a session was told
-    /// their session finished at 21:22 whatever the clock had said. The default is now EMPTY and
-    /// an empty sub line draws NO LINE (`HomeCommitFlowLayout.heroBlock` renders `Text("")`,
-    /// which puts no glyph on the screen and keeps only its reserved box — see the rung note
-    /// there). That is the rule this screen's own widget already follows
-    /// (`widgetValue.isEmpty ? nil : …` below) and the rule `RedesignHomeMapping.attestedValue`
-    /// follows on `obPending`: a missing stamp shows nothing, never a fabricated time.
+    /// fixture literal as its DEFAULT, and the live route never overrode it — so every member who
+    /// finished a session was told the same fabricated time. The default is EMPTY and an empty sub
+    /// line draws NO LINE: a missing stamp shows nothing, never a fabricated time.
     var subLine: String = ""
     let reclaimedValueLabel: String
+    /// P-108 ("38h 2m in August"), empty unless both months have data.
     let comparisonLabel: String
-    let widgetValue: String
-    let widgetLabel: String
     /// Plan 4, Task 1 (G6, ruling H2).
     var showsTabBar: Bool = true
     /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, false (default) on
     /// the fixture route. Threaded straight through to `HomeCommitFlowLayout`.
     var respectsBottomInset: Bool = false
-    /// Fix round 2 (ruling R-AD) — see `HomeSoonScreen.notice`. A member whose transfer was
-    /// withdrawn right as a session finished was told nothing on this screen.
+    /// Fix round 2 (ruling R-AD) — see `HomeSoonScreen.notice`.
     var notice: String = ""
-    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
-    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
-    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
-    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
-    /// that had not been drawn. No-op by default, which is every fixture capture.
+    /// Fix wave (ruling W-1, 2026-09-16) — see `HomeSoonScreen.onNoticeShown`.
     var onNoticeShown: () -> Void = {}
 
     var body: some View {
         HomeCommitFlowLayout(
             dateLabel: dateLabel,
             heroLine: heroLine,
+            hero: .reclaimed,
             subLine: subLine,
             cta: .none,
+            photoAssetName: RedesignHomeScreen.photoAsset(for: .justReclaimed),
             notice: notice,
             onNoticeShown: onNoticeShown,
-            sheetTop: HomeCommitFlowLayout.Metrics.sheetTopRestingAfter,
             reclaimedValueLabel: reclaimedValueLabel,
             comparisonLabel: comparisonLabel,
-            // Plan 4 (ruling H5): an empty value means nothing moved (a completed session);
-            // the card is absent, never a zero. The fixture route always carries a value.
-            widget: widgetValue.isEmpty ? nil : (value: widgetValue, label: widgetLabel),
             showsTabBar: showsTabBar,
             respectsBottomInset: respectsBottomInset
         )
     }
 }
 
-/// Shared layout for the two screens above — extracted so `soon`/`after`'s
-/// real differences (CTA shape, sheet resting position, the optional
-/// pending-transfer widget card) are the only things that vary at the call
-/// site, matching `HomeIdleScreen`'s own single-file precedent's structure
-/// without duplicating its Act I/II geometry twice.
+/// The shared layout for H4 and H5 (the board draws them as one pattern): the photograph slot, the
+/// date, one top-anchored column. What varies at the call site is the headline's size, the
+/// "View terms" link, and the photograph.
 struct HomeCommitFlowLayout: View {
     enum CTAKind { case none, viewTermsLink }
 
+    /// The headline's rung. The board draws H4 at Bold 44 and H5 at Bold 46, both `line-height:
+    /// 0.98;letter-spacing:-0.03em`; drawn at the faces' natural 1.0 line (0.9pt a line taller than
+    /// the markup, as H1's statement is, `homeStatementHeadline`'s note).
+    enum Hero {
+        case soon, reclaimed
+
+        var font: Font {
+            switch self {
+            case .soon: return TitheTypography.displayHeadline
+            case .reclaimed: return TitheTypography.homeStatementHeadline
+            }
+        }
+
+        var tracking: CGFloat {
+            switch self {
+            case .soon: return TitheTypography.RedesignTracking.homeSoonHeadline
+            case .reclaimed: return TitheTypography.RedesignTracking.homeStatementHeadline
+            }
+        }
+    }
+
     let dateLabel: String
     let heroLine: String
+    let hero: Hero
     let subLine: String
     let cta: CTAKind
+    /// Step 2, Task 6: this layout serves two states, each with its own photograph (H4 and H5).
+    let photoAssetName: String?
     /// Fix round 2 (ruling R-AD). The one-render obligation notice, drawn as ONE caption line in
-    /// the record sheet — the same view and the same tokens as `HomeIdleScreen.noticeLine` and
+    /// the column — the same view and the same tokens as `HomeIdleScreen.noticeLine` and
     /// `RedesignHomeScreen.noticeLine`. Empty draws nothing, which is both fixture captures.
     var notice: String = ""
     /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
     /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
-    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
-    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
-    /// that had not been drawn. No-op by default, which is every fixture capture.
+    /// the caption is absent. No-op by default, which is every fixture capture.
     var onNoticeShown: () -> Void = {}
-    let sheetTop: CGFloat
     let reclaimedValueLabel: String
     let comparisonLabel: String
-    let widget: (value: String, label: String)?
     /// Plan 4, Task 1 (G4, G6): the terms link's action and whether the drawn bar renders.
     var viewTerms: () -> Void = {}
     var showsTabBar: Bool = true
     /// Obligation plan Task 0 (must-fix 18): true in the shipped tab shell, where the outer
-    /// `.ignoresSafeArea()` below must leave the bottom inset alone so bottom-anchored content
-    /// clears the real tab bar; false (default) on the fixture route.
+    /// `.ignoresSafeArea()` below must leave the bottom inset alone so the column clears the real
+    /// tab bar; false (default) on the fixture route.
     var respectsBottomInset: Bool = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             TitheDark.ground.ignoresSafeArea()
 
-            actI
+            HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
 
-            recordSheet
-                .offset(y: sheetTop)
+            // One scrolling column: at 100% text it fits above the bar and does not bounce; at an
+            // accessibility size the record card stays reachable.
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    RedesignHomeDateHeader(label: dateLabel)
+                        .padding(.top, RedesignHomeDateHeader.top)
+                    Spacer().frame(height: Metrics.headerToColumn)
+                    column
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.bottom, Metrics.columnBottom)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
 
             if showsTabBar {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    TitheTabBar(active: .home)
+                    TitheTabBar(active: .home, style: .standard)
                 }
+                .ignoresSafeArea(edges: .bottom)
             }
         }
         .ignoresSafeArea(edges: respectsBottomInset ? [.top, .horizontal] : .all)
         .preferredColorScheme(.dark)
     }
 
-    @ViewBuilder
-    private var actI: some View {
-        ZStack(alignment: .topLeading) {
-            photoLayer
-                .frame(height: Metrics.photoHeight)
-                .containerRelativeFrame(.horizontal)
-                .clipped()
-            scrimLayer
-                .frame(height: Metrics.photoHeight)
-                .containerRelativeFrame(.horizontal)
-                .allowsHitTesting(false)
-            GrainLayer(opacity: Metrics.grainOpacity)
-                .frame(height: Metrics.photoHeight)
-                .containerRelativeFrame(.horizontal)
-                .allowsHitTesting(false)
-
-            Text(dateLabel)
-                .font(TitheTypography.homeDateLabel)
-                .tracking(TitheTypography.RedesignTracking.homeDateLabel)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.85))
-                .titheLineBox(.homeDateLabel)
-                .offset(x: Metrics.dateLeft, y: Metrics.dateTop)
-
-            heroBlock
-        }
-    }
-
-    @ViewBuilder
-    private var photoLayer: some View {
-        if UIImage(named: Metrics.photoAssetName) != nil {
-            Image(Metrics.photoAssetName)
-                .resizable()
-                .scaledToFill()
-        } else {
-            TitheDark.ground
-        }
-    }
-
-    private var scrimLayer: some View {
-        LinearGradient(stops: Metrics.scrimStops, startPoint: .bottom, endPoint: .top)
-    }
-
-    private var heroBlock: some View {
-        VStack(alignment: .leading, spacing: Metrics.heroGap) {
+    /// The board's column (`gap:18px`): the headline, the sub line (Roman 20 / 1.35 at 75%),
+    /// H4's "View terms", the notice caption when there is one, then the record card with its
+    /// own extra `margin-top:14px`.
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(heroLine)
-                .font(TitheTypography.homeCommitHero)
-                .tracking(TitheTypography.RedesignTracking.homeCommitHero)
-                .multilineTextAlignment(.leading)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.homeCommitHero)
-                .frame(maxWidth: Metrics.heroMaxWidth, alignment: .leading)
-            // D-1 (copy test, Task 3; FD-85, 2026-09-16). An empty sub line draws NO LINE:
-            // `Text("")` renders no glyph, so a member with no recorded end stamp reads nothing
-            // here rather than a fabricated time. Its LINE BOX is deliberately kept rather than
-            // collapsed, and that is a measured decision, not an oversight — Act I's hero block
-            // is bottom-anchored inside a fixed-height frame (`heroBlockHeight` 528 at
-            // `heroTop` 56, so its content bottom sits at 584) and the record sheet rests over
-            // it from `sheetTopRestingAfter` (540). Collapsing the slot slides the hero DOWN by
-            // one line box plus `heroGap`, and the sheet then covers its last line: measured on
-            // `homeReclaimed`, the hero read "38 minutes came" with "back to you." entirely
-            // behind the sheet. Absent beats fabricated; a headline that moves under a sheet is
-            // neither. (The `widget` slot below DOES collapse — it sits in the sheet's own
-            // top-anchored column, where collapsing costs nothing.)
-            Text(subLine)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                .titheLineBox(.bodySmall)
+                .font(hero.font)
+                .tracking(hero.tracking)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            // D-1 (copy test, Task 3; FD-85, 2026-09-16). An empty sub line draws NO LINE: a
+            // member with no recorded end stamp reads nothing here rather than a fabricated time.
+            // The column is top-anchored now, so the empty slot simply collapses.
+            if !subLine.isEmpty {
+                Spacer().frame(height: Metrics.gap)
+                Text(subLine)
+                    .font(TitheTypography.homeStatementBody)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeStatementBody)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             switch cta {
             case .none:
                 EmptyView()
             case .viewTermsLink:
-                Button(action: viewTerms) {
-                    Text("View terms")
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.bodyMedium)
-                        .padding(.bottom, 2)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(TitheColors.statementInk.opacity(0.42))
-                                .frame(height: 1)
-                        }
-                }
-                .buttonStyle(.plain)
-                    .padding(.top, 6)
+                Spacer().frame(height: Metrics.gap)
+                HomeQuietLink(title: RedesignHomeScreen.viewTermsTitle, action: viewTerms)
             }
-        }
-        .padding(.horizontal, Metrics.heroGutter)
-        .frame(height: Metrics.heroBlockHeight, alignment: .bottomLeading)
-        .containerRelativeFrame(.horizontal, alignment: .bottomLeading)
-        .offset(y: Metrics.heroTop)
-    }
-
-    private var recordSheet: some View {
-        VStack(alignment: .leading, spacing: Metrics.sheetGap) {
-            Capsule()
-                .fill(TitheColors.statementInk.opacity(0.22))
-                .frame(width: Metrics.dragHandleWidth, height: Metrics.dragHandleHeight)
-                .frame(maxWidth: .infinity, alignment: .center)
-
-            if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel) {
-                VStack(alignment: .leading, spacing: 0) {
-                    TitheHeroFigure(
-                        reclaimedValueLabel,
-                        label: "Reclaimed this month",
-                        variant: .record,
-                        labelPosition: .below,
-                        ink: TitheColors.statementInk,
-                        labelTone: .half,
-                        labelGap: 6
-                    )
-                    if RedesignHomeContent.showsComparison(value: comparisonLabel) {
-                        Text(comparisonLabel)
-                            .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
-                            .titheLineBox(.subtitleSmall)
-                            .padding(.top, 6)
-                    }
-                }
-                .padding(.top, 4)
-            }
-
             noticeLine
-
-            if let widget {
-                widgetCard(widget)
+            if RedesignHomeContent.showsReclaimedBlock(value: reclaimedValueLabel) {
+                Spacer().frame(height: Metrics.gap + Metrics.recordCardTopMargin)
+                HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel)
             }
-
-            Spacer(minLength: 0)
         }
-        .padding(.top, 12)
-        .padding(.horizontal, 26)
-        .padding(.bottom, 80)
-        .frame(height: Metrics.sheetHeight, alignment: .top)
-        .containerRelativeFrame(.horizontal, alignment: .top)
-        .background(TitheDark.ground)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: Metrics.sheetRadius,
-                bottomLeadingRadius: 0,
-                bottomTrailingRadius: 0,
-                topTrailingRadius: Metrics.sheetRadius
-            )
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Fix round 2 (ruling R-AD). ONE caption line, `TitheDark.ink62` / `subtitleSmall`, inside
-    /// the record sheet — never a modal, never a control. Byte-for-byte the same view as
-    /// `HomeIdleScreen.noticeLine` and `RedesignHomeScreen.noticeLine`.
+    /// Fix round 2 (ruling R-AD). ONE caption line, `TitheDark.ink62` / `subtitleSmall`, in the
+    /// column — never a modal, never a control. The same view as `HomeIdleScreen.noticeLine` and
+    /// `RedesignHomeScreen.noticeLine`.
     @ViewBuilder
     private var noticeLine: some View {
         if !notice.isEmpty {
@@ -335,6 +241,7 @@ struct HomeCommitFlowLayout: View {
                 .titheLineBox(.subtitleSmall)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, Metrics.gap)
                 .accessibilityLabel(notice)
                 // Fix wave (ruling W-1, 2026-09-16). The render half of the latch: the caption
                 // reports its own appearance, and only then may `HomeView.refresh()` retire the
@@ -343,69 +250,22 @@ struct HomeCommitFlowLayout: View {
         }
     }
 
-    /// The pending-transfer widget (`homeReclaimed` only) — butter fill,
-    /// value + "moved to Future — pending", chevron. `Tithe Commit
-    /// Flow.dc.html:87-95`.
-    private func widgetCard(_ widget: (value: String, label: String)) -> some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(widget.value)
-                    .font(TitheTypography.priceFigure)
-                    .tracking(TitheTypography.RedesignTracking.priceFigure)
-                    .foregroundStyle(TitheColors.espresso)
-                    .titheLineBox(.priceFigure)
-                Text(widget.label)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.espresso.opacity(0.62))
-                    .titheLineBox(.bodySmall)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(TitheColors.espresso.opacity(0.4))
-        }
-        .padding(.horizontal, 17)
-        .frame(height: 84)
-        .background(RoundedRectangle(cornerRadius: 18).fill(TitheColors.cream))
-    }
-
+    /// The board's H4 and H5 geometry (`Home Workbench.dc.html`, 2026-09-29).
     enum Metrics {
-        /// H-3(ii) (whole-branch review, 2026-09-07). This was
-        /// `static let frameWidth: CGFloat = 402`, applied as
-        /// `.frame(width: frameWidth, ...)` at every layout site in this file
-        /// — the layout pinned to one device's width. The width now comes from
-        /// the CONTAINER, via `.containerRelativeFrame(.horizontal)`, which is
-        /// 402pt on this device: verified 0 differing pixels on every affected
-        /// node. `containerRelativeFrame` rather than `maxWidth: .infinity`
-        /// deliberately — the flexible-frame form was tried first and moved
-        /// ten nodes by 4.5-38.5%, because it changes what is PROPOSED to the
-        /// children, not just the reported width.
-        static let photoAssetName = "homeIdleGround-default"
-        static let photoHeight: CGFloat = 620
-        static let grainOpacity: Double = 0.05
-        static let dateLeft: CGFloat = 26
-        static let dateTop: CGFloat = 64
-        static let heroTop: CGFloat = 56
-        static let heroBlockHeight: CGFloat = 874 - 290 - 56
-        static let heroGutter: CGFloat = 26
-        static let heroGap: CGFloat = 12 // `Tithe Commit Flow.dc.html:67`: `gap:12`; same revert as HomeIdleScreen's twin constant.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value — the nudge was line-box compensation, now supplied at the source by `.titheLineBox(_:)`.
-        static let heroMaxWidth: CGFloat = 320
-        static let sheetTopResting: CGFloat = 583
-        static let sheetTopRestingAfter: CGFloat = 540
-        static let sheetHeight: CGFloat = 754
-        static let sheetRadius: CGFloat = 28
-        static let sheetGap: CGFloat = 18
-        static let dragHandleWidth: CGFloat = 38
-        static let dragHandleHeight: CGFloat = 4
-
-        static var scrimStops: [Gradient.Stop] {
-            [
-                .init(color: TitheColors.scrimBase.opacity(0.92), location: 0.0),
-                .init(color: TitheColors.scrimBase.opacity(0.38), location: 0.44),
-                .init(color: TitheColors.scrimBase.opacity(0.06), location: 0.76),
-                .init(color: TitheColors.scrimBase.opacity(0.24), location: 1.0),
-            ]
-        }
+        /// `position:relative;height:400px` — the photograph's slot.
+        static let photoHeight: CGFloat = 400
+        /// The column's `padding:0 28px`, the shared Home gutter.
+        static let gutter: CGFloat = 28
+        /// The column starts at 400 - 56 = 344pt (`margin-top:-56px`).
+        static let contentTop: CGFloat = 344
+        static let headerToColumn: CGFloat = contentTop - RedesignHomeDateHeader.top
+            - TitheTypography.LineBox.microValue.height
+        /// `gap:18px` between the column's elements.
+        static let gap: CGFloat = 18
+        /// The record card's own `margin-top:14px`, on top of the gap.
+        static let recordCardTopMargin: CGFloat = 14
+        /// Air under the record card, so it never sits flush on the bar when the column scrolls.
+        static let columnBottom: CGFloat = 28
     }
 }
 
@@ -420,7 +280,7 @@ struct HomeCommitFlowLayout: View {
         heroLine: ScreenFixtures.homeSoonHeroLine,
         subLine: ScreenFixtures.homeSoonSubLine,
         reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-        comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
+        comparisonLabel: ScreenFixtures.recordComparisonLabel
     )
 }
 
@@ -428,10 +288,9 @@ struct HomeCommitFlowLayout: View {
     HomeReclaimedScreen(
         dateLabel: ScreenFixtures.dateLabel,
         heroLine: ScreenFixtures.homeReclaimedHeroLine,
+        subLine: ScreenFixtures.homeReclaimedSubLine,
         reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
-        comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
-        widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
-        widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel
+        comparisonLabel: ScreenFixtures.recordComparisonLabel
     )
 }
 #endif

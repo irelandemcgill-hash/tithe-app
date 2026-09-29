@@ -6,9 +6,8 @@ import SwiftUI
 // `Tithe Prototype.dc.html`'s own `isNew` shell (`:532-535` list them as
 // `'NEW'`); node definitions at `:1429-1483`.
 //
-// VOICE. Nothing here scolds and nothing here is a fine. `obLapsed` states the
-// consequence as a fact (the prototype line "It stays open until you move it. Reclaiming cannot
-// start again until it does.") — no eyebrow, no red, no "overdue". `ledger`
+// VOICE. Nothing here scolds and nothing here is a fine. (`obLapsed` moved to Home's card in
+// step 2 Task 8, and states its consequence as a fact there.) `ledger`
 // carries status in the WORD, never in colour: lapsed is not red, settled is
 // not green, and only PENDING is tinted, because pending is the only status
 // still moving. Every string below is byte-identical to the prototype.
@@ -22,154 +21,12 @@ import SwiftUI
 // gated and is NOT answered here. Pinned, not asserted, by
 // `ObligationScreensPinTests.testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine`.
 
-// MARK: - ObLapsedScreen (`obLapsed`)
-
-/// `Tithe Prototype.dc.html:1447-1455`: `gutter: '24px'`, headline, sub, a
-/// skye CTA with espresso ink, and a "View details" quiet link. No `gap` key,
-/// no `statement` key, no `back` key.
-///
-/// STATEMENT BY DERIVATION. The node sets no `statement`, but `:754` computes
-/// `stmt = !!d.statement || (dark && !hasBlock && !!d.headline)` and this node
-/// carries none of `hasBlock`'s nine blocks — so `stmt` is TRUE. That settles
-/// four things at once, none of them guessed: the headline is the 38pt
-/// statement rung (`:127`), the head gap is 16 (`headGap: stmt ? '16px' :
-/// '11px'`), the content column is bottom-anchored (`contentJustify: stmt ?
-/// 'flex-end' : 'flex-start'`), the content gap is 30 (`contentGap: d.gap ||
-/// (stmt ? '30px' : '28px')`), and the CTA block takes NO top padding
-/// (`ctaPad: stmt ? '0px' : '20px'`). `reference/obLapsed.png` confirms the
-/// bottom-anchored block.
-struct ObLapsedScreen: View {
-    var transferAction: () -> Void = {}
-    var detailsAction: () -> Void = {}
-    var backAction: () -> Void = {}
-    /// `TitheSessionChrome(showBack:)`. The fixture route and every existing
-    /// call site keep the chrome's own default (a back control); the mapping
-    /// layer sets this false where the flow gives `obLapsed` no back step.
-    var showsBack: Bool = true
-    /// Obligation plan Task 2 (fix round 1, F2): the Task 0 in-shell inset flag, passed straight
-    /// through to `TitheGroundScreen`'s own `respectsBottomInset` below — this screen has no outer
-    /// `.ignoresSafeArea()` of its own (unlike `ObPendingScreen`/`RedesignHomeScreen`);
-    /// `TitheGroundScreen` is what owns safe-area handling here, and now takes the same flag.
-    var respectsBottomInset: Bool = false
-    /// Fix plan A Task 2, fix round 1 (row A3, ruling R-W). The one-render obligation notice —
-    /// the same caption `RedesignHomeScreen` and `HomeIdleScreen` draw, in the same tokens.
-    /// `obLapsed` is one of the states `.actionOutstanding` resolves to, so a withdrawn transfer
-    /// or a failed check can land here; before this it landed on a screen with no renderer and
-    /// said nothing. Empty (the default) draws nothing, so the `obLapsed` fixture capture does
-    /// not move by a byte.
-    var notice: String = ""
-    /// Fix wave (ruling W-1, 2026-09-16). Called from the caption's own `.onAppear`, inside the
-    /// `notice.isEmpty` gate, so it fires when a member can actually see the line and never when
-    /// the caption is absent. `HomeView.refresh()` retires a notice only once this has been
-    /// reported: retiring on a refresh COUNT meant the fulfill pop's refresh cleared a notice
-    /// that had not been drawn. No-op by default, which is every fixture capture.
-    var onNoticeShown: () -> Void = {}
-
-    var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .standard,
-                gutter: .dense,
-                justify: .bottom,
-                respectsBottomInset: respectsBottomInset
-            ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Copy.headline)
-                        .font(TitheTypography.statementHeadline)
-                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.headGap)
-
-                    Text(Copy.sub)
-                        .font(TitheTypography.subLarge)
-                        .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        .titheLineBox(.subLargeStatement)
-                        // `:869` — `stmt` derives true (see the type note), so
-                        // the sub takes the 30ch branch.
-                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    // Row A3 (ruling R-W). ONE caption line, `TitheDark.ink62` /
-                    // `subtitleSmall` — the same view, the same tokens, as the other two Home
-                    // screens' `noticeLine`. Never a modal, never a control.
-                    if !notice.isEmpty {
-                        Spacer().frame(height: Metrics.headGap)
-                        Text(notice)
-                            .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheDark.ink62)
-                            .titheLineBox(.subtitleSmall)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityLabel(notice)
-                            // Fix wave (ruling W-1, 2026-09-16). The render half of the latch:
-                            // the caption reports its own appearance, and only then may
-                            // `HomeView.refresh()` retire the notice. Inside the gate, so an
-                            // absent caption reports nothing.
-                            .onAppear(perform: onNoticeShown)
-                    }
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    // 00-SHELL's CTA block: `align-items:center;gap:8px`, and
-                    // `padding-top: ctaPad`, which is 0 on a statement screen.
-                    VStack(spacing: Metrics.ctaBlockGap) {
-                        // `ctaBg: '#A8C8E6'` + `ctaInk: '#1E1515'` is exactly
-                        // `.primary`'s own fill/ink pair on dark — the node
-                        // states the default explicitly rather than overriding
-                        // it, so no new style is needed here.
-                        TithePillButton(Copy.cta, action: transferAction)
-                        TitheQuietLink(Copy.secondary, action: detailsAction)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            TitheSessionChrome(showBack: showsBack, backAction: backAction)
-        }
-    }
-
-    /// Byte-identical to `:1447-1455`. The headline's apostrophe is the
-    /// prototype's own `’` (a typographic right single quote); the CTA's
-    /// is the prototype's own straight ASCII `'`. The two differ IN THE
-    /// SOURCE and are reproduced as they are, not normalised to each other.
-    enum Copy {
-        /// Breaks embedded at the reference's own measured wrap points.
-        /// `:127` sets the statement headline `text-wrap:pretty`, Chromium's
-        /// last-line balancer, which SwiftUI has no equivalent for: inside the
-        /// same 354pt column the reference breaks
-        /// "The 7 days passed. / The transfer / hasn't moved." while SwiftUI
-        /// wraps greedily and produces "The 7 days passed. / The transfer
-        /// hasn't / moved." — three lines either way, different words on line
-        /// 2, measured on iteration 1's own capture. Same mechanism and the
-        /// same precedent as `AuditIntroScreen.Copy.headline`,
-        /// `CommitUnlockScreen.Copy.headline` and `FitnessExitScreen`'s card
-        /// line. THE WORDS ARE BYTE-IDENTICAL to the prototype; only the
-        /// line breaks are placed.
-        static let headline = "The 7 days passed.\nThe transfer\nhasn\u{2019}t moved."
-        /// P-49, FINAL 2026-09-19 (founder: "P-b-1"). Since FD-123(b) a lapsed obligation has two ways
-        /// out, and the line names both. Supersedes "It stays open until you move it. Reclaiming
-        /// cannot start again until it does." (prototype `Tithe Prototype.dc.html:1466`).
-        static let sub = "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does."
-        static let cta = "I've made the transfer"
-        static let secondary = "View details"
-    }
-
-    enum Metrics {
-        /// `headGap: stmt ? '16px' : '11px'` — stmt derives true.
-        static let headGap: CGFloat = 16
-        /// `contentGap: d.gap || (stmt ? '30px' : '28px')` — no `gap` key.
-        static let gap: CGFloat = 30
-        /// 00-SHELL CTA block `gap:8px`.
-        static let ctaBlockGap: CGFloat = 8
-    }
-}
+// MARK: - `obLapsed` (retired as a screen, step 2 Task 8)
+//
+// The founder's v2 (`rulings-v2/H2b Home.jpg`, rulings 2026-09-29): "Same pattern as H2 ... The
+// old full-screen headline and the "View details" button are removed; the details are now in the
+// sheet." H2b is `RedesignHomeScreen`'s `.actionOutstanding` card with `outstandingIsLapsed`; its
+// P-99 body moved to `RedesignHomeScreen.Copy.lapsedBody`. The `obLapsed` router node draws that.
 
 // MARK: - ObDebtSettleScreen (`obDebtSettle`)
 
@@ -299,238 +156,218 @@ struct ObDebtSettleScreen: View {
     }
 }
 
-// MARK: - FulfillScreen (`fulfill`)
+// MARK: - FulfillScreen (`fulfill`, B4)
 
-/// `Tithe Prototype.dc.html:1457-1469`: `gutter: '24px'`, `gap: '30px'`,
-/// `contentTop: '168px'`, a `figure` block, headline and sub that BOTH branch
-/// on `s.linked`, a two-row `moveRows` block that branches with them, a
-/// footnote, a CTA and a quiet link.
+/// The transfer sheet, B4 (step 2, Task 8b; the founder's v2 `rulings-v2/H2 sheet.jpg` and
+/// `H2b sheet.jpg`, rulings 2026-09-29): "Large detent only. Espresso surface #2E1F13 with a 28pt
+/// top radius, matching G2e. Headline "Move it into %@." Rows: Amount and From. Footnote: "Tithe
+/// checks once each time you open it. It cannot move the money for you." Pill: "I've made the
+/// transfer". "Confirm on my word" shows only where B4 already shows it today."
 ///
-/// NOT a statement screen: `figure` IS one of `:754`'s `hasBlock` blocks, so
-/// `stmt` is false — 34pt title headline, head gap 11, sub lead 1.45, content
-/// column top-anchored, CTA block padding-top 20. The node IS in
-/// `:748`'s `centeredFlow` array, so the head is centred and the sub takes the
-/// 28ch measure (the one branch narrow enough to bite a dense column).
+/// `HomeView` presents it as a sheet from the H2 / H2b card's pill, and only from there (the one
+/// DEBUG capture seed aside). The sheet's grabber dismisses it, so the screen draws no back
+/// chevron. Left-aligned at the handoff's 28pt column, top to bottom: the headline, the not-linked
+/// sub (D7), the rows separated by air (D8: no lines), the footnote, then the glass pill and the
+/// quiet link at the foot.
 ///
-/// ORDER. `07-obligation.md` states it as "figure -> eyebrow label -> headline
-/// -> sub -> rows -> actions -> footnote". The markup's own template order is
-/// figure -> head -> rows -> **footnote** -> actions (`:113`, `:126`, `:327`,
-/// `:407`, `:412`) and `reference/fulfill.png` shows the footnote ABOVE the
-/// pill. Reported divergence; the markup and the shipped reference agree with
-/// each other and win. The audit's real point — rows BELOW the sentence, never
-/// a top-heavy variant — holds either way.
+/// D7 (accepted): with nothing linked the headline names the resolver's destination ("Move it into
+/// your financial future." when no name is on record), today's not-linked sub stays because it
+/// says why no check can run, and only the Amount row is drawn (there is no From to show, and an
+/// empty row is never drawn).
 ///
-/// TWO AUTO MARGINS. The footnote (`margin-top: footnotePush`, which is
-/// `auto` here because the node sets no `footnoteTight`) and the CTA block
-/// (`margin-top: ctaPush`, `auto` because `stmt` is false) BOTH carry one, and
-/// CSS splits the free space equally between two auto margins. Two SwiftUI
-/// `Spacer`s do the same — the identical shape `ConsequenceCarriedScreen`
-/// already established, and the reason the ground screen is `justify: .fill`
-/// rather than `.top` (a scaffold spacer would compete with these two and the
-/// split would be wrong).
-///
-/// ATTESTED IS NOT VERIFIED. "I've made the transfer" produces a PENDING
-/// record (`-> obPending`); "Confirm on my word" produces an attested one
-/// (`-> obVerified`) that is never presented as verified. Both are fixture
-/// callbacks here and settle nothing.
+/// ATTESTED IS NOT VERIFIED. "I've made the transfer" produces a PENDING record (`-> obPending`);
+/// "Confirm on my word" produces an attested one that is never presented as verified. Both are
+/// callbacks here and settle nothing; `RedesignFulfillFlow` owns the two shipped calls.
 struct FulfillScreen: View {
 
-    /// `s.linked`. The prototype's own default state is `linked: false`
-    /// (`Tithe Prototype.dc.html:609`) and `reference/fulfill.png` is the
-    /// NOT-LINKED rendering — verified by reading the reference ("Link the
-    /// account you put it into." / "AMOUNT $25" / "INTO Not linked"), not
-    /// assumed from the section prose, which leads with the linked copy.
+    /// Whether a destination account is linked, from `settlementService.hasLinkedDestination`
+    /// through `RedesignObligationMapping.fulfillLinkState`.
     enum LinkState: Equatable {
         case linked, notLinked
     }
 
     var linkState: LinkState = .notLinked
     let amount: String
-    /// Overrides `Copy.rows(for:amount:)`'s fixture account names with the
-    /// member's real ones. `nil` (the fixture route's default) keeps the
-    /// existing linked/not-linked fixture rows byte-identical.
+    /// The member's real rows (`RedesignObligationMapping.fulfillRows`). `nil` (the fixture
+    /// route's default) draws `Copy.rows(for:amount:)`.
     var rows: [TitheMoveRows.Row]? = nil
     var transferAction: () -> Void = {}
     var attestAction: () -> Void = {}
-    var backAction: () -> Void = {}
-    /// The shipped rule (`HomeView.swift:992`,
-    /// `lastCheckCapability.flatMap { $0 == .available ? nil : $0 }`, reading Home's own `@State
-    /// lastCheckCapability` — a mirror of `settlementService.lastWitnessCapability`, refreshed
-    /// in-process after each check): the quiet "Confirm on my word" link renders only where the
-    /// witness cannot operate at all — a capability that IS available never shows it. Defaults
-    /// true so every existing (fixture) call site is unchanged; the mapping layer supplies the
-    /// real answer via `RedesignObligationMapping.attestVisible`.
-    ///
-    /// Citation corrected 2026-09-13 (plan 6 final review): this previously cited
-    /// `HomeView.swift:924`, which lands inside the unrelated `.repair` hero case.
+    /// The shipped rule (`RedesignObligationMapping.attestVisible`): the quiet "Confirm on my word"
+    /// link renders only where the witness cannot operate, or once the seven days have passed.
+    /// Defaults true so the fixture route draws it; the flow supplies the live answer.
     var attestVisible: Bool = true
-    /// Obligation plan 6 final-review fix (2026-09-13, G6/O5's working state, item 3): non-nil
-    /// while `RedesignFulfillFlow` awaits the shipped `settle`/`attestWithLiveCapability` call —
-    /// the VoiceOver label the shipped `FulfillSheet` already uses for the same wait
-    /// (`Tithe/Screens/LedgerView.swift:740`, `"Checking for your transfer"`), not new copy. `nil`
-    /// (the fixture route's default) keeps `Copy.cta` as the label, byte-identical.
+    /// Non-nil while `RedesignFulfillFlow` awaits the shipped `settle`/`attestWithLiveCapability`
+    /// call: the VoiceOver label the shipped `FulfillSheet` already uses for the same wait
+    /// (`Tithe/Screens/LedgerView.swift:740`, "Checking for your transfer"), not new copy.
     var workingLabel: String? = nil
-    /// Hunt #20 (2026-09-20). A charity obligation is not a bank transfer, and this screen said it
-    /// was in four places. The three overrides and the two visibility flags below carry the gift's
-    /// words in from `RedesignObligationMapping.fulfillCopy`; every one is defaulted to exactly
-    /// what the screen drew before, so the fixture route and the Future route are byte-identical.
-    /// The gift arm OMITS the sub and the footnote rather than replacing them — no string is
-    /// written for this screen.
+    /// Fix round 1 (review finding 8): true while the check runs. Only the pill shows it, at the
+    /// 55% "inert CTA" rung (fix round 2); nothing else on the sheet dims.
+    var working: Bool = false
+    /// Fix round 1 (controller ruling A): the refused state. P-98, handed in by the flow after a
+    /// failed check, drawn once above the pill while the pill stays enabled. `nil` draws nothing.
+    var notice: String? = nil
+    /// Hunt #20 (2026-09-20). A charity obligation is not a bank transfer: the gift's words come
+    /// in from `RedesignObligationMapping.fulfillCopy` (its gift arm, unchanged in step 2), which
+    /// omits the sub and the footnote rather than replacing them. Every default is the Future
+    /// screen's own.
     var headlineOverride: String? = nil
     var subVisible: Bool = true
     var footnoteVisible: Bool = true
     var ctaOverride: String? = nil
-    /// U-12 (UX audit group 3, PROPOSAL 2026-09-20). One line under the amount, from
-    /// `RedesignObligationMapping.daysLeftToMoveLabel` over `ObligationPolicy.windowCloses(for:)`
-    /// — the deadline was previously disclosed only after it had passed (`obLapsed`'s "The 7
-    /// days passed."). `nil` (every existing call site's default) omits the line entirely, not a
-    /// blank — Do-NOT #8 — which is also how a Philanthropy or Fitness record reaches this screen
-    /// unchanged: `RedesignFulfillFlow` never computes one for `.cause`/`.wellbeing`.
+    /// U-12 (P-60, final 2026-09-22). "N days left to move it." for a Future record inside its
+    /// window, drawn as a fine-print line above the footnote; `nil` omits it (Do-NOT #8). Her v2
+    /// sheet does not draw it; it is kept and raised in the Task 8 report.
     var windowLabel: String? = nil
+    /// The one resolved destination the headline names (`DestinationNaming.destination`, through
+    /// `RedesignObligationMapping.fulfillCopy`). The default is the rulings' own fallback, never a
+    /// bank's name (Task 4b/5 review).
+    var destination: String = DestinationNaming.noAccountFallback
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .custom(Metrics.contentTop),
-                gutter: .dense,
-                justify: .fill
-            ) {
-                VStack(spacing: 0) {
-                    // `:114` — `column;align-items:center;gap:10px;
-                    // padding-bottom:6px`. `TitheHeroFigure`'s own default
-                    // `labelGap` is that 10.
-                    TitheHeroFigure(
-                        amount,
-                        label: Copy.figureLabel,
-                        variant: .figure,
-                        labelPosition: .below,
-                        labelTone: .soft
-                    )
-                    .padding(.bottom, Metrics.figureBottomPadding)
-                    .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(headlineOverride ?? Copy.headline(for: linkState, destination: destination))
+                .font(TitheTypography.homeIdleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeIdleHeadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
 
-                    // U-12 (UX audit group 3, PROPOSAL). Directly under the amount, at the same
-                    // fine-print rung the footnote below already uses on this screen — no new
-                    // token, no re-spacing of anything but this added line.
-                    if let windowLabel, !windowLabel.isEmpty {
-                        Text(windowLabel)
-                            .font(TitheTypography.subtitleSmall)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
-                            .titheLineBox(.subtitleSmall)
-                            .frame(maxWidth: .infinity)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    VStack(spacing: Metrics.headGap) {
-                        Text(headlineOverride ?? Copy.headline(for: linkState))
-                            .font(TitheTypography.headlineBold)
-                            .tracking(TitheTypography.RedesignTracking.headlineBold)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(TitheColors.creamInk)
-                            .titheLineBox(.headlineBold)
-                            .fixedSize(horizontal: false, vertical: true)
-                        // Copy test, Task 3 (FD-85, 2026-09-16). A nil sub draws nothing — no
-                        // `Text`, and with it no `headGap` rung, since the `VStack` is then
-                        // one child. The `.linked` state is the only one that returns nil.
-                        if subVisible, let sub = Copy.sub(for: linkState) {
-                            Text(sub)
-                                .font(TitheTypography.subLarge)
-                                .tracking(TitheTypography.RedesignTracking.subLarge)
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
-                                .titheLineBox(.subLarge)
-                                // `:869` — `stmt` false and `fulfill` is in the
-                                // `centeredFlow` array, so 28ch.
-                                .frame(maxWidth: TitheSubMeasure.centered.points, alignment: .center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TitheMoveRows(rows ?? Copy.rows(for: linkState, amount: amount))
-
-                    Spacer(minLength: Metrics.gap)
-
-                    if footnoteVisible {
-                        Text(Copy.footnote)
-                            .font(TitheTypography.subtitleSmall)
-                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
-                            .titheLineBox(.subtitleSmall)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: Metrics.gap)
-
-                    VStack(spacing: Metrics.ctaBlockGap) {
-                        // Ruling A-3's de-duplication: `RedesignFulfillFlow.claim` already
-                        // plays `TitheHaptics.action()` on this tap
-                        // (`RedesignFulfillFlow.swift:94`), where it sits inside the
-                        // double-tap latch — so the member feels the claim exactly once even
-                        // while the witness check is in flight. `attestAction` rides a
-                        // `TitheQuietLink`, which plays nothing of its own, so
-                        // `RedesignFulfillFlow.attest`'s haptic (`:108`) stands alone and is
-                        // left where it is. `ObLapsedScreen`'s own pill above keeps the
-                        // default: `RedesignHomeFlow`'s `completeTransfer` plays nothing.
-                        TithePillButton(ctaOverride ?? Copy.cta, haptic: .none, action: transferAction)
-                            // 2026-09-20 (hunt #20): the fallback is the SIGHTED label, which is
-                            // now `ctaOverride` wherever one is supplied — without this hop a
-                            // member using VoiceOver would hear "I've made the transfer" on a
-                            // screen whose button reads "Give now".
-                            .accessibilityLabel(workingLabel ?? ctaOverride ?? Copy.cta)
-                        if attestVisible {
-                            // Fix plan A Task 2 (ruling R-A). `RedesignFulfillFlow.attest`
-                            // plays `action()` into this closure (`:108`); the link defers.
-                            TitheQuietLink(Copy.secondary, haptic: .none, action: attestAction)
-                        }
-                    }
-                    .padding(.top, Metrics.ctaBlockTopPadding)
-                    .frame(maxWidth: .infinity)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                // H-3 residual (polish round, 2026-09-07). At AX5 the CTA
-                // block ran past the bottom frame edge and "Confirm on my
-                // word" was unreachable (5,359px measured in the 836..874pt
-                // inset). See `TitheAccessibilitySizeFallback` — a no-op at
-                // every standard size, so the reference rendering is unchanged
-                // by construction.
-                .titheAccessibilitySizeFallback()
+            // Copy test, Task 3 (FD-85): `.linked` carries no sub; the footnote states the
+            // cadence. `.notLinked` keeps its sub (D7): it says why no check can run.
+            if subVisible, let sub = Copy.sub(for: linkState) {
+                Text(sub)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Metrics.subGap)
             }
-            TitheSessionChrome(backAction: backAction)
+
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(rows ?? Copy.rows(for: linkState, amount: amount)) { row in
+                    sheetRow(row)
+                }
+            }
+            .padding(.top, Metrics.rowsGap)
+
+            if let windowLabel, !windowLabel.isEmpty {
+                Text(windowLabel)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.subtitleSmall)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Metrics.footnoteGap)
+            }
+
+            if footnoteVisible {
+                Text(Copy.footnote)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.subtitleSmall)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Metrics.footnoteGap)
+            }
+
+            Spacer(minLength: Metrics.ctaMinimumGap)
+
+            if let notice, !notice.isEmpty {
+                Text(notice)
+                    .font(TitheTypography.Handoff.labelStrong)
+                    .foregroundStyle(TitheDark.ink)
+                    .titheLineBox(.bodyMedium)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, Metrics.noticeGap)
+                    .accessibilityLabel(notice)
+                    .onAppear { AccessibilityNotification.Announcement(notice).post() }
+            }
+
+            VStack(spacing: Metrics.ctaBlockGap) {
+                // Ruling A-3's de-duplication: `RedesignFulfillFlow.claim` plays
+                // `TitheHaptics.action()` on this tap inside its double-tap latch, so the pill
+                // defers. `attestAction` rides a `TitheQuietLink`, which plays nothing of its own.
+                // Fix round 2 (measured): `enabled: false` stacks SwiftUI's own disabled dimming on
+                // the pill's 55% ink (the label read ~32% on the tile), under the floor. So the pill
+                // stays enabled and the checking state is the "inert CTA" rung, `inkQuietAlpha`
+                // (0.55), on the pill alone; taps are held by the flow's `allowsHitTesting(!working)`
+                // and `claim()`'s own `working` guard.
+                TithePillButton(ctaOverride ?? Copy.cta, style: .glass, haptic: .none, action: transferAction)
+                    .opacity(working ? TitheDark.inkQuietAlpha : 1)
+                    // 2026-09-20 (hunt #20): the fallback is the SIGHTED label, which is
+                    // `ctaOverride` wherever one is supplied.
+                    .accessibilityLabel(workingLabel ?? ctaOverride ?? Copy.cta)
+                if attestVisible {
+                    // Fix plan A Task 2 (ruling R-A). `RedesignFulfillFlow.attest` plays
+                    // `action()` into this closure; the link defers.
+                    TitheQuietLink(Copy.secondary, haptic: .none, action: attestAction)
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.top, Metrics.contentTop)
+        .padding(.bottom, Metrics.bottomPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // At AX5 the column is taller than the sheet; `TitheAccessibilitySizeFallback` scrolls it
+        // there and is a no-op at every standard size.
+        .titheAccessibilitySizeFallback()
+        .background(TitheDark.tile.ignoresSafeArea())
+        .preferredColorScheme(.dark)
     }
 
-    /// Byte-identical to `:1457-1469`. `figureLabel` is lower-case in the
-    /// source and is uppercased at render time by `TitheMicroLabel`'s own
-    /// `.textCase(.uppercase)`, exactly as the markup's own
-    /// `text-transform:uppercase` does — the DATA is not shouted.
+    /// One row: the key at 16 / 75% on the left, the value on the right, the Amount's value at
+    /// Bold 30 (the Home card's amount rung) and every other value at Medium 16. D8: rows are
+    /// separated by air (`Metrics.rowPadding` above and below), never by a line.
+    private func sheetRow(_ row: TitheMoveRows.Row) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(row.key)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.bodySmall)
+            Spacer(minLength: Metrics.rowKeyValueGap)
+            if row.key == Copy.amountKey {
+                Text(row.value)
+                    .font(TitheTypography.homeTitleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                    .foregroundStyle(TitheDark.ink)
+                    .titheLineBox(.homeTitleHeadline)
+            } else {
+                Text(row.value)
+                    .font(TitheTypography.linkMedium16)
+                    .foregroundStyle(TitheDark.ink)
+                    .multilineTextAlignment(.trailing)
+                    .titheLineBox(.bodySmall)
+            }
+        }
+        .padding(.vertical, Metrics.rowPadding)
+        .accessibilityElement(children: .combine)
+    }
+
     enum Copy {
-        static let figureLabel = "outstanding"
         static let footnote = "Tithe checks once each time you open it. It cannot move the money for you."
         static let cta = "I've made the transfer"
         static let secondary = "Confirm on my word"
+        /// The row keys, the fixture route's and the mapping's (`RedesignObligationMapping
+        /// .fulfillRows`): one declaration each, so the Amount row's figure styling cannot drift
+        /// from the word that names it.
+        static let amountKey = "Amount"
+        static let fromKey = "From"
 
-        static func headline(for state: LinkState) -> String {
-            switch state {
-            case .linked: return "Move it into your savings."
-            case .notLinked: return "Link the account you put it into."
-            }
+        /// B4 (step 2 rulings, addendum 36): "Move it into %@.", filled by
+        /// `DestinationNaming.destination`. D7 (accepted): the not-linked sheet reads the same
+        /// headline, so with no name on record it reads "Move it into your financial future.".
+        static let linkedHeadlineFormat = "Move it into %@."
+
+        /// The same words for both link states since D7; `state` stays in the signature beside
+        /// `sub(for:)` and `rows(for:amount:)`, which do differ.
+        static func headline(for state: LinkState, destination: String) -> String {
+            String(format: linkedHeadlineFormat, destination)
         }
 
-        /// Copy test, Task 3 (FD-85, 2026-09-16). `.linked` returned "Tithe watches for it to
-        /// arrive." and now returns nil — the screen draws no sub in that state. `footnote`,
-        /// two blocks below on the same screen, states the same mechanic more precisely AND
-        /// partly contradicted it: "watches" reads as continuous monitoring and the footnote
-        /// says the check happens only when the member opens the app. Two statements of one
-        /// cadence on a money screen left it ambiguous; the stronger one carries it alone.
-        /// `.notLinked` is untouched — it states a different fact (why the check cannot run at
-        /// all) and it is the state the fixture route draws.
+        /// Copy test, Task 3 (FD-85, 2026-09-16): `.linked` carries no sub; the footnote states
+        /// the cadence. `.notLinked` keeps its sentence (D7): it states why no check can run.
         static func sub(for state: LinkState) -> String? {
             switch state {
             case .linked: return nil
@@ -538,29 +375,40 @@ struct FulfillScreen: View {
             }
         }
 
+        /// Her sheet's rows (v2): Amount, then From. D7: not linked draws the Amount row alone.
+        /// The fixture's "Chase Checking" is her sheet's own From.
         static func rows(for state: LinkState, amount: String) -> [TitheMoveRows.Row] {
             switch state {
             case .linked:
-                return [.init("From", "Chase Checking"), .init("Into", "Chase Savings")]
+                return [.init(amountKey, amount), .init(fromKey, "Chase Checking")]
             case .notLinked:
-                return [.init("Amount", amount), .init("Into", "Not linked")]
+                return [.init(amountKey, amount)]
             }
         }
     }
 
+    /// Measured at 402pt on `rulings-v2/H2 sheet.jpg` and `H2b sheet.jpg` (2026-09-29): the sheet
+    /// starts at 66pt, the headline's ink at 133pt, rows 63 and 53pt tall, the footnote's ink at
+    /// 385pt, the pill's foot 41pt above the screen's foot.
     enum Metrics {
-        /// The node's own `contentTop: '168px'`.
-        static let contentTop: CGFloat = 168
-        /// The node's own `gap: '30px'`.
-        static let gap: CGFloat = 30
-        /// `headGap: stmt ? '16px' : '11px'` — `figure` makes `stmt` false.
-        static let headGap: CGFloat = 11
-        /// `:114`'s `padding-bottom:6px` on the figure block.
-        static let figureBottomPadding: CGFloat = 6
+        /// The handoff's column.
+        static let gutter: CGFloat = 28
+        /// Sheet top to the headline's line top.
+        static let contentTop: CGFloat = 62
+        static let subGap: CGFloat = 14
+        /// The headline's last line to the first row.
+        static let rowsGap: CGFloat = 20
+        /// Each row's air above and below (D8: no lines between rows).
+        static let rowPadding: CGFloat = 15
+        static let rowKeyValueGap: CGFloat = 16
+        static let footnoteGap: CGFloat = 20
+        static let ctaMinimumGap: CGFloat = 24
         /// 00-SHELL CTA block `gap:8px`.
         static let ctaBlockGap: CGFloat = 8
-        /// `ctaPad: stmt ? '0px' : '20px'`.
-        static let ctaBlockTopPadding: CGFloat = 20
+        /// P-98 to the pill (the refused state).
+        static let noticeGap: CGFloat = 16
+        /// The pill's foot to the sheet's safe-area foot.
+        static let bottomPadding: CGFloat = 8
     }
 }
 
@@ -817,15 +665,14 @@ struct RedesignLedgerRow: Identifiable, Equatable {
 // a property default did. The previews stay fixture-driven; the fence is what keeps
 // them out of Release (integration plan Part 1, Task 1).
 #if DEBUG
-#Preview("obLapsed") { ObLapsedScreen() }
 #Preview("obDebtSettle") {
     ObDebtSettleScreen(carryValue: ScreenFixtures.fitnessStepTargetLabel,
                        giveValue: ScreenFixtures.futureAmountLabel)
 }
-#Preview("fulfill — not linked") {
+#Preview("fulfill, not linked") {
     FulfillScreen(linkState: .notLinked, amount: ScreenFixtures.futureAmountLabel)
 }
-#Preview("fulfill — linked") {
+#Preview("fulfill, linked") {
     FulfillScreen(linkState: .linked, amount: ScreenFixtures.futureAmountLabel)
 }
 #Preview("ledger") { LedgerScreen() }

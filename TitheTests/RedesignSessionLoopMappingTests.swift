@@ -50,7 +50,7 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     func test_shieldStringsReproduceTheFixture() {
         XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 19), calendar: utcCalendar), ScreenFixtures.shieldSessionName)
         XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .future), ScreenFixtures.shieldPathLine)
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 72 * 60), ScreenFixtures.shieldClockLabel)
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 72 * 60), ScreenFixtures.shieldClockLabel)
     }
 
     func test_sessionNameFollowsTheClockUnlessAScheduleLabelExists() {   // P-2
@@ -64,11 +64,52 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: "  ", now: date(hour: 3), calendar: utcCalendar), "Night")
     }
 
-    func test_clockLabelPadsMinutesAndDropsSeconds() {
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 62 * 60 + 59), "1:02")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 45 * 60), "0:45")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: -5), "0:00")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: 10 * 3_600), "10:00")
+    /// Step 2 (her durations rule, 2026-09-29): "Durations read "1h 27m", or "42m" under an hour.
+    /// Wherever a member reads time left, never use a clock-style countdown like "1:27"." The S5
+    /// dial's time left goes through `RedesignShieldFlow.dialLabel`; `clockLabel` ("1:27") is
+    /// deleted, with its old pin `test_clockLabelPadsMinutesAndDropsSeconds`.
+    ///
+    /// *** NAMED MUTANT `9-dial-clock`: restore `clockLabel` and have `dialLabel` return it; dies
+    /// on the first two assertions ("1:27", "0:42"). ***
+    func test_theShieldDialReadsADurationNeverAClock() {
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 5_220), "1h 27m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 2_520), "42m")
+        // Step 2, Task 10 (controller ruling on Task 9's review): time left rounds UP to the minute.
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 62 * 60 + 59), "1h 3m", "time left rounds up")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 3_600), "1h")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: -5), "0m", "never negative")
+        XCTAssertFalse(ScreenFixtures.shieldClockLabel.contains(":"), "the fixture dial reads a duration too")
+    }
+
+    /// Step 2, Task 10 (controller ruling, carried from Task 9's review). "Time-left surfaces
+    /// round UP to the whole minute so a running shield never reads "0m left to reclaim"."
+    /// Elapsed and reclaimed figures keep rounding down (`durationLabel`, `fmtDur`).
+    ///
+    /// *** NAMED MUTANT `10-time-left-floor`: `timeLeftLabel` floors (`fmtDur(seconds)`); the
+    /// 59 s and 61 s rows die. ***
+    func test_timeLeftRoundsUpToTheMinuteAndElapsedStillRoundsDown() {
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 59), "1m", "a running shield never reads 0m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 60), "1m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 61), "2m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 5_220), "1h 27m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 0), "0m", "at zero the session has ended")
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 59), "0m", "elapsed keeps rounding down")
+        XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: 61), "1m", "elapsed keeps rounding down")
+    }
+
+    /// Step 2, Task 10 fix round 1 (controller ruling): E2's "still yours" and the fitness exit's
+    /// remaining time are time left too, and read `RedesignExitChain.remainingLabel`, which rounds up.
+    ///
+    /// *** NAMED MUTANT `10r1-exit-floor`: `remainingLabel` returns `durationLabel` (floor); dies. ***
+    func test_theExitChainsTimeLeftRoundsUp() throws {
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 30), "1m")
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 61), "2m")
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 3 * 3_600), "3h")
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertEqual(code.components(separatedBy: "remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds)").count - 1, 2,
+                       "E2 and the fitness exit both read the rounded-up label")
+        XCTAssertFalse(code.contains("durationLabel(seconds: sessionService.remainingSeconds)"))
     }
 
     func test_progressIsTheClampedElapsedFraction() {

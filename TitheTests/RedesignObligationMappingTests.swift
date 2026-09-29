@@ -76,32 +76,26 @@ final class RedesignObligationMappingTests: XCTestCase {
         )
     }
 
+    /// Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her B4 sheet's rows are "Amount and From";
+    /// D7 draws the Amount row alone when nothing is linked. Was From/Into and Amount/Into.
     func test_fulfillRowsFollowTheLinkStateAndTheAccountNames() {
         XCTAssertEqual(
-            RedesignObligationMapping.fulfillRows(linkState: .linked, amount: "$25", source: "Chase Checking", destination: "Chase Savings"),
-            [.init("From", "Chase Checking"), .init("Into", "Chase Savings")]
+            RedesignObligationMapping.fulfillRows(linkState: .linked, amount: "$25", source: "Chase Checking"),
+            [.init("Amount", "$25"), .init("From", "Chase Checking")]
         )
         XCTAssertEqual(
-            RedesignObligationMapping.fulfillRows(linkState: .notLinked, amount: "$25", source: nil, destination: nil),
-            [.init("Amount", "$25"), .init("Into", "Not linked")]
+            RedesignObligationMapping.fulfillRows(linkState: .notLinked, amount: "$25", source: nil),
+            [.init("Amount", "$25")]
         )
     }
 
     // MARK: - Fix round 2, F5a
 
     /// *** NAMED MUTANT — swapping the fallback order dies here. ***
+    /// Step 2 fix round 1: `fulfillRowValues` narrowed to `fulfillSourceLabel` with the Into row.
     func test_fulfillRowValuesFallBackWhenAnAccountIsMissing() {
-        let bothMissing = RedesignObligationMapping.fulfillRowValues(source: nil, destination: nil, destinationFallback: "Savings")
-        XCTAssertEqual(bothMissing.from, "Checking")
-        XCTAssertEqual(bothMissing.into, "Savings")
-
-        let bothPresent = RedesignObligationMapping.fulfillRowValues(source: "Chase Checking", destination: "Chase Savings", destinationFallback: "Savings")
-        XCTAssertEqual(bothPresent.from, "Chase Checking")
-        XCTAssertEqual(bothPresent.into, "Chase Savings")
-
-        let destinationMissing = RedesignObligationMapping.fulfillRowValues(source: "Chase Checking", destination: nil, destinationFallback: "Savings")
-        XCTAssertEqual(destinationMissing.from, "Chase Checking")
-        XCTAssertEqual(destinationMissing.into, "Savings")
+        XCTAssertEqual(RedesignObligationMapping.fulfillSourceLabel(nil), "Checking")
+        XCTAssertEqual(RedesignObligationMapping.fulfillSourceLabel("Chase Checking"), "Chase Checking")
     }
 
     /// 2026-09-20 (pre-release fixes Task 4, hunt #1): `attestVisible` gained a leading `method`
@@ -228,7 +222,14 @@ final class RedesignObligationMappingTests: XCTestCase {
             for method in [TitheMethod.future, .wellbeing] {
                 let copy = RedesignObligationMapping.fulfillCopy(
                     method: method, amount: 25, destination: "Savings", linkState: state)
-                XCTAssertEqual(copy.headline, FulfillScreen.Copy.headline(for: state), "\(method) \(state) headline")
+                // Step 2 (B4): the transfer arm's headline names the resolved destination; a caller
+                // that passes none reads the rulings' fallback.
+                XCTAssertEqual(copy.headline, FulfillScreen.Copy.headline(for: state, destination: DestinationNaming.noAccountFallback),
+                               "\(method) \(state) headline")
+                XCTAssertEqual(
+                    RedesignObligationMapping.fulfillCopy(method: method, amount: 25, destination: "Savings",
+                                                          linkState: state, transferDestination: "Chase Savings").headline,
+                    FulfillScreen.Copy.headline(for: state, destination: "Chase Savings"), "\(method) \(state) resolved headline")
                 XCTAssertEqual(copy.sub, FulfillScreen.Copy.sub(for: state), "\(method) \(state) sub")
                 XCTAssertEqual(copy.rows, FulfillScreen.Copy.rows(for: state, amount: "$25"), "\(method) \(state) rows")
                 XCTAssertEqual(copy.footnote, FulfillScreen.Copy.footnote, "\(method) \(state) footnote")

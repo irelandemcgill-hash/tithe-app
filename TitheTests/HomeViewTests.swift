@@ -565,4 +565,123 @@ final class HomeViewTests: XCTestCase {
                        CopyBank.Ledger.unreadable,
                        "unreadable outranks any amount the stale reads produced")
     }
+
+    // MARK: - Step 2, Task 10: H6's "Done" dismisses
+
+    private static let witnessT0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private static let day: TimeInterval = 86_400
+
+    private func witnessRecord(claimedAt: Date? = nil, settledAt: Date? = nil,
+                               witnessedTransactionID: String? = nil, triggeredAt: Date = witnessT0) -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: triggeredAt, method: .future, amountOrGoal: 40, goalType: nil,
+                          outcome: .owed, settledAt: settledAt, claimedAt: claimedAt,
+                          witnessedTransactionID: witnessedTransactionID)
+    }
+
+    /// Her H6 ruling: ""Done" dismisses the screen (today it opens the ledger)." The board's note:
+    /// "Done should dismiss, not push the ledger." A pending record the member dismissed no longer
+    /// surfaces, so Home shows whatever lies beneath it; the record itself is untouched, and the
+    /// dismissal hides only its PENDING state: once it settles, H7 shows as before.
+    ///
+    /// *** NAMED MUTANT `10-pending-filter-dropped`: `visibleSurface` ignores `isPendingDismissed`;
+    /// the dismissed row and the second-record row die. ***
+    func test_aDismissedPendingRecordNoLongerSurfaces() {
+        let now = Self.witnessT0.addingTimeInterval(Self.day)
+        let pending = witnessRecord(claimedAt: Self.witnessT0.addingTimeInterval(3_600))
+        let never: (UUID) -> Bool = { _ in false }
+        let notDismissed: (ConsequenceRecord) -> Bool = { _ in false }
+
+        guard case .pending(let shown) = HomeView.visibleSurface(records: [pending], now: now,
+                                                                  isPendingDismissed: notDismissed, isRecedeDismissed: never)
+        else { return XCTFail("an undismissed pending record is H6") }
+        XCTAssertEqual(shown.id, pending.id)
+
+        XCTAssertEqual(HomeView.visibleSurface(records: [pending], now: now,
+                                               isPendingDismissed: { $0.id == pending.id }, isRecedeDismissed: never),
+                       .none, "Done dismisses H6: Home returns to the state beneath")
+
+        // A second pending record is the state beneath the first.
+        let second = witnessRecord(claimedAt: Self.witnessT0.addingTimeInterval(7_200),
+                                   triggeredAt: Self.witnessT0.addingTimeInterval(60))
+        guard case .pending(let next) = HomeView.visibleSurface(records: [pending, second], now: now,
+                                                                 isPendingDismissed: { $0.id == pending.id },
+                                                                 isRecedeDismissed: never)
+        else { return XCTFail("the next pending record surfaces") }
+        XCTAssertEqual(next.id, second.id)
+    }
+
+    /// The dismissal is of the PENDING state only: the same record, once matched, recedes as H7.
+    /// *** NAMED MUTANT `10-pending-filter-any-state`: filter a dismissed id in every state; dies. ***
+    func test_aDismissedPendingRecordStillShowsSettledOnceMatched() {
+        let now = Self.witnessT0.addingTimeInterval(2 * Self.day)
+        let matched = witnessRecord(claimedAt: Self.witnessT0, settledAt: now.addingTimeInterval(-3_600),
+                                    witnessedTransactionID: "txn")
+        guard case .settledRecede(let r, let attested) = HomeView.visibleSurface(
+            records: [matched], now: now, isPendingDismissed: { _ in true }, isRecedeDismissed: { _ in false })
+        else { return XCTFail("a matched record recedes as H7 even after H6 was dismissed") }
+        XCTAssertEqual(r.id, matched.id)
+        XCTAssertFalse(attested)
+        XCTAssertEqual(HomeView.visibleSurface(records: [matched], now: now,
+                                               isPendingDismissed: { _ in false }, isRecedeDismissed: { _ in true }),
+                       .none, "H7's own Done still dismisses the settled card")
+    }
+
+    /// Fix round 1 (review finding 1). "Done" dismisses the CLAIM, not the record:
+    /// `ObligationPolicy.withdraw` sets `claimedAt` back to nil and keeps the id
+    /// (`ObligationPolicy.swift:160-163`), so claim, H6, Done, withdraw (H2), claim again must show
+    /// H6 again. The dismissal is stored under `pendingDismissedKey(for:)` and read back the way
+    /// `HomeView.obligationSurface` reads it.
+    ///
+    /// *** NAMED MUTANT `10r1-key-on-id`: `pendingDismissedKey(for:)` drops the claim stamp; the
+    /// second-claim assertion dies. ***
+    func test_aSecondClaimOnTheSameRecordShowsH6Again() {
+        let firstClaim = Self.witnessT0.addingTimeInterval(3_600)
+        let claimed = witnessRecord(claimedAt: firstClaim)
+        var stored: Set<String> = [HomeView.pendingDismissedKey(for: claimed)]   // Done on the first claim
+        let dismissed: (ConsequenceRecord) -> Bool = { stored.contains(HomeView.pendingDismissedKey(for: $0)) }
+        let never: (UUID) -> Bool = { _ in false }
+        let now = Self.witnessT0.addingTimeInterval(Self.day)
+
+        XCTAssertEqual(HomeView.visibleSurface(records: [claimed], now: now, isPendingDismissed: dismissed,
+                                               isRecedeDismissed: never), .none, "the first claim's H6 was dismissed")
+
+        // Withdrawn: the same id, no claim. It gates again (H2), untouched by the dismissal.
+        let withdrawn = ObligationPolicy.withdraw(claimed)
+        XCTAssertEqual(withdrawn.id, claimed.id)
+        XCTAssertNil(withdrawn.claimedAt)
+        guard case .outstanding = HomeView.visibleSurface(records: [withdrawn], now: now, isPendingDismissed: dismissed,
+                                                          isRecedeDismissed: never)
+        else { return XCTFail("a withdrawn record is H2 again") }
+
+        // Claimed again, inside the window: a new claim, so H6 shows.
+        let reclaimed = ConsequenceRecord(id: claimed.id, triggeredAt: claimed.triggeredAt, method: .future,
+                                          amountOrGoal: 40, goalType: nil, outcome: .owed,
+                                          claimedAt: now.addingTimeInterval(-600))
+        guard case .pending(let shown) = HomeView.visibleSurface(records: [reclaimed], now: now,
+                                                                  isPendingDismissed: dismissed, isRecedeDismissed: never)
+        else { return XCTFail("a second claim on the same record shows H6 again") }
+        XCTAssertEqual(shown.id, claimed.id)
+
+        // And Done on the second claim dismisses that claim.
+        stored.insert(HomeView.pendingDismissedKey(for: reclaimed))
+        XCTAssertEqual(HomeView.visibleSurface(records: [reclaimed], now: now, isPendingDismissed: dismissed,
+                                               isRecedeDismissed: never), .none)
+    }
+
+    /// H6's "Done" is wired to the dismissal and to nothing on the money path: it does not open the
+    /// ledger, and it never reaches a settlement call. Source scan of `HomeView`'s own closure.
+    /// *** NAMED MUTANT `10-done-opens-ledger`: restore `pendingDone: { showLedgerFromLine = true }`; dies. ***
+    func test_h6DoneDismissesAndTouchesNoMoney() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(code.contains("pendingDone: { if case .pending(let record) = surface { dismissPending(record) } }"),
+                      "H6's Done dismisses the pending record's screen")
+        XCTAssertFalse(code.contains("pendingDone: { showLedgerFromLine = true }"), "Done no longer opens the ledger")
+        guard let start = code.range(of: "private func dismissPending("),
+              let end = code.range(of: "\n    }", options: .regularExpression, range: start.upperBound..<code.endIndex)
+        else { return XCTFail("dismissPending is missing") }
+        let body = String(code[start.lowerBound..<end.upperBound])
+        for forbidden in ["settlementService", "consequenceService", "ConsequenceStore", "attest", "settle("] {
+            XCTAssertFalse(body.contains(forbidden), "dismissPending must not reach the money path (\(forbidden))")
+        }
+    }
 }

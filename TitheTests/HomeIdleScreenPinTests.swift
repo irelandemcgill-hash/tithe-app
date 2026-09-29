@@ -67,12 +67,15 @@ final class HomeIdleScreenPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#"static let startCTA = "Start reclaiming""#))
     }
 
-    /// "Reclaimed this month" — `Tithe Commit Flow.dc.html:83` (source-cased; `TitheMicroLabel`
-    /// applies `.textCase(.uppercase)` at render time, so the stored literal stays sentence
-    /// case to match the source rather than pre-uppercasing it).
-    func testReclaimedLabelIsByteVerbatim() throws {
+    /// Step 2, Task 12 (DATED CORRECTION, 2026-09-29). H11's record is the shared record card
+    /// (`HomeRecordCard`, "reclaimed this month", the board's H11 and her v2), drawn as the screen's
+    /// display number. The retired sheet's own label "Reclaimed this month" (`Tithe Commit
+    /// Flow.dc.html:83`) is gone from this file with the sheet.
+    func testTheRecordIsTheSharedRecordCardAsTheDisplayNumber() throws {
         let source = try Self.source()
-        XCTAssertTrue(source.contains(#"static let reclaimedLabel = "Reclaimed this month""#))
+        XCTAssertTrue(source.contains("HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel, isDisplay: true)"))
+        XCTAssertFalse(source.contains(#""Reclaimed this month""#))
+        XCTAssertEqual(RedesignHomeScreen.reclaimedThisMonthLabel, "reclaimed this month")
     }
 
     /// The screen composes only the Phase 0 primitives and its own `Copy` — never a raw
@@ -103,11 +106,13 @@ final class HomeIdleScreenPinTests: XCTestCase {
     }
 
     /// The init-parameter defaults are the exact `ScreenFixtures` numbers, verbatim — "Thursday,
-    /// Aug 28" / "42h 18m" / "+8h 12m from July".
+    /// 28 August" / "42h 18m" / "+8h 12m from July".
     func testDefaultDataParametersMatchTheFixtureNumbersVerbatim() throws {
         let source = try Self.source()
-        XCTAssertTrue(source.contains(#"var dateLabel: String = "Thursday, Aug 28""#))
+        XCTAssertTrue(source.contains(#"var dateLabel: String = "Thursday 28 August""#))
         XCTAssertTrue(source.contains(#"var reclaimedValueLabel: String = "42h 18m""#))
-        XCTAssertTrue(source.contains(#"var comparisonLabel: String = "+8h 12m from July""#))
+        // Step 2, Task 12: the comparison is P-108 now (`ScreenFixtures.recordComparisonLabel`).
+        // Fix round 1: the board's month, "August" (`ScreenFixtures.recordComparisonLabel`).
+        XCTAssertTrue(source.contains(#"var comparisonLabel: String = "38h 2m in August""#))
     }
 }

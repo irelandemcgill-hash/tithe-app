@@ -91,28 +91,26 @@ enum RedesignObligationMapping {
         hasDestination ? .linked : .notLinked
     }
 
-    /// Linked shows the two account names; not-linked shows the amount and
-    /// "Not linked" — the fixture's own two-row shapes, with real names substituted.
-    static func fulfillRows(linkState: FulfillScreen.LinkState, amount: String, source: String?, destination: String?) -> [TitheMoveRows.Row] {
+    /// Step 2, Task 8b (her B4 sheet, v2): "Rows: Amount and From." Linked draws the amount and
+    /// the account it leaves; not linked draws the Amount row alone (D7: there is no From to show,
+    /// and an empty row is never drawn). The destination is the headline's ("Move it into %@."),
+    /// so no Into row repeats it.
+    static func fulfillRows(linkState: FulfillScreen.LinkState, amount: String, source: String?) -> [TitheMoveRows.Row] {
         switch linkState {
         case .linked:
-            return [.init("From", source ?? ""), .init("Into", destination ?? "")]
+            return [.init(FulfillScreen.Copy.amountKey, amount), .init(FulfillScreen.Copy.fromKey, source ?? "")]
         case .notLinked:
-            return [.init("Amount", amount), .init("Into", "Not linked")]
+            return [.init(FulfillScreen.Copy.amountKey, amount)]
         }
     }
 
     /// Fix round 2 (F5a). `settlementService.hasLinkedDestination` (the fact that decides
-    /// `fulfillLinkState`) and `LinkedAccountStore().load()`/`.loadDestination()` (the two
-    /// account RECORDS) are read from different places and can disagree in a way an account name
-    /// alone cannot fill: a linked state with one role's Keychain entry present and the other
-    /// missing — measured on the live route (a real "From", an empty "Into"). Never renders an
-    /// empty row: `source` falls back to "Checking" (the shipped `CopyBank.Obligation
-    /// .putInstruction`'s own naming for the source account); `destination` falls back to
-    /// `destinationFallback` — the caller's own member-named destination or its type label, the
-    /// same fallback chain the shipped sheet already uses elsewhere for this exact fact.
-    static func fulfillRowValues(source: String?, destination: String?, destinationFallback: String) -> (from: String, into: String) {
-        (source ?? "Checking", destination ?? destinationFallback)
+    /// `fulfillLinkState`) and `LinkedAccountStore().load()` (the account RECORD) are read from
+    /// different places and can disagree; a linked sheet must never render an empty From row, so
+    /// the source falls back to "Checking" (the shipped `CopyBank.Obligation.putInstruction`'s own
+    /// naming for the source account). Step 2 fix round 1: the Into half is gone with the Into row.
+    static func fulfillSourceLabel(_ source: String?) -> String {
+        source ?? "Checking"
     }
 
     /// Hunt #20 (2026-09-20). The shipped Home branches on `.cause` for both its CTA and its note
@@ -129,14 +127,19 @@ enum RedesignObligationMapping {
     /// `.wellbeing` takes the same arm as `.future` — byte-identical to the behaviour before this
     /// branch existed. A fitness record is never a money obligation (`ObligationPolicy.state`)
     /// and never reaches this screen, so the branch neither serves it nor changes it.
+    ///
+    /// Step 2 (rulings addendum 36, B4): `transferDestination` is the one resolved destination
+    /// (`DestinationNaming.destination`) the transfer arm's `.linked` headline names. `destination`
+    /// stays the gift arm's cause, with today's gift words unchanged (revision "Reading").
     static func fulfillCopy(method: TitheMethod,
                             amount: Int,
                             destination: String,
                             linkState: FulfillScreen.LinkState = .notLinked,
-                            rows: [TitheMoveRows.Row]? = nil)
+                            rows: [TitheMoveRows.Row]? = nil,
+                            transferDestination: String = DestinationNaming.noAccountFallback)
         -> (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
         guard method == .cause else {
-            return (headline: FulfillScreen.Copy.headline(for: linkState),
+            return (headline: FulfillScreen.Copy.headline(for: linkState, destination: transferDestination),
                     sub: FulfillScreen.Copy.sub(for: linkState),
                     rows: rows ?? FulfillScreen.Copy.rows(for: linkState, amount: LedgerNarrative.formatDollars(Double(amount))),
                     footnote: FulfillScreen.Copy.footnote,
@@ -144,7 +147,7 @@ enum RedesignObligationMapping {
         }
         return (headline: CopyBank.Obligation.giveInstruction(amount: amount, cause: destination),
                 sub: nil,
-                rows: [.init("Amount", LedgerNarrative.formatDollars(Double(amount)))],
+                rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount)))],
                 footnote: nil,
                 cta: CopyBank.Obligation.giveCTA)
     }
@@ -269,5 +272,13 @@ enum RedesignObligationMapping {
     /// composition, no store read of its own; callers hand it the account's own facts.
     static func accountLabel(institution: String, type: String) -> String {
         institution + " " + type.capitalized
+    }
+
+    /// Step 2 controller ruling (2026-09-29, on D6): the linked destination's NAME everywhere a
+    /// destination string is filled is the label the B4 Into row already draws ("Chase Savings"),
+    /// not the raw Plaid `accountName` (which can be "Savings" or a long product name). One
+    /// function, so `HomeView`'s destination input and the Into row cannot disagree.
+    static func destinationLabel(for account: LinkedAccount?) -> String? {
+        account.map { accountLabel(institution: $0.institutionName, type: $0.accountType) }
     }
 }

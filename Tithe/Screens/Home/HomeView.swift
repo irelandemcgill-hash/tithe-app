@@ -96,6 +96,42 @@ struct HomeMetricModel: Equatable {
 
 // MARK: - The view
 
+/// Fix round 1 (review finding 1). Home's timeline: every minute, as before, plus at most ONE
+/// extra entry at `rollAt` (the H2 hero's 120 s deadline, `RedesignHomeMapping
+/// .reclaimedHeroDeadline`), so the hero rolls to the record at her 120 s rather than at the next
+/// minute boundary (up to ~179 s). The minute cadence itself is unchanged. Entries are ascending:
+/// `startDate` itself, then each minute boundary after it, with `rollAt` (when still ahead)
+/// slotted in before the first minute boundary after it (and not repeated when it IS one).
+///
+/// Final review fix (2026-09-29): the first entry used to be the start of the CURRENT minute,
+/// which is before `startDate`. `heroRollAt` is recomputed on each body evaluation, so after the
+/// deadline the schedule rebuilds, and the first `context.date` was a past instant: the hero held
+/// (or came back) for up to ~59 s past her 120 s. The first entry is now `startDate`, so the
+/// timeline never draws a moment earlier than the one it was built at.
+struct HomeTimelineSchedule: TimelineSchedule {
+    let rollAt: Date?
+    var calendar: Calendar = .current
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        let minuteStart = calendar.dateInterval(of: .minute, for: startDate)?.start ?? startDate
+        var first: Date? = startDate
+        var next = minuteStart.addingTimeInterval(60)
+        var pending = rollAt.flatMap { $0 > startDate ? $0 : nil }
+        return AnyIterator {
+            if let now = first {
+                first = nil
+                return now
+            }
+            if let extra = pending, extra <= next {
+                pending = nil
+                if extra < next { return extra }
+            }
+            defer { next = next.addingTimeInterval(60) }
+            return next
+        }
+    }
+}
+
 struct HomeView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
@@ -177,6 +213,13 @@ struct HomeView: View {
     /// view's other cross-route state) so the flag site count stays at the arms that actually
     /// branch behaviour.
     @State private var obligationNoticeHasRendered = false
+    /// Step 2 controller ruling (2026-09-29, on Task 4b). The two stored names the destination
+    /// resolver reads, cached by `refresh()` (appear, scene active, after an obligation result),
+    /// so the redesign surface, which `TimelineView` re-renders every minute, never reads the
+    /// Keychain in its render path. Declared unconditionally like the state above; only the
+    /// flagged arm of `refresh()` writes them.
+    @State private var cachedLinkedDestinationLabel: String?
+    @State private var cachedMemberDestinationName: String?
     @State private var lastCheckCapability: WitnessCapability?
     @State private var obligationWorking = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
@@ -199,6 +242,13 @@ struct HomeView: View {
     /// outstanding state's reclaimed figure (ruling H8: joined to the session that ended at the
     /// record's trigger, or absent).
     @State private var redesignSessionStamps: [RedesignHomeMapping.SessionStamp] = []
+    /// Step 2, Task 12. H11's insight line: Clarity's weekday pattern over the same recorded
+    /// sessions (`PatternsEngine.weekdayPatternCopy`), read on the refresh cadence with them; nil
+    /// when the engine has no line or the sessions cannot be read.
+    @State private var redesignPatternLine: String?
+    /// Step 2, Task 9 (her H4 ruling: ""View terms" opens the Schedule tab"). The shell's own
+    /// selection, handed down by `TitheTabShell`; nil outside the shell (tests, previews).
+    @Environment(\.titheSelectTab) private var selectTab
 
     @ViewBuilder
     private func redesignSurface(state: HomeState, now: Date) -> some View {
@@ -212,20 +262,13 @@ struct HomeView: View {
             // shell's, so the capture can be byte-identical to the fixture route.
             let fixture = HomeSeed.fixture(for: node)
             RedesignHomeFlow(state: mappedState, standing: standing, content: fixture.content, variants: fixture.variants,
-                             dateLabel: fixture.dateLabel, monogram: fixture.monogram, habitsBound: fixture.habitsBound,
+                             dateLabel: fixture.dateLabel, habitsBound: fixture.habitsBound,
                              actions: actions, showsTabBar: true)
-                .toolbar(.hidden, for: .tabBar)
-        } else if ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) == "obLapsed" {
-            // Fix round 1 (F3, controller-confirmed): `obLapsed` shares plan 4's seed-mode shape
-            // (its own drawn bar, `respectsBottomInset` false) rather than the live in-shell shape
-            // (the real bar, `respectsBottomInset` true) — the live route's tab bar covered the
-            // node's own "View details" link (measured this session, see the Task 2 report).
-            // Content/variants still come from the REAL seeded record via `redesignLiveSurface`
-            // (there is no `HomeSeed.fixture(for: "obLapsed")` entry to borrow, and none is
-            // needed: `ObLapsedScreen` draws fixed copy regardless of `content`/`variants`).
-            redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now, showsTabBar: true)
-                .toolbar(.hidden, for: .tabBar)
+                .titheHidesShellTabBar()
         } else {
+            // Step 2, Task 8: the `obLapsed` seed no longer takes a seed-mode shape of its own. Its
+            // special case existed because the shell's bar covered `ObLapsedScreen`'s "View details";
+            // H2b is now the standard screen's card, with no "View details", in the live shape.
             redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now)
         }
         #else
@@ -242,6 +285,28 @@ struct HomeView: View {
         // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). The settled
         // card's record, read from the same case `settledAmount` reads, for its method alone.
         let settledMethod: TitheMethod? = { if case .settledRecede(let r, _) = surface { return r.method } else { return nil } }()
+        // Task 4b (step 2 rulings, addendum 36; D6). The ONE destination string every
+        // destination line on this surface states. The record's method comes from whichever case
+        // the surface resolved (at most one is non-nil); with no record the method is nil and the
+        // account name on record is used. The two stored names are the CACHED ones `refresh()`
+        // reads (controller ruling, 2026-09-29): no store is read here, on a path the
+        // `TimelineView` re-runs every minute (and once at the H2 hero's deadline). The resolver
+        // itself is pure.
+        let destination = DestinationNaming.destination(
+            method: outstanding?.method ?? settledMethod ?? pendingRecord?.method,
+            causeName: onboardingState.selectedCharity?.name,
+            linkedAccountName: cachedLinkedDestinationLabel,
+            memberName: cachedMemberDestinationName
+        )
+        // Step 2, Task 9 (H3's stake cell, P-101; Task 5 review). The stake is what ending THIS
+        // session would move, so it names the member's CURRENT path's destination, never the
+        // surfaced record's: a gift receding while a Future session runs must not name the cause.
+        let stakeDestination = DestinationNaming.destination(
+            method: onboardingState.selectedMethod,
+            causeName: onboardingState.selectedCharity?.name,
+            linkedAccountName: cachedLinkedDestinationLabel,
+            memberName: cachedMemberDestinationName
+        )
         let carried: String? = storedDebt.flatMap { debt in
             guard debt.isPastAlertThreshold(now: now), case .alert(let remaining, _) = Self.alertStanding(debt: debt) else { return nil }
             return remaining
@@ -272,16 +337,14 @@ struct HomeView: View {
             appCount: activeAppCount,
             stake: futureStakeText,
             outstandingAmount: outstanding?.amountOrGoal,
-            // U-12 (UX audit group 3, PROPOSAL 2026-09-20). Future path only — a gift has no
-            // deadline in code (FD-129(c)) and Fitness is never a money obligation
-            // (`ObligationPolicy.state`), so neither passes a value here.
-            outstandingWindowLabel: outstanding.flatMap { record in
-                record.method == .future
-                    ? RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: ObligationPolicy.windowCloses(for: record))
-                    : nil
-            },
+            // U-12's "N days left to move it." is no longer passed here: fix round 1 (controller
+            // ruling B) took it off the H2 card; it stays in the B4 sheet (`RedesignFulfillFlow`).
+            // Step 2, Task 8 (H2): the figure is the hero only while the most recent recorded
+            // session ended within her 120 s (`RedesignHomeMapping.reclaimedHeroWindow`). `now` is
+            // the timeline entry's date: minute boundaries plus one entry at the deadline
+            // (`HomeTimelineSchedule`, fix round 1), so the record takes the hero's place at 120 s.
             outstandingReclaimedSeconds: outstanding.flatMap {
-                RedesignHomeMapping.outstandingReclaimedSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps)
+                RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps, now: now)
             },
             settledAmount: settledAmount,
             carriedRemaining: carried,
@@ -308,16 +371,37 @@ struct HomeView: View {
             // FD-D-B2-a (D-B2's sibling, ruled 2026-09-19). The cell states WHEN, never what it
             // costs: the slot's stored `redirectAmount` is not what ending the adopted session
             // charges — the member's standing amount is (FD-119; `ScheduleService.ingest` reads
-            // no per-block terms). With no amount and no path the mapping's note is absent and
-            // the cell draws its title alone.
+            // no per-block terms). The card is two lines, "Upcoming" and the slot; its note is
+            // deleted (step 2, Task 12).
             upcoming: upcoming.map {
-                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end, amount: nil, pathName: nil)
+                RedesignHomeMapping.Upcoming(start: $0.start, end: $0.end)
             },
             // Home gift card (same plan). The surface is ONE case, so at most one of these two is
             // non-nil: the outstanding or lapsed card's record, else the settled card's. The
             // mapping turns `.cause` into the gift's words (PROPOSED, not approved); Future and
             // no record draw Future's words as before.
-            obligationMethod: outstanding?.method ?? settledMethod
+            obligationMethod: outstanding?.method ?? settledMethod,
+            destination: destination,
+            stakeDestination: stakeDestination,
+            // Step 2, Task 8 (P-108): last month's figure and name, from the same month narrative
+            // the record figure reads; nil unless both months have data.
+            recordComparison: ledgerNarrative.flatMap {
+                RedesignHomeMapping.recordComparisonLine(focusSeconds: $0.focusSeconds,
+                                                         focusSecondsDelta: $0.focusSecondsDelta, now: now)
+            },
+            // Step 2, Task 12 (her H11 ruling: "The figures are read from records and never entered
+            // by hand"). The consequence records `refresh()` already loaded for the obligation
+            // surface, read-only; each cell names its own record's destination through the one
+            // resolver (the cached names, as `destination` above).
+            redirectCells: RedesignHomeMapping.redirects(records: obligationRecords, now: now) { method in
+                DestinationNaming.destination(
+                    method: method,
+                    causeName: onboardingState.selectedCharity?.name,
+                    linkedAccountName: cachedLinkedDestinationLabel,
+                    memberName: cachedMemberDestinationName
+                )
+            },
+            insightLine: redesignPatternLine
         )
         var variants = RedesignHomeVariants()
         let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0
@@ -336,23 +420,26 @@ struct HomeView: View {
         variants.reclaimedSubLine = RedesignHomeMapping.reclaimedSubLine(
             endedAt: redesignSessionStamps.map(\.endedAt).max()
         )
-        // `.completed` is never an early exit (that path ends in `.earlyExit` under the terminal
-        // cover), so on the live route nothing has moved and the widget is absent (ruling H5).
-        variants.reclaimedWidget = RedesignHomeMapping.reclaimedWidget(pendingAmount: nil)
+        // Step 2, Task 9: the "moved to Future, pending" widget is removed (her H5 ruling); it
+        // was always nil here, since `.completed` is never an early exit.
         variants.pendingFigure = pendingRecord.map { LedgerNarrative.formatDollars($0.amountOrGoal) } ?? ""
-        variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: onboardingState.destinationType.label)
+        // P-104 (step 2 rulings): the destination is the resolver's, not the destination type's label.
+        variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: destination)
         variants.pendingAttestedValue = RedesignHomeMapping.attestedValue(claimedAt: pendingRecord?.claimedAt, now: now) ?? ""
+        // D4 (step 2, Task 10): H7 reads "On your word" until a match, from the surface's own bool.
+        variants.settledIsAttested = RedesignHomeMapping.settledIsAttested(surface)
         // Obligation plan Task 2, site (v): the lapsed variant of `.actionOutstanding`. Same
         // nested-flag reasoning as site (vi) above — this function only compiles under
         // REDESIGN_ENABLED already.
         #if REDESIGN_ENABLED
-        variants.outstandingIsLapsed = { if case .lapsed = surface { return true }; return false }()
+        // Fix round 1 (review finding 2; controller ruling): H2b keys on the record's window having
+        // passed, not on `ObligationSurface.lapsed`, which maintenance erases for Future records.
+        variants.outstandingIsLapsed = RedesignHomeMapping.outstandingIsLapsed(record: outstanding, now: now)
         #else
         #endif
-        let givenName = authService.currentUser?.displayName?.split(separator: " ").first.map(String.init)
         return RedesignHomeFlow(
             state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
-            dateLabel: RedesignHomeMapping.dateLabel(now: now), monogram: RedesignHomeMapping.monogram(givenName: givenName),
+            dateLabel: RedesignHomeMapping.dateLabel(now: now),
             habitsBound: habitsBound, actions: actions, showsTabBar: showsTabBar,
             // Fix plan A Task 2 (row A3, ruling R-B). The notice `applyObligationResult` already
             // writes; before this it had exactly one renderer, inside the `#else` arm below, so
@@ -373,11 +460,18 @@ struct HomeView: View {
     /// the schedule (the shipped soon hero has no terms surface; the upcoming card's own reach).
     private func redesignActions(surface: ObligationSurface) -> RedesignHomeActions {
         RedesignHomeActions(
-            restoreAccess: { Task { await focusAuthService.requestAuthorization() } },
+            // Step 2, Task 7 (D3): H1's "Restore access" does what the full-screen gate's CTA does
+            // (`TitheApp`'s `GateScreenTimeScreen` primaryAction, ruling R15): it opens Settings,
+            // where a member who turned Screen Time access off turns it back on.
+            restoreAccess: {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            },
             completeTransfer: {
-                // Obligation plan Task 2, site (iv): the card now pushes to `RedesignFulfillFlow`
-                // (which claims via `settlementService.settle` itself) rather than settling
-                // directly from Home. Same nested-flag reasoning as sites (v)/(vi): this whole
+                // Obligation plan Task 2, site (iv): the card opens `RedesignFulfillFlow` (which
+                // claims via `settlementService.settle` itself) rather than settling directly from
+                // Home. Step 2, Task 8b: as B4's sheet; this is the one Release writer. Same nested-flag reasoning as sites (v)/(vi): this whole
                 // function only compiles under REDESIGN_ENABLED already.
                 #if REDESIGN_ENABLED
                 guard let (record, _, _) = obligationCard(surface) else { return }
@@ -386,17 +480,42 @@ struct HomeView: View {
                 #else
                 #endif
             },
-            viewTerms: { if sessionService.phase.isRunningFocusSession { sessionCoverHidden = false } else { showSchedule = true } },
-            endEarly: { sessionService.requestEarlyExit() },
+            // H3 (a running session): the shield cover IS the terms, so "View terms" lifts it. H4
+            // and the upcoming cell: step 2, Task 9, her H4 ruling, ""View terms" opens the
+            // Schedule tab" through the shell's own selection (the pushed shipped month view only
+            // outside the shell, where there is no tab to select).
+            viewTerms: {
+                if sessionService.phase.isRunningFocusSession {
+                    sessionCoverHidden = false
+                } else if let selectTab {
+                    selectTab(.schedule)
+                } else {
+                    showSchedule = true
+                }
+            },
+            // Step 2, Task 9 (her H3 ruling: ""End early" goes through the same cover the shield
+            // uses"). The shield's "Unlock options" calls `requestUnlockOptions()`, whose
+            // `.earlyExitUnlock` presents E1 (commitUnlock) in `TitheApp`'s one exit-chain cover;
+            // H3 calls the same method, so E1 comes first here too ("Keep reclaiming" returns to
+            // H3). It was `requestEarlyExit()`, which skipped E1 for E2. No `SessionService` change.
+            endEarly: { sessionService.requestUnlockOptions() },
             startReclaiming: beginSetupFlow,
             settledDone: { if case .settledRecede(let record, _) = surface { dismissRecede(record) } },
-            pendingDone: { showLedgerFromLine = true },
+            // Step 2, Task 10 (her H6 ruling): "Done" dismisses the screen; it no longer opens the
+            // ledger, which stays reachable from Clarity.
+            pendingDone: { if case .pending(let record) = surface { dismissPending(record) } },
             tryAgain: refresh,
             carriedAlertTap: { isPresentingDebtSettle = true }
         )
     }
+    /// Fix round 1 (review finding 1): the one extra timeline entry, at the H2 hero's 120 s.
+    private var heroRollAt: Date? {
+        RedesignHomeMapping.reclaimedHeroDeadline(sessions: redesignSessionStamps, now: Date())
+    }
     #else
     // Release: no redesign surface; the shipped surface below is the whole Home.
+    /// No hero to roll in Release: the timeline is the minute alone.
+    private var heroRollAt: Date? { nil }
     #endif
 
     /// Set by ReceiptView before returnToIdle; consumed in the phase onChange
@@ -432,10 +551,11 @@ struct HomeView: View {
     ///
     /// Source map (every input, its live source, read in `body`/`refresh`):
     ///   shieldFailure         ← !focusAuthService.isAuthorized (§8.21 rank 1;
-    ///                           the re-authorization cover in TitheApp sits
-    ///                           over the same condition today — this state is
-    ///                           what a member sees the moment that cover is
-    ///                           rethought, and previews/tests see it now)
+    ///                           since step 2 D3 (2026-09-29) TitheApp's
+    ///                           cover presents only on
+    ///                           `ScreenTimeGate.showsFullScreenGate`, so a
+    ///                           member who granted access and later turned
+    ///                           it off sees this state, H1, on Home)
     ///   pendingTransferAction ← TransferEngineGate.pendingTransferAction
     ///                           (§8.8 — CONSTANT false until the self-
     ///                           transfer engine lands; absence, not
@@ -1041,12 +1161,26 @@ struct HomeView: View {
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
             #endif
-            // Obligation plan Task 2, site (ii): the fulfill push. Release has no destination for
+            // Obligation plan Task 2, site (ii): the fulfill destination. Release has none for
             // `isPresentingFulfill` — the shipped card still settles directly via
             // `obligationPrimaryAction`, unchanged.
+            //
+            // Step 2, Task 8b (the founder's B4 ruling, 2026-09-29): a SHEET, not a push. "Large
+            // detent only. Espresso surface #2E1F13 with a 28pt top radius, matching G2e ... The
+            // pill opens B4 as a sheet. The sheet never opens by itself." The card's pill is the
+            // one Release writer of `isPresentingFulfill` (`redesignActions.completeTransfer`); the
+            // DEBUG capture seed in `refresh()` is the other (pinned). `RedesignFulfillFlow`'s
+            // `dismiss()` after a result closes the sheet, and the swipe-down closes it with nothing
+            // claimed.
             #if REDESIGN_ENABLED
-            .navigationDestination(isPresented: $isPresentingFulfill) {
-                if let fulfillRecord { RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult) }
+            .sheet(isPresented: $isPresentingFulfill) {
+                if let fulfillRecord {
+                    RedesignFulfillFlow(record: fulfillRecord, onResult: applySheetResult)
+                        .presentationDetents([.large])
+                        .presentationBackground(TitheDark.tile)
+                        .presentationCornerRadius(TitheDark.sheetTopRadius)
+                        .presentationDragIndicator(.visible)
+                }
             }
             #else
             #endif
@@ -1075,7 +1209,8 @@ struct HomeView: View {
             // .everyMinute so the starting-soon countdown and the imminence
             // boundary stay honest while the screen is up — the resolver
             // re-answers with a fresh `now` once a minute, not per frame.
-            TimelineView(.everyMinute) { context in
+            // Fix round 1: plus one entry at the H2 hero's 120 s deadline (`HomeTimelineSchedule`).
+            TimelineView(HomeTimelineSchedule(rollAt: heroRollAt)) { context in
                 let now = context.date
                 let inputs = Self.makeInputs(
                     isShieldAuthorized: focusAuthService.isAuthorized,
@@ -1447,12 +1582,51 @@ struct HomeView: View {
     /// The surface for this render — the pure resolver's answer, minus a
     /// settled card the member already dismissed.
     private func obligationSurface(now: Date) -> ObligationSurface {
-        let surface = ObligationSurface.resolve(records: obligationRecords, now: now)
-        if case .settledRecede(let r, _) = surface,
-           AppGroup.defaults.bool(forKey: "tithe.witness.recedeDismissed.\(r.id.uuidString)") {
+        Self.visibleSurface(
+            records: obligationRecords, now: now,
+            isPendingDismissed: { AppGroup.defaults.bool(forKey: Self.pendingDismissedKey(for: $0)) },
+            isRecedeDismissed: { AppGroup.defaults.bool(forKey: "tithe.witness.recedeDismissed.\($0.uuidString)") }
+        )
+    }
+
+    /// Step 2, Task 10 (her H6 ruling: ""Done" dismisses the screen (today it opens the ledger)").
+    /// The surface Home draws, pure so it pins without a view: the resolver's answer over the
+    /// records, less any record whose PENDING state the member dismissed with H6's "Done", and
+    /// less a settled card the member dismissed with H7's "Done" (unchanged). The pending
+    /// dismissal hides that record only while `ObligationPolicy` still reads it as
+    /// `.pendingWitness` (read only), so the state beneath shows now and, once the record is
+    /// matched or lapses, its next state surfaces as before. No record is read or written here.
+    ///
+    /// Fix round 1 (review finding 1): the dismissal is of the CLAIM, not the record.
+    /// `isPendingDismissed` receives the whole record so the caller can key on its `claimedAt`
+    /// (`pendingDismissedKey(for:)`): a withdrawal sets `claimedAt` back to nil and keeps the id, so
+    /// a second claim on the same record is a new claim and shows H6 again.
+    ///
+    /// Not flag-gated: the shipped (Release) Home resolves its surface through this too. There
+    /// nothing writes the pending key (its only writer is the redesign H6's "Done"), so the filter
+    /// removes nothing and the shipped surface is exactly `ObligationSurface.resolve` less the
+    /// settled card's dismissal, as before.
+    static func visibleSurface(records: [ConsequenceRecord], now: Date,
+                               isPendingDismissed: (ConsequenceRecord) -> Bool,
+                               isRecedeDismissed: (UUID) -> Bool) -> ObligationSurface {
+        let shown = records.filter { record in
+            !(isPendingDismissed(record) && ObligationPolicy.state(of: record, now: now) == .pendingWitness)
+        }
+        let surface = ObligationSurface.resolve(records: shown, now: now)
+        if case .settledRecede(let r, _) = surface, isRecedeDismissed(r.id) {
             return .none
         }
         return surface
+    }
+
+    /// Home's own flag for a dismissed H6, one per CLAIM (fix round 1): the record's id and its
+    /// `claimedAt` in whole seconds since 1970, beside the settled card's
+    /// `tithe.witness.recedeDismissed.<id>`. A record with no claim has no pending state to
+    /// dismiss and keys as `.unclaimed`. A display preference Home owns: nothing on the money path
+    /// reads it.
+    static func pendingDismissedKey(for record: ConsequenceRecord) -> String {
+        let claim = record.claimedAt.map { String(Int($0.timeIntervalSince1970)) } ?? "unclaimed"
+        return "tithe.witness.pendingDismissed.\(record.id.uuidString).\(claim)"
     }
 
     /// Unpacks the two gating cases into one card payload.
@@ -1509,14 +1683,25 @@ struct HomeView: View {
         }
     }
 
-    // Obligation plan Task 2: loses `private` so `RedesignFulfillFlow(onResult: applyObligationResult)`
-    // can pass it as a closure from the `.navigationDestination(isPresented:)` site above (site
-    // (ii), `:818`). Body unchanged.
-    //
-    // Comment corrected 2026-09-13 (plan 6 final review, item 5): this said `.navigationDestination
-    // (item:)`; the actual site is `.navigationDestination(isPresented: $isPresentingFulfill)`, as
-    // this file's own `:151` already notes for the ledger destinations (never `item:`, since that
-    // would need `ConsequenceRecord` to conform to `Identifiable`).
+    /// Step 2 fix round 1 (controller ruling A). B4's results, as the sheet reports them. A failed
+    /// check is stated INSIDE the sheet (P-98, "Moves off Home and into the sheet as the result of
+    /// a failed check"), so Home does not write it as its notice too: it only refreshes, in case
+    /// the attempt touched the record. Every other result goes to `applyObligationResult`, whose
+    /// body is unchanged.
+    @MainActor
+    func applySheetResult(_ result: SettlementService.SettleResult) {
+        if RedesignFulfillFlow.keepsSheetOpen(after: result) {
+            refresh()
+        } else {
+            applyObligationResult(result)
+        }
+    }
+
+    // Obligation plan Task 2: loses `private` so the fulfill flow can report into it from the
+    // fulfill destination above (site (ii)). Body unchanged. Step 2 Task 8b / fix round 1: that
+    // destination is B4's `.sheet(isPresented: $isPresentingFulfill)`, and the flow reports through
+    // `applySheetResult`, which forwards every result but a failed check here. (Never `item:`,
+    // since that would need `ConsequenceRecord` to conform to `Identifiable`.)
     @MainActor
     func applyObligationResult(_ result: SettlementService.SettleResult) {
         obligationWorking = false
@@ -1612,6 +1797,14 @@ struct HomeView: View {
         refresh()
     }
 
+    /// Step 2, Task 10: H6's "Done". Writes Home's own display flag for this record's claim and
+    /// re-resolves; the record, the witness check and the settlement are untouched (the check still
+    /// runs on every foreground, `TitheApp`'s `checkPendingTransfers`).
+    private func dismissPending(_ record: ConsequenceRecord) {
+        AppGroup.defaults.set(true, forKey: Self.pendingDismissedKey(for: record))
+        refresh()
+    }
+
     private func beginSetupFlow() {
         TitheHaptics.action()
         sessionService.beginSetup()
@@ -1650,6 +1843,12 @@ struct HomeView: View {
             obligationNotice = nil
             obligationNoticeHasRendered = false
         }
+        // Step 2 controller ruling (2026-09-29, on Task 4b). The destination resolver's two
+        // stored inputs, read here on the refresh cadence and never in the render path.
+        // `LinkedAccountStore` is gated and is only read, through its existing
+        // `loadDestination()`; the label is the one the B4 Into row draws.
+        cachedLinkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())
+        cachedMemberDestinationName = OnboardingStore().loadDestinationName()
         #else
         // Release: the shipped notice renderer keeps the behaviour it shipped with.
         #endif
@@ -1695,14 +1894,19 @@ struct HomeView: View {
                                      startDate: start, weeklyBreakCount: 1, latestBreakDate: start)
         }
         // Obligation plan Task 2: the push trigger for the three seeded nodes that need one.
+        // Step 2, Task 8b: the fulfill seeds open B4's SHEET, the only writer of
+        // `isPresentingFulfill` besides the card's pill (pinned); DEBUG only, so in Release the
+        // sheet never opens by itself.
         // `ObligationSeed.apply` (run once from `OnboardingState`'s DEBUG init) already wrote the
         // real records/accounts/debt these read; this only opens the destination that shows them.
         // `obLapsed` needs no trigger — it renders in-shell as Home's own live `.actionOutstanding`
         // state once the lapsed record is present, no push involved.
         if let node = ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) {
             switch node {
-            case "fulfillLinked", "fulfillNotLinked":
-                if let (record, _, _) = obligationCard(obligationSurface(now: Date())) {
+            case "fulfillLinked", "fulfillNotLinked", "fulfillLapsed":
+                // Fix round 1 (review finding 5): once per launch, not on every `refresh()`.
+                if !ObligationSeed.hasOpenedFulfill, let (record, _, _) = obligationCard(obligationSurface(now: Date())) {
+                    ObligationSeed.hasOpenedFulfill = true
                     fulfillRecord = record
                     isPresentingFulfill = true
                 }
@@ -1718,11 +1922,15 @@ struct HomeView: View {
         #if REDESIGN_ENABLED
         // Plan 4 (ruling H8): the record's sessions, for the outstanding state's reclaimed figure.
         do {
-            redesignSessionStamps = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())
+            let sessions = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())
+            redesignSessionStamps = sessions
                 .map { RedesignHomeMapping.SessionStamp(endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) }
+            // Step 2, Task 12: H11's insight line, Clarity's own read over the same sessions.
+            redesignPatternLine = PatternsEngine(sessions: sessions.map(RedesignClarityTab.value(from:))).weekdayPatternCopy()
         } catch {
             TitheLog.storage.error("Home could not read the recorded sessions: \(error.localizedDescription, privacy: .public)")
             redesignSessionStamps = []
+            redesignPatternLine = nil
             ledgerUnreadable = true
         }
         #else

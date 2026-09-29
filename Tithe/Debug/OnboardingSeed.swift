@@ -15,6 +15,14 @@ enum OnboardingSeed {
     static func method(named name: String) -> TitheMethod? {
         switch name { case "future": return .future; case "wellbeing": return .wellbeing; case "cause": return .cause; default: return nil }
     }
+    /// Step 2, Task 10 capture aid. `-titheSeedEmailSheet` (with `-titheSeedOnboarding signIn`):
+    /// the sign-in screen opens G2e, the email sheet, in create mode on appear, so its disabled
+    /// Continue (the glass pill at the 55% floor) can be captured without a tap. Reads and writes
+    /// nothing else.
+    static func opensEmailSheet(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedEmailSheet")
+    }
+
     /// Returns true when a seed was applied.
     @discardableResult
     static func apply(to state: OnboardingState, arguments: [String]) -> Bool {

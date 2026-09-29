@@ -218,6 +218,25 @@ enum AppGroup {
         /// Bool — whether membership has been revoked due to reaching 3 strikes.
         static let membershipRevoked = "tithe.permission.membershipRevoked"
 
+        /// Bool — Screen Time access has been observed as approved at least once on this install.
+        /// Step 2, D3 (2026-09-29): the full-screen gate shows for a member who never granted it;
+        /// a member who granted and later turned it off sees H1 on Home instead.
+        static let screenTimeEverAuthorized = "tithe.permission.everAuthorized"
+
+        /// Bool — at a foreground, Screen Time access was off while a shielded session was
+        /// running (D3's second gate case). Cleared the moment access is approved again.
+        static let screenTimeRevokedMidSession = "tithe.permission.revokedMidSession"
+
+        /// Bool — a shielded session was running when the app last went to the background. Read
+        /// and cleared by the next foreground (D3: "revoked while the app was in the background
+        /// during a shielded hour").
+        static let screenTimeBackgroundedMidSession = "tithe.permission.backgroundedMidSession"
+
+        /// Bool — whether Screen Time access was on when the app last went to the background.
+        /// Read and cleared by the next foreground: the D3 gate latches only on access that was
+        /// on when the member left and is off on return. Swept by `AppGroupPurge` (`tithe.` prefix).
+        static let screenTimeAuthorizedAtBackground = "tithe.permission.authorizedAtBackground"
+
         // MARK: Shield (Phase 5)
         //
         // `tithe.shield.quote` (the rotating session-start quote) lived here until

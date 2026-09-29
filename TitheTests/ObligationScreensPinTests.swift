@@ -171,16 +171,11 @@ final class ObligationScreensPinTests: XCTestCase {
     func testObligationCopyIsByteIdenticalToThePrototype() throws {
         // `:1447-1455`. The headline's apostrophe is the source's own U+2019;
         // the CTA's is the source's own ASCII '. They differ IN THE SOURCE.
-        XCTAssertEqual(
-            ObLapsedScreen.Copy.headline.replacingOccurrences(of: "\n", with: " "),
-            "The 7 days passed. The transfer hasn\u{2019}t moved."
-        )
-        XCTAssertEqual(
-            ObLapsedScreen.Copy.sub,
-            "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does."
-        )
-        XCTAssertEqual(ObLapsedScreen.Copy.cta, "I've made the transfer")
-        XCTAssertEqual(ObLapsedScreen.Copy.secondary, "View details")
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): `ObLapsedScreen` is retired by her v2
+        // ("The old full-screen headline and the "View details" button are removed"). H2b is Home's
+        // card; its P-99 and P-114 are pinned by value in `HomeScreensPinTests
+        // .test_theTransferCardCarriesEachPicturesLines`, and the absence of the old headline and
+        // of "View details" in `test_startReclaimingAndViewDetailsAreAbsentWhileATransferIsOpen`.
 
         // `:1429-1445`.
         XCTAssertEqual(ObDebtSettleScreen.Copy.eyebrow, "Carried 10 days")
@@ -188,8 +183,15 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(ObDebtSettleScreen.Copy.cta, "Continue")
 
         // `:1457-1469` — both link states.
-        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked), "Move it into your savings.")
-        XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked), "Link the account you put it into.")
+        // Step 2 (2026-09-29, rulings addendum 36, B4): "Move it into %@.", filled by the resolver;
+        // it replaced "Move it into your savings." Task 8b (D7, accepted): the not-linked sheet
+        // reads the same headline ("Move it into your financial future." with no name on record);
+        // "Link the account you put it into." is retired from this sheet.
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: "Chase Savings"), "Move it into Chase Savings.")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked, destination: DestinationNaming.noAccountFallback),
+                       "Move it into your financial future.")
+        XCTAssertFalse(try Self.obligationCode().contains("Link the account you put it into."),
+                       "D7 retired the not-linked headline from B4")
         // Copy test, Task 3 (FD-85, 2026-09-16). This asserted
         // `sub(for: .linked) == "Tithe watches for it to arrive."`. That line is CUT — the
         // footnote two blocks below on the same screen states the same mechanic more precisely
@@ -217,7 +219,7 @@ final class ObligationScreensPinTests: XCTestCase {
             FulfillScreen.Copy.footnote,
             "Tithe checks once each time you open it. It cannot move the money for you."
         )
-        XCTAssertEqual(FulfillScreen.Copy.figureLabel, "outstanding")
+        // Task 8b: her sheet has no figure block, so `figureLabel` ("outstanding") is retired.
         XCTAssertEqual(FulfillScreen.Copy.cta, "I've made the transfer")
         XCTAssertEqual(FulfillScreen.Copy.secondary, "Confirm on my word")
 
@@ -226,21 +228,8 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(LedgerScreen.Copy.cta, "Done")
     }
 
-    /// The embedded line breaks in `obLapsed`'s headline place WHERE the
-    /// reference breaks; they must never change WHAT it says. Pinned as its
-    /// own assertion because "reproduce the copy verbatim" is a founder rule
-    /// and a `\n` is the one edit that can hide inside a string literal.
-    func testObLapsedHeadlineBreaksPlaceLinesWithoutChangingTheWords() {
-        let raw = ObLapsedScreen.Copy.headline
-        XCTAssertEqual(raw.split(separator: "\n").count, 3,
-                       "the reference sets this headline in three lines")
-        XCTAssertEqual(
-            raw.replacingOccurrences(of: "\n", with: " "),
-            "The 7 days passed. The transfer hasn\u{2019}t moved.",
-            "the words are the prototype's, byte for byte"
-        )
-        XCTAssertFalse(raw.contains("  "), "a break must replace a space, never add one")
-    }
+    // Step 2, Task 8: `testObLapsedHeadlineBreaksPlaceLinesWithoutChangingTheWords` is retired
+    // with the headline it pinned (her v2 removed it; see `HomeScreensPinTests`).
 
     // MARK: - 4 · Vocabulary law (copy only — node ids are exempt)
 
@@ -255,16 +244,16 @@ final class ObligationScreensPinTests: XCTestCase {
     func testNoObligationCopyUsesABannedWord() {
         let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "penalty"]
         var strings: [String] = [
-            ObLapsedScreen.Copy.headline, ObLapsedScreen.Copy.sub,
-            ObLapsedScreen.Copy.cta, ObLapsedScreen.Copy.secondary,
+            RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings").body,
+            RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings").firstLine ?? "",
             ObDebtSettleScreen.Copy.eyebrow, ObDebtSettleScreen.Copy.headline,
             ObDebtSettleScreen.Copy.cta,
-            FulfillScreen.Copy.figureLabel, FulfillScreen.Copy.footnote,
+            FulfillScreen.Copy.footnote,
             FulfillScreen.Copy.cta, FulfillScreen.Copy.secondary,
             LedgerScreen.Copy.headline, LedgerScreen.Copy.cta,
         ]
         for state in [FulfillScreen.LinkState.linked, .notLinked] {
-            strings.append(FulfillScreen.Copy.headline(for: state))
+            strings.append(FulfillScreen.Copy.headline(for: state, destination: DestinationNaming.noAccountFallback))
             // Copy test, Task 3 (FD-85, 2026-09-16): `sub(for:)` is optional now — `.linked`
             // returns nil. A banned-word and punctuation sweep over strings that exist, so one
             // fewer string neither weakens nor strengthens it.
@@ -353,14 +342,17 @@ final class ObligationScreensPinTests: XCTestCase {
     /// "`fulfill` follows the fixed order and shows the correct pair of rows
     /// for each link state." Attested vs verified: the two CTAs produce two
     /// different records and are two different strings.
+    ///
+    /// Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her sheet's rows are "Amount and From";
+    /// D7 draws the Amount row alone when nothing is linked.
     func testFulfillRowsSwitchWithTheLinkStateAndKeepAttestedDistinctFromVerified() {
         let linked = FulfillScreen.Copy.rows(for: .linked, amount: "$25")
-        XCTAssertEqual(linked.map(\.key), ["From", "Into"])
-        XCTAssertEqual(linked.map(\.value), ["Chase Checking", "Chase Savings"])
+        XCTAssertEqual(linked.map(\.key), ["Amount", "From"])
+        XCTAssertEqual(linked.map(\.value), ["$25", "Chase Checking"])
 
         let notLinked = FulfillScreen.Copy.rows(for: .notLinked, amount: "$25")
-        XCTAssertEqual(notLinked.map(\.key), ["Amount", "Into"])
-        XCTAssertEqual(notLinked.map(\.value), ["$25", "Not linked"])
+        XCTAssertEqual(notLinked.map(\.key), ["Amount"])
+        XCTAssertEqual(notLinked.map(\.value), ["$25"])
 
         // The attested path never says "verified" to the member.
         XCTAssertEqual(FulfillScreen.Copy.secondary, "Confirm on my word")
@@ -387,10 +379,14 @@ final class ObligationScreensPinTests: XCTestCase {
             code.components(separatedBy: "gutter: .standard").count - 1, 1,
             "exactly one Phase 7 screen (obDebtSettle) takes the 34pt shell default"
         )
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): of the other three, `obLapsed` is retired
+        // to Home's card and `fulfill` is B4's sheet at the handoff's 28pt column
+        // (`FulfillScreen.Metrics.gutter`); `ledger` alone keeps the dense 24.
         XCTAssertEqual(
-            code.components(separatedBy: "gutter: .dense").count - 1, 3,
-            "the other three set gutter: '24px' explicitly in the markup"
+            code.components(separatedBy: "gutter: .dense").count - 1, 1,
+            "ledger sets gutter: '24px' explicitly in the markup"
         )
+        XCTAssertEqual(FulfillScreen.Metrics.gutter, 28, "B4 sits on the handoff's 28pt column")
         XCTAssertEqual(TitheSpacing.gutter, 34, accuracy: 0.0001)
         XCTAssertEqual(TitheSpacing.gutterDense, 24, accuracy: 0.0001)
     }
@@ -483,18 +479,21 @@ final class ObligationScreensPinTests: XCTestCase {
     /// Named mutant: delete the `if let windowLabel, !windowLabel.isEmpty` guard (always render)
     /// — dies on the "absent when empty" half; this pin checks both.
     func test_fulfillWindowLabelUsesTheFootnoteRungAndIsAbsentWhenEmpty() throws {
+        // Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her sheet has no figure block, so the
+        // line moved from under the figure to directly above the footnote, on the footnote's rung.
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
         guard let start = source.range(of: "struct FulfillScreen"),
               let bodyStart = source.range(of: "var body: some View {", range: start.upperBound..<source.endIndex),
-              let figureEnd = source.range(of: "Spacer().frame(height: Metrics.gap)", range: bodyStart.upperBound..<source.endIndex) else {
-            return XCTFail("could not isolate FulfillScreen.body up to the first gap spacer")
+              let footnote = source.range(of: "if footnoteVisible {", range: bodyStart.upperBound..<source.endIndex),
+              let footnoteEnd = source.range(of: ".padding(.top, Metrics.footnoteGap)", range: footnote.upperBound..<source.endIndex),
+              let window = source.range(of: "if let windowLabel, !windowLabel.isEmpty", range: bodyStart.upperBound..<footnote.lowerBound) else {
+            return XCTFail("could not isolate the window line above the footnote")
         }
-        let underFigure = String(source[bodyStart.upperBound..<figureEnd.lowerBound])
-        XCTAssertTrue(underFigure.contains("if let windowLabel, !windowLabel.isEmpty"),
-                      "the line is absent, not blank, when there is nothing to say (Do-NOT #8)")
-        XCTAssertTrue(underFigure.contains(".font(TitheTypography.subtitleSmall)"),
-                      "the same fine-print token the footnote below uses")
-        XCTAssertTrue(underFigure.contains("TitheColors.creamInk.opacity(TitheOpacity.faint)"),
-                      "the same ink rung the footnote below uses")
+        let line = String(source[window.upperBound..<footnote.lowerBound])
+        let foot = String(source[footnote.upperBound..<footnoteEnd.upperBound])
+        XCTAssertTrue(line.contains(".font(TitheTypography.subtitleSmall)") && foot.contains(".font(TitheTypography.subtitleSmall)"),
+                      "the same fine-print token the footnote uses")
+        XCTAssertTrue(line.contains(".foregroundStyle(TitheDark.ink70)") && foot.contains(".foregroundStyle(TitheDark.ink70)"),
+                      "the same ink rung the footnote uses")
     }
 }

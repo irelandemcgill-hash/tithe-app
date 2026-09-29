@@ -794,7 +794,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
 
     func test_theSeededShieldValuesReproduceTheFixtureClockAndTheMarkupProgress() {
         let v = SessionSeed.values(for: "sessionActive")
-        XCTAssertEqual(RedesignSessionLoopMapping.clockLabel(remainingSeconds: v.remainingSeconds), ScreenFixtures.shieldClockLabel)
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: v.remainingSeconds), ScreenFixtures.shieldClockLabel)
         XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: v.elapsedSeconds, totalSeconds: v.durationMinutes * 60),
                        TitheShieldDial<EmptyView>.Metrics.defaultProgress, accuracy: 0.0001)
         let u = SessionSeed.values(for: "commitUnlock")

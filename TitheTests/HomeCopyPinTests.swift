@@ -74,8 +74,10 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeIdle", text: "Decide where your attention goes.", source: "Commit:521", file: idle),
         .init(node: "homeIdle", text: "And what it\u{2019}s worth.", source: "Commit:524", file: idle),
         .init(node: "homeIdle", text: "Start reclaiming", source: "Tabs:210", file: idle),
-        .init(node: "homeIdle", text: "Reclaimed this month", source: "Commit:83", file: idle),
-        .init(node: "homeIdle", text: "Thursday, Aug 28", source: "Commit:65", file: fixtures),
+        // Step 2, Task 12 (2026-09-29): H11 draws the shared record card's "reclaimed this month"
+        // (the board's H11, her v2), where `Commit:83`'s sheet label stood. Moved, not deleted.
+        .init(node: "homeIdle", text: "reclaimed this month", source: "Tabs:270", file: home),
+        .init(node: "homeIdle", text: "Thursday 28 August", source: "Commit:65", file: fixtures),
         .init(node: "homeIdle", text: "+8h 12m from July", source: "Commit:84", file: fixtures),
 
         // MARK: homeFailure
@@ -90,13 +92,19 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeFailure", text: "Restore access", source: "Tabs:202", file: home),
 
         // MARK: homeActive
-        .init(node: "homeActive", text: "Your morning is protected until 11.", source: "Tabs:1367", file: fixtures),
-        .init(node: "homeActive", text: "remaining", source: "Tabs:86", file: home),
+        // Step 2, Task 9 (2026-09-29): H3 to her v2. `Tabs:1367`'s "Your morning is protected until
+        // 11." is replaced by P-100 (the fixture now takes the live shape), and `Tabs:86`'s
+        // "remaining" by her "left to reclaim", the shield dial's existing caption.
+        .init(node: "homeActive", text: "Protected until %@.", source: "Rulings 2026-09-29 P-100", file: copyBank),
+        .init(node: "homeActive", text: "left to reclaim",
+              source: "CopyBank:Shield.dialSubtitle (her H3 ruling, 2026-09-29)", file: copyBank),
         .init(node: "homeActive", text: "shielded", source: "Tabs:91", file: home),
-        .init(node: "homeActive", text: "Future if ended early", source: "Tabs:95", file: home),
+        // Step 2 (2026-09-29): `Tabs:95`'s "Future if ended early" is replaced by her P-101, the
+        // destination filled by the one resolver. Moved, not deleted.
+        .init(node: "homeActive", text: "to %@ if ended early", source: "Rulings 2026-09-29 P-101", file: home),
         .init(node: "homeActive", text: "View terms", source: "Tabs:107", file: home),
         .init(node: "homeActive", text: "End early", source: "Tabs:108", file: home),
-        .init(node: "homeActive", text: "Tuesday, Aug 11", source: "Tabs:1367", file: fixtures),
+        .init(node: "homeActive", text: "Tuesday 11 August", source: "Tabs:1367", file: fixtures),
 
         // MARK: homeSoon
         .init(node: "homeSoon", text: "You start reclaiming in 20 minutes.", source: "Commit:522", file: fixtures),
@@ -104,7 +112,9 @@ final class HomeCopyPinTests: XCTestCase {
               source: "template Commit:525 — '14 apps will be shielded until ' + end + ':00.'", file: fixtures),
 
         // MARK: homeReclaimed
-        .init(node: "homeReclaimed", text: "38 minutes came back to you.", source: "Commit:523", file: fixtures),
+        // Step 2, Task 9: her durations rule; the board's H5 ("1 hour 30 minutes" became "1h 30m").
+        .init(node: "homeReclaimed", text: "38m came back to you.",
+              source: "template Commit:523 — TitheType.fmtDur(duration) + ' came back to you.'", file: fixtures),
         // D-1 (copy test, Task 3; FD-85, 2026-09-16). `Commit:526`'s "Finished at 21:22." was
         // this table's one pin on a FIXTURE literal that shipped as live copy: it stood as
         // `HomeReclaimedScreen.subLine`'s parameter default and the live route never overrode
@@ -114,11 +124,11 @@ final class HomeCopyPinTests: XCTestCase {
         // Re-cited as absence + behaviour in
         // `testTheTwoSanctionedDeletionsAreGoneAndTheirSurvivorsStand`.
         .init(node: "homeReclaimed", text: "42h 56m", source: "Commit:520", file: fixtures),
-        .init(node: "homeReclaimed", text: "moved to Future \u{2014} pending",
-              source: "template Commit:531 — 'moved to ' + path + ' \u{2014} pending'", file: fixtures),
+        // Step 2, Task 9: "moved to Future — pending" is DELETED with the widget (her H5 ruling).
 
         // MARK: obOutstanding
-        .init(node: "obOutstanding", text: "to Future", source: "Tabs:136", file: home),
+        // Step 2 (2026-09-29): `Tabs:136`'s "to Future" is replaced by her P-97. Moved, not deleted.
+        .init(node: "obOutstanding", text: "to %@", source: "Rulings 2026-09-29 P-97", file: home),
         // Copy test, Task 3 (FD-85, ruling R-C13, 2026-09-16). This row pinned
         // "Complete the transfer you set." (`Tabs:138`) in `HomeScreen.swift` — the pill below
         // it in prose. The note now carries the fact the card omits, and it does not mint it:
@@ -140,25 +150,30 @@ final class HomeCopyPinTests: XCTestCase {
 
         // MARK: obPending
         .init(node: "obPending", text: "Transfer pending", source: "Tabs:170", file: obPending),
-        .init(node: "obPending", text: "On its way to Vanguard brokerage.",
-              source: "template Commit:585 — 'On its way to ' + pd.dest + '.', dest at Commit:393", file: fixtures),
+        // Step 2, Task 10: the fixture headline is P-104 composed by the live template
+        // (`ScreenFixtures.obPendingHeadline`), so the words live in the mapping's one constant.
+        .init(node: "obPending", text: "On its way to %@.", source: "Rulings 2026-09-29 P-104", file: homeMapping),
+        // Step 2 (2026-09-29): `Commit:586`'s note is replaced by her P-105. Moved, not deleted.
         .init(node: "obPending",
-              text: "Attested from your side now. Your bank confirms within two business days, and only then does it read as verified.",
-              source: "Commit:586", file: obPending),
+              text: "On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified.",
+              source: "Rulings 2026-09-29 P-105", file: obPending),
         .init(node: "obPending", text: "Attested", source: "Tabs:1570", file: obPending),
         .init(node: "obPending", text: "Verified", source: "Tabs:1534", file: obPending),
         .init(node: "obPending", text: "Not yet", source: "Commit:289", file: obPending),
-        .init(node: "obPending", text: "Today 21:22", source: "Commit:285", file: fixtures),
+        // Step 2, Task 10: the fixture stamp her v2 H6 draws (the live value is `attestedValue`).
+        .init(node: "obPending", text: "Today 4:12 PM", source: "Commit:285", file: fixtures),
         .init(node: "obPending", text: "Done", source: "Tabs:121", file: obPending),
 
         // MARK: obVerified
-        .init(node: "obVerified", text: "reached Future", source: "Tabs:186", file: home),
+        // Step 2 (2026-09-29): `Tabs:186`'s "reached Future" is replaced by her P-106. Moved.
+        .init(node: "obVerified", text: "reached %@", source: "Rulings 2026-09-29 P-106", file: home),
         .init(node: "obVerified", text: "Settled", source: "Tabs:182", file: home),
         .init(node: "obVerified", text: "Done", source: "Tabs:121", file: home),
 
         // MARK: homeEmpty
         .init(node: "homeEmpty", text: "Start with what your attention is worth.", source: "Tabs:208", file: home),
-        .init(node: "homeEmpty", text: "Your first session starts the count.", source: "Tabs:225", file: home),
+        // Step 2 (2026-09-29, D5): `Tabs:225`'s line is her P-76, reworded. Moved, not deleted.
+        .init(node: "homeEmpty", text: "Your first reclaimed time starts the count.", source: "Rulings 2026-09-29 P-76", file: home),
 
         // MARK: homeUnreadable
         .init(node: "homeUnreadable", text: "We can't read your Tithe history right now.", source: "Tabs:216", file: home),
@@ -233,15 +248,20 @@ final class HomeCopyPinTests: XCTestCase {
         // on purpose, so the number moves 46 -> 44 AND this message is rewritten to say what it
         // now guards. Moving the number without the message would leave a pin that no longer
         // names what it protects.
+        // Step 2, Task 9 (2026-09-29): a THIRD sanctioned deletion, 44 -> 43, with the founder's own
+        // word: her H5 ruling, "The "moved to Future, pending" widget is removed." The widget's
+        // absence is pinned in `RedesignHomeMappingTests.test_theH5WidgetIsGoneFromEveryRoute`.
         XCTAssertGreaterThanOrEqual(
-            Self.pins.count, 44,
-            "the Home copy table shrank below the TWO deletions sanctioned on 2026-09-16 under "
-            + "FD-85 (copy test, Task 3), which are the only two rows ever removed from it: "
+            Self.pins.count, 43,
+            "the Home copy table shrank below the THREE sanctioned deletions, the only rows ever "
+            + "removed from it. On 2026-09-29 her H5 ruling removed homeReclaimed's widget, "
+            + "\"moved to Future \u{2014} pending\" (pinned absent in RedesignHomeMappingTests). On "
+            + "2026-09-16, under FD-85 (copy test, Task 3), two: "
             + "homeFailure's \"Tithe can\u{27}t shield anything without it.\" (Tabs:200 — the "
             + "third statement of one fact on a four-element screen, CUT), and homeReclaimed's "
             + "\"Finished at 21:22.\" (Commit:526 — a fixture literal that shipped as every "
             + "member\u{27}s finish time, D-1, replaced by the record\u{27}s real endedAt stamp). "
-            + "Both are re-cited as absence pins in "
+            + "Those two are re-cited as absence pins in "
             + "testTheTwoSanctionedDeletionsAreGoneAndTheirSurvivorsStand. Any FURTHER row that "
             + "disappears is a deletion rather than a correction: re-cite the string where it "
             + "now lives, or record its cut with the founder\u{27}s word. Do not lower this "
@@ -270,8 +290,9 @@ final class HomeCopyPinTests: XCTestCase {
         let templates = Self.pins.filter(\.isTemplate).map(\.text).sorted()
         XCTAssertEqual(templates, [
             "14 apps will be shielded until 22:00.",
-            "On its way to Vanguard brokerage.",
-            "moved to Future \u{2014} pending",
+            // Step 2, Task 9: the widget's template left with the widget; H5's hero is a template
+            // now (the duration is `fmtDur`'s, the words the frame's).
+            "38m came back to you.",
         ].sorted(),
         "the set of template-derived Home strings changed — a literal that became a template, or the reverse, "
         + "is a copy-provenance change and needs its citation re-checked against the prototype")
@@ -280,17 +301,27 @@ final class HomeCopyPinTests: XCTestCase {
         // from the prototype, because the copy test's own finding was that the prototype's
         // line restated the screen's button. The prefix is admitted here AND fenced two lines
         // below, so "CopyBank:" cannot become a way to land an uncited string.
+        // Dated correction, 2026-09-29 (step 2, rulings addendum 36). A fourth provenance: her
+        // rulings file, cited by P-number. Admitted here and fenced below to the IDs in her table.
         for pin in Self.pins where !pin.isTemplate {
             XCTAssertTrue(pin.source.hasPrefix("Tabs:") || pin.source.hasPrefix("Commit:")
-                          || pin.source.hasPrefix("CopyBank:"),
-                          "\(pin.node): \"\(pin.text)\" carries no prototype or CopyBank citation")
+                          || pin.source.hasPrefix("CopyBank:") || pin.source.hasPrefix("Rulings 2026-09-29 "),
+                          "\(pin.node): \"\(pin.text)\" carries no prototype, CopyBank or rulings citation")
+        }
+        for pin in Self.pins where pin.source.hasPrefix("Rulings 2026-09-29 ") {
+            let id = String(pin.source.dropFirst("Rulings 2026-09-29 ".count))
+            XCTAssertEqual(Self.step2Strings.first { $0.id == id }?.text, pin.text,
+                           "\(pin.node): \"\(pin.text)\" cites \(id), which is not that string in her table")
         }
         let fromCopyBank = Self.pins.filter { $0.source.hasPrefix("CopyBank:") }
-        XCTAssertEqual(fromCopyBank.map(\.text), ["Reclaiming starts again once you move it."],
-                       "exactly one Home row is sourced from CopyBank rather than the prototype — "
-                       + "obOutstanding's note, under R-C13. Another one appearing here means a "
-                       + "string reached a Home surface without a prototype citation and without "
-                       + "its own ruling")
+        // Step 2, Task 9 (DATED CORRECTION, 2026-09-29): a second, H3's "left to reclaim", which her
+        // H3 ruling quotes ("the countdown, which reads "1h 27m / left to reclaim"") and which is the
+        // shield dial's existing caption. Its own ruling, named here.
+        XCTAssertEqual(fromCopyBank.map(\.text), ["left to reclaim", "Reclaiming starts again once you move it."],
+                       "exactly two Home rows are sourced from CopyBank rather than the prototype — "
+                       + "obOutstanding's note, under R-C13, and H3's caption, under her H3 ruling. "
+                       + "Another one appearing here means a string reached a Home surface without "
+                       + "a prototype citation and without its own ruling")
     }
 
     /// Copy test, Task 3 (FD-85, 2026-09-16). The three findings this task landed on the Home
@@ -342,8 +373,8 @@ final class HomeCopyPinTests: XCTestCase {
         // The behavioural half: the parameter's default renders nothing.
         XCTAssertEqual(
             HomeReclaimedScreen(
-                dateLabel: "Thursday, Aug 28", heroLine: "38 minutes came back to you.",
-                reclaimedValueLabel: "42h 56m", comparisonLabel: "", widgetValue: "", widgetLabel: ""
+                dateLabel: "Thursday 28 August", heroLine: "38m came back to you.",
+                reclaimedValueLabel: "42h 56m", comparisonLabel: ""
             ).subLine, "",
             "HomeReclaimedScreen.subLine's default must stay EMPTY: a caller that passes no sub "
             + "line has no stamp to state, and an empty sub line draws no line at all"
@@ -440,17 +471,259 @@ final class HomeCopyPinTests: XCTestCase {
     /// are reached through the same kind of internal forwarding window R-C15 opened for
     /// `outstandingTransferNote`. Expected values are the plan's, byte for byte.
     ///
-    /// *** NAMED MUTANT `m1-destination-ignores-gift` (`destinationLine` returns `toFuture`
-    /// whatever `isGift` is): dies on the second assertion here. ***
+    /// CORRECTED 2026-09-29 (step 2, rulings addendum 36). The destination line and the settled
+    /// line no longer choose between "Future" and "Philanthropy": both take the ONE resolved
+    /// destination (`DestinationNaming.destination`, which is the cause name for a gift), so
+    /// P-64a and P-66a are superseded (revision "Reading"). The CTA and the note keep their
+    /// `isGift` selectors unchanged: her table does not cover them.
+    ///
+    /// *** NAMED MUTANTS: `5-destination-ignored` (`destinationLine` returns a fixed "to Future")
+    /// dies on the first assertion; `5-settled-ignored` (`settledLine` returns a fixed "reached
+    /// Future") dies on the settled assertions; `5-stake-ignored` (`stakeIfEndedLabel` returns
+    /// "Future if ended early") dies on the stake assertions. ***
     func test_homeObligationCopyIsPathAware() {
-        XCTAssertEqual(RedesignHomeScreen.destinationLine(isGift: false), "to Future")
-        XCTAssertEqual(RedesignHomeScreen.destinationLine(isGift: true), "to Philanthropy")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(destination: "Chase Savings"), "to Chase Savings")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(destination: "American Red Cross"), "to American Red Cross")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(destination: DestinationNaming.noAccountFallback),
+                       "to your financial future")
         XCTAssertEqual(RedesignHomeScreen.obligationCTA(isGift: false), "Complete transfer")
         XCTAssertEqual(RedesignHomeScreen.obligationCTA(isGift: true), CopyBank.Obligation.giveCTA)
         XCTAssertEqual(RedesignHomeScreen.blockingNote(isGift: false), "Reclaiming starts again once you move it.")
         XCTAssertEqual(RedesignHomeScreen.blockingNote(isGift: true), "Reclaiming starts again once you give it.")
-        XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: false), "reached Future")
-        XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: true), "reached Philanthropy")
+        XCTAssertEqual(RedesignHomeScreen.settledLine(destination: "Chase Savings"), "reached Chase Savings")
+        XCTAssertEqual(RedesignHomeScreen.settledLine(destination: "American Red Cross"), "reached American Red Cross")
+        XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: "Chase Savings"), "to Chase Savings if ended early")
+        XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: "the house"), "to the house if ended early")
+    }
+
+    /// Step 2, Task 10 (D4, addendum 36). Her table: "| Attested, not matched | moved to %@ (P-106b,
+    /// numbered P-115) | On your word (P-107) |" and "| Matched | reached %@ (P-106) | Settled |".
+    /// `attested` is `ObligationSurface.settledRecede`'s own bool, read only.
+    ///
+    /// *** NAMED MUTANT `10-attested-inverted`: swap the two arms of `settledLines` (`!attested`);
+    /// both forms' assertions die. ***
+    func test_h7ReadsOnYourWordUntilAMatch() {
+        let matched = RedesignHomeScreen.settledLines(attested: false, destination: "Chase Savings")
+        XCTAssertEqual(matched.main, "reached Chase Savings")
+        XCTAssertEqual(matched.small, "Settled")
+        let onWord = RedesignHomeScreen.settledLines(attested: true, destination: "Chase Savings")
+        XCTAssertEqual(onWord.main, "moved to Chase Savings")
+        XCTAssertEqual(onWord.small, "On your word")
+        XCTAssertEqual(RedesignHomeScreen.settledLines(attested: true, destination: "American Red Cross").main,
+                       "moved to American Red Cross", "a gift's destination is its cause name, from the resolver")
+    }
+
+    // MARK: - Task 5: her strings, each under its P-number (step 2 rulings, addendum 36)
+
+    private static let obligationScreens = "Tithe/Screens/Redesign/ObligationScreens.swift"
+    private static let homeMapping = "Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift"
+    /// Step 2, Task 12: P-109 to P-113 moved from `HomeIdleScreen` to the module that draws them.
+    private static let module = "Tithe/Components/Redesign/HomeRedirectsModule.swift"
+
+    /// Her table ("Her strings", revision.md), byte for byte, and the file whose constant carries
+    /// each. P-114 and P-115 are the two IDs assigned for the lines she asked to number.
+    private static let step2Strings: [(id: String, text: String, file: String)] = [
+        ("P-76", "Your first reclaimed time starts the count.", home),
+        ("P-96", "Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on.", home),
+        ("P-97", "to %@", home),
+        ("P-98", "Couldn\u{2019}t check just now.", copyBank),
+        // Step 2, Task 8: P-99 moved with H2b from `ObLapsedScreen` to Home's card.
+        ("P-99", "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.", home),
+        ("P-114", "The 7 days passed.", home),
+        ("P-100", "Protected until %@.", copyBank),
+        ("P-101", "to %@ if ended early", home),
+        ("P-102", "You start reclaiming in %@.", homeMapping),
+        ("P-103", "%@ will be shielded until %@.", homeMapping),
+        ("P-104", "On its way to %@.", homeMapping),
+        ("P-105", "On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified.", obPending),
+        ("P-106", "reached %@", home),
+        ("P-115", "moved to %@", home),
+        ("P-107", "On your word", home),
+        ("P-108", "%@ in %@", home),
+        ("P-109", "Verified", module),
+        ("P-110", "Pending", module),
+        ("P-111", "Delivered", module),
+        ("P-112", "%@", module),
+        ("P-113", "read from Apple Health", module),
+        ("B4", "Move it into %@.", obligationScreens),
+    ]
+
+    /// Every string in her table is a constant in code, and the constant sits directly under a
+    /// doc comment that opens with its P-number: the ID a reviewer searches for lands on the
+    /// declaration that carries the words. The first code line after the comment block must
+    /// declare exactly that literal; a string that drifts by one character, or an ID moved onto a
+    /// different constant, fails here naming the ID.
+    ///
+    /// *** NAMED MUTANT `5-p-string-drift`: alter one character of any of the 22 strings in its
+    /// source file; this test dies naming the ID. ***
+    func test_herStep2StringsSitUnderTheirPNumbers() throws {
+        XCTAssertEqual(Self.step2Strings.count, 22, "her table has 22 rows (P-109/P-110/P-111 are three)")
+        XCTAssertEqual(Set(Self.step2Strings.map(\.id)).count, 22)
+        for entry in Self.step2Strings {
+            let lines = try RedesignSourceScan.sourceFile(entry.file)
+                .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            let pattern = "^\\s*/// " + NSRegularExpression.escapedPattern(for: entry.id) + "[ ,(]"
+            let docIndices = lines.indices.filter { lines[$0].range(of: pattern, options: .regularExpression) != nil }
+            XCTAssertEqual(docIndices.count, 1, "\(entry.id): expected one doc comment opening with the ID in \(entry.file)")
+            guard let doc = docIndices.first else { continue }
+            let declaration = lines[(doc + 1)...].first {
+                !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+            }
+            let resolved = Self.normalised(declaration ?? "")
+            XCTAssertTrue(resolved.contains("= \"\(entry.text)\""),
+                          "\(entry.id): the declaration under its doc comment is not \"\(entry.text)\" "
+                          + "(found: \(declaration ?? "nothing"))")
+        }
+    }
+
+    /// The values the member reads, for the strings today's layouts already draw.
+    func test_herStep2StringsReadAsTheMemberSeesThem() {
+        XCTAssertEqual(RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings").body,
+                       "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.")
+        XCTAssertEqual(RedesignHomeScreen.recordComparisonLine(duration: "38h 2m", month: "August"), "38h 2m in August",
+                       "P-108 as the member reads it")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: "Chase Savings"), "Move it into Chase Savings.")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: DestinationNaming.noAccountFallback),
+                       "Move it into your financial future.")
+        XCTAssertEqual(RedesignHomeMapping.pendingHeadline(destination: "Chase Savings"), "On its way to Chase Savings.")
+        XCTAssertEqual(CopyBank.Obligation.checkFailedNotice, "Couldn\u{2019}t check just now.")
+        XCTAssertEqual(String(format: CopyBank.Home.activeHeadlineFormat, "11:00 AM"), "Protected until 11:00 AM.")
+    }
+
+    /// Her words: "Never hard-code 'Future' or 'your savings'." On the redesign Home and B4
+    /// surfaces no string literal names a destination any more; each destination comes from the
+    /// resolver. Step 2, Task 9 (DATED CORRECTION, 2026-09-29): the one literal this allowed, H5's
+    /// "moved to Future — pending" widget, is deleted with the widget, so nothing is allowed now.
+    ///
+    /// *** NAMED MUTANT `5-future-back`: put "to Future" back as `destinationLine`'s literal; dies
+    /// here and on `test_homeObligationCopyIsPathAware`. ***
+    func test_noHardCodedDestinationSurvivesOnHomeOrB4() throws {
+        let files = [Self.home, Self.idle, Self.commitFlow, Self.obPending, Self.obligationScreens, Self.homeMapping,
+                     "Tithe/Screens/Redesign/RedesignHomeContent.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift", Self.module]
+        let allowed: Set<String> = []
+        for file in files {
+            for literal in try Self.stringLiterals(in: file) where !allowed.contains(literal) {
+                let lowered = literal.lowercased()
+                for phrase in ["to future", "reached future", "future if ended", "your savings"] {
+                    XCTAssertFalse(lowered.contains(phrase), "\(file): \"\(literal)\" hard-codes a destination")
+                }
+            }
+        }
+    }
+
+    /// The vocabulary law over every string literal in the Home and obligation screen files, not
+    /// only the pinned rows: a new literal cannot bring a banned word onto Home unseen.
+    ///
+    /// *** NAMED MUTANT `5-banned-word`: put "Your first session starts the count." back as
+    /// `emptySub`; dies here naming the file and the word. ***
+    ///
+    /// Step 2 final review, item 4 (2026-09-29): "failure" joins the list, matched on word
+    /// boundaries inside string literals only (so an identifier or a debug node such as
+    /// `homeFailure` cannot trip it), and the scan reaches the four files that also compose Home's
+    /// and B4's words: the mapping, the content, the redirects module and the fulfill flow.
+    /// *** NAMED MUTANT `ff4-failure-word`: a literal "Transfer failure." added to
+    /// `HomeRedirectsModule.Copy`; dies here naming the file and the word. ***
+    func test_noBannedWordSurvivesOnHome() throws {
+        let directory = "Tithe/Screens/Redesign"
+        let screens = try RedesignSourceScan.swiftFiles(in: directory).filter {
+            let name = ($0 as NSString).lastPathComponent
+            return name.hasPrefix("Home") || name.hasPrefix("Ob")
+        }
+        XCTAssertEqual(screens.count, 5, "HomeCommitFlowScreens, HomeIdleScreen, HomeScreen, ObPendingScreen, ObligationScreens")
+        let files = screens + [Self.homeMapping,
+                               "Tithe/Screens/Redesign/RedesignHomeContent.swift",
+                               Self.module,
+                               "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"]
+        let banned = ["session", "window", "owed", "unlock", "streak", "discipline", "punishment"]
+        let failure = try NSRegularExpression(pattern: "\\bfailure\\b")
+        for file in files {
+            for literal in try Self.stringLiterals(in: file) {
+                let lowered = literal.lowercased()
+                for word in banned {
+                    XCTAssertFalse(lowered.contains(word), "\(file): banned word \"\(word)\" in \"\(literal)\"")
+                }
+                let hit = failure.firstMatch(in: lowered, range: NSRange(lowered.startIndex..., in: lowered))
+                XCTAssertNil(hit, "\(file): banned word \"failure\" in \"\(literal)\"")
+            }
+        }
+        // The boundary is a word's, not a substring's: an identifier-shaped literal passes.
+        XCTAssertNil(failure.firstMatch(in: "homefailure", range: NSRange(location: 0, length: 11)))
+        XCTAssertNotNil(failure.firstMatch(in: "a failure.", range: NSRange(location: 0, length: 10)))
+    }
+
+    /// Every one-line string literal in a file's comment-stripped code, escapes resolved.
+    private static func stringLiterals(in file: String) throws -> [String] {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(file))
+        let regex = try NSRegularExpression(pattern: "\"((?:[^\"\\\\\\n]|\\\\.)*)\"")
+        let range = NSRange(code.startIndex..., in: code)
+        return regex.matches(in: code, range: range).compactMap {
+            Range($0.range(at: 1), in: code).map { normalised(String(code[$0])) }
+        }
+    }
+
+    // MARK: - Task 4b: the one destination resolver (step 2 rulings, addendum 36; D6)
+    //
+    // Her words: "Every destination string uses the account name on record ... Philanthropy uses
+    // the cause name. When no account name is on record, use 'your financial future'. Never
+    // hard-code 'Future' or 'your savings'." D6 (taken as recommended, addendum 37): the linked
+    // account first, then the member's own name, then the fallback.
+    //
+    // *** NAMED MUTANTS: `4b-swap-operands` (the linked and member operands of the `??` chain
+    // swapped) dies on `test_destination_linkedAccountNameWinsOverTheMembersOwnName`;
+    // `4b-cause-fallback` (`.cause` returns `noAccountFallback`) dies on
+    // `test_destination_aCauseRecordReadsTheCauseNameEvenWhenAnAccountIsLinked`. ***
+
+    func test_destination_linkedAccountNameWinsOverTheMembersOwnName() {
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil,
+                                          linkedAccountName: "Chase Savings", memberName: "the house"),
+            "Chase Savings",
+            "D6: the linked account's name is the account name on record; the member's own name is second")
+    }
+
+    func test_destination_theMembersOwnNameWhenNothingIsLinked() {
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil,
+                                          linkedAccountName: nil, memberName: "the house"),
+            "the house")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil,
+                                          linkedAccountName: "   ", memberName: "the house"),
+            "the house",
+            "a blank linked name is no name: it must not win over the member's own")
+    }
+
+    func test_destination_theFallbackWhenNoNameIsOnRecord() {
+        XCTAssertEqual(DestinationNaming.noAccountFallback, "your financial future")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil, linkedAccountName: nil, memberName: nil),
+            "your financial future")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: nil, causeName: nil, linkedAccountName: " \n ", memberName: "\t"),
+            "your financial future",
+            "blank names are no names; a state with no record reads the same fallback")
+    }
+
+    func test_destination_aCauseRecordReadsTheCauseNameEvenWhenAnAccountIsLinked() {
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .cause, causeName: "American Red Cross",
+                                          linkedAccountName: "Chase Savings", memberName: "the house"),
+            "American Red Cross",
+            "Philanthropy uses the cause name, never the account")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .cause, causeName: "  ",
+                                          linkedAccountName: "Chase Savings", memberName: "the house"),
+            "your financial future",
+            "a cause record with no cause on record reads the fallback, not a bank account's name")
+    }
+
+    func test_destination_aLongAccountNameIsCappedAtTheExistingMaxLength() {
+        let forty = String(repeating: "a", count: 40)
+        let resolved = DestinationNaming.destination(method: .future, causeName: nil,
+                                                     linkedAccountName: forty, memberName: nil)
+        XCTAssertEqual(resolved.count, DestinationNaming.maxLength)
+        XCTAssertEqual(resolved.count, 24)
     }
 
     /// The vocabulary law, applied to the eleven states' own copy rather than
@@ -466,12 +739,10 @@ final class HomeCopyPinTests: XCTestCase {
             }
             XCTAssertFalse(pin.text.contains("!"), "\(pin.node): exclamation point in \"\(pin.text)\"")
         }
-        // The one em dash in the family is the prototype's own, inside a
-        // template it builds itself — recorded rather than forbidden.
+        // The one em dash the family carried was the prototype's own, inside the H5 widget's
+        // template. Step 2, Task 9 (DATED CORRECTION, 2026-09-29): the widget is deleted, so the
+        // brand rule now holds without exception.
         let emDashed = Self.pins.filter { $0.text.contains("\u{2014}") }
-        XCTAssertEqual(emDashed.count, 1)
-        XCTAssertEqual(emDashed.first?.text, "moved to Future \u{2014} pending")
-        XCTAssertTrue(emDashed.first?.isTemplate ?? false,
-                      "an em dash appeared in Home copy that is NOT the prototype's own widget template")
+        XCTAssertEqual(emDashed.map(\.text), [], "an em dash appeared in Home copy")
     }
 }

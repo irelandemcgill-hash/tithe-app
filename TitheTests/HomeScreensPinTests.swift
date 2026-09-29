@@ -85,8 +85,19 @@ final class HomeScreensPinTests: XCTestCase {
             return
         }
         let alertBranch = source[alertStart.upperBound..<alertEnd.lowerBound]
-        XCTAssertTrue(alertBranch.contains("TitheColors.cream"), "obDayTen's alert card must fill with TitheColors.cream")
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): H12's card is the board's solid surface
+        // (`HomeCarriedAlertCard`, `TitheDark.tile`), not the retired butter card; the red rule is
+        // unchanged, and now also reads the card's own drawing.
+        XCTAssertTrue(alertBranch.contains("HomeCarriedAlertCard("), "obDayTen's alert card is the board's")
         XCTAssertFalse(alertBranch.contains("rouge"), "obDayTen's alert card must never reference a rouge/red token")
+        guard let card = source.range(of: "struct HomeCarriedAlertCard: View {"),
+              let cardEnd = source.range(of: "\n}\n", range: card.upperBound..<source.endIndex) else {
+            return XCTFail("could not locate HomeCarriedAlertCard")
+        }
+        let cardBody = source[card.upperBound..<cardEnd.lowerBound]
+        XCTAssertTrue(cardBody.contains("fill(TitheDark.tile)"))
+        XCTAssertFalse(cardBody.contains("rouge") || cardBody.contains("TitheDark.red"),
+                       "the alert card never reads as a warning: no red")
     }
 
     // MARK: - Empty modules disappear, never zero-fill
@@ -124,20 +135,217 @@ final class HomeScreensPinTests: XCTestCase {
 
     // MARK: - Empty's own subtext never zero-fills / never renders for other states
 
-    /// Iteration-1 bug (fixed): the "Your first session starts the count."
-    /// subtext was nested INSIDE the bottom-aligned state block, corrupting
-    /// the CTA's own position. Pins the fix's shape: the subtext is gated
-    /// on `state == .empty` specifically, not rendered as part of every
-    /// state's own block.
-    func testEmptySubtextIsGatedOnTheEmptyStateOnly() throws {
-        let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
-        let source = Self.codeOnly(raw)
-        guard let range = source.range(of: "private var emptyBelowBlockSub: some View {") else {
-            XCTFail("could not locate emptyBelowBlockSub")
-            return
+    /// Iteration-1 bug (fixed): the "Your first session starts the count." subtext was nested
+    /// INSIDE the bottom-aligned state block, corrupting the CTA's own position.
+    ///
+    /// Step 2, Task 11 (DATED CORRECTION, 2026-09-29). The board's H10 is one top-anchored column
+    /// (`Home Workbench.dc.html`, H10: the headline, the pill, then P-76 at `margin-top:48px` on
+    /// the column's `gap:18px`), so the sibling `emptyBelowBlockSub` is gone and P-76 lives in
+    /// `emptyBlock`, which only the `.empty` state draws (`stateBlock`'s `case .empty`). It sits
+    /// AFTER the pill and the block carries no record card ("no other modules").
+    ///
+    /// *** NAMED MUTANT `11-empty-sub-sibling`: restore an `emptyBelowBlockSub` sibling; dies. ***
+    func testEmptySubtextIsInTheEmptyBlockAfterThePillAndNothingElseFollows() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertFalse(source.contains("emptyBelowBlockSub"), "P-76 is inside the column now")
+        let block = try Self.block("private var emptyBlock: some View {", in: source)
+        guard let pill = block.range(of: "TithePillButton(Copy.startReclaimingCTA"),
+              let sub = block.range(of: "Text(Copy.emptySub)") else {
+            return XCTFail("emptyBlock must draw the pill and P-76")
         }
-        let tail = source[range.upperBound...].prefix(120)
-        XCTAssertTrue(tail.contains("state == .empty"))
+        XCTAssertLessThan(pill.lowerBound, sub.lowerBound, "P-76 sits under the pill")
+        XCTAssertTrue(block.contains("style: .glass"), "the board's pill is the glass tone")
+        XCTAssertTrue(block.contains(".foregroundStyle(TitheDark.ink60)"), "P-76 is Roman 17 at 60%")
+        XCTAssertFalse(block.contains("HomeRecordCard"), "a member with no record has no record card")
+        XCTAssertTrue(source.contains("case .empty: emptyBlock"))
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .empty) ?? 0, 404 - 58 - 14.4, accuracy: 0.01)
+        XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .empty), 460)
+    }
+
+    /// Isolates one `private var x: some View {` body (to its closing brace at the same indent).
+    ///
+    /// Step 2, Task 12 (Task 11 review): a scan miss FAILS. It threw `XCTSkip`, which reported a
+    /// renamed or deleted block as a skipped test, so every pin reading it went quiet exactly when
+    /// the code it guards moved.
+    private static func block(_ opener: String, in source: String) throws -> String {
+        guard let start = source.range(of: opener),
+              let end = source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex) else {
+            XCTFail("could not isolate \(opener): the block was renamed, moved or deleted, or the scan broke")
+            throw ScanMiss(opener: opener)
+        }
+        return String(source[start.upperBound..<end.lowerBound])
+    }
+
+    private struct ScanMiss: Error { let opener: String }
+
+    // MARK: - Step 2, Task 11: H8, H9, H10
+
+    /// H8 (her v2 `H8 Upcoming.jpg`, the board's H8): the Upcoming card carries the 3pt red edge
+    /// and a chevron, and tapping it opens the Schedule tab through `viewTerms` (which
+    /// `HomeView.redesignActions` answers with `selectTab(.schedule)` when no session runs; that
+    /// half is pinned in `RedesignHomeMappingTests`). The record card is inside the column and
+    /// carries P-108; the pill is the glass tone; the column is top-anchored at 344pt.
+    ///
+    /// *** NAMED MUTANTS `11-upcoming-taps-nothing` (`viewTerms()` replaced by `startReclaiming()`
+    /// in the card), `11-upcoming-no-edge` (drop `HomeShieldEdge()`), `11-upcoming-plain-pill`
+    /// (drop `style: .glass`): each dies on its own assertion. ***
+    func testUpcomingCardIsTheBoardsWithTheShieldEdgeAndOpensSchedule() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        // Step 2, Task 12: the card is one shared drawing, `HomeScheduledCard` (H8 and H11); H8's
+        // `upcomingCell` hands it `viewTerms`.
+        let cell = try Self.block("private var upcomingCell: some View {", in: source)
+        XCTAssertTrue(cell.contains("HomeScheduledCard(title: content.upcomingTitle, action: { viewTerms() })"),
+                      "the card opens the Schedule tab through viewTerms")
+        XCTAssertFalse(cell.contains("startReclaiming()"))
+        let card = try Self.block("struct HomeScheduledCard: View {", in: source)
+        XCTAssertTrue(card.contains("action()"), "the card calls the action it is given")
+        XCTAssertTrue(card.contains(".overlay(alignment: .leading) { HomeShieldEdge() }"), "the 3pt red edge marks scheduled time")
+        XCTAssertTrue(card.contains("Image(systemName: \"chevron.right\")"))
+        XCTAssertTrue(card.contains("Text(Copy.upcomingLabel)"))
+        XCTAssertTrue(source.contains("static let upcomingLabel = \"Upcoming\""), "the label as her v2 draws it (new copy, pending review)")
+        XCTAssertTrue(card.contains("fill(TitheDark.tile)"), "the board's #2E1F13")
+        let block = try Self.block("private var upcomingBlock: some View {", in: source)
+        XCTAssertTrue(block.contains("style: .glass"), "the board's pill is the glass tone")
+        XCTAssertTrue(block.contains("HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)"),
+                      "P-108 rides the record card")
+        XCTAssertTrue(source.contains("&& state != .upcomingRelevant"), "the shared record card stays out of H8's column")
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .upcomingRelevant) ?? 0, 344 - 58 - 14.4, accuracy: 0.01)
+        XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .upcomingRelevant), 400)
+    }
+
+    // MARK: - Step 2, Task 12: H11, H11 carried, H12
+
+    /// H11 (her v2 `H11 Idle.jpg`, the board's H11): the date at the shared 58pt; the glass pill;
+    /// the carried card under the pill; the record card as the display number with P-108; then
+    /// "Where it redirects", the insight line and the Upcoming card, each absent when empty. The
+    /// two frames: 420pt slot for idle, 340pt for carried with h11c at its measured -86pt.
+    ///
+    /// *** NAMED MUTANTS `12-module-always` (drop the `!redirectCells.isEmpty` gate),
+    /// `12-record-small` (drop `isDisplay: true`), `12-h11c-centred` (carried offset 0),
+    /// `12-plain-pill` (drop `.glass`): each dies on its own assertion. ***
+    func test_h11IsTheBoardsColumnWithEveryModuleAbsentWhenEmpty() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertTrue(source.contains(".padding(.top, RedesignHomeDateHeader.top)"), "the shared 58pt, not 64")
+        // Fix round 1: the scroll capture aid lives on the DEBUG router, not on the Release screen.
+        XCTAssertFalse(source.contains("opensAtEnd") || source.contains("defaultScrollAnchor"),
+                       "no capture parameter on the Release screen")
+        let router = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        XCTAssertTrue(router.contains(".defaultScrollAnchor(HomeSeed.scrolledToEnd(arguments: args) ? .bottom : nil)"))
+        XCTAssertTrue(source.contains("TithePillButton(Copy.startCTA, style: .glass, haptic: .none, action: startReclaiming)"))
+        let hero = try Self.block("private var heroColumn: some View {", in: source)
+        XCTAssertTrue(hero.contains("if hasCarriedStanding {\n                HomeCarriedStandingCard("),
+                      "the carried card sits under the pill, above the record")
+        let record = try Self.block("private var recordSection: some View {", in: source)
+        XCTAssertTrue(record.contains("HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel, isDisplay: true)"))
+        XCTAssertTrue(record.contains("if !redirectCells.isEmpty {\n                HomeRedirectsModule(cells: redirectCells)"),
+                      "no records, no module")
+        XCTAssertTrue(record.contains("if !insightLine.isEmpty {"))
+        XCTAssertTrue(record.contains("if !upcomingTitle.isEmpty {\n                HomeScheduledCard(title: upcomingTitle, action: viewUpcoming)"))
+        // Fix round 1: the gaps around the sub, measured against the board pictures.
+        let idleFrame = HomeIdleScreen.Frame.for(carried: false)
+        XCTAssertEqual(idleFrame.photoSlotHeight, 420)
+        XCTAssertEqual(idleFrame.photoOffsetY, 0)
+        XCTAssertFalse(idleFrame.isCarried)
+        XCTAssertEqual(idleFrame.statementToSub, 14.8, accuracy: 0.001)
+        XCTAssertEqual(idleFrame.subToPill, 25.9, accuracy: 0.001)
+        let carried = HomeIdleScreen.Frame.for(carried: true)
+        XCTAssertEqual(carried.photoSlotHeight, 340)
+        XCTAssertEqual(carried.photoOffsetY, -86)
+        XCTAssertEqual(carried.statementToSub, 13.3, accuracy: 0.001)
+        XCTAssertEqual(carried.subToPill, 15.7, accuracy: 0.001)
+        XCTAssertEqual(HomeIdleScreen.Metrics.heroOverlap, 57)
+        let module = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/HomeRedirectsModule.swift"))
+        XCTAssertTrue(module.contains("if !cells.isEmpty {"), "the module draws nothing without cells")
+        XCTAssertTrue(module.contains("fill(TitheDark.tile)"), "the solid surface, Tithe reports")
+        XCTAssertFalse(module.contains("HomeShieldEdge"), "the red edge marks the shield only, never money")
+        XCTAssertFalse(module.contains("chevron"), "derived values, no navigation")
+        XCTAssertTrue(module.contains("static var heading: String { CopyBank.Home.redirectsHeading }"),
+                      "the existing string, named not re-typed")
+    }
+
+    /// The flow hands H11 its live content: P-108, the cells, the insight and the slot.
+    func test_h11IsFedItsModulesByTheFlow() throws {
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
+        for wire in ["comparisonLabel: content.recordComparisonLabel", "redirectCells: content.redirectCells",
+                     "insightLine: content.insightLine", "upcomingTitle: content.upcomingTitle",
+                     "viewUpcoming: actions.viewTerms"] {
+            XCTAssertTrue(flow.contains(wire), "RedesignHomeFlow does not pass \(wire)")
+        }
+    }
+
+    /// H12 (the board's `H12 Carried alert.png`): the 340pt slot, the column at 284pt, the
+    /// statement and the glass pill; the alert card on the solid surface opens B8 through
+    /// `carriedAlertTap` (FD-6 unchanged); the figure splits "3,000" / " steps".
+    ///
+    /// *** NAMED MUTANT `12-alert-taps-nothing` (the card's action no longer calls
+    /// `carriedAlertTap()`): dies. ***
+    func test_h12IsTheBoardsAlertCardUnderTheStatement() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let idle = try Self.block("private var idleBlock: some View {", in: source)
+        XCTAssertTrue(idle.contains("statementHeadline(Copy.idleHeadline)"))
+        XCTAssertTrue(idle.contains("style: .glass"))
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .idle) ?? 0, 284 - 58 - 14.4, accuracy: 0.01)
+        XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .idle), 340)
+        guard let alert = source.range(of: "case .alert:") else { return XCTFail("the alert arm is gone") }
+        let arm = String(source[alert.upperBound...].prefix(900))
+        XCTAssertTrue(arm.contains("HomeCarriedAlertCard("))
+        XCTAssertTrue(arm.contains("carriedAlertTap()"), "the card opens B8 as ruled")
+        let card = try Self.block("struct HomeCarriedAlertCard: View {", in: source)
+        XCTAssertTrue(card.contains("fill(TitheDark.tile)"))
+        XCTAssertFalse(card.contains("HomeShieldEdge"))
+        // Fix round 1 (controller ruling): H12 draws no record card; the board has none.
+        //
+        // *** NAMED MUTANT `12f-h12-record` (drop `&& state != .idle` from `showsRecord`): dies. ***
+        XCTAssertFalse(idle.contains("HomeRecordCard"))
+        guard let shows = source.range(of: "private var showsRecord: Bool {") else { return XCTFail("showsRecord is gone") }
+        XCTAssertTrue(source[shows.upperBound...].prefix(400).contains("&& state != .idle"),
+                      "H12 draws no record card under the alert card")
+        // Fix round 1: the chevron matches the board's 11pt glyph (13pt SF, 0.85pt ink per point).
+        XCTAssertEqual(HomeCarriedAlertCard.Metrics.chevronSize, 13)
+        XCTAssertEqual(HomeScheduledCard.Metrics.chevronSize, 13)
+        XCTAssertTrue(HomeStandingFigure.parts("3,000 steps") == ("3,000", " steps"))
+        XCTAssertTrue(HomeStandingFigure.parts("7,000 of 10,000") == ("7,000", " of 10,000"))
+        XCTAssertTrue(HomeStandingFigure.parts("12") == ("12", ""))
+    }
+
+    /// H9 (the board's `H9 Unreadable.png`, her ruling): framed photograph, the headline, Clarity's
+    /// L3 sub reused (one source), and "Try again" as the quiet-tone pill, top-anchored 22pt under
+    /// the photograph. History that cannot be read is never drawn as empty: no record card.
+    ///
+    /// *** NAMED MUTANTS `11-unreadable-own-sub` (a second literal instead of Clarity's line),
+    /// `11-unreadable-outline` (`.outlineDark` back on "Try again"): each dies. ***
+    func testUnreadableIsTheBoardsWithClaritysSubAndAQuietTryAgain() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let block = try Self.block("private var unreadableBlock: some View {", in: source)
+        XCTAssertTrue(block.contains("Text(Copy.unreadableSub)"))
+        XCTAssertTrue(block.contains("TithePillButton(Copy.tryAgainCTA, style: .quietTone, action: tryAgain)"))
+        XCTAssertFalse(block.contains("borderAlpha"), "no 0.40 outline: the board draws cream at 8%")
+        XCTAssertFalse(block.contains("HomeRecordCard"))
+        XCTAssertTrue(source.contains("static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }"),
+                      "reused from Clarity's L3, not re-typed")
+        XCTAssertEqual(RedesignClarityScreen.Copy.unreadableSub, "Nothing is lost. It just can't be shown yet.")
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .unreadable), 22)
+        XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: .unreadable), .framed)
+    }
+
+    /// H8's capture route (her ruling: "This state needs a debug route before it can be
+    /// captured."). `homeUpcoming` resolves, the router draws `.upcomingRelevant` over a fixture
+    /// slot, and only that state's fixture carries a scheduled session.
+    ///
+    /// *** NAMED MUTANT `11-upcoming-fixture-everywhere` (give every state's fixture the slot): the
+    /// `.idle` assertion here and `RedesignHomeMappingTests`' default check die. ***
+    func testHomeUpcomingIsARoutedCaptureNodeOverAFixtureSlot() throws {
+        XCTAssertEqual(DebugScreenRouter.resolve("homeUpcoming"), .homeUpcoming)
+        let router = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        guard let arm = router.range(of: "case .homeUpcoming:\n            RedesignHomeScreen(") else {
+            return XCTFail("the router must draw homeUpcoming with RedesignHomeScreen")
+        }
+        XCTAssertTrue(String(router[arm.upperBound...].prefix(200)).contains("state: .upcomingRelevant"))
+        let upcoming = ScreenFixtures.homeContent(for: .upcomingRelevant)
+        XCTAssertTrue(upcoming.hasUpcoming)
+        XCTAssertEqual(upcoming.upcomingTitle, "Tuesday 9:00 AM to 11:00 AM")
+        XCTAssertFalse(ScreenFixtures.homeContent(for: .idle).hasUpcoming)
+        XCTAssertFalse(upcoming.recordComparisonLabel.isEmpty, "P-108 rides H8's record card")
     }
 
     // MARK: - TitheTabBar variant table (2026-09-03 primitive-fix round)
@@ -162,11 +370,16 @@ final class HomeScreensPinTests: XCTestCase {
     /// default parameter value (`.commitFlow`) is what they already rely on, and adding an
     /// explicit style argument to either would be an unreviewed, out-of-scope behavior change
     /// for screens this fix was not asked to touch.
+    ///
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29): H4 and H5 are rebuilt to the handoff board,
+    /// which draws its one bar (D1, `.standard`) on them as on every Home state, so
+    /// `HomeCommitFlowScreens.swift` draws `.standard` on its fixture route now. Step 2, Task 12:
+    /// H11 (`HomeIdleScreen`) too; no Home surface draws the Commit Flow bar any more.
     func testCommitFlowHomeScreensDoNotAdoptTheStandardStyle() throws {
-        for path in ["Tithe/Screens/Redesign/HomeIdleScreen.swift", "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
-            let code = Self.codeOnly(try Self.sourceFile(path))
-            XCTAssertFalse(code.contains("style: .standard"), "\(path) must keep the default .commitFlow style")
-        }
+        let idle = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertTrue(idle.contains("TitheTabBar(active: .home, style: .standard)"), "H11 draws the handoff's bar")
+        let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("TitheTabBar(active: .home, style: .standard)"), "H4 and H5 draw the handoff's bar")
     }
 
     // MARK: - Router-only boundary: this phase's screens never touch the shipped Home state machine
@@ -284,86 +497,63 @@ final class HomeScreensPinTests: XCTestCase {
     /// terms-tile value ink to links ink distance was 81.50pt in the reference and 61.00pt
     /// in the build — a 20.50pt shortfall. Named mutant target: setting
     /// `quietLinkVerticalPadding` to 0 (the pre-fix behaviour) fails this.
-    func testSessionActiveQuietLinksCarryTheSourcesOwnVerticalPadding() throws {
+    ///
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29). The retired board's `padding:10px 0` is gone
+    /// with it: the handoff board draws H3's links as a plain row under the cells at the column's
+    /// `gap:22px`, 28pt apart (`Home Workbench.dc.html`, H3), and her v2 picture puts the links'
+    /// ink at 621pt, 25pt under the cells. The row is pinned to the board's numbers instead.
+    func testSessionActiveQuietLinksSitAtTheBoardsGap() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        XCTAssertTrue(code.contains("static let quietLinkVerticalPadding: CGFloat = 10"))
-        XCTAssertTrue(code.contains(".padding(.vertical, Metrics.quietLinkVerticalPadding)"))
+        XCTAssertFalse(code.contains("quietLinkVerticalPadding"), "the retired board's row padding is back")
+        XCTAssertTrue(code.contains("static let activeModuleGap: CGFloat = 22"))
+        XCTAssertTrue(code.contains("static let activeLinkGap: CGFloat = 28"))
+        XCTAssertTrue(code.contains("HStack(spacing: Metrics.activeLinkGap) {"))
     }
 
-    /// `Tithe Commit Flow.dc.html:272-273`: the `isMoved` content container is
-    /// `position:absolute;left:0;right:0;top:56px;bottom:0;padding:0 26px 26px` and its
-    /// first child is a bare `<div style="height:76px"></div>` — so the eyebrow's own box
-    /// starts at 56 + 76 = 132pt from the frame top, and the Done pill's bottom edge sits
-    /// 26pt above the frame bottom. The build had `topPadding = 76` (the spacer alone) and
-    /// no bottom inset at all. Measured with PIL on `reference/obPending.png` (804x1750px
-    /// @2x) vs `build/shots/obPending.png` (1206x2622px @3x), normalised to pt: the
-    /// eyebrow's gold (`#E3C87E`) ink started at 136.50pt in the reference and 79.33pt in
-    /// the build; the pill's skye (`#A8C8E6`) fill ended 25.50pt above the frame bottom in
-    /// the reference and 0.33pt above it in the build. Named mutant targets: collapsing
-    /// `topPadding` back to a bare `76`, or dropping the `.padding(.bottom,
-    /// Metrics.bottomInset)`, each fails this.
-    func testObPendingContentGeometryMatchesTheCommitFlowContainer() throws {
+    /// Step 2, Task 10 (DATED CORRECTION, 2026-09-29). Three pins stood here for the retired
+    /// Commit Flow "isMoved" layout: its container offsets (56 + 76, a 26pt inset), its flat gold
+    /// eyebrow, and its note's 34ch measure. H6 is now the handoff board's (`Home Workbench.dc.html`,
+    /// `data-screen-label="H6 On its way"`) and the founder's v2 `H6 On its way.jpg`, which draw
+    /// none of the three: the eyebrow is cream at 60%, the note has no max-width, and the column is
+    /// `padding:96px 28px 0;gap:22px` with the pill 20pt above the bar. Pinned to those numbers.
+    ///
+    /// *** NAMED MUTANTS: `10-h6-gold` (the eyebrow back to `TitheDark.gold`) and `10-h6-skye`
+    /// (the pill back to the default `.primary` skye) each die here. ***
+    func testObPendingLaysOutTheBoardsColumn() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
-        XCTAssertTrue(code.contains("static let containerTop: CGFloat = 56"))
-        XCTAssertTrue(code.contains("static let eyebrowSpacer: CGFloat = 76"))
-        XCTAssertTrue(
-            code.contains("static let topPadding: CGFloat = containerTop + eyebrowSpacer"),
-            "topPadding must be derived from the container offset plus the spacer, not a single literal"
-        )
-        XCTAssertTrue(code.contains("static let bottomInset: CGFloat = 26"))
-        XCTAssertTrue(code.contains(".padding(.bottom, Metrics.bottomInset)"))
+        XCTAssertEqual(ObPendingScreen.Metrics.gutter, 28)
+        XCTAssertEqual(ObPendingScreen.Metrics.moduleGap, 22)
+        XCTAssertEqual(ObPendingScreen.Metrics.figureGap, 10)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellGap, 12)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellRadius, 18)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellPadding, 18)
+        XCTAssertEqual(ObPendingScreen.Metrics.cellLineGap, 6)
+        XCTAssertEqual(ObPendingScreen.Metrics.pillBottomMargin, 20)
+        XCTAssertEqual(ObPendingScreen.Metrics.framedPhotoTopGap, 24)
+        XCTAssertTrue(code.contains("TitheMicroLabel(Copy.eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink60)"),
+                      "the board's eyebrow is Futura 12 caps at 60% cream, not the retired gold")
+        XCTAssertFalse(code.contains("TitheDark.gold"))
+        XCTAssertTrue(code.contains("TithePillButton(Copy.doneCTA, style: .glass, action: done)"),
+                      "Done is the board's glass pill")
+        XCTAssertTrue(code.contains("HStack(alignment: .top, spacing: Metrics.cellGap) {"),
+                      "the two cells sit side by side (`grid-template-columns:1fr 1fr`)")
+        XCTAssertFalse(code.contains("noteMaxWidth"), "the board's note has no max-width")
+        // The column scrolls, so a large text size never pushes the cells under the pill.
+        XCTAssertTrue(code.contains("ScrollView(.vertical, showsIndicators: false)"))
     }
 
-    // MARK: - Phase 6 carry-in (fix6-geometry-report.md's own two open items)
-
-    /// `Tithe Commit Flow.dc.html:274` sets `obPending`'s eyebrow
-    /// `color:#E3C87E` FLAT — no alpha. It shipped at `.faint` (0.58), which
-    /// measured `rgb(143,124,80)` against the reference's own full-strength
-    /// `rgb(227,200,126)`; a tolerance match on the literal colour found ZERO
-    /// gold pixels in the build. Named mutant: revert the tone to `.faint`.
-    func testObPendingEyebrowRendersTheGoldFlatWithNoAlpha() throws {
-        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
-        XCTAssertTrue(
-            code.contains("TitheMicroLabel(Copy.eyebrow, tone: .flat, ink: TitheDark.gold)"),
-            "the eyebrow must carry the flat #E3C87E the markup declares, not an alpha rung"
-        )
-        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .flat), TitheOpacity.full)
-        XCTAssertNotEqual(
-            TitheMicroLabel.Metrics.opacity(for: .flat),
-            TitheMicroLabel.Metrics.opacity(for: .faint),
-            "`.flat` exists precisely because `.faint` was the wrong rung here"
-        )
-    }
-
-    /// `Tithe Commit Flow.dc.html:279` sets the note `max-width:34ch`. A `ch`
-    /// is the "0" advance in the element's own font, so the value is a font
-    /// measurement, not a transcribable constant — the build approximated it
-    /// with a literal `300` and wrapped one word early. Resolved by measuring:
-    /// `NeueHaasDisplay-Roman` at 16pt advances 9.92pt per "0", so 34ch =
-    /// 337.28pt. Named mutant: put the literal `300` back.
-    func testObPendingNoteWidthIsThirtyFourChOfTheRomanBodyFace() throws {
-        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
-        XCTAssertTrue(
-            code.contains(".frame(maxWidth: Metrics.noteMaxWidth, alignment: .leading)"),
-            "the note must measure in ch, not a literal point width"
-        )
-        XCTAssertFalse(
-            code.contains("maxWidth: 300"),
-            "the literal 300 was the approximation this pin replaces"
-        )
-        XCTAssertEqual(ObPendingScreen.Metrics.noteMeasureCharacters, 34)
-        XCTAssertEqual(ObPendingScreen.Metrics.noteFontSize, 16)
-
-        // The measured unit itself, to 0.01pt: CoreText's own horizontal
-        // advance for "0" in NeueHaasDisplay-Roman @16 is 9.92pt.
-        let unit = TitheMeasure.zeroAdvance(face: TitheTypography.Face.roman, size: 16)
-        XCTAssertEqual(unit, 9.92, accuracy: 0.01)
-        XCTAssertEqual(ObPendingScreen.Metrics.noteMaxWidth, 337.28, accuracy: 0.02)
-        XCTAssertLessThan(
-            ObPendingScreen.Metrics.noteMaxWidth,
-            402 - 2 * ObPendingScreen.Metrics.gutter,
-            "34ch must still fit inside the screen's own content width"
-        )
+    /// Step 2, Task 10: H7 is the board's (`Home Workbench.dc.html`, H7) — the receded figure at
+    /// 85%, the quiet-tone Done (cream 8%, no stroke) in place of the retired 0.40 outline, the
+    /// record card inside its own column, top-anchored under the framed photograph.
+    ///
+    /// *** NAMED MUTANT `10-h7-outline`: the Done back to `.outlineDark`; dies. ***
+    func testTransferSettledDrawsTheBoardsH7() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("TithePillButton(Copy.doneCTA, style: .quietTone, action: done)"))
+        XCTAssertTrue(code.contains(".foregroundStyle(TitheDark.ink85)"))
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .transferSettled), 22)
+        XCTAssertTrue(code.contains("let lines = Self.settledLines(attested: settledIsAttested, destination: content.destination)"))
+        XCTAssertTrue(code.contains("HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)"))
     }
 
     /// U-3 (UX audit 2026-09-20): the active-session Home's "View terms" / "End early" row
@@ -382,77 +572,44 @@ final class HomeScreensPinTests: XCTestCase {
     ///
     /// *** NAMED MUTANT (U-3-quiet-link-tap-target) — delete the `.padding(.vertical,
     ///     -11)` (or its whole triple) from "View terms"'s label: dies here. ***
+    ///
+    /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29). H3's links (and H4's "View terms") are the
+    /// shared `HomeQuietLink` now: the board's Medium 16 at 70% in its `normal` 19.2pt box
+    /// (`LineBox.homeLink`), so the idiom grows by 12.5 either side: 19.2 + 2 x 12.5 = 44.2pt.
     func testActiveSessionQuietLinksReachFortyFourPointTapTargetsWithoutMovingTheirText() throws {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("HomeQuietLink(title: Copy.viewTerms, action: viewTerms)"))
+        XCTAssertTrue(code.contains("HomeQuietLink(title: Copy.endEarly, action: endEarly)"))
+        let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("HomeQuietLink(title: RedesignHomeScreen.viewTermsTitle, action: viewTerms)"))
 
-        // The row's own visual spacing (Row A9's measured fix) is untouched: still on the
-        // HStack, still the same token.
-        XCTAssertTrue(
-            code.contains(".padding(.vertical, Metrics.quietLinkVerticalPadding)"),
-            "the row's own measured vertical padding must stay exactly where it was"
-        )
-
-        func labelBody(after marker: String) throws -> String {
-            let markerRange = try XCTUnwrap(code.range(of: marker), "\(marker) not found")
-            let labelStart = try XCTUnwrap(code.range(of: "} label: {", range: markerRange.upperBound..<code.endIndex))
-            let buttonStyleRange = try XCTUnwrap(code.range(of: ".buttonStyle(.plain)", range: labelStart.upperBound..<code.endIndex))
-            return String(code[labelStart.upperBound..<buttonStyleRange.lowerBound])
+        guard let start = code.range(of: "struct HomeQuietLink: View {") else {
+            return XCTFail("HomeQuietLink not found — the scan broke, not the code")
         }
-
-        /// The enlargement idiom, in order, ignoring indentation: a positive vertical padding,
-        /// a contentShape for interaction, one for accessibility, then the matching negative
-        /// padding that cancels it before layout.
-        func hasHitAreaIdiom(_ label: String) -> Bool {
-            let needles = [".padding(.vertical, 11)", ".contentShape(Rectangle())",
-                            ".contentShape(.accessibility, Rectangle())", ".padding(.vertical, -11)"]
-            var searchFrom = label.startIndex
-            for needle in needles {
-                guard let found = label.range(of: needle, range: searchFrom..<label.endIndex) else { return false }
-                searchFrom = found.upperBound
+        let link = String(code[start.upperBound...])
+        let needles = [".titheLineBox(.homeLink)", ".padding(.vertical, Metrics.hitInset)", ".contentShape(Rectangle())",
+                       ".contentShape(.accessibility, Rectangle())", ".padding(.vertical, -Metrics.hitInset)"]
+        var searchFrom = link.startIndex
+        for needle in needles {
+            guard let found = link.range(of: needle, range: searchFrom..<link.endIndex) else {
+                return XCTFail("HomeQuietLink lost \(needle), or its order — the 44pt idiom is broken")
             }
-            return true
+            searchFrom = found.upperBound
         }
-
-        let viewTermsLabel = try labelBody(after: "viewTerms()")
-        XCTAssertTrue(hasHitAreaIdiom(viewTermsLabel), "\"View terms\" must carry the 44pt hit-area idiom")
-        XCTAssertTrue(viewTermsLabel.contains(".titheLineBox(.bodySmall)"), "the drawn text box must be unchanged")
-
-        let endEarlyLabel = try labelBody(after: "endEarly()")
-        XCTAssertTrue(hasHitAreaIdiom(endEarlyLabel), "\"End early\" must carry the 44pt hit-area idiom")
-        XCTAssertTrue(endEarlyLabel.contains(".titheLineBox(.bodySmall)"), "the drawn text box must be unchanged")
-
-        // 23.2 (Roman 16 / 1.45) + 2*11 = 45.2, comfortably clears the 44pt floor.
-        let effectiveHeight = 23.2 + 2 * 11
-        XCTAssertGreaterThanOrEqual(effectiveHeight, 44)
+        let box = TitheTypography.LineBox.homeLink.height
+        XCTAssertEqual(box, 19.2, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(box + 2 * HomeQuietLink.Metrics.hitInset, 44)
     }
 
     // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
 
-    /// The obligation card's new line is gated on `content.outstandingWindowLabel` being
-    /// non-empty and sits between "to Future" and the existing fine-print sub line, using that
-    /// sub line's own font/ink rung — no new token. The EXISTING `Spacer().frame(height: 14)`
-    /// right before `completeTransferNote` is untouched: when the label is absent the card is
-    /// byte-identical to before this item (Do-NOT #8).
-    ///
-    /// Named mutant: delete the `if !content.outstandingWindowLabel.isEmpty` guard (always
-    /// render, even empty) — dies on the "absent when empty" assertion.
+    /// Fix round 1 (controller ruling B, DATED CORRECTION 2026-09-29): the U-12 line left the H2
+    /// card (her card list omits it) and lives in the B4 sheet. The card no longer reads it; the
+    /// sheet's line is pinned in `RedesignObligationFlowPinTests
+    /// .test_theWindowLineLivesInTheSheetNotOnTheCard`.
     func testActionOutstandingWindowLineIsGatedAndUsesTheCardsOwnFinePrintRung() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        guard let blockStart = source.range(of: "private var actionOutstandingBlock: some View {"),
-              let blockEnd = source.range(of: "private var sessionActiveBlock: some View {") else {
-            return XCTFail("could not isolate actionOutstandingBlock")
-        }
-        let block = String(source[blockStart.upperBound..<blockEnd.lowerBound])
-        XCTAssertTrue(block.contains("if !content.outstandingWindowLabel.isEmpty"),
-                      "the line is absent, not blank, when there is nothing to say")
-        XCTAssertTrue(block.contains("Text(content.outstandingWindowLabel)"))
-        XCTAssertTrue(block.contains(".foregroundStyle(TitheColors.statementInk.opacity(0.66))"),
-                      "the same ink rung completeTransferNote already uses on this exact card")
-        // The pre-existing spacer that sits before completeTransferNote is untouched: it still
-        // appears once verbatim, outside the new conditional (checked by counting the literal —
-        // a duplicate inside the guard would mean the ungated layout moved).
-        XCTAssertEqual(block.components(separatedBy: "Spacer().frame(height: 14)").count - 1, 2,
-                       "one 14pt gap before the new (gated) line, one unchanged before completeTransferNote")
+        XCTAssertFalse(source.contains("Text(content.outstandingWindowLabel)"), "no window line on Home's card")
     }
 
     /// `RedesignHomeMapping.content(_:)` carries the new field through from `Sources`, empty by
@@ -462,5 +619,311 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.content(s).outstandingWindowLabel, "", "absent by default")
         s.outstandingWindowLabel = "2 days left to move it."
         XCTAssertEqual(RedesignHomeMapping.content(s).outstandingWindowLabel, "2 days left to move it.")
+    }
+
+    // MARK: - The header is the date alone (Playbook chrome, Step 2)
+
+    /// "The header shows only the date. The monogram is removed" (rulings, 2026-09-29). Every Home
+    /// surface that draws its own header takes the one `RedesignHomeDateHeader`: Futura 12,
+    /// 0.16em, uppercase, no icon, no monogram.
+    func test_theHomeHeaderIsTheDateAlone() throws {
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertFalse(screen.lowercased().contains("monogram"), "the monogram is removed from HomeScreen")
+        XCTAssertFalse(screen.contains("Image(\"TitheIcon\")"), "the header carries no icon")
+        guard let start = screen.range(of: "struct RedesignHomeDateHeader: View {") else {
+            return XCTFail("could not locate RedesignHomeDateHeader")
+        }
+        let header = String(screen[start.upperBound...])
+        XCTAssertTrue(header.contains(".font(TitheTypography.microValue)"), "Futura 12")
+        XCTAssertTrue(header.contains(".tracking(TitheTypography.RedesignTracking.microValue)"), "0.16em")
+        XCTAssertTrue(header.contains(".textCase(.uppercase)"))
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
+            let src = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertTrue(src.contains("RedesignHomeDateHeader(label: dateLabel)"), "\(file) draws the shared header")
+            XCTAssertFalse(src.contains("homeDateLabel"), "\(file) no longer draws its own date text")
+        }
+    }
+
+    // MARK: - Step 2, Task 6: per-state photography and the framed photo
+
+    /// Every case, by an exhaustive switch: adding a state to `RedesignHomeState` stops compiling
+    /// here until the new state has been given a row in the tables below.
+    private static let allStates: [RedesignHomeState] = {
+        let seed: [RedesignHomeState] = [.shieldFailure, .actionOutstanding, .sessionActive, .startingSoon,
+                                         .justReclaimed, .transferPending, .transferSettled,
+                                         .upcomingRelevant, .idle, .empty, .unreadable]
+        for state in seed {
+            switch state {
+            case .shieldFailure, .actionOutstanding, .sessionActive, .startingSoon, .justReclaimed,
+                 .transferPending, .transferSettled, .upcomingRelevant, .idle, .empty, .unreadable: break
+            }
+        }
+        return seed
+    }()
+
+    /// The treatment each state's picture draws (`screenshots/home/*.png`, opened one by one), with
+    /// the controller's ruling for H2 and H2b: the v2 screens draw them full-bleed.
+    func test_thePhotoTreatmentOfEveryStateFollowsItsPicture() {
+        let expected: [(RedesignHomeState, RedesignHomeScreen.PhotoTreatment)] = [
+            (.shieldFailure, .none),                                  // H1
+            (.actionOutstanding, .fullBleed),                         // H2, H2b (v2 rulings)
+            (.sessionActive, .fullBleed),                             // H3
+            (.startingSoon, .fullBleed),                              // H4
+            (.justReclaimed, .fullBleed),                             // H5
+            (.transferPending, .framed),                              // H6
+            (.transferSettled, .framed),                              // H7
+            (.upcomingRelevant, .fullBleed),                          // H8
+            (.unreadable, .framed),                                   // H9
+            (.empty, .fullBleed),                                     // H10
+            (.idle, .fullBleed),                                      // H11, H12
+        ]
+        XCTAssertEqual(expected.count, Self.allStates.count, "every state has a treatment row")
+        for (state, treatment) in expected {
+            XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: state), treatment, "\(state)")
+        }
+    }
+
+    /// Every state maps to a slot that exists in the catalog; H1 maps to none.
+    func test_everyStateNamesAPhotographThatExistsInTheCatalog() {
+        for state in Self.allStates {
+            let name = RedesignHomeScreen.photoAsset(for: state)
+            if state == .shieldFailure {
+                XCTAssertNil(name, "H1 carries no photograph")
+                XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: state), .none)
+                continue
+            }
+            guard let name else { return XCTFail("\(state) has no photograph") }
+            XCTAssertNotNil(UIImage(named: name), "\(state) names \(name), which is not in the catalog")
+        }
+    }
+
+    /// The slot each state and variant resolves to, and that all thirteen imported slots load.
+    func test_theSlotMapNamesTheHandoffSlots() {
+        let expected: [(RedesignHomeState, RedesignFitnessStanding, Bool, String)] = [
+            (.actionOutstanding, .none, false, "homePhoto-h2"),
+            (.actionOutstanding, .none, true, "homePhoto-h2b"),
+            (.sessionActive, .none, false, "homePhoto-h3"),
+            (.startingSoon, .none, false, "homePhoto-h4"),
+            (.justReclaimed, .none, false, "homePhoto-h5"),
+            (.transferPending, .none, false, "homePhoto-h6"),
+            (.transferSettled, .none, false, "homePhoto-h7"),
+            (.upcomingRelevant, .none, false, "homePhoto-h8"),
+            (.unreadable, .none, false, "homePhoto-h9"),
+            (.empty, .none, false, "homePhoto-h10"),
+            (.idle, .none, false, "homePhoto-h11f"),
+            (.idle, .carried, false, "homePhoto-h11c"),
+            (.idle, .alert, false, "homePhoto-h12"),
+        ]
+        for (state, standing, lapsed, name) in expected {
+            XCTAssertEqual(RedesignHomeScreen.photoAsset(for: state, standing: standing, isLapsed: lapsed), name,
+                           "\(state) \(standing) lapsed=\(lapsed)")
+        }
+        XCTAssertEqual(Set(expected.map { $0.3 }).count, 13, "thirteen distinct slots")
+        for (_, _, _, name) in expected {
+            XCTAssertNotNil(UIImage(named: name), "\(name) is not in the catalog")
+        }
+    }
+
+    /// The four Home surfaces that draw a photograph read the slot map, not a fixed asset name,
+    /// and the framed component carries the README's numbers.
+    func test_theHomeSurfacesReadTheSlotMapAndTheFramedPhotoHoldsItsNumbers() throws {
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift", "Tithe/Screens/Redesign/ObPendingScreen.swift"] {
+            let src = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(src.contains("homeStandardGround-default"), "\(file) still reads the single standard photograph")
+            XCTAssertFalse(src.contains("homeIdleGround-default"), "\(file) still reads the single idle photograph")
+            XCTAssertTrue(src.contains("photoAsset(for:"), "\(file) reads the slot map")
+        }
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(screen.contains("photoTreatment(for: state) == .fullBleed"),
+                      "the full-bleed layer draws only on a full-bleed state")
+        XCTAssertTrue(screen.contains("TitheFramedPhoto(assetName: framed, verticalOffset:"), "framed states draw the framed photo")
+        let pending = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(pending.contains("TitheFramedPhoto(assetName: Metrics.photoAssetName)"))
+        XCTAssertTrue(pending.contains("TitheTabBar(active: .home, style: .standard)"), "H6 draws the standard bar")
+        XCTAssertEqual(RedesignHomeScreen.framedPhotoOffset(for: .unreadable), -41, "H9's lamb, measured against its board picture")
+        XCTAssertEqual(RedesignHomeScreen.framedPhotoOffset(for: .transferSettled), 0)
+        XCTAssertEqual(TitheFramedPhoto.Metrics.height, 150, "README: 150px tall")
+        XCTAssertEqual(TitheFramedPhoto.Metrics.radius, 22, "README: radius 22px")
+    }
+
+    // MARK: - Step 2, Task 7: H1 and the date header
+
+    /// H1 (`homeFailure`) draws the board's four elements and nothing else: eyebrow, the
+    /// statement with its break, P-96, and "Restore access" as the glass pill; no photograph;
+    /// top-anchored at the text-led content top; the router routes the node to this state.
+    /// *** NAMED MUTANTS: `h1-body` (the P-96 `Text` removed), `h1-pill` (the pill back to the
+    /// default blue `.primary`), `h1-anchor` (H1 back in the bottom-aligned 472 region). ***
+    func test_h1DrawsTheBoardsFourElements() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let start = try XCTUnwrap(code.range(of: "private var shieldFailureBlock: some View {"))
+        let end = try XCTUnwrap(code.range(of: "private var actionOutstandingBlock", range: start.upperBound..<code.endIndex))
+        let block = String(code[start.upperBound..<end.lowerBound])
+        let order = ["TitheMicroLabel(Copy.failureEyebrow", "Text(Copy.failureHeadline)",
+                     "Text(Copy.failureBody)", "TithePillButton(Copy.failureCTA, style: .glass"]
+        var cursor = block.startIndex
+        for element in order {
+            let hit = try XCTUnwrap(block.range(of: element, range: cursor..<block.endIndex),
+                                    "H1 lost (or reordered) \(element)")
+            cursor = hit.upperBound
+        }
+        XCTAssertTrue(block.contains(".foregroundStyle(TitheDark.ink75)"), "P-96 at 75%")
+        XCTAssertTrue(block.contains("ink: TitheDark.ink60"), "the eyebrow at 60%, as the board draws it")
+        XCTAssertFalse(block.contains("Image("), "H1 has no photograph")
+        XCTAssertEqual(RedesignHomeScreen.photoTreatment(for: .shieldFailure), .none)
+        XCTAssertNil(RedesignHomeScreen.photoAsset(for: .shieldFailure))
+        XCTAssertTrue(code.contains("if state == .shieldFailure {"), "H1 is top-anchored, not in the 472 region")
+        XCTAssertTrue(code.contains("static let textLedContentTop: CGFloat = 140"), "Home Workbench.dc.html:56, padding-top 140")
+        XCTAssertTrue(code.contains(#"static let failureHeadline = "Screen Time\naccess is off.""#))
+
+        let router = Self.codeOnly(try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift"))
+        let routerBody = try XCTUnwrap(router.range(of: "var body: some View {"))
+        let node = try XCTUnwrap(router.range(of: "case .homeFailure:\n", range: routerBody.upperBound..<router.endIndex))
+        XCTAssertTrue(router[node.upperBound...].prefix(160).contains("RedesignHomeScreen(\n                state: .shieldFailure"))
+    }
+
+    /// The date header sits where the board draws it: `top:58px`, one shared figure for the
+    /// standard column and H6 (the old standard `62 + 18` put every state 22pt low).
+    /// *** NAMED MUTANTS: `hdr-58` (`RedesignHomeDateHeader.top` back to 80), `hdr-shared` (the
+    /// standard column's `headerTop` back to its own literal). ***
+    func test_theDateHeaderSitsWhereTheBoardDrawsIt() throws {
+        XCTAssertEqual(RedesignHomeDateHeader.top, 58)
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("static let headerTop: CGFloat = RedesignHomeDateHeader.top"))
+        XCTAssertFalse(code.contains("62 + 18"))
+        let pending = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(pending.contains("static let headerTop: CGFloat = RedesignHomeDateHeader.top"))
+        // The framed photograph then starts 96pt down, the board's figure (H7, H9): the header's
+        // top, its Futura 12 / 1.20 box, and the 24pt gap.
+        XCTAssertEqual(RedesignHomeDateHeader.top + TitheTypography.LineBox.microValue.height + 24, 96.4, accuracy: 0.01)
+    }
+
+    /// Every Home photo layer is decorative to VoiceOver: without it VoiceOver lands on the
+    /// photograph and reads its catalog name ("homePhoto-h11f"). The framed photo carries its own
+    /// (`TitheFramedPhoto`). Task 6 review, fixed in Task 7.
+    /// *** NAMED MUTANT: `a11y-photo` (`.accessibilityHidden(true)` removed from one site). ***
+    func test_everyHomePhotoLayerIsHiddenFromVoiceOver() throws {
+        // Step 2, Task 9: H4 and H5 draw their photograph through `HomeBoardPhoto`, which lives in
+        // `HomeScreen.swift` and is scanned there; `HomeCommitFlowScreens.swift` draws none itself.
+        let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
+        XCTAssertTrue(commit.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
+        XCTAssertFalse(commit.contains("Image("), "a photograph drawn outside HomeBoardPhoto")
+        // Step 2, Task 12: H11 draws its photograph through `HomeBoardPhoto` too.
+        let idle = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertTrue(idle.contains("HomeBoardPhoto(assetName: photoAssetName, height: frame.photoSlotHeight,"))
+        XCTAssertFalse(idle.contains("Image("), "a photograph drawn outside HomeBoardPhoto")
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift",
+                     "Tithe/Components/Redesign/TitheFramedPhoto.swift"] {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            var cursor = code.startIndex
+            var sites = 0
+            while let image = code.range(of: "Image(name", range: cursor..<code.endIndex)
+                    ?? code.range(of: "Image(assetName", range: cursor..<code.endIndex) {
+                let window = code[image.upperBound...].prefix(400)
+                XCTAssertTrue(window.contains(".accessibilityHidden(true)"),
+                              "\(file): a photograph is not hidden from VoiceOver")
+                sites += 1
+                cursor = image.upperBound
+            }
+            XCTAssertGreaterThan(sites, 0, "\(file) draws no photograph any more; update this pin")
+        }
+    }
+
+    /// Each imageset names its handoff source and measured size.
+    func test_everyImportedSlotRecordsItsSourceAndSize() throws {
+        for slot in ["h2", "h2b", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "h11c", "h11f", "h12"] {
+            let note = try Self.sourceFile("Tithe/Assets.xcassets/homePhoto-\(slot).imageset/SOURCE.md")
+            XCTAssertTrue(note.contains("boards/assets/photos/user-\(slot).webp"), "\(slot) names its source")
+            XCTAssertNotNil(note.range(of: #"\d+x\d+"#, options: .regularExpression), "\(slot) records its size")
+        }
+    }
+
+    // MARK: - Step 2, Task 8: H2 and H2b as her v2 (rulings 2026-09-29)
+
+    /// Her H2 and H2b heroes. H2: the reclaimed figure within 120 s (the mapping leaves the label
+    /// empty past it), otherwise the record; H2b: the record always. No record: no hero. The
+    /// record card sits under the transfer only while the reclaimed figure is the hero.
+    ///
+    /// *** NAMED MUTANTS: `8-lapsed-reclaimed` (drop `!isLapsed` from the first rule) dies on the
+    /// H2b assertion; `8-record-twice` (`showsRecordCardUnderTransfer` true for `.record`) dies on
+    /// the record-hero assertion. ***
+    func test_h2HeroIsTheReclaimedFigureOnlyForARecentSessionElseTheRecord() {
+        typealias S = RedesignHomeScreen
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "1h 30m", recordLabel: "42h 18m", isLapsed: false), .reclaimed)
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "", recordLabel: "42h 18m", isLapsed: false), .record,
+                       "past 120 s the month's record moves up to become the hero")
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "1h 30m", recordLabel: "42h 18m", isLapsed: true), .record,
+                       "H2b: the hero is the month's record")
+        XCTAssertEqual(S.outstandingHero(reclaimedLabel: "", recordLabel: "", isLapsed: false), .none, "no record: the card rises")
+        // The v2 photograph: the screen's width from the top, on H2 and H2b only (measured fit).
+        XCTAssertTrue(S.photoFitsWidth(for: .actionOutstanding))
+        XCTAssertFalse(S.photoFitsWidth(for: .sessionActive), "other states keep their fill until measured")
+        XCTAssertEqual(S.photoAsset(for: .actionOutstanding, isLapsed: true), "homePhoto-h2b")
+        XCTAssertTrue(S.showsRecordCardUnderTransfer(hero: .reclaimed, recordLabel: "42h 18m"))
+        XCTAssertFalse(S.showsRecordCardUnderTransfer(hero: .reclaimed, recordLabel: ""), "no record, no card")
+        XCTAssertFalse(S.showsRecordCardUnderTransfer(hero: .record, recordLabel: "42h 18m"), "the record is not stated twice")
+        XCTAssertFalse(S.showsRecordCardUnderTransfer(hero: .none, recordLabel: ""))
+    }
+
+    /// The card's content per picture. H2: "amount, "to %@" (P-97), "Reclaiming starts again once
+    /// you move it." and a "Complete transfer" pill". H2b: "the amount, "to %@", "The 7 days
+    /// passed." (Medium), the P-99 body and a "Complete transfer" pill".
+    ///
+    /// *** NAMED MUTANTS: `8-lapsed-lines` (`firstLine` nil for a lapsed card) dies on the H2b
+    /// assertion; `8-h2-body` (the H2 body swapped for P-99) dies on the H2 assertion. ***
+    func test_theTransferCardCarriesEachPicturesLines() {
+        XCTAssertEqual(
+            RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: false, destination: "Chase Savings"),
+            .init(destinationLine: "to Chase Savings", firstLine: nil,
+                  body: "Reclaiming starts again once you move it.", cta: "Complete transfer"))
+        XCTAssertEqual(
+            RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: false, destination: "Chase Savings"),
+            .init(destinationLine: "to Chase Savings", firstLine: "The 7 days passed.",
+                  body: "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.",
+                  cta: "Complete transfer"))
+        XCTAssertEqual(
+            RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: false, destination: DestinationNaming.noAccountFallback)
+                .destinationLine,
+            "to your financial future")
+        // A gift keeps today's gift words; the destination is the cause name from the resolver.
+        let gift = RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: true, destination: "American Red Cross")
+        XCTAssertEqual(gift.destinationLine, "to American Red Cross")
+        XCTAssertEqual(gift.cta, CopyBank.Obligation.giveCTA)
+        // Fix round 1 (finding 3): a gift past its window reads H2b's two lines with the gift CTA.
+        let lapsedGift = RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: true, destination: "American Red Cross")
+        XCTAssertEqual(lapsedGift.firstLine, "The 7 days passed.")
+        XCTAssertEqual(lapsedGift.body,
+                       "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.")
+        XCTAssertEqual(lapsedGift.cta, CopyBank.Obligation.giveCTA)
+    }
+
+    /// Her H2 rule: ""Start reclaiming" does not show while a transfer is open." H2b: "The old
+    /// full-screen headline and the "View details" button are removed." Scanned on the whole
+    /// `.actionOutstanding` column (block, hero, card, notice, record card), and on every file
+    /// that drew H2b.
+    ///
+    /// *** NAMED MUTANT `8-start-while-open`: add a `TithePillButton(Copy.startReclaimingCTA, ...)`
+    /// to `transferCard`; dies here. ***
+    func test_startReclaimingAndViewDetailsAreAbsentWhileATransferIsOpen() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        guard let start = code.range(of: "private var actionOutstandingBlock: some View {"),
+              let end = code.range(of: "private var sessionActiveBlock: some View {") else {
+            return XCTFail("could not isolate the .actionOutstanding column")
+        }
+        let column = String(code[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(column.contains("transferCard(words)"), "the scan reads the column that draws the card")
+        XCTAssertFalse(column.contains("startReclaiming"), "Start reclaiming is drawn while a transfer is open")
+        XCTAssertFalse(column.contains("Copy.startReclaimingCTA"))
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/ObligationScreens.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift", "Tithe/Debug/DebugScreenRouter.swift"] {
+            let source = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(source.contains("\"View details\""), "\(file): H2b's View details is back")
+            XCTAssertFalse(source.contains("ObLapsedScreen("), "\(file): the full-screen H2b is constructed again")
+            XCTAssertFalse(source.contains("hasn\\u{2019}t moved"), "\(file): the old H2b headline is back")
+        }
+        // The column is top-anchored at the hero's line (her pictures: the figure's ink at 306pt).
+        XCTAssertTrue(code.contains("static let outstandingContentTop: CGFloat = 298"))
+        XCTAssertTrue(code.contains("static let gutter: CGFloat = 28"), "the handoff's 28pt column")
     }
 }

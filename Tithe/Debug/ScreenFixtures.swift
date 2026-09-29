@@ -7,7 +7,7 @@ import Foundation
 // simulator capture and `reference/<nodeId>.png` is a design difference, never a data
 // difference:
 //
-//   fixed date `Thursday, Aug 28`, time `9:41`, `42h 18m` reclaimed this month, `$25` Tithe
+//   fixed date `Thursday 28 August`, time `9:41`, `42h 18m` reclaimed this month, `$25` Tithe
 //   into Future, 14 apps shielded, `2h 30m` duration, `1,500 steps` Fitness target.
 //
 // Entirely `#if DEBUG`: these are launch-arg-driven calibration values, never real member
@@ -17,8 +17,10 @@ import Foundation
 #if DEBUG
 enum ScreenFixtures {
 
-    /// "Thursday, Aug 28" — the fixed date every fixture-driven screen shows.
-    static let dateLabel = "Thursday, Aug 28"
+    /// "Thursday 28 August" — the fixed date every fixture-driven screen shows, in the live header's
+    /// `EEEE d MMMM` shape (`RedesignHomeMapping.dateLabel`). A pin in `DebugScreenRouterPinTests`
+    /// derives it from a fixed date through that same formatter, so the two cannot drift.
+    static let dateLabel = "Thursday 28 August"
 
     /// "9:41" — the in-screen clock reads this; the runbook additionally sets the simulator's
     /// OWN status bar to match via `simctl status_bar override`, so the status bar is never
@@ -32,6 +34,11 @@ enum ScreenFixtures {
     /// (`Tithe Commit Flow.dc.html:84`, a literal string in the source, not
     /// itself computed from another fixture). Added Task 6.
     static let reclaimedComparisonLabel = "+8h 12m from July"
+    /// Step 2, Task 8 (P-108, "%@ in %@"): the record card's comparison line as her v2 draws it
+    /// ("38h 02m in August" under "Saturday 26 September"), in the app's duration idiom ("2m", her
+    /// durations rule). Task 12, fix round 1 (controller ruling): the board's month, "August", so
+    /// the pictures compare; it was "July", read against this table's own August date.
+    static let recordComparisonLabel = "38h 2m in August"
 
     /// $25 Tithe into Future.
     static let futureAmount = Decimal(25)
@@ -189,12 +196,6 @@ enum ScreenFixtures {
 
     // MARK: - Phase 5 (Home, 11 states) — `_claude_code/screens/05-home.md`
 
-    /// `homeInitial` — the 38pt circular monogram on every "standard" Home
-    /// state's header row. `(p.profileName ?? 'Ireland').slice(0,1)`
-    /// (`Tithe Tabs.dc.html`) — confirmed against every standard-variant
-    /// reference PNG, which all show "I".
-    static let homeMonogram = "I"
-
     /// The EIGHT "standard" Home states (`Tithe Tabs.dc.html`'s own `isHome`
     /// block — everything except `homeIdle`/`homeSoon`/`homeReclaimed`'s
     /// Commit-Flow variant and `obPending`'s own `isMoved` variant) all
@@ -204,7 +205,7 @@ enum ScreenFixtures {
     /// `homeEmpty.png`, `homeUnreadable.png` (all seven), which do NOT show
     /// `dateLabel`'s "Thursday, Aug 28" above. A real, reported divergence
     /// from `dateLabel` above — not a duplicate constant by mistake.
-    static let homeStandardDateLabel = "Tuesday, Aug 11"
+    static let homeStandardDateLabel = "Tuesday 11 August"
 
     /// `obOutstanding` — the reclaimed-time figure shown FIRST, per
     /// `05-home.md` §2 ("The reclaimed time is still stated first").
@@ -212,7 +213,11 @@ enum ScreenFixtures {
 
     /// `homeActive` — headline and remaining-time figure
     /// (`Tithe Tabs.dc.html`'s own `activeHeadline`/`activeTime` defaults).
-    static let homeActiveHeadline = "Your morning is protected until 11."
+    ///
+    /// Step 2, Task 9: P-100 in the live shape ("Protected until %@.", `CopyBank.Home
+    /// .activeHeadlineFormat`), as the fixture dates took the live shape: the picture she approves
+    /// shows what a member reads. It was the retired board's "Your morning is protected until 11."
+    static let homeActiveHeadline = String(format: CopyBank.Home.activeHeadlineFormat, "11:00 AM")
     /// The literal value baked into `reference/homeActive.png` — measured
     /// by direct inspection, NOT `Tithe Tabs.dc.html`'s own schema default
     /// ("1h 42m"/"14 apps"); matching the reference's own capture values
@@ -236,52 +241,35 @@ enum ScreenFixtures {
 
     /// `homeReclaimed` — the Commit Flow ("after") variant
     /// (`Tithe Commit Flow.dc.html`'s own `s === 'after'` branch,
-    /// `reference/homeReclaimed.png` confirms): the hero line, the sheet's
-    /// own reclaimed-this-month figure (which has already moved to "42h
-    /// 56m" per `05-home.md` §5), and the pending-transfer widget card.
-    static let homeReclaimedHeroLine = "38 minutes came back to you."
+    /// `reference/homeReclaimed.png` confirms): the hero line and the record
+    /// card's reclaimed-this-month figure (which has already moved to "42h
+    /// 56m" per `05-home.md` §5).
+    ///
+    /// Step 2, Task 9: the hero reads the duration her rule gives ("38m", `TitheType.fmtDur`), the
+    /// sub line is the live template over a fixture clock, and the pending widget is gone.
+    static let homeReclaimedHeroLine = "38m came back to you."
+    static let homeReclaimedSubLine = "Finished at 9:22 PM."
     static let homeReclaimedMonthLabel = "42h 56m"
-    static let homeReclaimedWidgetValue = "$25"
-    static let homeReclaimedWidgetLabel = "moved to Future \u{2014} pending"
 
-    /// `obPending` — the Commit Flow ("isMoved") variant
-    /// (`Tithe Commit Flow.dc.html:270-296`, `reference/obPending.png`
-    /// confirms): figure, destination headline (the literal `Future` path's
-    /// own `dest`, "Vanguard brokerage" — NOT `05-home.md`'s own prose
-    /// example "Chase Savings", a reported prose/ground-truth divergence,
-    /// ground truth wins per `07-DECISIONS.md` §1), the attested timestamp.
-    static let obPendingFigureLabel = "$25"
-    /// Break point embedded at the reference's own measured line break
-    /// (`Tithe Commit Flow.dc.html:277`'s `movedLine` span: `font-weight:
-    /// 700;font-size:27px;text-wrap:pretty`, no explicit `max-width` — the
-    /// 402pt frame minus this screen's own 26pt gutters leaves ~350pt,
-    /// where Chromium's pretty-wrap breaks "On its way to Vanguard /
-    /// brokerage.", confirmed by direct inspection of
-    /// `reference/obPending.png`; SwiftUI `Text` wraps greedily and, at
-    /// this font/width, breaks one word earlier ("On its way to /
-    /// Vanguard brokerage.") without this `\n` — same embedded-break
-    /// mechanism as `AuditIntroScreen.Copy.headline`
-    /// (`batch1-residual-diagnosis.md` Part 2's precedent). FIXTURE-LEVEL
-    /// ONLY, deliberately: this file is entirely `#if DEBUG` (this file's
-    /// own header comment — "launch-arg-driven calibration values, never
-    /// real member data, zero release-path footprint") and
-    /// `ObPendingScreen.headline` takes an arbitrary institution-name
-    /// String in production (`ObPendingScreen.swift`'s own `headline`
-    /// parameter, not a locked constant) — a production `Text` call has no
-    /// way to know where a real bank name should wrap, so embedding a `\n`
-    /// belongs only in this calibration fixture, never in production copy
-    /// or in `ObPendingScreen`'s own rendering logic.
-    static let obPendingHeadline = "On its way to Vanguard\nbrokerage."
-    static let obPendingAttestedValue = "Today 21:22"
+    /// `obPending` (H6). Step 2, Task 10: the values the founder's v2 `H6 On its way.jpg` and the
+    /// board picture draw ("$40", "Today 4:12 PM"), and P-104 over the fixture destination
+    /// (`homeDestination`, "Chase Savings", which `homeContent(for:)` passes), composed by the live
+    /// template so the fixture cannot drift from it. The retired Commit Flow values ("$25",
+    /// "On its way to Vanguard\nbrokerage.", "Today 21:22") and their embedded break are gone
+    /// with that layout: the board's headline is one line at Medium 28.
+    static let obPendingFigureLabel = "$40"
+    static let obPendingHeadline = RedesignHomeMapping.pendingHeadline(destination: homeDestination)
+    static let obPendingAttestedValue = "Today 4:12 PM"
 
-    /// `obVerified` — the standard `hsSettled` figure (settled recedes;
-    /// `05-home.md` §6b).
-    static let obVerifiedFigureLabel = "$25"
+    /// `obVerified` (H7). Step 2, Task 10: "$40", as both H7 pictures draw it.
+    static let obVerifiedFigureLabel = "$40"
 
     /// Carried Fitness standing — the ten-day butter alert card
     /// (`obDayTen`) and the non-alert carried card, `Tithe Tabs.dc.html`'s
     /// own `carriedRemaining`/`carriedProgress` defaults.
-    static let carriedRemainingLabel = fitnessStepTargetLabel  // "1,500 steps"
+    /// Task 12, fix round 1 (controller ruling): the board's H12 figure, "3,000 steps", so the
+    /// pictures compare (it was `fitnessStepTargetLabel`, "1,500 steps").
+    static let carriedRemainingLabel = "3,000 steps"
 
     /// The alert card's "carried N days" sub-line — the fixture's own literal ten
     /// (`RedesignObligationMapping.carriedWindowLabel(days: 10)`, `CopyBank.Home.carriedDaysLabel`).
@@ -302,9 +290,13 @@ enum ScreenFixtures {
     /// the same table today. The parameter is the seam: Part 2's mapping layer
     /// builds a `RedesignHomeContent` from real member data, where the values
     /// very much do depend on which state resolved.
-    static func homeContent(for state: RedesignHomeState, windowLabel: String? = nil) -> RedesignHomeContent {
+    ///
+    /// Step 2, Task 8: `recentSession` false leaves the outstanding figure empty, which is what
+    /// the live route hands H2 once her 120 s have passed (the record becomes the hero).
+    static func homeContent(for state: RedesignHomeState, windowLabel: String? = nil,
+                            recentSession: Bool = true) -> RedesignHomeContent {
         RedesignHomeContent(
-            outstandingReclaimedLabel: obOutstandingReclaimedLabel,
+            outstandingReclaimedLabel: recentSession ? obOutstandingReclaimedLabel : "",
             outstandingAmountLabel: futureAmountLabel,
             outstandingWindowLabel: windowLabel ?? "",
             activeHeadline: homeActiveHeadline,
@@ -316,8 +308,78 @@ enum ScreenFixtures {
             carriedRemainingLabel: carriedRemainingLabel,
             carriedWindowLabel: carriedWindowLabel,
             reclaimedThisMonthLabel: reclaimedThisMonth.label,
-            reclaimedComparisonLabel: reclaimedComparisonLabel
+            reclaimedComparisonLabel: reclaimedComparisonLabel,
+            // Step 2, Task 11: H8's slot, only on the state that draws it, so no other fixture
+            // (and no `RedesignHomeMappingTests` default check) sees a scheduled session.
+            upcomingTitle: state == .upcomingRelevant ? homeUpcomingTitle : "",
+            // Final review fix (2026-09-29): the board's name, passed here, since the content's
+            // own default is now the rulings' fallback.
+            destination: homeDestination,
+            stakeDestination: homeDestination,
+            recordComparisonLabel: recordComparisonLabel
         )
+    }
+
+    /// The destination name her v2 screens and the board draw on every Home fixture.
+    static let homeDestination = "Chase Savings"
+
+    // MARK: - Step 2, Task 12 (H11)
+
+    /// H11's "Where it redirects", READ FROM FIXTURE RECORDS through the live mapping
+    /// (`RedesignHomeMapping.redirects`), so the capture shows the path and not a typed figure:
+    /// two matched transfers ($80 and $40), one claimed and unmatched ($25), one settled on the
+    /// member's word ($15), two delivered step goals (10,000 and 14,000). Her v2's three cells:
+    /// "$120", "$40", "24,000 steps". Every record is stamped `now`, so the month is always this one.
+    static func homeRedirectCells(now: Date = Date()) -> [RedirectCell] {
+        func money(_ amount: Double, outcome: ConsequenceOutcome, settled: Bool = false, claimed: Bool = false,
+                   witnessed: Bool = false, attested: Bool = false) -> ConsequenceRecord {
+            ConsequenceRecord(id: UUID(), triggeredAt: now, method: .future, amountOrGoal: amount, goalType: nil,
+                              outcome: outcome, settledAt: settled ? now : nil, claimedAt: claimed ? now : nil,
+                              witnessedTransactionID: witnessed ? "fixture" : nil, attestedAt: attested ? now : nil)
+        }
+        func steps(_ goal: Double) -> ConsequenceRecord {
+            ConsequenceRecord(id: UUID(), triggeredAt: now, method: .wellbeing, amountOrGoal: goal, goalType: .steps,
+                              outcome: .completed)
+        }
+        let records = [
+            money(80, outcome: .completed, settled: true, witnessed: true),
+            money(40, outcome: .completed, settled: true, witnessed: true),
+            money(25, outcome: .owed, claimed: true),
+            money(15, outcome: .completed, settled: true, attested: true),
+            steps(10_000), steps(14_000),
+        ]
+        return RedesignHomeMapping.redirects(records: records, now: now) { _ in "Chase Savings" }
+    }
+
+    /// H11's insight line as her v2 draws it, through Clarity's own string.
+    static let homeInsightLine = CopyBank.Redesign.Clarity.weekdayPattern(weekdayName: "Tuesday")
+
+    /// H11 carried's capture route (her ruling: "The H11 Carried capture still has to be taken,
+    /// behind sign-in"; the controller's route): `-titheScreen homeIdle -titheSeedHomeDebtDays <d>`
+    /// draws the carried card from a steps debt started `d` days ago, through the live mapping and
+    /// `HomeView.carriedDaysRemaining`. 20,000 owed across two days is the board's "of 10,000";
+    /// 7,000 delivered is its "7,000". Past the alert day (7) the route draws no card: that
+    /// standing is H12's, `obDayTen`.
+    static func homeIdleCarried(arguments: [String] = ProcessInfo.processInfo.arguments,
+                                now: Date = Date()) -> RedesignHomeContent? {
+        guard let days = HomeSeed.debtDays(arguments: arguments), days < FitnessDebt.alertThresholdDays else { return nil }
+        let start = now.addingTimeInterval(-TimeInterval(days) * 86_400)
+        let debt = FitnessDebt(goalType: .steps, originalGoal: 20_000, completedProgress: 0,
+                               startDate: start, weeklyBreakCount: 1, latestBreakDate: start)
+        return RedesignHomeMapping.content(.init(
+            carriedProgress: .init(delivered: 7_000, target: debt.carriedDailyGap, goalType: .steps),
+            carriedDaysRemaining: HomeView.carriedDaysRemaining(endDate: debt.endDate, now: now)
+        ))
+    }
+
+    /// `homeUpcoming` (H8): the slot as the board and her v2 draw it, in the mapping's own shape
+    /// (`RedesignHomeMapping.upcomingTitle`: weekday, start, "to", end).
+    static let homeUpcomingTitle = "Tuesday 9:00 AM to 11:00 AM"
+
+    /// Step 2, Task 8 capture aid (DEBUG only): `-titheSeedNoRecentSession` draws H2 as a member
+    /// sees it once her 120 s have passed since the session ended. Reads nothing, writes nothing.
+    static func recentSession(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+        !arguments.contains("-titheSeedNoRecentSession")
     }
 
     /// U-12 capture aid (UX audit group 3, PROPOSAL 2026-09-20, DEBUG only). `-titheWindowLabel
@@ -402,7 +464,8 @@ enum ScreenFixtures {
     /// The session name is a literal in the markup, not a state value.
     static let shieldSessionName = "Evening"
     static let shieldPathLine = "Redirecting to Future"
-    static let shieldClockLabel = "1:12"
+    /// Step 2 (her durations rule): the dial's time left as a duration, never "1:12".
+    static let shieldClockLabel = "1h 12m"
 
     /// `shieldConfirm` — `LINES.Future[0]` (`Tithe Shield.dc.html:139`). The
     /// prototype passes no `lineVariant`, so index 0 ships. See
@@ -466,7 +529,8 @@ enum ScreenFixtures {
             method: captureMethod,
             amount: 25,
             destination: "American Red Cross",
-            linkState: fulfillLinkState
+            linkState: fulfillLinkState,
+            transferDestination: "Chase Savings"
         )
     }
 

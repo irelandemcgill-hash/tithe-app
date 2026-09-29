@@ -137,7 +137,7 @@ struct RedesignLinkFlow: View {
             // Keychain hit per body: it is the same record (`RedesignOnboardingContainerView.swift:
             // 297-303`), plus the account just linked on this visit. Source is the fallback for
             // the one-role-missing disagreement F5a already measured (`RedesignObligationMapping
-            // .fulfillRowValues`'s doc comment). Neither present: `nil` on the live route draws
+            // .fulfillSourceLabel`'s doc comment). Neither present: `nil` on the live route draws
             // NO headline, never the fixture bank. The seeded DEBUG route (`liveBridge == nil`)
             // passes nothing, keeping its capture byte-identical to the fixture.
             LinkCompleteScreen(

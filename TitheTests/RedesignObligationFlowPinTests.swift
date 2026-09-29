@@ -19,17 +19,11 @@ final class RedesignObligationFlowPinTests: XCTestCase {
             XCTAssertTrue(code.contains("var respectsBottomInset: Bool = false"), "\(path) declares the inset flag")
             XCTAssertTrue(code.contains("respectsBottomInset ? [.top, .horizontal] : .all"), "\(path) conditions its outer ignoresSafeArea")
         }
-        // Fix round 1 (F2): `ObLapsedScreen` has no outer `.ignoresSafeArea()` of its own — it
-        // passes its flag straight through to `TitheGroundScreen`'s, which is what the loop above
-        // actually conditions.
-        let obligationScreens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
-        XCTAssertTrue(obligationScreens.contains("var respectsBottomInset: Bool = false"), "ObligationScreens.swift declares the inset flag on ObLapsedScreen")
-        XCTAssertTrue(obligationScreens.contains("respectsBottomInset: respectsBottomInset"), "ObLapsedScreen passes the flag through to TitheGroundScreen")
-
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): `ObLapsedScreen` (fix round 1, F2's
+        // sixth site) is retired; H2b is the standard screen's card, which the loop above covers.
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
-        // Task 2 (controller ruling R-c) adds the sixth site: the lapsed variant's `ObLapsedScreen`.
-        XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 6,
-                       "the flow passes the inset at its six construction sites (standard, idle, soon, reclaimed, pending, lapsed)")
+        XCTAssertEqual(flow.components(separatedBy: "respectsBottomInset: !showsTabBar").count - 1, 5,
+                       "the flow passes the inset at its five construction sites (standard, idle, soon, reclaimed, pending)")
     }
 
     // Fix round 1 (must-fix 18, controller ruling 2026-09-13): `RedesignHomeScreen`'s content
@@ -165,7 +159,7 @@ final class RedesignObligationFlowPinTests: XCTestCase {
     }
 
     func test_everySeedNodeResolves() {
-        for n in ["fulfillLinked", "fulfillNotLinked", "ledger", "obDebtSettle", "obLapsed"] {
+        for n in ["fulfillLinked", "fulfillNotLinked", "fulfillLapsed", "ledger", "obDebtSettle", "obLapsed"] {
             XCTAssertEqual(ObligationSeed.node(arguments: ["-titheSeedObligation", n]), n)
         }
         XCTAssertNil(ObligationSeed.node(arguments: ["-titheSeedObligation", "nope"]))
@@ -176,7 +170,8 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         for n in ["fulfillLinked", "fulfillNotLinked"] {
             XCTAssertTrue(ObligationSeed.forcesAttestVisible(arguments: ["-titheSeedObligation", n]))
         }
-        for n in ["ledger", "obDebtSettle", "obLapsed"] {
+        // Step 2, Task 8b: `fulfillLapsed` draws "Confirm on my word" by the LIVE rule.
+        for n in ["ledger", "obDebtSettle", "obLapsed", "fulfillLapsed"] {
             XCTAssertFalse(ObligationSeed.forcesAttestVisible(arguments: ["-titheSeedObligation", n]))
         }
         XCTAssertFalse(ObligationSeed.forcesAttestVisible(arguments: []))
@@ -204,12 +199,250 @@ final class RedesignObligationFlowPinTests: XCTestCase {
     /// The three plan 6 push flows each hand-rolled the same two `.toolbar(.hidden, …)` lines.
     /// `.titheRedesignPush()` (`RedesignPushChrome.swift`) is the one shared modifier; this pins
     /// that all three now call it, and that none still hand-rolls the tab-bar line it replaces.
+    ///
+    /// Step 2, Task 8b (DATED CORRECTION, 2026-09-29): `RedesignFulfillFlow` is B4's SHEET now, not
+    /// a push, so it is the one of the three that must NOT apply the push chrome (a sheet covers
+    /// the bar by itself; hiding the shell's bar under it would move Home behind the sheet).
     func test_theThreePushesShareOneChromeModifier() throws {
-        for file in ["RedesignFulfillFlow", "RedesignLedgerFlow", "RedesignDebtSettleFlow"] {
+        for file in ["RedesignLedgerFlow", "RedesignDebtSettleFlow"] {
             let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/\(file).swift"))
             XCTAssertTrue(code.contains(".titheRedesignPush()"), "\(file) uses the shared push chrome")
             XCTAssertFalse(code.contains(".toolbar(.hidden, for: .tabBar)"), "\(file) no longer hand-rolls the chrome")
         }
+        let fulfill = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertFalse(fulfill.contains(".titheRedesignPush()"), "B4 is a sheet: no push chrome")
+        XCTAssertFalse(fulfill.contains(".toolbar(.hidden"), "B4 is a sheet: no hand-rolled chrome either")
+    }
+
+    // MARK: - Step 2, Task 8b: B4 opens as a sheet, only from the card (rulings 2026-09-29)
+
+    private static func homeViewCode() throws -> String {
+        RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+    }
+
+    /// Her B4 ruling: "Large detent only. Espresso surface #2E1F13 with a 28pt top radius,
+    /// matching G2e." Presented with `.sheet`, inside the same `#if REDESIGN_ENABLED` site the
+    /// push used, and the push is gone.
+    ///
+    /// *** NAMED MUTANTS: `8b-medium` (`[.large]` -> `[.medium, .large]`) dies; `8b-ground`
+    /// (`TitheDark.tile` -> `TitheDark.ground`) dies; `8b-radius` (`sheetTopRadius` 28 -> 22) dies;
+    /// `8b-push-back` (the `.navigationDestination` restored) dies. ***
+    func test_b4OpensAsALargeEspressoSheetWithTheG2eRadius() throws {
+        let code = try Self.homeViewCode()
+        XCTAssertFalse(code.contains(".navigationDestination(isPresented: $isPresentingFulfill)"), "B4 is no longer a push")
+        guard let sheet = code.range(of: ".sheet(isPresented: $isPresentingFulfill) {") else {
+            return XCTFail("B4 is not presented as a sheet")
+        }
+        let body = String(code[sheet.upperBound...].prefix(600))
+        // Fix round 1 (ruling A): results go through `applySheetResult`, which forwards all but a
+        // failed check to the unchanged `applyObligationResult`.
+        XCTAssertTrue(body.contains("RedesignFulfillFlow(record: fulfillRecord, onResult: applySheetResult)"),
+                      "the sheet holds the flow, and its results go through applySheetResult")
+        XCTAssertTrue(body.contains(".presentationDetents([.large])"), "large detent only")
+        XCTAssertTrue(body.contains(".presentationBackground(TitheDark.tile)"), "the espresso surface")
+        XCTAssertTrue(body.contains(".presentationCornerRadius(TitheDark.sheetTopRadius)"))
+        XCTAssertEqual(TitheDark.sheetTopRadius, 28, "matching G2e")
+        // The flag site the push used is the sheet's: the `#if REDESIGN_ENABLED` directly before it.
+        let before = String(code[..<sheet.lowerBound].suffix(400))
+        XCTAssertTrue(before.contains("#if REDESIGN_ENABLED"), "the sheet sits in the push's own flag site")
+    }
+
+    /// Her words: "The pill opens B4 as a sheet. The sheet never opens by itself." Exactly two
+    /// writers of `isPresentingFulfill`: the card's `completeTransfer` closure, and the DEBUG
+    /// capture seed inside `#if DEBUG` (so in Release the card is the only one).
+    ///
+    /// *** NAMED MUTANTS: `8b-third-writer` (`isPresentingFulfill = true` added to `.onAppear`)
+    /// dies on the count; `8b-seed-in-release` (the seed moved out of `#if DEBUG`) dies on the
+    /// fence assertion. ***
+    func test_theSheetHasExactlyTwoWritersTheCardAndTheDebugSeed() throws {
+        let code = try Self.homeViewCode()
+        let assignments = code.components(separatedBy: "isPresentingFulfill = ").count - 1
+        let declarations = code.components(separatedBy: "var isPresentingFulfill = ").count - 1
+        XCTAssertEqual(declarations, 1)
+        XCTAssertEqual(assignments - declarations, 2,
+                       "a third writer of isPresentingFulfill: the sheet must open only from the card (and the DEBUG seed)")
+        XCTAssertFalse(code.contains("isPresentingFulfill.toggle"))
+        // Writer 1: the card's pill, `redesignActions`' `completeTransfer`.
+        guard let card = code.range(of: "completeTransfer: {"),
+              let cardEnd = code.range(of: "viewTerms:", range: card.upperBound..<code.endIndex) else {
+            return XCTFail("could not isolate completeTransfer")
+        }
+        XCTAssertTrue(code[card.upperBound..<cardEnd.lowerBound].contains("isPresentingFulfill = true"),
+                      "the card's pill opens B4")
+        // Writer 2: the capture seed, inside `#if DEBUG`.
+        guard let seed = code.range(of: "case \"fulfillLinked\", \"fulfillNotLinked\", \"fulfillLapsed\":"),
+              let seedEnd = code.range(of: "case \"obDebtSettle\":", range: seed.upperBound..<code.endIndex) else {
+            return XCTFail("could not isolate the fulfill capture seed")
+        }
+        XCTAssertTrue(code[seed.upperBound..<seedEnd.lowerBound].contains("isPresentingFulfill = true"))
+        guard let fence = code.range(of: "#if DEBUG", options: .backwards, range: code.startIndex..<seed.lowerBound) else {
+            return XCTFail("the seed has no #if DEBUG above it")
+        }
+        XCTAssertFalse(code[fence.upperBound..<seed.lowerBound].contains("#endif"),
+                       "the fulfill seed must sit inside #if DEBUG: in Release the sheet never opens by itself")
+    }
+
+    /// D8 (accepted): "the sheet draws no lines; rows separated by air". And the sheet's grabber
+    /// dismisses it, so no back chevron is drawn. D7: not linked draws the Amount row alone and
+    /// reads "Move it into your financial future." with no name on record.
+    ///
+    /// *** NAMED MUTANTS: `8b-rule` (a `Rectangle()` rule under each row) dies; `8b-chevron`
+    /// (`TitheSessionChrome` restored) dies; `8b-into-row` (an Into row back on the linked sheet)
+    /// dies on the row keys. ***
+    func test_theSheetDrawsNoLinesAndNoBackChevron() throws {
+        let screens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        guard let start = screens.range(of: "struct FulfillScreen: View {"),
+              let end = screens.range(of: "struct LedgerScreen: View {") else {
+            return XCTFail("could not isolate FulfillScreen")
+        }
+        let sheet = String(screens[start.upperBound..<end.lowerBound])
+        for drawn in ["Rectangle()", "Divider()", "hairline", "TitheMoveRows(", "strokeBorder", ".stroke(",
+                      "TitheSessionChrome", "backAction", "chevron"] {
+            XCTAssertFalse(sheet.contains(drawn), "B4 draws \(drawn): D8 no lines / the grabber is the way back")
+        }
+        XCTAssertTrue(sheet.contains("style: .glass"), "her sheet's pill is glass")
+        XCTAssertEqual(FulfillScreen.Copy.rows(for: .linked, amount: "$40").map(\.key), ["Amount", "From"])
+        XCTAssertEqual(FulfillScreen.Copy.rows(for: .notLinked, amount: "$40"), [.init("Amount", "$40")])
+        XCTAssertEqual(RedesignObligationMapping.fulfillRows(linkState: .linked, amount: "$40", source: "Chase Checking"),
+                       [.init("Amount", "$40"), .init("From", "Chase Checking")])
+        XCTAssertEqual(RedesignObligationMapping.fulfillRows(linkState: .notLinked, amount: "$40", source: nil),
+                       [.init("Amount", "$40")], "D7: no From to show, and an empty row is never drawn")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked, destination: DestinationNaming.noAccountFallback),
+                       "Move it into your financial future.")
+        XCTAssertEqual(FulfillScreen.Copy.sub(for: .notLinked), "Tithe cannot see it arrive until the account is linked.",
+                       "D7: today's not-linked sub stays")
+        XCTAssertEqual(FulfillScreen(amount: "$40").destination, DestinationNaming.noAccountFallback,
+                       "the screen's default destination is the rulings' fallback, never a bank's name")
+    }
+
+    /// The sheet's check keeps today's behaviour except where ruling A moves it: `claim()` and
+    /// `attest()` both `dismiss()` and then report for every result but `.failed`, which keeps the
+    /// sheet open and raises the refused state. `attestVisible` still reads the one live rule.
+    ///
+    /// 2026-09-29 DATED CORRECTION (step 2 final review, item 1): this pin used to assert that
+    /// `attest()` dismissed unconditionally ("as before the sheet"). That was the bug: a failed
+    /// word (`attestWithLiveCapability` returns `.failed`, `SettlementService.swift:278-280`) closed
+    /// the sheet, and Home's `applySheetResult` sends every `.failed` to `refresh()` alone, so the
+    /// member was told nothing. Both functions now route through `keepsSheetOpen(after:)`.
+    /// *** NAMED MUTANT `ff1-attest-dismisses` (the unconditional `dismiss(); onResult(result)`
+    /// restored in `attest()`) dies on the attest assertion below. ***
+    func test_theSheetKeepsTodaysCheckAndResultHandling() throws {
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        let branch = """
+                    if Self.keepsSheetOpen(after: result) {
+                        onResult(result)
+                        checkFailed = true
+                    } else {
+                        dismiss()
+                        onResult(result)
+                    }
+        """
+        guard let claimStart = flow.range(of: "private func claim() {"),
+              let claimEnd = flow.range(of: "static func keepsSheetOpen(", range: claimStart.upperBound..<flow.endIndex),
+              let attestStart = flow.range(of: "private func attest() {") else {
+            return XCTFail("could not isolate claim() and attest()")
+        }
+        XCTAssertTrue(flow[claimStart.upperBound..<claimEnd.lowerBound].contains(branch),
+                      "claim(): a failed check stays in the sheet; every other result closes it and reports")
+        XCTAssertTrue(flow[attestStart.upperBound...].contains(branch),
+                      "attest(): a failed word stays in the sheet as P-98; every other result closes it and reports")
+        XCTAssertEqual(flow.components(separatedBy: "dismiss()").count - 1, 2,
+                       "the only two dismissals are the two non-failed arms")
+        XCTAssertTrue(flow.contains("return RedesignObligationMapping.attestVisible("))
+        XCTAssertTrue(flow.contains("workingLabel: working ? \"Checking for your transfer\" : nil"),
+                      "checking: the pill works under the shipped VoiceOver string, no new copy")
+        XCTAssertTrue(flow.contains(".interactiveDismissDisabled(working)"), "no swipe-down during the check")
+        XCTAssertFalse(flow.contains(".opacity(working"), "finding 8: the sheet itself never dims")
+        // Fix round 2: no inherited `.disabled` (it could take the quiet link under 55%); the
+        // sheet takes no taps during the check instead. *** NAMED MUTANT `fr2-disabled` (the
+        // outer `.disabled(working)` restored) dies here. ***
+        XCTAssertTrue(flow.contains(".allowsHitTesting(!working)"), "the sheet takes no taps while checking")
+        XCTAssertFalse(flow.contains(".disabled(working)"), "no inherited disabled dimming on the sheet")
+        let link = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        XCTAssertTrue(link.contains(".foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))"),
+                      "the quiet link's own ink, which the checking state leaves untouched")
+        XCTAssertGreaterThanOrEqual(TitheOpacity.soft, 0.55, "the 55% floor")
+    }
+
+    // MARK: - Step 2 fix round 1: the refused state (controller ruling A)
+
+    /// Ruling A: "a failed check shows the P-98 notice inside the sheet", shown once, pill enabled,
+    /// cleared only by a new attempt; and Home does not also state it.
+    ///
+    /// *** NAMED MUTANTS: `fr1-keeps-all` (`keepsSheetOpen` true for every result) dies on the
+    /// `.pendingWitness` assertion; `fr1-home-dup` (`applySheetResult` forwards `.failed` to
+    /// `applyObligationResult`) dies on the Home assertion; `fr1-sticky` (the `checkFailed = false`
+    /// at the start of a new attempt removed) dies on the reset assertion. ***
+    func test_aFailedCheckStaysInTheSheetAsP98AndNotOnHome() throws {
+        XCTAssertTrue(RedesignFulfillFlow.keepsSheetOpen(after: .failed("witness unreachable")))
+        XCTAssertFalse(RedesignFulfillFlow.keepsSheetOpen(after: .pendingWitness), "pending closes the sheet (H6)")
+        XCTAssertFalse(RedesignFulfillFlow.keepsSheetOpen(after: .withdrawn), "a withdrawn transfer stays Home's notice")
+        XCTAssertFalse(RedesignFulfillFlow.keepsSheetOpen(after: .needsRelink))
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flow.contains("notice: checkFailed ? CopyBank.Obligation.checkFailedNotice : nil"),
+                      "the sheet states P-98, the existing constant")
+        guard let claim = flow.range(of: "private func claim() {"),
+              let attempt = flow.range(of: "working = true", range: claim.upperBound..<flow.endIndex) else {
+            return XCTFail("could not isolate claim()")
+        }
+        XCTAssertTrue(flow[attempt.upperBound...].prefix(60).contains("checkFailed = false"),
+                      "a new attempt, and only that, clears P-98")
+        XCTAssertEqual(CopyBank.Obligation.checkFailedNotice, "Couldn\u{2019}t check just now.")
+        // The sheet draws it above the pill, and the pill stays enabled but for the check itself.
+        let screens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        guard let notice = screens.range(of: "if let notice, !notice.isEmpty {"),
+              let pill = screens.range(of: "TithePillButton(ctaOverride ?? Copy.cta") else {
+            return XCTFail("the refused state is not drawn")
+        }
+        XCTAssertLessThan(notice.lowerBound, pill.lowerBound, "P-98 sits above the pill")
+        // Fix round 2: the pill is never disabled (SwiftUI's disabled dimming breaks the floor);
+        // checking dims it to the 55% rung alone, and the refused state leaves it at full.
+        XCTAssertFalse(screens.contains("enabled: !working"), "the pill is enabled in the refused state")
+        XCTAssertTrue(screens.contains(".opacity(working ? TitheDark.inkQuietAlpha : 1)"),
+                      "checking: the pill alone, at the 55% floor")
+        XCTAssertEqual(TitheDark.inkQuietAlpha, 0.55)
+        // Home does not duplicate it: a failed sheet check never reaches applyObligationResult.
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        guard let start = home.range(of: "func applySheetResult("),
+              let end = home.range(of: "func applyObligationResult(") else {
+            return XCTFail("could not isolate applySheetResult")
+        }
+        let body = String(home[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains("""
+                if RedesignFulfillFlow.keepsSheetOpen(after: result) {
+                    refresh()
+                } else {
+                    applyObligationResult(result)
+                }
+        """), "a failed sheet check refreshes Home and writes no notice there")
+    }
+
+    /// Ruling B: the U-12 "N days left to move it." line is not on the H2 card and stays in B4.
+    /// *** NAMED MUTANT `fr1-window-home`: the window line restored to `transferCard`; dies. ***
+    func test_theWindowLineLivesInTheSheetNotOnTheCard() throws {
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        guard let card = home.range(of: "private func transferCard(_ words: TransferCardCopy) -> some View {"),
+              let cardEnd = home.range(of: "private var outstandingNoticeModule: some View {") else {
+            return XCTFail("could not isolate transferCard")
+        }
+        XCTAssertFalse(home[card.upperBound..<cardEnd.lowerBound].contains("outstandingWindowLabel"),
+                       "the card omits the window line (her card list)")
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flow.contains("RedesignObligationMapping.daysLeftToMoveLabel(now: Date(), windowCloses: ObligationPolicy.windowCloses(for: record))"),
+                      "the sheet keeps the window line (the details are in the sheet)")
+    }
+
+    /// D1 (2026-09-29): the shell draws its own tab bar, so `titheRedesignPush()` must take THAT bar
+    /// away for the life of the push (the native bar it used to hide is hidden by the shell anyway).
+    /// Mutation-verified: dropping `.titheHidesShellTabBar()` from `titheRedesignPush()` dies here.
+    func test_theSharedPushChromeHidesTheShellsDrawnTabBar() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/RedesignPushChrome.swift"))
+        guard let start = code.range(of: "func titheRedesignPush() -> some View {") else {
+            return XCTFail("could not locate titheRedesignPush()")
+        }
+        let body = code[start.upperBound...].prefix(200)
+        XCTAssertTrue(body.contains(".titheHidesShellTabBar()"), "the push no longer hides the shell's drawn tab bar")
+        XCTAssertTrue(body.contains(".toolbar(.hidden, for: .navigationBar)"), "the push no longer hides the system nav bar")
     }
 
     /// `TitheTabSurface` gains the same `showsTabBar`/`respectsBottomInset` shape plan 6 Task 0

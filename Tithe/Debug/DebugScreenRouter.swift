@@ -37,7 +37,7 @@ struct DebugScreenRouter: View {
              linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
              charityPicker, paywall, startingSchedule, celebration, homeFailure, obOutstanding,
              obDayTen, homeActive, homeSoon, homeReclaimed, obPending, obVerified, homeIdle,
-             homeEmpty, homeUnreadable, sessionSetup, commitPaths, commitReview,
+             homeEmpty, homeUnreadable, homeUpcoming, sessionSetup, commitPaths, commitReview,
              sessionSetupDark, sessionActive, shield, shieldConfirm, shieldEnded, commitUnlock,
              exitPending, exitConfirm, sessionComplete, fitnessExit, conseqActive,
              conseqCompleted, conseqExpired, conseqConfirm, obLapsed, obDebtSettle, fulfill,
@@ -63,9 +63,11 @@ struct DebugScreenRouter: View {
         /// report for the boundary trace.
         case splash
         /// Phase 1 (Cold Start): `Tithe/Screens/Redesign/GateScreenTimeScreen.swift` — the
-        /// Screen Time re-authorization STATE screen. Router-only (see that file's own BOUNDARY
-        /// note): `HomeView`'s real `.shieldFailure` state still renders the pre-existing
-        /// `HomeRepairHero`, unchanged.
+        /// Screen Time re-authorization screen. CORRECTED 2026-09-29 (step 2, Task 7, D3): it is
+        /// the content of `TitheApp`'s full-screen re-authorization cover, which presents on
+        /// `ScreenTimeGate.showsFullScreenGate` (never granted, revoked mid-session, or a revoked
+        /// membership); every other off-state is H1 on Home, the redesign's `.shieldFailure`
+        /// (`RedesignHomeScreen`, node `homeFailure`), not `HomeRepairHero`.
         case gateScreenTime
         /// Phase 2 (Onboarding statement beats) — the 8 screens this phase built, all
         /// router-only: `Tithe/Screens/Redesign/{Manifesto,Thesis,Problem,Tagline,HowItWorks,
@@ -121,6 +123,10 @@ struct DebugScreenRouter: View {
         /// the Commit-Flow "isMoved" variant).
         case homeFailure, obOutstanding, obDayTen, homeActive, homeSoon,
              homeReclaimed, obPending, obVerified, homeEmpty, homeUnreadable
+        /// Step 2, Task 11 (her H8 ruling: "This state needs a debug route before it can be
+        /// captured."). H8 Upcoming, `RedesignHomeState.upcomingRelevant` with a fixture slot; not
+        /// one of `screen-index.json`'s ids, a capture route like `fulfill`.
+        case homeUpcoming
         /// Phase 6 (Session loop, 17 screens) —
         /// `_claude_code/screens/06-session-loop.md`. Router-only, exactly
         /// like every phase above; see each screen file's own header for its
@@ -312,6 +318,8 @@ struct DebugScreenRouter: View {
             return .homeEmpty
         case .homeUnreadable:
             return .homeUnreadable
+        case .homeUpcoming:
+            return .homeUpcoming
         case .sessionSetup:
             return .sessionSetup
         case .sessionSetupDark:
@@ -438,15 +446,36 @@ struct DebugScreenRouter: View {
             // `HomeIdleScreen`'s own defaults) so the calibration capture is
             // provably driven by `ScreenFixtures`, not by coincidentally
             // matching literals — see `HomeIdleScreen`'s own doc comment.
+            //
+            // Step 2, Task 12: H11 as her v2 draws it. The record card carries P-108
+            // (`recordComparisonLabel`); "Where it redirects" is read from fixture records through
+            // the live mapping (`-titheSeedHomeNoRedirects` draws it absent); the insight line and
+            // the Upcoming slot are the picture's. `-titheSeedHomeDebtDays <d>` draws H11 carried.
+            let args = ProcessInfo.processInfo.arguments
+            // The board's carried frame draws the card alone under the pill (no record, no module),
+            // so the carried capture passes none; live, they follow the card when they exist.
+            let carried = ScreenFixtures.homeIdleCarried(arguments: args)
+            let full = carried == nil
             HomeIdleScreen(
                 dateLabel: ScreenFixtures.dateLabel,
-                reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                reclaimedValueLabel: full ? ScreenFixtures.reclaimedThisMonth.label : "",
+                comparisonLabel: ScreenFixtures.recordComparisonLabel,
                 // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedHomeNotice` gives the
-                // obligation caption a capture on this route. Absent by default, so `homeIdle`'s
-                // own calibration capture does not move.
-                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
+                // obligation caption a capture on this route. Absent by default.
+                notice: HomeSeed.notice(arguments: args) ?? "",
+                carriedProgressLabel: carried?.carriedProgressLabel ?? "",
+                carriedDeliveredLabel: carried?.carriedDeliveredLabel ?? "",
+                carriedProgressFraction: carried?.carriedProgressFraction ?? 0,
+                carriedDaysRemainingLabel: carried?.carriedDaysRemainingLabel ?? "",
+                carriedEyebrowLabel: carried?.carriedEyebrowLabel ?? "",
+                redirectCells: full && !HomeSeed.noRedirects(arguments: args) ? ScreenFixtures.homeRedirectCells() : [],
+                insightLine: full ? ScreenFixtures.homeInsightLine : "",
+                upcomingTitle: full ? ScreenFixtures.homeUpcomingTitle : ""
             )
+            // Capture aid, DEBUG only (fix round 1: kept off the Release screen's parameters).
+            // `-titheSeedHomeScrolledToEnd` opens the column at its end so the modules below the
+            // fold can be photographed; absent, the default anchor (the top).
+            .defaultScrollAnchor(HomeSeed.scrolledToEnd(arguments: args) ? .bottom : nil)
         case .splash:
             SplashView()
         case .gateScreenTime:
@@ -573,32 +602,31 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(
                 state: .shieldFailure,
                 content: ScreenFixtures.homeContent(for: .shieldFailure),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .obOutstanding:
-            // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>` (ScreenFixtures.swift).
-            // Without it this node is byte-identical to before the item.
+            // Step 2, Task 8: `-titheSeedNoRecentSession` draws H2 past her 120 s (the record is
+            // the hero), `-titheSeedHomeNotice` the notice module. Fix round 1 (ruling B): the U-12
+            // line left the H2 card, so `-titheWindowLabel` now reaches only the `fulfill` node.
             RedesignHomeScreen(
                 state: .actionOutstanding,
-                content: ScreenFixtures.homeContent(for: .actionOutstanding, windowLabel: ScreenFixtures.windowLabelOverride()),
+                content: ScreenFixtures.homeContent(for: .actionOutstanding,
+                                                    recentSession: ScreenFixtures.recentSession()),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obDayTen:
             RedesignHomeScreen(
                 state: .idle,
                 content: ScreenFixtures.homeContent(for: .idle),
                 fitnessStanding: .alert,
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeActive:
             RedesignHomeScreen(
                 state: .sessionActive,
                 content: ScreenFixtures.homeContent(for: .sessionActive),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeSoon:
             HomeSoonScreen(
@@ -606,7 +634,8 @@ struct DebugScreenRouter: View {
                 heroLine: ScreenFixtures.homeSoonHeroLine,
                 subLine: ScreenFixtures.homeSoonSubLine,
                 reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                // Step 2, Task 9: P-108 on the record card.
+                comparisonLabel: ScreenFixtures.recordComparisonLabel,
                 // Fix round 2 (ruling R-AD): `-titheSeedHomeNotice` gives the caption a capture
                 // on this route too. Absent by default, so `homeSoon` does not move.
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
@@ -615,10 +644,10 @@ struct DebugScreenRouter: View {
             HomeReclaimedScreen(
                 dateLabel: ScreenFixtures.dateLabel,
                 heroLine: ScreenFixtures.homeReclaimedHeroLine,
+                subLine: ScreenFixtures.homeReclaimedSubLine,
                 reclaimedValueLabel: ScreenFixtures.homeReclaimedMonthLabel,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
-                widgetValue: ScreenFixtures.homeReclaimedWidgetValue,
-                widgetLabel: ScreenFixtures.homeReclaimedWidgetLabel,
+                // Step 2, Task 9: P-108 on the record card; the widget is removed (her H5 ruling).
+                comparisonLabel: ScreenFixtures.recordComparisonLabel,
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obPending:
@@ -626,6 +655,7 @@ struct DebugScreenRouter: View {
                 figureLabel: ScreenFixtures.obPendingFigureLabel,
                 headline: ScreenFixtures.obPendingHeadline,
                 attestedValue: ScreenFixtures.obPendingAttestedValue,
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
             )
         case .obVerified:
@@ -633,21 +663,26 @@ struct DebugScreenRouter: View {
                 state: .transferSettled,
                 content: ScreenFixtures.homeContent(for: .transferSettled),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                // Step 2, Task 10 (D4): `-titheSeedHomeAttested` draws the attested form.
+                settledIsAttested: HomeSeed.attested(arguments: ProcessInfo.processInfo.arguments)
             )
         case .homeEmpty:
             RedesignHomeScreen(
                 state: .empty,
                 content: ScreenFixtures.homeContent(for: .empty),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeUnreadable:
             RedesignHomeScreen(
                 state: .unreadable,
                 content: ScreenFixtures.homeContent(for: .unreadable),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
+            )
+        case .homeUpcoming:
+            RedesignHomeScreen(
+                state: .upcomingRelevant,
+                content: ScreenFixtures.homeContent(for: .upcomingRelevant),
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
 
         // MARK: Phase 6 — session loop
@@ -726,7 +761,15 @@ struct DebugScreenRouter: View {
 
         // MARK: Phase 7 — obligation
         case .obLapsed:
-            ObLapsedScreen()
+            // Step 2, Task 8 (the founder's v2, `H2b Home.jpg`): H2b is the standard screen's
+            // `.actionOutstanding` card with `outstandingIsLapsed`; the full-screen node is retired.
+            RedesignHomeScreen(
+                state: .actionOutstanding,
+                content: ScreenFixtures.homeContent(for: .actionOutstanding),
+                dateLabel: ScreenFixtures.homeStandardDateLabel,
+                outstandingIsLapsed: true,
+                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
+            )
         case .obDebtSettle:
             // Native units on the carry card, the member's own set Tithe on
             // the give card — both fixtures, both rendered, neither routed.
@@ -834,7 +877,6 @@ struct DebugScreenRouter: View {
                 state: .sessionActive,
                 content: ScreenFixtures.homeContent(for: .sessionActive),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram,
                 habitsBound: true
             )
         case .habHold:

@@ -309,4 +309,15 @@ final class RedesignFlagPinTests: XCTestCase {
                           "\(probe.dir)'s \(probe.category) entry omits reason \(probe.reason)")
         }
     }
+
+    /// Ruling 6 (register §T addendum 29, 2026-09-28): "Remove the appearance switch. Delete the
+    /// setting; do not leave it inert." Launch is dark-only (Playbook 19).
+    func test_theAppIsDarkOnlyAndHasNoAppearanceSwitch() throws {
+        let app = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        let settings = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertFalse(app.contains("appearance_mode") || settings.contains("appearance_mode"))
+        XCTAssertFalse(app.contains("colorSchemeOverride"))
+        XCTAssertFalse(settings.contains("appearanceSection") || settings.contains("appearancePill"))
+        XCTAssertTrue(app.contains(".preferredColorScheme(.dark)"), "the root pins dark; no light theme exists")
+    }
 }

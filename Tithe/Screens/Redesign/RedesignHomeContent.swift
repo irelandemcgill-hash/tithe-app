@@ -43,12 +43,13 @@ struct RedesignHomeContent: Equatable {
     /// The active session's headline — data in the prototype, not a locked
     /// string (`Tithe Tabs.dc.html`'s own `activeHeadline`).
     let activeHeadline: String
-    /// The remaining-time figure.
+    /// The remaining-time figure, a DURATION ("1h 27m", "42m" under an hour), never a clock
+    /// (step 2, her durations rule).
     let activeRemainingLabel: String
     /// Finished display string for the shielded-apps terms tile, e.g. "4 apps"
     /// — the count is formatted before it reaches the screen.
     let appsShieldedLabel: String
-    /// The "Future if ended early" terms tile's value.
+    /// The stake cell's value ("$40"); its line is P-101 over `stakeDestination`.
     let futureIfEndedLabel: String
     /// `homeActiveBound`'s third cell: the count of habits still to mark. A
     /// count and nothing else — no colour, no warning, nothing that reads as
@@ -118,10 +119,9 @@ struct RedesignHomeContent: Equatable {
     /// session for a full 24 hours, so the member could not tell tonight from tomorrow night
     /// (ruling R-X). The shipped card's own line is unchanged; this one carries the day it omits.
     var upcomingTitle: String = ""
-    /// "$25 to Future if it ends early" — the prototype's own composition. Empty when the slot
-    /// carries no dollar stake (a Fitness slot is native units, never dollars), and the cell
-    /// then draws its title alone.
-    var upcomingNote: String = ""
+    // Step 2, Task 12 (Task 11 review): `upcomingNote` ("$25 to Future if it ends early") is
+    // deleted with its mapping arm. The shipped route never passed it a stake (FD-D-B2-a), the
+    // board and her v2 draw the card as two lines, and its template named a path.
 
     // MARK: the obligation cards' path (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded)
 
@@ -134,9 +134,47 @@ struct RedesignHomeContent: Equatable {
     /// Future's words exactly as before.
     var obligationIsGift: Bool = false
 
+    // MARK: the destination (Task 4b; step 2 rulings, addendum 36; D6)
+
+    /// The one destination string every destination line on Home fills (P-97 "to %@", P-101,
+    /// P-104, P-106, P-115). Live: `DestinationNaming.destination(...)`, resolved once per render
+    /// in `HomeView`. Final review fix (2026-09-29): the default is the rulings' own fallback
+    /// (`DestinationNaming.noAccountFallback`), never a bank's name; the fixture routes pass the
+    /// name her v2 screens draw explicitly (`ScreenFixtures.homeDestination`).
+    var destination: String = DestinationNaming.noAccountFallback
+
+    /// Step 2, Task 9 (H3's stake cell, P-101 "to %@ if ended early"). The destination of the
+    /// member's CURRENT path, resolved by `HomeView` through the same `DestinationNaming
+    /// .destination` with `onboardingState.selectedMethod`, not with the surfaced record's method:
+    /// the stake is what ending THIS session would move, and a gift record receding while a Future
+    /// session runs must not name the charity (Task 5 review). Same default as above.
+    var stakeDestination: String = DestinationNaming.noAccountFallback
+
+    // MARK: the record card's comparison line (step 2, Task 8; P-108)
+
+    /// P-108, "38h 2m in August": last month's reclaimed time and its month, composed by
+    /// `RedesignHomeMapping.recordComparisonLine`. Her rule ("Comparison line"): "Whenever both
+    /// months have data, P-108 ("%@ in %@") shows on the record card, on every Home state that has
+    /// one." Empty (the default) when either month has none, and then no line is drawn. H2 and H2b
+    /// draw it from Task 8, H4 and H5 from Task 9 (`HomeRecordCard`); the remaining states' cards
+    /// move to it in Tasks 10 to 12 (they still draw `reclaimedComparisonLabel` today).
+    var recordComparisonLabel: String = ""
+
+    // MARK: H11's "Where it redirects" and its insight line (step 2, Task 12)
+
+    /// The module's cells, read from the month's records by `RedesignHomeMapping.redirects`. Empty
+    /// (the default) is the absent module: her rule, "With no records, the module is absent."
+    var redirectCells: [RedirectCell] = []
+    /// The one insight line under the module ("Tuesdays are your most focused day."): the first
+    /// line of `RedesignClarityMapping.insights(patternLine:)`, Clarity's own string path. Empty
+    /// (the default) draws nothing.
+    var insightLine: String = ""
+
     /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.
     var hasCarriedProgress: Bool { !carriedProgressLabel.isEmpty }
     var hasUpcoming: Bool { !upcomingTitle.isEmpty }
+    var hasRedirects: Bool { !redirectCells.isEmpty }
+    var hasInsight: Bool { !insightLine.isEmpty }
 
     /// Must-fix 19 (plan 4's H4 made real): an empty reclaimed label is an absent module. The
     /// standard screen omits its record card; the Commit Flow sheets omit the figure block.

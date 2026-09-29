@@ -3,7 +3,7 @@ import Foundation
 
 /// Part 2 plan 4, Task 2 (G16; ruling H6). `-titheSeedHome <node>` makes the redesign Home surface
 /// inside the shipped `HomeView` render the FIXTURE values the router renders for that node (the
-/// same `ScreenFixtures` table, the same date and monogram, the drawn tab bar with the shell's
+/// same `ScreenFixtures` table, the same date, the drawn tab bar with the shell's
 /// bar hidden), so a capture through Gate 4 can be byte-identical to the fixture-route capture
 /// while the STATE still comes from the real resolver over the real seams
 /// (`TITHE_OBLIGATION_STATE`, `TITHE_SESSION_PHASE`, `-titheSeedRevokedScreenTime`). If the
@@ -76,6 +76,25 @@ enum HomeSeed {
         arguments.contains("-titheSeedHomeCoverHidden")
     }
 
+    /// Step 2, Task 10 capture aid. `-titheSeedHomeAttested`: `obVerified` draws H7's attested
+    /// form (D4: "moved to %@" + "On your word") rather than the matched form the board draws.
+    /// Reads nothing and writes nothing; the live form comes from `ObligationSurface.settledRecede`.
+    static func attested(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeAttested")
+    }
+
+    /// Step 2, Task 12 capture aid. `-titheSeedHomeNoRedirects`: `homeIdle` with no record this
+    /// month, so "Where it redirects" is absent (her rule). Reads nothing and writes nothing.
+    static func noRedirects(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeNoRedirects")
+    }
+
+    /// Step 2, Task 12 capture aid. `-titheSeedHomeScrolledToEnd`: `homeIdle` opens at the end of
+    /// its column, so the modules below the fold can be photographed. Reads and writes nothing.
+    static func scrolledToEnd(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeScrolledToEnd")
+    }
+
     /// Everything the fixture router hands the node's screen, gathered for the flow. `state` is
     /// what the router's own case resolves to (`DebugScreenRouter.swift`); the flow renders the
     /// REAL resolver's state and these values, so a mismatch shows.
@@ -83,7 +102,6 @@ enum HomeSeed {
         let content: RedesignHomeContent
         let variants: RedesignHomeVariants
         let dateLabel: String
-        let monogram: String
         let habitsBound: Bool
     }
 
@@ -107,7 +125,7 @@ enum HomeSeed {
             // moved), not the standard "42h 18m" (`DebugScreenRouter.swift`, `.homeReclaimed`).
             content = withReclaimedMonth(content, ScreenFixtures.homeReclaimedMonthLabel)
             variants.reclaimedHeroLine = ScreenFixtures.homeReclaimedHeroLine
-            variants.reclaimedWidget = (ScreenFixtures.homeReclaimedWidgetValue, ScreenFixtures.homeReclaimedWidgetLabel)
+            variants.reclaimedSubLine = ScreenFixtures.homeReclaimedSubLine
         case "obPending":
             variants.pendingFigure = ScreenFixtures.obPendingFigureLabel
             variants.pendingHeadline = ScreenFixtures.obPendingHeadline
@@ -117,7 +135,7 @@ enum HomeSeed {
         default:
             break
         }
-        return Fixture(content: content, variants: variants, dateLabel: date, monogram: ScreenFixtures.homeMonogram, habitsBound: habitsBound)
+        return Fixture(content: content, variants: variants, dateLabel: date, habitsBound: habitsBound)
     }
 
     private static func withReclaimedMonth(_ c: RedesignHomeContent, _ label: String) -> RedesignHomeContent {
@@ -127,7 +145,9 @@ enum HomeSeed {
             futureIfEndedLabel: c.futureIfEndedLabel, boundHabitsCountLabel: c.boundHabitsCountLabel,
             settledFigureLabel: c.settledFigureLabel, carriedRemainingLabel: c.carriedRemainingLabel,
             carriedWindowLabel: c.carriedWindowLabel,
-            reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel
+            reclaimedThisMonthLabel: label, reclaimedComparisonLabel: c.reclaimedComparisonLabel,
+            destination: c.destination, stakeDestination: c.stakeDestination,
+            recordComparisonLabel: c.recordComparisonLabel
         )
     }
 }

@@ -94,6 +94,10 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// health, done) plus a denied variant — `permissionsNotifications`, `permissionsHealth`,
     /// `permissionsDone`, `permissionsDenied` — same "real addition, not a renumbering"
     /// reasoning as the FD-19 correction above.
+    ///
+    /// 2026-09-29 DATED CORRECTION (step 2, Task 11): the count moved 104 -> 105. `homeUpcoming`
+    /// is H8's capture route (her ruling: "This state needs a debug route before it can be
+    /// captured."), an addition to the universe, not a renumbering.
     func testEveryScreenNodeNowResolvesToARealScreenAndNoneToThePlaceholder() {
         var unbuilt: [String] = []
         for node in DebugScreenRouter.ScreenNode.allCases {
@@ -102,8 +106,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
             }
         }
         XCTAssertEqual(unbuilt, [], "these node ids fell back to the placeholder: \(unbuilt)")
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 104,
-                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19) plus the four permissions states (plan 1b)")
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 105,
+                       "the screen universe is `screen-index.json`'s 99 ids plus `appSelectionSet` (FD-19) plus the four permissions states (plan 1b) plus H8's capture route `homeUpcoming` (step 2, Task 11)")
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still
@@ -132,7 +136,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// `appSelectionSet` (FD-19, 2026-09-08) = 100, plus the four permissions states (plan 1b,
     /// 2026-09-09) = 104.
     func testScreenNodeCoversAllOneHundredHandoffIds() {
-        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 104)
+        // Step 2, Task 11: 104 + `homeUpcoming` (H8's capture route) = 105.
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 105)
     }
 
     func testScreenNodeIncludesHomeIdleAndASampleAcrossTheUniverse() {
@@ -162,7 +167,15 @@ final class DebugScreenRouterPinTests: XCTestCase {
     // MARK: - 4 · ScreenFixtures (05-VISUAL-VERIFICATION.md §2, verbatim)
 
     func testScreenFixturesPinTheVerbatimHandoffNumbers() {
-        XCTAssertEqual(ScreenFixtures.dateLabel, "Thursday, Aug 28")
+        XCTAssertEqual(ScreenFixtures.dateLabel, "Thursday 28 August")
+        XCTAssertEqual(ScreenFixtures.homeStandardDateLabel, "Tuesday 11 August")
+        // The fixture header is the live header: the same dates through the live formatter.
+        let cal = Calendar(identifier: .gregorian)
+        let us = Locale(identifier: "en_US")
+        XCTAssertEqual(ScreenFixtures.dateLabel, RedesignHomeMapping.dateLabel(
+            now: cal.date(from: DateComponents(year: 2025, month: 8, day: 28, hour: 12))!, locale: us, calendar: cal))
+        XCTAssertEqual(ScreenFixtures.homeStandardDateLabel, RedesignHomeMapping.dateLabel(
+            now: cal.date(from: DateComponents(year: 2026, month: 8, day: 11, hour: 12))!, locale: us, calendar: cal))
         XCTAssertEqual(ScreenFixtures.timeLabel, "9:41")
         XCTAssertEqual(ScreenFixtures.reclaimedThisMonth, .init(hours: 42, minutes: 18))
         XCTAssertEqual(ScreenFixtures.reclaimedThisMonth.label, "42h 18m")
@@ -176,17 +189,15 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(ScreenFixtures.reclaimedComparisonLabel, "+8h 12m from July")
     }
 
-    /// `obPendingHeadline` break point embedded at `reference/obPending.png`'s own measured
-    /// line break (`Tithe Commit Flow.dc.html:277`'s `movedLine` span, `text-wrap:pretty`,
-    /// no explicit max-width — the 402pt frame minus this screen's 26pt gutters wraps
-    /// "On its way to Vanguard / brokerage." in Chromium; SwiftUI's greedy wrap breaks one
-    /// word earlier without the embedded `\n`). FIXTURE-LEVEL ONLY — `ScreenFixtures.swift`
-    /// is entirely `#if DEBUG` (§5 above) and `ObPendingScreen.headline` takes an arbitrary
-    /// institution name in production, so this break point belongs only in the calibration
-    /// fixture, never in production copy. Named mutant target: dropping the `\n` back to a
-    /// single space (the pre-fix string) fails this pin.
-    func testObPendingHeadlineFixtureBreaksAtTheReferencesMeasuredPoint() {
-        XCTAssertEqual(ScreenFixtures.obPendingHeadline, "On its way to Vanguard\nbrokerage.")
+    /// Step 2, Task 10 (DATED CORRECTION, 2026-09-29). This pinned the retired Commit Flow
+    /// fixture "On its way to Vanguard\nbrokerage." and its embedded break. H6 is now the board's
+    /// (`Home Workbench.dc.html`, H6: Medium 28, one line), and the fixture is P-104 over the
+    /// fixture destination through the live template, which is what her v2 `H6 On its way.jpg`
+    /// draws. Named mutant: a literal fixture string that drifts from the template dies here.
+    func testObPendingHeadlineFixtureIsTheLiveTemplateOverTheFixtureDestination() {
+        XCTAssertEqual(ScreenFixtures.obPendingHeadline, "On its way to Chase Savings.")
+        XCTAssertEqual(ScreenFixtures.obPendingHeadline,
+                       RedesignHomeMapping.pendingHeadline(destination: "Chase Savings"))
     }
 
     // MARK: - 6 · Router mapping (Task 6) — homeIdle renders the real screen
@@ -229,7 +240,12 @@ final class DebugScreenRouterPinTests: XCTestCase {
         // it's real, non-DEBUG code; see HomeIdleScreenPinTests).
         XCTAssertTrue(caseBody.contains("ScreenFixtures.dateLabel"))
         XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedThisMonth.label"))
-        XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedComparisonLabel"))
+        // Step 2, Task 12: the record card carries P-108 (`recordComparisonLabel`), and the module
+        // is read from fixture records through the live mapping.
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.recordComparisonLabel"))
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.homeRedirectCells()"))
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.homeIdleCarried(arguments: args)"),
+                      "-titheSeedHomeDebtDays draws H11 carried on this route")
     }
 
     // MARK: - 7 · Router mapping (Phase 1) — splash and gateScreenTime route to their real screens

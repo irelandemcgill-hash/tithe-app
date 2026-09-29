@@ -43,7 +43,7 @@ struct RedesignCommunityTab: View {
     /// helper, so a pin can hold each arm's two values by name.
     private func seededScreen() -> some View {
         screen(showsTabBar: true, respectsBottomInset: false)
-            .toolbar(.hidden, for: .tabBar)
+            .titheHidesShellTabBar()
     }
 
     /// G1: in-shell the shipped bar is the bar, and the surface respects its inset. Register T

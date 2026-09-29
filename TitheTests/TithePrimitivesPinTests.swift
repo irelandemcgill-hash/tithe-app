@@ -118,11 +118,55 @@ final class TithePrimitivesPinTests: XCTestCase {
 
         // Every other style has no fill to dim (`fill(for:)` returns `.clear` for all of them
         // regardless of `enabled`), so its ink keeps dimming — the only disabled signal it has.
-        // Unchanged by either U-9 drawing; pinned here so the two-tier rule cannot silently
-        // collapse to one.
-        let disabledOutlineInk = TithePillButton.Metrics.ink(for: .outlineDark, enabled: false)
-        XCTAssertEqual(alpha(disabledOutlineInk), TitheOpacity.disabled, accuracy: 0.001)
-        XCTAssertGreaterThan(alpha(disabledOutlineInk), 0)
+        // Pinned here so the two-tier rule cannot silently collapse to one.
+        //
+        // Step 2, Task 10 fix round 1 (controller ruling, DATED CORRECTION 2026-09-29): the dim
+        // rises from `TitheOpacity.disabled` (0.40) to the 0.55 rung, "nothing below 55%".
+        // *** NAMED MUTANT `10-outline-disabled-40`: back to `TitheOpacity.disabled`; dies. ***
+        for style in [TithePillButton.Style.outlineDark, .outlineLight, .outlineHabits, .outlineHabitsPaper,
+                      .quiet, .destructive] {
+            let disabledInk = TithePillButton.Metrics.ink(for: style, enabled: false)
+            XCTAssertEqual(alpha(disabledInk), TitheDark.inkQuietAlpha, accuracy: 0.001, "\(style) disabled")
+        }
+    }
+
+    /// Step 2, Task 10 (carried from Task 8, round 2). "Nothing may sit below 55%." A disabled
+    /// glass pill's label is drawn at the 55% rung by `Metrics.ink(for: .glass, enabled: false)`;
+    /// SwiftUI's `.plain` button style dimmed a disabled label AGAIN on top (27.8% measured on
+    /// G2e's Continue on the simulator; 54.9% after the fix). Rendered, not read: the brightest label pixel of a disabled glass pill over
+    /// black must be cream at 0.55 over the glass fill (skye at 0.20 over black), red channel
+    /// 0.55 x 245 + 0.45 x (0.20 x 168) = 149.9.
+    ///
+    /// *** NAMED MUTANT `10-pill-plain-style`: put `.buttonStyle(.plain)` back; dies. ***
+    @MainActor
+    func testADisabledGlassPillLabelHoldsTheFiftyFiveFloor() throws {
+        func brightestRed(enabled: Bool) throws -> Double {
+            let view = TithePillButton("Continue", style: .glass, enabled: enabled) {}
+                .frame(width: 300)
+                .background(Color.black)
+                .environment(\.colorScheme, .dark)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            let cg = try XCTUnwrap(renderer.cgImage)
+            let width = cg.width, height = cg.height
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+                                                  bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var best = 0.0
+            // The label sits in the pill's middle third; the 1.5pt skye stroke is outside it.
+            for y in (height / 3)..<(2 * height / 3) {
+                for x in (width / 4)..<(3 * width / 4) {
+                    best = max(best, Double(pixels[(y * width + x) * 4]))
+                }
+            }
+            return best
+        }
+        let enabled = try brightestRed(enabled: true)
+        XCTAssertEqual(enabled, 245, accuracy: 4, "the enabled label is full cream")
+        let disabled = try brightestRed(enabled: false)
+        XCTAssertEqual(disabled, 149.9, accuracy: 5, "a disabled glass pill's label sits exactly at the 55% rung")
     }
 
     // MARK: - 2 · TitheHoldButton
@@ -352,99 +396,93 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TitheTermsSheet.Metrics.iconOpacity, 0.92, accuracy: 0.0001)
     }
 
-    // MARK: - TitheTabBar `.standard` style (2026-09-03 primitive-fix round)
+    // MARK: - TitheTabBar `.standard` style: the handoff bar (D1 and D2, 2026-09-29)
     //
-    // `phase5-report.md` §7.1: `TitheTabBar` rendered only the `.commitFlow` style (correct
-    // for `homeIdle`/`homeSoon`/`homeReclaimed`); the other 8 standard-variant Home states'
-    // own reference PNGs show a different style entirely — height 86 (not 80), translucent
-    // `rgba(24,17,14,0.86)` ground (not solid), sentence-case 12pt labels (not uppercase
-    // Futura 11pt), inactive ink 0.70 (not 0.4) — measured from `Tithe Tabs.dc.html`'s own
-    // `isHome` tab bar block (lines 783-801, 1265-1276), not 05-home.md's stale Act III prose
-    // (which repeats the `.commitFlow` numbers). `HomeScreensPinTests.
-    // testHomeScreenNowRendersTheStandardTabBar` (source-scan) pins that `RedesignHomeScreen`
-    // actually calls this new style — code inspection this session found it previously called
-    // NO `TitheTabBar` at all, not "wrong style."
+    // The founder's rulings (register T addendum 36): "the handoff's bar replaces R10a and R10b.
+    // All five labels show; the selected one is full cream, the others dimmed, with no raised
+    // tile." and "Apple symbols at light weight, with the eye for Clarity." `.standard` used to be
+    // the prototype's Home bar (86 tall, 12pt sentence-case labels at 70%, hand-drawn glyphs,
+    // blur, hairline); these pins hold the handoff values that replaced it.
+    // handoff tab bar (Playbook 46, README 80); supersedes R10a/R10b for launch by the founder's D1 ruling, 2026-09-29
+
+    private func tabBarCode() throws -> String {
+        Self.primitivesCodeOnly(try Self.primitivesSourceFile("Tithe/Components/Redesign/TitheTabBar.swift"))
+    }
 
     func testTabBarStyleGeometryDiffersFromCommitFlow() {
         XCTAssertEqual(TitheTabBar.Metrics.height(for: .commitFlow), 80)
-        XCTAssertEqual(TitheTabBar.Metrics.height(for: .standard), 86)
+        XCTAssertEqual(TitheTabBar.Metrics.height(for: .standard), 92, "README 80: tab bar 92 tall")
         XCTAssertEqual(TitheTabBar.Metrics.paddingTop(for: .commitFlow), 13)
-        XCTAssertEqual(TitheTabBar.Metrics.paddingTop(for: .standard), 10)
-        XCTAssertEqual(TitheTabBar.Metrics.iconLabelGap(for: .commitFlow), 6)
-        XCTAssertEqual(TitheTabBar.Metrics.iconLabelGap(for: .standard), 5)
+        XCTAssertEqual(TitheTabBar.Metrics.paddingTop(for: .standard), 12, "README 80: 12 top padding")
+        XCTAssertEqual(TitheTabBar.Metrics.iconLabelGap, 6)
+        XCTAssertEqual(TitheTabBar.Metrics.shellBarHeight, 58,
+                       "the live bar is the 92 frame less the 34pt home-indicator area")
+        XCTAssertGreaterThanOrEqual(TitheTabBar.Metrics.minimumTouchTarget, 44)
     }
 
-    /// 2026-09-03 fix6 geometry round. `Tithe Tabs.dc.html:789/793/797/801` draws the four
-    /// `.standard` tab glyphs as `<svg width="23" height="23">` and `:785` draws the Home
-    /// mask in a `width:28px;height:23px` box — 23pt tall in every case. `iconSize` was a
-    /// single style-agnostic `18` (a documented SF-Symbol visual-weight nudge that stopped
-    /// applying to `.standard` once `fix5` replaced those symbols with `TitheTabGlyph`'s
-    /// point-for-point path ports). Measured on `reference/homeActive.png` vs
-    /// `build/shots/homeActive.png`: glyph-ink-top to label-ink-top was 27.50pt in the
-    /// reference and 22.30pt in the build — the 5.20pt this 23 - 18 closes. `.commitFlow`
-    /// must STAY at 18: its icons are still SF Symbol substitutes and its three screens
-    /// (`homeIdle`/`homeSoon`/`homeReclaimed`) are already at or near threshold with them.
-    /// Named mutant target: collapsing `iconSize(for:)` back to one shared value — in either
-    /// direction — fails this.
-    func testTabBarStandardIconBoxMatchesTheSourceSvgSizeAndCommitFlowKeepsItsNudge() {
-        XCTAssertEqual(TitheTabBar.Metrics.iconSize(for: .standard), 23)
+    /// D2: 24pt SF Symbols at light weight; `.commitFlow` keeps its 18 nudge.
+    /// Named mutant: 24 -> 23, or `.light` -> `.regular`.
+    func testTabBarStandardIconsAreTwentyFourPointLightSymbols() throws {
+        XCTAssertEqual(TitheTabBar.Metrics.iconSize(for: .standard), 24)
         XCTAssertEqual(TitheTabBar.Metrics.iconSize(for: .commitFlow), 18)
-        XCTAssertNotEqual(
-            TitheTabBar.Metrics.iconSize(for: .standard),
-            TitheTabBar.Metrics.iconSize(for: .commitFlow),
-            "the two styles draw different icon sets at different scales and must not share one box"
-        )
+        XCTAssertEqual(TitheTabBar.Metrics.standardIconWeight, .light)
+        let code = try tabBarCode()
+        guard let start = code.range(of: "case .standard:\n            Image(systemName: tab.systemImage)") else {
+            return XCTFail("`.standard`'s icon must be an SF Symbol (`Image(systemName: tab.systemImage)`)")
+        }
+        let branch = code[start.lowerBound...].prefix(400)
+        XCTAssertTrue(branch.contains("Metrics.standardIconWeight"))
+        XCTAssertFalse(code.contains("TitheTabGlyph"), "the hand-drawn prototype glyphs are out of the handoff bar")
+        XCTAssertFalse(code.contains("TitheIcon"), "the Tithe-mask Home icon is out of the handoff bar (D2: `house`)")
     }
 
-    /// 2026-09-03 fix6 geometry round. Every `.standard` tab `<button>` in
-    /// `Tithe Tabs.dc.html:784-801` carries `padding:6px 0 0`, on top of the bar's own
-    /// `padding:10px 6px 0` (`:783`) — the build applied only the bar padding, so every
-    /// glyph and label sat 6pt high. `.commitFlow`'s buttons
-    /// (`Tithe Commit Flow.dc.html:125-133`) carry no such padding and must stay at 0.
-    /// Named mutant target: returning 0 for `.standard` (the pre-fix behaviour) fails this.
-    func testTabBarStandardItemsCarryTheSourcesOwnPerButtonTopPadding() {
-        XCTAssertEqual(TitheTabBar.Metrics.itemPaddingTop(for: .standard), 6)
-        XCTAssertEqual(TitheTabBar.Metrics.itemPaddingTop(for: .commitFlow), 0)
+    /// Selected: full cream (`TitheDark.ink`). Idle: 55% (`TitheDark.ink55`, "nothing below 55%").
+    /// Named mutant: idle -> `TitheDark.ink70` or selected -> `ink80`.
+    func testTabBarSelectedIsFullCreamAndIdleIsFiftyFivePercent() throws {
+        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity, 0.55, accuracy: 0.0001)
+        XCTAssertEqual(hex(TitheDark.ink), "#F5F1EA")
+        XCTAssertTrue(try tabBarCode().contains("isActive ? TitheDark.ink : TitheDark.ink55"),
+                      "one ink rule for icon AND label: selected full cream, the rest 55%")
     }
 
-    /// `Tithe Tabs.dc.html:1207`'s `idle` var when `onHome` — `rgba(245,241,234,0.70)`, NOT
-    /// the `.commitFlow` style's own 0.4 (`TitheOpacity.disabled`). Named mutant target:
-    /// setting `standardInactiveOpacity` to `TitheOpacity.disabled` (the `.commitFlow` value)
-    /// fails this.
-    ///
-    /// 2026-09-03 (Phase 8): `standardInactiveOpacity` became surface-keyed
-    /// when the nine Schedule / Clarity / Community nodes needed the OTHER
-    /// branch of the same source ternary (`t.tabIdle`, 0.66, `:1022`). Both
-    /// branches are pinned here, and the Home one is unchanged at 0.70.
-    func testTabBarStandardInactiveOpacityIsNotTheCommitFlowValue() {
-        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .home), 0.70, accuracy: 0.0001)
-        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .tab), 0.66, accuracy: 0.0001)
-        XCTAssertNotEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .home), TitheOpacity.disabled, accuracy: 0.0001)
+    /// The label is Futura 11 tracked 0.12em. Named mutant: 0.12 -> 0.16, or the Medium face.
+    func testTabBarStandardLabelIsFuturaElevenTrackedTwelveHundredths() {
+        XCTAssertEqual(TitheTabBar.Metrics.standardLabelTracking, 0.12 * 11, accuracy: 0.0001)
+        XCTAssertEqual(TitheTabBar.Metrics.standardLabelFont,
+                       Font.custom(TitheTypography.Face.accent, size: 11, relativeTo: .caption))
+        XCTAssertEqual(TitheTypography.Face.accent, "FuturaCyrillicBook")
+        XCTAssertNotNil(UIFont(name: TitheTypography.Face.accent, size: 11), "the Futura face must be bundled")
     }
 
-    /// `rgba(34,22,12,0.86)` since 2026-09-27 (was `rgba(24,17,14,0.86)`) — `TitheDark.tabBarStandard` (a base hex) at this call-site alpha.
-    func testTabBarStandardBackgroundOpacityAndToken() {
-        XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity(for: .home), 0.86, accuracy: 0.0001)
-        XCTAssertEqual(hex(TitheDark.tabBarStandard), "#22160C")   // handoff ground, 2026-09-27
+    /// Ruling B (2026-09-29): labels render uppercase, as the board draws them. The string stays
+    /// "Home" (VoiceOver reads it); the display is `.textCase(.uppercase)` on the `.standard` label.
+    /// Named mutant: deleting `.textCase(.uppercase)` from the `.standard` label.
+    func testTabBarStandardLabelAppliesUppercaseTextCaseAndKeepsTheStringAsIs() throws {
+        let code = try tabBarCode()
+        guard let labelStart = code.range(of: "private func label(for tab: Tab, isActive: Bool) -> some View {"),
+              let standardCase = code.range(of: "case .standard:", range: labelStart.upperBound..<code.endIndex),
+              let labelEnd = code.range(of: "enum Metrics {") else {
+            return XCTFail("could not locate the `.standard` label")
+        }
+        let standardLabel = code[standardCase.upperBound..<labelEnd.lowerBound]
+        XCTAssertTrue(standardLabel.contains("Text(tab.label)"))
+        XCTAssertTrue(standardLabel.contains(".textCase(.uppercase)"),
+                      "the handoff draws the labels in caps")
+        XCTAssertEqual(TitheTabBar.Tab.home.label, "Home", "the string is not uppercased, VoiceOver reads it")
+        XCTAssertEqual(TitheTabBar.Tab.home.accessibilityLabel, "Home")
     }
 
-    /// 0.16em x 12pt — measured from `Tithe Tabs.dc.html`'s own tab label span
-    /// (`letter-spacing:0.16em`), NOT the pre-redesign `TitheTypography.Tracking.tabLabel`
-    /// (0.06em, a different, stale value against this prototype per that token's own comment).
-    func testTabBarStandardLabelTrackingIsMeasuredNotThePreRedesignValue() {
-        XCTAssertEqual(TitheTabBar.Metrics.standardLabelTracking, 1.92, accuracy: 0.0001)
+    /// No tile, no selection pill, no hairline, no shadow, no blur: the handoff bar is a flat solid ground.
+    /// Named mutant: adding a `.shadow(` or a hairline overlay back.
+    func testTabBarHasNoTileHairlineShadowOrBlur() throws {
+        let code = try tabBarCode()
+        for banned in ["hairline", ".shadow(", "Material", "selectionIndicator", "RoundedRectangle(cornerRadius: Metrics.tile"] {
+            XCTAssertFalse(code.contains(banned), "the handoff tab bar has no \(banned)")
+        }
+        XCTAssertTrue(code.contains(".fill(TitheDark.ground)"), "a solid ground")
     }
 
-    // MARK: - TitheTabBar `.standard` backdrop blur (scoped fix, 2026-09-03)
-    //
-    // `Tithe Tabs.dc.html:783`'s `isHome` tab bar carries `backdrop-filter:blur(14px)`
-    // UNDER its translucent fill; `.standard` previously rendered the tint alone (the gap
-    // named in `scoreboard-after-primitives.md`'s "Concerns" §1). No ViewInspector in this
-    // project (see `HomeScreensPinTests`'s own header comment), so this is the same
-    // comment-stripped source-scan technique used there, pinning `TitheTabBar.swift`'s
-    // `background` computed property directly. Named mutant: deleting the
-    // `Rectangle().fill(.ultraThinMaterial)` line (reverting to the tint-only fill) fails
-    // this test.
+    // MARK: - Source-scan helpers (comment-stripped, `HomeScreensPinTests`' technique)
 
     private enum PrimitivesSourceScanError: Error, CustomStringConvertible {
         case rootNotFound(String)
@@ -493,87 +531,6 @@ final class TithePrimitivesPinTests: XCTestCase {
             result += working + "\n"
         }
         return result
-    }
-
-    func testTabBarStandardBackgroundCarriesBlurUnlessReduceTransparency() throws {
-        let raw = try Self.primitivesSourceFile("Tithe/Components/Redesign/TitheTabBar.swift")
-        let source = Self.primitivesCodeOnly(raw)
-        guard let bgStart = source.range(of: "private var background: some View {"),
-              let bgEnd = source.range(of: "private func tabItem(") else {
-            XCTFail("could not locate TitheTabBar's `background` computed property")
-            return
-        }
-        let backgroundBody = source[bgStart.upperBound..<bgEnd.lowerBound]
-        XCTAssertTrue(
-            backgroundBody.contains(".ultraThinMaterial"),
-            "`.standard`'s background must layer a blur material under its translucent tint"
-        )
-        XCTAssertTrue(
-            backgroundBody.contains("reduceTransparency"),
-            "`.standard`'s blur must fall back to an opaque fill when Reduce Transparency is on"
-        )
-    }
-
-    // MARK: - TitheTabBar `.standard` custom glyphs (scoped fix, 2026-09-03)
-    //
-    // `Tithe Tabs.dc.html:789-801` — the `.standard` style's own ground truth — draws
-    // Schedule/Clarity/Community/Settings as hand-authored 23×23 stroke SVGs, not SF
-    // Symbols; `TitheTabGlyph.swift` ports each path, `TitheTabBar.standardGlyph(for:)`
-    // maps each of the four tabs to its shape. Source-scan (no ViewInspector in this
-    // project, same technique the blur test above uses) rather than a rendering pin.
-    // Two independently-scoped checks so two mutant classes both fail this: (1) mis-wiring
-    // one case in `standardGlyph(for:)`'s lookup table (e.g. `.schedule` remapped to
-    // `TitheTabGlyph.Clarity()`) and (2) reverting the `.standard` dispatch branch in
-    // `icon(for:isActive:)` itself back to `Image(systemName: tab.systemImage)`. The second
-    // check is scoped to ONLY the `.standard` branch (not the whole function) because
-    // `icon(for:isActive:)`'s `.commitFlow` fallback legitimately renders
-    // `Image(systemName: tab.systemImage)` — that branch is out of this fix's scope and
-    // must stay untouched. Named mutant (class 1, actually run): `.schedule` remapped to
-    // `TitheTabGlyph.Clarity()` — confirmed dead, then restored byte-identical (see the
-    // fix's own report).
-
-    func testTabBarStandardTabsUseCustomGlyphShapesNotSystemSymbols() throws {
-        let raw = try Self.primitivesSourceFile("Tithe/Components/Redesign/TitheTabBar.swift")
-        let source = Self.primitivesCodeOnly(raw)
-
-        // Check 1: the `.standard` dispatch branch of `icon(for:isActive:)` calls
-        // `standardGlyph(for:)` and never falls back to an SF Symbol.
-        guard let standardBranchStart = source.range(of: "} else if style == .standard {"),
-              let standardBranchEnd = source.range(
-                of: "} else {", range: standardBranchStart.upperBound..<source.endIndex
-              ) else {
-            XCTFail("could not locate TitheTabBar's `icon(for:isActive:)` `.standard` branch")
-            return
-        }
-        let standardBranch = source[standardBranchStart.upperBound..<standardBranchEnd.lowerBound]
-        XCTAssertTrue(
-            standardBranch.contains("standardGlyph(for: tab)"),
-            "`.standard`'s icon dispatch must call `standardGlyph(for:)`"
-        )
-        XCTAssertFalse(
-            standardBranch.contains("systemImage"),
-            "`.standard`'s icon dispatch must never fall back to an SF Symbol for the four non-Home tabs"
-        )
-
-        // Check 2: `standardGlyph(for:)`'s own lookup table maps each tab to its correct shape.
-        guard let tableStart = source.range(of: "private func standardGlyph(for tab: Tab) -> AnyShape {"),
-              let tableEnd = source.range(of: "private func label(for tab: Tab, isActive: Bool) -> some View {") else {
-            XCTFail("could not locate TitheTabBar's `standardGlyph(for:)` function")
-            return
-        }
-        let table = source[tableStart.upperBound..<tableEnd.lowerBound]
-        let expectations: [(tab: String, shape: String)] = [
-            (".schedule", "TitheTabGlyph.Schedule()"),
-            (".clarity", "TitheTabGlyph.Clarity()"),
-            (".community", "TitheTabGlyph.Community()"),
-            (".settings", "TitheTabGlyph.Settings()"),
-        ]
-        for (tab, shape) in expectations {
-            XCTAssertTrue(
-                table.contains("case \(tab): AnyShape(\(shape))"),
-                "`.standard`'s \(tab) tab must render \(shape), not an SF Symbol substitute"
-            )
-        }
     }
 
     // MARK: - Style equality sanity (guards the mutant-target Equatable conformance)

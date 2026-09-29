@@ -19,10 +19,30 @@ enum ObligationSeed {
     /// wipes both Keychain roles — see `apply(to:node:)`'s unconditional clear, which runs for
     /// every node including this one. Drives the capture script's own end-of-run cleanup via
     /// `-titheSeedObligation clearAccounts`.
-    static let nodes: [String] = ["fulfillLinked", "fulfillNotLinked", "ledger", "obDebtSettle", "obLapsed", "clearAccounts"]
+    ///
+    /// Step 2, Task 8b: `fulfillLapsed` is H2b's sheet: the lapsed record with both accounts
+    /// linked, and B4 opened from it, so "Confirm on my word" draws by the LIVE rule (the seven
+    /// days have passed) rather than by `forcesAttestVisible`.
+    static let nodes: [String] = ["fulfillLinked", "fulfillNotLinked", "fulfillLapsed", "ledger", "obDebtSettle", "obLapsed", "clearAccounts"]
 
     /// Pure parser: the node named after `-titheSeedObligation`, or nil when absent or
     /// unrecognized — `HomeSeed.node(arguments:)`'s own "no crash on a bad seed" discipline.
+    /// Step 2 fix round 1 (review finding 5): the fulfill seeds open B4 once per launch. Without
+    /// this, every `HomeView.refresh()` (a result, a scene change) opened the sheet again.
+    static var hasOpenedFulfill = false
+
+    /// Step 2 fix round 1: `-titheSeedSheetRefused` draws B4's refused state (P-98 above the pill)
+    /// for a capture. Reads nothing, writes nothing.
+    static func startsRefused(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedSheetRefused")
+    }
+
+    /// Step 2 fix round 2: `-titheSeedSheetChecking` draws B4 mid-check (the pill in its working
+    /// treatment). Reads nothing, writes nothing.
+    static func startsChecking(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedSheetChecking")
+    }
+
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedObligation"), nodes.contains(name) else { return nil }
         return name
@@ -57,19 +77,20 @@ enum ObligationSeed {
         // Keychain already held untouched.
         LinkedAccountStore().clear(role: .source)
         LinkedAccountStore().clear(role: .destination)
+        // Step 2, Task 8b (measured): `LinkedAccountStore.load()` falls back to the pre-role legacy
+        // Keychain entry and migrates it to `.source`, so a legacy entry left on the simulator
+        // turned `fulfillNotLinked` into a half-linked sheet (a From row, no destination). The
+        // store's own full clear takes the legacy key and its App Group mirror too.
+        LinkedAccountStore().clear()
         switch node {
         case "fulfillLinked":
             store.append(outstandingRecord(now: now))
-            LinkedAccountStore().save(
-                LinkedAccount(institutionName: "Chase", accountName: "Checking", accountMask: "4021", accountType: "checking"),
-                role: .source
-            )
-            LinkedAccountStore().save(
-                LinkedAccount(institutionName: "Chase", accountName: "Savings", accountMask: "7734", accountType: "savings"),
-                role: .destination
-            )
+            saveLinkedPair()
         case "fulfillNotLinked":
             store.append(outstandingRecord(now: now))
+        case "fulfillLapsed":
+            store.append(lapsedRecord(now: now))
+            saveLinkedPair()
         case "ledger":
             // The ledger's cause row ("$10 to American Red Cross") names a cause — the member's
             // own set one, the same field `LedgerInputs.charityName` reads. Not a curated charity
@@ -85,6 +106,18 @@ enum ObligationSeed {
         default:
             break
         }
+    }
+
+    /// The fixture's linked pair, "Chase Checking" into "Chase Savings" (her v2 sheet's own names).
+    private static func saveLinkedPair() {
+        LinkedAccountStore().save(
+            LinkedAccount(institutionName: "Chase", accountName: "Checking", accountMask: "4021", accountType: "checking"),
+            role: .source
+        )
+        LinkedAccountStore().save(
+            LinkedAccount(institutionName: "Chase", accountName: "Savings", accountMask: "7734", accountType: "savings"),
+            role: .destination
+        )
     }
 
     // MARK: - Records

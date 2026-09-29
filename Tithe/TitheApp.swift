@@ -46,9 +46,6 @@ struct TitheApp: App {
     @State private var showAuditCheckIn = false
     @State private var auditCheckInTrigger: AuditService.CheckInTrigger = .thirtyDays
 
-    /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
-    @AppStorage("appearance_mode") private var appearanceMode: Int = 0
-
     /// Splash handoff (flow board "Tithe Splash"): the crossfade collapses to
     /// a cut under Reduce Motion, mirroring the comp's reduced-motion opt-out.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -107,11 +104,6 @@ struct TitheApp: App {
             AudioPreferenceKeys.enabled: true,
             HapticPreferenceKeys.enabled: true
         ])
-
-        // The founder's comp tab bar (Slice A). Must run before the first tab bar
-        // is built — `UITabBar.appearance()` only reaches instances created after
-        // it is set, and `init()` is the last point that is guaranteed true.
-        TitheTabsTheme.applyTabBarAppearance()
 
         // SwiftData. `ModelContainerLoader` makes the exact same first attempt
         // this used to make inline, and only engages a recovery ladder when it
@@ -442,14 +434,6 @@ struct TitheApp: App {
         )
     }
 
-    private var colorSchemeOverride: ColorScheme? {
-        switch appearanceMode {
-        case 1: return .light
-        case 2: return .dark
-        default: return nil  // follow system
-        }
-    }
-
     private func handleUniversalLink(_ url: URL) {
         let components = url.pathComponents
 
@@ -774,27 +758,15 @@ struct TitheApp: App {
                 }
             }
             #endif
-            // The selected item's color. `UITabBarAppearance` already sets
-            // it, but SwiftUI's tint overrides the appearance's icon color
-            // — so the two must NAME THE SAME ROLE or the glyph and its
-            // label end up different colors. Was `TitheColors.interactive`
-            // (rougeDark in light / skye in dark), then Slice A's
-            // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
-            // the active item onto the tile, so both this and the
-            // appearance now name `tabActive`.
+            // The app-wide tint. It no longer colours the tab bar: since D1 (2026-09-29) the shell's
+            // bar is the drawn `TitheTabBar`, which takes its inks from `TitheDark` and never reads the
+            // tint. What `.tint` still reaches is every default control under the TabView: TextField
+            // carets (the save-preset field in HomeView's save-preset sheet, the friends search field,
+            // Community/FriendsListView.swift:114) and system controls with no local tint. It is
+            // `tabSelected` (#1E1515 light, full cream #F5F1EA dark). Deliberately unchanged.
             //
-            // NOT bar-scoped: `.tint` is an environment value and reaches
-            // every descendant of the TabView. Two TextFields with no
-            // local tint changed caret color with it — the save-preset
-            // field (moved from the retired DashboardView into
-            // HomeView's save-preset sheet, Slice B) and the friends
-            // search field (Community/FriendsListView.swift:114).
-            // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
-            // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
-            // (the shield blue — on-palette, 10.29:1 on the espresso
-            // ground). Deliberate KEEP, same grounds as Slice A: it is
-            // palette-consistent and DashboardView is retired in Slice B.
-            .tint(TitheTabsTheme.tabActive)
+            // NOT bar-scoped: `.tint` is an environment value and reaches every descendant of the TabView.
+            .tint(TitheTabsTheme.tabSelected)
             .environmentObject(onboardingState)
             .environmentObject(authService)
             .environmentObject(bankService)
@@ -836,7 +808,12 @@ struct TitheApp: App {
             // the later Home plan's node to wire — recorded as a divergence in the section
             // report, not resolved here.
             .fullScreenCover(isPresented: Binding(
-                get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
+                // Step 2, D3 (2026-09-29): the gate is no longer every off-state. It presents only
+                // for a member who never granted access, one whose access went off while a
+                // shielded session ran in the background, or a revoked membership (today's
+                // behaviour, unchanged). Every other off-state is H1 on Home, with the tab bar.
+                // The rule is `ScreenTimeGate.showsFullScreenGate`, pure and pinned.
+                get: { focusAuthService.showsFullScreenGate },
                 set: { _ in }
             )) {
                 #if REDESIGN_ENABLED
@@ -1115,6 +1092,12 @@ struct TitheApp: App {
                 } catch {
                     TitheLog.schedule.error("Cold launch adopted no scheduled block — the early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
                 }
+                // Step 2, D3. Access off during a shielded hour raises the full-screen gate, not
+                // H1: the service latches it if a shielded session is running NOW (read after
+                // reconcile and adoption, so a block that started while the app was away counts)
+                // or was running when the app last went to the background (`noteBackground`
+                // below). Read-only on the phase, and BELOW adoption: it gates nothing there.
+                focusAuthService.recordForeground(shieldedSessionRunning: sessionService.phase.isRunningFocusSession)
                 // The sweep is LAST, and after `reconcile()` above, on purpose (ruling R-SH9): a
                 // relaunch mid-session presents as phase `.idle` over a live shield until
                 // `reconcile()` has resumed it, and the rescan may adopt a calendar-owned shield
@@ -1263,6 +1246,9 @@ struct TitheApp: App {
                     } catch {
                         TitheLog.schedule.error("Foreground adopted no scheduled block — the early-exit read failed, and an unknown paid exit must never be re-shielded: \(error)")
                     }
+                    // Step 2, D3: the same record as the cold launch's, after `checkAuthorization()`
+                    // above and below adoption.
+                    focusAuthService.recordForeground(shieldedSessionRunning: sessionService.phase.isRunningFocusSession)
                     NotificationService.shared.refreshScheduledNotifications()
                     Task {
                         await calendarService.rescanIfEnabled()
@@ -1284,6 +1270,10 @@ struct TitheApp: App {
                 }
                 if newPhase == .background {
                     calendarService.scheduleNextRescan()
+                    // Step 2, D3: remember whether the member left during a shielded hour, so a
+                    // revocation made while away raises the gate on return even if the session
+                    // has ended by then. Persisted: the process may not survive the background.
+                    focusAuthService.noteBackground(shieldedSessionRunning: sessionService.phase.isRunningFocusSession)
                 }
             }
             // Observe fitness consequence state — update SessionService phase on terminal states
@@ -1342,7 +1332,7 @@ struct TitheApp: App {
                     }
                 }
             }
-            .preferredColorScheme(colorSchemeOverride)
+            .preferredColorScheme(.dark)
             // Dynamic Type ceiling (founder ruling 2026-09-19: "i want to cap
             // text at 100%"; supersedes the 2026-07-19 `.accessibility1`, ~135%,
             // ceiling after the path screen's headline overprinted the status

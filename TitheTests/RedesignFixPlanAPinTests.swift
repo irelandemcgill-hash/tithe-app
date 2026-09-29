@@ -109,13 +109,16 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         // The RULE this pin holds is unchanged and is the `haptic: .none` — `RedesignFulfillFlow
         // .claim` still plays the only haptic on this tap, including on the arm that opens the
         // cause picker instead of the rail.
-        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, haptic: .none, action: transferAction)"),
+        // Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her sheet's pill is glass, so the call
+        // gained `style: .glass`; the rule held here, `haptic: .none`, is unchanged.
+        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, style: .glass, haptic: .none, action: transferAction)"),
                       "FulfillScreen's pill defers to RedesignFulfillFlow.claim's own action()")
-        // …and only that one. `ObLapsedScreen` draws the same call shape but its
-        // `transferAction` is `RedesignHomeFlow`'s `completeTransfer`, which plays nothing, so
-        // it keeps the default and stays acknowledged. Mutant: opt it out too — this fails.
-        XCTAssertTrue(obligation.contains("TithePillButton(Copy.cta, action: transferAction)"),
-                      "ObLapsedScreen's pill keeps the default .action")
+        // …and only that one. The H2 / H2b card's pill (was `ObLapsedScreen`'s, retired in step 2
+        // Task 8) runs `RedesignHomeFlow`'s `completeTransfer`, which plays nothing, so it keeps
+        // the default and stays acknowledged. Mutant: opt it out too — this fails.
+        let home = try code("Tithe/Screens/Redesign/HomeScreen.swift")
+        XCTAssertTrue(home.contains("TithePillButton(words.cta, style: .glass, action: completeTransfer)"),
+                      "the transfer card's pill keeps the default .action")
         let schedule = try code(Self.startingSchedule)
         XCTAssertTrue(schedule.contains("TithePillButton(Copy.cta, haptic: .none, action: primaryAction)"),
                       "the accept pill defers to the container's commit()")
@@ -316,12 +319,12 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         //   5 detected consumers
         // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
         //   rather than a struct member, so the resolver above cannot see it — named here
-        // + 1 `RedesignHomeScreen.startReclaiming`'s SECOND pill (`idleBlock` and `emptyBlock`
-        //   both draw one from the same parameter)
-        // = 7.
-        XCTAssertEqual(optedOutCount, detected.count + 2,
+        // + 2 more `RedesignHomeScreen.startReclaiming` pills (`idleBlock`, `emptyBlock` and, since
+        //   step 2 Task 11, `upcomingBlock` each draw one from the same parameter)
+        // = 8.
+        XCTAssertEqual(optedOutCount, detected.count + 3,
                        "opted-out pill sites == resolved consumers + the named two-hop "
-                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's second startReclaiming pill")
+                       + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's two further startReclaiming pills")
     }
 
     /// Ruling R-Y's second hop. `RedesignHomeFlow` passes `actions.startReclaiming` into a
@@ -509,7 +512,9 @@ extension RedesignFixPlanAPinTests {
         guard let start = src.range(of: "private func redesignLiveSurface(") else {
             return XCTFail("redesignLiveSurface not found — the scan broke, not the code")
         }
-        let body = String(src[start.lowerBound...].prefix(6_000))
+        // Step 2, Task 8: the window widened 6_000 -> 7_000 (the function gained the hero rule and
+        // P-108's source lines); the assertion is unchanged.
+        let body = String(src[start.lowerBound...].prefix(7_000))
         XCTAssertTrue(body.contains("notice: obligationNotice"),
                       "the live redesign surface must hand RedesignHomeFlow the obligation notice")
         XCTAssertTrue(src.contains("RedesignHomeFlow(") && src.contains("obligationNotice"),
@@ -589,24 +594,21 @@ extension RedesignFixPlanAPinTests {
             XCTAssertTrue(String(flow[call.upperBound...].prefix(700)).contains("notice: notice ?? \"\""),
                           "the flow must hand \(screen) the notice — round 1 left it silent")
         }
-        // Fix round 1 (ruling R-W). `obLapsed` is one of the nodes `.actionOutstanding` resolves
-        // to, so the notice can land there; round 0 left that screen with no renderer at all.
+        // Fix round 1 (ruling R-W) held that `obLapsed` must render the notice. Step 2, Task 8
+        // (DATED CORRECTION, 2026-09-29): H2b is the standard screen now, which takes the notice
+        // above, and draws it on `.actionOutstanding` as the board's solid module, once.
         //
-        // *** NAMED MUTANT (n) — drop `notice: notice ?? ""` from the ObLapsedScreen call: dies.
-        let lapsed = try code(Self.ledgerScreen)
-        guard let lapsedStart = lapsed.range(of: "struct ObLapsedScreen") else {
-            return XCTFail("ObLapsedScreen not found — the scan broke, not the code")
+        // *** NAMED MUTANT (n) — drop `outstandingNoticeModule` from `actionOutstandingBlock`: dies.
+        let home = try code("Tithe/Screens/Redesign/HomeScreen.swift")
+        guard let column = home.range(of: "private var actionOutstandingBlock: some View {"),
+              let columnEnd = home.range(of: "private var sessionActiveBlock: some View {") else {
+            return XCTFail("the .actionOutstanding column not found — the scan broke, not the code")
         }
-        let lapsedBody = String(lapsed[lapsedStart.lowerBound...].prefix(4_000))
-        XCTAssertTrue(lapsedBody.contains("var notice: String = \"\""),
-                      "ObLapsedScreen takes the notice, absent by default so obLapsed does not move")
-        XCTAssertTrue(lapsedBody.contains("TitheDark.ink62"),
-                      "and draws it as the same caption the other two Home screens draw")
-        guard let lapsedCall = flow.range(of: "ObLapsedScreen(") else {
-            return XCTFail("the flow no longer constructs ObLapsedScreen")
-        }
-        XCTAssertTrue(String(flow[lapsedCall.upperBound...].prefix(600)).contains("notice: notice ?? \"\""),
-                      "the flow passes the notice to the lapsed node too")
+        let columnBody = String(home[column.upperBound..<columnEnd.lowerBound])
+        XCTAssertTrue(columnBody.contains("if !notice.isEmpty {") && columnBody.contains("outstandingNoticeModule"),
+                      "H2 and H2b draw the notice, as a module, only when there is one")
+        XCTAssertTrue(columnBody.contains(".onAppear(perform: onNoticeShown)"),
+                      "the module reports its own appearance to the latch")
     }
 
     /// A3, second half (ruling R-V; ruling A-2's `notice -> noNotice`), REWRITTEN in the
@@ -695,11 +697,29 @@ extension RedesignFixPlanAPinTests {
     /// naming that file. ***
     /// *** NAMED MUTANT (w1-hop-soon) — drop `HomeSoonScreen`'s hop into the layout: dies. ***
     func test_theSixNoticeCaptionsReportTheirOwnAppearance() throws {
-        let captionFiles = [Self.homeScreen,
-                            "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): `ObLapsedScreen` (ObligationScreens.swift)
+        // is retired; `RedesignHomeScreen` draws the notice twice over, as the caption on every
+        // standard state but `.actionOutstanding`, and as the board's module on that one. Both
+        // report from inside their own gate, checked below the loop.
+        let captionFiles = ["Tithe/Screens/Redesign/HomeIdleScreen.swift",
                             "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift",
-                            Self.ledgerScreen,
                             "Tithe/Screens/Redesign/ObPendingScreen.swift"]
+        let home = try code(Self.homeScreen)
+        XCTAssertTrue(home.contains("var onNoticeShown: () -> Void = {}"))
+        XCTAssertEqual(home.components(separatedBy: ".onAppear(perform: onNoticeShown)").count - 1, 2,
+                       "HomeScreen.swift reports once per caption: the caption and the H2 module")
+        if let caption = home.range(of: "if !notice.isEmpty && state != .actionOutstanding {") {
+            XCTAssertTrue(String(home[caption.upperBound...].prefix(900)).contains(".onAppear(perform: onNoticeShown)"),
+                          "the caption reports from inside its gate")
+        } else {
+            XCTFail("the caption's gate moved — the scan broke, not the code")
+        }
+        if let module = home.range(of: "private var outstandingNoticeModule: some View {") {
+            XCTAssertTrue(String(home[module.upperBound...].prefix(900)).contains(".onAppear(perform: onNoticeShown)"),
+                          "the module reports its own appearance; it is only built inside `if !notice.isEmpty`")
+        } else {
+            XCTFail("the H2 notice module moved — the scan broke, not the code")
+        }
         for path in captionFiles {
             let screen = try code(path)
             XCTAssertTrue(screen.contains("var onNoticeShown: () -> Void = {}"),
@@ -730,9 +750,11 @@ extension RedesignFixPlanAPinTests {
         // And the flow's own six pass-throughs, one per surface.
         let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
         XCTAssertTrue(flow.contains("var onNoticeShown: () -> Void = {}"), "the flow carries the closure through")
-        XCTAssertEqual(flow.components(separatedBy: "onNoticeShown: onNoticeShown").count - 1, 6,
-                       "all six redesign Home surfaces report: RedesignHomeScreen, HomeIdleScreen, "
-                       + "ObLapsedScreen, HomeSoonScreen, HomeReclaimedScreen, ObPendingScreen")
+        // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): five, `ObLapsedScreen` being retired
+        // (H2b is `RedesignHomeScreen`'s card).
+        XCTAssertEqual(flow.components(separatedBy: "onNoticeShown: onNoticeShown").count - 1, 5,
+                       "all five redesign Home surfaces report: RedesignHomeScreen, HomeIdleScreen, "
+                       + "HomeSoonScreen, HomeReclaimedScreen, ObPendingScreen")
     }
 
     /// A4 (rulings R-D, R-AA, R-AB). `standingCard`'s `.carried` arm was `EmptyView()` for days
@@ -747,7 +769,7 @@ extension RedesignFixPlanAPinTests {
     /// live arm scroll. Both halves are pinned here, in their new direction.
     ///
     /// *** NAMED MUTANT (e) — put `EmptyView()` back on the `.carried` arm: dies. ***
-    /// *** NAMED MUTANT (p) — drop the card from `HomeIdleScreen`'s sheet: dies. ***
+    /// *** NAMED MUTANT (p) — drop the card from `HomeIdleScreen`'s column: dies. ***
     func test_theCarriedStandingIsNoLongerEmpty() throws {
         let src = try code(Self.homeScreen)
         guard let start = src.range(of: "private var standingCard") else {
@@ -786,10 +808,13 @@ extension RedesignFixPlanAPinTests {
         XCTAssertTrue(idle.contains("HomeCarriedStandingCard("),
                       "05-home.md:44-46 puts the card in the record sheet — the Commit-Flow variant draws it")
         XCTAssertTrue(idle.contains("if hasCarriedStanding {"), "absent by default, so homeIdle does not move")
-        XCTAssertTrue(idle.contains("sheetSurface(height: max(0, proxy.size.height - Metrics.sheetTop), scrolls: true)"),
-                      "the live arm ends the sheet at the screen bottom and scrolls its column")
-        XCTAssertTrue(idle.contains("sheetSurface(height: Metrics.sheetHeight, scrolls: false)"),
-                      "the fixture arm keeps the literal 754pt panel and no scroll view")
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): H11 has no sheet any more. The whole
+        // column scrolls on both routes, the card sits under the pill (the board's H11 Carried),
+        // and the column ends the bar's height below its last module, so no tab bar can cut it.
+        XCTAssertTrue(idle.contains("ScrollView(.vertical, showsIndicators: false) {"),
+                      "H11's column scrolls, so the card is always reachable")
+        XCTAssertTrue(idle.contains("Spacer().frame(height: TitheTabBar.Metrics.height(for: .standard) + Metrics.bottomClearance)"),
+                      "the column reserves the floating bar's height")
         let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
         XCTAssertTrue(flow.contains("if standing == .alert {"),
                       "a carried standing no longer diverts Home to the standard variant")
@@ -827,8 +852,10 @@ extension RedesignFixPlanAPinTests {
         }
         XCTAssertTrue(String(body[ownArm.upperBound...].prefix(60)).contains("upcomingBlock"),
                       "`.upcomingRelevant` draws its own block")
-        XCTAssertTrue(src.contains("content.upcomingTitle") && src.contains("content.upcomingNote"),
-                      "the cell draws the prototype's two lines")
+        // Step 2, Task 12 (Task 11 review): the card's two lines are "Upcoming" and the slot; the
+        // note line is deleted (`RedesignHomeMappingTests.test_theUpcomingCardHasNoNoteLine`).
+        XCTAssertTrue(src.contains("content.upcomingTitle") && !src.contains("content.upcomingNote"),
+                      "the cell draws the board's two lines")
         XCTAssertTrue(src.contains("content.hasUpcoming"), "no scheduled session, no cell")
         // Ruling R-AB: the chevron is decoration the Button's own label already names.
         //
@@ -838,9 +865,13 @@ extension RedesignFixPlanAPinTests {
         }
         XCTAssertTrue(String(src[chevron.upperBound...].prefix(400)).contains(".accessibilityHidden(true)"),
                       "the chevron is decoration; VoiceOver must not read a nameless image after the two lines")
-        // Ruling R-AB: the 17pt −0.015em tracking is a ladder rung, not a call-site constant.
-        XCTAssertTrue(src.contains("TitheTypography.RedesignTracking.bodyMedium"),
-                      "the title's tracking comes from the ladder")
+        // Ruling R-AB: the title's type is a ladder rung, not a call-site constant.
+        // Step 2, Task 11 (DATED CORRECTION, 2026-09-29): the card is the board's now, Medium 18
+        // with no tracking (`Home Workbench.dc.html`, H8), so the rung is `labelMedium` in its
+        // `homeStatusCellValue` box, not the retired 17pt -0.015em `bodyMedium`.
+        XCTAssertTrue(src.contains(".font(TitheTypography.labelMedium)")
+                      && src.contains(".titheLineBox(.homeStatusCellValue)"),
+                      "the title's type comes from the ladder")
         XCTAssertFalse(src.contains("upcomingTitleTracking"), "and the call-site constant is gone, not shadowed")
     }
 

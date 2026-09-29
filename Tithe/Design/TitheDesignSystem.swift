@@ -816,13 +816,14 @@ struct TitheTypography {
 
     /// Tab-bar item label — comp weight 500 @ 12px. Track with
     /// `Tracking.tabLabel`. Its UIKit twin (`UITabBarAppearance` takes attributed
-    /// strings, not `Font`) is `TitheTabsTheme.tabLabelUIFont`, built from the
-    /// same `Face.medium` and the same `TitheTabsTheme.TabBar.labelSize`.
+    /// strings, not `Font`) was `TitheTabsTheme.tabLabelUIFont`. Since D1
+    /// (2026-09-29) the live bar's label is `TitheTabsTheme.TabBar.labelFont`,
+    /// Futura 11, and this role no longer mirrors it (it still serves other rungs).
     static let tabLabel = Font.custom(Face.medium, size: 12, relativeTo: .caption)
 
     /// Tracking (pt) for `tabLabel` — the comp's 0.06em × 12px.
-    /// Mirrors `TitheTabsTheme.TabBar.labelKern`, which is what actually reaches
-    /// the shipped bar; this is for any SwiftUI rendering of the same role.
+    /// No longer mirrors `TitheTabsTheme.TabBar.labelKern` (D1, 2026-09-29: the
+    /// live bar tracks 0.12em at 11pt); kept for this role's other call sites.
     ///
     /// Named `Tracking`, NOT `Track`: `Handoff.Track` (below) predates this
     /// enum, and an outer `Track` would be shadowed inside `Handoff` — an
@@ -881,7 +882,12 @@ struct TitheTypography {
     static let headlineBold      = Font.custom(Face.bold,   size: 34, relativeTo: .title)
     static let blockTitle        = Font.custom(Face.bold,   size: 22, relativeTo: .title3)
     static let subLarge          = Font.custom(Face.roman,  size: 19, relativeTo: .body)
-    static let ctaLabel          = Font.custom(Face.bold,   size: 17, relativeTo: .body)
+    /// The pill label. CORRECTED 2026-09-29 (step 2, Task 12, controller ruling): Medium 17, was
+    /// Bold 17 (02-TOKENS §3). The launch handoff is the binding spec: `design_handoff_tithe_launch/
+    /// README.md:66`, "Pill label: 17px Medium", and every pill on the boards is
+    /// `font-weight:500;font-size:17px`. Every `TithePillButton`, `TitheHoldButton` and the two
+    /// onboarding labels that draw this token move together.
+    static let ctaLabel          = Font.custom(Face.medium, size: 17, relativeTo: .body)
     /// Handoff type scale (`design_handoff_tithe_launch/README.md` → Design tokens): "Notice
     /// line: 15px" at Medium on the email sheet (board G2e: "15px Medium, cream at 100%").
     static let noticeMedium15    = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
@@ -956,6 +962,46 @@ struct TitheTypography {
     /// cross-renderer noise — closed by adding the correct 40pt token
     /// rather than fighting the wrap with a narrower frame.
     static let homeIdleHeadline = Font.custom(Face.bold, size: 40, relativeTo: .title)
+    /// Step 2, Task 7 — the handoff's text-led Home statement, H1 "Screen Time access is off."
+    /// (`design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`: `font-weight:700;
+    /// font-size:46px;line-height:0.98;letter-spacing:-0.03em`). Deliberately NO `LineBox`: 0.98 is
+    /// under Neue Haas's 1.000em natural line, and a compressed box is a FIXED frame per line
+    /// (`TitheLineBoxModifier`), which a wrapping statement at a larger text size would overflow.
+    /// Drawn at its natural 1.0 line, 0.9pt per line taller than the markup.
+    static let homeStatementHeadline = Font.custom(Face.bold, size: 46, relativeTo: .largeTitle)
+    /// Step 2, Task 7 — the body line under that statement, H1's P-96 (`Home Workbench.dc.html:56`:
+    /// `font-size:20px;line-height:1.35`; README "Body / sub line: 20px ... Roman, line-height 1.35").
+    static let homeStatementBody = Font.custom(Face.roman, size: 20, relativeTo: .body)
+    /// Step 2, Task 8 — the H2 / H2b hero figure ("1h 30m", "42h 18m"): Bold 64 at -0.04em,
+    /// measured on the founder's v2 pictures (`rulings-v2/H2 Home.jpg`, `H2b Home.jpg`: 46pt digit
+    /// ink, "42h 18m" 227pt wide at 402pt). Natural 1.0 line, so no `LineBox`.
+    static let homeHeroFigure = Font.custom(Face.bold, size: 64, relativeTo: .largeTitle)
+    /// Step 2, Task 9 — H3's countdown, "1h 27m" over "left to reclaim". Bold 84, measured on the
+    /// founder's v2 picture (`rulings-v2/H3 Active.jpg` at 402pt: 58pt digit ink, the figure about
+    /// 242pt wide). The board's 96 drew the retired clock form "1:27"; her durations rule replaced
+    /// it with the duration, which she draws smaller. Tracking is the figure ladder's -0.045em
+    /// (`clockFigure`, `heroFigure`, `amountFigure`). Natural 1.0 line, so no `LineBox`.
+    static let homeActiveFigure = Font.custom(Face.bold, size: 84, relativeTo: .largeTitle)
+    /// Step 2, Task 9 — H3's P-100 line, "Protected until 5:30 PM." (`Home Workbench.dc.html`, H3:
+    /// `font-weight:500;font-size:22px`; the same 22 on her v2 picture).
+    static let homeProtectedLine = Font.custom(Face.medium, size: 22, relativeTo: .title3)
+    /// Step 2, Task 10 — H7's line under the figure, "reached Chase Savings" / "moved to Chase
+    /// Savings" (`Home Workbench.dc.html`, H7: `font-size:22px;color:rgba(245,241,234,0.7)`, the root
+    /// Roman). Its line box is `LineBox.homeSettledLine`.
+    static let homeSettledLine = Font.custom(Face.roman, size: 22, relativeTo: .title3)
+    /// Step 2, Task 12 — H11's record figure, "42h 18m" (`Home Workbench.dc.html`, H11:
+    /// `font-weight:700;font-size:52px;letter-spacing:-0.03em;line-height:1`; her v2 `H11 Idle.jpg`
+    /// draws it at the same scale). H11's one display number; the other record cards keep Bold 30.
+    /// Natural 1.0 line, so no `LineBox`.
+    static let homeRecordDisplayFigure = Font.custom(Face.bold, size: 52, relativeTo: .largeTitle)
+    /// Step 2, Task 12 — H11's sub line, "And what it's worth." (`Home Workbench.dc.html`, H11:
+    /// `font-size:22px;line-height:1.3;color:rgba(245,241,234,0.75)`), Roman 22. Its line box is
+    /// `LineBox.homeSettledLine`'s Roman 22 at 1.20 (the board's 1.3 is a single line here).
+    static var homeIdleSub: Font { homeSettledLine }
+    /// Step 2, Task 12 — H11's insight line, "Tuesdays are your most focused day."
+    /// (`Home Workbench.dc.html`, H11: `font-weight:500;font-size:22px;line-height:1.3;
+    /// letter-spacing:-0.01em`). Medium 22, `homeProtectedLine`'s face and size.
+    static var homeInsightLine: Font { homeProtectedLine }
 
     /// Phase 8 — the Tabs surfaces' tracked-caps eyebrow: **Neue Haas Medium**
     /// 11pt, not Futura. See `LineBox.tabEyebrow`'s doc comment for the eleven
@@ -1027,6 +1073,30 @@ struct TitheTypography {
         static let takeoverHeadline: CGFloat = -0.96  // 32 × -0.030
         /// Phase 5 — see `homeIdleHeadline`'s own doc comment.
         static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
+        /// Step 2, Task 7 — see `homeStatementHeadline`'s own doc comment.
+        static let homeStatementHeadline: CGFloat = -1.38   // 46 × -0.03
+        /// Step 2, Task 8 — see `homeHeroFigure`'s own doc comment.
+        static let homeHeroFigure: CGFloat = -2.56   // 64 × -0.04
+        /// Step 2, Task 9 — see `homeActiveFigure`'s own doc comment.
+        static let homeActiveFigure: CGFloat = -3.78   // 84 × -0.045
+        /// Step 2, Task 9 — H3's two cell figures ("14 apps", "$40"): `Home Workbench.dc.html`, H3:
+        /// `font-weight:700;font-size:30px;letter-spacing:-0.02em` (the record card's 30 is -0.03em).
+        static let homeCellFigure: CGFloat = -0.6   // 30 × -0.02
+        /// Step 2, Task 9 — H4's headline, "You start reclaiming in 12 minutes." (`Home
+        /// Workbench.dc.html`, H4: `font-size:44px;letter-spacing:-0.03em`). `displayHeadline` is the
+        /// same Bold 44 at the older -0.038em.
+        static let homeSoonHeadline: CGFloat = -1.32   // 44 × -0.03
+        /// Step 2, Task 10 — H6's and H7's figure, "$40" (`Home Workbench.dc.html`, H6 and H7:
+        /// `font-weight:700;font-size:64px;letter-spacing:-0.03em;line-height:1`). The same Bold 64
+        /// as `homeHeroFigure`, which H2 draws at the -0.04em measured on her v2.
+        static let homeStatusFigure: CGFloat = -1.92   // 64 × -0.03
+        /// Step 2, Task 10 — H6's P-104 headline (`font-weight:500;font-size:28px;
+        /// letter-spacing:-0.02em;line-height:1.15`), drawn in `headlineMedium` (Medium 28).
+        static let homeStatusHeadline: CGFloat = -0.56   // 28 × -0.02
+        /// Step 2, Task 12 — see `homeRecordDisplayFigure`'s own doc comment.
+        static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
+        /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
+        static let homeInsightLine: CGFloat = -0.22   // 22 × -0.01
     }
 
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
@@ -1100,7 +1170,7 @@ struct TitheTypography {
         case microLabel
         /// Micro label — record cell value — Futura 12 / 1.20.
         case microValue
-        /// CTA label — Bold 17 / 1.20.
+        /// CTA label — Medium 17 / 1.20 (Bold until step 2, Task 12; the handoff's pill label).
         case ctaLabel
 
         // --- Roles later phases read off the markup; NOT in §3's table. Each
@@ -1127,6 +1197,41 @@ struct TitheTypography {
         /// The 40px Bold headline `hsIdle`/`hsEmpty` share — Bold 40 / 1.02
         /// (`Tithe Tabs.dc.html`: `font-size:40px;line-height:1.02`).
         case homeIdleHeadline
+        /// Step 2, Task 7 — H1's body line, Roman 20 / 1.35 (`Home Workbench.dc.html:56`).
+        case homeStatementBody
+
+        // --- Step 2, Task 9: the handoff board's `line-height:normal` rows. The board
+        // (`Home Workbench.dc.html`) leaves these at the browser's `normal`, which for Neue Haas is
+        // the face's hhea ascender + descender + line gap, 818 + 182 + 200 per 1000 = 1.20 em
+        // (read off `Tithe/Fonts/NeueHaasDisplay*.ttf`). CoreText lays a line at 1.00 em without
+        // the gap, so each of these is 0.2 em short per line without a box. Measured on the board
+        // pictures: H3's two-line cell label is 36pt (2 x 15 x 1.2), the H4 and H5 record card
+        // 131.4pt tall with the 17 and 15 rows at 1.2. ---
+
+        /// H3's P-100 line — Medium 22 / 1.20 (`font-weight:500;font-size:22px`).
+        case homeProtectedLine
+        /// H3's "left to reclaim" under the figure — Roman 18 / 1.20 (`font-size:18px`).
+        case homeFigureCaption
+        /// The record card's "reclaimed this month" — Roman 17 / 1.20 (`font-size:17px`).
+        case homeRecordLabel
+        /// Home's quiet text links, "View terms" and "End early" — Medium 16 / 1.20
+        /// (`font-weight:500;font-size:16px`).
+        case homeLink
+        /// H3's cell labels and the record card's P-108 line — Roman 15 / 1.20 (`font-size:15px`).
+        case homeCellLabel
+
+        // --- Step 2, Task 10: H6 and H7 (`Home Workbench.dc.html`, the two screens' markup). ---
+
+        /// H6's P-104 headline — Medium 28 / 1.15 (`font-weight:500;font-size:28px;line-height:1.15`).
+        case homeStatusHeadline
+        /// H6's P-105 body — Roman 17 / 1.40 (`font-size:17px;line-height:1.4`).
+        case homeStatusBody
+        /// H6's two cell labels, "Attested" and "Verified" — Roman 14 / 1.20 (`font-size:14px`).
+        case homeStatusCellLabel
+        /// H6's two cell values — Medium 18 / 1.20 (`font-weight:500;font-size:18px`).
+        case homeStatusCellValue
+        /// H7's line, P-106 / P-115 — Roman 22 / 1.20 (`font-size:22px`).
+        case homeSettledLine
 
         // --- 2026-09-03 (Phase 7 Task 0d). The THREE roles
         // `lineheight-round-report.md` §Concerns 8 reported as 02-TOKENS §3
@@ -1263,17 +1368,17 @@ struct TitheTypography {
             case .takeoverHeadline: return 32
             case .homeTitleHeadline: return 30
             case .priceFigure: return 26
-            case .statTile: return 28
+            case .statTile, .homeStatusHeadline: return 28
             case .cellFigure: return 24
-            case .blockTitle: return 22
+            case .blockTitle, .homeProtectedLine, .homeSettledLine: return 22
             case .dealSentence: return 21
-            case .stepBody: return 20
+            case .stepBody, .homeStatementBody: return 20
             case .subLarge, .subLargeStatement, .labelLarge: return 19
-            case .labelMedium: return 18
-            case .bodyMedium, .ctaLabel: return 17
-            case .bodySmall: return 16
-            case .bodyMedium15: return 15
-            case .subtitleSmall, .homeDateLabel, .dayLetter: return 14
+            case .labelMedium, .homeFigureCaption, .homeStatusCellValue: return 18
+            case .bodyMedium, .ctaLabel, .homeRecordLabel, .homeStatusBody: return 17
+            case .bodySmall, .homeLink: return 16
+            case .bodyMedium15, .homeCellLabel: return 15
+            case .subtitleSmall, .homeDateLabel, .dayLetter, .homeStatusCellLabel: return 14
             case .caption13: return 13
             case .microValue, .tabLabel: return 12
             case .microLabel, .tabEyebrow: return 11
@@ -1284,14 +1389,18 @@ struct TitheTypography {
         var lineHeight: CGFloat {
             switch self {
             case .amountFigure, .clockFigure, .heroFigure, .recordFigure: return 0.92
+            case .homeStatementBody: return 1.35
             case .displayHeadline, .statementHeadline, .homeCommitHero, .homeIdleHeadline: return 1.02
             case .headlineBold, .homeTitleHeadline, .takeoverHeadline: return 1.10
             case .priceFigure, .cellFigure, .statTile: return 1.16
             case .dealMoneyValue, .dealSentence: return 1.22
             case .blockTitle, .stepBody: return 1.24
             case .microLabel, .microValue, .ctaLabel, .tabLabel, .tabEyebrow, .dayLetter: return 1.20
+            case .homeProtectedLine, .homeFigureCaption, .homeRecordLabel, .homeLink, .homeCellLabel: return 1.20
+            case .homeStatusCellLabel, .homeStatusCellValue, .homeSettledLine: return 1.20
+            case .homeStatusHeadline: return 1.15
             case .labelLarge, .labelMedium, .bodyMedium: return 1.32
-            case .subtitleSmall, .homeDateLabel, .caption13: return 1.40
+            case .subtitleSmall, .homeDateLabel, .caption13, .homeStatusBody: return 1.40
             case .subLarge, .bodySmall, .bodyMedium15: return 1.45
             case .subLargeStatement: return 1.50
             }
@@ -1318,15 +1427,18 @@ struct TitheTypography {
             case .amountFigure, .clockFigure, .heroFigure, .dealMoneyValue,
                  .recordFigure, .displayHeadline, .homeCommitHero,
                  .homeIdleHeadline, .statementHeadline, .headlineBold,
-                 .homeTitleHeadline, .priceFigure, .blockTitle, .ctaLabel,
+                 .homeTitleHeadline, .priceFigure, .blockTitle,
                  .takeoverHeadline, .statTile:
                 return Face.bold
             case .cellFigure, .stepBody, .dealSentence, .labelLarge,
                  .labelMedium, .bodyMedium15, .homeDateLabel, .tabLabel,
-                 .tabEyebrow:
+                 .tabEyebrow, .homeProtectedLine, .homeLink, .homeStatusHeadline, .homeStatusCellValue,
+                 .ctaLabel:
                 return Face.medium
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
-                 .subtitleSmall, .dayLetter, .caption13:
+                 .subtitleSmall, .dayLetter, .caption13, .homeStatementBody,
+                 .homeFigureCaption, .homeRecordLabel, .homeCellLabel, .homeStatusBody,
+                 .homeStatusCellLabel, .homeSettledLine:
                 return Face.roman
             }
         }
@@ -1450,6 +1562,16 @@ struct TitheTypography {
         ("homeDateLabel", homeDateLabel),
         // Home Phase 5 (Sept 2026) — not in 02-TOKENS §3's table.
         ("homeTitleHeadline", homeTitleHeadline), ("homeIdleHeadline", homeIdleHeadline),
+        // Step 2, Task 7 (H1) — `design_handoff_tithe_launch/boards/Home Workbench.dc.html:56`.
+        ("homeStatementHeadline", homeStatementHeadline), ("homeStatementBody", homeStatementBody),
+        // Step 2, Task 8 (H2 / H2b hero) — measured on `rulings-v2/H2 Home.jpg`.
+        ("homeHeroFigure", homeHeroFigure),
+        // Step 2, Task 9 (H3) — measured on `rulings-v2/H3 Active.jpg`; the board's H3 markup.
+        ("homeActiveFigure", homeActiveFigure), ("homeProtectedLine", homeProtectedLine),
+        // Step 2, Task 10 (H7's line) — the board's H7 markup.
+        ("homeSettledLine", homeSettledLine),
+        // Step 2, Task 12 (H11) — the board's H11 markup.
+        ("homeRecordDisplayFigure", homeRecordDisplayFigure),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
@@ -1647,6 +1769,21 @@ enum TitheDark {
     /// 02-TOKENS §2's ink ladder has no 0.62 rung — reported gap; this is
     /// `THEME.espresso`'s `inkFaintest` (`Tithe Tabs.dc.html:1021`).
     static let inkFaintestAlpha: Double = 0.62
+
+    // Step 2, Task 7 (H1): the handoff README's own two rungs (design_handoff_tithe_launch
+    // README → Opacity / Type): "75% sub lines under a hero" and "Caption / cell label: 14px at
+    // 60%". H1 draws its eyebrow at 0.6 and P-96 at 0.75 (`Home Workbench.dc.html:56`).
+    /// A body or sub line under a statement. Alpha 0.75.
+    static let ink75 = ink.opacity(0.75)
+    /// Caption rung; H1's eyebrow. Alpha 0.60 (above the 55% floor).
+    static let ink60 = ink.opacity(0.60)
+    /// Step 2, Task 10 (H7): the receded settled figure, "figure at 85% cream" (`Home
+    /// Workbench.dc.html`, H7: `color:rgba(245,241,234,0.85)`, and the board's note "Recedes:
+    /// figure at 85% cream"). Alpha 0.85.
+    static let ink85 = ink.opacity(0.85)
+
+    /// Step 2, Task 8 (B4): the sheet's top radius, "matching G2e" (`EmailAuthSheet`'s 28).
+    static let sheetTopRadius: CGFloat = 28
 
     /// Hairline borders and dividers — ink at 15%. Its own named rung (not
     /// one of the four ladder steps above) built the same way.

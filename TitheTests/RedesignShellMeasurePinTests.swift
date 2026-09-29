@@ -168,13 +168,16 @@ final class RedesignShellMeasurePinTests: XCTestCase {
     /// boxless for want of a §3 row now carry the box read off their own
     /// markup declaration — the omission, not the arithmetic, was the defect.
     func testTheThreeTableGapRolesAreAppliedAtTheirCallSites() throws {
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): the alert card's row is the handoff
+        // board's H12 (`font-weight:500;font-size:17px;line-height:1.3`), `Handoff.labelStrong`;
+        // the retired board's 15/1.45 row (`Tithe Tabs.dc.html:236`) is gone with its card.
         let home = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
-        XCTAssertTrue(home.contains(".titheLineBox(.bodyMedium15)"),
-                      "Tithe Tabs.dc.html:236 — the alert card's 15/1.45 action row")
+        XCTAssertTrue(home.contains(".font(TitheTypography.Handoff.labelStrong)"),
+                      "the H12 alert card's Medium 17 row")
 
         let tabBar = try Self.sourceFile("Tithe/Components/Redesign/TitheTabBar.swift")
-        XCTAssertTrue(tabBar.contains(".titheLineBox(.tabLabel)"),
-                      "Tithe Tabs.dc.html:786 — the standard tab label's 12/1.20 box")
+        XCTAssertTrue(tabBar.contains(".titheLineBox(.microLabel)"),
+                      "the handoff tab label's Futura 11/1.20 box (D1, 2026-09-29; was the prototype's 12/1.20 `.tabLabel`)")
 
         let dealCell = try Self.sourceFile("Tithe/Components/Redesign/OnboardingContentBlocks.swift")
         XCTAssertTrue(dealCell.contains("case .sentence: return .dealSentence"),

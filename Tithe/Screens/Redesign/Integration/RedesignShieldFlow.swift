@@ -27,7 +27,7 @@ struct RedesignShieldFlow: View {
                 ShieldScreen(
                     sessionName: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: nameClock(context.date)),
                     pathLine: RedesignSessionLoopMapping.pathLine(method: onboardingState.selectedMethod),
-                    clock: RedesignSessionLoopMapping.clockLabel(remainingSeconds: remaining),
+                    clock: Self.dialLabel(remainingSeconds: remaining),
                     progress: RedesignSessionLoopMapping.progress(elapsedSeconds: elapsedSeconds(at: context.date, remaining: remaining),
                                                                   totalSeconds: sessionService.durationMinutes * 60),
                     stayAction: { TitheHaptics.tap() },
@@ -35,6 +35,14 @@ struct RedesignShieldFlow: View {
                 )
             }
         }
+    }
+
+    /// The dial's time left. Step 2 (her durations rule): "Durations read "1h 27m", or "42m" under
+    /// an hour. Wherever a member reads time left, never use a clock-style countdown like "1:27"."
+    /// It read "1:12" through `RedesignSessionLoopMapping.clockLabel`, deleted with this change.
+    /// Step 2, Task 10: time left rounds up to the minute (`timeLeftLabel`).
+    static func dialLabel(remainingSeconds: Int) -> String {
+        RedesignSessionLoopMapping.timeLeftLabel(seconds: remainingSeconds)
     }
 
     /// Fix plan A (2026-09-15), row A13 / ruling R-J. `SessionService.requestUnlockOptions()`

@@ -161,23 +161,22 @@ final class OutlinePillBorderAlphaPinTests: XCTestCase {
         XCTAssertEqual(TithePillButton.Metrics.borderOpacity(for: .outlineHabitsPaper), 0.28, accuracy: 0.0001)
     }
 
-    /// `Tithe Tabs.dc.html:190` and `:218`. Both Home outline pills pass 0.40,
-    /// and the constant they pass is the one the file declares — checked as
-    /// source text because `RedesignHomeScreen.Metrics` is `private`.
-    func testHomeOutlinePillsPassTheZeroPointFourZeroFromTabsMarkup() throws {
+    /// `Tithe Tabs.dc.html:190` and `:218` drew two Home outline pills at 0.40.
+    ///
+    /// Step 2, Task 11 (DATED CORRECTION, 2026-09-29). Neither survives: H7's "Done" went to the
+    /// board's quiet tone in Task 10, and H9's "Try again" does now (`Home Workbench.dc.html`, H9:
+    /// `background:rgba(245,241,234,0.08)`, no stroke). Home passes no border alpha at all, and the
+    /// 0.40 constant is gone; the outline pill's own 0.15 stays pinned above.
+    ///
+    /// Step 2, Task 12 (Task 11 review): renamed from `testHomeOutlinePillsPassTheZeroPointFourZero
+    /// FromTabsMarkup`, which named the opposite of what it now asserts.
+    func testHomeDrawsNoOutlinePillAndItsTwoStepAwayPillsAreQuietTone() throws {
         let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
         let code = Self.codeOnly(raw)
-        XCTAssertTrue(
-            code.contains("static let homeOutlineBorderAlpha: Double = 0.40"),
-            "Tithe Tabs.dc.html:190/:218 draw rgba(245,241,234,0.40)"
-        )
-        XCTAssertEqual(
-            code.components(separatedBy: "borderAlpha: Metrics.homeOutlineBorderAlpha").count - 1, 2,
-            "both the settled 'Done' and the unreadable 'Try again' pass it"
-        )
-        // Neither may quietly fall back to the bare style.
-        XCTAssertFalse(code.contains("TithePillButton(Copy.doneCTA, style: .outlineDark) {}"))
-        XCTAssertFalse(code.contains("TithePillButton(Copy.tryAgainCTA, style: .outlineDark) {}"))
+        XCTAssertFalse(code.contains("homeOutlineBorderAlpha"), "no Home pill draws the 0.40 outline any more")
+        XCTAssertFalse(code.contains("borderAlpha:"), "Home passes no border alpha")
+        XCTAssertTrue(code.contains("TithePillButton(Copy.tryAgainCTA, style: .quietTone, action: tryAgain)"))
+        XCTAssertTrue(code.contains("TithePillButton(Copy.doneCTA, style: .quietTone, action: done)"))
     }
 
     /// `Tithe Manifesto.dc.html:128` — `last ? '0' : '1px solid

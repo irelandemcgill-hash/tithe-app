@@ -1,22 +1,20 @@
 import SwiftUI
 import UIKit
 
-// MARK: - TitheTabShell — the five-tab TabView, extracted so it can be pinned
+// MARK: - TitheTabShell — the five-tab TabView
 //
 // This is the app's ONE tab shell, moved out of `TitheApp.body` (review C1,
-// 2026-08-12) so a test can host the REAL construction in a
-// `UIHostingController` and assert what the live `UITabBarItem`s expose to
-// VoiceOver. The five tab roots are injected; everything tab-shaped — the
-// symbols, the R10b conditional titles, the tags, and the VoiceOver-name
-// writer below — lives here. `TitheApp` supplies the content and keeps the
-// `.tint`/`.task`/environment wiring at its call site.
+// 2026-08-12) so a test can host the REAL construction. The five tab roots are
+// injected; the tab bar (D1, 2026-09-29: the handoff's drawn `TitheTabBar`), the
+// tags and the bar's visibility live here. `TitheApp` supplies the content and
+// keeps the `.tint`/`.task`/environment wiring at its call site.
 //
 // Five FIXED tabs, by design. There is no tab reordering, editing, or "more"
 // overflow anywhere in this app, so tab order is a compile-time fact and the
 // arrays below are safe to index positionally.
 
-/// The five VoiceOver names, in tab order. One source for the shell's belt
-/// labels, the writer's item labels, and the accessibility pin.
+/// The five tab names, in tab order: the native items' titles and the accessibility pins'
+/// expectation of what the drawn bar's items are called.
 enum TitheTabShellNames {
     static let inTabOrder: [String] = [
         CopyBank.Redesign.Navigation.dashboardTab,
@@ -27,6 +25,88 @@ enum TitheTabShellNames {
     ]
 }
 
+// MARK: - The shell bar's visibility (D1)
+
+/// Counts the screens that want the shell's drawn bar out of the way: a push that draws its own
+/// chrome (`titheRedesignPush()`), or a seeded fixture that draws its own bar
+/// (`titheHidesShellTabBar()`). The native UITabBar is always hidden in the shell (see
+/// `TitheTabShell`), so this is what replaces the old per-screen `.toolbar(.hidden, for: .tabBar)`
+/// for the DRAWN bar. A count rather than a flag so a push opening while another closes cannot
+/// leave the bar in the wrong state.
+final class TitheTabBarVisibility: ObservableObject {
+    @Published private(set) var hiders = 0
+    var isHidden: Bool { hiders > 0 }
+    func hide() { hiders += 1 }
+    func show() { hiders = max(0, hiders - 1) }
+}
+
+private struct TitheTabBarVisibilityKey: EnvironmentKey {
+    static let defaultValue: TitheTabBarVisibility? = nil
+}
+
+extension EnvironmentValues {
+    /// Nil outside the shell (tests, previews, fixture routes): hiding is then a no-op.
+    var titheTabBarVisibility: TitheTabBarVisibility? {
+        get { self[TitheTabBarVisibilityKey.self] }
+        set { self[TitheTabBarVisibilityKey.self] = newValue }
+    }
+}
+
+// MARK: - Selecting a tab from inside one (step 2, Task 9)
+
+private struct TitheSelectTabKey: EnvironmentKey {
+    static let defaultValue: ((TitheTabBar.Tab) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// The shell's own tab selection, for a screen that sends the member to another tab (her H4
+    /// ruling: ""View terms" opens the Schedule tab"). Set by `TitheTabShell`; nil outside it, where
+    /// there is no tab to select.
+    var titheSelectTab: ((TitheTabBar.Tab) -> Void)? {
+        get { self[TitheSelectTabKey.self] }
+        set { self[TitheSelectTabKey.self] = newValue }
+    }
+}
+
+extension TitheTabBar.Tab {
+    /// The tab's position in `TitheTabShell`: the order of `allCases`, which is the order the five
+    /// roots are tagged in (home 0, schedule 1, clarity 2, community 3, profile 4).
+    var shellIndex: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+}
+
+private struct HidesShellTabBar: ViewModifier {
+    @Environment(\.titheTabBarVisibility) private var visibility
+    @State private var isHiding = false
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .tabBar)
+            .onAppear {
+                guard !isHiding else { return }
+                isHiding = true
+                visibility?.hide()
+            }
+            .onDisappear {
+                guard isHiding else { return }
+                isHiding = false
+                visibility?.show()
+            }
+    }
+}
+
+extension View {
+    /// Take the shell's drawn tab bar away for as long as this view is on screen. The native
+    /// bar is hidden by the shell already; the `.toolbar` line here keeps a view hosted outside
+    /// the shell honest too.
+    func titheHidesShellTabBar() -> some View {
+        modifier(HidesShellTabBar())
+    }
+}
+
+/// D1 (2026-09-29): the handoff's tab bar. The shell keeps `TabView(selection:)` for state and
+/// navigation, hides the native bar (iOS 26's glass bar cannot draw the handoff's dimmed idle
+/// items or drop its selection pill), and overlays the drawn `TitheTabBar` bound to
+/// `selectedTab`. Tab content is inset by the bar's height, so nothing sits under it.
 struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View, Profile: View>: View {
     @Binding var selectedTab: Int
     @ViewBuilder var home: () -> Home
@@ -35,150 +115,98 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
     @ViewBuilder var community: () -> Community
     @ViewBuilder var profile: () -> Profile
 
-    // R10b (option C): each title goes through `TabBar.title(_:isSelected:)`,
-    // so only the ACTIVE tab has a title at all — the SwiftUI half of the
-    // ruling, and the only half iOS 26's glass bar renders (it ignores the
-    // appearance's clear idle-title color; see the iOS 26 register on
-    // `makeTabBarAppearance()`).
-    //
-    // The `.accessibilityLabel`s on the tab roots are BELT-ONLY: review C1
-    // (2026-08-12) probed five placements of the modifier on iOS 26.2 and
-    // none reaches the `UITabBarItem`, so they carry NOTHING on the OS
-    // members run today. The VoiceOver names are carried by
-    // `TabBarItemAccessibilityWriter` below, which writes the live items
-    // directly and is pinned by `TabShellAccessibilityTests`. The modifiers
-    // stay as a belt for OS members this Mac cannot probe (iOS 17/18 — see
-    // the verification-gap note in the iOS 26 register).
+    @StateObject private var visibility = TitheTabBarVisibility()
+
+    private var activeTab: TitheTabBar.Tab {
+        let tabs = TitheTabBar.Tab.allCases
+        return tabs.indices.contains(selectedTab) ? tabs[selectedTab] : .home
+    }
+
     var body: some View {
         TabView(selection: $selectedTab) {
-            home()
-                .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.homeSymbol)
-                    Text(TitheTabsTheme.TabBar.title(
-                        TitheTabShellNames.inTabOrder[0],
-                        isSelected: selectedTab == 0))
-                }
-                .accessibilityLabel(TitheTabShellNames.inTabOrder[0])
-                .tag(0)
-
-            schedule()
-                .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
-                    Text(TitheTabsTheme.TabBar.title(
-                        TitheTabShellNames.inTabOrder[1],
-                        isSelected: selectedTab == 1))
-                }
-                .accessibilityLabel(TitheTabShellNames.inTabOrder[1])
-                .tag(1)
-
-            clarity()
-                .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.claritySymbol)
-                    Text(TitheTabsTheme.TabBar.title(
-                        TitheTabShellNames.inTabOrder[2],
-                        isSelected: selectedTab == 2))
-                }
-                .accessibilityLabel(TitheTabShellNames.inTabOrder[2])
-                .tag(2)
-
-            community()
-                .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.communitySymbol)
-                    Text(TitheTabsTheme.TabBar.title(
-                        TitheTabShellNames.inTabOrder[3],
-                        isSelected: selectedTab == 3))
-                }
-                .accessibilityLabel(TitheTabShellNames.inTabOrder[3])
-                .tag(3)
-
-            profile()
-                .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.settingsSymbol)
-                    Text(TitheTabsTheme.TabBar.title(
-                        TitheTabShellNames.inTabOrder[4],
-                        isSelected: selectedTab == 4))
-                }
-                .accessibilityLabel(TitheTabShellNames.inTabOrder[4])
-                .tag(4)
+            tabRoot(home(), index: 0)
+            tabRoot(schedule(), index: 1)
+            tabRoot(clarity(), index: 2)
+            tabRoot(community(), index: 3)
+            tabRoot(profile(), index: 4)
         }
-        // The writer rides in the TabView's background so it shares the
-        // TabView's window. `selectionStamp` makes SwiftUI call its update on
-        // every selection change — the moment R10b flips titles and UIKit
-        // would otherwise re-derive VoiceOver names from the new (empty)
-        // strings.
-        .background(TabBarItemAccessibilityWriter(
-            labels: TitheTabShellNames.inTabOrder,
-            selectionStamp: selectedTab
-        ))
+        .environment(\.titheTabBarVisibility, visibility)
+        .environment(\.titheSelectTab) { tab in selectedTab = tab.shellIndex }
+        // The content's inset is written onto the UITabBarController itself. A SwiftUI
+        // `.safeAreaInset` / `.safeAreaPadding` around the TabView never reaches the tab pages
+        // (they, and their NavigationStacks, are UIKit-hosted and take their safe area from the
+        // controller chain; measured on iOS 26.2: Clarity's pill sat under the bar). The native
+        // bar did exactly this, so nothing in a tab needs to know the bar is drawn.
+        .background(TabBarInsetWriter(inset: visibility.isHidden ? 0 : TitheTabBar.Metrics.shellBarHeight))
+        .overlay(alignment: .bottom) {
+            if !visibility.isHidden {
+                TitheTabBar(active: activeTab, style: .standard, surface: .tab, isShellBar: true) { tab in
+                    selectedTab = tab.shellIndex
+                }
+                .ignoresSafeArea(.keyboard, edges: .bottom)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    /// One tab: the native item stays (it carries the tag and the name, and is never drawn), the
+    /// native bar is hidden.
+    private func tabRoot<Root: View>(_ root: Root, index: Int) -> some View {
+        root
+            .toolbar(.hidden, for: .tabBar)
+            .tabItem {
+                Text(TitheTabsTheme.TabBar.title(TitheTabShellNames.inTabOrder[index],
+                                                 isSelected: selectedTab == index))
+            }
+            .tag(index)
     }
 }
 
-// MARK: - The VoiceOver-name writer (review C1)
+// MARK: - The content inset (D1)
 
-/// Writes the five tab names onto the LIVE `UITabBarItem`s.
+/// Sets the hidden native bar's slot on the shell's `UITabBarController` to the drawn bar's height,
+/// as `additionalSafeAreaInsets.bottom`, so every tab page (and every push inside it) gets the same
+/// bottom safe area the native bar used to give. Zero while a screen hides the drawn bar.
 ///
-/// WHY THIS EXISTS (review C1, 2026-08-12): SwiftUI's `.accessibilityLabel`
-/// after `.tabItem` never reaches the `UITabBarItem` — probed in review on
-/// iOS 26.2, five placements, all inert. R10b empties idle titles, and UIKit
-/// derives a tab's VoiceOver name from its title, so without this writer four
-/// of five tabs had NO accessible name — a WCAG 4.1.2 regression on primary
-/// navigation. The only hook that provably works is the item itself:
-/// `UITabBarItem.accessibilityLabel` set directly.
+/// MECHANISM. A zero-size view in the TabView's background. Once in a window it walks the window's
+/// tree to the `UITabBar` SwiftUI's TabView is backed by (hidden, but present), climbs the responder
+/// chain to its `UITabBarController`, and writes the inset; it re-applies after each SwiftUI update
+/// and retries briefly after joining a window because the bar is built around, not before, it.
 ///
-/// MECHANISM. A zero-size view in the TabView's background. Once in a window
-/// it walks the window's view tree to the `UITabBar` that SwiftUI's TabView
-/// is backed by and writes `accessibilityLabel` on each item, in tab order.
-/// It re-applies after every SwiftUI update pass that changes the selection
-/// (titles flip with selection under R10b, and SwiftUI may touch or replace
-/// the items during that pass — hence the async hop to land AFTER the pass),
-/// and retries briefly after joining a window because the bar and its items
-/// are built around, not before, the background view.
-///
-/// FRAGILITY, stated honestly: this is introspection. It assumes (a) SwiftUI
-/// backs TabView with a UIKit `UITabBar` in the same window, and (b)
-/// `UITabBar.items` is in tab order. Both hold on every OS this app targets
-/// (17–26) today; if either ever breaks, the writer finds nothing and does
-/// nothing — and the pin in `TabShellAccessibilityTests`, which hosts the
-/// real shell and asserts every item's accessible name in both selection
-/// states, is what fails loudly. No custom tab bar, per the C1 constraint.
-struct TabBarItemAccessibilityWriter: UIViewRepresentable {
-    /// VoiceOver names, in tab order.
-    let labels: [String]
+/// FRAGILITY, stated honestly: this is introspection (SwiftUI backs TabView with a UITabBarController
+/// on iOS 17 to 26). If that ever changes it finds nothing and does nothing, and
+/// `TabShellAccessibilityTests.testTabContentIsInsetByTheDrawnBarsHeight` is what fails.
+struct TabBarInsetWriter: UIViewRepresentable {
+    let inset: CGFloat
 
-    /// Never read. Its presence in the representable's value makes SwiftUI
-    /// call `updateUIView` whenever the selection changes.
-    let selectionStamp: Int
-
-    func makeUIView(context: Context) -> TabBarItemLabelerView {
-        let view = TabBarItemLabelerView()
-        view.labels = labels
+    func makeUIView(context: Context) -> TabBarInsetView {
+        let view = TabBarInsetView()
+        view.inset = inset
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
         return view
     }
 
-    func updateUIView(_ view: TabBarItemLabelerView, context: Context) {
-        view.labels = labels
-        // After the CURRENT update pass: SwiftUI mutates the tab bar items in
-        // this same pass, and a write landing before it would be overwritten.
-        DispatchQueue.main.async { [weak view] in
-            view?.apply()
-        }
+    func updateUIView(_ view: TabBarInsetView, context: Context) {
+        view.inset = inset
+        DispatchQueue.main.async { [weak view] in view?.apply() }
     }
 }
 
-/// The writer's UIView half. Separate class (not a nested type) so the test
-/// target can exercise `firstTabBar(in:)` against its own hierarchy.
-final class TabBarItemLabelerView: UIView {
-    var labels: [String] = []
-
-    /// Bounded retry budget for the just-joined-a-window case; see
-    /// `didMoveToWindow`. 20 × 50ms ≈ one second of patience, then the
-    /// selection-change re-applies are the safety net.
+final class TabBarInsetView: UIView {
+    var inset: CGFloat = 0
     private var retriesRemaining = 0
+    /// Final review fix (2026-09-29): the controller, found once and held weakly, so an
+    /// `updateUIView` (every SwiftUI update of the shell) writes the inset without walking the
+    /// window's whole tree again. Re-found only when nil: never found yet, released, or dropped
+    /// because this view moved to another window.
+    private(set) weak var cachedController: UITabBarController?
+    /// How many times the window's tree has been walked. Read by the pin that holds the cache.
+    private(set) var treeWalks = 0
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        cachedController = nil
         guard window != nil else { return }
         retriesRemaining = 20
         applyWhenReady()
@@ -187,31 +215,44 @@ final class TabBarItemLabelerView: UIView {
     private func applyWhenReady() {
         guard !apply(), retriesRemaining > 0 else { return }
         retriesRemaining -= 1
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.applyWhenReady()
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.applyWhenReady() }
     }
 
-    /// One write of the labels onto the live items. Returns false when the
-    /// bar (or its items) does not exist yet.
+    /// One write. Returns false when the controller does not exist yet.
     @discardableResult
     func apply() -> Bool {
-        guard let window,
-              let items = Self.firstTabBar(in: window)?.items,
-              !items.isEmpty else { return false }
-        for (index, item) in items.enumerated() where index < labels.count {
-            item.accessibilityLabel = labels[index]
+        guard let controller = cachedController ?? findController() else { return false }
+        cachedController = controller
+        var insets = controller.additionalSafeAreaInsets
+        if insets.bottom != inset {
+            insets.bottom = inset
+            controller.additionalSafeAreaInsets = insets
         }
         return true
     }
 
-    /// Depth-first search for the window's tab bar. The app has exactly one
-    /// TabView, so "first" is "the" — a second TabView in the same window
-    /// would need this to scope to its own ancestry instead.
+    /// The one tree walk: the window's tab bar, then its controller up the responder chain.
+    private func findController() -> UITabBarController? {
+        guard let window else { return nil }
+        treeWalks += 1
+        guard let bar = Self.firstTabBar(in: window) else { return nil }
+        return Self.tabBarController(of: bar)
+    }
+
+    /// Depth-first search for the window's tab bar. The app has exactly one TabView.
     static func firstTabBar(in view: UIView) -> UITabBar? {
         if let bar = view as? UITabBar { return bar }
         for subview in view.subviews {
             if let bar = firstTabBar(in: subview) { return bar }
+        }
+        return nil
+    }
+
+    static func tabBarController(of bar: UITabBar) -> UITabBarController? {
+        var responder: UIResponder? = bar
+        while let next = responder {
+            if let controller = next as? UITabBarController { return controller }
+            responder = next.next
         }
         return nil
     }
