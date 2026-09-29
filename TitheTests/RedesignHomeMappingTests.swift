@@ -433,19 +433,84 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.pendingHeadline(destination: "Chase Savings"), "On its way to Chase Savings.")
     }
 
-    /// The live flow reads the three names once, through the resolver, and nowhere hands the
-    /// pending headline the destination TYPE's label again. `LinkedAccountStore` is gated: only
-    /// its existing `loadDestination()` is read.
-    func test_homeViewResolvesTheDestinationOnceThroughTheResolver() throws {
+    /// The live flow resolves the destination once, through the resolver, from the two CACHED
+    /// names, and nowhere hands the pending headline the destination TYPE's label again.
+    ///
+    /// CORRECTED 2026-09-29 (controller ruling on Task 4b): the first version pinned the
+    /// resolver reading `LinkedAccountStore()` and `OnboardingStore()` inline, which put a Keychain
+    /// read in a render path the `TimelineView` re-runs every second. The reads now live in
+    /// `refresh()` and the render reads `@State`; this pin holds both halves structurally.
+    ///
+    /// *** NAMED MUTANT `4b-keychain-in-render`: put `LinkedAccountStore().loadDestination()` back
+    /// as the resolver's `linkedAccountName:` inside `redesignLiveSurface`; dies on the
+    /// render-path assertions. ***
+    func test_homeViewResolvesTheDestinationOnceFromCachedNames() throws {
         let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
         XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 1,
                        "HomeView resolves the destination exactly once per render")
-        XCTAssertTrue(source.contains("linkedAccountName: LinkedAccountStore().loadDestination()?.accountName"))
-        XCTAssertTrue(source.contains("memberName: OnboardingStore().loadDestinationName()"))
+        XCTAssertTrue(source.contains("linkedAccountName: cachedLinkedDestinationLabel"))
+        XCTAssertTrue(source.contains("memberName: cachedMemberDestinationName"))
         XCTAssertTrue(source.contains("causeName: onboardingState.selectedCharity?.name"))
         XCTAssertTrue(source.contains("destination: destination"))
         XCTAssertFalse(source.contains("pendingHeadline(destination: onboardingState.destinationType.label)"),
                        "P-104's destination is the resolver's, not the destination type's label")
+
+        // The render path: `redesignLiveSurface` reads no store.
+        let render = try Self.functionBody(named: "private func redesignLiveSurface(", in: source)
+        XCTAssertTrue(render.contains("DestinationNaming.destination("), "the extraction found the render path")
+        XCTAssertFalse(render.contains("LinkedAccountStore("), "the Keychain is read in the per-second render path")
+        XCTAssertFalse(render.contains("OnboardingStore("), "a store is read in the per-second render path")
+
+        // The refresh path: the one place HomeView reads the linked destination, through the
+        // same label the B4 Into row draws.
+        XCTAssertEqual(source.components(separatedBy: "LinkedAccountStore(").count - 1, 1,
+                       "HomeView reads LinkedAccountStore in exactly one place")
+        let refresh = try Self.functionBody(named: "func refresh() {", in: source)
+        XCTAssertTrue(refresh.contains(
+            "cachedLinkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())"))
+        XCTAssertTrue(refresh.contains("cachedMemberDestinationName = OnboardingStore().loadDestinationName()"))
+    }
+
+    /// Controller ruling (2026-09-29, on D6): the linked destination's name is the label the B4
+    /// Into row draws ("Chase Savings"), never the raw Plaid `accountName`. For one linked
+    /// account, HomeView's destination input, the Into row and the resolved destination are the
+    /// same string, and both call sites take it from the one function.
+    ///
+    /// *** NAMED MUTANT `4b-raw-account-name`: `destinationLabel(for:)` returns `$0.accountName`;
+    /// dies on the first assertion ("Plaid Saving" != "Chase Savings"). ***
+    func test_theLinkedDestinationNameIsTheIntoRowsLabel() throws {
+        let account = LinkedAccount(institutionName: "Chase", accountName: "Plaid Saving",
+                                    accountMask: "7734", accountType: "savings")
+        let label = RedesignObligationMapping.destinationLabel(for: account)
+        XCTAssertEqual(label, "Chase Savings")
+        let intoRow = RedesignObligationMapping.fulfillRowValues(source: nil, destination: label,
+                                                                 destinationFallback: "unused").into
+        XCTAssertEqual(intoRow, "Chase Savings")
+        XCTAssertEqual(DestinationNaming.destination(method: .future, causeName: nil,
+                                                     linkedAccountName: label, memberName: "the house"),
+                       intoRow, "the headline's destination and the Into row agree")
+        XCTAssertNil(RedesignObligationMapping.destinationLabel(for: nil))
+
+        let flow = try Self.code("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
+        XCTAssertTrue(flow.contains("let linkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())"))
+        XCTAssertTrue(flow.contains("destination: linkedDestinationLabel,"), "the Into row reads the one label")
+        XCTAssertTrue(flow.contains("linkedAccountName: linkedDestinationLabel,"), "the headline reads the one label")
+        XCTAssertFalse(flow.contains(".accountName"), "the raw Plaid account name reaches no destination string")
+        let home = try Self.code("Tithe/Screens/Home/HomeView.swift")
+        XCTAssertFalse(home.contains("loadDestination()?.accountName"))
+    }
+
+    /// The text of one function: from its signature to the next declaration at the same
+    /// four-space indentation. Throws when the signature is missing, so a rename fails loudly.
+    private static func functionBody(named signature: String, in source: String) throws -> String {
+        guard let start = source.range(of: signature) else {
+            throw NSError(domain: "RedesignHomeMappingTests", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "\(signature) not found"])
+        }
+        let rest = source[start.upperBound...]
+        let next = rest.range(of: "\\n    (private |fileprivate |static |@ViewBuilder )*(func|var) ",
+                              options: .regularExpression)
+        return String(rest[..<(next?.lowerBound ?? rest.endIndex)])
     }
 
     /// Reads a source file with `//` comments stripped — a pin a doc comment could satisfy proves

@@ -177,6 +177,13 @@ struct HomeView: View {
     /// view's other cross-route state) so the flag site count stays at the arms that actually
     /// branch behaviour.
     @State private var obligationNoticeHasRendered = false
+    /// Step 2 controller ruling (2026-09-29, on Task 4b). The two stored names the destination
+    /// resolver reads, cached by `refresh()` (appear, scene active, after an obligation result),
+    /// so the redesign surface, which `TimelineView` re-renders every second, never reads the
+    /// Keychain in its render path. Declared unconditionally like the state above; only the
+    /// flagged arm of `refresh()` writes them.
+    @State private var cachedLinkedDestinationLabel: String?
+    @State private var cachedMemberDestinationName: String?
     @State private var lastCheckCapability: WitnessCapability?
     @State private var obligationWorking = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
@@ -243,16 +250,16 @@ struct HomeView: View {
         // card's record, read from the same case `settledAmount` reads, for its method alone.
         let settledMethod: TitheMethod? = { if case .settledRecede(let r, _) = surface { return r.method } else { return nil } }()
         // Task 4b (step 2 rulings, addendum 36; D6). The ONE destination string every
-        // destination line on this surface states, read once per render. The record's method
-        // comes from whichever case the surface resolved (at most one is non-nil); with no record
-        // the method is nil and the account name on record is used. All three inputs are READ
-        // only: `LinkedAccountStore` is a gated file and is reached through its existing
-        // `loadDestination()` alone.
+        // destination line on this surface states. The record's method comes from whichever case
+        // the surface resolved (at most one is non-nil); with no record the method is nil and the
+        // account name on record is used. The two stored names are the CACHED ones `refresh()`
+        // reads (controller ruling, 2026-09-29): no store is read here, on a path the
+        // `TimelineView` re-runs every second. The resolver itself is pure.
         let destination = DestinationNaming.destination(
             method: outstanding?.method ?? settledMethod ?? pendingRecord?.method,
             causeName: onboardingState.selectedCharity?.name,
-            linkedAccountName: LinkedAccountStore().loadDestination()?.accountName,
-            memberName: OnboardingStore().loadDestinationName()
+            linkedAccountName: cachedLinkedDestinationLabel,
+            memberName: cachedMemberDestinationName
         )
         let carried: String? = storedDebt.flatMap { debt in
             guard debt.isPastAlertThreshold(now: now), case .alert(let remaining, _) = Self.alertStanding(debt: debt) else { return nil }
@@ -1663,6 +1670,12 @@ struct HomeView: View {
             obligationNotice = nil
             obligationNoticeHasRendered = false
         }
+        // Step 2 controller ruling (2026-09-29, on Task 4b). The destination resolver's two
+        // stored inputs, read here on the refresh cadence and never in the render path.
+        // `LinkedAccountStore` is gated and is only read, through its existing
+        // `loadDestination()`; the label is the one the B4 Into row draws.
+        cachedLinkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())
+        cachedMemberDestinationName = OnboardingStore().loadDestinationName()
         #else
         // Release: the shipped notice renderer keeps the behaviour it shipped with.
         #endif

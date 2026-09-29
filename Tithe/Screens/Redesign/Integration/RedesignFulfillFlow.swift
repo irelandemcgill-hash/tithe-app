@@ -39,14 +39,16 @@ struct RedesignFulfillFlow: View {
         // Fix round 2 (F5a): resolve the two row VALUES once, with fallback, before handing them
         // to `fulfillRows` — a linked state must never render an empty "From"/"Into" just because
         // one Keychain role is missing while `hasLinkedDestination` (a different fact) says true.
-        let destinationFallback = OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label.capitalized
+        let memberDestinationName = OnboardingStore().loadDestinationName()
+        let destinationFallback = memberDestinationName ?? onboardingState.destinationType.label.capitalized
+        // Step 2 controller ruling (on D6): one label for the Into row AND the headline's
+        // destination, read once here.
+        let linkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())
         let values = RedesignObligationMapping.fulfillRowValues(
             source: LinkedAccountStore().load().map {
                 RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
             },
-            destination: LinkedAccountStore().loadDestination().map {
-                RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
-            },
+            destination: linkedDestinationLabel,
             destinationFallback: destinationFallback
         )
         // Step 2 (rulings addendum 36, B4; D6). The headline's destination is the ONE resolver's,
@@ -54,8 +56,8 @@ struct RedesignFulfillFlow: View {
         let transferDestination = DestinationNaming.destination(
             method: record.method,
             causeName: onboardingState.selectedCharity?.name,
-            linkedAccountName: LinkedAccountStore().loadDestination()?.accountName,
-            memberName: OnboardingStore().loadDestinationName()
+            linkedAccountName: linkedDestinationLabel,
+            memberName: memberDestinationName
         )
         // Hunt #20 (2026-09-20). One resolver answers all five member-facing values, so the gift's
         // words and the transfer's words cannot drift apart across this call. `.future` and

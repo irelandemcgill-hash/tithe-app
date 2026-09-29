@@ -275,4 +275,12 @@ enum RedesignObligationMapping {
     static func accountLabel(institution: String, type: String) -> String {
         institution + " " + type.capitalized
     }
+
+    /// Step 2 controller ruling (2026-09-29, on D6): the linked destination's NAME everywhere a
+    /// destination string is filled is the label the B4 Into row already draws ("Chase Savings"),
+    /// not the raw Plaid `accountName` (which can be "Savings" or a long product name). One
+    /// function, so `HomeView`'s destination input and the Into row cannot disagree.
+    static func destinationLabel(for account: LinkedAccount?) -> String? {
+        account.map { accountLabel(institution: $0.institutionName, type: $0.accountType) }
+    }
 }
