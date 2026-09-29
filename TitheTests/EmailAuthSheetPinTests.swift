@@ -41,6 +41,21 @@ final class EmailAuthSheetPinTests: XCTestCase {
         XCTAssertFalse(s.contains("Auth.auth()"), "the sheet talks to AuthService only")
     }
 
+    /// Found on the 2026-09-28 walk: the reset-sent line survived closing and reopening the
+    /// sheet. The sheet starts every visit, and every new address, clean.
+    /// *** NAMED MUTANT (stale-reset-line) — delete `beginEmailAttempt()` from `.onAppear`:
+    ///     dies here. ***
+    func test_everyVisitAndEveryNewAddressStartsClean() throws {
+        let s = try code("Tithe/Screens/Auth/EmailAuthSheet.swift")
+        let appear = try XCTUnwrap(s.range(of: ".onAppear {"))
+        XCTAssertTrue(s[appear.upperBound...].prefix(80).contains("authService.beginEmailAttempt()"))
+        XCTAssertTrue(s.contains(".onChange(of: email) { _, _ in authService.beginEmailAttempt() }"))
+        let service = try code("Tithe/Services/AuthService.swift")
+        let begin = try XCTUnwrap(service.range(of: "func beginEmailAttempt()"))
+        let body = service[begin.upperBound...].prefix(120)
+        XCTAssertTrue(body.contains("errorMessage = nil") && body.contains("resetSent = false"))
+    }
+
     func test_continueIsTheGlassPillAndFollowsTheRegister() throws {
         let s = try code("Tithe/Screens/Auth/EmailAuthSheet.swift")
         XCTAssertTrue(s.contains("style: .glass"))

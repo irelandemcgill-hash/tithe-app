@@ -91,11 +91,7 @@ struct TitheApp: App {
         // ordinary Debug run still talks to the project.
         if CommandLine.arguments.contains("-titheEmulators") {
             Auth.auth().useEmulator(withHost: "127.0.0.1", port: 9099)
-            let settings = Firestore.firestore().settings
-            settings.host = "127.0.0.1:8080"
-            settings.cacheSettings = MemoryCacheSettings()
-            settings.isSSLEnabled = false
-            Firestore.firestore().settings = settings
+            Firestore.firestore().useEmulator(withHost: "127.0.0.1", port: 8080)
         }
         #endif
 

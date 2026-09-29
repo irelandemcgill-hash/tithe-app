@@ -40,6 +40,16 @@ struct EmailAuthSheet: View {
         }
     }
 
+    /// `.newPassword` on create so iOS offers a strong password. The Simulator draws a broken
+    /// cover over that field and swallows typing (seen on the 2026-09-28 walk), so the emulator
+    /// walk, DEBUG only, uses the plain password type. Release always takes the first branch.
+    private var passwordContentType: UITextContentType {
+        #if DEBUG
+        if CommandLine.arguments.contains("-titheEmulators") { return .password }
+        #endif
+        return mode == .create ? .newPassword : .password
+    }
+
     private var emailAloneIsValid: Bool {
         EmailAuthRegister.validate(email: email, password: "x", mode: .signIn) == .ok
     }
@@ -50,6 +60,11 @@ struct EmailAuthSheet: View {
                 Text(mode == .create ? CopyBank.SignIn.createAccount : CopyBank.SignIn.signInAction)
                     .font(TitheTypography.displayHeadline)
                     .tracking(Metrics.titleTracking)
+                    // One line, as the board draws it. The bundled bold sets wider than the
+                    // board's rendering (seen on the 2026-09-28 walk: "Create an account"
+                    // wrapped), so the title scales to fit; the words never change.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(TitheDark.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 12)
@@ -72,7 +87,7 @@ struct EmailAuthSheet: View {
                 .onSubmit { focus = .password }
                 .padding(.bottom, Metrics.fieldAir)
             field(CopyBank.SignIn.passwordPlaceholder, text: $password, secure: true, field: .password)
-                .textContentType(mode == .create ? .newPassword : .password)
+                .textContentType(passwordContentType)
                 .submitLabel(.go)
                 .onSubmit { submit() }
 
@@ -118,13 +133,16 @@ struct EmailAuthSheet: View {
         .presentationBackground(TitheDark.tile)
         .presentationCornerRadius(28)
         .preferredColorScheme(.dark)
-        .onChange(of: email) { _, _ in authService.errorMessage = nil }
+        .onChange(of: email) { _, _ in authService.beginEmailAttempt() }
         .onChange(of: password) { _, _ in authService.errorMessage = nil }
         .onChange(of: authService.currentUser) { _, user in if user != nil { dismiss() } }
         .onChange(of: notice) { _, new in
             if let new { AccessibilityNotification.Announcement(new).post() }
         }
-        .onAppear { focus = .email }
+        .onAppear {
+            authService.beginEmailAttempt()
+            focus = .email
+        }
     }
 
     private func field(_ placeholder: String, text: Binding<String>, secure: Bool, field: Field) -> some View {

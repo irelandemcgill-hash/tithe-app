@@ -91,6 +91,13 @@ struct SignInView: View {
             EmailAuthSheet(mode: .signIn)
                 .environmentObject(authService)
         }
+        // Launch is dark-only (ruling 6, register §T addendum 29; Playbook). Until step 2 pins
+        // the root, this gate pins itself: the quiet email pill is cream on the ground and is
+        // unreadable on the light appearance's blue (seen on the 2026-09-28 walk).
+        .preferredColorScheme(.dark)
+        // The preference alone did not take under the root's own (nil) preference on the
+        // 2026-09-28 walk; the environment value is what the adaptive tokens read.
+        .environment(\.colorScheme, .dark)
     }
 
 }

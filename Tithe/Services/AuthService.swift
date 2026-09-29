@@ -237,6 +237,14 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     /// typed; the sheet swaps its control for the sent line. Reset by the next attempt.
     @Published private(set) var resetSent: Bool = false
 
+    /// The sheet calls this when it opens and when the address changes: a refusal or a
+    /// reset-sent line from an earlier visit, or about another address, must not greet the
+    /// member (seen on the 2026-09-28 walk: the sent line survived a close and reopen).
+    func beginEmailAttempt() {
+        errorMessage = nil
+        resetSent = false
+    }
+
     /// Signs an existing member in with email and password. Outcomes reach the member
     /// through `errorMessage` (register voice, never plumbing) and `currentUser` (the
     /// listener). Never logs the address.
