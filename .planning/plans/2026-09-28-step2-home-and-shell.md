@@ -10,6 +10,151 @@
 
 **Spec:** `design_handoff_tithe_launch/README.md` (Home: 14 states, resolver order; tokens; photography), `Playbook.md` (chrome §, photography §, tab bar), `Findings.md` → "Behaviour items (Tree 6)", `screenshots/home/*.png`, `boards/Home Workbench.dc.html`, `boards/assets/photos/user-map.json` (slots h2, h2b, h3, h4, h5, h6, h7, h8, h9, h10, h11c, h11f, h12).
 
+
+---
+
+## REVISION 2026-09-29, against her rulings (register §T addendum 36). This section wins over everything below it.
+
+Source: her file `Step 2 Home Rulings for Build.html`, filed at `.planning/DECISIONS-2026-09-29-step2-rulings.html`; its ten v2 screens at `.planning/proposals/2026-09-29-step2-visuals/rulings-v2/`. Her words: "Where this doc and the approval doc disagree, this doc wins." The file names a text version, `Rulings 2026-09-29 Step 2.md`; it is not on disk (searched 08:06), so the HTML is the record.
+
+**Decided (quoted from her file):** D1 "the handoff's bar replaces R10a and R10b"; D2 "Apple symbols at light weight, with the eye for Clarity"; D3 as recommended; D4 two forms ("moved to %@" + "On your word" when attested, "reached %@" + "Settled" when matched); D5 "P-76 stays, reworded to 'Your first reclaimed time starts the count.'"; P-99 replaces P-49; every string in her table is added.
+
+**Still open, three items the rulings leave unsaid (recommendations in brackets; "approve step 2" takes them as recommended unless she says otherwise):**
+- **D6, which name is "the account name on record".** Two names are on record: the linked Plaid destination account (`LinkedAccountStore().loadDestination()?.accountName`, e.g. "Chase Savings") and the member's own name for the destination (`OnboardingStore().loadDestinationName()`, sanitised by `DestinationNaming.sanitize`, `OnboardingStore.swift:517`). [Linked account first, then the member's own name, then "your financial future".]
+- **D7, B4 when no account is linked.** Today the not-linked sheet reads "Link the account you put it into." / "Tithe cannot see it arrive until the account is linked." with rows Amount and Into "Not linked" (`ObligationScreens.swift:519-548`). Her sheet has rows Amount and From, and her fallback reads "Move it into your financial future." [Headline "Move it into your financial future."; the not-linked sub stays, since it states why no check can run; rows Amount only, since there is no From to show and an empty row is never drawn.]
+- **D8, the lines in her B4 sheet drawing.** The v2 sheet draws a hairline under the headline and between the rows. The Design Rules and the tokens say no hairlines (`TitheDark` hairline 0 since `112ef764`). [Follow the rule: rows separated by air, no lines.]
+
+**Reading, stated so she can correct it:** Philanthropy's sheet keeps today's gift words (`RedesignObligationMapping.fulfillCopy`, gift arm) because it is not a transfer; its destination strings on Home use the cause name. "Confirm on my word" keeps today's rule unchanged (`RedesignObligationMapping.attestVisible`), which also shows it on a Philanthropy record past its window (FD-130(b)); her file says "on Future", and "only where B4 already shows it today" is read as the operative clause. The staged branch `home-gift-card` (P-64a "to Philanthropy", P-65a, P-66a) is superseded by the destination rule and is not to be landed.
+
+**Scope note, not step 2:** "Never hard-code 'Future' or 'your savings'" also reaches strings outside Home, each in the step that owns its surface: `RedesignSessionLoopMapping.swift:36` "Into your savings, moved by you." and the shield's "Redirecting to Future" (step 3); `PathConcreteScreen.swift:59` (onboarding, step 4; drawn before any account exists); `LedgerView.swift:820` (step 6); `CopyBank.swift:472` `stakeCaption` (shipped Home, retired with the redesign's H3). Enumerated with `grep -rn "to Future\|reached Future\|your savings\|Future if ended" Tithe`.
+
+### What changes in the tasks below
+
+| Task | Change |
+|---|---|
+| New Task 4b | **The destination resolver.** One pure function supplies every destination string. Code below. |
+| Task 5 | The P-batch is her table (below), not the provisional one. P-76 reworded. |
+| Task 8 | **H2 and H2b rebuilt as v2** (her screens `H2 Home.jpg`, `H2b Home.jpg`): full-bleed photo; the hero is "1h 30m / reclaimed" when a session ended within the last 120 s, otherwise the month's record; one transfer card (amount, P-97, note or P-114 + P-99, "Complete transfer"); record card with P-108 below; "Start reclaiming" absent while a transfer is open. The old H2b headline and "View details" go. |
+| New Task 8b | **B4 as a sheet** (her screens `H2 sheet.jpg`, `H2b sheet.jpg`): opened only by the card's pill; large detent; `TitheDark.tile` #2E1F13; top radius 28, as G2e. Headline "Move it into %@." (resolver); rows Amount and From; footnote and "I've made the transfer" unchanged; "Confirm on my word" by today's rule; check results unchanged (settled → H7, pending → H6), a failed check draws P-98 inside the sheet once. E5's prompt after ending early is untouched. |
+| Task 9 | H3 per `H3 Active.jpg`: full-bleed; P-100 above "1h 27m / left to reclaim"; cells "14 apps / shielded" (red edge) and "$40 / to %@ if ended early" (P-101). **Also the S5 shield dial reads a duration** (code below). |
+| Task 10 | H6 per `H6 On its way.jpg` (P-104 via resolver, P-105). **H7 two forms** (code below); the board draws the matched form. |
+| Task 11 | **H8 gets a debug route** (`homeUpcoming`) so it can be captured, and the record card's P-108 line. H10 draws P-76 reworded. |
+| Task 12 | H11 module per `H11 Idle.jpg`: P-109/P-110 with the destination (P-112) under each money figure; P-111 with "read from Apple Health" (P-113, the path name removed). **H11 Carried gets a capture route**: the router's `homeIdle` node reads `-titheSeedHomeDebtDays` so the carried card draws without sign-in. |
+| All | **P-108 on every record card whenever both months have data.** **The red edge marks the shield only** (H3 shielded cell, H8 and H11 Upcoming cards, Schedule); never money, state or a warning. |
+
+### Her strings (FINAL on her file; IDs P-114 and P-115 assigned here for the two she asked to number)
+
+| ID | Text | Where |
+|---|---|---|
+| P-76 | Your first reclaimed time starts the count. | H10 (reworded from 28 Sept) |
+| P-96 | Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on. | H1 |
+| P-97 | to %@ | H2, H2b card |
+| P-98 | Couldn't check just now. | B4 sheet, failed check, once |
+| P-99 | It stays open until you move it or confirm on your word. Reclaiming starts again once it does. | H2b card (replaces P-49) |
+| **P-114** | The 7 days passed. | H2b card, first line, Medium |
+| P-100 | Protected until %@. | H3 |
+| P-101 | to %@ if ended early | H3 stake cell |
+| P-102 | You start reclaiming in %@. | H4 |
+| P-103 | %@ will be shielded until %@. | H4 |
+| P-104 | On its way to %@. | H6 |
+| P-105 | On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified. | H6 |
+| P-106 | reached %@ | H7 matched |
+| **P-115** (her P-106b) | moved to %@ | H7 attested |
+| P-107 | On your word | H7 attested, small line |
+| P-108 | %@ in %@ | record card |
+| P-109 / P-110 / P-111 | Verified / Pending / Delivered | H11 module |
+| P-112 | %@ | H11 module, destination under each money figure |
+| P-113 | read from Apple Health | H11 module, under steps |
+| B4 | Move it into %@. | B4 sheet headline, the existing string filled by the resolver |
+
+Retired by her table: the provisional P-112 "your savings" and P-113 "Fitness, read from Apple Health".
+
+### Task 4b: the destination resolver (new; before Task 5)
+
+**Files:** Modify `Tithe/Services/OnboardingStore.swift` (append to `enum DestinationNaming`, `:509-535`; not a gated file). Test: `TitheTests/DestinationNamingTests.swift` if it exists, else `HomeCopyPinTests.swift` (existing file; no project lines).
+
+```swift
+    /// Step 2 rulings, 2026-09-29 (addendum 36): "Every destination string uses the account name
+    /// on record … Philanthropy uses the cause name. When no account name is on record, use
+    /// 'your financial future'. Never hard-code 'Future' or 'your savings'." Order per D6.
+    static let noAccountFallback = "your financial future"
+
+    static func destination(method: TitheMethod?, causeName: String?,
+                            linkedAccountName: String?, memberName: String?) -> String {
+        if method == .cause { return sanitize(causeName) ?? noAccountFallback }
+        return sanitize(linkedAccountName) ?? sanitize(memberName) ?? noAccountFallback
+    }
+```
+
+- [ ] Failing tests first: linked "Chase Savings" wins over member "the house"; member name when unlinked; fallback when both nil or blank; a cause record returns the cause name even when an account is linked; a 40-character account name is capped at 24 (existing `maxLength`). Mutants: swap the two `??` operands (the first test dies); return the fallback for `.cause` (the fourth dies).
+- [ ] Call sites read the inputs once per render in `HomeView` (read-only: `LinkedAccountStore().loadDestination()?.accountName`, `OnboardingStore().loadDestinationName()`, `onboardingState.selectedCharity?.name`, the record's `method`) and pass the one string into `RedesignHomeContent.destination`. `LinkedAccountStore` is gated; it is only read, through its existing `loadDestination()` (`LinkedAccountStore.swift:40`).
+
+### Task 8b: B4 as a sheet
+
+`HomeView.swift:1047-1050` today pushes `RedesignFulfillFlow` with `.navigationDestination(isPresented: $isPresentingFulfill)`. It becomes, inside the same `#if REDESIGN_ENABLED` (flag-site count unchanged at 32):
+
+```swift
+            .sheet(isPresented: $isPresentingFulfill) {
+                if let fulfillRecord {
+                    RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult)
+                        .presentationDetents([.large])
+                        .presentationBackground(TitheDark.tile)
+                        .presentationCornerRadius(28)
+                }
+            }
+```
+
+`isPresentingFulfill` is set by the card's "Complete transfer" (`HomeView.swift:382-385`) and, in DEBUG only, by the capture seed `-titheSeedObligation fulfillLinked|fulfillNotLinked` (`HomeView.swift:1705-1708`, inside `#if DEBUG`); a source-scan pin asserts those two are the only writers. `FulfillScreen` loses its back chrome when presented as a sheet (the sheet's grabber dismisses) and takes the v2 layout: headline via `DestinationNaming.destination`, rows `Amount` then `From`, per D7/D8. The check, `settle`, `attestWithLiveCapability` and `applyObligationResult` are not changed. P-98 draws inside the sheet from the existing failed-check branch (`RedesignHomeFlow.swift:87-110` notice), once, then retires as today.
+
+Gap Audit addition for the sheet (async: the check):
+
+```mermaid
+sequenceDiagram
+    participant C as H2 or H2b card
+    participant S as B4 sheet (RedesignFulfillFlow)
+    participant V as SettlementService (gated, unchanged)
+    participant H as Home
+    C->>S: tap Complete transfer
+    S->>V: I've made the transfer
+    V-->>S: settled, pending, or check failed
+    S-->>H: settled, dismiss, Home resolves H7
+    S-->>H: pending, dismiss, Home resolves H6
+    S-->>S: check failed, P-98 in the sheet, sheet stays
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: member taps the card pill
+    Open --> Checking: I've made the transfer
+    Checking --> Closed: settled or pending
+    Checking --> Refused: check failed
+    Refused --> Checking: I've made the transfer again
+    Open --> Closed: swipe down
+    Refused --> Closed: swipe down
+```
+
+State matrix: open (headline, rows, footnote, pill enabled; "Confirm on my word" by `attestVisible`), checking (pill working, label "Checking for your transfer", no new string), refused (P-98 notice above the pill, pill enabled), closed. The sheet never opens on its own in Release; the same pin covers it.
+
+### Task 9 addition: the S5 shield dial reads a duration
+
+`RedesignShieldFlow.swift:30`: `clock: RedesignSessionLoopMapping.clockLabel(remainingSeconds: remaining)` becomes `clock: RedesignSessionLoopMapping.durationLabel(seconds: remaining)` (`TitheType.fmtDur`, "1h 27m", "42m" under an hour, `RedesignSessionLoopMapping.swift:191`). `clockLabel` (`:164-167`) is then unused and deleted with its pin. Test: `ShieldScreen` pin for 5,220 s → "1h 27m" and 2,520 s → "42m"; mutant: restore `clockLabel`, the pin dies. Picture at the S5 route before landing.
+
+### Task 10 addition: H7's two forms
+
+```swift
+    /// D4 (addendum 36). Matched: "reached %@" + "Settled". Attested without a match:
+    /// "moved to %@" + "On your word". `attested` comes from `ObligationSurface.settledRecede`
+    /// (`ObligationSurface.swift:11,43`), read-only.
+    static func settledLines(attested: Bool, destination: String) -> (main: String, small: String) {
+        attested
+            ? (String(format: Copy.movedToFormat, destination), Copy.onYourWord)      // P-115, P-107
+            : (String(format: Copy.reachedFormat, destination), Copy.settled)         // P-106, "Settled"
+    }
+```
+
+Pins for both forms; mutant: invert `attested`, both pins die.
+
 ---
 
 ## Decisions the founder makes before the tasks that name them (by letter)

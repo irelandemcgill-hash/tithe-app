@@ -7,3 +7,5 @@ Fifteen pages: the tab bar, then the fourteen Home states. Left: the handoff's b
 Captures: simulator iPhone 17, Debug, dark, text size 100%, fixture data through `-titheScreen <node>`.
 
 Not captured: H8 Upcoming (no debug route today), H11 Carried (the router does not take the debt seed), and the live tab shell's bar (behind sign-in and the paywall). The bar in the captures is the one the debug route draws.
+
+**Revised 2026-09-29, 08:20, on her three fixes (addendum 36):** page 1 now reads "shown here on H11 Carried"; the H5 subtitle reads "One string, P-108, on the record card."; page 13 (H11 Idle) is redrawn at the same scale as the other pages (the tall board is no longer shrunk to one screen height). Nothing else on the pages changed; where they differ from her rulings file, her file wins. `rulings-v2/` holds the ten v2 screens from her file, the build reference for H2, H2b, B4, H3, H6, H7, H8, H10, H11.
