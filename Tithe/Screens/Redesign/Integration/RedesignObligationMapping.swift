@@ -129,14 +129,19 @@ enum RedesignObligationMapping {
     /// `.wellbeing` takes the same arm as `.future` — byte-identical to the behaviour before this
     /// branch existed. A fitness record is never a money obligation (`ObligationPolicy.state`)
     /// and never reaches this screen, so the branch neither serves it nor changes it.
+    ///
+    /// Step 2 (rulings addendum 36, B4): `transferDestination` is the one resolved destination
+    /// (`DestinationNaming.destination`) the transfer arm's `.linked` headline names. `destination`
+    /// stays the gift arm's cause, with today's gift words unchanged (revision "Reading").
     static func fulfillCopy(method: TitheMethod,
                             amount: Int,
                             destination: String,
                             linkState: FulfillScreen.LinkState = .notLinked,
-                            rows: [TitheMoveRows.Row]? = nil)
+                            rows: [TitheMoveRows.Row]? = nil,
+                            transferDestination: String = DestinationNaming.noAccountFallback)
         -> (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
         guard method == .cause else {
-            return (headline: FulfillScreen.Copy.headline(for: linkState),
+            return (headline: FulfillScreen.Copy.headline(for: linkState, destination: transferDestination),
                     sub: FulfillScreen.Copy.sub(for: linkState),
                     rows: rows ?? FulfillScreen.Copy.rows(for: linkState, amount: LedgerNarrative.formatDollars(Double(amount))),
                     footnote: FulfillScreen.Copy.footnote,

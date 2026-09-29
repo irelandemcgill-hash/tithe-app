@@ -462,7 +462,8 @@ enum ScreenFixtures {
             method: captureMethod,
             amount: 25,
             destination: "American Red Cross",
-            linkState: fulfillLinkState
+            linkState: fulfillLinkState,
+            transferDestination: "Chase Savings"
         )
     }
 

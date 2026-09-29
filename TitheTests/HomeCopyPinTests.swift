@@ -93,7 +93,9 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeActive", text: "Your morning is protected until 11.", source: "Tabs:1367", file: fixtures),
         .init(node: "homeActive", text: "remaining", source: "Tabs:86", file: home),
         .init(node: "homeActive", text: "shielded", source: "Tabs:91", file: home),
-        .init(node: "homeActive", text: "Future if ended early", source: "Tabs:95", file: home),
+        // Step 2 (2026-09-29): `Tabs:95`'s "Future if ended early" is replaced by her P-101, the
+        // destination filled by the one resolver. Moved, not deleted.
+        .init(node: "homeActive", text: "to %@ if ended early", source: "Rulings 2026-09-29 P-101", file: home),
         .init(node: "homeActive", text: "View terms", source: "Tabs:107", file: home),
         .init(node: "homeActive", text: "End early", source: "Tabs:108", file: home),
         .init(node: "homeActive", text: "Tuesday 11 August", source: "Tabs:1367", file: fixtures),
@@ -118,7 +120,8 @@ final class HomeCopyPinTests: XCTestCase {
               source: "template Commit:531 — 'moved to ' + path + ' \u{2014} pending'", file: fixtures),
 
         // MARK: obOutstanding
-        .init(node: "obOutstanding", text: "to Future", source: "Tabs:136", file: home),
+        // Step 2 (2026-09-29): `Tabs:136`'s "to Future" is replaced by her P-97. Moved, not deleted.
+        .init(node: "obOutstanding", text: "to %@", source: "Rulings 2026-09-29 P-97", file: home),
         // Copy test, Task 3 (FD-85, ruling R-C13, 2026-09-16). This row pinned
         // "Complete the transfer you set." (`Tabs:138`) in `HomeScreen.swift` — the pill below
         // it in prose. The note now carries the fact the card omits, and it does not mint it:
@@ -142,9 +145,10 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "obPending", text: "Transfer pending", source: "Tabs:170", file: obPending),
         .init(node: "obPending", text: "On its way to Vanguard brokerage.",
               source: "template Commit:585 — 'On its way to ' + pd.dest + '.', dest at Commit:393", file: fixtures),
+        // Step 2 (2026-09-29): `Commit:586`'s note is replaced by her P-105. Moved, not deleted.
         .init(node: "obPending",
-              text: "Attested from your side now. Your bank confirms within two business days, and only then does it read as verified.",
-              source: "Commit:586", file: obPending),
+              text: "On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified.",
+              source: "Rulings 2026-09-29 P-105", file: obPending),
         .init(node: "obPending", text: "Attested", source: "Tabs:1570", file: obPending),
         .init(node: "obPending", text: "Verified", source: "Tabs:1534", file: obPending),
         .init(node: "obPending", text: "Not yet", source: "Commit:289", file: obPending),
@@ -152,13 +156,15 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "obPending", text: "Done", source: "Tabs:121", file: obPending),
 
         // MARK: obVerified
-        .init(node: "obVerified", text: "reached Future", source: "Tabs:186", file: home),
+        // Step 2 (2026-09-29): `Tabs:186`'s "reached Future" is replaced by her P-106. Moved.
+        .init(node: "obVerified", text: "reached %@", source: "Rulings 2026-09-29 P-106", file: home),
         .init(node: "obVerified", text: "Settled", source: "Tabs:182", file: home),
         .init(node: "obVerified", text: "Done", source: "Tabs:121", file: home),
 
         // MARK: homeEmpty
         .init(node: "homeEmpty", text: "Start with what your attention is worth.", source: "Tabs:208", file: home),
-        .init(node: "homeEmpty", text: "Your first session starts the count.", source: "Tabs:225", file: home),
+        // Step 2 (2026-09-29, D5): `Tabs:225`'s line is her P-76, reworded. Moved, not deleted.
+        .init(node: "homeEmpty", text: "Your first reclaimed time starts the count.", source: "Rulings 2026-09-29 P-76", file: home),
 
         // MARK: homeUnreadable
         .init(node: "homeUnreadable", text: "We can't read your Tithe history right now.", source: "Tabs:216", file: home),
@@ -280,10 +286,17 @@ final class HomeCopyPinTests: XCTestCase {
         // from the prototype, because the copy test's own finding was that the prototype's
         // line restated the screen's button. The prefix is admitted here AND fenced two lines
         // below, so "CopyBank:" cannot become a way to land an uncited string.
+        // Dated correction, 2026-09-29 (step 2, rulings addendum 36). A fourth provenance: her
+        // rulings file, cited by P-number. Admitted here and fenced below to the IDs in her table.
         for pin in Self.pins where !pin.isTemplate {
             XCTAssertTrue(pin.source.hasPrefix("Tabs:") || pin.source.hasPrefix("Commit:")
-                          || pin.source.hasPrefix("CopyBank:"),
-                          "\(pin.node): \"\(pin.text)\" carries no prototype or CopyBank citation")
+                          || pin.source.hasPrefix("CopyBank:") || pin.source.hasPrefix("Rulings 2026-09-29 "),
+                          "\(pin.node): \"\(pin.text)\" carries no prototype, CopyBank or rulings citation")
+        }
+        for pin in Self.pins where pin.source.hasPrefix("Rulings 2026-09-29 ") {
+            let id = String(pin.source.dropFirst("Rulings 2026-09-29 ".count))
+            XCTAssertEqual(Self.step2Strings.first { $0.id == id }?.text, pin.text,
+                           "\(pin.node): \"\(pin.text)\" cites \(id), which is not that string in her table")
         }
         let fromCopyBank = Self.pins.filter { $0.source.hasPrefix("CopyBank:") }
         XCTAssertEqual(fromCopyBank.map(\.text), ["Reclaiming starts again once you move it."],
@@ -440,17 +453,157 @@ final class HomeCopyPinTests: XCTestCase {
     /// are reached through the same kind of internal forwarding window R-C15 opened for
     /// `outstandingTransferNote`. Expected values are the plan's, byte for byte.
     ///
-    /// *** NAMED MUTANT `m1-destination-ignores-gift` (`destinationLine` returns `toFuture`
-    /// whatever `isGift` is): dies on the second assertion here. ***
+    /// CORRECTED 2026-09-29 (step 2, rulings addendum 36). The destination line and the settled
+    /// line no longer choose between "Future" and "Philanthropy": both take the ONE resolved
+    /// destination (`DestinationNaming.destination`, which is the cause name for a gift), so
+    /// P-64a and P-66a are superseded (revision "Reading"). The CTA and the note keep their
+    /// `isGift` selectors unchanged: her table does not cover them.
+    ///
+    /// *** NAMED MUTANTS: `5-destination-ignored` (`destinationLine` returns a fixed "to Future")
+    /// dies on the first assertion; `5-settled-ignored` (`settledLine` returns a fixed "reached
+    /// Future") dies on the settled assertions; `5-stake-ignored` (`stakeIfEndedLabel` returns
+    /// "Future if ended early") dies on the stake assertions. ***
     func test_homeObligationCopyIsPathAware() {
-        XCTAssertEqual(RedesignHomeScreen.destinationLine(isGift: false), "to Future")
-        XCTAssertEqual(RedesignHomeScreen.destinationLine(isGift: true), "to Philanthropy")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(destination: "Chase Savings"), "to Chase Savings")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(destination: "American Red Cross"), "to American Red Cross")
+        XCTAssertEqual(RedesignHomeScreen.destinationLine(destination: DestinationNaming.noAccountFallback),
+                       "to your financial future")
         XCTAssertEqual(RedesignHomeScreen.obligationCTA(isGift: false), "Complete transfer")
         XCTAssertEqual(RedesignHomeScreen.obligationCTA(isGift: true), CopyBank.Obligation.giveCTA)
         XCTAssertEqual(RedesignHomeScreen.blockingNote(isGift: false), "Reclaiming starts again once you move it.")
         XCTAssertEqual(RedesignHomeScreen.blockingNote(isGift: true), "Reclaiming starts again once you give it.")
-        XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: false), "reached Future")
-        XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: true), "reached Philanthropy")
+        XCTAssertEqual(RedesignHomeScreen.settledLine(destination: "Chase Savings"), "reached Chase Savings")
+        XCTAssertEqual(RedesignHomeScreen.settledLine(destination: "American Red Cross"), "reached American Red Cross")
+        XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: "Chase Savings"), "to Chase Savings if ended early")
+        XCTAssertEqual(RedesignHomeScreen.stakeIfEndedLabel(destination: "the house"), "to the house if ended early")
+    }
+
+    // MARK: - Task 5: her strings, each under its P-number (step 2 rulings, addendum 36)
+
+    private static let obligationScreens = "Tithe/Screens/Redesign/ObligationScreens.swift"
+    private static let homeMapping = "Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift"
+
+    /// Her table ("Her strings", revision.md), byte for byte, and the file whose constant carries
+    /// each. P-114 and P-115 are the two IDs assigned for the lines she asked to number.
+    private static let step2Strings: [(id: String, text: String, file: String)] = [
+        ("P-76", "Your first reclaimed time starts the count.", home),
+        ("P-96", "Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on.", home),
+        ("P-97", "to %@", home),
+        ("P-98", "Couldn\u{2019}t check just now.", copyBank),
+        ("P-99", "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.", obligationScreens),
+        ("P-114", "The 7 days passed.", home),
+        ("P-100", "Protected until %@.", copyBank),
+        ("P-101", "to %@ if ended early", home),
+        ("P-102", "You start reclaiming in %@.", homeMapping),
+        ("P-103", "%@ will be shielded until %@.", homeMapping),
+        ("P-104", "On its way to %@.", homeMapping),
+        ("P-105", "On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified.", obPending),
+        ("P-106", "reached %@", home),
+        ("P-115", "moved to %@", home),
+        ("P-107", "On your word", home),
+        ("P-108", "%@ in %@", home),
+        ("P-109", "Verified", idle),
+        ("P-110", "Pending", idle),
+        ("P-111", "Delivered", idle),
+        ("P-112", "%@", idle),
+        ("P-113", "read from Apple Health", idle),
+        ("B4", "Move it into %@.", obligationScreens),
+    ]
+
+    /// Every string in her table is a constant in code, and the constant sits directly under a
+    /// doc comment that opens with its P-number: the ID a reviewer searches for lands on the
+    /// declaration that carries the words. The first code line after the comment block must
+    /// declare exactly that literal; a string that drifts by one character, or an ID moved onto a
+    /// different constant, fails here naming the ID.
+    ///
+    /// *** NAMED MUTANT `5-p-string-drift`: alter one character of any of the 22 strings in its
+    /// source file; this test dies naming the ID. ***
+    func test_herStep2StringsSitUnderTheirPNumbers() throws {
+        XCTAssertEqual(Self.step2Strings.count, 22, "her table has 22 rows (P-109/P-110/P-111 are three)")
+        XCTAssertEqual(Set(Self.step2Strings.map(\.id)).count, 22)
+        for entry in Self.step2Strings {
+            let lines = try RedesignSourceScan.sourceFile(entry.file)
+                .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            let pattern = "^\\s*/// " + NSRegularExpression.escapedPattern(for: entry.id) + "[ ,(]"
+            let docIndices = lines.indices.filter { lines[$0].range(of: pattern, options: .regularExpression) != nil }
+            XCTAssertEqual(docIndices.count, 1, "\(entry.id): expected one doc comment opening with the ID in \(entry.file)")
+            guard let doc = docIndices.first else { continue }
+            let declaration = lines[(doc + 1)...].first {
+                !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+            }
+            let resolved = Self.normalised(declaration ?? "")
+            XCTAssertTrue(resolved.contains("= \"\(entry.text)\""),
+                          "\(entry.id): the declaration under its doc comment is not \"\(entry.text)\" "
+                          + "(found: \(declaration ?? "nothing"))")
+        }
+    }
+
+    /// The values the member reads, for the strings today's layouts already draw.
+    func test_herStep2StringsReadAsTheMemberSeesThem() {
+        XCTAssertEqual(ObLapsedScreen.Copy.sub,
+                       "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: "Chase Savings"), "Move it into Chase Savings.")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: DestinationNaming.noAccountFallback),
+                       "Move it into your financial future.")
+        XCTAssertEqual(RedesignHomeMapping.pendingHeadline(destination: "Chase Savings"), "On its way to Chase Savings.")
+        XCTAssertEqual(CopyBank.Obligation.checkFailedNotice, "Couldn\u{2019}t check just now.")
+        XCTAssertEqual(String(format: CopyBank.Home.activeHeadlineFormat, "11:00 AM"), "Protected until 11:00 AM.")
+    }
+
+    /// Her words: "Never hard-code 'Future' or 'your savings'." On the redesign Home and B4
+    /// surfaces no string literal names a destination any more; each destination comes from the
+    /// resolver. ONE literal is left, named here: H5's "moved to Future — pending" widget, which
+    /// the live route never draws (`HomeView` passes `pendingAmount: nil`) and which Task 9
+    /// deletes with the widget. Her table has no string for it, so none is minted.
+    ///
+    /// *** NAMED MUTANT `5-future-back`: put "to Future" back as `destinationLine`'s literal; dies
+    /// here and on `test_homeObligationCopyIsPathAware`. ***
+    func test_noHardCodedDestinationSurvivesOnHomeOrB4() throws {
+        let files = [Self.home, Self.idle, Self.commitFlow, Self.obPending, Self.obligationScreens, Self.homeMapping,
+                     "Tithe/Screens/Redesign/RedesignHomeContent.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"]
+        let allowed: Set<String> = ["moved to Future \u{2014} pending"]
+        for file in files {
+            for literal in try Self.stringLiterals(in: file) where !allowed.contains(literal) {
+                let lowered = literal.lowercased()
+                for phrase in ["to future", "reached future", "future if ended", "your savings"] {
+                    XCTAssertFalse(lowered.contains(phrase), "\(file): \"\(literal)\" hard-codes a destination")
+                }
+            }
+        }
+    }
+
+    /// The vocabulary law over every string literal in the Home and obligation screen files, not
+    /// only the pinned rows: a new literal cannot bring a banned word onto Home unseen.
+    ///
+    /// *** NAMED MUTANT `5-banned-word`: put "Your first session starts the count." back as
+    /// `emptySub`; dies here naming the file and the word. ***
+    func test_noBannedWordSurvivesOnHome() throws {
+        let directory = "Tithe/Screens/Redesign"
+        let files = try RedesignSourceScan.swiftFiles(in: directory).filter {
+            let name = ($0 as NSString).lastPathComponent
+            return name.hasPrefix("Home") || name.hasPrefix("Ob")
+        }
+        XCTAssertEqual(files.count, 5, "HomeCommitFlowScreens, HomeIdleScreen, HomeScreen, ObPendingScreen, ObligationScreens")
+        let banned = ["session", "window", "owed", "unlock", "streak", "discipline", "punishment"]
+        for file in files {
+            for literal in try Self.stringLiterals(in: file) {
+                let lowered = literal.lowercased()
+                for word in banned {
+                    XCTAssertFalse(lowered.contains(word), "\(file): banned word \"\(word)\" in \"\(literal)\"")
+                }
+            }
+        }
+    }
+
+    /// Every one-line string literal in a file's comment-stripped code, escapes resolved.
+    private static func stringLiterals(in file: String) throws -> [String] {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(file))
+        let regex = try NSRegularExpression(pattern: "\"((?:[^\"\\\\\\n]|\\\\.)*)\"")
+        let range = NSRange(code.startIndex..., in: code)
+        return regex.matches(in: code, range: range).compactMap {
+            Range($0.range(at: 1), in: code).map { normalised(String(code[$0])) }
+        }
     }
 
     // MARK: - Task 4b: the one destination resolver (step 2 rulings, addendum 36; D6)

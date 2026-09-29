@@ -316,6 +316,21 @@ struct HomeIdleScreen: View {
         static let subLine = "And what it\u{2019}s worth."
         static let startCTA = "Start reclaiming"
         static let reclaimedLabel = "Reclaimed this month"
+
+        // Step 2 rulings (addendum 36), the H11 module. Not drawn yet: Task 12 builds the module
+        // per her `H11 Idle.jpg`.
+        /// P-109 (step 2 rulings, addendum 36; H11 module).
+        static let moduleVerified = "Verified"
+        /// P-110 (step 2 rulings, addendum 36; H11 module).
+        static let modulePending = "Pending"
+        /// P-111 (step 2 rulings, addendum 36; H11 module).
+        static let moduleDelivered = "Delivered"
+        /// P-112 (step 2 rulings, addendum 36; H11 module, the destination under each money
+        /// figure, from `DestinationNaming.destination`). Retires the provisional "your savings".
+        static let moduleDestinationFormat = "%@"
+        /// P-113 (step 2 rulings, addendum 36; H11 module, under steps). Retires the provisional
+        /// "Fitness, read from Apple Health" (the path name removed).
+        static let moduleStepsSource = "read from Apple Health"
     }
 
     // MARK: - Metrics — every value cites `Tithe Commit Flow.dc.html`'s

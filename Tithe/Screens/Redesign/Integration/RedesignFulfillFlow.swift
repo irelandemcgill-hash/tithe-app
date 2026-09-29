@@ -49,6 +49,14 @@ struct RedesignFulfillFlow: View {
             },
             destinationFallback: destinationFallback
         )
+        // Step 2 (rulings addendum 36, B4; D6). The headline's destination is the ONE resolver's,
+        // over the record's own method and the same three names Home reads, read-only.
+        let transferDestination = DestinationNaming.destination(
+            method: record.method,
+            causeName: onboardingState.selectedCharity?.name,
+            linkedAccountName: LinkedAccountStore().loadDestination()?.accountName,
+            memberName: OnboardingStore().loadDestinationName()
+        )
         // Hunt #20 (2026-09-20). One resolver answers all five member-facing values, so the gift's
         // words and the transfer's words cannot drift apart across this call. `.future` and
         // `.wellbeing` take the arm that reproduces exactly what was passed here before.
@@ -64,7 +72,8 @@ struct RedesignFulfillFlow: View {
                 amount: amount,
                 source: values.from,
                 destination: values.into
-            )
+            ),
+            transferDestination: transferDestination
         )
         FulfillScreen(
             linkState: linkState,

@@ -153,10 +153,12 @@ struct ObLapsedScreen: View {
         /// line. THE WORDS ARE BYTE-IDENTICAL to the prototype; only the
         /// line breaks are placed.
         static let headline = "The 7 days passed.\nThe transfer\nhasn\u{2019}t moved."
-        /// P-49, FINAL 2026-09-19 (founder: "P-b-1"). Since FD-123(b) a lapsed obligation has two ways
-        /// out, and the line names both. Supersedes "It stays open until you move it. Reclaiming
-        /// cannot start again until it does." (prototype `Tithe Prototype.dc.html:1466`).
-        static let sub = "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does."
+        /// P-99 (step 2 rulings, addendum 36; H2b card): "P-99 replaces P-49". Replaces P-49 "It
+        /// stays open until you move it or confirm on your word. Reclaiming cannot start again
+        /// until it does." (FINAL 2026-09-19, founder "P-b-1", itself superseding the prototype's
+        /// `Tithe Prototype.dc.html:1466`). Both ways out stay named; the second sentence now says
+        /// what happens, in the refusal notice's own words.
+        static let sub = "It stays open until you move it or confirm on your word. Reclaiming starts again once it does."
         static let cta = "I've made the transfer"
         static let secondary = "View details"
     }
@@ -387,6 +389,10 @@ struct FulfillScreen: View {
     /// blank — Do-NOT #8 — which is also how a Philanthropy or Fitness record reaches this screen
     /// unchanged: `RedesignFulfillFlow` never computes one for `.cause`/`.wellbeing`.
     var windowLabel: String? = nil
+    /// Step 2 (rulings addendum 36, B4): the one resolved destination the `.linked` headline
+    /// names. Live: `RedesignFulfillFlow` resolves it through `DestinationNaming.destination`.
+    /// The default is the name her v2 sheet draws, for the fixture route.
+    var destination: String = "Chase Savings"
 
     var body: some View {
         ZStack {
@@ -426,7 +432,7 @@ struct FulfillScreen: View {
                     Spacer().frame(height: Metrics.gap)
 
                     VStack(spacing: Metrics.headGap) {
-                        Text(headlineOverride ?? Copy.headline(for: linkState))
+                        Text(headlineOverride ?? Copy.headline(for: linkState, destination: destination))
                             .font(TitheTypography.headlineBold)
                             .tracking(TitheTypography.RedesignTracking.headlineBold)
                             .multilineTextAlignment(.center)
@@ -516,9 +522,14 @@ struct FulfillScreen: View {
         static let cta = "I've made the transfer"
         static let secondary = "Confirm on my word"
 
-        static func headline(for state: LinkState) -> String {
+        /// B4 (step 2 rulings, addendum 36): "Move it into %@.", the existing headline filled by
+        /// `DestinationNaming.destination`. Replaces "Move it into your savings." for `.linked`;
+        /// `.notLinked` is Task 8b's (D7) and unchanged here.
+        static let linkedHeadlineFormat = "Move it into %@."
+
+        static func headline(for state: LinkState, destination: String) -> String {
             switch state {
-            case .linked: return "Move it into your savings."
+            case .linked: return String(format: linkedHeadlineFormat, destination)
             case .notLinked: return "Link the account you put it into."
             }
         }

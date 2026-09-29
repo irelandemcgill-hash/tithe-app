@@ -175,9 +175,10 @@ final class ObligationScreensPinTests: XCTestCase {
             ObLapsedScreen.Copy.headline.replacingOccurrences(of: "\n", with: " "),
             "The 7 days passed. The transfer hasn\u{2019}t moved."
         )
+        // Step 2 (2026-09-29, rulings addendum 36): "P-99 replaces P-49".
         XCTAssertEqual(
             ObLapsedScreen.Copy.sub,
-            "It stays open until you move it or confirm on your word. Reclaiming cannot start again until it does."
+            "It stays open until you move it or confirm on your word. Reclaiming starts again once it does."
         )
         XCTAssertEqual(ObLapsedScreen.Copy.cta, "I've made the transfer")
         XCTAssertEqual(ObLapsedScreen.Copy.secondary, "View details")
@@ -188,8 +189,11 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(ObDebtSettleScreen.Copy.cta, "Continue")
 
         // `:1457-1469` — both link states.
-        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked), "Move it into your savings.")
-        XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked), "Link the account you put it into.")
+        // Step 2 (2026-09-29, rulings addendum 36, B4): "Move it into %@.", filled by the resolver;
+        // it replaced "Move it into your savings." The not-linked headline is unchanged here (D7 is
+        // Task 8b's).
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked, destination: "Chase Savings"), "Move it into Chase Savings.")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked, destination: "Chase Savings"), "Link the account you put it into.")
         // Copy test, Task 3 (FD-85, 2026-09-16). This asserted
         // `sub(for: .linked) == "Tithe watches for it to arrive."`. That line is CUT — the
         // footnote two blocks below on the same screen states the same mechanic more precisely
@@ -264,7 +268,7 @@ final class ObligationScreensPinTests: XCTestCase {
             LedgerScreen.Copy.headline, LedgerScreen.Copy.cta,
         ]
         for state in [FulfillScreen.LinkState.linked, .notLinked] {
-            strings.append(FulfillScreen.Copy.headline(for: state))
+            strings.append(FulfillScreen.Copy.headline(for: state, destination: DestinationNaming.noAccountFallback))
             // Copy test, Task 3 (FD-85, 2026-09-16): `sub(for:)` is optional now — `.linked`
             // returns nil. A banned-word and punctuation sweep over strings that exist, so one
             // fewer string neither weakens nor strengthens it.

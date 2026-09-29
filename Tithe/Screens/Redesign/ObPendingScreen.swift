@@ -145,7 +145,9 @@ struct ObPendingScreen: View {
 
     private enum Copy {
         static let eyebrow = "Transfer pending"
-        static let note = "Attested from your side now. Your bank confirms within two business days, and only then does it read as verified."
+        /// P-105 (step 2 rulings, addendum 36; H6). Replaces "Attested from your side now. Your
+        /// bank confirms within two business days, and only then does it read as verified."
+        static let note = "On your word for now. Tithe checks for it each time you open the app, for seven days. Only a matched transfer reads as verified."
         static let attested = "Attested"
         static let verified = "Verified"
         static let notYet = "Not yet"

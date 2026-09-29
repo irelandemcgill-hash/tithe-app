@@ -505,7 +505,7 @@ struct RedesignHomeScreen: View {
                     .foregroundStyle(TitheColors.statementInk)
                     .titheLineBox(.homeTitleHeadline)
                 Spacer().frame(height: 5)
-                Text(Copy.destinationLine(isGift: content.obligationIsGift))
+                Text(Copy.destinationLine(destination: content.destination))
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.76))
                     .titheLineBox(.bodyMedium)
@@ -563,7 +563,7 @@ struct RedesignHomeScreen: View {
                     termsTile(value: content.appsShieldedLabel, label: Copy.shieldedLabel)
                 }
                 if !content.futureIfEndedLabel.isEmpty {
-                    termsTile(value: content.futureIfEndedLabel, label: Copy.futureIfEndedLabel)
+                    termsTile(value: content.futureIfEndedLabel, label: Copy.stakeIfEndedLabel(destination: content.destination))
                 }
             }
             if habitsBound {
@@ -723,7 +723,7 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheColors.statementInk.opacity(0.88))
                 .titheLineBox(.clockFigure)
             Spacer().frame(height: 9)
-            Text(Copy.settledLine(isGift: content.obligationIsGift))
+            Text(Copy.settledLine(destination: content.destination))
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.72))
                 .titheLineBox(.bodySmall)
@@ -1023,10 +1023,14 @@ struct RedesignHomeScreen: View {
     // (the house pattern, see above), so these forward them at internal visibility exactly as
     // `outstandingTransferNote` does. They mint nothing and render nothing. The cards still draw
     // `Copy`'s own functions.
-    static func destinationLine(isGift: Bool) -> String { Copy.destinationLine(isGift: isGift) }
+    //
+    // Step 2 (2026-09-29, rulings addendum 36): `destinationLine` and `settledLine` take the one
+    // resolved destination instead of `isGift`, and `stakeIfEndedLabel` (P-101) joins them.
+    static func destinationLine(destination: String) -> String { Copy.destinationLine(destination: destination) }
+    static func stakeIfEndedLabel(destination: String) -> String { Copy.stakeIfEndedLabel(destination: destination) }
     static func obligationCTA(isGift: Bool) -> String { Copy.obligationCTA(isGift: isGift) }
     static func blockingNote(isGift: Bool) -> String { Copy.blockingNote(isGift: isGift) }
-    static func settledLine(isGift: Bool) -> String { Copy.settledLine(isGift: isGift) }
+    static func settledLine(destination: String) -> String { Copy.settledLine(destination: destination) }
 
     // MARK: - Locked copy — byte-verbatim, `Tithe Tabs.dc.html`'s own defaults
 
@@ -1055,13 +1059,24 @@ struct RedesignHomeScreen: View {
         /// Nothing replaces it: `failureEyebrow` above and `failureHeadline` beside it carry
         /// the state and its cause, and `failureCTA` below carries the act.
         static let failureCTA = "Restore access"
+        /// P-96 (step 2 rulings, addendum 36; H1 body). Not drawn yet: Task 7 rebuilds H1 with
+        /// eyebrow, headline, this body and the CTA. The same words are FINAL on
+        /// `GateScreenTimeScreen.Copy.sub`.
+        static let failureBody = "Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on."
 
         static let reclaimedLabel = "reclaimed"
-        static let toFuture = "to Future"
+        /// P-97 (step 2 rulings, addendum 36; H2, H2b card): the destination line, filled by
+        /// `DestinationNaming.destination` through `RedesignHomeContent.destination`. Replaces
+        /// "to Future" (and the unlanded P-64a "to Philanthropy": a gift's destination is its
+        /// cause name, from the same resolver).
+        static let toDestinationFormat = "to %@"
+        /// P-114 (step 2 rulings, addendum 36; H2b card, first line, Medium). Not drawn yet:
+        /// Task 8 rebuilds the H2b card.
+        static let lapsedFirstLine = "The 7 days passed."
         /// Copy test, Task 3 (FD-85, ruling R-C13, 2026-09-16). This read
         /// "Complete the transfer you set." — the pill immediately below it
         /// (`completeTransferCTA`, "Complete transfer") in prose, over a card that
-        /// already prints the amount and `toFuture`. What the card did NOT say is
+        /// already prints the amount and `toDestinationFormat` (P-97; `toFuture` until step 2). What the card did NOT say is
         /// the part a member cannot infer: that reclaiming is blocked until the
         /// money moves. That fact is already shipped, as the second clause of
         /// `CopyBank.Obligation.refusalNotice` ("Your Tithe is due. Reclaiming
@@ -1077,19 +1092,30 @@ struct RedesignHomeScreen: View {
 
         static let remainingLabel = "remaining"
         static let shieldedLabel = "shielded"
-        static let futureIfEndedLabel = "Future if ended early"
+        /// P-101 (step 2 rulings, addendum 36; H3 stake cell). Replaces "Future if ended early".
+        static let stakeIfEndedFormat = "to %@ if ended early"
         static let viewTerms = "View terms"
         static let endEarly = "End early"
 
         static let idleHeadline = "Your time is still yours."
         static let startReclaimingCTA = "Start reclaiming"
 
-        static let reachedFuture = "reached Future"
+        /// P-106 (step 2 rulings, addendum 36; H7 matched). Replaces "reached Future" (and the
+        /// unlanded P-66a "reached Philanthropy").
+        static let reachedFormat = "reached %@"
+        /// P-115, her P-106b (step 2 rulings, addendum 36; D4; H7 attested). Not drawn yet:
+        /// Task 10 draws H7's two forms.
+        static let movedToFormat = "moved to %@"
+        /// P-107 (step 2 rulings, addendum 36; D4; H7 attested, small line). Not drawn yet
+        /// (Task 10).
+        static let onYourWord = "On your word"
         static let settled = "Settled"
         static let doneCTA = "Done"
 
         static let emptyHeadline = "Start with what your attention is worth."
-        static let emptySub = "Your first session starts the count."
+        /// P-76 (step 2 rulings, addendum 36; D5; H10): "P-76 stays, reworded". Replaces
+        /// "Your first session starts the count."
+        static let emptySub = "Your first reclaimed time starts the count."
 
         static let unreadableHeadline = "We can't read your Tithe history right now."
         static let tryAgainCTA = "Try again"
@@ -1097,15 +1123,21 @@ struct RedesignHomeScreen: View {
         static let settleAnotherWay = "Keep it open, or settle it another way"
 
         static let reclaimedThisMonthLabel = "reclaimed this month"
+        /// P-108 (step 2 rulings, addendum 36; the record card, on every record card whenever
+        /// both months have data). Not drawn yet: Tasks 9 to 12 draw it per state.
+        static let recordMonthFormat = "%@ in %@"
 
-        // PROPOSED 2026-09-21 (P-64a, P-65a, P-66a; not approved). A gift reaches these cards
-        // (`ObligationSurface.swift:21`); Future's words are returned unchanged.
-        static func destinationLine(isGift: Bool) -> String { isGift ? "to Philanthropy" : toFuture }
+        // Step 2 rulings (addendum 36): every destination line takes the ONE resolved destination
+        // (`DestinationNaming.destination`, a gift's cause name included), which supersedes the
+        // unlanded P-64a / P-66a gift words. P-65a (the gift's note) and the gift CTA are unchanged
+        // here: her table does not cover them.
+        static func destinationLine(destination: String) -> String { String(format: toDestinationFormat, destination) }
+        static func stakeIfEndedLabel(destination: String) -> String { String(format: stakeIfEndedFormat, destination) }
         static func obligationCTA(isGift: Bool) -> String { isGift ? CopyBank.Obligation.giveCTA : completeTransferCTA }
         static func blockingNote(isGift: Bool) -> String {
             isGift ? "Reclaiming starts again once you give it." : completeTransferNote
         }
-        static func settledLine(isGift: Bool) -> String { isGift ? "reached Philanthropy" : reachedFuture }
+        static func settledLine(destination: String) -> String { String(format: reachedFormat, destination) }
 
     }
 

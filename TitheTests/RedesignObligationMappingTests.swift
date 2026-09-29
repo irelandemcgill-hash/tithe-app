@@ -228,7 +228,14 @@ final class RedesignObligationMappingTests: XCTestCase {
             for method in [TitheMethod.future, .wellbeing] {
                 let copy = RedesignObligationMapping.fulfillCopy(
                     method: method, amount: 25, destination: "Savings", linkState: state)
-                XCTAssertEqual(copy.headline, FulfillScreen.Copy.headline(for: state), "\(method) \(state) headline")
+                // Step 2 (B4): the transfer arm's headline names the resolved destination; a caller
+                // that passes none reads the rulings' fallback.
+                XCTAssertEqual(copy.headline, FulfillScreen.Copy.headline(for: state, destination: DestinationNaming.noAccountFallback),
+                               "\(method) \(state) headline")
+                XCTAssertEqual(
+                    RedesignObligationMapping.fulfillCopy(method: method, amount: 25, destination: "Savings",
+                                                          linkState: state, transferDestination: "Chase Savings").headline,
+                    FulfillScreen.Copy.headline(for: state, destination: "Chase Savings"), "\(method) \(state) resolved headline")
                 XCTAssertEqual(copy.sub, FulfillScreen.Copy.sub(for: state), "\(method) \(state) sub")
                 XCTAssertEqual(copy.rows, FulfillScreen.Copy.rows(for: state, amount: "$25"), "\(method) \(state) rows")
                 XCTAssertEqual(copy.footnote, FulfillScreen.Copy.footnote, "\(method) \(state) footnote")

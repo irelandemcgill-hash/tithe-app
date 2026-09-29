@@ -260,14 +260,14 @@ enum RedesignHomeMapping {
     /// "You start reclaiming in 20 minutes." — the frame's sentence with the live countdown.
     static func soonHeroLine(minutes: Int) -> String {
         let m = max(0, minutes)
-        return String(format: Copy.soonHeroFormat, "\(m)", m == 1 ? Copy.minuteNoun : Copy.minutesNoun)
+        return String(format: Copy.soonHeroFormat, "\(m) " + (m == 1 ? Copy.minuteNoun : Copy.minutesNoun))
     }
 
     /// "14 apps will be shielded until 22:00." — nil when the slot has no countable apps (the
     /// frame's second line is then omitted, never "0 apps").
     static func soonSubLine(appCount: Int?, endTime: String) -> String? {
         guard let appCount, appCount > 0 else { return nil }
-        return String(format: Copy.soonSubFormat, "\(appCount)", appCount == 1 ? Copy.appNoun : Copy.appsNoun, endTime)
+        return String(format: Copy.soonSubFormat, "\(appCount) " + (appCount == 1 ? Copy.appNoun : Copy.appsNoun), endTime)
     }
 
     /// "38 minutes came back to you." — the frame's sentence with the session's real duration,
@@ -369,8 +369,12 @@ enum RedesignHomeMapping {
     /// literal, listed under FD-32 for the founder (the brand rule bars em dashes in app copy).
     enum Copy {
         static let appsFormat = "%d apps"
-        static let soonHeroFormat = "You start reclaiming in %@ %@."
-        static let soonSubFormat = "%@ %@ will be shielded until %@."
+        /// P-102 (step 2 rulings, addendum 36; H4). Replaces "You start reclaiming in %@ %@.": the
+        /// argument is the whole span ("20 minutes"), so the sentence the member reads is unchanged.
+        static let soonHeroFormat = "You start reclaiming in %@."
+        /// P-103 (step 2 rulings, addendum 36; H4). Replaces "%@ %@ will be shielded until %@.":
+        /// the first argument is the whole count ("14 apps"), the second the end time.
+        static let soonSubFormat = "%@ will be shielded until %@."
         static let reclaimedHeroFormat = "%@ came back to you."
         /// D-1 (copy test, Task 3; FD-85, 2026-09-16). The frame's own sentence
         /// (`Tithe Commit Flow.dc.html:526`, "Finished at 21:22.") as the template it always
@@ -379,6 +383,8 @@ enum RedesignHomeMapping {
         /// every member; it exists nowhere in the app now.
         static let reclaimedSubFormat = "Finished at %@."
         static let reclaimedWidgetLabel = "moved to Future \u{2014} pending"
+        /// P-104 (step 2 rulings, addendum 36; H6). Already this string; its argument is now the
+        /// one resolved destination (`DestinationNaming.destination`), not the destination type.
         static let pendingHeadlineFormat = "On its way to %@."
         static let attestedTodayFormat = "Today %@"
         /// `Tithe Commit Flow.dc.html:534` — `money + ' to ' + path + ' if it ends early'`. The
