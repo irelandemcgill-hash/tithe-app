@@ -202,7 +202,7 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertTrue(card.contains(".overlay(alignment: .leading) { HomeShieldEdge() }"), "the 3pt red edge marks scheduled time")
         XCTAssertTrue(card.contains("Image(systemName: \"chevron.right\")"))
         XCTAssertTrue(card.contains("Text(Copy.upcomingLabel)"))
-        XCTAssertTrue(source.contains("static let upcomingLabel = \"Upcoming\""), "the label as her v2 draws it (new copy, pending review)")
+        XCTAssertTrue(source.contains("static let upcomingLabel = \"Upcoming\""), "the label as her v2 draws it (P-116, FINAL, T addendum 39)")
         XCTAssertTrue(card.contains("fill(TitheDark.tile)"), "the board's #2E1F13")
         let block = try Self.block("private var upcomingBlock: some View {", in: source)
         XCTAssertTrue(block.contains("style: .glass"), "the board's pill is the glass tone")

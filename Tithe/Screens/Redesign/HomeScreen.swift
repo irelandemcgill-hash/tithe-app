@@ -1821,9 +1821,9 @@ struct HomeScheduledCard: View {
     }
 
     enum Copy {
-        /// P-116, PROPOSED (step 2; the controller's numbering, 2026-09-29). The card's label as
-        /// both the board and her v2 `H8 Upcoming.jpg` and `H11 Idle.jpg` draw it. Not in her
-        /// numbered table; new copy, pending review.
+        /// P-116, FINAL (founder 2026-09-29, "2. 'upcoming' approved", register T addendum 39).
+        /// The card's label as both the board and her v2 `H8 Upcoming.jpg` and `H11 Idle.jpg`
+        /// draw it.
         static let upcomingLabel = "Upcoming"
     }
 
