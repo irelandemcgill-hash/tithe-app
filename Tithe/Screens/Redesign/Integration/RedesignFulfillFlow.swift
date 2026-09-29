@@ -37,7 +37,7 @@ struct RedesignFulfillFlow: View {
         #endif
     }()
     /// Fix round 1 (controller ruling A): the refused state. Her B4 rule: "a failed check shows
-    /// the P-98 notice inside the sheet". Raised by `claim()` on `.failed`, lowered only by the
+    /// the P-98 notice inside the sheet". Raised by `claim()` or `attest()` on `.failed`, lowered only by the
     /// next attempt; closing the sheet discards it with the view. Shown once, then retired.
     @State private var checkFailed: Bool = {
         #if DEBUG
@@ -53,21 +53,52 @@ struct RedesignFulfillFlow: View {
     /// cause writes the member's own setting and nothing else.
     @State private var isPresentingCausePicker = false
 
+    /// The stored names the sheet draws, read from the Keychain and the onboarding store.
+    struct StoredNames: Equatable {
+        /// Step 2 controller ruling (on D6): the linked destination's label, for the headline's
+        /// destination through the resolver.
+        var linkedDestinationLabel: String?
+        var memberDestinationName: String?
+        /// The linked source's plain label ("Chase Checking"), or nil when none is on record.
+        var sourceLabel: String?
+
+        static func read() -> StoredNames {
+            StoredNames(
+                linkedDestinationLabel: RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination()),
+                memberDestinationName: OnboardingStore().loadDestinationName(),
+                sourceLabel: LinkedAccountStore().load().map {
+                    RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
+                }
+            )
+        }
+    }
+
+    /// Final review fix (2026-09-29): the stores are read ONCE, on appear, the way `HomeView`
+    /// caches its own two names in `refresh()`, and never in `body` (which re-evaluates on every
+    /// state change, the check's included). Nil until then, and nothing is drawn until then, so a
+    /// fallback name never flashes before the real one.
+    @State private var storedNames: StoredNames?
+
     var body: some View {
+        Group {
+            if let storedNames {
+                sheet(storedNames)
+            }
+        }
+        .onAppear {
+            if storedNames == nil { storedNames = StoredNames.read() }
+        }
+    }
+
+    private func sheet(_ names: StoredNames) -> some View {
         let linkState = RedesignObligationMapping.fulfillLinkState(hasDestination: settlementService.hasLinkedDestination)
         let amount = LedgerNarrative.formatDollars(record.amountOrGoal)
-        let memberDestinationName = OnboardingStore().loadDestinationName()
-        // Step 2 controller ruling (on D6): the linked destination's label, for the headline's
-        // destination through the resolver, read once here.
-        let linkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())
+        let memberDestinationName = names.memberDestinationName
+        let linkedDestinationLabel = names.linkedDestinationLabel
         // Fix round 2 (F5a), narrowed in step 2 fix round 1: the From row never renders empty
         // while `hasLinkedDestination` (a different fact) says linked. The Into row is gone (her
         // sheet draws Amount and From), so only the source is resolved.
-        let source = RedesignObligationMapping.fulfillSourceLabel(
-            LinkedAccountStore().load().map {
-                RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
-            }
-        )
+        let source = RedesignObligationMapping.fulfillSourceLabel(names.sourceLabel)
         // Step 2 (rulings addendum 36, B4; D6). The headline's destination is the ONE resolver's,
         // over the record's own method and the same three names Home reads, read-only.
         let transferDestination = DestinationNaming.destination(
@@ -93,7 +124,7 @@ struct RedesignFulfillFlow: View {
             ),
             transferDestination: transferDestination
         )
-        FulfillScreen(
+        return FulfillScreen(
             linkState: linkState,
             amount: amount,
             rows: copy.rows,
@@ -219,15 +250,27 @@ struct RedesignFulfillFlow: View {
 
     /// "Confirm on my word" — Ruling C, only where the witness cannot structurally operate
     /// (`attestVisible` already gates whether this control renders at all).
+    ///
+    /// Final review fix (2026-09-29): `attestWithLiveCapability` can return `.failed`
+    /// (`SettlementService.swift:278-280`), and Home's `applySheetResult` sends every `.failed` to
+    /// `refresh()` alone, trusting the sheet to have said P-98. So the word takes the same branch as
+    /// the claim: a failed check stays in the sheet with P-98; every other result closes it and
+    /// reports. Only the dismissal (and the notice it implies) changed; the rail call did not.
     private func attest() {
         guard !working else { return }
         working = true
+        checkFailed = false
         TitheHaptics.action()
         Task { @MainActor in
             let result = await settlementService.attestWithLiveCapability(record: record, userId: authService.currentUser?.uid ?? "")
             working = false
-            dismiss()
-            onResult(result)
+            if Self.keepsSheetOpen(after: result) {
+                onResult(result)
+                checkFailed = true
+            } else {
+                dismiss()
+                onResult(result)
+            }
         }
     }
 }

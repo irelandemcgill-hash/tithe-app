@@ -100,19 +100,31 @@ struct HomeMetricModel: Equatable {
 /// extra entry at `rollAt` (the H2 hero's 120 s deadline, `RedesignHomeMapping
 /// .reclaimedHeroDeadline`), so the hero rolls to the record at her 120 s rather than at the next
 /// minute boundary (up to ~179 s). The minute cadence itself is unchanged. Entries are ascending:
-/// the start of the current minute, then each following minute, with `rollAt` slotted in before
-/// the first minute boundary at or after it.
+/// `startDate` itself, then each minute boundary after it, with `rollAt` (when still ahead)
+/// slotted in before the first minute boundary after it (and not repeated when it IS one).
+///
+/// Final review fix (2026-09-29): the first entry used to be the start of the CURRENT minute,
+/// which is before `startDate`. `heroRollAt` is recomputed on each body evaluation, so after the
+/// deadline the schedule rebuilds, and the first `context.date` was a past instant: the hero held
+/// (or came back) for up to ~59 s past her 120 s. The first entry is now `startDate`, so the
+/// timeline never draws a moment earlier than the one it was built at.
 struct HomeTimelineSchedule: TimelineSchedule {
     let rollAt: Date?
     var calendar: Calendar = .current
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
-        var next = calendar.dateInterval(of: .minute, for: startDate)?.start ?? startDate
+        let minuteStart = calendar.dateInterval(of: .minute, for: startDate)?.start ?? startDate
+        var first: Date? = startDate
+        var next = minuteStart.addingTimeInterval(60)
         var pending = rollAt.flatMap { $0 > startDate ? $0 : nil }
         return AnyIterator {
-            if let extra = pending, extra < next {
+            if let now = first {
+                first = nil
+                return now
+            }
+            if let extra = pending, extra <= next {
                 pending = nil
-                return extra
+                if extra < next { return extra }
             }
             defer { next = next.addingTimeInterval(60) }
             return next

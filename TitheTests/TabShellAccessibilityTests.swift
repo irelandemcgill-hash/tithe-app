@@ -318,6 +318,89 @@ final class TabShellAccessibilityTests: XCTestCase {
                       "the native UITabBar is visible under the drawn bar")
     }
 
+    // MARK: - Step 2 final review, items 6 to 8 (2026-09-29)
+
+    /// Item 7. The app caps text at 100%, so the drawn bar's 11pt labels never grow; the native bar
+    /// gave the Large Content Viewer for that, and each drawn item gives it too, with the item's own
+    /// symbol and title.
+    ///
+    /// A SOURCE pin, stated honestly: probed on iOS 26.2 at text size L, the drawn item is a SwiftUI
+    /// `AccessibilityNode` that is not a `UILargeContentViewerItem`, and no
+    /// `UILargeContentViewerInteraction` is installed in the hosted shell at that size, so the viewer
+    /// cannot be read live from this harness.
+    ///
+    /// *** NAMED MUTANT `ff7-no-lcv`: the `LargeContentViewer` modifier dropped from the
+    /// interactive item; dies on the count and the placement assertions. ***
+    func testEachDrawnTabItemShowsTheLargeContentViewer() throws {
+        let bar = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/TitheTabBar.swift"))
+        guard let start = bar.range(of: "private func tabItem(_ tab: Tab) -> some View {"),
+              let action = bar.range(of: ".accessibilityAction { onSelect(tab) }", range: start.upperBound..<bar.endIndex),
+              let end = bar.range(of: "private struct LargeContentViewer: ViewModifier {", range: start.upperBound..<bar.endIndex) else {
+            return XCTFail("could not isolate tabItem")
+        }
+        let item = bar[start.upperBound..<end.lowerBound]
+        XCTAssertEqual(item.components(separatedBy: ".modifier(LargeContentViewer(tab: tab))").count - 1, 2,
+                       "both the button and the picture of the bar carry it")
+        XCTAssertTrue(bar[action.upperBound...].prefix(80).contains(".modifier(LargeContentViewer(tab: tab))"),
+                      "the interactive item, the one the live shell draws, carries it")
+        XCTAssertTrue(bar.contains("""
+                    content.accessibilityShowsLargeContentViewer {
+                        Image(systemName: tab.systemImage)
+                        Text(tab.label)
+                    }
+        """), "the viewer shows the item's own symbol and title")
+    }
+
+    /// Item 8. The drawn bar lays its items out in `Tab.allCases` order and selects by
+    /// `shellIndex`; the TabView tags its roots 0 to 4. The two orders are the same: each tab's
+    /// position in `allCases` is its tag, and the root at that tag is the tab of that name.
+    ///
+    /// *** NAMED MUTANT `ff8-order`: `case home, clarity, schedule, community, settings` in
+    /// `TitheTabBar.Tab`; dies on both name assertions (`shellIndex` follows `allCases` by
+    /// construction, so its row alone could not catch it). ***
+    func testTheDrawnBarsOrderIsTheTabViewsTagOrder() throws {
+        let shell = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Design/TitheTabShell.swift"))
+        let roots = ["home", "schedule", "clarity", "community", "profile"]
+        for (tag, root) in roots.enumerated() {
+            XCTAssertTrue(shell.contains("tabRoot(\(root)(), index: \(tag))"), "the \(root) root is tagged \(tag)")
+        }
+        XCTAssertEqual(TitheTabBar.Tab.allCases.count, roots.count)
+        for (position, tab) in TitheTabBar.Tab.allCases.enumerated() {
+            XCTAssertEqual(tab.shellIndex, position, "\(tab) selects its own position")
+            XCTAssertEqual(TitheTabShellNames.inTabOrder[position], tab.label,
+                           "the drawn \(tab.label) item sits where the root of that name is tagged")
+            XCTAssertEqual(expectedNames[position], tab.accessibilityLabel)
+        }
+    }
+
+    /// Item 6. The inset writer walks the window's tree once, caches the controller weakly, and
+    /// every later update writes through the cache.
+    ///
+    /// *** NAMED MUTANT `ff6-no-cache`: `apply()` ignores `cachedController` (always
+    /// `findController()`); dies on the walk count. ***
+    func testTheInsetWriterWalksTheTreeOnceAndWritesThroughItsCache() throws {
+        let model = hostShell()
+        let bar = TitheTabBar.Metrics.shellBarHeight
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == bar })
+        let window = try XCTUnwrap(self.window)
+        let writer = try XCTUnwrap(insetViews(in: window).first, "no inset writer in the shell")
+        XCTAssertTrue(writer.cachedController === shellController(), "the controller is cached")
+        let walks = writer.treeWalks
+        for _ in 0..<5 { XCTAssertTrue(writer.apply()) }
+        model.hidesBar = true
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == 0 })
+        model.hidesBar = false
+        XCTAssertTrue(pump { self.shellController()?.additionalSafeAreaInsets.bottom == bar })
+        XCTAssertEqual(writer.treeWalks, walks, "updates write through the cache, never re-walking the tree")
+    }
+
+    private func insetViews(in view: UIView) -> [TabBarInsetView] {
+        var found: [TabBarInsetView] = []
+        if let writer = view as? TabBarInsetView { found.append(writer) }
+        for sub in view.subviews { found += insetViews(in: sub) }
+        return found
+    }
+
     func testTheVisibilityCountNeverGoesNegativeAndRestoresTheBar() {
         let visibility = TitheTabBarVisibility()
         visibility.show()

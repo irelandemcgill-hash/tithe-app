@@ -173,6 +173,7 @@ struct TitheTabBar: View {
             .accessibilityLabel(tab.accessibilityLabel)
             .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : [.isButton])
             .accessibilityAction { onSelect(tab) }
+            .modifier(LargeContentViewer(tab: tab))
         } else {
             // A11y-corpus round, 2026-09-07: a picture of the bar still names each item and
             // carries `.isSelected` on the active one; it takes no action, so no `.isButton`.
@@ -180,6 +181,21 @@ struct TitheTabBar: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(tab.accessibilityLabel)
                 .accessibilityAddTraits(isActive ? [.isSelected] : [])
+                .modifier(LargeContentViewer(tab: tab))
+        }
+    }
+
+    /// Final review fix (2026-09-29, accessibility). The app caps text at 100%, so the bar's 11pt
+    /// labels never grow; the native bar answered that with the Large Content Viewer (touch and
+    /// hold shows the item's symbol and name, large). The drawn bar gives the same: each item's
+    /// symbol and title, the item's own two, no new string.
+    private struct LargeContentViewer: ViewModifier {
+        let tab: Tab
+        func body(content: Content) -> some View {
+            content.accessibilityShowsLargeContentViewer {
+                Image(systemName: tab.systemImage)
+                Text(tab.label)
+            }
         }
     }
 

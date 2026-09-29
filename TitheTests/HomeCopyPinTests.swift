@@ -617,22 +617,39 @@ final class HomeCopyPinTests: XCTestCase {
     ///
     /// *** NAMED MUTANT `5-banned-word`: put "Your first session starts the count." back as
     /// `emptySub`; dies here naming the file and the word. ***
+    ///
+    /// Step 2 final review, item 4 (2026-09-29): "failure" joins the list, matched on word
+    /// boundaries inside string literals only (so an identifier or a debug node such as
+    /// `homeFailure` cannot trip it), and the scan reaches the four files that also compose Home's
+    /// and B4's words: the mapping, the content, the redirects module and the fulfill flow.
+    /// *** NAMED MUTANT `ff4-failure-word`: a literal "Transfer failure." added to
+    /// `HomeRedirectsModule.Copy`; dies here naming the file and the word. ***
     func test_noBannedWordSurvivesOnHome() throws {
         let directory = "Tithe/Screens/Redesign"
-        let files = try RedesignSourceScan.swiftFiles(in: directory).filter {
+        let screens = try RedesignSourceScan.swiftFiles(in: directory).filter {
             let name = ($0 as NSString).lastPathComponent
             return name.hasPrefix("Home") || name.hasPrefix("Ob")
         }
-        XCTAssertEqual(files.count, 5, "HomeCommitFlowScreens, HomeIdleScreen, HomeScreen, ObPendingScreen, ObligationScreens")
+        XCTAssertEqual(screens.count, 5, "HomeCommitFlowScreens, HomeIdleScreen, HomeScreen, ObPendingScreen, ObligationScreens")
+        let files = screens + [Self.homeMapping,
+                               "Tithe/Screens/Redesign/RedesignHomeContent.swift",
+                               Self.module,
+                               "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"]
         let banned = ["session", "window", "owed", "unlock", "streak", "discipline", "punishment"]
+        let failure = try NSRegularExpression(pattern: "\\bfailure\\b")
         for file in files {
             for literal in try Self.stringLiterals(in: file) {
                 let lowered = literal.lowercased()
                 for word in banned {
                     XCTAssertFalse(lowered.contains(word), "\(file): banned word \"\(word)\" in \"\(literal)\"")
                 }
+                let hit = failure.firstMatch(in: lowered, range: NSRange(lowered.startIndex..., in: lowered))
+                XCTAssertNil(hit, "\(file): banned word \"failure\" in \"\(literal)\"")
             }
         }
+        // The boundary is a word's, not a substring's: an identifier-shaped literal passes.
+        XCTAssertNil(failure.firstMatch(in: "homefailure", range: NSRange(location: 0, length: 11)))
+        XCTAssertNotNil(failure.firstMatch(in: "a failure.", range: NSRange(location: 0, length: 10)))
     }
 
     /// Every one-line string literal in a file's comment-stripped code, escapes resolved.

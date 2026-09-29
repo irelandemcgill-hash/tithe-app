@@ -370,11 +370,15 @@ final class RedesignHomeMappingTests: XCTestCase {
         let schedule = HomeTimelineSchedule(rollAt: ended.addingTimeInterval(120), calendar: calendar)
         let entries = Array(schedule.entries(from: start, mode: .normal).prefix(5))
         let minute = calendar.dateInterval(of: .minute, for: start)!.start
-        XCTAssertEqual(entries, [minute, minute.addingTimeInterval(60), minute.addingTimeInterval(120),
+        // 2026-09-29 DATED CORRECTION (step 2 final review, item 2): the first entry used to be
+        // `minute` (the start of the current minute, BEFORE `start`). That was the bug: the
+        // schedule is rebuilt on each body evaluation, so a rebuild past the deadline drew a past
+        // instant and the hero held or came back for up to ~59 s. The first entry is `start`.
+        XCTAssertEqual(entries, [start, minute.addingTimeInterval(60), minute.addingTimeInterval(120),
                                  ended.addingTimeInterval(120), minute.addingTimeInterval(180)],
-                       "the minutes, plus one entry at the deadline, in order")
+                       "now, then the minutes, plus one entry at the deadline, in order")
         let plain = Array(HomeTimelineSchedule(rollAt: nil, calendar: calendar).entries(from: start, mode: .normal).prefix(3))
-        XCTAssertEqual(plain, [minute, minute.addingTimeInterval(60), minute.addingTimeInterval(120)], "no deadline: minutes alone")
+        XCTAssertEqual(plain, [start, minute.addingTimeInterval(60), minute.addingTimeInterval(120)], "no deadline: now, then minutes")
         // Fix round 2: at the deadline entry itself (exactly 120 s) the figure is gone; a tenth
         // of a second before, it stands. *** NAMED MUTANT `fr2-inclusive` (`<` back to `<=`) dies
         // on the first assertion. ***
@@ -387,6 +391,35 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertNotNil(entry)
         XCTAssertNil(entry.flatMap { RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: ended, sessions: sessions, now: $0) },
                      "the scheduled entry's own date draws no figure")
+    }
+
+    /// Step 2 final review, item 2. Ended at :10 and re-rendered at +130 s: the rebuilt schedule
+    /// (its `rollAt` recomputed, now nil or stale) must draw +130 s, not the minute's start at
+    /// +110 s, where the figure would come back until +170 s.
+    ///
+    /// *** NAMED MUTANT `ff2-minute-start` (the first entry back to the start of the current
+    /// minute) dies on both `.first` assertions. ***
+    func test_aRebuiltTimelinePastTheDeadlineNeverDrawsAPastMoment() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let ended = Date(timeIntervalSince1970: 1_800_000_010)
+        let sessions = [RedesignHomeMapping.SessionStamp(endedAt: ended, durationSeconds: 5_400)]
+        let rebuiltAt = ended.addingTimeInterval(130)
+        let rollAt = RedesignHomeMapping.reclaimedHeroDeadline(sessions: sessions, now: rebuiltAt)
+        XCTAssertNil(rollAt, "past the deadline, nothing to roll")
+        let first = HomeTimelineSchedule(rollAt: rollAt, calendar: calendar).entries(from: rebuiltAt, mode: .normal).next()
+        XCTAssertEqual(first, rebuiltAt, "the first entry is the moment the timeline was built at")
+        XCTAssertNil(first.flatMap { RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: ended, sessions: sessions, now: $0) },
+                     "so the record is the hero, not the reclaimed figure")
+        // A stale (past) deadline is dropped, and the first entry is still now.
+        let stale = HomeTimelineSchedule(rollAt: ended.addingTimeInterval(120), calendar: calendar)
+        XCTAssertEqual(Array(stale.entries(from: rebuiltAt, mode: .normal).prefix(2)),
+                       [rebuiltAt, calendar.dateInterval(of: .minute, for: rebuiltAt)!.start.addingTimeInterval(60)])
+        // A deadline ON a minute boundary is drawn once, not twice.
+        let boundary = calendar.dateInterval(of: .minute, for: ended)!.start.addingTimeInterval(120)
+        let onBoundary = Array(HomeTimelineSchedule(rollAt: boundary, calendar: calendar)
+            .entries(from: ended, mode: .normal).prefix(3))
+        XCTAssertEqual(onBoundary, [ended, boundary.addingTimeInterval(-60), boundary], "ascending, no repeat")
     }
 
     /// Fix round 1 (review finding 2; controller ruling). H2b keys on the record's window having
@@ -548,6 +581,25 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(fixture.upcomingTitle, "")
         XCTAssertFalse(fixture.hasCarriedProgress)
         XCTAssertFalse(fixture.hasUpcoming)
+    }
+
+    /// Step 2 final review, item 3. The content's destination defaults are the rulings' fallback,
+    /// never a bank's name; the fixture routes pass the board's "Chase Savings" explicitly.
+    ///
+    /// *** NAMED MUTANT `ff3-bank-default` (`destination` defaulted back to "Chase Savings") dies
+    /// on the first assertion. ***
+    func test_theContentsDestinationDefaultsAreTheFallbackAndFixturesNameTheirOwn() {
+        let bare = RedesignHomeContent(
+            outstandingReclaimedLabel: "", outstandingAmountLabel: "", activeHeadline: "",
+            activeRemainingLabel: "", appsShieldedLabel: "", futureIfEndedLabel: "",
+            boundHabitsCountLabel: "", settledFigureLabel: "", carriedRemainingLabel: "",
+            carriedWindowLabel: "", reclaimedThisMonthLabel: "", reclaimedComparisonLabel: "")
+        XCTAssertEqual(bare.destination, DestinationNaming.noAccountFallback)
+        XCTAssertEqual(bare.stakeDestination, DestinationNaming.noAccountFallback)
+        let fixture = ScreenFixtures.homeContent(for: .actionOutstanding)
+        XCTAssertEqual(fixture.destination, "Chase Savings", "the board's name, passed by the fixture")
+        XCTAssertEqual(fixture.stakeDestination, "Chase Savings")
+        XCTAssertEqual(ScreenFixtures.obPendingHeadline, "On its way to Chase Savings.")
     }
 
     /// Fitness is native units, never dollars (Do-NOT #12) — the unit comes from the goal type
@@ -737,11 +789,39 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertNil(RedesignObligationMapping.destinationLabel(for: nil))
 
         let flow = try Self.code("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
-        XCTAssertTrue(flow.contains("let linkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())"))
+        // 2026-09-29 DATED CORRECTION (step 2 final review, item 5): the label is read once, on
+        // appear, into `StoredNames` (`test_theB4SheetReadsTheStoresOnceOnAppear`), not in `body`.
+        XCTAssertTrue(flow.contains("linkedDestinationLabel: RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())"))
         XCTAssertTrue(flow.contains("linkedAccountName: linkedDestinationLabel,"), "the headline reads the one label")
         XCTAssertFalse(flow.contains(".accountName"), "the raw Plaid account name reaches no destination string")
         let home = try Self.code("Tithe/Screens/Home/HomeView.swift")
         XCTAssertFalse(home.contains("loadDestination()?.accountName"))
+    }
+
+    /// Step 2 final review, item 5. The B4 sheet read the Keychain (and the onboarding store) in
+    /// its `body`, again on every state change, the check's `working` flips included. The stores
+    /// are now read once, on appear, into `@State`, as `HomeView.refresh()` caches its names.
+    ///
+    /// *** NAMED MUTANT `ff5-body-read` (`sheet(_:)` reads `StoredNames.read()` itself in place of
+    /// its parameter) dies on the render-path assertion. ***
+    func test_theB4SheetReadsTheStoresOnceOnAppear() throws {
+        let flow = try Self.code("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
+        XCTAssertTrue(flow.contains("@State private var storedNames: StoredNames?"))
+        XCTAssertTrue(flow.contains("if storedNames == nil { storedNames = StoredNames.read() }"),
+                      "read once, on appear")
+        XCTAssertEqual(flow.components(separatedBy: "StoredNames.read()").count - 1, 1, "and nowhere else")
+        guard let bodyStart = flow.range(of: "var body: some View {"),
+              let renderEnd = flow.range(of: "private var attestVisible: Bool {", range: bodyStart.upperBound..<flow.endIndex),
+              let readStart = flow.range(of: "static func read() -> StoredNames {"),
+              let readEnd = flow.range(of: "@State private var storedNames", range: readStart.upperBound..<flow.endIndex) else {
+            return XCTFail("could not isolate body and the one read")
+        }
+        let renderPath = flow[bodyStart.upperBound..<renderEnd.lowerBound]
+        XCTAssertFalse(renderPath.contains("LinkedAccountStore("), "the render path reads no Keychain")
+        XCTAssertFalse(renderPath.contains("OnboardingStore("), "the render path reads no store")
+        let reads = flow[readStart.upperBound..<readEnd.lowerBound]
+        XCTAssertEqual(reads.components(separatedBy: "LinkedAccountStore(").count - 1, 2, "both Keychain reads live in read()")
+        XCTAssertEqual(flow.components(separatedBy: "LinkedAccountStore(").count - 1, 2, "and nowhere else in the flow")
     }
 
     // MARK: - H11's "Where it redirects" (step 2, Task 12)

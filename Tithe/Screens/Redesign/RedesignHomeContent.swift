@@ -138,16 +138,17 @@ struct RedesignHomeContent: Equatable {
 
     /// The one destination string every destination line on Home fills (P-97 "to %@", P-101,
     /// P-104, P-106, P-115). Live: `DestinationNaming.destination(...)`, resolved once per render
-    /// in `HomeView`. The default is the name her v2 screens draw, so every fixture route
-    /// (`ScreenFixtures`, `HomeSeed`) reads as the board does without a call-site change.
-    var destination: String = "Chase Savings"
+    /// in `HomeView`. Final review fix (2026-09-29): the default is the rulings' own fallback
+    /// (`DestinationNaming.noAccountFallback`), never a bank's name; the fixture routes pass the
+    /// name her v2 screens draw explicitly (`ScreenFixtures.homeDestination`).
+    var destination: String = DestinationNaming.noAccountFallback
 
     /// Step 2, Task 9 (H3's stake cell, P-101 "to %@ if ended early"). The destination of the
     /// member's CURRENT path, resolved by `HomeView` through the same `DestinationNaming
     /// .destination` with `onboardingState.selectedMethod`, not with the surfaced record's method:
     /// the stake is what ending THIS session would move, and a gift record receding while a Future
-    /// session runs must not name the charity (Task 5 review). Same fixture default as above.
-    var stakeDestination: String = "Chase Savings"
+    /// session runs must not name the charity (Task 5 review). Same default as above.
+    var stakeDestination: String = DestinationNaming.noAccountFallback
 
     // MARK: the record card's comparison line (step 2, Task 8; P-108)
 

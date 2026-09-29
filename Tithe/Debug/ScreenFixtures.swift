@@ -253,12 +253,12 @@ enum ScreenFixtures {
 
     /// `obPending` (H6). Step 2, Task 10: the values the founder's v2 `H6 On its way.jpg` and the
     /// board picture draw ("$40", "Today 4:12 PM"), and P-104 over the fixture destination
-    /// (`RedesignHomeContent.destination`'s default, "Chase Savings"), composed by the live
+    /// (`homeDestination`, "Chase Savings", which `homeContent(for:)` passes), composed by the live
     /// template so the fixture cannot drift from it. The retired Commit Flow values ("$25",
     /// "On its way to Vanguard\nbrokerage.", "Today 21:22") and their embedded break are gone
     /// with that layout: the board's headline is one line at Medium 28.
     static let obPendingFigureLabel = "$40"
-    static let obPendingHeadline = RedesignHomeMapping.pendingHeadline(destination: "Chase Savings")
+    static let obPendingHeadline = RedesignHomeMapping.pendingHeadline(destination: homeDestination)
     static let obPendingAttestedValue = "Today 4:12 PM"
 
     /// `obVerified` (H7). Step 2, Task 10: "$40", as both H7 pictures draw it.
@@ -312,9 +312,16 @@ enum ScreenFixtures {
             // Step 2, Task 11: H8's slot, only on the state that draws it, so no other fixture
             // (and no `RedesignHomeMappingTests` default check) sees a scheduled session.
             upcomingTitle: state == .upcomingRelevant ? homeUpcomingTitle : "",
+            // Final review fix (2026-09-29): the board's name, passed here, since the content's
+            // own default is now the rulings' fallback.
+            destination: homeDestination,
+            stakeDestination: homeDestination,
             recordComparisonLabel: recordComparisonLabel
         )
     }
+
+    /// The destination name her v2 screens and the board draw on every Home fixture.
+    static let homeDestination = "Chase Savings"
 
     // MARK: - Step 2, Task 12 (H11)
 

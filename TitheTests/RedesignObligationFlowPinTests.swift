@@ -315,15 +315,20 @@ final class RedesignObligationFlowPinTests: XCTestCase {
                        "the screen's default destination is the rulings' fallback, never a bank's name")
     }
 
-    /// The sheet's check keeps today's behaviour except where ruling A moves it: `attest()` still
-    /// `dismiss()`es and then reports; `claim()` does the same for every result but `.failed`,
-    /// which keeps the sheet open and raises the refused state. `attestVisible` still reads the
-    /// one live rule.
+    /// The sheet's check keeps today's behaviour except where ruling A moves it: `claim()` and
+    /// `attest()` both `dismiss()` and then report for every result but `.failed`, which keeps the
+    /// sheet open and raises the refused state. `attestVisible` still reads the one live rule.
+    ///
+    /// 2026-09-29 DATED CORRECTION (step 2 final review, item 1): this pin used to assert that
+    /// `attest()` dismissed unconditionally ("as before the sheet"). That was the bug: a failed
+    /// word (`attestWithLiveCapability` returns `.failed`, `SettlementService.swift:278-280`) closed
+    /// the sheet, and Home's `applySheetResult` sends every `.failed` to `refresh()` alone, so the
+    /// member was told nothing. Both functions now route through `keepsSheetOpen(after:)`.
+    /// *** NAMED MUTANT `ff1-attest-dismisses` (the unconditional `dismiss(); onResult(result)`
+    /// restored in `attest()`) dies on the attest assertion below. ***
     func test_theSheetKeepsTodaysCheckAndResultHandling() throws {
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
-        XCTAssertEqual(flow.components(separatedBy: "dismiss()\n            onResult(result)").count - 1, 1,
-                       "attest() dismisses and then reports, as before the sheet")
-        XCTAssertTrue(flow.contains("""
+        let branch = """
                     if Self.keepsSheetOpen(after: result) {
                         onResult(result)
                         checkFailed = true
@@ -331,7 +336,18 @@ final class RedesignObligationFlowPinTests: XCTestCase {
                         dismiss()
                         onResult(result)
                     }
-        """), "claim(): a failed check stays in the sheet; every other result closes it and reports")
+        """
+        guard let claimStart = flow.range(of: "private func claim() {"),
+              let claimEnd = flow.range(of: "static func keepsSheetOpen(", range: claimStart.upperBound..<flow.endIndex),
+              let attestStart = flow.range(of: "private func attest() {") else {
+            return XCTFail("could not isolate claim() and attest()")
+        }
+        XCTAssertTrue(flow[claimStart.upperBound..<claimEnd.lowerBound].contains(branch),
+                      "claim(): a failed check stays in the sheet; every other result closes it and reports")
+        XCTAssertTrue(flow[attestStart.upperBound...].contains(branch),
+                      "attest(): a failed word stays in the sheet as P-98; every other result closes it and reports")
+        XCTAssertEqual(flow.components(separatedBy: "dismiss()").count - 1, 2,
+                       "the only two dismissals are the two non-failed arms")
         XCTAssertTrue(flow.contains("return RedesignObligationMapping.attestVisible("))
         XCTAssertTrue(flow.contains("workingLabel: working ? \"Checking for your transfer\" : nil"),
                       "checking: the pill works under the shipped VoiceOver string, no new copy")

@@ -196,9 +196,17 @@ struct TabBarInsetWriter: UIViewRepresentable {
 final class TabBarInsetView: UIView {
     var inset: CGFloat = 0
     private var retriesRemaining = 0
+    /// Final review fix (2026-09-29): the controller, found once and held weakly, so an
+    /// `updateUIView` (every SwiftUI update of the shell) writes the inset without walking the
+    /// window's whole tree again. Re-found only when nil: never found yet, released, or dropped
+    /// because this view moved to another window.
+    private(set) weak var cachedController: UITabBarController?
+    /// How many times the window's tree has been walked. Read by the pin that holds the cache.
+    private(set) var treeWalks = 0
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        cachedController = nil
         guard window != nil else { return }
         retriesRemaining = 20
         applyWhenReady()
@@ -213,15 +221,22 @@ final class TabBarInsetView: UIView {
     /// One write. Returns false when the controller does not exist yet.
     @discardableResult
     func apply() -> Bool {
-        guard let window,
-              let bar = Self.firstTabBar(in: window),
-              let controller = Self.tabBarController(of: bar) else { return false }
+        guard let controller = cachedController ?? findController() else { return false }
+        cachedController = controller
         var insets = controller.additionalSafeAreaInsets
         if insets.bottom != inset {
             insets.bottom = inset
             controller.additionalSafeAreaInsets = insets
         }
         return true
+    }
+
+    /// The one tree walk: the window's tab bar, then its controller up the responder chain.
+    private func findController() -> UITabBarController? {
+        guard let window else { return nil }
+        treeWalks += 1
+        guard let bar = Self.firstTabBar(in: window) else { return nil }
+        return Self.tabBarController(of: bar)
     }
 
     /// Depth-first search for the window's tab bar. The app has exactly one TabView.
