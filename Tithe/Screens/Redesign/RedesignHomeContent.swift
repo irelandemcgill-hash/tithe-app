@@ -134,6 +134,14 @@ struct RedesignHomeContent: Equatable {
     /// Future's words exactly as before.
     var obligationIsGift: Bool = false
 
+    // MARK: the destination (Task 4b; step 2 rulings, addendum 36; D6)
+
+    /// The one destination string every destination line on Home fills (P-97 "to %@", P-101,
+    /// P-104, P-106, P-115). Live: `DestinationNaming.destination(...)`, resolved once per render
+    /// in `HomeView`. The default is the name her v2 screens draw, so every fixture route
+    /// (`ScreenFixtures`, `HomeSeed`) reads as the board does without a call-site change.
+    var destination: String = "Chase Savings"
+
     /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.
     var hasCarriedProgress: Bool { !carriedProgressLabel.isEmpty }
     var hasUpcoming: Bool { !upcomingTitle.isEmpty }

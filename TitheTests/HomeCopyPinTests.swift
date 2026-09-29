@@ -453,6 +453,70 @@ final class HomeCopyPinTests: XCTestCase {
         XCTAssertEqual(RedesignHomeScreen.settledLine(isGift: true), "reached Philanthropy")
     }
 
+    // MARK: - Task 4b: the one destination resolver (step 2 rulings, addendum 36; D6)
+    //
+    // Her words: "Every destination string uses the account name on record ... Philanthropy uses
+    // the cause name. When no account name is on record, use 'your financial future'. Never
+    // hard-code 'Future' or 'your savings'." D6 (taken as recommended, addendum 37): the linked
+    // account first, then the member's own name, then the fallback.
+    //
+    // *** NAMED MUTANTS: `4b-swap-operands` (the linked and member operands of the `??` chain
+    // swapped) dies on `test_destination_linkedAccountNameWinsOverTheMembersOwnName`;
+    // `4b-cause-fallback` (`.cause` returns `noAccountFallback`) dies on
+    // `test_destination_aCauseRecordReadsTheCauseNameEvenWhenAnAccountIsLinked`. ***
+
+    func test_destination_linkedAccountNameWinsOverTheMembersOwnName() {
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil,
+                                          linkedAccountName: "Chase Savings", memberName: "the house"),
+            "Chase Savings",
+            "D6: the linked account's name is the account name on record; the member's own name is second")
+    }
+
+    func test_destination_theMembersOwnNameWhenNothingIsLinked() {
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil,
+                                          linkedAccountName: nil, memberName: "the house"),
+            "the house")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil,
+                                          linkedAccountName: "   ", memberName: "the house"),
+            "the house",
+            "a blank linked name is no name: it must not win over the member's own")
+    }
+
+    func test_destination_theFallbackWhenNoNameIsOnRecord() {
+        XCTAssertEqual(DestinationNaming.noAccountFallback, "your financial future")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .future, causeName: nil, linkedAccountName: nil, memberName: nil),
+            "your financial future")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: nil, causeName: nil, linkedAccountName: " \n ", memberName: "\t"),
+            "your financial future",
+            "blank names are no names; a state with no record reads the same fallback")
+    }
+
+    func test_destination_aCauseRecordReadsTheCauseNameEvenWhenAnAccountIsLinked() {
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .cause, causeName: "American Red Cross",
+                                          linkedAccountName: "Chase Savings", memberName: "the house"),
+            "American Red Cross",
+            "Philanthropy uses the cause name, never the account")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .cause, causeName: "  ",
+                                          linkedAccountName: "Chase Savings", memberName: "the house"),
+            "your financial future",
+            "a cause record with no cause on record reads the fallback, not a bank account's name")
+    }
+
+    func test_destination_aLongAccountNameIsCappedAtTheExistingMaxLength() {
+        let forty = String(repeating: "a", count: 40)
+        let resolved = DestinationNaming.destination(method: .future, causeName: nil,
+                                                     linkedAccountName: forty, memberName: nil)
+        XCTAssertEqual(resolved.count, DestinationNaming.maxLength)
+        XCTAssertEqual(resolved.count, 24)
+    }
+
     /// The vocabulary law, applied to the eleven states' own copy rather than
     /// to the tree at large: no banned word, no em dash, no exclamation point,
     /// and "window" retired.

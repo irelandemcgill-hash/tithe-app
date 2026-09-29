@@ -242,6 +242,18 @@ struct HomeView: View {
         // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). The settled
         // card's record, read from the same case `settledAmount` reads, for its method alone.
         let settledMethod: TitheMethod? = { if case .settledRecede(let r, _) = surface { return r.method } else { return nil } }()
+        // Task 4b (step 2 rulings, addendum 36; D6). The ONE destination string every
+        // destination line on this surface states, read once per render. The record's method
+        // comes from whichever case the surface resolved (at most one is non-nil); with no record
+        // the method is nil and the account name on record is used. All three inputs are READ
+        // only: `LinkedAccountStore` is a gated file and is reached through its existing
+        // `loadDestination()` alone.
+        let destination = DestinationNaming.destination(
+            method: outstanding?.method ?? settledMethod ?? pendingRecord?.method,
+            causeName: onboardingState.selectedCharity?.name,
+            linkedAccountName: LinkedAccountStore().loadDestination()?.accountName,
+            memberName: OnboardingStore().loadDestinationName()
+        )
         let carried: String? = storedDebt.flatMap { debt in
             guard debt.isPastAlertThreshold(now: now), case .alert(let remaining, _) = Self.alertStanding(debt: debt) else { return nil }
             return remaining
@@ -317,7 +329,8 @@ struct HomeView: View {
             // non-nil: the outstanding or lapsed card's record, else the settled card's. The
             // mapping turns `.cause` into the gift's words (PROPOSED, not approved); Future and
             // no record draw Future's words as before.
-            obligationMethod: outstanding?.method ?? settledMethod
+            obligationMethod: outstanding?.method ?? settledMethod,
+            destination: destination
         )
         var variants = RedesignHomeVariants()
         let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0
@@ -340,7 +353,8 @@ struct HomeView: View {
         // cover), so on the live route nothing has moved and the widget is absent (ruling H5).
         variants.reclaimedWidget = RedesignHomeMapping.reclaimedWidget(pendingAmount: nil)
         variants.pendingFigure = pendingRecord.map { LedgerNarrative.formatDollars($0.amountOrGoal) } ?? ""
-        variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: onboardingState.destinationType.label)
+        // P-104 (step 2 rulings): the destination is the resolver's, not the destination type's label.
+        variants.pendingHeadline = RedesignHomeMapping.pendingHeadline(destination: destination)
         variants.pendingAttestedValue = RedesignHomeMapping.attestedValue(claimedAt: pendingRecord?.claimedAt, now: now) ?? ""
         // Obligation plan Task 2, site (v): the lapsed variant of `.actionOutstanding`. Same
         // nested-flag reasoning as site (vi) above — this function only compiles under

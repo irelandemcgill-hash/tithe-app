@@ -105,6 +105,11 @@ enum RedesignHomeMapping {
         /// of the record the outstanding or settled card states, from the same resolved surface
         /// that supplies `outstandingAmount` / `settledAmount`. Nil when no record is surfaced.
         var obligationMethod: TitheMethod?
+        /// Task 4b (step 2 rulings, addendum 36; D6). The ONE destination string every
+        /// destination line on Home states, resolved once per render by the flow through
+        /// `DestinationNaming.destination(method:causeName:linkedAccountName:memberName:)`.
+        /// Defaults to the rulings' own fallback, never to "Future" or "your savings".
+        var destination: String
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
@@ -112,7 +117,8 @@ enum RedesignHomeMapping {
              outstandingReclaimedSeconds: Int? = nil, settledAmount: Double? = nil, carriedRemaining: String? = nil,
              carriedWindowLabel: String? = nil, boundHabitsLeft: Int? = nil,
              carriedProgress: CarriedProgress? = nil, carriedDaysRemaining: Int? = nil, upcoming: Upcoming? = nil,
-             obligationMethod: TitheMethod? = nil) {
+             obligationMethod: TitheMethod? = nil,
+             destination: String = DestinationNaming.noAccountFallback) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -130,6 +136,7 @@ enum RedesignHomeMapping {
             self.carriedDaysRemaining = carriedDaysRemaining
             self.upcoming = upcoming
             self.obligationMethod = obligationMethod
+            self.destination = destination
         }
     }
 
@@ -212,7 +219,8 @@ enum RedesignHomeMapping {
             // Home gift card (plan 2026-09-21-home-gift-card, Task 1; STAGED, unlanded). A gift is
             // a `.cause` record and nothing else; Future, and no record at all, draw Future's
             // words as before. The gift's words themselves are PROPOSED, not approved.
-            obligationIsGift: s.obligationMethod == .cause
+            obligationIsGift: s.obligationMethod == .cause,
+            destination: s.destination
         )
     }
 

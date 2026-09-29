@@ -421,6 +421,33 @@ final class RedesignHomeMappingTests: XCTestCase {
                        "the redesign arm passes no slot stake into the upcoming cell")
     }
 
+    // MARK: - Task 4b: the one destination (step 2 rulings, addendum 36; D6)
+
+    /// The mapping carries the flow's one destination string through untouched, and a caller that
+    /// passes none reads the rulings' fallback, never "Future" or "your savings".
+    /// *** NAMED MUTANT (4b-content-drops-destination) — `content` passes a literal instead of
+    ///     `s.destination`: dies on the first assertion. ***
+    func test_theContentCarriesTheOneDestinationTheFlowResolved() {
+        XCTAssertEqual(RedesignHomeMapping.content(.init(destination: "the house")).destination, "the house")
+        XCTAssertEqual(RedesignHomeMapping.content(.init()).destination, "your financial future")
+        XCTAssertEqual(RedesignHomeMapping.pendingHeadline(destination: "Chase Savings"), "On its way to Chase Savings.")
+    }
+
+    /// The live flow reads the three names once, through the resolver, and nowhere hands the
+    /// pending headline the destination TYPE's label again. `LinkedAccountStore` is gated: only
+    /// its existing `loadDestination()` is read.
+    func test_homeViewResolvesTheDestinationOnceThroughTheResolver() throws {
+        let source = try Self.code("Tithe/Screens/Home/HomeView.swift")
+        XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 1,
+                       "HomeView resolves the destination exactly once per render")
+        XCTAssertTrue(source.contains("linkedAccountName: LinkedAccountStore().loadDestination()?.accountName"))
+        XCTAssertTrue(source.contains("memberName: OnboardingStore().loadDestinationName()"))
+        XCTAssertTrue(source.contains("causeName: onboardingState.selectedCharity?.name"))
+        XCTAssertTrue(source.contains("destination: destination"))
+        XCTAssertFalse(source.contains("pendingHeadline(destination: onboardingState.destinationType.label)"),
+                       "P-104's destination is the resolver's, not the destination type's label")
+    }
+
     /// Reads a source file with `//` comments stripped — a pin a doc comment could satisfy proves
     /// nothing. Deliberately a local copy of `ScheduleAdoptionTests`' helper (`:409-411`) rather
     /// than a widening of that file's `private`, so every existing test there stays byte-identical.
