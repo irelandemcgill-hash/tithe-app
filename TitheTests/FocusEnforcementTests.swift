@@ -187,7 +187,8 @@ final class FocusEnforcementTests: XCTestCase {
     }
 
     /// The service's half: a grant is recorded (and persisted), an off-state after it is H1, a
-    /// foreground mid-session raises the gate and holds it, and the next grant lowers it.
+    /// member who left mid-session with access on and came back to it off is latched and held,
+    /// and the next grant lowers it.
     func testTheServiceRecordsTheGrantAndTheMidSessionRevocation() {
         #if targetEnvironment(simulator)
         XCTAssertFalse(testDefaults.bool(forKey: FocusAuthorizationService.simulatorGrantKey))
@@ -200,13 +201,17 @@ final class FocusEnforcementTests: XCTestCase {
         XCTAssertTrue(testDefaults.bool(forKey: AppGroup.Keys.screenTimeEverAuthorized), "the grant is persisted")
         XCTAssertFalse(service.showsFullScreenGate)
 
+        service.noteBackground(shieldedSessionRunning: false)
         service.checkAuthorization(isApproved: false)
         XCTAssertTrue(service.hasEverBeenAuthorized, "a revocation never erases the grant")
         service.recordForeground(shieldedSessionRunning: false)
-        XCTAssertFalse(service.showsFullScreenGate, "off after a grant, no session running: H1, not the gate")
+        XCTAssertFalse(service.showsFullScreenGate, "off after a grant, no session: H1, not the gate")
 
+        service.checkAuthorization(isApproved: true)
+        service.noteBackground(shieldedSessionRunning: true)
+        service.checkAuthorization(isApproved: false)
         service.recordForeground(shieldedSessionRunning: true)
-        XCTAssertTrue(service.showsFullScreenGate, "off during a shielded session: the gate")
+        XCTAssertTrue(service.showsFullScreenGate, "on when leaving mid-session, off on return: the gate")
         service.recordForeground(shieldedSessionRunning: false)
         XCTAssertTrue(service.showsFullScreenGate, "the latch holds across a later foreground")
         XCTAssertTrue(FocusAuthorizationService(defaults: testDefaults).wasRevokedDuringShieldedSession,
@@ -227,7 +232,8 @@ final class FocusEnforcementTests: XCTestCase {
         service.checkAuthorization(isApproved: false)
         service.recordForeground(shieldedSessionRunning: false)
         XCTAssertTrue(service.showsFullScreenGate, "left mid-session, came back to access off: the gate")
-        XCTAssertFalse(testDefaults.bool(forKey: AppGroup.Keys.screenTimeBackgroundedMidSession), "the note is consumed")
+        XCTAssertNil(testDefaults.object(forKey: AppGroup.Keys.screenTimeBackgroundedMidSession), "the note is consumed")
+        XCTAssertNil(testDefaults.object(forKey: AppGroup.Keys.screenTimeAuthorizedAtBackground), "the note is consumed")
 
         service.checkAuthorization(isApproved: true)
         service.noteBackground(shieldedSessionRunning: false)
@@ -236,15 +242,69 @@ final class FocusEnforcementTests: XCTestCase {
         XCTAssertFalse(service.showsFullScreenGate, "left outside a shielded hour: H1 on Home")
     }
 
+    /// Fix round 1, review item 1. Access already OFF when the member left (correctly H1), a
+    /// scheduled block starts while away and is adopted on return: still H1, never the gate. D3
+    /// gates only access "revoked while the app was in the background during a shielded hour".
+    /// *** NAMED MUTANT: `d3-was-on` (`revocationLatches` ignores `wasAuthorizedWhenBackgrounded`). ***
+    func testAccessAlreadyOffWhenLeavingNeverLatchesEvenIfABlockIsAdoptedOnReturn() {
+        service.checkAuthorization(isApproved: true)
+        service.checkAuthorization(isApproved: false)
+        service.noteBackground(shieldedSessionRunning: false)
+        service.recordForeground(shieldedSessionRunning: true)
+        XCTAssertFalse(service.showsFullScreenGate, "access was off before the member left: H1, not the gate")
+        XCTAssertFalse(testDefaults.bool(forKey: AppGroup.Keys.screenTimeRevokedMidSession))
+
+        // The pure half, row by row.
+        XCTAssertTrue(FocusAuthorizationService.revocationLatches(
+            isAuthorizedNow: false, wasAuthorizedWhenBackgrounded: true,
+            shieldedSessionRunningNow: true, shieldedSessionRunningWhenBackgrounded: false))
+        XCTAssertFalse(FocusAuthorizationService.revocationLatches(
+            isAuthorizedNow: false, wasAuthorizedWhenBackgrounded: false,
+            shieldedSessionRunningNow: true, shieldedSessionRunningWhenBackgrounded: true))
+        XCTAssertFalse(FocusAuthorizationService.revocationLatches(
+            isAuthorizedNow: true, wasAuthorizedWhenBackgrounded: true,
+            shieldedSessionRunningNow: true, shieldedSessionRunningWhenBackgrounded: true))
+        XCTAssertFalse(FocusAuthorizationService.revocationLatches(
+            isAuthorizedNow: false, wasAuthorizedWhenBackgrounded: true,
+            shieldedSessionRunningNow: false, shieldedSessionRunningWhenBackgrounded: false))
+    }
+
+    /// Fix round 1, review item 3. A relaunch after leaving mid-session with access on, to access
+    /// off, is already latched when `init` returns, so H1 never draws a frame before the gate.
+    /// *** NAMED MUTANT: `d3-init` (the init-time evaluation removed). ***
+    func testARelaunchKnowsTheLatchBeforeTheFirstFrame() throws {
+        service.checkAuthorization(isApproved: true)
+        service.noteBackground(shieldedSessionRunning: true)
+        // Access is off at relaunch: no simulator grant on this suite, and AuthorizationCenter
+        // does not report .approved in the test host.
+        let relaunched = FocusAuthorizationService(defaults: testDefaults)
+        try XCTSkipIf(relaunched.isAuthorized, "the host reports Screen Time approved; nothing to assert")
+        XCTAssertTrue(relaunched.wasRevokedDuringShieldedSession)
+        XCTAssertTrue(relaunched.showsFullScreenGate)
+    }
+
+    /// Fix round 1, review item 4. After a purge and a re-grant in the same process, the grant is
+    /// written to disk again even though the published value never went false.
+    /// *** NAMED MUTANT: `d3-disk` (`noteApproved` compares the in-memory value again). ***
+    func testARegrantAfterAPurgeRewritesTheGrant() {
+        service.checkAuthorization(isApproved: true)
+        AppGroupPurge.everything(in: testDefaults)
+        XCTAssertFalse(testDefaults.bool(forKey: AppGroup.Keys.screenTimeEverAuthorized), "purged")
+        service.checkAuthorization(isApproved: false)
+        service.checkAuthorization(isApproved: true)
+        XCTAssertTrue(testDefaults.bool(forKey: AppGroup.Keys.screenTimeEverAuthorized), "the re-grant is persisted")
+    }
+
     /// A grant persisted by an earlier launch is read back, so a member who granted and then
-    /// turned access off lands on H1 after a relaunch, not the gate.
+    /// turned access off lands on H1 after a relaunch, not the gate. Access is forced off
+    /// explicitly (review item 5): the assertion must never be skipped silently.
     func testAPersistedGrantIsReadOnInit() {
         testDefaults.set(true, forKey: AppGroup.Keys.screenTimeEverAuthorized)
         let fresh = FocusAuthorizationService(defaults: testDefaults)
         XCTAssertTrue(fresh.hasEverBeenAuthorized)
-        if !fresh.isAuthorized {
-            XCTAssertFalse(fresh.showsFullScreenGate)
-        }
+        fresh.checkAuthorization(isApproved: false)
+        XCTAssertFalse(fresh.isAuthorized)
+        XCTAssertFalse(fresh.showsFullScreenGate, "granted once, off now, no mid-session leave: H1")
     }
 
     /// Source scan: the app's cover presents on the D3 rule and nothing else; the cold launch and

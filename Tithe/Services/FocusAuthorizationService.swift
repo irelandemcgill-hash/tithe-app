@@ -268,26 +268,65 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         // above is recorded here (an existing member who already granted access is marked on
         // their first launch of this build).
         if isAuthorized { noteApproved() }
+        // Fix round 1 (review item 3): a relaunch after the member left mid-session with access on
+        // and came back with it off must not draw one frame of H1 before `recordForeground` runs
+        // in `.onAppear`. The background notes alone already decide that case, so it is settled
+        // here, before the first frame. The notes are not consumed: `recordForeground` does that.
+        if Self.revocationLatches(isAuthorizedNow: isAuthorized,
+                                  wasAuthorizedWhenBackgrounded: defaults.bool(forKey: AppGroup.Keys.screenTimeAuthorizedAtBackground),
+                                  shieldedSessionRunningNow: false,
+                                  shieldedSessionRunningWhenBackgrounded: defaults.bool(forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)) {
+            latchRevokedDuringShieldedSession()
+        }
     }
 
     /// Step 2, D3. Called by `TitheApp` as the app goes to the background, with whether a
-    /// shielded session is running (`SessionPhase.isRunningFocusSession`). Persisted, because the
+    /// shielded session is running (`SessionPhase.isRunningFocusSession`). Records that, and
+    /// whether access is on right now, so the next foreground can tell a revocation made WHILE
+    /// AWAY from one that was already in place when the member left. Persisted, because the
     /// process may be ended while away; read and consumed by the next `recordForeground`.
     func noteBackground(shieldedSessionRunning: Bool) {
         defaults.set(shieldedSessionRunning, forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
+        defaults.set(isAuthorized, forKey: AppGroup.Keys.screenTimeAuthorizedAtBackground)
     }
 
     /// Step 2, D3. Called by `TitheApp` at every foreground and at cold launch, after
     /// `checkAuthorization()` and after schedule adoption, with whether a shielded session is
-    /// running now. Access off while a shielded session is running now, or was running when the
-    /// app went to the background, latches the gate. Latches only; clearing is `noteApproved()`'s,
-    /// on the next grant. The background note is consumed here either way.
+    /// running now. The gate latches only when access was ON when the member last left, is OFF
+    /// now, and a shielded session was running then or is running now (`revocationLatches`).
+    /// Access that was already off when the member left stays H1, even if a scheduled block was
+    /// adopted on return. Latches only; clearing is `noteApproved()`'s, on the next grant. Both
+    /// background notes are consumed here either way.
+    ///
+    /// KNOWN OVER-APPROXIMATION (fails toward the gate, review item 2): a member who left
+    /// mid-session with access on, whose session then ended while away, and who turned access
+    /// off only after the hour, is still latched on return. The notes record the state at leaving,
+    /// not the moment of revocation, which the app cannot observe while away.
     func recordForeground(shieldedSessionRunning: Bool) {
         let wasRunningWhenBackgrounded = defaults.bool(forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
-        defaults.set(false, forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
-        guard !isAuthorized, shieldedSessionRunning || wasRunningWhenBackgrounded,
-              !wasRevokedDuringShieldedSession else { return }
-        wasRevokedDuringShieldedSession = true
+        let wasAuthorizedWhenBackgrounded = defaults.bool(forKey: AppGroup.Keys.screenTimeAuthorizedAtBackground)
+        defaults.removeObject(forKey: AppGroup.Keys.screenTimeBackgroundedMidSession)
+        defaults.removeObject(forKey: AppGroup.Keys.screenTimeAuthorizedAtBackground)
+        if Self.revocationLatches(isAuthorizedNow: isAuthorized,
+                                  wasAuthorizedWhenBackgrounded: wasAuthorizedWhenBackgrounded,
+                                  shieldedSessionRunningNow: shieldedSessionRunning,
+                                  shieldedSessionRunningWhenBackgrounded: wasRunningWhenBackgrounded) {
+            latchRevokedDuringShieldedSession()
+        }
+    }
+
+    /// D3's "revoked while the app was in the background during a shielded hour", as the notes
+    /// can see it: on when the member left, off now, and a shielded session then or now. Pure.
+    static func revocationLatches(isAuthorizedNow: Bool,
+                                  wasAuthorizedWhenBackgrounded: Bool,
+                                  shieldedSessionRunningNow: Bool,
+                                  shieldedSessionRunningWhenBackgrounded: Bool) -> Bool {
+        wasAuthorizedWhenBackgrounded && !isAuthorizedNow
+            && (shieldedSessionRunningNow || shieldedSessionRunningWhenBackgrounded)
+    }
+
+    private func latchRevokedDuringShieldedSession() {
+        if !wasRevokedDuringShieldedSession { wasRevokedDuringShieldedSession = true }
         defaults.set(true, forKey: AppGroup.Keys.screenTimeRevokedMidSession)
     }
 
@@ -405,14 +444,16 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     }
 
     /// Step 2, D3. Access is approved: record that it was granted once, and lower the
-    /// mid-session latch. Writes only on a change.
+    /// mid-session latch. Each write compares against the DISK, not the in-memory value (review
+    /// item 4): after `AppGroupPurge.everything()` and a re-grant in the same process, the
+    /// published value is still true while the key is gone, and the grant must be written again.
     private func noteApproved() {
-        if !hasEverBeenAuthorized {
-            hasEverBeenAuthorized = true
+        if !hasEverBeenAuthorized { hasEverBeenAuthorized = true }
+        if !defaults.bool(forKey: AppGroup.Keys.screenTimeEverAuthorized) {
             defaults.set(true, forKey: AppGroup.Keys.screenTimeEverAuthorized)
         }
-        if wasRevokedDuringShieldedSession {
-            wasRevokedDuringShieldedSession = false
+        if wasRevokedDuringShieldedSession { wasRevokedDuringShieldedSession = false }
+        if defaults.bool(forKey: AppGroup.Keys.screenTimeRevokedMidSession) {
             defaults.set(false, forKey: AppGroup.Keys.screenTimeRevokedMidSession)
         }
     }

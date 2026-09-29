@@ -63,9 +63,11 @@ struct DebugScreenRouter: View {
         /// report for the boundary trace.
         case splash
         /// Phase 1 (Cold Start): `Tithe/Screens/Redesign/GateScreenTimeScreen.swift` — the
-        /// Screen Time re-authorization STATE screen. Router-only (see that file's own BOUNDARY
-        /// note): `HomeView`'s real `.shieldFailure` state still renders the pre-existing
-        /// `HomeRepairHero`, unchanged.
+        /// Screen Time re-authorization screen. CORRECTED 2026-09-29 (step 2, Task 7, D3): it is
+        /// the content of `TitheApp`'s full-screen re-authorization cover, which presents on
+        /// `ScreenTimeGate.showsFullScreenGate` (never granted, revoked mid-session, or a revoked
+        /// membership); every other off-state is H1 on Home, the redesign's `.shieldFailure`
+        /// (`RedesignHomeScreen`, node `homeFailure`), not `HomeRepairHero`.
         case gateScreenTime
         /// Phase 2 (Onboarding statement beats) — the 8 screens this phase built, all
         /// router-only: `Tithe/Screens/Redesign/{Manifesto,Thesis,Problem,Tagline,HowItWorks,

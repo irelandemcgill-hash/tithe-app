@@ -3,10 +3,12 @@ import SwiftUI
 // MARK: - GateScreenTimeScreen
 //
 // Redesign Phase 1 (`_claude_code/screens/01-cold-start.md`, `gateScreenTime` row). Shared-shell
-// STATE screen (not an alert): where Home resolves when Family Controls authorization is missing
-// or revoked (`HomeState.shieldFailure`). This file builds the VISUAL screen only, reachable via
-// the DEBUG router (`-titheScreen gateScreenTime`) — see the BOUNDARY note below for why
-// production `HomeView` is not repointed to it in this task.
+// screen (not an alert). CORRECTED 2026-09-29 (step 2, Task 7, founder ruling D3): this is the
+// content of `TitheApp`'s full-screen re-authorization cover, which presents only when access was
+// never granted, was revoked while the member was away during a shielded hour, or the membership
+// is revoked (`ScreenTimeGate.showsFullScreenGate`). Every other off-state is H1, Home's own
+// `.shieldFailure` state (`RedesignHomeScreen`), with the tab bar. It is also reachable via the
+// DEBUG router (`-titheScreen gateScreenTime`).
 //
 // GROUND TRUTH: `Flow - Cold Start.dc.html` imports `Tithe Prototype` node `gateScreenTime` →
 // `Tithe Prototype.dc.html`'s `def(node)` switch, `case 'gateScreenTime'` (ground `#1E1515`,

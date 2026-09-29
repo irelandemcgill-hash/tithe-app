@@ -232,6 +232,11 @@ enum AppGroup {
         /// during a shielded hour").
         static let screenTimeBackgroundedMidSession = "tithe.permission.backgroundedMidSession"
 
+        /// Bool — whether Screen Time access was on when the app last went to the background.
+        /// Read and cleared by the next foreground: the D3 gate latches only on access that was
+        /// on when the member left and is off on return. Swept by `AppGroupPurge` (`tithe.` prefix).
+        static let screenTimeAuthorizedAtBackground = "tithe.permission.authorizedAtBackground"
+
         // MARK: Shield (Phase 5)
         //
         // `tithe.shield.quote` (the rotating session-start quote) lived here until
