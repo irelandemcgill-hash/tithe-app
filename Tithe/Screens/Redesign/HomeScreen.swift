@@ -473,6 +473,9 @@ struct RedesignHomeScreen: View {
                     .scaledToFill()
                     .containerRelativeFrame(.horizontal)
                     .mask(photoMask)
+                    // Decorative: the photograph carries no information, and VoiceOver would read
+                    // its catalog name ("homePhoto-h3"). Task 6 review, fixed in Task 7.
+                    .accessibilityHidden(true)
             }
             scrimLayer
             // `Tithe Tabs.dc.html:33` — whole-screen grain, multiply blend,
@@ -1294,6 +1297,7 @@ struct RedesignHomeScreen: View {
         /// Step 2, Task 6: the gap under the date before a framed photo. The board draws the frame
         /// 24pt under the date row (`H7 Settled.png`: date line box ends at 72pt, frame top at 96pt).
         static let framedPhotoTopGap: CGFloat = 24
+        /// Measured against `H9 Unreadable.png` at 402pt width, 2026-09-29.
         static let unreadablePhotoOffsetY: CGFloat = -41
         static let gutter: CGFloat = 26
         /// `Tithe Tabs.dc.html:190` (`hsSettled` = the `obVerified` node's "Done")

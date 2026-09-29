@@ -210,6 +210,9 @@ struct HomeCommitFlowLayout: View {
             Image(name)
                 .resizable()
                 .scaledToFill()
+                // Decorative: the photograph carries no information, and VoiceOver would read
+                // its catalog name ("homePhoto-h11f"). Task 6 review, fixed in Task 7.
+                .accessibilityHidden(true)
         } else {
             TitheDark.ground
         }

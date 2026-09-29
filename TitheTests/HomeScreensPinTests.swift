@@ -642,6 +642,28 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertEqual(RedesignHomeDateHeader.top + TitheTypography.LineBox.microValue.height + 24, 96.4, accuracy: 0.01)
     }
 
+    /// Every Home photo layer is decorative to VoiceOver: without it VoiceOver lands on the
+    /// photograph and reads its catalog name ("homePhoto-h11f"). The framed photo carries its own
+    /// (`TitheFramedPhoto`). Task 6 review, fixed in Task 7.
+    /// *** NAMED MUTANT: `a11y-photo` (`.accessibilityHidden(true)` removed from one site). ***
+    func test_everyHomePhotoLayerIsHiddenFromVoiceOver() throws {
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift", "Tithe/Components/Redesign/TitheFramedPhoto.swift"] {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            var cursor = code.startIndex
+            var sites = 0
+            while let image = code.range(of: "Image(name", range: cursor..<code.endIndex)
+                    ?? code.range(of: "Image(assetName", range: cursor..<code.endIndex) {
+                let window = code[image.upperBound...].prefix(400)
+                XCTAssertTrue(window.contains(".accessibilityHidden(true)"),
+                              "\(file): a photograph is not hidden from VoiceOver")
+                sites += 1
+                cursor = image.upperBound
+            }
+            XCTAssertGreaterThan(sites, 0, "\(file) draws no photograph any more; update this pin")
+        }
+    }
+
     /// Each imageset names its handoff source and measured size.
     func test_everyImportedSlotRecordsItsSourceAndSize() throws {
         for slot in ["h2", "h2b", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "h11c", "h11f", "h12"] {
