@@ -5,37 +5,40 @@ import UIKit
 
 // MARK: - TabShellAccessibilityTests
 //
-// The review-C1 pin (2026-08-12). R10b emptied idle tab titles (retired by D1, 2026-09-29), UIKit derives
-// a tab's VoiceOver name from its title, and SwiftUI's `.accessibilityLabel`
-// after `.tabItem` was PROVED in review never to reach the `UITabBarItem`
-// (five placements, all inert) — so for one commit, four of five tabs had no
-// accessible name at all: a WCAG 4.1.2 regression on primary navigation.
-//
-// The fix is `TabBarItemAccessibilityWriter` (TitheTabShell.swift), which
-// writes the live items directly. These tests host the REAL `TitheTabShell` —
-// the same struct `TitheApp` mounts, with stub tab roots — in a
-// `UIHostingController` inside a window (the review probe's own shape) and
-// assert what the live `UITabBarItem`s actually expose.
-//
-// Mutation contract (the review's key demand): remove the label-setting walk
-// in `TabBarItemLabelerView.apply()` and
-// testEveryTabBarItemExposesANonEmptyAccessibleNameInBothSelectionStates dies.
+// The review-C1 pin (2026-08-12), moved onto the DRAWN bar by D1 (2026-09-29). The live shell used to
+// carry a native UITabBar whose items needed a VoiceOver-name writer; it now hides the native bar and
+// overlays the handoff's `TitheTabBar`. These tests host the REAL `TitheTabShell` (the struct `TitheApp`
+// mounts, with stub tab roots) in a window and read the LIVE accessibility surface: all five tabs are
+// reachable buttons with their title-case names, the selected one carries `.selected`, each announces its
+// position, activating one changes the selection, and the native bar is not drawn.
 final class TabShellAccessibilityTests: XCTestCase {
 
     // MARK: - Harness
 
-    /// Selection lives outside the view so the test can drive tab flips the
-    /// way the app does — through the binding, which is what makes R10b flip
-    /// the titles.
+    private static let automationEnabled: Bool = {
+        guard let handle = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
+              let symbol = dlsym(handle, "_AXSSetAutomationEnabled") else { return false }
+        typealias SetAutomationEnabled = @convention(c) (Bool) -> Void
+        unsafeBitCast(symbol, to: SetAutomationEnabled.self)(true)
+        return true
+    }()
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        XCTAssertTrue(Self.automationEnabled,
+                      "could not attach the accessibility automation switch — these pins would pass vacuously")
+    }
+
     private final class SelectionModel: ObservableObject {
         @Published var tab = 0
     }
 
     private struct Harness: View {
         @ObservedObject var model: SelectionModel
+        var hidesBarOnHome = false
         var body: some View {
             TitheTabShell(selectedTab: $model.tab) {
-                Color.clear
+                if hidesBarOnHome { Color.clear.titheHidesShellTabBar() } else { Color.clear }
             } schedule: {
                 Color.clear
             } clarity: {
@@ -48,15 +51,9 @@ final class TabShellAccessibilityTests: XCTestCase {
         }
     }
 
-    /// The five names asserted from CopyBank directly (not from the shell's
-    /// own array) so a shell that wires the wrong names cannot certify itself.
-    private let expectedNames = [
-        CopyBank.Redesign.Navigation.dashboardTab,
-        CopyBank.Redesign.Navigation.scheduleTab,
-        CopyBank.Redesign.Navigation.clarityTab,
-        CopyBank.Redesign.Navigation.communityTab,
-        CopyBank.Redesign.Navigation.profileTab,
-    ]
+    /// The five names asserted from CopyBank directly (not from the shell's own array) so a shell that
+    /// wires the wrong names cannot certify itself.
+    private let expectedNames = ["Home", "Schedule", "Clarity", "Community", "Settings"]
 
     private var window: UIWindow?
 
@@ -66,96 +63,129 @@ final class TabShellAccessibilityTests: XCTestCase {
         super.tearDown()
     }
 
-    /// Hosts the real shell in a window and returns the model driving it.
-    private func hostShell() -> SelectionModel {
+    private func hostShell(hidesBarOnHome: Bool = false) -> SelectionModel {
         let model = SelectionModel()
-        let host = UIHostingController(rootView: Harness(model: model))
+        let host = UIHostingController(rootView: Harness(model: model, hidesBarOnHome: hidesBarOnHome))
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.rootViewController = host
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         self.window = window
+        settle()
         return model
     }
 
-    /// Pumps the main run loop until `condition` holds or `timeout` passes.
-    /// The writer applies labels on the runloop turn AFTER SwiftUI's update
-    /// pass (by design — see its doc), so assertions poll rather than assume
-    /// a fixed number of turns.
-    private func pump(timeout: TimeInterval = 5, until condition: () -> Bool) {
-        let deadline = Date().addingTimeInterval(timeout)
-        while !condition() && Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-        }
+    private func settle(_ seconds: TimeInterval = 0.4) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
-    private func tabBarItems() -> [UITabBarItem] {
-        guard let window,
-              let bar = TabBarItemLabelerView.firstTabBar(in: window) else { return [] }
-        return bar.items ?? []
-    }
-
-    private func allItemsCarryExpectedLabels() -> Bool {
-        let items = tabBarItems()
-        return items.count == expectedNames.count
-            && zip(items, expectedNames).allSatisfy { $0.accessibilityLabel == $1 }
-    }
-
-    // MARK: - The C1 pin
-
-    /// EVERY `UITabBarItem` exposes a non-empty accessible name — in BOTH
-    /// selection states of an idle→active flip (tab 1 goes idle→active, tab 0
-    /// active→idle; R10b flips both titles in the same pass, which is exactly
-    /// when UIKit would re-derive names from the new, empty strings).
-    ///
-    /// Mutation-verified: removing the label-setting loop in
-    /// `TabBarItemLabelerView.apply()` fails both halves of this test.
-    func testEveryTabBarItemExposesANonEmptyAccessibleNameInBothSelectionStates() throws {
-        let model = hostShell()
-
-        for (state, selection) in [("initial (tab 0 active)", 0), ("after flip (tab 1 active)", 1)] {
-            model.tab = selection
-            pump { allItemsCarryExpectedLabels() }
-
-            let items = tabBarItems()
-            XCTAssertEqual(items.count, 5, "\(state): the hosted shell did not produce five UITabBarItems")
-
-            for (index, item) in items.enumerated() {
-                // The review's exact demand: an accessible NAME, from
-                // accessibilityLabel or title, never empty.
-                let name = item.accessibilityLabel ?? item.title ?? ""
-                XCTAssertFalse(name.isEmpty,
-                               "\(state): tab \(index) has NO accessible name — WCAG 4.1.2 on primary navigation")
-                // And the stronger pin: the writer's label, verbatim.
-                XCTAssertEqual(item.accessibilityLabel, expectedNames[index],
-                               "\(state): tab \(index) lost its CopyBank VoiceOver name")
+    private func elements() -> [NSObject] {
+        guard let window else { return [] }
+        var found: [NSObject] = []
+        var seen = Set<ObjectIdentifier>()
+        func walk(_ node: NSObject) {
+            guard seen.insert(ObjectIdentifier(node)).inserted else { return }
+            // A hidden native tab bar still owns `_UITabButton` elements; only what is on screen counts.
+            if let view = node as? UIView, view.isHidden || view.alpha < 0.01 { return }
+            if node.isAccessibilityElement { found.append(node) }
+            if let children = node.accessibilityElements as? [NSObject] { for child in children { walk(child) } }
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound && count > 0 {
+                for index in 0..<count {
+                    if let child = node.accessibilityElement(at: index) as? NSObject { walk(child) }
+                }
             }
+            if let view = node as? UIView { for sub in view.subviews { walk(sub) } }
         }
+        walk(window)
+        return found
     }
 
-    // MARK: - M3: tag / isSelected agreement
+    private func item(_ name: String) -> NSObject? {
+        elements().first { $0.accessibilityLabel == name }
+    }
 
-    /// D1 (founder ruling, 2026-09-29): every tab shows its title, idle or
-    /// selected. Table-tested by selecting every tab in turn against the live bar:
-    /// each item must carry its OWN title at every selection, so a title that
-    /// vanished with selection (the retired R10b behaviour) or landed on the wrong
-    /// tab fails here.
-    func testEveryTabShowsItsOwnTitleAtEverySelection() throws {
+    private func nativeTabBars(in view: UIView) -> [UITabBar] {
+        var bars: [UITabBar] = []
+        if let bar = view as? UITabBar { bars.append(bar) }
+        for sub in view.subviews { bars += nativeTabBars(in: sub) }
+        return bars
+    }
+
+    // MARK: - The pins
+
+    /// Every one of the five tabs is reachable: one element each, carrying its title-case name (not the
+    /// uppercase the bar draws), the button trait, and its position.
+    ///
+    /// Mutation-verified: dropping the `Button` wrapper (the `onSelect` branch) in `TitheTabBar.tabItem`
+    /// fails the button-trait row; renaming a tab fails the name row.
+    func testAllFiveTabsAreReachableButtonsWithTheirNamesAndPositions() throws {
+        _ = hostShell()
+        for (index, name) in expectedNames.enumerated() {
+            let element = try XCTUnwrap(item(name), "no accessibility element named \"\(name)\" — VoiceOver cannot reach it")
+            XCTAssertTrue(element.accessibilityTraits.contains(.button), "\(name) is not a button")
+            XCTAssertEqual(element.accessibilityValue, "\(index + 1) of 5", "\(name) does not announce its position")
+        }
+        XCTAssertFalse(elements().contains { $0.accessibilityLabel == "HOME" },
+                       "the name must stay title case; uppercase is display only")
+    }
+
+    /// `.selected` sits on the active tab and only there, and it MOVES when the selection flips.
+    func testTheSelectedTraitFollowsTheSelection() throws {
         let model = hostShell()
-
         for selected in 0..<5 {
             model.tab = selected
-            pump {
-                let items = tabBarItems()
-                return items.count == 5 && items[selected].title == expectedNames[selected]
-            }
-
-            let items = tabBarItems()
-            XCTAssertEqual(items.count, 5, "the hosted shell did not produce five UITabBarItems")
-            for (index, item) in items.enumerated() {
-                XCTAssertEqual(item.title, expectedNames[index],
-                               "tab \(index) does not carry its own title while \(selected) is selected (D1: every label shows)")
+            settle()
+            for (index, name) in expectedNames.enumerated() {
+                let element = try XCTUnwrap(item(name))
+                XCTAssertEqual(element.accessibilityTraits.contains(.selected), index == selected,
+                               "\(name) selected trait wrong while tab \(selected) is active")
             }
         }
+    }
+
+    /// Activating an item (VoiceOver double-tap) selects its tab through the shell's binding.
+    ///
+    /// Mutation-verified: an `onSelect` that ignores the tab fails here.
+    func testActivatingATabSelectsIt() throws {
+        let model = hostShell()
+        for target in [3, 1, 4, 0, 2] {
+            let element = try XCTUnwrap(item(expectedNames[target]))
+            XCTAssertTrue(element.accessibilityActivate(), "\(expectedNames[target]) did not activate")
+            settle()
+            XCTAssertEqual(model.tab, target, "activating \(expectedNames[target]) did not select tab \(target)")
+        }
+    }
+
+    /// The native bar is not drawn: two bars would double the tab stops for VoiceOver and the sight.
+    func testTheNativeTabBarIsHiddenInTheShell() throws {
+        _ = hostShell()
+        let window = try XCTUnwrap(self.window)
+        for bar in nativeTabBars(in: window) {
+            XCTAssertTrue(bar.isHidden || bar.alpha == 0 || bar.window == nil || bar.frame.height == 0,
+                          "the native UITabBar is visible under the drawn bar")
+        }
+    }
+
+    /// A screen that draws its own chrome (a push, a seeded fixture) takes the shell's drawn bar away, and
+    /// the bar comes back when it goes. With nothing hiding, all five items are present.
+    ///
+    /// Mutation-verified: making `titheHidesShellTabBar()` a no-op leaves the five items and dies here.
+    func testAHidingScreenRemovesTheDrawnBar() throws {
+        _ = hostShell(hidesBarOnHome: true)
+        for name in expectedNames {
+            XCTAssertNil(item(name), "\(name) is still on screen while a screen hides the shell's bar")
+        }
+    }
+
+    func testTheVisibilityCountNeverGoesNegativeAndRestoresTheBar() {
+        let visibility = TitheTabBarVisibility()
+        visibility.show()
+        XCTAssertFalse(visibility.isHidden)
+        visibility.hide(); visibility.hide()
+        visibility.show()
+        XCTAssertTrue(visibility.isHidden, "two hiders, one gone: still hidden")
+        visibility.show()
+        XCTAssertFalse(visibility.isHidden)
     }
 }

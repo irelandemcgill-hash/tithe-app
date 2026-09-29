@@ -219,10 +219,6 @@ struct RedesignHomeFlow: View {
                 )
             }
         }
-        // Obligation plan Task 0 (must-fix 18, walk W2): the shipped tab bar rendered light over
-        // every in-shell node (measured against `obPending`'s dark ground). Applied on the flow's
-        // own root so it reaches the shipped `TabView`'s chrome for whichever tab hosts this flow.
-        .toolbarColorScheme(.dark, for: .tabBar)
     }
 
     private var standard: some View {

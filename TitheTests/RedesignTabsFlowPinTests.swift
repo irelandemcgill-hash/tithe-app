@@ -240,12 +240,13 @@ final class RedesignTabsFlowPinTests: XCTestCase {
             XCTAssertTrue(inShell.contains("showsTabBar: false"), "\(path): inShellScreen must let the shipped bar draw")
             XCTAssertTrue(inShell.contains("respectsBottomInset: true"), "\(path): inShellScreen must respect the shell's bottom inset")
             XCTAssertFalse(inShell.contains("showsTabBar: true"), "\(path): inShellScreen must not draw the node's own bar")
+            XCTAssertFalse(inShell.contains("titheHidesShellTabBar()"), "\(path): inShellScreen must not hide the shell's bar")
             XCTAssertFalse(inShell.contains("toolbar(.hidden, for: .tabBar)"), "\(path): inShellScreen must not hide the shipped bar")
 
             let seeded = try Self.functionBody(code, "private func seededScreen() -> some View {")
             XCTAssertTrue(seeded.contains("showsTabBar: true"), "\(path): seededScreen draws the node's own bar")
             XCTAssertTrue(seeded.contains("respectsBottomInset: false"), "\(path): seededScreen keeps the fixture's full frame")
-            XCTAssertTrue(seeded.contains("toolbar(.hidden, for: .tabBar)"), "\(path): seededScreen hides the shell's bar")
+            XCTAssertTrue(seeded.contains("titheHidesShellTabBar()"), "\(path): seededScreen hides the shell's bar")
 
             // The branch itself: seeded is the seed arm, in-shell is the LIVE arm.
             XCTAssertTrue(code.contains("if isSeedMode { seededScreen() } else { inShellScreen() }"),

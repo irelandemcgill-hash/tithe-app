@@ -122,8 +122,8 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
     /// the five items must now be ONE element carrying the source's own
     /// `aria-label`.
     ///
-    /// `.schedule`'s expected name is **"Calendar"**, not "Schedule". `:788` is
-    /// `<button aria-label="Calendar">` around `<span>Schedule</span>` — the
+    /// `.schedule`'s name WAS "Calendar" (`:788` is
+    /// `<button aria-label="Calendar">` around `<span>Schedule</span>`) — the
     /// accessible name and the visible name are different strings in the ground
     /// truth, and the redesign's rule is that the ground truth wins. Reported as
     /// a WCAG 2.5.3 divergence to reconcile in the prototype source; asserted
@@ -134,9 +134,10 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         for tab in TitheTabBar.Tab.allCases {
             _ = try element(labelled: tab.accessibilityLabel)
         }
-        XCTAssertEqual(TitheTabBar.Tab.schedule.accessibilityLabel, "Calendar",
-                       "`Tithe Tabs.dc.html:788` is `aria-label=\"Calendar\"` on the tab whose visible label is "
-                       + "\"Schedule\" — the source's own two strings, reproduced verbatim")
+        // 2026-09-29: the prototype's `aria-label="Calendar"` around a visible "Schedule" (`:788`) was a
+        // WCAG 2.5.3 (Label in Name) failure; the accessible name is now the visible name.
+        XCTAssertEqual(TitheTabBar.Tab.schedule.accessibilityLabel, "Schedule",
+                       "the accessible name must contain the visible label (WCAG 2.5.3)")
         XCTAssertEqual(TitheTabBar.Tab.schedule.label, "Schedule",
                        "the VISIBLE label is unchanged by the accessibility fix — this round is pixel-neutral")
     }
@@ -144,15 +145,13 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
     /// Grouping, asserted separately from naming: the item is one element, so
     /// the glyph and the visible label are not read as loose siblings beside
     /// it. If `children: .ignore` were dropped, "Schedule" would appear as its
-    /// own element next to "Calendar".
+    /// own element next to the item.
     func testEachTabBarItemIsOneGroupedElementNotALooseGlyphAndLabel() {
         host(TitheTabBar(active: .home, style: .standard))
 
         let all = labels()
-        XCTAssertEqual(all.filter { $0 == "Calendar" }.count, 1)
-        XCTAssertFalse(all.contains("Schedule"),
-                       "the visible label surfaced as its own element — the tab item is not grouped "
-                       + "(labels present: \(all))")
+        XCTAssertEqual(all.filter { $0 == "Schedule" }.count, 1,
+                       "the item is named once; a loose label beside it would make two (labels present: \(all))")
     }
 
     /// The source expresses the active tab as a colour (`{{ tabHome }}` vs the

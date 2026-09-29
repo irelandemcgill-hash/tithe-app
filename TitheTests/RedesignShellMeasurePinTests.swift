@@ -173,8 +173,8 @@ final class RedesignShellMeasurePinTests: XCTestCase {
                       "Tithe Tabs.dc.html:236 — the alert card's 15/1.45 action row")
 
         let tabBar = try Self.sourceFile("Tithe/Components/Redesign/TitheTabBar.swift")
-        XCTAssertTrue(tabBar.contains(".titheLineBox(.tabLabel)"),
-                      "Tithe Tabs.dc.html:786 — the standard tab label's 12/1.20 box")
+        XCTAssertTrue(tabBar.contains(".titheLineBox(.microLabel)"),
+                      "the handoff tab label's Futura 11/1.20 box (D1, 2026-09-29; was the prototype's 12/1.20 `.tabLabel`)")
 
         let dealCell = try Self.sourceFile("Tithe/Components/Redesign/OnboardingContentBlocks.swift")
         XCTAssertTrue(dealCell.contains("case .sentence: return .dealSentence"),

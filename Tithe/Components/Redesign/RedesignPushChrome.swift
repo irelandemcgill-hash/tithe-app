@@ -18,6 +18,6 @@ extension View {
     /// otherwise ALSO draw iOS 26's own circular glass back button behind it — a double back
     /// button, measured this session.
     func titheRedesignPush() -> some View {
-        self.toolbar(.hidden, for: .tabBar).toolbar(.hidden, for: .navigationBar)
+        self.titheHidesShellTabBar().toolbar(.hidden, for: .navigationBar)
     }
 }

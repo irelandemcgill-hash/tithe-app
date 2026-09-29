@@ -108,11 +108,6 @@ struct TitheApp: App {
             HapticPreferenceKeys.enabled: true
         ])
 
-        // The founder's comp tab bar (Slice A). Must run before the first tab bar
-        // is built — `UITabBar.appearance()` only reaches instances created after
-        // it is set, and `init()` is the last point that is guaranteed true.
-        TitheTabsTheme.applyTabBarAppearance()
-
         // SwiftData. `ModelContainerLoader` makes the exact same first attempt
         // this used to make inline, and only engages a recovery ladder when it
         // throws. A store that fails to open (TestFlight downgrade, disk

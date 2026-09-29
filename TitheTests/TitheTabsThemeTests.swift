@@ -170,149 +170,30 @@ final class TitheTabsThemeTests: XCTestCase {
 
     /// The glyph mapping, pinned by name and ORDER. D2 (founder ruling, 2026-09-29,
     /// register T addendum 36): "Apple symbols at light weight, with the eye for
-    /// Clarity." Clarity was "waveform" under the earlier ruling.
+    /// Clarity." Clarity was "waveform" under the earlier ruling. The drawn bar
+    /// (`TitheTabBar`) reads these names, so the mapping is one source.
+    /// Mutation-verified: `claritySymbol` back to "waveform" fails here and in
+    /// `testDrawnBarItemsUseTheD2Symbols`.
     func testTabSymbolMappingIsTheOnePinnedByD2() {
         XCTAssertEqual(
             TitheTabsTheme.TabBar.allSymbols,
             ["house", "calendar", "eye", "person.2", "slider.horizontal.3"],
             "the tab symbol mapping changed — see D2 in the step 2 plan"
         )
-        XCTAssertEqual(TitheTabsTheme.TabBar.symbolWeight, .light,
-                       "D2: Apple symbols at LIGHT weight (Lucide's 1.5px stroke, nearest)")
-        XCTAssertEqual(TitheTabsTheme.TabBar.symbolPointSize, 24)
     }
 
-    /// README 80: the tab bar is 92 tall. UIKit owns the live height; the number is
-    /// the handoff's, held here so a later custom bar reads one source.
-    func testTabBarHeightIsTheHandoffs92() {
-        XCTAssertEqual(TitheTabsTheme.TabBar.height, 92)
-    }
-
-    // MARK: - Tab label type
-
-    /// The handoff tab label is Futura 11, tracked 0.12em, drawn in caps in the
-    /// board. `UIFont(name:)` returns nil for an unbundled face, which would drop
-    /// the label to the system face in the bar; this asserts the face arrives.
-    func testTabLabelFontIsBundledFuturaAtEleven() throws {
-        let font = try XCTUnwrap(TitheTabsTheme.TabBar.labelFont,
-                                 "the tab label fell back to the system face")
-        XCTAssertEqual(font.fontName, TitheTypography.Face.accent,
-                       "the tab label must use the Futura face the eyebrows use")
-        XCTAssertEqual(font.fontName, "FuturaCyrillicBook")
-        XCTAssertEqual(font.pointSize, 11, "handoff: Futura 11")
-        XCTAssertEqual(TitheTabsTheme.TabBar.labelSize, 11)
-        XCTAssertEqual(TitheTabsTheme.TabBar.labelKern, 0.12 * 11, accuracy: 0.0001,
-                       "handoff: 0.12em tracking at 11pt")
-    }
-
-    // MARK: - The assembled bar
-
-    /// What `makeTabBarAppearance()` actually produces, in both modes: bar tint,
-    /// top hairline (drawn at zero), idle and selected item colour (icon AND label
-    /// share it), label face and tracking. handoff tab bar (Playbook 46, README 80);
-    /// supersedes R10a/R10b for launch by the founder's D1 ruling, 2026-09-29.
-    ///
-    /// Mutation-verified: shifting `tabIdle`'s espresso alpha 0.55 -> 0.56 fails
-    /// the idle icon and idle label rows here.
-    func testTabBarAppearanceCarriesTheHandoffTreatment() throws {
-        let appearance = TitheTabsTheme.makeTabBarAppearance()
-
-        for (style, label, bar, hair, idle, ink) in [
-            (UIUserInterfaceStyle.light, "paper",
-             "#FAF8F0 @0.92", "#1E1515 @0.14", "#1E1515 @0.55", "#1E1515 @1.00"),
-            (UIUserInterfaceStyle.dark, "espresso",
-             "#22160C @0.92", "#F5F1EA @0.00", "#F5F1EA @0.55", "#F5F1EA @1.00"),
-        ] {
-            XCTAssertEqual(resolved(try XCTUnwrap(appearance.backgroundColor), style), bar,
-                           "\(label): bar tint")
-            XCTAssertEqual(resolved(try XCTUnwrap(appearance.shadowColor), style), hair,
-                           "\(label): the top hairline")
-
-            let item = appearance.stackedLayoutAppearance
-            XCTAssertEqual(resolved(try XCTUnwrap(item.normal.iconColor), style), idle,
-                           "\(label): idle icon")
-            XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), style), ink,
-                           "\(label): selected icon")
-
-            // D1: every label is shown. The idle label is the idle role, the
-            // selected label is full ink. Neither is clear.
-            let normalColor = item.normal.titleTextAttributes[.foregroundColor] as? UIColor
-            let selectedColor = item.selected.titleTextAttributes[.foregroundColor] as? UIColor
-            XCTAssertEqual(resolved(try XCTUnwrap(normalColor), style), idle, "\(label): idle label")
-            XCTAssertEqual(resolved(try XCTUnwrap(selectedColor), style), ink, "\(label): selected label")
-        }
-
-        // Face and tracking are mode-independent.
-        for (name, attributes) in [
-            ("normal", appearance.stackedLayoutAppearance.normal.titleTextAttributes),
-            ("selected", appearance.stackedLayoutAppearance.selected.titleTextAttributes),
-        ] {
-            XCTAssertEqual((attributes[.font] as? UIFont)?.fontName, "FuturaCyrillicBook",
-                           "\(name) label lost the Futura face")
-            XCTAssertEqual((attributes[.font] as? UIFont)?.pointSize, 11, "\(name) label size")
-            let kern = attributes[.kern] as? CGFloat
-            XCTAssertEqual(Double(kern ?? -1), 0.12 * 11, accuracy: 0.0001,
-                           "\(name) label lost the handoff's 0.12em tracking")
-        }
-
-        // D1: no raised tile behind the selected item.
-        XCTAssertNil(appearance.selectionIndicatorImage,
-                     "D1: the selected tab has no tile (R10a is superseded)")
-    }
-
-    /// The three layout appearances are configured together so the bar does not
-    /// change identity on iPad/landscape, where UIKit switches to the inline
-    /// layouts. Easy to forget; invisible on an iPhone-only test pass.
-    func testAllThreeLayoutAppearancesAreConfigured() throws {
-        let appearance = TitheTabsTheme.makeTabBarAppearance()
-        for (name, item) in [
-            ("stacked", appearance.stackedLayoutAppearance),
-            ("inline", appearance.inlineLayoutAppearance),
-            ("compactInline", appearance.compactInlineLayoutAppearance),
-        ] {
-            XCTAssertEqual(resolved(try XCTUnwrap(item.normal.iconColor), .light), "#1E1515 @0.55",
-                           "\(name) layout was left on the system's idle colour")
-            XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), .light), "#1E1515 @1.00",
-                           "\(name) layout was left on the system's active colour")
-            XCTAssertEqual(resolved(try XCTUnwrap(item.normal.iconColor), .dark), "#F5F1EA @0.55",
-                           "\(name) layout lost the espresso idle colour")
-            XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), .dark), "#F5F1EA @1.00",
-                           "\(name) layout lost the espresso selected colour")
-        }
+    func testDrawnBarItemsUseTheD2Symbols() {
+        XCTAssertEqual(TitheTabBar.Tab.allCases.map(\.systemImage), TitheTabsTheme.TabBar.allSymbols,
+                       "the drawn bar and the theme's symbol table must be one source")
     }
 
     // MARK: - D1: every label shown
 
-    /// D1 (founder ruling, 2026-09-29): "the handoff's bar replaces R10a and R10b.
-    /// All five labels show; the selected one is full cream, the others dimmed,
-    /// with no raised tile." Every layout carries a visible idle label: 55% ink,
-    /// the same role as the idle icon, never clear.
-    ///
-    /// Mutation-verified: setting the idle title colour back to `.clear` (the R10b
-    /// construction) fails every idle row here.
-    func testEveryLabelIsShownAndOnlyTheSelectedOneIsFullInk() throws {
-        let appearance = TitheTabsTheme.makeTabBarAppearance()
-        for (name, item) in [
-            ("stacked", appearance.stackedLayoutAppearance),
-            ("inline", appearance.inlineLayoutAppearance),
-            ("compactInline", appearance.compactInlineLayoutAppearance),
-        ] {
-            let idle = try XCTUnwrap(item.normal.titleTextAttributes[.foregroundColor] as? UIColor,
-                                     "\(name): idle title has no color")
-            let active = try XCTUnwrap(item.selected.titleTextAttributes[.foregroundColor] as? UIColor,
-                                       "\(name): selected title lost its color")
-            XCTAssertEqual(resolved(idle, .dark), "#F5F1EA @0.55",
-                           "\(name): the idle label is dimmed cream, not hidden (D1)")
-            XCTAssertEqual(resolved(idle, .light), "#1E1515 @0.55", "\(name): paper idle label")
-            XCTAssertEqual(resolved(active, .dark), "#F5F1EA @1.00",
-                           "\(name): the selected label is full cream (D1)")
-            XCTAssertEqual(resolved(active, .light), "#1E1515 @1.00", "\(name): paper selected label")
-        }
-    }
-
-    /// The SwiftUI half of D1: every `.tabItem` title goes through
-    /// `TabBar.title(_:isSelected:)`, and it yields the title on EVERY tab. This is
-    /// the half that carries the ruling on iOS 26's glass bar.
+    /// D1 (founder ruling, 2026-09-29): "the handoff's bar replaces R10a and R10b. All five
+    /// labels show; the selected one is full cream, the others dimmed, with no raised tile."
+    /// Every tab's title comes through `TabBar.title(_:isSelected:)` and it yields the title on
+    /// EVERY tab. The drawn bar shows it uppercase via `.textCase`; the string is not changed,
+    /// so VoiceOver reads "Home".
     ///
     /// Mutation-verified: restoring the R10b body (`isSelected ? title : ""`)
     /// fails the idle row here.

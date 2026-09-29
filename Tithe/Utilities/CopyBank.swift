@@ -1317,6 +1317,10 @@ enum CopyBank {
             static let communityTab = "Community"
             static let profileTab = "Settings"
 
+            /// VoiceOver position on the drawn tab bar ("1 of 5"), which replaces what the native
+            /// UITabBar announced on its own. // pending review (tithe-copywriter/CMO)
+            static let tabPositionFormat = "%d of %d"
+
             /// Community ships as a visible (not hidden) coming-soon state in V1.
             static let communityComingSoonHeadline = "Coming soon."
             static let communityComingSoonBody = "The community layer is on its way. Your history and habits are building toward it."

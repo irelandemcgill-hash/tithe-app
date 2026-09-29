@@ -169,8 +169,8 @@ enum TitheTabsTheme {
     /// espresso 55% → composite on #22160C = #9A9187, 6.0:1 ✓ AA. paper is the
     /// same 55% on the ink anchor. R10b (idle icon-only) is superseded by the
     /// founder's D1 ruling, 2026-09-29 (plan 2026-09-28-step2-home-and-shell).
-    /// CAVEAT: iOS 26's glass bar overrides `iconColor` (see the iOS 26
-    /// register), so these figures govern iOS 17/18; the register governs 26.
+    /// The drawn `TitheTabBar` (D1) uses `TitheDark.ink55`, the same value; this role is
+    /// the THEME bridge's.
     static let tabIdle = role(
         paper: Color(hex: "1E1515").opacity(0.55),
         espresso: Color(hex: "F5F1EA").opacity(0.55)
@@ -353,31 +353,6 @@ extension TitheTabsTheme {
     /// belong to rather than injected into a general scale they are not part of.
     enum TabBar {
 
-        /// Handoff tab label: Futura 11 (the face the tracked-caps eyebrows use).
-        static let labelSize: CGFloat = 11
-
-        /// Handoff: `letter-spacing:0.12em` at 11pt → 1.32pt of kerning.
-        static let labelKern: CGFloat = 0.12 * 11
-
-        // ─ Comp values iOS does not let us set. Recorded so a later reader does
-        //   not mistake their absence for an oversight:
-        //     bar height           — UIKit owns tab-bar height (≈49pt + safe area);
-        //       `height` below is the handoff's 92, held for a later custom bar
-        //     item height, top padding 12px, item gap — likewise
-        //     icon 23px, stroke-width 1.5 — SF Symbols in a SwiftUI `.tabItem`
-        //       render at the system's tab metrics; there is no symbol
-        //       configuration hook on `UITabBarItem` through SwiftUI.
-        //       R10b's "idle icons may take ~26pt" rides on the same missing
-        //       hook: neither `UITabBarAppearance` nor SwiftUI's `.tabItem`
-        //       exposes a per-state icon point size, so idle icons KEEP the
-        //       system size — the ruling's own fallback ("if UIKit fights
-        //       you, keep current size and note it"). Noted here.
-        //     transition: color 200ms ease — the comp crossfades a tab item's
-        //       color on (de)selection; UIKit swaps the normal/selected
-        //       appearance immediately and `UITabBarAppearance` exposes no
-        //       animation hook for it.
-        //   See the limitation note on `makeTabBarAppearance()`.
-
         /// SF Symbol names for the five tabs, in tab order. D2 (founder ruling,
         /// 2026-09-29, register T addendum 36): "Apple symbols at light weight,
         /// with the eye for Clarity." The handoff draws Lucide glyphs; these are
@@ -388,147 +363,16 @@ extension TitheTabsTheme {
         static let communitySymbol = "person.2"
         static let settingsSymbol = "slider.horizontal.3"
 
-        /// Lucide's 1.5px stroke, nearest SF weight.
-        static let symbolWeight: UIImage.SymbolWeight = .light
-
-        /// Handoff icon size, pt. Drawn with `symbolWeight` via `symbolImage`.
-        static let symbolPointSize: CGFloat = 24
-
-        /// The tab glyph at `symbolPointSize` in `symbolWeight`, as a template
-        /// image. A SwiftUI `.font` on an `Image(systemName:)` inside `.tabItem`
-        /// is NOT honoured (probed on iOS 26.2, 2026-09-29: the glyph drew at the
-        /// system's heavy fill weight), so the configuration is carried by the
-        /// `UIImage` itself.
-        static func symbolImage(_ name: String) -> Image {
-            let configuration = UIImage.SymbolConfiguration(pointSize: symbolPointSize, weight: symbolWeight)
-            guard let image = UIImage(systemName: name, withConfiguration: configuration) else {
-                return Image(systemName: name)
-            }
-            return Image(uiImage: image.withRenderingMode(.alwaysTemplate))
-        }
-
-        /// README: tab bar 92 tall, 12 top padding.
-        static let height: CGFloat = 92
-
         /// All five, in tab order — walked by the suite so a symbol name that
         /// stops resolving fails loudly instead of rendering an empty tab.
         static let allSymbols = [
             homeSymbol, scheduleSymbol, claritySymbol, communitySymbol, settingsSymbol,
         ]
 
-        /// Handoff: every label shown (D1, 2026-09-29). The conditional title of
-        /// R10b is gone; the seam stays so `TitheTabShell` keeps one place that
-        /// decides what a tab's title is.
-        ///
-        /// ACCESSIBILITY (review C1, 2026-08-12): the `.accessibilityLabel` on the
-        /// tab roots NEVER reaches the `UITabBarItem`. The VoiceOver names are
-        /// carried by `TabBarItemAccessibilityWriter` in TitheTabShell.swift,
-        /// which writes the live items directly and is pinned by
-        /// `TabShellAccessibilityTests`.
+        /// Handoff: every label shown (D1, 2026-09-29). The R10b conditional title is gone;
+        /// the seam stays so the shell keeps one place that decides what a tab's title is.
+        /// The drawn bar shows it UPPERCASE via `.textCase`; the string itself stays as is,
+        /// so VoiceOver reads "Home".
         static func title(_ title: String, isSelected: Bool) -> String { title }
-
-        /// The tab label's face: Futura Cyrillic Book (`TitheTypography.Face.accent`,
-        /// the face the tracked-caps eyebrows use) at 11pt. Declared as a UIFont
-        /// because `UITabBarAppearance` takes attributed-string attributes, not
-        /// SwiftUI `Font`s. Returns nil rather than falling back to the system
-        /// face: a silent fallback is the exact failure `BrandFontTests` exists to
-        /// catch, so the caller is made to decide in the open.
-        static var labelFont: UIFont? {
-            UIFont(name: TitheTypography.Face.accent, size: labelSize)
-        }
-    }
-
-    /// Builds the handoff tab bar as a `UITabBarAppearance`.
-    ///
-    /// WHY APPEARANCE AND NOT A CUSTOM BAR. The bar is a translucent ground-tinted
-    /// surface over a blur with per-state icon and label colors, and
-    /// `UITabBarAppearance` expresses all of that: `configureWithDefaultBackground()`
-    /// supplies the system blur, `backgroundColor` lays the tint over it,
-    /// `shadowColor` is the top rule (drawn at zero alpha: the handoff has no
-    /// hairlines), and the item appearances carry `tabIdle` vs `tabSelected` and
-    /// the label's Futura 11 face with 0.12em kern. A hand-built bar would buy only
-    /// the bar height, at the cost of re-implementing selection, accessibility,
-    /// Dynamic Type, VoiceOver ordering and the safe-area contract.
-    ///
-    /// D1 (founder ruling, 2026-09-29, register T addendum 36): "the handoff's bar
-    /// replaces R10a and R10b. All five labels show; the selected one is full
-    /// cream, the others dimmed, with no raised tile." So: no selection-indicator
-    /// tile, and the idle label is `tabIdle`, never clear.
-    ///
-    /// WHAT THIS CANNOT REPRODUCE (the honest list):
-    ///   • bar height — the handoff's 92; UIKit owns it (`TabBar.height` holds it).
-    ///   • the exact blur radius — `.systemChromeMaterial` is UIKit's.
-    ///   • the selection crossfade — UIKit applies the selected appearance at once.
-    ///   • the handoff draws labels in caps; `UITabBarAppearance` has no text-case
-    ///     hook, so the labels read in the sentence case the copy bank holds.
-    ///
-    /// iOS 26 (LIQUID GLASS) REGISTER — measured on the iPhone 17 simulator
-    /// (iOS 26.2, 2026-08-12), before D1. The glass bar HONORS the title FONTS
-    /// and therefore the face/size/kern; it IGNORES `backgroundColor` and
-    /// `shadowColor` (a floating glass capsule, not a full-width tinted bar),
-    /// `iconColor` and the title `.foregroundColor` in BOTH states, and
-    /// `selectionIndicatorImage`. On iOS 26 the item colors come from SwiftUI
-    /// `.tint` (selected, `tabSelected` via TitheApp) and a system vibrant color
-    /// (idle). The 55% idle figures therefore govern iOS 17/18 only. The Mac
-    /// carries only the iOS 26.2 runtime, so the iOS 17/18 rendering of this
-    /// appearance has never been seen; that gap is tracked in
-    /// .planning/PRE-SHIP-CHECKLIST.md.
-    ///
-    /// Pure and separate from `applyTabBarAppearance()` so the suite can assert
-    /// what it produces without touching global appearance state.
-    static func makeTabBarAppearance() -> UITabBarAppearance {
-        let appearance = UITabBarAppearance()
-
-        // Default background = the system blur, with the tint laid OVER it.
-        appearance.configureWithDefaultBackground()
-        appearance.backgroundColor = UIColor(tabBarFill)
-        appearance.shadowColor = UIColor(hairline)
-
-        // D1: no tile behind the selected item.
-        appearance.selectionIndicatorImage = nil
-
-        // D1: every label shows. Idle = `tabIdle` (55%), selected = `tabSelected`
-        // (full cream); same face and kern in both states.
-        var normalAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor(tabIdle),
-            .kern: TabBar.labelKern,
-        ]
-        var selectedAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor(tabSelected),
-            .kern: TabBar.labelKern,
-        ]
-        if let font = TabBar.labelFont {
-            normalAttributes[.font] = font
-            selectedAttributes[.font] = font
-        }
-
-        for item in [
-            appearance.stackedLayoutAppearance,
-            appearance.inlineLayoutAppearance,
-            appearance.compactInlineLayoutAppearance,
-        ] {
-            item.normal.iconColor = UIColor(tabIdle)
-            item.normal.titleTextAttributes = normalAttributes
-            item.selected.iconColor = UIColor(tabSelected)
-            item.selected.titleTextAttributes = selectedAttributes
-        }
-
-        return appearance
-    }
-
-    /// Installs the comp's bar on every tab bar in the app.
-    ///
-    /// `standardAppearance` and `scrollEdgeAppearance` get the SAME object on
-    /// purpose. iOS 15+ falls back to a transparent scroll-edge bar when content
-    /// is not scrolled under it, which would drop the tint and the hairline on
-    /// exactly the short screens where the bar most needs its own edge. The comp
-    /// draws one bar in one treatment; so does this.
-    ///
-    /// Called from `TitheApp.init()`, which runs before any tab bar is created —
-    /// `UITabBar.appearance()` only reaches instances built after it is set.
-    static func applyTabBarAppearance() {
-        let appearance = makeTabBarAppearance()
-        UITabBar.appearance().standardAppearance = appearance
-        UITabBar.appearance().scrollEdgeAppearance = appearance
     }
 }

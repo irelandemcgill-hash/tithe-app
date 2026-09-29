@@ -158,6 +158,7 @@ final class RedesignDesignLinterTests: XCTestCase {
         "Tithe/Components/Redesign/SessionLoopContentBlocks.swift",// Bold 26 (priceFigure) — markup
         "Tithe/Screens/Redesign/SignInScreen.swift",               // REPORTED: Medium 13 / 0.16em, no §3 rung
         "Tithe/Screens/Redesign/PermissionsScreen.swift",          // mock OS chrome, `.system(size: 12)`
+        "Tithe/Components/Redesign/TitheTabBar.swift",             // handoff tab bar labels in caps (ruling B, 2026-09-29; board H11)
     ]
 
     func testUppercaseIsConfinedToItsAllowList() throws {

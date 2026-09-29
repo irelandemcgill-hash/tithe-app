@@ -394,27 +394,24 @@ final class OtherTabsPinTests: XCTestCase {
     /// ternaries these nine nodes take the OTHER branch of
     /// (`Tithe Tabs.dc.html:1207`, `:1275-1277`, resolving through
     /// `THEME.espresso` at `:1021-1026`).
-    func testTabSurfaceUsesTheNonHomeBranchOfEveryTabBarTernary() {
-        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .tab), 0.66, accuracy: 0.0001)
-        // handoff: no hairlines (Playbook), the founder's D1 ruling, 2026-09-29; was 0.15
-        XCTAssertEqual(TitheTabBar.Metrics.hairlineOpacity(for: .tab), 0, accuracy: 0.0001)
-        XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity(for: .tab), 0.94, accuracy: 0.0001)
+    func testTabSurfaceUsesTheHandoffBarOnBothSurfaces() {
+        // D1 (2026-09-29): one bar. Idle is 55% on every surface; the ground is solid and there is
+        // no hairline (the old per-surface background and hairline rungs are gone).
+        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity, 0.55, accuracy: 0.0001)
         XCTAssertEqual(TitheTabBar.Metrics.indicatorOpacity(for: .standard, surface: .tab), 0.36, accuracy: 0.0001)
-        // …and leaves the Home branch exactly as Phase 5 shipped it.
-        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .home), 0.70, accuracy: 0.0001)
-        XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity(for: .home), 0.86, accuracy: 0.0001)
-        // The bar's label rung stays Futura-free: 12pt Neue Haas Medium.
+        XCTAssertEqual(TitheTabBar.Metrics.indicatorOpacity(for: .standard, surface: .home), 0.30, accuracy: 0.0001)
+        // The commit-flow style's own label rung is unchanged: 12pt Neue Haas Medium.
         XCTAssertEqual(TitheTypography.LineBox.tabLabel.face, TitheTypography.Face.medium)
     }
 
     /// `Tithe Tabs.dc.html:55` — the content region is `top:62px` to
-    /// `bottom:86px`, and the 86 is the standard tab bar's own height, so the
-    /// two cannot drift apart.
+    /// `bottom:86px` in the prototype; since D1 (2026-09-29) the standard tab bar is the
+    /// handoff's 92, and the content region is derived from it so the two cannot drift apart.
     func testTabSurfaceContentRegionIsTheFrameLessTheTabBar() {
         XCTAssertEqual(TitheTabSurfaceMetrics.contentRegionTop, 62)
         XCTAssertEqual(TitheTabSurfaceMetrics.frameHeight, 874)
-        XCTAssertEqual(TitheTabSurfaceMetrics.contentRegionHeight, 874 - 62 - 86)
-        XCTAssertEqual(TitheTabBar.Metrics.height(for: .standard), 86)
+        XCTAssertEqual(TitheTabSurfaceMetrics.contentRegionHeight, 874 - 62 - 92)
+        XCTAssertEqual(TitheTabBar.Metrics.height(for: .standard), 92)
     }
 
     /// The active tab per node — one of `08-other-tabs`' own structural facts,

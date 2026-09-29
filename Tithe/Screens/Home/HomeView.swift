@@ -214,7 +214,7 @@ struct HomeView: View {
             RedesignHomeFlow(state: mappedState, standing: standing, content: fixture.content, variants: fixture.variants,
                              dateLabel: fixture.dateLabel, monogram: fixture.monogram, habitsBound: fixture.habitsBound,
                              actions: actions, showsTabBar: true)
-                .toolbar(.hidden, for: .tabBar)
+                .titheHidesShellTabBar()
         } else if ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) == "obLapsed" {
             // Fix round 1 (F3, controller-confirmed): `obLapsed` shares plan 4's seed-mode shape
             // (its own drawn bar, `respectsBottomInset` false) rather than the live in-shell shape
@@ -224,7 +224,7 @@ struct HomeView: View {
             // (there is no `HomeSeed.fixture(for: "obLapsed")` entry to borrow, and none is
             // needed: `ObLapsedScreen` draws fixed copy regardless of `content`/`variants`).
             redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now, showsTabBar: true)
-                .toolbar(.hidden, for: .tabBar)
+                .titheHidesShellTabBar()
         } else {
             redesignLiveSurface(state: mappedState, standing: standing, surface: surface, actions: actions, now: now)
         }
