@@ -2636,3 +2636,14 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 
 2786 −1 = **2785**. A lowering, with its reason: the branch was landed under "approved. land all" at 08:0x and un-landed under the rulings file that arrived after; the tests that leave are the ones that branch added. Ship check on `cf0e65d7` recorded in STATUS.
 
+
+## 2026-09-28, evening — floor 2785 → 2801 (email sign-in, register T addenda 29, 33, 34)
+
+| Contributor | Branch commit | Δ | Tests |
+|---|---|---|---|
+| The email path's pure register, its copy, and the three `AuthService` entry points | `7f5342e6` | +6 | `EmailAuthRegisterTests` (6); four named mutants die |
+| The sheet G2e, email on the threshold and on the gate, glass and quiet-tone pills, the DEBUG emulator switch; A8 reversed (`testTheOnlyShippedAuthRouteIsApple_A8` renamed `testTheShippedAuthRoutesAreAppleThenEmail_A8Reversed`, net 0) | `7a6f2459` | +9 | `EmailAuthSheetPinTests` (9) |
+| What the emulator walk found: a visit starts clean | `42cd08d9` | +1 | `EmailAuthSheetPinTests.test_everyVisitAndEveryNewAddressStartsClean` |
+
+2785 +16 = **2801**, the count the suite executed on the branch (`Executed 2801 tests, with 4 tests skipped and 0 failures`). The controller first wrote 2802 (an arithmetic slip: 17 counted for 16) and the gate refused it; corrected here before any commit carried the wrong number. `PaywallScreen.swift` carries no `#if`; flag sites 32; no gated file touched.
+
