@@ -578,13 +578,12 @@ struct DebugScreenRouter: View {
                 dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .obOutstanding:
-            // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>` (ScreenFixtures.swift).
-            // Without it this node is byte-identical to before the item.
             // Step 2, Task 8: `-titheSeedNoRecentSession` draws H2 past her 120 s (the record is
-            // the hero), `-titheSeedHomeNotice` the notice module.
+            // the hero), `-titheSeedHomeNotice` the notice module. Fix round 1 (ruling B): the U-12
+            // line left the H2 card, so `-titheWindowLabel` now reaches only the `fulfill` node.
             RedesignHomeScreen(
                 state: .actionOutstanding,
-                content: ScreenFixtures.homeContent(for: .actionOutstanding, windowLabel: ScreenFixtures.windowLabelOverride(),
+                content: ScreenFixtures.homeContent(for: .actionOutstanding,
                                                     recentSession: ScreenFixtures.recentSession()),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
                 notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""

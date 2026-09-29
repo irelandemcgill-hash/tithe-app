@@ -665,7 +665,9 @@ struct RedesignHomeScreen: View {
     /// The transfer card's words, per picture. H2: "amount, "to %@" (P-97), "Reclaiming starts
     /// again once you move it." and a "Complete transfer" pill". H2b: "the amount, "to %@", "The 7
     /// days passed." (Medium), the P-99 body and a "Complete transfer" pill". A gift keeps today's
-    /// gift note and CTA (revision "Reading"); a gift has no deadline, so it never lapses.
+    /// gift CTA and, inside its window, today's gift note (revision "Reading"). CORRECTED in fix
+    /// round 1: a gift past its window reads H2b too (P-114 and P-99; "Confirm on my word" is
+    /// offered to it there, FD-130(b)) — the earlier "a gift never lapses" was wrong.
     struct TransferCardCopy: Equatable {
         let destinationLine: String
         /// H2b's first line (P-114); nil on H2.
@@ -747,8 +749,9 @@ struct RedesignHomeScreen: View {
     /// ONE transfer card on the surface (`TitheDark.tile`, radius 22, padding 22; the board's
     /// `background:#2E1F13;border-radius:22px;padding:22px`). The amount at Bold 30, P-97 at 16 /
     /// 75%, the note (H2, full ink) or P-114 Medium over P-99 at 75% (H2b), then the glass pill.
-    /// The U-12 line ("N days left to move it.", P-60, final 2026-09-22) keeps its place under the
-    /// destination line when the record carries one; her v2 does not draw it (raised in the report).
+    /// Fix round 1 (controller ruling B): the U-12 line ("N days left to move it.", P-60) is NOT on
+    /// this card — her card list omits it — and stays in the B4 sheet ("the details are now in the
+    /// sheet").
     private func transferCard(_ words: TransferCardCopy) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(content.outstandingAmountLabel)
@@ -762,14 +765,6 @@ struct RedesignHomeScreen: View {
                 .foregroundStyle(TitheDark.ink75)
                 .titheLineBox(.bodySmall)
                 .fixedSize(horizontal: false, vertical: true)
-            if !content.outstandingWindowLabel.isEmpty {
-                Spacer().frame(height: Metrics.cardLineGap)
-                Text(content.outstandingWindowLabel)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheDark.ink75)
-                    .titheLineBox(.bodySmall)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             Spacer().frame(height: Metrics.cardNoteGap)
             if let firstLine = words.firstLine {
                 Text(firstLine)

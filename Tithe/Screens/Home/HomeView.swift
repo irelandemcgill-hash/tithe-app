@@ -96,6 +96,30 @@ struct HomeMetricModel: Equatable {
 
 // MARK: - The view
 
+/// Fix round 1 (review finding 1). Home's timeline: every minute, as before, plus at most ONE
+/// extra entry at `rollAt` (the H2 hero's 120 s deadline, `RedesignHomeMapping
+/// .reclaimedHeroDeadline`), so the hero rolls to the record at her 120 s rather than at the next
+/// minute boundary (up to ~179 s). The minute cadence itself is unchanged. Entries are ascending:
+/// the start of the current minute, then each following minute, with `rollAt` slotted in before
+/// the first minute boundary at or after it.
+struct HomeTimelineSchedule: TimelineSchedule {
+    let rollAt: Date?
+    var calendar: Calendar = .current
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
+        var next = calendar.dateInterval(of: .minute, for: startDate)?.start ?? startDate
+        var pending = rollAt.flatMap { $0 > startDate ? $0 : nil }
+        return AnyIterator {
+            if let extra = pending, extra < next {
+                pending = nil
+                return extra
+            }
+            defer { next = next.addingTimeInterval(60) }
+            return next
+        }
+    }
+}
+
 struct HomeView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
@@ -179,7 +203,7 @@ struct HomeView: View {
     @State private var obligationNoticeHasRendered = false
     /// Step 2 controller ruling (2026-09-29, on Task 4b). The two stored names the destination
     /// resolver reads, cached by `refresh()` (appear, scene active, after an obligation result),
-    /// so the redesign surface, which `TimelineView` re-renders every second, never reads the
+    /// so the redesign surface, which `TimelineView` re-renders every minute, never reads the
     /// Keychain in its render path. Declared unconditionally like the state above; only the
     /// flagged arm of `refresh()` writes them.
     @State private var cachedLinkedDestinationLabel: String?
@@ -247,7 +271,8 @@ struct HomeView: View {
         // the surface resolved (at most one is non-nil); with no record the method is nil and the
         // account name on record is used. The two stored names are the CACHED ones `refresh()`
         // reads (controller ruling, 2026-09-29): no store is read here, on a path the
-        // `TimelineView` re-runs every second. The resolver itself is pure.
+        // `TimelineView` re-runs every minute (and once at the H2 hero's deadline). The resolver
+        // itself is pure.
         let destination = DestinationNaming.destination(
             method: outstanding?.method ?? settledMethod ?? pendingRecord?.method,
             causeName: onboardingState.selectedCharity?.name,
@@ -284,17 +309,12 @@ struct HomeView: View {
             appCount: activeAppCount,
             stake: futureStakeText,
             outstandingAmount: outstanding?.amountOrGoal,
-            // U-12 (UX audit group 3, PROPOSAL 2026-09-20). Future path only — a gift has no
-            // deadline in code (FD-129(c)) and Fitness is never a money obligation
-            // (`ObligationPolicy.state`), so neither passes a value here.
-            outstandingWindowLabel: outstanding.flatMap { record in
-                record.method == .future
-                    ? RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: ObligationPolicy.windowCloses(for: record))
-                    : nil
-            },
+            // U-12's "N days left to move it." is no longer passed here: fix round 1 (controller
+            // ruling B) took it off the H2 card; it stays in the B4 sheet (`RedesignFulfillFlow`).
             // Step 2, Task 8 (H2): the figure is the hero only while the most recent recorded
-            // session ended within her 120 s (`RedesignHomeMapping.reclaimedHeroWindow`); `now` is
-            // this render's tick, so the record takes the hero's place on its own.
+            // session ended within her 120 s (`RedesignHomeMapping.reclaimedHeroWindow`). `now` is
+            // the timeline entry's date: minute boundaries plus one entry at the deadline
+            // (`HomeTimelineSchedule`, fix round 1), so the record takes the hero's place at 120 s.
             outstandingReclaimedSeconds: outstanding.flatMap {
                 RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: $0.triggeredAt, sessions: redesignSessionStamps, now: now)
             },
@@ -369,7 +389,9 @@ struct HomeView: View {
         // nested-flag reasoning as site (vi) above — this function only compiles under
         // REDESIGN_ENABLED already.
         #if REDESIGN_ENABLED
-        variants.outstandingIsLapsed = { if case .lapsed = surface { return true }; return false }()
+        // Fix round 1 (review finding 2; controller ruling): H2b keys on the record's window having
+        // passed, not on `ObligationSurface.lapsed`, which maintenance erases for Future records.
+        variants.outstandingIsLapsed = RedesignHomeMapping.outstandingIsLapsed(record: outstanding, now: now)
         #else
         #endif
         return RedesignHomeFlow(
@@ -424,8 +446,14 @@ struct HomeView: View {
             carriedAlertTap: { isPresentingDebtSettle = true }
         )
     }
+    /// Fix round 1 (review finding 1): the one extra timeline entry, at the H2 hero's 120 s.
+    private var heroRollAt: Date? {
+        RedesignHomeMapping.reclaimedHeroDeadline(sessions: redesignSessionStamps, now: Date())
+    }
     #else
     // Release: no redesign surface; the shipped surface below is the whole Home.
+    /// No hero to roll in Release: the timeline is the minute alone.
+    private var heroRollAt: Date? { nil }
     #endif
 
     /// Set by ReceiptView before returnToIdle; consumed in the phase onChange
@@ -1085,7 +1113,7 @@ struct HomeView: View {
             #if REDESIGN_ENABLED
             .sheet(isPresented: $isPresentingFulfill) {
                 if let fulfillRecord {
-                    RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult)
+                    RedesignFulfillFlow(record: fulfillRecord, onResult: applySheetResult)
                         .presentationDetents([.large])
                         .presentationBackground(TitheDark.tile)
                         .presentationCornerRadius(TitheDark.sheetTopRadius)
@@ -1119,7 +1147,8 @@ struct HomeView: View {
             // .everyMinute so the starting-soon countdown and the imminence
             // boundary stay honest while the screen is up — the resolver
             // re-answers with a fresh `now` once a minute, not per frame.
-            TimelineView(.everyMinute) { context in
+            // Fix round 1: plus one entry at the H2 hero's 120 s deadline (`HomeTimelineSchedule`).
+            TimelineView(HomeTimelineSchedule(rollAt: heroRollAt)) { context in
                 let now = context.date
                 let inputs = Self.makeInputs(
                     isShieldAuthorized: focusAuthService.isAuthorized,
@@ -1553,14 +1582,25 @@ struct HomeView: View {
         }
     }
 
-    // Obligation plan Task 2: loses `private` so `RedesignFulfillFlow(onResult: applyObligationResult)`
-    // can pass it as a closure from the `.navigationDestination(isPresented:)` site above (site
-    // (ii), `:818`). Body unchanged.
-    //
-    // Comment corrected 2026-09-13 (plan 6 final review, item 5): this said `.navigationDestination
-    // (item:)`; the actual site is `.navigationDestination(isPresented: $isPresentingFulfill)`, as
-    // this file's own `:151` already notes for the ledger destinations (never `item:`, since that
-    // would need `ConsequenceRecord` to conform to `Identifiable`).
+    /// Step 2 fix round 1 (controller ruling A). B4's results, as the sheet reports them. A failed
+    /// check is stated INSIDE the sheet (P-98, "Moves off Home and into the sheet as the result of
+    /// a failed check"), so Home does not write it as its notice too: it only refreshes, in case
+    /// the attempt touched the record. Every other result goes to `applyObligationResult`, whose
+    /// body is unchanged.
+    @MainActor
+    func applySheetResult(_ result: SettlementService.SettleResult) {
+        if RedesignFulfillFlow.keepsSheetOpen(after: result) {
+            refresh()
+        } else {
+            applyObligationResult(result)
+        }
+    }
+
+    // Obligation plan Task 2: loses `private` so the fulfill flow can report into it from the
+    // fulfill destination above (site (ii)). Body unchanged. Step 2 Task 8b / fix round 1: that
+    // destination is B4's `.sheet(isPresented: $isPresentingFulfill)`, and the flow reports through
+    // `applySheetResult`, which forwards every result but a failed check here. (Never `item:`,
+    // since that would need `ConsequenceRecord` to conform to `Identifiable`.)
     @MainActor
     func applyObligationResult(_ result: SettlementService.SettleResult) {
         obligationWorking = false
@@ -1755,7 +1795,9 @@ struct HomeView: View {
         if let node = ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) {
             switch node {
             case "fulfillLinked", "fulfillNotLinked", "fulfillLapsed":
-                if let (record, _, _) = obligationCard(obligationSurface(now: Date())) {
+                // Fix round 1 (review finding 5): once per launch, not on every `refresh()`.
+                if !ObligationSeed.hasOpenedFulfill, let (record, _, _) = obligationCard(obligationSurface(now: Date())) {
+                    ObligationSeed.hasOpenedFulfill = true
                     fulfillRecord = record
                     isPresentingFulfill = true
                 }

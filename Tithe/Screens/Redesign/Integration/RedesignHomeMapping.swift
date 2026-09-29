@@ -379,11 +379,38 @@ enum RedesignHomeMapping {
     /// recent recorded session ended within `reclaimedHeroWindow` of `now`. Past it, nil: the
     /// figure drops out and the record becomes the hero. Reads the recorded stamps only
     /// (`HomeView.redesignSessionStamps`, SwiftData, read-only); nothing is added to the session
-    /// engine. `now` is the `TimelineView` tick, so the hero rolls over on its own.
+    /// engine.
+    ///
+    /// `now` is the date of the `TimelineView` entry being drawn: a minute boundary, or the one
+    /// extra entry `HomeTimelineSchedule` adds at `reclaimedHeroDeadline` (fix round 1: the minute
+    /// cadence alone let the figure stand up to ~179 s). `abs()` because that entry's date can sit
+    /// a moment BEFORE the stamp it is judged against: the first render after a session ends is a
+    /// minute entry that began before the SwiftData mirror wrote `endedAt`, so the age reads
+    /// slightly negative, and a negative age is "just ended", not "no session".
     static func outstandingHeroSeconds(triggeredAt: Date, sessions: [SessionStamp], now: Date) -> Int? {
         guard let latest = sessions.map(\.endedAt).max(),
               abs(now.timeIntervalSince(latest)) <= reclaimedHeroWindow else { return nil }
         return outstandingReclaimedSeconds(triggeredAt: triggeredAt, sessions: sessions)
+    }
+
+    /// Fix round 1 (review finding 1). The moment the H2 hero must roll over to the record: the
+    /// latest session's end plus her 120 s, while that moment is still ahead of `now`; nil once it
+    /// has passed or with no session. `HomeView` adds it to its minute timeline as one extra entry.
+    static func reclaimedHeroDeadline(sessions: [SessionStamp], now: Date) -> Date? {
+        guard let latest = sessions.map(\.endedAt).max() else { return nil }
+        let deadline = latest.addingTimeInterval(reclaimedHeroWindow)
+        return deadline > now ? deadline : nil
+    }
+
+    /// Fix round 1 (review finding 2; controller ruling). H2b is the record's WINDOW having passed,
+    /// not `ObligationSurface.lapsed`: foreground maintenance (`ObligationPolicy.lapse`) clears a
+    /// Future record's `claimedAt`, which turns the surface back to `.outstanding` while the seven
+    /// days are long gone. So: the record was lapsed (`lapsedAt`), or its window has passed by
+    /// `ObligationPolicy`'s own clock (read-only). A gift past its window reads H2b too (P-114 and
+    /// P-99; "Confirm on my word" is offered to it there, FD-130(b)).
+    static func outstandingIsLapsed(record: ConsequenceRecord?, now: Date) -> Bool {
+        guard let record else { return false }
+        return record.lapsedAt != nil || ObligationPolicy.windowHasPassed(for: record, now: now)
     }
 
     /// P-108, "38h 2m in August": last month's reclaimed time and last month's name, whenever

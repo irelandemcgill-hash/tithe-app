@@ -201,6 +201,12 @@ struct FulfillScreen: View {
     /// call: the VoiceOver label the shipped `FulfillSheet` already uses for the same wait
     /// (`Tithe/Screens/LedgerView.swift:740`, "Checking for your transfer"), not new copy.
     var workingLabel: String? = nil
+    /// Fix round 1 (review finding 8): true while the check runs. Only the pill shows it, with the
+    /// glass pill's own disabled treatment; nothing else on the sheet dims (the 55% floor).
+    var working: Bool = false
+    /// Fix round 1 (controller ruling A): the refused state. P-98, handed in by the flow after a
+    /// failed check, drawn once above the pill while the pill stays enabled. `nil` draws nothing.
+    var notice: String? = nil
     /// Hunt #20 (2026-09-20). A charity obligation is not a bank transfer: the gift's words come
     /// in from `RedesignObligationMapping.fulfillCopy` (its gift arm, unchanged in step 2), which
     /// omits the sub and the footnote rather than replacing them. Every default is the Future
@@ -266,11 +272,23 @@ struct FulfillScreen: View {
 
             Spacer(minLength: Metrics.ctaMinimumGap)
 
+            if let notice, !notice.isEmpty {
+                Text(notice)
+                    .font(TitheTypography.Handoff.labelStrong)
+                    .foregroundStyle(TitheDark.ink)
+                    .titheLineBox(.bodyMedium)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, Metrics.noticeGap)
+                    .accessibilityLabel(notice)
+                    .onAppear { AccessibilityNotification.Announcement(notice).post() }
+            }
+
             VStack(spacing: Metrics.ctaBlockGap) {
                 // Ruling A-3's de-duplication: `RedesignFulfillFlow.claim` plays
                 // `TitheHaptics.action()` on this tap inside its double-tap latch, so the pill
                 // defers. `attestAction` rides a `TitheQuietLink`, which plays nothing of its own.
-                TithePillButton(ctaOverride ?? Copy.cta, style: .glass, haptic: .none, action: transferAction)
+                TithePillButton(ctaOverride ?? Copy.cta, style: .glass, enabled: !working, haptic: .none, action: transferAction)
                     // 2026-09-20 (hunt #20): the fallback is the SIGHTED label, which is
                     // `ctaOverride` wherever one is supplied.
                     .accessibilityLabel(workingLabel ?? ctaOverride ?? Copy.cta)
@@ -381,6 +399,8 @@ struct FulfillScreen: View {
         static let ctaMinimumGap: CGFloat = 24
         /// 00-SHELL CTA block `gap:8px`.
         static let ctaBlockGap: CGFloat = 8
+        /// P-98 to the pill (the refused state).
+        static let noticeGap: CGFloat = 16
         /// The pill's foot to the sheet's safe-area foot.
         static let bottomPadding: CGFloat = 8
     }

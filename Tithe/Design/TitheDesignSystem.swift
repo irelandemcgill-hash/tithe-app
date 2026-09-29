@@ -1682,11 +1682,11 @@ enum TitheDark {
     /// Caption rung; H1's eyebrow. Alpha 0.60 (above the 55% floor).
     static let ink60 = ink.opacity(0.60)
 
-    /// Hairline borders and dividers — ink at 15%. Its own named rung (not
-    /// one of the four ladder steps above) built the same way.
     /// Step 2, Task 8 (B4): the sheet's top radius, "matching G2e" (`EmailAuthSheet`'s 28).
     static let sheetTopRadius: CGFloat = 28
 
+    /// Hairline borders and dividers — ink at 15%. Its own named rung (not
+    /// one of the four ladder steps above) built the same way.
     static let hairline = ink.opacity(0)   // handoff: "No hairlines" (Playbook, 2026-09-27; was 0.15). Token kept so call sites compile; it draws nothing.
 
     // MARK: - Handoff surface grammar (design_handoff_tithe_launch README → Design tokens, 2026-09-27)

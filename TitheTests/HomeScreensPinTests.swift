@@ -428,26 +428,13 @@ final class HomeScreensPinTests: XCTestCase {
 
     // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
 
-    /// The obligation card's U-12 line is gated on `content.outstandingWindowLabel` being
-    /// non-empty and sits under P-97 at P-97's own rung.
-    ///
-    /// Step 2, Task 8 (DATED CORRECTION, 2026-09-29): the card was rebuilt as her v2
-    /// (`transferCard`), so the pin reads that card; the old spacer count went with the old card.
-    ///
-    /// Named mutant: delete the `if !content.outstandingWindowLabel.isEmpty` guard (always
-    /// render, even empty) — dies on the "absent when empty" assertion.
+    /// Fix round 1 (controller ruling B, DATED CORRECTION 2026-09-29): the U-12 line left the H2
+    /// card (her card list omits it) and lives in the B4 sheet. The card no longer reads it; the
+    /// sheet's line is pinned in `RedesignObligationFlowPinTests
+    /// .test_theWindowLineLivesInTheSheetNotOnTheCard`.
     func testActionOutstandingWindowLineIsGatedAndUsesTheCardsOwnFinePrintRung() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        guard let blockStart = source.range(of: "private func transferCard(_ words: TransferCardCopy) -> some View {"),
-              let blockEnd = source.range(of: "private var outstandingNoticeModule: some View {") else {
-            return XCTFail("could not isolate transferCard")
-        }
-        let block = String(source[blockStart.upperBound..<blockEnd.lowerBound])
-        XCTAssertTrue(block.contains("if !content.outstandingWindowLabel.isEmpty"),
-                      "the line is absent, not blank, when there is nothing to say")
-        XCTAssertTrue(block.contains("Text(content.outstandingWindowLabel)"))
-        XCTAssertEqual(block.components(separatedBy: ".foregroundStyle(TitheDark.ink75)").count - 1, 2,
-                       "P-97 and the window line share one rung")
+        XCTAssertFalse(source.contains("Text(content.outstandingWindowLabel)"), "no window line on Home's card")
     }
 
     /// `RedesignHomeMapping.content(_:)` carries the new field through from `Sources`, empty by
@@ -719,6 +706,12 @@ final class HomeScreensPinTests: XCTestCase {
         let gift = RedesignHomeScreen.transferCardCopy(isLapsed: false, isGift: true, destination: "American Red Cross")
         XCTAssertEqual(gift.destinationLine, "to American Red Cross")
         XCTAssertEqual(gift.cta, CopyBank.Obligation.giveCTA)
+        // Fix round 1 (finding 3): a gift past its window reads H2b's two lines with the gift CTA.
+        let lapsedGift = RedesignHomeScreen.transferCardCopy(isLapsed: true, isGift: true, destination: "American Red Cross")
+        XCTAssertEqual(lapsedGift.firstLine, "The 7 days passed.")
+        XCTAssertEqual(lapsedGift.body,
+                       "It stays open until you move it or confirm on your word. Reclaiming starts again once it does.")
+        XCTAssertEqual(lapsedGift.cta, CopyBank.Obligation.giveCTA)
     }
 
     /// Her H2 rule: ""Start reclaiming" does not show while a transfer is open." H2b: "The old

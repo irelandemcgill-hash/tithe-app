@@ -252,6 +252,62 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertEqual(RedesignHomeMapping.content(s).outstandingReclaimedLabel, "1h 30m", "Durations read \"1h 30m\"")
     }
 
+    /// Fix round 1 (review finding 1). The hero used to hold until the next minute entry (~179 s).
+    /// The deadline is the latest end plus 120 s while still ahead, and Home's timeline carries it
+    /// as one extra entry between minute boundaries, the minute cadence unchanged.
+    ///
+    /// *** NAMED MUTANTS: `fr1-no-entry` (`HomeTimelineSchedule` ignores `rollAt`) dies on the
+    /// entry assertion; `fr1-deadline-late` (`+ 180`) dies on the deadline assertion. ***
+    func test_theHeroRollsAtHer120SecondsNotAtTheNextMinute() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let ended = Date(timeIntervalSince1970: 1_800_000_010)   // 10 s past a minute boundary
+        let sessions = [RedesignHomeMapping.SessionStamp(endedAt: ended, durationSeconds: 5_400)]
+        XCTAssertEqual(RedesignHomeMapping.reclaimedHeroDeadline(sessions: sessions, now: ended.addingTimeInterval(5)),
+                       ended.addingTimeInterval(120))
+        XCTAssertNil(RedesignHomeMapping.reclaimedHeroDeadline(sessions: sessions, now: ended.addingTimeInterval(121)),
+                     "past the deadline there is nothing to schedule")
+        XCTAssertNil(RedesignHomeMapping.reclaimedHeroDeadline(sessions: [], now: ended))
+        let start = ended.addingTimeInterval(5)
+        let schedule = HomeTimelineSchedule(rollAt: ended.addingTimeInterval(120), calendar: calendar)
+        let entries = Array(schedule.entries(from: start, mode: .normal).prefix(5))
+        let minute = calendar.dateInterval(of: .minute, for: start)!.start
+        XCTAssertEqual(entries, [minute, minute.addingTimeInterval(60), minute.addingTimeInterval(120),
+                                 ended.addingTimeInterval(120), minute.addingTimeInterval(180)],
+                       "the minutes, plus one entry at the deadline, in order")
+        let plain = Array(HomeTimelineSchedule(rollAt: nil, calendar: calendar).entries(from: start, mode: .normal).prefix(3))
+        XCTAssertEqual(plain, [minute, minute.addingTimeInterval(60), minute.addingTimeInterval(120)], "no deadline: minutes alone")
+        // At the deadline entry the figure is gone.
+        XCTAssertNil(RedesignHomeMapping.outstandingHeroSeconds(triggeredAt: ended, sessions: sessions,
+                                                                now: ended.addingTimeInterval(120.5)))
+    }
+
+    /// Fix round 1 (review finding 2; controller ruling). H2b keys on the record's window having
+    /// passed. `ObligationPolicy.lapse` clears a Future record's `claimedAt`, so the surface reads
+    /// `.outstanding` again; the window is still gone and the picture is H2b.
+    ///
+    /// *** NAMED MUTANT `fr1-surface-key` (`outstandingIsLapsed` returns `lapsedAt != nil` only)
+    /// dies on the past-window-no-claim assertion. ***
+    func test_h2bKeysOnTheWindowHavingPassedNotOnTheSurface() {
+        let trigger = Date(timeIntervalSince1970: 1_800_000_000)
+        let open = ConsequenceRecord(id: UUID(), triggeredAt: trigger, method: .future, amountOrGoal: 40,
+                                     goalType: nil, outcome: .owed)
+        XCTAssertFalse(RedesignHomeMapping.outstandingIsLapsed(record: open, now: trigger.addingTimeInterval(86_400)), "day 1: H2")
+        XCTAssertTrue(RedesignHomeMapping.outstandingIsLapsed(record: open, now: trigger.addingTimeInterval(8 * 86_400)),
+                      "past the window with claimedAt nil (maintenance cleared it): H2b")
+        XCTAssertEqual(ObligationPolicy.state(of: open, now: trigger.addingTimeInterval(8 * 86_400)), .outstanding,
+                       "the surface alone would have said outstanding here")
+        let lapsed = ConsequenceRecord(id: UUID(), triggeredAt: trigger, method: .future, amountOrGoal: 40,
+                                       goalType: nil, outcome: .owed, lapsedAt: trigger.addingTimeInterval(86_400))
+        XCTAssertTrue(RedesignHomeMapping.outstandingIsLapsed(record: lapsed, now: trigger.addingTimeInterval(2 * 86_400)),
+                      "a record marked lapsed is H2b")
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: trigger, method: .cause, amountOrGoal: 10,
+                                     goalType: nil, outcome: .owed, claimedAt: trigger)
+        XCTAssertTrue(RedesignHomeMapping.outstandingIsLapsed(record: gift, now: trigger.addingTimeInterval(8 * 86_400)),
+                      "finding 3: a gift past its window reads H2b too")
+        XCTAssertFalse(RedesignHomeMapping.outstandingIsLapsed(record: nil, now: trigger))
+    }
+
     /// P-108 ("%@ in %@"), her "Comparison line": "Whenever both months have data, P-108 shows on
     /// the record card". Last month's figure is `focusSeconds - focusSecondsDelta`; nil delta is
     /// the narrative's own "one of the months has no session".
@@ -545,17 +601,15 @@ final class RedesignHomeMappingTests: XCTestCase {
                                     accountMask: "7734", accountType: "savings")
         let label = RedesignObligationMapping.destinationLabel(for: account)
         XCTAssertEqual(label, "Chase Savings")
-        let intoRow = RedesignObligationMapping.fulfillRowValues(source: nil, destination: label,
-                                                                 destinationFallback: "unused").into
-        XCTAssertEqual(intoRow, "Chase Savings")
+        // Step 2 fix round 1: the Into row is gone (her sheet draws Amount and From); the label is
+        // the headline's destination through the resolver.
         XCTAssertEqual(DestinationNaming.destination(method: .future, causeName: nil,
                                                      linkedAccountName: label, memberName: "the house"),
-                       intoRow, "the headline's destination and the Into row agree")
+                       "Chase Savings", "the headline's destination is the linked account's label")
         XCTAssertNil(RedesignObligationMapping.destinationLabel(for: nil))
 
         let flow = try Self.code("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift")
         XCTAssertTrue(flow.contains("let linkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())"))
-        XCTAssertTrue(flow.contains("destination: linkedDestinationLabel,"), "the Into row reads the one label")
         XCTAssertTrue(flow.contains("linkedAccountName: linkedDestinationLabel,"), "the headline reads the one label")
         XCTAssertFalse(flow.contains(".accountName"), "the raw Plaid account name reaches no destination string")
         let home = try Self.code("Tithe/Screens/Home/HomeView.swift")

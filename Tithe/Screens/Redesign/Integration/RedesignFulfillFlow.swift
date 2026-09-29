@@ -28,6 +28,18 @@ struct RedesignFulfillFlow: View {
     let onResult: (SettlementService.SettleResult) -> Void
 
     @State private var working = false
+    /// Fix round 1 (controller ruling A): the refused state. Her B4 rule: "a failed check shows
+    /// the P-98 notice inside the sheet". Raised by `claim()` on `.failed`, lowered only by the
+    /// next attempt; closing the sheet discards it with the view. Shown once, then retired.
+    @State private var checkFailed: Bool = {
+        #if DEBUG
+        // Capture aid (DEBUG only): `-titheSeedSheetRefused` opens the seeded sheet already
+        // refused, since a simulator cannot make a real check fail on demand.
+        return ObligationSeed.startsRefused(arguments: ProcessInfo.processInfo.arguments)
+        #else
+        return false
+        #endif
+    }()
     /// Hunt #18 (2026-09-20). The cause picker that already ships (`SettingsView.swift:1005-1006`),
     /// presented in place of a rail call that cannot succeed. Not a money surface: choosing a
     /// cause writes the member's own setting and nothing else.
@@ -36,20 +48,17 @@ struct RedesignFulfillFlow: View {
     var body: some View {
         let linkState = RedesignObligationMapping.fulfillLinkState(hasDestination: settlementService.hasLinkedDestination)
         let amount = LedgerNarrative.formatDollars(record.amountOrGoal)
-        // Fix round 2 (F5a): resolve the two row VALUES once, with fallback, before handing them
-        // to `fulfillRows` — a linked state must never render an empty "From"/"Into" just because
-        // one Keychain role is missing while `hasLinkedDestination` (a different fact) says true.
         let memberDestinationName = OnboardingStore().loadDestinationName()
-        let destinationFallback = memberDestinationName ?? onboardingState.destinationType.label.capitalized
-        // Step 2 controller ruling (on D6): one label for the Into row AND the headline's
-        // destination, read once here.
+        // Step 2 controller ruling (on D6): the linked destination's label, for the headline's
+        // destination through the resolver, read once here.
         let linkedDestinationLabel = RedesignObligationMapping.destinationLabel(for: LinkedAccountStore().loadDestination())
-        let values = RedesignObligationMapping.fulfillRowValues(
-            source: LinkedAccountStore().load().map {
+        // Fix round 2 (F5a), narrowed in step 2 fix round 1: the From row never renders empty
+        // while `hasLinkedDestination` (a different fact) says linked. The Into row is gone (her
+        // sheet draws Amount and From), so only the source is resolved.
+        let source = RedesignObligationMapping.fulfillSourceLabel(
+            LinkedAccountStore().load().map {
                 RedesignObligationMapping.accountLabel(institution: $0.institutionName, type: $0.accountType)
-            },
-            destination: linkedDestinationLabel,
-            destinationFallback: destinationFallback
+            }
         )
         // Step 2 (rulings addendum 36, B4; D6). The headline's destination is the ONE resolver's,
         // over the record's own method and the same three names Home reads, read-only.
@@ -72,7 +81,7 @@ struct RedesignFulfillFlow: View {
             rows: RedesignObligationMapping.fulfillRows(
                 linkState: linkState,
                 amount: amount,
-                source: values.from
+                source: source
             ),
             transferDestination: transferDestination
         )
@@ -86,9 +95,12 @@ struct RedesignFulfillFlow: View {
             // Obligation plan 6 final-review fix (item 3): the shipped `FulfillSheet`'s own
             // VoiceOver string for this exact wait (`Tithe/Screens/LedgerView.swift:740`,
             // `.accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)`) — not
-            // new copy. A sighted member still reads "I've made the transfer" at 0.5 opacity
-            // (`.disabled(working)` below draws it inert); this only changes what VoiceOver says.
+            // new copy. Fix round 1 (review finding 8): the sighted pill takes the glass pill's own
+            // disabled treatment (`working`), and nothing else on the sheet dims.
             workingLabel: working ? "Checking for your transfer" : nil,
+            working: working,
+            // Ruling A: P-98 above the pill after a failed check, until the next attempt.
+            notice: checkFailed ? CopyBank.Obligation.checkFailedNotice : nil,
             headlineOverride: copy.headline,
             subVisible: copy.sub != nil,
             footnoteVisible: copy.footnote != nil,
@@ -102,7 +114,10 @@ struct RedesignFulfillFlow: View {
             destination: transferDestination
         )
         .disabled(working)
-        .opacity(working ? 0.5 : 1)
+        // Fix round 1 (review finding 4): no swipe-down while the check is in flight. Here rather
+        // than on HomeView's `.sheet`: `working` is this view's state, and the modifier governs the
+        // sheet that presents it.
+        .interactiveDismissDisabled(working)
         // Hunt #18 (2026-09-20). The picker the shipped Settings row already presents, reached
         // here because this is where the member asked to give and the cause is missing.
         .sheet(isPresented: $isPresentingCausePicker) {
@@ -166,13 +181,28 @@ struct RedesignFulfillFlow: View {
             return
         }
         working = true
+        checkFailed = false
         TitheHaptics.action()
         Task { @MainActor in
             let result = await settlementService.settle(record: record, userId: authService.currentUser?.uid ?? "")
             working = false
-            dismiss()
-            onResult(result)
+            // Fix round 1 (controller ruling A): a failed check stays in the sheet and says P-98
+            // there; every other result closes the sheet and reports, as before.
+            if Self.keepsSheetOpen(after: result) {
+                onResult(result)
+                checkFailed = true
+            } else {
+                dismiss()
+                onResult(result)
+            }
         }
+    }
+
+    /// Ruling A, pure: only a failed check keeps B4 open (settled goes to H7, pending to H6, and
+    /// every other result is Home's to state, unchanged).
+    static func keepsSheetOpen(after result: SettlementService.SettleResult) -> Bool {
+        if case .failed = result { return true }
+        return false
     }
 
     /// "Confirm on my word" — Ruling C, only where the witness cannot structurally operate

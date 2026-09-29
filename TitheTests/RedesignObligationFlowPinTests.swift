@@ -234,8 +234,10 @@ final class RedesignObligationFlowPinTests: XCTestCase {
             return XCTFail("B4 is not presented as a sheet")
         }
         let body = String(code[sheet.upperBound...].prefix(600))
-        XCTAssertTrue(body.contains("RedesignFulfillFlow(record: fulfillRecord, onResult: applyObligationResult)"),
-                      "the sheet holds the unchanged flow, and the result goes to the unchanged handler")
+        // Fix round 1 (ruling A): results go through `applySheetResult`, which forwards all but a
+        // failed check to the unchanged `applyObligationResult`.
+        XCTAssertTrue(body.contains("RedesignFulfillFlow(record: fulfillRecord, onResult: applySheetResult)"),
+                      "the sheet holds the flow, and its results go through applySheetResult")
         XCTAssertTrue(body.contains(".presentationDetents([.large])"), "large detent only")
         XCTAssertTrue(body.contains(".presentationBackground(TitheDark.tile)"), "the espresso surface")
         XCTAssertTrue(body.contains(".presentationCornerRadius(TitheDark.sheetTopRadius)"))
@@ -313,16 +315,91 @@ final class RedesignObligationFlowPinTests: XCTestCase {
                        "the screen's default destination is the rulings' fallback, never a bank's name")
     }
 
-    /// The sheet's check keeps today's behaviour byte for byte: `claim()` and `attest()` still
-    /// `dismiss()` and then hand the result to `applyObligationResult` (settled -> H7, pending ->
-    /// H6); `attestVisible` still reads the one live rule.
+    /// The sheet's check keeps today's behaviour except where ruling A moves it: `attest()` still
+    /// `dismiss()`es and then reports; `claim()` does the same for every result but `.failed`,
+    /// which keeps the sheet open and raises the refused state. `attestVisible` still reads the
+    /// one live rule.
     func test_theSheetKeepsTodaysCheckAndResultHandling() throws {
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
-        XCTAssertEqual(flow.components(separatedBy: "dismiss()\n            onResult(result)").count - 1, 2,
-                       "claim() and attest() dismiss and then report, as before the sheet")
+        XCTAssertEqual(flow.components(separatedBy: "dismiss()\n            onResult(result)").count - 1, 1,
+                       "attest() dismisses and then reports, as before the sheet")
+        XCTAssertTrue(flow.contains("""
+                    if Self.keepsSheetOpen(after: result) {
+                        onResult(result)
+                        checkFailed = true
+                    } else {
+                        dismiss()
+                        onResult(result)
+                    }
+        """), "claim(): a failed check stays in the sheet; every other result closes it and reports")
         XCTAssertTrue(flow.contains("return RedesignObligationMapping.attestVisible("))
         XCTAssertTrue(flow.contains("workingLabel: working ? \"Checking for your transfer\" : nil"),
                       "checking: the pill works under the shipped VoiceOver string, no new copy")
+        XCTAssertTrue(flow.contains(".interactiveDismissDisabled(working)"), "no swipe-down during the check")
+        XCTAssertFalse(flow.contains(".opacity(working"), "finding 8: the sheet itself never dims")
+    }
+
+    // MARK: - Step 2 fix round 1: the refused state (controller ruling A)
+
+    /// Ruling A: "a failed check shows the P-98 notice inside the sheet", shown once, pill enabled,
+    /// cleared only by a new attempt; and Home does not also state it.
+    ///
+    /// *** NAMED MUTANTS: `fr1-keeps-all` (`keepsSheetOpen` true for every result) dies on the
+    /// `.pendingWitness` assertion; `fr1-home-dup` (`applySheetResult` forwards `.failed` to
+    /// `applyObligationResult`) dies on the Home assertion; `fr1-sticky` (the `checkFailed = false`
+    /// at the start of a new attempt removed) dies on the reset assertion. ***
+    func test_aFailedCheckStaysInTheSheetAsP98AndNotOnHome() throws {
+        XCTAssertTrue(RedesignFulfillFlow.keepsSheetOpen(after: .failed("witness unreachable")))
+        XCTAssertFalse(RedesignFulfillFlow.keepsSheetOpen(after: .pendingWitness), "pending closes the sheet (H6)")
+        XCTAssertFalse(RedesignFulfillFlow.keepsSheetOpen(after: .withdrawn), "a withdrawn transfer stays Home's notice")
+        XCTAssertFalse(RedesignFulfillFlow.keepsSheetOpen(after: .needsRelink))
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flow.contains("notice: checkFailed ? CopyBank.Obligation.checkFailedNotice : nil"),
+                      "the sheet states P-98, the existing constant")
+        guard let claim = flow.range(of: "private func claim() {"),
+              let attempt = flow.range(of: "working = true", range: claim.upperBound..<flow.endIndex) else {
+            return XCTFail("could not isolate claim()")
+        }
+        XCTAssertTrue(flow[attempt.upperBound...].prefix(60).contains("checkFailed = false"),
+                      "a new attempt, and only that, clears P-98")
+        XCTAssertEqual(CopyBank.Obligation.checkFailedNotice, "Couldn\u{2019}t check just now.")
+        // The sheet draws it above the pill, and the pill stays enabled but for the check itself.
+        let screens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        guard let notice = screens.range(of: "if let notice, !notice.isEmpty {"),
+              let pill = screens.range(of: "TithePillButton(ctaOverride ?? Copy.cta") else {
+            return XCTFail("the refused state is not drawn")
+        }
+        XCTAssertLessThan(notice.lowerBound, pill.lowerBound, "P-98 sits above the pill")
+        XCTAssertTrue(screens.contains("enabled: !working"), "the pill is enabled in the refused state")
+        // Home does not duplicate it: a failed sheet check never reaches applyObligationResult.
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        guard let start = home.range(of: "func applySheetResult("),
+              let end = home.range(of: "func applyObligationResult(") else {
+            return XCTFail("could not isolate applySheetResult")
+        }
+        let body = String(home[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains("""
+                if RedesignFulfillFlow.keepsSheetOpen(after: result) {
+                    refresh()
+                } else {
+                    applyObligationResult(result)
+                }
+        """), "a failed sheet check refreshes Home and writes no notice there")
+    }
+
+    /// Ruling B: the U-12 "N days left to move it." line is not on the H2 card and stays in B4.
+    /// *** NAMED MUTANT `fr1-window-home`: the window line restored to `transferCard`; dies. ***
+    func test_theWindowLineLivesInTheSheetNotOnTheCard() throws {
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        guard let card = home.range(of: "private func transferCard(_ words: TransferCardCopy) -> some View {"),
+              let cardEnd = home.range(of: "private var outstandingNoticeModule: some View {") else {
+            return XCTFail("could not isolate transferCard")
+        }
+        XCTAssertFalse(home[card.upperBound..<cardEnd.lowerBound].contains("outstandingWindowLabel"),
+                       "the card omits the window line (her card list)")
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flow.contains("RedesignObligationMapping.daysLeftToMoveLabel(now: Date(), windowCloses: ObligationPolicy.windowCloses(for: record))"),
+                      "the sheet keeps the window line (the details are in the sheet)")
     }
 
     /// D1 (2026-09-29): the shell draws its own tab bar, so `titheRedesignPush()` must take THAT bar

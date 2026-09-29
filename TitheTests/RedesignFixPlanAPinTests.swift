@@ -111,7 +111,7 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         // cause picker instead of the rail.
         // Step 2, Task 8b (DATED CORRECTION, 2026-09-29): her sheet's pill is glass, so the call
         // gained `style: .glass`; the rule held here, `haptic: .none`, is unchanged.
-        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, style: .glass, haptic: .none, action: transferAction)"),
+        XCTAssertTrue(obligation.contains("TithePillButton(ctaOverride ?? Copy.cta, style: .glass, enabled: !working, haptic: .none, action: transferAction)"),
                       "FulfillScreen's pill defers to RedesignFulfillFlow.claim's own action()")
         // …and only that one. The H2 / H2b card's pill (was `ObLapsedScreen`'s, retired in step 2
         // Task 8) runs `RedesignHomeFlow`'s `completeTransfer`, which plays nothing, so it keeps

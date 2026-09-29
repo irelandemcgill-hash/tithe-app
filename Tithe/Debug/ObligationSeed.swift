@@ -27,6 +27,16 @@ enum ObligationSeed {
 
     /// Pure parser: the node named after `-titheSeedObligation`, or nil when absent or
     /// unrecognized — `HomeSeed.node(arguments:)`'s own "no crash on a bad seed" discipline.
+    /// Step 2 fix round 1 (review finding 5): the fulfill seeds open B4 once per launch. Without
+    /// this, every `HomeView.refresh()` (a result, a scene change) opened the sheet again.
+    static var hasOpenedFulfill = false
+
+    /// Step 2 fix round 1: `-titheSeedSheetRefused` draws B4's refused state (P-98 above the pill)
+    /// for a capture. Reads nothing, writes nothing.
+    static func startsRefused(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedSheetRefused")
+    }
+
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedObligation"), nodes.contains(name) else { return nil }
         return name

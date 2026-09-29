@@ -92,18 +92,10 @@ final class RedesignObligationMappingTests: XCTestCase {
     // MARK: - Fix round 2, F5a
 
     /// *** NAMED MUTANT — swapping the fallback order dies here. ***
+    /// Step 2 fix round 1: `fulfillRowValues` narrowed to `fulfillSourceLabel` with the Into row.
     func test_fulfillRowValuesFallBackWhenAnAccountIsMissing() {
-        let bothMissing = RedesignObligationMapping.fulfillRowValues(source: nil, destination: nil, destinationFallback: "Savings")
-        XCTAssertEqual(bothMissing.from, "Checking")
-        XCTAssertEqual(bothMissing.into, "Savings")
-
-        let bothPresent = RedesignObligationMapping.fulfillRowValues(source: "Chase Checking", destination: "Chase Savings", destinationFallback: "Savings")
-        XCTAssertEqual(bothPresent.from, "Chase Checking")
-        XCTAssertEqual(bothPresent.into, "Chase Savings")
-
-        let destinationMissing = RedesignObligationMapping.fulfillRowValues(source: "Chase Checking", destination: nil, destinationFallback: "Savings")
-        XCTAssertEqual(destinationMissing.from, "Chase Checking")
-        XCTAssertEqual(destinationMissing.into, "Savings")
+        XCTAssertEqual(RedesignObligationMapping.fulfillSourceLabel(nil), "Checking")
+        XCTAssertEqual(RedesignObligationMapping.fulfillSourceLabel("Chase Checking"), "Chase Checking")
     }
 
     /// 2026-09-20 (pre-release fixes Task 4, hunt #1): `attestVisible` gained a leading `method`
