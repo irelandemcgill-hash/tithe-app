@@ -133,6 +133,13 @@ struct RedesignOnboardingContainerView: View {
                     if authService.currentUser != nil && !state.lastNavigationWasBack {
                         state.advance()
                     }
+                    #if DEBUG
+                    // Step 2, Task 10: the capture seam for G2e's disabled Continue.
+                    if OnboardingSeed.opensEmailSheet(arguments: ProcessInfo.processInfo.arguments) {
+                        emailSheetMode = .create
+                        showEmailSheet = true
+                    }
+                    #endif
                 }
                 .onChange(of: authService.currentUser) { _, newUser in
                     if newUser != nil { state.advance() }

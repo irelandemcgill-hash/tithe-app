@@ -128,6 +128,45 @@ final class TithePrimitivesPinTests: XCTestCase {
     // MARK: - 2 · TitheHoldButton
 
     /// Named mutant target: `holdDuration` 900ms → 500ms.
+    /// Step 2, Task 10 (carried from Task 8, round 2). "Nothing may sit below 55%." A disabled
+    /// glass pill's label is drawn at the 55% rung by `Metrics.ink(for: .glass, enabled: false)`;
+    /// SwiftUI's `.plain` button style dimmed a disabled label AGAIN on top (about 32% measured on
+    /// G2e's Continue). Rendered, not read: the brightest label pixel of a disabled glass pill over
+    /// black must be cream at 0.55 over the glass fill (skye at 0.20 over black), red channel
+    /// 0.55 x 245 + 0.45 x (0.20 x 168) = 149.9.
+    ///
+    /// *** NAMED MUTANT `10-pill-plain-style`: put `.buttonStyle(.plain)` back; dies. ***
+    @MainActor
+    func testADisabledGlassPillLabelHoldsTheFiftyFiveFloor() throws {
+        func brightestRed(enabled: Bool) throws -> Double {
+            let view = TithePillButton("Continue", style: .glass, enabled: enabled) {}
+                .frame(width: 300)
+                .background(Color.black)
+                .environment(\.colorScheme, .dark)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            let cg = try XCTUnwrap(renderer.cgImage)
+            let width = cg.width, height = cg.height
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            let context = try XCTUnwrap(CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8,
+                                                  bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            var best = 0.0
+            // The label sits in the pill's middle third; the 1.5pt skye stroke is outside it.
+            for y in (height / 3)..<(2 * height / 3) {
+                for x in (width / 4)..<(3 * width / 4) {
+                    best = max(best, Double(pixels[(y * width + x) * 4]))
+                }
+            }
+            return best
+        }
+        let enabled = try brightestRed(enabled: true)
+        XCTAssertEqual(enabled, 245, accuracy: 4, "the enabled label is full cream")
+        let disabled = try brightestRed(enabled: false)
+        XCTAssertEqual(disabled, 149.9, accuracy: 5, "a disabled glass pill's label sits exactly at the 55% rung")
+    }
+
     func testHoldButtonTimingPinsDurations() {
         XCTAssertEqual(TitheHoldButton.Metrics.holdDuration, 0.9, accuracy: 0.0001)
         XCTAssertEqual(TitheHoldButton.Metrics.releaseDrainDuration, 0.2, accuracy: 0.0001)

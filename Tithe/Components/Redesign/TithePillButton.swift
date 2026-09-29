@@ -216,7 +216,14 @@ struct TithePillButton: View {
             .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
             .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
         }
-        .buttonStyle(.plain)
+        // Step 2, Task 10 (carried from Task 8, round 2): NOT `.plain`. `.plain` dims a disabled
+        // label on its own, on top of the disabled ink this component already draws
+        // (`Metrics.ink(for:enabled:)`), so a disabled glass pill's 55% label rendered at about 28%
+        // (measured on G2e's Continue) and every other disabled style dimmed twice too. This style
+        // draws the label exactly as the component built it; `.disabled(!enabled)` below still
+        // makes the button inert. Pinned by rendering, `TithePrimitivesPinTests
+        // .testADisabledGlassPillLabelHoldsTheFiftyFiveFloor`.
+        .buttonStyle(UndimmedStyle())
         // CORRECTED 2026-09-20 (fix round 1, reviewer). This used to read `!enabled ||
         // isWorking`, which hands the whole button to SwiftUI's own disabled rendering while
         // working — the opposite of the brief ("the fill stays at full strength"): the ink/fill
@@ -237,6 +244,14 @@ struct TithePillButton: View {
         // A working pill's VALUE changes on its own (nothing the member did caused it) — the
         // same trait `ProgressView` itself carries, so VoiceOver does not re-announce every tick.
         .accessibilityAddTraits(isWorking ? .updatesFrequently : [])
+    }
+
+    /// The label as drawn, with no press or disabled treatment of the system's: the pill carries
+    /// its own press settle (`isPressed`) and its own disabled fill and ink.
+    private struct UndimmedStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+        }
     }
 
     /// P-61, PROPOSED — not final, not in the copy register. VoiceOver only.
