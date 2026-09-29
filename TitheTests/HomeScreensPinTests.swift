@@ -463,4 +463,28 @@ final class HomeScreensPinTests: XCTestCase {
         s.outstandingWindowLabel = "2 days left to move it."
         XCTAssertEqual(RedesignHomeMapping.content(s).outstandingWindowLabel, "2 days left to move it.")
     }
+
+    // MARK: - The header is the date alone (Playbook chrome, Step 2)
+
+    /// "The header shows only the date. The monogram is removed" (rulings, 2026-09-29). Every Home
+    /// surface that draws its own header takes the one `RedesignHomeDateHeader`: Futura 12,
+    /// 0.16em, uppercase, no icon, no monogram.
+    func test_theHomeHeaderIsTheDateAlone() throws {
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertFalse(screen.lowercased().contains("monogram"), "the monogram is removed from HomeScreen")
+        XCTAssertFalse(screen.contains("Image(\"TitheIcon\")"), "the header carries no icon")
+        guard let start = screen.range(of: "struct RedesignHomeDateHeader: View {") else {
+            return XCTFail("could not locate RedesignHomeDateHeader")
+        }
+        let header = String(screen[start.upperBound...])
+        XCTAssertTrue(header.contains(".font(TitheTypography.microValue)"), "Futura 12")
+        XCTAssertTrue(header.contains(".tracking(TitheTypography.RedesignTracking.microValue)"), "0.16em")
+        XCTAssertTrue(header.contains(".textCase(.uppercase)"))
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+                     "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
+            let src = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertTrue(src.contains("RedesignHomeDateHeader(label: dateLabel)"), "\(file) draws the shared header")
+            XCTAssertFalse(src.contains("homeDateLabel"), "\(file) no longer draws its own date text")
+        }
+    }
 }

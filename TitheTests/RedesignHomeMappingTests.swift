@@ -31,19 +31,13 @@ final class RedesignHomeMappingTests: XCTestCase {
 
     // MARK: - header
 
-    func test_dateLabelFollowsTheFramesGrammar() {
-        // The frame's header is from 2025, when Aug 28 fell on a Thursday.
-        var components = DateComponents(); components.year = 2025; components.month = 8; components.day = 28
+    func test_dateLabelIsTheWeekdayDayAndMonth() {
+        // The board's header: "SATURDAY 26 SEPTEMBER" (uppercased at render).
+        var components = DateComponents(); components.year = 2026; components.month = 9; components.day = 26
         let calendar = Calendar(identifier: .gregorian)
         let date = calendar.date(from: components)!
-        XCTAssertEqual(RedesignHomeMapping.dateLabel(now: date, locale: Locale(identifier: "en_US"), calendar: calendar), "Thursday, Aug 28")
-    }
-
-    func test_monogramIsTheFirstLetterOfTheGivenNameOrTheFallback() {
-        XCTAssertEqual(RedesignHomeMapping.monogram(givenName: "Ireland"), "I")
-        XCTAssertEqual(RedesignHomeMapping.monogram(givenName: "  margot "), "M")
-        XCTAssertEqual(RedesignHomeMapping.monogram(givenName: nil), "T")
-        XCTAssertEqual(RedesignHomeMapping.monogram(givenName: "   "), "T")
+        XCTAssertEqual(RedesignHomeMapping.dateLabel(now: date, locale: Locale(identifier: "en_US"), calendar: calendar), "Saturday 26 September")
+        XCTAssertEqual(RedesignHomeMapping.dateLabel(now: date, locale: Locale(identifier: "en_GB"), calendar: calendar), "Saturday 26 September")
     }
 
     // MARK: - content

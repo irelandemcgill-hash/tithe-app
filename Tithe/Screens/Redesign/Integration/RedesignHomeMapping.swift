@@ -43,21 +43,14 @@ enum RedesignHomeMapping {
 
     // MARK: - header (ruling H3)
 
-    /// "Thursday, Aug 28": the frame's header grammar, in the member's locale.
+    /// "Saturday 26 September": the header is the date alone, `EEEE d MMMM` in the member's locale
+    /// (uppercased at render).
     static func dateLabel(now: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
-        formatter.setLocalizedDateFormatFromTemplate("EEEEMMMd")
+        formatter.dateFormat = "EEEE d MMMM"
         return formatter.string(from: now)
-    }
-
-    /// The first letter of the member's given name, uppercased; the mark's own initial when no
-    /// name is known (Apple credentials carry the name on the first sign-in only,
-    /// `AuthService.swift:19`). The fallback was PROPOSED (plan 4, H3) and ruled final by the founder on 2026-09-13 with the Home packet.
-    static func monogram(givenName: String?) -> String {
-        guard let first = givenName?.trimmingCharacters(in: .whitespacesAndNewlines).first else { return Copy.monogramFallback }
-        return String(first).uppercased()
     }
 
     // MARK: - content (ruling H4)
@@ -367,7 +360,6 @@ enum RedesignHomeMapping {
     /// literals for the fixture route). The widget label keeps the frame's em dash: a frame
     /// literal, listed under FD-32 for the founder (the brand rule bars em dashes in app copy).
     enum Copy {
-        static let monogramFallback = "T"
         static let appsFormat = "%d apps"
         static let soonHeroFormat = "You start reclaiming in %@ %@."
         static let soonSubFormat = "%@ %@ will be shielded until %@."

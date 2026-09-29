@@ -18,15 +18,9 @@ import SwiftUI
 // `isHomeish` block (lines 60-134) is the exact markup this file mirrors.
 // Every pixel value below cites that file's line numbers.
 //
-// DIVERGENCE (reported, not resolved) — `05-home.md`'s own "Act I —
-// editorial" prose describes a header row with a centred 24pt Tithe icon and
-// a 38pt circular monogram at the right, alongside the date. The Commit Flow
-// variant that actually ships as `homeIdle` (confirmed against both the
-// ground-truth markup and `reference/homeIdle.png`, neither of which shows
-// an icon or monogram) omits both — only the date renders. Not a bug: the
-// prose describes Home's OTHER ten states' shared Act I header; the Commit
-// Flow variant intentionally simplifies it, per 05-home.md's own framing of
-// the variant as carrying "the north-star pair instead."
+// HEADER (Step 2, Playbook chrome): every Home state now draws the date alone, through the shared
+// `RedesignHomeDateHeader`. The earlier icon and monogram variants are gone; this variant always
+// drew only the date.
 struct HomeIdleScreen: View {
 
     // Data parameters, not a direct `ScreenFixtures` reference: this screen
@@ -149,11 +143,7 @@ struct HomeIdleScreen: View {
     }
 
     private var dateLabelView: some View {
-        Text(dateLabel)
-            .font(TitheTypography.homeDateLabel)
-            .tracking(TitheTypography.RedesignTracking.homeDateLabel)
-            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.dateInkOpacity))
-            .titheLineBox(.homeDateLabel)
+        RedesignHomeDateHeader(label: dateLabel)
     }
 
     private var heroBlock: some View {
@@ -339,7 +329,6 @@ struct HomeIdleScreen: View {
         static let grainOpacity: Double = 0.05          // :63 opacity:0.05
         static let dateLeft: CGFloat = 26               // :65 left:26px
         static let dateTop: CGFloat = 64                // :65 top:64px
-        static let dateInkOpacity: Double = 0.85         // :65 rgba(...,0.85)
         static let heroTop: CGFloat = 56                 // :67 top:56
         static let heroBlockHeight: CGFloat = 874 - 290 - 56 // :67 bottom:290 (874 frame height)
         static let heroGutter: CGFloat = 26              // :67 padding:0 26px

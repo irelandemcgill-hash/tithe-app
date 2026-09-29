@@ -18,7 +18,6 @@ final class HomeSeedTests: XCTestCase {
         for node in ["homeFailure", "obOutstanding", "obDayTen", "homeActive", "obVerified", "homeEmpty", "homeUnreadable"] {
             let f = HomeSeed.fixture(for: node)
             XCTAssertEqual(f.dateLabel, ScreenFixtures.homeStandardDateLabel, node)
-            XCTAssertEqual(f.monogram, ScreenFixtures.homeMonogram)
             XCTAssertEqual(f.content, ScreenFixtures.homeContent(for: .idle), node)
             XCTAssertFalse(f.habitsBound, node)
         }

@@ -48,7 +48,6 @@ struct RedesignHomeScreen: View {
     let content: RedesignHomeContent
     var fitnessStanding: RedesignFitnessStanding = .none
     let dateLabel: String
-    let monogram: String
     /// Phase 9b — `Tithe Tabs.dc.html:98`'s `habitsBound`, which
     /// `Tithe Prototype.dc.html:1315` sets on `homeActiveBound` and nowhere
     /// else. A STATE of the active-session card, not a second card: the two
@@ -414,35 +413,10 @@ struct RedesignHomeScreen: View {
         )
     }
 
-    /// Date (flex:1, Roman 16/1.45, `#F5F1EA`) — Tithe icon (24pt, centred)
-    /// — 38pt circular monogram (1pt border at 0.72, Medium 15).
-    /// `Tithe Tabs.dc.html:62-68`.
+    /// Playbook chrome (Step 2): the header is the date alone, top left. No icon, no monogram.
     private var headerRow: some View {
-        HStack(spacing: Metrics.headerGap) {
-            Text(dateLabel)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.bodySmall)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image("TitheIcon")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(height: Metrics.iconHeight)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.92))
-
-            ZStack {
-                Circle()
-                    .strokeBorder(TitheColors.statementInk.opacity(0.72), lineWidth: 1)
-                Text(monogram)
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.bodyMedium)
-            }
-            .frame(width: Metrics.monogramSize, height: Metrics.monogramSize)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
+        RedesignHomeDateHeader(label: dateLabel)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - The per-state block (bottom-aligned in the min-height column)
@@ -1195,9 +1169,6 @@ struct RedesignHomeScreen: View {
         /// (`.ignoresSafeArea()` renders content behind it); fixed by
         /// including the container's own 62pt base offset.
         static let headerTop: CGFloat = 62 + 18
-        static let headerGap: CGFloat = 10
-        static let iconHeight: CGFloat = 24
-        static let monogramSize: CGFloat = 38
         static let stateBlockMinHeight: CGFloat = 472
         /// `Tithe Tabs.dc.html:265` (`<div style="height:56px"></div>`,
         /// immediately before the reclaimed record card) — iteration 1 used
@@ -1332,15 +1303,34 @@ extension TitheTypography {
 #Preview("homeFailure") {
     RedesignHomeScreen(state: .shieldFailure,
                        content: ScreenFixtures.homeContent(for: .shieldFailure),
-                       dateLabel: ScreenFixtures.homeStandardDateLabel,
-                       monogram: ScreenFixtures.homeMonogram)
+                       dateLabel: ScreenFixtures.homeStandardDateLabel)
 }
 
 #Preview("obDayTen") {
     RedesignHomeScreen(state: .idle,
                        content: ScreenFixtures.homeContent(for: .idle),
                        fitnessStanding: .alert,
-                       dateLabel: ScreenFixtures.homeStandardDateLabel,
-                       monogram: ScreenFixtures.homeMonogram)
+                       dateLabel: ScreenFixtures.homeStandardDateLabel)
 }
 #endif
+
+/// The one Home header (Playbook chrome, Step 2): the date, tracked uppercase, and nothing else.
+/// Futura 12 at 0.16em (`TitheTypography.microValue`), 85% ink. Every Home surface that draws its
+/// own header (`RedesignHomeScreen`, `HomeIdleScreen`, `HomeCommitFlowLayout`) draws this.
+struct RedesignHomeDateHeader: View {
+    let label: String
+
+    var body: some View {
+        Text(label)
+            .font(TitheTypography.microValue)
+            .tracking(TitheTypography.RedesignTracking.microValue)
+            .textCase(.uppercase)
+            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.inkOpacity))
+            .titheLineBox(.microValue)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private enum Metrics {
+        static let inkOpacity: Double = 0.85
+    }
+}

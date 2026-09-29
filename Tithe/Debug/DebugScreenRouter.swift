@@ -573,8 +573,7 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(
                 state: .shieldFailure,
                 content: ScreenFixtures.homeContent(for: .shieldFailure),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .obOutstanding:
             // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>` (ScreenFixtures.swift).
@@ -582,23 +581,20 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(
                 state: .actionOutstanding,
                 content: ScreenFixtures.homeContent(for: .actionOutstanding, windowLabel: ScreenFixtures.windowLabelOverride()),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .obDayTen:
             RedesignHomeScreen(
                 state: .idle,
                 content: ScreenFixtures.homeContent(for: .idle),
                 fitnessStanding: .alert,
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeActive:
             RedesignHomeScreen(
                 state: .sessionActive,
                 content: ScreenFixtures.homeContent(for: .sessionActive),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeSoon:
             HomeSoonScreen(
@@ -632,22 +628,19 @@ struct DebugScreenRouter: View {
             RedesignHomeScreen(
                 state: .transferSettled,
                 content: ScreenFixtures.homeContent(for: .transferSettled),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeEmpty:
             RedesignHomeScreen(
                 state: .empty,
                 content: ScreenFixtures.homeContent(for: .empty),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
         case .homeUnreadable:
             RedesignHomeScreen(
                 state: .unreadable,
                 content: ScreenFixtures.homeContent(for: .unreadable),
-                dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram
+                dateLabel: ScreenFixtures.homeStandardDateLabel
             )
 
         // MARK: Phase 6 — session loop
@@ -834,7 +827,6 @@ struct DebugScreenRouter: View {
                 state: .sessionActive,
                 content: ScreenFixtures.homeContent(for: .sessionActive),
                 dateLabel: ScreenFixtures.homeStandardDateLabel,
-                monogram: ScreenFixtures.homeMonogram,
                 habitsBound: true
             )
         case .habHold:

@@ -71,7 +71,6 @@ struct RedesignHomeFlow: View {
     let content: RedesignHomeContent
     let variants: RedesignHomeVariants
     let dateLabel: String
-    let monogram: String
     let habitsBound: Bool
     let actions: RedesignHomeActions
     /// Ruling H2: false in the shipped tab shell (its real bar is the functional one); true on the
@@ -227,7 +226,6 @@ struct RedesignHomeFlow: View {
             content: content,
             fitnessStanding: standing,
             dateLabel: dateLabel,
-            monogram: monogram,
             habitsBound: habitsBound,
             restoreAccess: actions.restoreAccess,
             completeTransfer: actions.completeTransfer,

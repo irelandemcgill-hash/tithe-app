@@ -212,7 +212,7 @@ struct HomeView: View {
             // shell's, so the capture can be byte-identical to the fixture route.
             let fixture = HomeSeed.fixture(for: node)
             RedesignHomeFlow(state: mappedState, standing: standing, content: fixture.content, variants: fixture.variants,
-                             dateLabel: fixture.dateLabel, monogram: fixture.monogram, habitsBound: fixture.habitsBound,
+                             dateLabel: fixture.dateLabel, habitsBound: fixture.habitsBound,
                              actions: actions, showsTabBar: true)
                 .titheHidesShellTabBar()
         } else if ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) == "obLapsed" {
@@ -349,10 +349,9 @@ struct HomeView: View {
         variants.outstandingIsLapsed = { if case .lapsed = surface { return true }; return false }()
         #else
         #endif
-        let givenName = authService.currentUser?.displayName?.split(separator: " ").first.map(String.init)
         return RedesignHomeFlow(
             state: state, standing: standing, content: RedesignHomeMapping.content(sources), variants: variants,
-            dateLabel: RedesignHomeMapping.dateLabel(now: now), monogram: RedesignHomeMapping.monogram(givenName: givenName),
+            dateLabel: RedesignHomeMapping.dateLabel(now: now),
             habitsBound: habitsBound, actions: actions, showsTabBar: showsTabBar,
             // Fix plan A Task 2 (row A3, ruling R-B). The notice `applyObligationResult` already
             // writes; before this it had exactly one renderer, inside the `#else` arm below, so

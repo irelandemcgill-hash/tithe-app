@@ -193,11 +193,7 @@ struct HomeCommitFlowLayout: View {
                 .containerRelativeFrame(.horizontal)
                 .allowsHitTesting(false)
 
-            Text(dateLabel)
-                .font(TitheTypography.homeDateLabel)
-                .tracking(TitheTypography.RedesignTracking.homeDateLabel)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.85))
-                .titheLineBox(.homeDateLabel)
+            RedesignHomeDateHeader(label: dateLabel)
                 .offset(x: Metrics.dateLeft, y: Metrics.dateTop)
 
             heroBlock

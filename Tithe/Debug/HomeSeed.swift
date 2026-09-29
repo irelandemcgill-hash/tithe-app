@@ -3,7 +3,7 @@ import Foundation
 
 /// Part 2 plan 4, Task 2 (G16; ruling H6). `-titheSeedHome <node>` makes the redesign Home surface
 /// inside the shipped `HomeView` render the FIXTURE values the router renders for that node (the
-/// same `ScreenFixtures` table, the same date and monogram, the drawn tab bar with the shell's
+/// same `ScreenFixtures` table, the same date, the drawn tab bar with the shell's
 /// bar hidden), so a capture through Gate 4 can be byte-identical to the fixture-route capture
 /// while the STATE still comes from the real resolver over the real seams
 /// (`TITHE_OBLIGATION_STATE`, `TITHE_SESSION_PHASE`, `-titheSeedRevokedScreenTime`). If the
@@ -83,7 +83,6 @@ enum HomeSeed {
         let content: RedesignHomeContent
         let variants: RedesignHomeVariants
         let dateLabel: String
-        let monogram: String
         let habitsBound: Bool
     }
 
@@ -117,7 +116,7 @@ enum HomeSeed {
         default:
             break
         }
-        return Fixture(content: content, variants: variants, dateLabel: date, monogram: ScreenFixtures.homeMonogram, habitsBound: habitsBound)
+        return Fixture(content: content, variants: variants, dateLabel: date, habitsBound: habitsBound)
     }
 
     private static func withReclaimedMonth(_ c: RedesignHomeContent, _ label: String) -> RedesignHomeContent {

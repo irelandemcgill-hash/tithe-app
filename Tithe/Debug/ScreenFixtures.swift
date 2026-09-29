@@ -189,12 +189,6 @@ enum ScreenFixtures {
 
     // MARK: - Phase 5 (Home, 11 states) — `_claude_code/screens/05-home.md`
 
-    /// `homeInitial` — the 38pt circular monogram on every "standard" Home
-    /// state's header row. `(p.profileName ?? 'Ireland').slice(0,1)`
-    /// (`Tithe Tabs.dc.html`) — confirmed against every standard-variant
-    /// reference PNG, which all show "I".
-    static let homeMonogram = "I"
-
     /// The EIGHT "standard" Home states (`Tithe Tabs.dc.html`'s own `isHome`
     /// block — everything except `homeIdle`/`homeSoon`/`homeReclaimed`'s
     /// Commit-Flow variant and `obPending`'s own `isMoved` variant) all
