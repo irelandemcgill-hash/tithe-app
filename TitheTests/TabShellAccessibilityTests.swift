@@ -5,7 +5,7 @@ import UIKit
 
 // MARK: - TabShellAccessibilityTests
 //
-// The review-C1 pin (2026-08-12). R10b empties idle tab titles, UIKit derives
+// The review-C1 pin (2026-08-12). R10b emptied idle tab titles (retired by D1, 2026-09-29), UIKit derives
 // a tab's VoiceOver name from its title, and SwiftUI's `.accessibilityLabel`
 // after `.tabItem` was PROVED in review never to reach the `UITabBarItem`
 // (five placements, all inert) — so for one commit, four of five tabs had no
@@ -135,12 +135,12 @@ final class TabShellAccessibilityTests: XCTestCase {
 
     // MARK: - M3: tag / isSelected agreement
 
-    /// Each `.tabItem`'s `.tag(n)` and its `isSelected: selectedTab == n`
-    /// check are written independently in the shell; a swapped index would
-    /// title the WRONG tab (or none) under R10b. Table-tested by selecting
-    /// every tab in turn against the live bar: the title must land on exactly
-    /// the selected item.
-    func testTagAndIsSelectedIndexAgreeOnEveryTab() throws {
+    /// D1 (founder ruling, 2026-09-29): every tab shows its title, idle or
+    /// selected. Table-tested by selecting every tab in turn against the live bar:
+    /// each item must carry its OWN title at every selection, so a title that
+    /// vanished with selection (the retired R10b behaviour) or landed on the wrong
+    /// tab fails here.
+    func testEveryTabShowsItsOwnTitleAtEverySelection() throws {
         let model = hostShell()
 
         for selected in 0..<5 {
@@ -153,13 +153,8 @@ final class TabShellAccessibilityTests: XCTestCase {
             let items = tabBarItems()
             XCTAssertEqual(items.count, 5, "the hosted shell did not produce five UITabBarItems")
             for (index, item) in items.enumerated() {
-                if index == selected {
-                    XCTAssertEqual(item.title, expectedNames[index],
-                                   "tab \(index) is selected but does not carry its title — its tag and isSelected index disagree")
-                } else {
-                    XCTAssertEqual(item.title ?? "", "",
-                                   "tab \(index) is idle but shows a title while \(selected) is selected — a tag/isSelected index points at the wrong tab")
-                }
+                XCTAssertEqual(item.title, expectedNames[index],
+                               "tab \(index) does not carry its own title while \(selected) is selected (D1: every label shows)")
             }
         }
     }

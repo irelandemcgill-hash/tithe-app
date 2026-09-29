@@ -781,7 +781,7 @@ struct TitheApp: App {
             // (rougeDark in light / skye in dark), then Slice A's
             // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
             // the active item onto the tile, so both this and the
-            // appearance now name `tabActive`.
+            // appearance now name `tabSelected` (D1, 2026-09-29: full cream, no tile).
             //
             // NOT bar-scoped: `.tint` is an environment value and reaches
             // every descendant of the TabView. Two TextFields with no
@@ -794,7 +794,7 @@ struct TitheApp: App {
             // (the shield blue — on-palette, 10.29:1 on the espresso
             // ground). Deliberate KEEP, same grounds as Slice A: it is
             // palette-consistent and DashboardView is retired in Slice B.
-            .tint(TitheTabsTheme.tabActive)
+            .tint(TitheTabsTheme.tabSelected)
             .environmentObject(onboardingState)
             .environmentObject(authService)
             .environmentObject(bankService)

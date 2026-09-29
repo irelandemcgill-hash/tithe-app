@@ -492,11 +492,12 @@ struct TitheTabBar: View {
             }
         }
         /// `.home` — `rgba(245,241,234,0.14)` (`Tithe Tabs.dc.html:1276`).
-        /// `.tab` — `t.hairline` = `rgba(245,241,234,0.15)` (`:1023`).
+        /// `.tab` — was `t.hairline` = `rgba(245,241,234,0.15)` (`:1023`); the handoff
+        /// has no hairlines (D1, 2026-09-29), so it is zero, as `TitheTabsTheme.hairline`.
         static func hairlineOpacity(for surface: Surface) -> Double {
             switch surface {
             case .home: return TitheOpacity.hairline
-            case .tab: return 0.15
+            case .tab: return 0
             }
         }
         /// `.home` — `rgba(245,241,234,0.70)` (`Tithe Tabs.dc.html:1207`),

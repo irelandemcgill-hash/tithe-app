@@ -35,25 +35,20 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
     @ViewBuilder var community: () -> Community
     @ViewBuilder var profile: () -> Profile
 
-    // R10b (option C): each title goes through `TabBar.title(_:isSelected:)`,
-    // so only the ACTIVE tab has a title at all — the SwiftUI half of the
-    // ruling, and the only half iOS 26's glass bar renders (it ignores the
-    // appearance's clear idle-title color; see the iOS 26 register on
-    // `makeTabBarAppearance()`).
+    // D1 (2026-09-29): every tab shows its title, idle and selected alike, so
+    // each title still goes through `TabBar.title(_:isSelected:)` (now the
+    // identity) and each glyph is `TabBar.symbolImage` (24pt, light).
     //
     // The `.accessibilityLabel`s on the tab roots are BELT-ONLY: review C1
     // (2026-08-12) probed five placements of the modifier on iOS 26.2 and
-    // none reaches the `UITabBarItem`, so they carry NOTHING on the OS
-    // members run today. The VoiceOver names are carried by
+    // none reaches the `UITabBarItem`. The VoiceOver names are carried by
     // `TabBarItemAccessibilityWriter` below, which writes the live items
-    // directly and is pinned by `TabShellAccessibilityTests`. The modifiers
-    // stay as a belt for OS members this Mac cannot probe (iOS 17/18 — see
-    // the verification-gap note in the iOS 26 register).
+    // directly and is pinned by `TabShellAccessibilityTests`.
     var body: some View {
         TabView(selection: $selectedTab) {
             home()
                 .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.homeSymbol)
+                    TitheTabsTheme.TabBar.symbolImage(TitheTabsTheme.TabBar.homeSymbol)
                     Text(TitheTabsTheme.TabBar.title(
                         TitheTabShellNames.inTabOrder[0],
                         isSelected: selectedTab == 0))
@@ -63,7 +58,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
 
             schedule()
                 .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
+                    TitheTabsTheme.TabBar.symbolImage(TitheTabsTheme.TabBar.scheduleSymbol)
                     Text(TitheTabsTheme.TabBar.title(
                         TitheTabShellNames.inTabOrder[1],
                         isSelected: selectedTab == 1))
@@ -73,7 +68,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
 
             clarity()
                 .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.claritySymbol)
+                    TitheTabsTheme.TabBar.symbolImage(TitheTabsTheme.TabBar.claritySymbol)
                     Text(TitheTabsTheme.TabBar.title(
                         TitheTabShellNames.inTabOrder[2],
                         isSelected: selectedTab == 2))
@@ -83,7 +78,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
 
             community()
                 .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.communitySymbol)
+                    TitheTabsTheme.TabBar.symbolImage(TitheTabsTheme.TabBar.communitySymbol)
                     Text(TitheTabsTheme.TabBar.title(
                         TitheTabShellNames.inTabOrder[3],
                         isSelected: selectedTab == 3))
@@ -93,7 +88,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
 
             profile()
                 .tabItem {
-                    Image(systemName: TitheTabsTheme.TabBar.settingsSymbol)
+                    TitheTabsTheme.TabBar.symbolImage(TitheTabsTheme.TabBar.settingsSymbol)
                     Text(TitheTabsTheme.TabBar.title(
                         TitheTabShellNames.inTabOrder[4],
                         isSelected: selectedTab == 4))
@@ -103,9 +98,7 @@ struct TitheTabShell<Home: View, Schedule: View, Clarity: View, Community: View,
         }
         // The writer rides in the TabView's background so it shares the
         // TabView's window. `selectionStamp` makes SwiftUI call its update on
-        // every selection change — the moment R10b flips titles and UIKit
-        // would otherwise re-derive VoiceOver names from the new (empty)
-        // strings.
+        // every selection change, when SwiftUI may touch or replace the items.
         .background(TabBarItemAccessibilityWriter(
             labels: TitheTabShellNames.inTabOrder,
             selectionStamp: selectedTab

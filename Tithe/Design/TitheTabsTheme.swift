@@ -118,8 +118,8 @@ enum TitheTabsTheme {
     /// consequence went to the founder and R10a SETTLED it (2026-08-12,
     /// .planning/DECISIONS-2026-08-09-surface-lane.md): the bar ships
     /// ground-colored in both modes; the "separated dark bar" alternative is
-    /// dead. The active-tab TILE (see `tabActive` and friends below) is what
-    /// carries the selected state instead of a bar-level surface change.
+    /// dead. (R10a's active-tab tile, which carried the selected state, is itself
+    /// superseded by D1, 2026-09-29: the selected tab is full cream, no tile.)
     static let tabBarFill = role(
         paper: Color(hex: "FAF8F0").opacity(0.92),
         espresso: Color(hex: "22160C").opacity(0.92)   // handoff ground (2026-09-27)
@@ -134,7 +134,7 @@ enum TitheTabsTheme {
     // them is HIGHER than the same figure against THEME's warmer #2B1F14.
 
     /// THEME `ink`. Primary text. (THEME also selects tabs with it, and Slice A
-    /// shipped that reading; R10a moved the active tab item to `tabActive`.)
+    /// shipped that reading; R10a moved it to a blue, and D1 moved it back to `tabSelected`, full cream.)
     /// paper #1E1515 (R8) on ground → 16.83:1 ✓ AAA. Was 15.09:1 on THEME's anchor.
     /// espresso #F1F1EB on ground → 15.79:1 ✓ AAA.
     static let ink = role(paper: Color(hex: "1E1515"), espresso: Color(hex: "F5F1EA"))
@@ -164,66 +164,21 @@ enum TitheTabsTheme {
         espresso: Color(hex: "F5F1EA").opacity(0.64)
     )
 
-    /// THEME `tabIdle`. The UNSELECTED tab item's ICON. (Until R10b it colored
-    /// the idle label too; R10b made idle tabs icon-only — see
-    /// `makeTabBarAppearance()` — so since then the glyph is the whole item.)
-    /// paper 66% → #69625F on the bar, 5.62:1 ✓ AA.
-    /// espresso 68% → #ADABA6 on the bar, 7.81:1 ✓ AAA.
-    /// (Figures computed from the named composite hex; the Slice-A figures
-    /// 5.61/7.79 came from the unrounded composite — review correction.)
-    /// Both clear AA as text and as a UI component, which matters MORE after
-    /// R10b: with no word beside it, the glyph carries all of the meaning.
+    /// THEME `tabIdle`, handoff value: inactive tab icon AND label at 55% cream
+    /// (Playbook: "Captions and inactive tab labels: 55%. Nothing below 55%").
+    /// espresso 55% → composite on #22160C = #9A9187, 6.0:1 ✓ AA. paper is the
+    /// same 55% on the ink anchor. R10b (idle icon-only) is superseded by the
+    /// founder's D1 ruling, 2026-09-29 (plan 2026-09-28-step2-home-and-shell).
     /// CAVEAT: iOS 26's glass bar overrides `iconColor` (see the iOS 26
     /// register), so these figures govern iOS 17/18; the register governs 26.
     static let tabIdle = role(
-        paper: Color(hex: "1E1515").opacity(0.66),
-        espresso: Color(hex: "F5F1EA").opacity(0.68)
+        paper: Color(hex: "1E1515").opacity(0.55),
+        espresso: Color(hex: "F5F1EA").opacity(0.55)
     )
 
-    // MARK: Active-tab tile — RULING R10a, not a THEME transcription
-    //
-    // The three roles below are the ONLY tokens in this file that do not come
-    // from the comp's THEME literal. They come from RULING R10a (2026-08-12,
-    // .planning/DECISIONS-2026-08-09-surface-lane.md), which gave the active tab
-    // a TILE — dark option "D2" from the founder's review page: the tile reads
-    // as a raised surface matching the cards above it. Their VALUES are still
-    // comp values, reused: the espresso fill is `cardFill`'s espresso
-    // construction exactly, the paper fill is `shieldFill`'s #A8C8E6, and the
-    // ink/blue pair is `shieldInk`/`shieldText`'s espresso blue.
-
-    /// R10a: icon + label of the ACTIVE tab, which now sit ON the tile.
-    /// paper #1E1515 on the #A8C8E6 tile fill → 10.29:1 ✓ AAA (the same pair,
-    /// and so the same figure, as `shieldInk` on `shieldFill`).
-    /// espresso #A8C8E6 on the tile's composite (7% bone over the #1E1514 bar
-    /// composite → #2D2423) → 8.69:1 ✓ AAA; on the bare bar/ground it is
-    /// 10.29:1, so the glyph clears AAA wherever the tile's edge lands.
-    /// Replaces `ink` as the selected item color (that was Slice A's reading of
-    /// THEME; R10a supersedes it).
-    static let tabActive = role(paper: Color(hex: "1E1515"), espresso: Color(hex: "A8C8E6"))
-
-    /// R10a: the tile's fill.
-    /// paper is `shieldFill`'s #A8C8E6 (one value, reused on purpose — if the
-    /// shield blue ever moves, the founder decides whether the tile follows).
-    /// 1.64:1 against the paper bar — sub-3 like every comp surface separation;
-    /// the 1.5px stroke carries the edge (16.83:1).
-    /// espresso is `cardFill`'s espresso construction EXACTLY (7% bone wash,
-    /// per the ruling's "the espresso card wash"), compositing to #2D2423 on
-    /// the bar composite #1E1514 → 1.18:1, the same felt-not-seen lift as the
-    /// cards above it (cardFill on ground: 1.19:1).
-    static let tabActiveTileFill = role(
-        paper: Color(hex: "A8C8E6"),
-        espresso: Color(hex: "2E1F13")   // follows cardFill (R10a law; handoff surface, 2026-09-27)
-    )
-
-    /// R10a: the tile's 1.5px outline (width lives in `TabBar.tileStrokeWidth`).
-    /// paper #1E1515 → 16.83:1 vs the bar, 10.29:1 vs its own fill.
-    /// espresso #A8C8E6 → 10.29:1 vs the bar, 8.69:1 vs the fill composite.
-    /// Both clear the 3:1 non-text minimum everywhere they touch.
-    /// NOTE: today this coincides with `tabActive` value-for-value in both
-    /// modes. Kept as its own ROLE anyway — the outline and the glyph answer
-    /// different questions and a future ruling may move one without the other
-    /// (same rationale as `plainFill` vs `trackFill`).
-    static let tabActiveTileStroke = role(paper: Color(hex: "1E1515"), espresso: Color(hex: "A8C8E6"))
+    /// Selected tab: full cream, no tile (R10a superseded by D1, 2026-09-29).
+    /// espresso #F5F1EA on the #22160C ground → 15.8:1 ✓ AAA.
+    static let tabSelected = role(paper: Color(hex: "1E1515"), espresso: Color(hex: "F5F1EA"))
 
     // MARK: Rules, tracks and washes
 
@@ -398,31 +353,17 @@ extension TitheTabsTheme {
     /// belong to rather than injected into a general scale they are not part of.
     enum TabBar {
 
-        /// Comp: `font-size:12px` on the tab label.
-        static let labelSize: CGFloat = 12
+        /// Handoff tab label: Futura 11 (the face the tracked-caps eyebrows use).
+        static let labelSize: CGFloat = 11
 
-        /// Comp: `letter-spacing:0.06em` at 12px → 0.72pt of kerning.
-        static let labelKern: CGFloat = 0.72
-
-        // ─ R10a tile geometry (the approved mock, not THEME — THEME has no tile).
-
-        /// R10a: "1.5px outline" — CSS px ≙ pt.
-        static let tileStrokeWidth: CGFloat = 1.5
-
-        /// R10a: the mock's rounded-rect radius.
-        static let tileCornerRadius: CGFloat = 14
-
-        /// The size the tile is RASTERIZED at for UIKit's selection indicator.
-        /// Not from the mock: UIKit draws `selectionIndicatorImage` centered on
-        /// the item's ICON at the image's own size (see the divergence note on
-        /// `makeTabTileImage`), so this is sized to seat the ~23pt glyph with
-        /// breathing room while staying inside the icon region's height.
-        static let tileSize = CGSize(width: 64, height: 34)
+        /// Handoff: `letter-spacing:0.12em` at 11pt → 1.32pt of kerning.
+        static let labelKern: CGFloat = 0.12 * 11
 
         // ─ Comp values iOS does not let us set. Recorded so a later reader does
         //   not mistake their absence for an oversight:
-        //     bar height 86px      — UIKit owns tab-bar height (≈49pt + safe area)
-        //     item height 52px, top padding 10px, item gap 5px — likewise
+        //     bar height           — UIKit owns tab-bar height (≈49pt + safe area);
+        //       `height` below is the handoff's 92, held for a later custom bar
+        //     item height, top padding 12px, item gap — likewise
         //     icon 23px, stroke-width 1.5 — SF Symbols in a SwiftUI `.tabItem`
         //       render at the system's tab metrics; there is no symbol
         //       configuration hook on `UITabBarItem` through SwiftUI.
@@ -437,31 +378,37 @@ extension TitheTabsTheme {
         //       animation hook for it.
         //   See the limitation note on `makeTabBarAppearance()`.
 
-        /// SF Symbol names for the five tabs, in tab order.
-        ///
-        /// The comp draws its icons as inline SVG. Slice A does NOT import SVG
-        /// artwork (out of scope), so each glyph is mapped to an SF Symbol. Two
-        /// of the five changed from what shipped, and both went to the founder:
-        ///
-        ///   Home       house roof + walls        → "house"              (unchanged)
-        ///   Schedule   rounded rect, rule, ticks → "calendar"           (unchanged)
-        ///   Clarity    three bare vertical bars  → "waveform"           (WAS "sparkles"; founder ruling)
-        ///   Community  person + person behind    → "person.2"           (unchanged)
-        ///   Settings   two rails with knobs      → "slider.horizontal.3" (WAS "person.crop.circle"; founder confirmed)
-        ///
-        /// Clarity is a FOUNDER RULING, chosen from a rendered comparison of
-        /// candidates ("chart.bar", the review-era stand-in, lost — it ascends
-        /// and carries an axis the comp's glyph does not have). The comp's own
-        /// glyph — three bare vertical bars, short-tall-short, no axis — remains
-        /// unmatched by ANY stock symbol; a custom SF Symbol asset built from
-        /// the comp's SVG stays the exact-match path if one is ever wanted.
-        /// The comp's Settings glyph has TWO rails where `slider.horizontal.3`
-        /// has three; the founder confirmed the three-rail symbol regardless.
+        /// SF Symbol names for the five tabs, in tab order. D2 (founder ruling,
+        /// 2026-09-29, register T addendum 36): "Apple symbols at light weight,
+        /// with the eye for Clarity." The handoff draws Lucide glyphs; these are
+        /// the nearest SF Symbols.
         static let homeSymbol = "house"
         static let scheduleSymbol = "calendar"
-        static let claritySymbol = "waveform"
+        static let claritySymbol = "eye"                 // D2: nearest SF Symbol to Lucide's eye
         static let communitySymbol = "person.2"
         static let settingsSymbol = "slider.horizontal.3"
+
+        /// Lucide's 1.5px stroke, nearest SF weight.
+        static let symbolWeight: UIImage.SymbolWeight = .light
+
+        /// Handoff icon size, pt. Drawn with `symbolWeight` via `symbolImage`.
+        static let symbolPointSize: CGFloat = 24
+
+        /// The tab glyph at `symbolPointSize` in `symbolWeight`, as a template
+        /// image. A SwiftUI `.font` on an `Image(systemName:)` inside `.tabItem`
+        /// is NOT honoured (probed on iOS 26.2, 2026-09-29: the glyph drew at the
+        /// system's heavy fill weight), so the configuration is carried by the
+        /// `UIImage` itself.
+        static func symbolImage(_ name: String) -> Image {
+            let configuration = UIImage.SymbolConfiguration(pointSize: symbolPointSize, weight: symbolWeight)
+            guard let image = UIImage(systemName: name, withConfiguration: configuration) else {
+                return Image(systemName: name)
+            }
+            return Image(uiImage: image.withRenderingMode(.alwaysTemplate))
+        }
+
+        /// README: tab bar 92 tall, 12 top padding.
+        static let height: CGFloat = 92
 
         /// All five, in tab order — walked by the suite so a symbol name that
         /// stops resolving fails loudly instead of rendering an empty tab.
@@ -469,253 +416,88 @@ extension TitheTabsTheme {
             homeSymbol, scheduleSymbol, claritySymbol, communitySymbol, settingsSymbol,
         ]
 
-        /// RULING R10b (2026-08-12, option C): the tab TITLE renders on the
-        /// active tab only; idle tabs are icon-only. This is the SwiftUI half
-        /// of the mechanism — each `.tabItem`'s `Text` goes through it, so an
-        /// idle tab genuinely has no title to draw on EVERY OS.
+        /// Handoff: every label shown (D1, 2026-09-29). The conditional title of
+        /// R10b is gone; the seam stays so `TitheTabShell` keeps one place that
+        /// decides what a tab's title is.
         ///
-        /// Why a second mechanism exists at all (the appearance half is the
-        /// clear idle-title color in `makeTabBarAppearance()`): iOS 26's
-        /// Liquid Glass bar IGNORES the appearance's title/icon colors — see
-        /// the iOS 26 register on `makeTabBarAppearance()` — so clear-color
-        /// alone would leave idle titles fully visible on the OS members
-        /// actually run. Conditional titles are ordinary SwiftUI, not a
-        /// custom bar, and they carry the ruling on 17/18/26 alike.
-        ///
-        /// ACCESSIBILITY (corrected by review C1, 2026-08-12): an empty title
-        /// strips an idle tab's VoiceOver name, and the `.accessibilityLabel`
-        /// this doc used to credit NEVER reaches the `UITabBarItem` (probed:
-        /// five placements, all inert). The names are carried by
-        /// `TabBarItemAccessibilityWriter` in TitheTabShell.swift, which
-        /// writes the live items directly and is pinned by
-        /// `TabShellAccessibilityTests`; the SwiftUI modifiers remain as
-        /// belt only.
-        static func title(_ title: String, isSelected: Bool) -> String {
-            isSelected ? title : ""
+        /// ACCESSIBILITY (review C1, 2026-08-12): the `.accessibilityLabel` on the
+        /// tab roots NEVER reaches the `UITabBarItem`. The VoiceOver names are
+        /// carried by `TabBarItemAccessibilityWriter` in TitheTabShell.swift,
+        /// which writes the live items directly and is pinned by
+        /// `TabShellAccessibilityTests`.
+        static func title(_ title: String, isSelected: Bool) -> String { title }
+
+        /// The tab label's face: Futura Cyrillic Book (`TitheTypography.Face.accent`,
+        /// the face the tracked-caps eyebrows use) at 11pt. Declared as a UIFont
+        /// because `UITabBarAppearance` takes attributed-string attributes, not
+        /// SwiftUI `Font`s. Returns nil rather than falling back to the system
+        /// face: a silent fallback is the exact failure `BrandFontTests` exists to
+        /// catch, so the caller is made to decide in the open.
+        static var labelFont: UIFont? {
+            UIFont(name: TitheTypography.Face.accent, size: labelSize)
         }
     }
 
-    /// The tab label's face: Neue Haas Display Medium (the comp's weight 500) at
-    /// the comp's 12px. Declared as a UIFont because `UITabBarAppearance` takes
-    /// attributed-string attributes, not SwiftUI `Font`s. Its SwiftUI twin is
-    /// `TitheTypography.tabLabel`, built from the same face constant and the same
-    /// `TabBar.labelSize`, so the two cannot drift apart.
+    /// Builds the handoff tab bar as a `UITabBarAppearance`.
     ///
-    /// Returns nil rather than falling back to the system face: a silent fallback
-    /// is the exact failure `BrandFontTests` exists to catch, so the caller is
-    /// made to decide in the open.
-    static var tabLabelUIFont: UIFont? {
-        UIFont(name: TitheTypography.Face.medium, size: TabBar.labelSize)
-    }
-
-    /// The R10a tile, rasterized for one appearance mode.
+    /// WHY APPEARANCE AND NOT A CUSTOM BAR. The bar is a translucent ground-tinted
+    /// surface over a blur with per-state icon and label colors, and
+    /// `UITabBarAppearance` expresses all of that: `configureWithDefaultBackground()`
+    /// supplies the system blur, `backgroundColor` lays the tint over it,
+    /// `shadowColor` is the top rule (drawn at zero alpha: the handoff has no
+    /// hairlines), and the item appearances carry `tabIdle` vs `tabSelected` and
+    /// the label's Futura 11 face with 0.12em kern. A hand-built bar would buy only
+    /// the bar height, at the cost of re-implementing selection, accessibility,
+    /// Dynamic Type, VoiceOver ordering and the safe-area contract.
     ///
-    /// UIKit's only tile hook is `UITabBarAppearance.selectionIndicatorImage`,
-    /// which takes a bitmap, so the fill and stroke roles are resolved against
-    /// the requested style and drawn — this function is the one place the
-    /// adaptive roles become fixed pixels. `makeSelectionIndicatorImage()`
-    /// reassembles the two rasters into a single trait-adaptive image.
-    ///
-    /// Rendered at an EXPLICIT scale, not the screen's: the appearance object
-    /// is built once in `TitheApp.init()` before any screen is associated, so
-    /// `makeSelectionIndicatorImage()` registers a raster per (style, scale)
-    /// pair instead of asking a screen. An explicit scale also lets the test
-    /// suite sample pixel coordinates deterministically.
-    ///
-    /// DIVERGENCE (R10a register): the ruling's tile — from the approved mock —
-    /// encloses the icon AND the label. UIKit positions the selection indicator
-    /// centered on the ICON alone, at the image's intrinsic size, and exposes no
-    /// inset/placement API (verified on the iPhone 17 simulator, iOS 26: a
-    /// taller image grows upward past the bar's top hairline rather than down
-    /// over the label). What ships is the closest honest form: the tile behind
-    /// the icon only, with the label sharing the tile's `tabActive` color.
-    /// Enclosing both would take a custom bar — ruled out for this slice; see
-    /// the WHY APPEARANCE note on `makeTabBarAppearance()`.
-    static func makeTabTileImage(style: UIUserInterfaceStyle, scale: CGFloat = 3) -> UIImage {
-        let traits = UITraitCollection(userInterfaceStyle: style)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = scale
-        format.opaque = false
-        return UIGraphicsImageRenderer(size: TabBar.tileSize, format: format).image { _ in
-            // Stroke centered on the path: inset by half the width so the full
-            // 1.5pt band stays inside the raster instead of clipping to 0.75pt.
-            let inset = TabBar.tileStrokeWidth / 2
-            let path = UIBezierPath(
-                roundedRect: CGRect(origin: .zero, size: TabBar.tileSize)
-                    .insetBy(dx: inset, dy: inset),
-                cornerRadius: TabBar.tileCornerRadius
-            )
-            UIColor(tabActiveTileFill).resolvedColor(with: traits).setFill()
-            path.fill()
-            UIColor(tabActiveTileStroke).resolvedColor(with: traits).setStroke()
-            path.lineWidth = TabBar.tileStrokeWidth
-            path.stroke()
-        }
-    }
-
-    /// The mode rasters of the R10a tile, registered into one `UIImageAsset`
-    /// so the tab bar swaps them on appearance change the same way an
-    /// asset-catalog dynamic image would.
-    ///
-    /// Registration traits MUST include `displayScale`, not just the style:
-    /// `UIImageAsset` normalizes a variant resolved through a scale-free trait
-    /// collection to scale 1, which would hand the bar a 192×102-POINT tile
-    /// (found by this suite's size pin, not guessed). One raster per
-    /// (style, scale) pair, 2× and 3× — the two scales iPhones ship.
-    ///
-    /// `.alwaysOriginal` because a tab bar template-tints the indicator with
-    /// `selectionIndicatorTintColor` otherwise, which would flatten the
-    /// two-color fill/stroke construction to a single tint.
-    static func makeSelectionIndicatorImage() -> UIImage {
-        let asset = UIImageAsset()
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            for scale: CGFloat in [2, 3] {
-                asset.register(
-                    makeTabTileImage(style: style, scale: scale)
-                        .withRenderingMode(.alwaysOriginal),
-                    with: UITraitCollection(traitsFrom: [
-                        UITraitCollection(userInterfaceStyle: style),
-                        UITraitCollection(displayScale: scale),
-                    ])
-                )
-            }
-        }
-        return asset.image(with: UITraitCollection(traitsFrom: [
-            UITraitCollection(userInterfaceStyle: .light),
-            UITraitCollection(displayScale: 3),
-        ]))
-    }
-
-    /// Builds the comp's tab bar as a `UITabBarAppearance`.
-    ///
-    /// WHY APPEARANCE AND NOT A CUSTOM BAR. The comp's bar is a translucent
-    /// ground-tinted surface over a blur, with a top hairline, and per-state icon
-    /// and label colors — and `UITabBarAppearance` expresses all of that:
-    /// `configureWithDefaultBackground()` supplies the system blur that stands in
-    /// for `backdrop-filter: blur(14px)`, `backgroundColor` lays THEME's tint over
-    /// it exactly as the comp's `background` lies over its backdrop filter,
-    /// `shadowColor` is the `border-top`, and the stacked-layout item appearances
-    /// carry `tabActive` vs `tabIdle` (R10a), the R10a tile as the selection
-    /// indicator, R10b's icon-only idle state, and the active label's face,
-    /// size and 0.06em kern.
-    /// A hand-built bar would buy only the three metrics listed below, at the cost
-    /// of re-implementing selection, accessibility, Dynamic Type, VoiceOver
-    /// ordering and the safe-area contract that UIKit gives for free. Not worth it.
+    /// D1 (founder ruling, 2026-09-29, register T addendum 36): "the handoff's bar
+    /// replaces R10a and R10b. All five labels show; the selected one is full
+    /// cream, the others dimmed, with no raised tile." So: no selection-indicator
+    /// tile, and the idle label is `tabIdle`, never clear.
     ///
     /// WHAT THIS CANNOT REPRODUCE (the honest list):
-    ///   • bar height — the comp's 86px; UIKit owns it.
-    ///   • icon size / stroke weight — the comp's 23px at stroke-width 1.5.
-    ///     SF Symbols render at the system's tab metrics and SwiftUI's `.tabItem`
-    ///     exposes no symbol-configuration hook.
-    ///   • the exact blur radius — `.systemChromeMaterial` is UIKit's, not 14px.
-    ///   • the selection crossfade — the comp's `transition: color 200ms ease`
-    ///     on tab items; UIKit applies the selected appearance immediately.
-    ///   • the R10a tile around icon AND label — UIKit's selection indicator
-    ///     sits behind the icon only; see the DIVERGENCE note on
-    ///     `makeTabTileImage(style:)`.
+    ///   • bar height — the handoff's 92; UIKit owns it (`TabBar.height` holds it).
+    ///   • the exact blur radius — `.systemChromeMaterial` is UIKit's.
+    ///   • the selection crossfade — UIKit applies the selected appearance at once.
+    ///   • the handoff draws labels in caps; `UITabBarAppearance` has no text-case
+    ///     hook, so the labels read in the sentence case the copy bank holds.
     ///
-    /// ─────────────────────────────────────────────────────────────────────
-    /// iOS 26 (LIQUID GLASS) REGISTER — measured, not assumed. Established by
-    /// a diagnostic build on the iPhone 17 simulator (iOS 26.2, 2026-08-12):
-    /// every appearance field below was set to an unmissable value (red bar,
-    /// red idle titles, green idle icons, red tile, 22pt active label) and the
-    /// rendered bar screenshotted. The glass bar HONORS the title FONTS (the
-    /// 22pt label rendered) and therefore the face/size/kern; it IGNORES
-    ///   • `backgroundColor` and `shadowColor` — the bar is a floating glass
-    ///     capsule, not the comp's full-width tinted bar with a hairline;
-    ///   • `iconColor` and the title `.foregroundColor` in BOTH states, and
-    ///     the legacy `unselectedItemTintColor` proxy;
-    ///   • `selectionIndicatorImage` — the system draws its own glass pill.
-    /// On iOS 26 the item colors come from SwiftUI `.tint` (active) and a
-    /// system vibrant color (idle), so R10a's active blue/brown DOES land —
-    /// via the `.tint(TitheTabsTheme.tabActive)` in TitheApp — while the
-    /// tile's fill/outline construction and the clear idle titles do NOT.
-    /// R10b therefore ships a second, SwiftUI-level mechanism
-    /// (`TabBar.title(_:isSelected:)`), and the R10a tile as ruled renders
-    /// only on iOS 17/18 bars. Founder judges from the screenshot set in
-    /// .planning/review-shots/r10a-tile/; the diagnostic build's evidence
-    /// frames (each ignored field set to an unmissable value) are retained in
-    /// .planning/review-shots/r10a-tile/diagnostic/.
-    ///
-    /// VERIFICATION GAP (review I1, 2026-08-12): the drawn tile has NEVER
-    /// been rendered by an OS. iOS 26 ignores `selectionIndicatorImage`, and
-    /// this Mac carries ONLY the iOS 26.2 simulator runtime (`xcrun simctl
-    /// list runtimes`), so on iOS 17/18 — the only members that would draw
-    /// the ruled construction — the tile is verified as a raster (pixel pins
-    /// in the suite) and as carried-by-appearance, nothing more. Downloading
-    /// a runtime is a multi-GB system change and the founder's call. Closing
-    /// this needs ONE iOS 17/18 device or runtime; tracked as a pre-launch
-    /// item in .planning/PRE-SHIP-CHECKLIST.md.
-    ///
-    /// KNOWN INTERMITTENCE (same verification pass): on two relaunches that
-    /// each followed an abnormal termination, the glass bar rendered ALL five
-    /// titles despite the idle title strings being empty — i.e. the restored
-    /// scene ignored the conditional titles. Fresh installs and normal
-    /// relaunches rendered icon-only idle tabs every time (5 of 7 runs).
-    /// Evidence: anomaly-relaunch-idle-titles-visible-dark.png in the review
-    /// set. Root cause not established; filed as an OS state-restoration
-    /// artifact to re-check on future iOS 26 point releases.
-    ///
-    /// CLOSEOUT EXPERIMENT (review item 5, 2026-08-13): erase → clean
-    /// install of THIS build only → force-crash (SIGKILL, verified pid
-    /// chain) → relaunch, five times, on an UNCONTENDED iPhone 17 simulator:
-    /// the anomaly reproduced in ZERO of five post-crash relaunches — idle
-    /// tabs rendered icon-only every time (clean-install-baseline-dark.png,
-    /// clean-install-relaunch-{1..5}-dark.png in the review set). The
-    /// original sightings followed relaunches on a simulator carrying prior
-    /// builds, so this stays filed as an upgrade/restoration-boundary
-    /// artifact, NOT a clean-install defect; no workaround code. Two
-    /// confounds discovered while re-running it, for future verifiers:
-    /// the SHARED iPhone 17 simulator is concurrently used by other lanes
-    /// whose test hosts install over this same bundle id and legitimately
-    /// render five titled tabs (pre-R10b trees) — captures taken there are
-    /// indistinguishable from the anomaly; clean evidence needs a
-    /// lane-private device.
-    /// SIDE OBSERVATION (review M5; coordinator task #49): the review pass
-    /// flagged a Home-tab hard-exit observation alongside the intermittence.
-    /// Every hard exit in both passes was performed with HOME frontmost; in
-    /// the closeout pass all five Home-tab hard exits restored cleanly to
-    /// Home with correct chrome. Tracked by the coordinator as task #49 —
-    /// not investigated further in this lane.
-    /// ─────────────────────────────────────────────────────────────────────
+    /// iOS 26 (LIQUID GLASS) REGISTER — measured on the iPhone 17 simulator
+    /// (iOS 26.2, 2026-08-12), before D1. The glass bar HONORS the title FONTS
+    /// and therefore the face/size/kern; it IGNORES `backgroundColor` and
+    /// `shadowColor` (a floating glass capsule, not a full-width tinted bar),
+    /// `iconColor` and the title `.foregroundColor` in BOTH states, and
+    /// `selectionIndicatorImage`. On iOS 26 the item colors come from SwiftUI
+    /// `.tint` (selected, `tabSelected` via TitheApp) and a system vibrant color
+    /// (idle). The 55% idle figures therefore govern iOS 17/18 only. The Mac
+    /// carries only the iOS 26.2 runtime, so the iOS 17/18 rendering of this
+    /// appearance has never been seen; that gap is tracked in
+    /// .planning/PRE-SHIP-CHECKLIST.md.
     ///
     /// Pure and separate from `applyTabBarAppearance()` so the suite can assert
     /// what it produces without touching global appearance state.
     static func makeTabBarAppearance() -> UITabBarAppearance {
         let appearance = UITabBarAppearance()
 
-        // Default background = the system blur. The THEME tint then goes OVER it,
-        // which is the comp's own layering (translucent background + backdrop
-        // filter), not a substitute for it.
+        // Default background = the system blur, with the tint laid OVER it.
         appearance.configureWithDefaultBackground()
         appearance.backgroundColor = UIColor(tabBarFill)
         appearance.shadowColor = UIColor(hairline)
 
-        // R10a: the active-tab tile. `.alwaysOriginal` inside the image (see
-        // `makeSelectionIndicatorImage`) is what keeps UIKit from re-tinting it.
-        appearance.selectionIndicatorImage = makeSelectionIndicatorImage()
+        // D1: no tile behind the selected item.
+        appearance.selectionIndicatorImage = nil
 
-        // R10b (2026-08-12): idle tabs are ICON-ONLY — the title exists at
-        // clear rather than being removed, so the item keeps the exact layout
-        // of a titled tab (icon position, tap target, accessibility label all
-        // unchanged) and only the pixels go. UIKit exposes no per-state
-        // title-visibility switch; clear color is the honest mechanism, and
-        // `titlePositionAdjustment` re-centering was considered and REJECTED —
-        // it would move the idle icon relative to the active one and make the
-        // tile appear to jump between tabs. Consequence, documented for the
-        // screenshots: idle icons sit at the standard (upper) icon position
-        // with the empty label gap below them.
+        // D1: every label shows. Idle = `tabIdle` (55%), selected = `tabSelected`
+        // (full cream); same face and kern in both states.
         var normalAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor.clear,
+            .foregroundColor: UIColor(tabIdle),
             .kern: TabBar.labelKern,
         ]
-        // R10a: the selected item reads in `tabActive`, no longer `ink` — the
-        // glyph and label now sit on the tile and take its blue/brown pairing.
         var selectedAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor(tabActive),
+            .foregroundColor: UIColor(tabSelected),
             .kern: TabBar.labelKern,
         ]
-        if let font = tabLabelUIFont {
+        if let font = TabBar.labelFont {
             normalAttributes[.font] = font
             selectedAttributes[.font] = font
         }
@@ -727,7 +509,7 @@ extension TitheTabsTheme {
         ] {
             item.normal.iconColor = UIColor(tabIdle)
             item.normal.titleTextAttributes = normalAttributes
-            item.selected.iconColor = UIColor(tabActive)
+            item.selected.iconColor = UIColor(tabSelected)
             item.selected.titleTextAttributes = selectedAttributes
         }
 

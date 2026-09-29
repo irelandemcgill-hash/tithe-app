@@ -396,7 +396,8 @@ final class OtherTabsPinTests: XCTestCase {
     /// `THEME.espresso` at `:1021-1026`).
     func testTabSurfaceUsesTheNonHomeBranchOfEveryTabBarTernary() {
         XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity(for: .tab), 0.66, accuracy: 0.0001)
-        XCTAssertEqual(TitheTabBar.Metrics.hairlineOpacity(for: .tab), 0.15, accuracy: 0.0001)
+        // handoff: no hairlines (Playbook), the founder's D1 ruling, 2026-09-29; was 0.15
+        XCTAssertEqual(TitheTabBar.Metrics.hairlineOpacity(for: .tab), 0, accuracy: 0.0001)
         XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity(for: .tab), 0.94, accuracy: 0.0001)
         XCTAssertEqual(TitheTabBar.Metrics.indicatorOpacity(for: .standard, surface: .tab), 0.36, accuracy: 0.0001)
         // …and leaves the Home branch exactly as Phase 5 shipped it.

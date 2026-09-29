@@ -816,13 +816,14 @@ struct TitheTypography {
 
     /// Tab-bar item label — comp weight 500 @ 12px. Track with
     /// `Tracking.tabLabel`. Its UIKit twin (`UITabBarAppearance` takes attributed
-    /// strings, not `Font`) is `TitheTabsTheme.tabLabelUIFont`, built from the
-    /// same `Face.medium` and the same `TitheTabsTheme.TabBar.labelSize`.
+    /// strings, not `Font`) was `TitheTabsTheme.tabLabelUIFont`. Since D1
+    /// (2026-09-29) the live bar's label is `TitheTabsTheme.TabBar.labelFont`,
+    /// Futura 11, and this role no longer mirrors it (it still serves other rungs).
     static let tabLabel = Font.custom(Face.medium, size: 12, relativeTo: .caption)
 
     /// Tracking (pt) for `tabLabel` — the comp's 0.06em × 12px.
-    /// Mirrors `TitheTabsTheme.TabBar.labelKern`, which is what actually reaches
-    /// the shipped bar; this is for any SwiftUI rendering of the same role.
+    /// No longer mirrors `TitheTabsTheme.TabBar.labelKern` (D1, 2026-09-29: the
+    /// live bar tracks 0.12em at 11pt); kept for this role's other call sites.
     ///
     /// Named `Tracking`, NOT `Track`: `Handoff.Track` (below) predates this
     /// enum, and an outer `Track` would be shadowed inside `Handoff` — an
