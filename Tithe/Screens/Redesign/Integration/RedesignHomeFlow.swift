@@ -151,10 +151,14 @@ struct RedesignHomeFlow: View {
                 if standing == .alert {
                     standard
                 } else {
+                    // Step 2, Task 12: H11 to the board and her v2. The record card carries P-108
+                    // (`recordComparisonLabel`), and "Where it redirects", the insight line and the
+                    // Upcoming card arrive as content, each absent when empty. The sheet and its
+                    // `respectsBottomInset` scroll fork above are retired: the whole column scrolls.
                     HomeIdleScreen(
                         dateLabel: dateLabel,
                         reclaimedValueLabel: content.reclaimedThisMonthLabel,
-                        comparisonLabel: content.reclaimedComparisonLabel,
+                        comparisonLabel: content.recordComparisonLabel,
                         startReclaiming: actions.startReclaiming,
                         showsTabBar: showsTabBar,
                         respectsBottomInset: !showsTabBar,
@@ -164,7 +168,11 @@ struct RedesignHomeFlow: View {
                         carriedDeliveredLabel: content.carriedDeliveredLabel,
                         carriedProgressFraction: content.carriedProgressFraction,
                         carriedDaysRemainingLabel: content.carriedDaysRemainingLabel,
-                        carriedEyebrowLabel: content.carriedEyebrowLabel
+                        carriedEyebrowLabel: content.carriedEyebrowLabel,
+                        redirectCells: content.redirectCells,
+                        insightLine: content.insightLine,
+                        upcomingTitle: content.upcomingTitle,
+                        viewUpcoming: actions.viewTerms
                     )
                 }
             case .startingSoon:

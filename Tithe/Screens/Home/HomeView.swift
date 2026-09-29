@@ -230,6 +230,10 @@ struct HomeView: View {
     /// outstanding state's reclaimed figure (ruling H8: joined to the session that ended at the
     /// record's trigger, or absent).
     @State private var redesignSessionStamps: [RedesignHomeMapping.SessionStamp] = []
+    /// Step 2, Task 12. H11's insight line: Clarity's weekday pattern over the same recorded
+    /// sessions (`PatternsEngine.weekdayPatternCopy`), read on the refresh cadence with them; nil
+    /// when the engine has no line or the sessions cannot be read.
+    @State private var redesignPatternLine: String?
     /// Step 2, Task 9 (her H4 ruling: ""View terms" opens the Schedule tab"). The shell's own
     /// selection, handed down by `TitheTabShell`; nil outside the shell (tests, previews).
     @Environment(\.titheSelectTab) private var selectTab
@@ -372,7 +376,20 @@ struct HomeView: View {
             recordComparison: ledgerNarrative.flatMap {
                 RedesignHomeMapping.recordComparisonLine(focusSeconds: $0.focusSeconds,
                                                          focusSecondsDelta: $0.focusSecondsDelta, now: now)
-            }
+            },
+            // Step 2, Task 12 (her H11 ruling: "The figures are read from records and never entered
+            // by hand"). The consequence records `refresh()` already loaded for the obligation
+            // surface, read-only; each cell names its own record's destination through the one
+            // resolver (the cached names, as `destination` above).
+            redirectCells: RedesignHomeMapping.redirects(records: obligationRecords, now: now) { method in
+                DestinationNaming.destination(
+                    method: method,
+                    causeName: onboardingState.selectedCharity?.name,
+                    linkedAccountName: cachedLinkedDestinationLabel,
+                    memberName: cachedMemberDestinationName
+                )
+            },
+            insightLine: redesignPatternLine
         )
         var variants = RedesignHomeVariants()
         let minutes = Self.minutesToImminent(upcoming, now: now) ?? 0
@@ -1893,11 +1910,15 @@ struct HomeView: View {
         #if REDESIGN_ENABLED
         // Plan 4 (ruling H8): the record's sessions, for the outstanding state's reclaimed figure.
         do {
-            redesignSessionStamps = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())
+            let sessions = try modelContext.fetch(FetchDescriptor<SchemaV4.FocusSession>())
+            redesignSessionStamps = sessions
                 .map { RedesignHomeMapping.SessionStamp(endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) }
+            // Step 2, Task 12: H11's insight line, Clarity's own read over the same sessions.
+            redesignPatternLine = PatternsEngine(sessions: sessions.map(RedesignClarityTab.value(from:))).weekdayPatternCopy()
         } catch {
             TitheLog.storage.error("Home could not read the recorded sessions: \(error.localizedDescription, privacy: .public)")
             redesignSessionStamps = []
+            redesignPatternLine = nil
             ledgerUnreadable = true
         }
         #else

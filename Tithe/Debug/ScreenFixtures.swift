@@ -313,6 +313,55 @@ enum ScreenFixtures {
         )
     }
 
+    // MARK: - Step 2, Task 12 (H11)
+
+    /// H11's "Where it redirects", READ FROM FIXTURE RECORDS through the live mapping
+    /// (`RedesignHomeMapping.redirects`), so the capture shows the path and not a typed figure:
+    /// two matched transfers ($80 and $40), one claimed and unmatched ($25), one settled on the
+    /// member's word ($15), two delivered step goals (10,000 and 14,000). Her v2's three cells:
+    /// "$120", "$40", "24,000 steps". Every record is stamped `now`, so the month is always this one.
+    static func homeRedirectCells(now: Date = Date()) -> [RedirectCell] {
+        func money(_ amount: Double, outcome: ConsequenceOutcome, settled: Bool = false, claimed: Bool = false,
+                   witnessed: Bool = false, attested: Bool = false) -> ConsequenceRecord {
+            ConsequenceRecord(id: UUID(), triggeredAt: now, method: .future, amountOrGoal: amount, goalType: nil,
+                              outcome: outcome, settledAt: settled ? now : nil, claimedAt: claimed ? now : nil,
+                              witnessedTransactionID: witnessed ? "fixture" : nil, attestedAt: attested ? now : nil)
+        }
+        func steps(_ goal: Double) -> ConsequenceRecord {
+            ConsequenceRecord(id: UUID(), triggeredAt: now, method: .wellbeing, amountOrGoal: goal, goalType: .steps,
+                              outcome: .completed)
+        }
+        let records = [
+            money(80, outcome: .completed, settled: true, witnessed: true),
+            money(40, outcome: .completed, settled: true, witnessed: true),
+            money(25, outcome: .owed, claimed: true),
+            money(15, outcome: .completed, settled: true, attested: true),
+            steps(10_000), steps(14_000),
+        ]
+        return RedesignHomeMapping.redirects(records: records, now: now) { _ in "Chase Savings" }
+    }
+
+    /// H11's insight line as her v2 draws it, through Clarity's own string.
+    static let homeInsightLine = CopyBank.Redesign.Clarity.weekdayPattern(weekdayName: "Tuesday")
+
+    /// H11 carried's capture route (her ruling: "The H11 Carried capture still has to be taken,
+    /// behind sign-in"; the controller's route): `-titheScreen homeIdle -titheSeedHomeDebtDays <d>`
+    /// draws the carried card from a steps debt started `d` days ago, through the live mapping and
+    /// `HomeView.carriedDaysRemaining`. 20,000 owed across two days is the board's "of 10,000";
+    /// 7,000 delivered is its "7,000". Past the alert day (7) the route draws no card: that
+    /// standing is H12's, `obDayTen`.
+    static func homeIdleCarried(arguments: [String] = ProcessInfo.processInfo.arguments,
+                                now: Date = Date()) -> RedesignHomeContent? {
+        guard let days = HomeSeed.debtDays(arguments: arguments), days < FitnessDebt.alertThresholdDays else { return nil }
+        let start = now.addingTimeInterval(-TimeInterval(days) * 86_400)
+        let debt = FitnessDebt(goalType: .steps, originalGoal: 20_000, completedProgress: 0,
+                               startDate: start, weeklyBreakCount: 1, latestBreakDate: start)
+        return RedesignHomeMapping.content(.init(
+            carriedProgress: .init(delivered: 7_000, target: debt.carriedDailyGap, goalType: .steps),
+            carriedDaysRemaining: HomeView.carriedDaysRemaining(endDate: debt.endDate, now: now)
+        ))
+    }
+
     /// `homeUpcoming` (H8): the slot as the board and her v2 draw it, in the mapping's own shape
     /// (`RedesignHomeMapping.upcomingTitle`: weekday, start, "to", end).
     static let homeUpcomingTitle = "Tuesday 9:00 AM to 11:00 AM"

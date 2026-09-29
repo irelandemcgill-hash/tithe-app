@@ -85,8 +85,19 @@ final class HomeScreensPinTests: XCTestCase {
             return
         }
         let alertBranch = source[alertStart.upperBound..<alertEnd.lowerBound]
-        XCTAssertTrue(alertBranch.contains("TitheColors.cream"), "obDayTen's alert card must fill with TitheColors.cream")
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): H12's card is the board's solid surface
+        // (`HomeCarriedAlertCard`, `TitheDark.tile`), not the retired butter card; the red rule is
+        // unchanged, and now also reads the card's own drawing.
+        XCTAssertTrue(alertBranch.contains("HomeCarriedAlertCard("), "obDayTen's alert card is the board's")
         XCTAssertFalse(alertBranch.contains("rouge"), "obDayTen's alert card must never reference a rouge/red token")
+        guard let card = source.range(of: "struct HomeCarriedAlertCard: View {"),
+              let cardEnd = source.range(of: "\n}\n", range: card.upperBound..<source.endIndex) else {
+            return XCTFail("could not locate HomeCarriedAlertCard")
+        }
+        let cardBody = source[card.upperBound..<cardEnd.lowerBound]
+        XCTAssertTrue(cardBody.contains("fill(TitheDark.tile)"))
+        XCTAssertFalse(cardBody.contains("rouge") || cardBody.contains("TitheDark.red"),
+                       "the alert card never reads as a warning: no red")
     }
 
     // MARK: - Empty modules disappear, never zero-fill
@@ -180,9 +191,14 @@ final class HomeScreensPinTests: XCTestCase {
     /// (drop `style: .glass`): each dies on its own assertion. ***
     func testUpcomingCardIsTheBoardsWithTheShieldEdgeAndOpensSchedule() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        let card = try Self.block("private var upcomingCell: some View {", in: source)
-        XCTAssertTrue(card.contains("viewTerms()"), "the card opens the Schedule tab through viewTerms")
-        XCTAssertFalse(card.contains("startReclaiming()"))
+        // Step 2, Task 12: the card is one shared drawing, `HomeScheduledCard` (H8 and H11); H8's
+        // `upcomingCell` hands it `viewTerms`.
+        let cell = try Self.block("private var upcomingCell: some View {", in: source)
+        XCTAssertTrue(cell.contains("HomeScheduledCard(title: content.upcomingTitle, action: { viewTerms() })"),
+                      "the card opens the Schedule tab through viewTerms")
+        XCTAssertFalse(cell.contains("startReclaiming()"))
+        let card = try Self.block("struct HomeScheduledCard: View {", in: source)
+        XCTAssertTrue(card.contains("action()"), "the card calls the action it is given")
         XCTAssertTrue(card.contains(".overlay(alignment: .leading) { HomeShieldEdge() }"), "the 3pt red edge marks scheduled time")
         XCTAssertTrue(card.contains("Image(systemName: \"chevron.right\")"))
         XCTAssertTrue(card.contains("Text(Copy.upcomingLabel)"))
@@ -195,6 +211,77 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertTrue(source.contains("&& state != .upcomingRelevant"), "the shared record card stays out of H8's column")
         XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .upcomingRelevant) ?? 0, 344 - 58 - 14.4, accuracy: 0.01)
         XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .upcomingRelevant), 400)
+    }
+
+    // MARK: - Step 2, Task 12: H11, H11 carried, H12
+
+    /// H11 (her v2 `H11 Idle.jpg`, the board's H11): the date at the shared 58pt; the glass pill;
+    /// the carried card under the pill; the record card as the display number with P-108; then
+    /// "Where it redirects", the insight line and the Upcoming card, each absent when empty. The
+    /// two frames: 420pt slot for idle, 340pt for carried with h11c at its measured -86pt.
+    ///
+    /// *** NAMED MUTANTS `12-module-always` (drop the `!redirectCells.isEmpty` gate),
+    /// `12-record-small` (drop `isDisplay: true`), `12-h11c-centred` (carried offset 0),
+    /// `12-plain-pill` (drop `.glass`): each dies on its own assertion. ***
+    func test_h11IsTheBoardsColumnWithEveryModuleAbsentWhenEmpty() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertTrue(source.contains(".padding(.top, RedesignHomeDateHeader.top)"), "the shared 58pt, not 64")
+        XCTAssertTrue(source.contains("TithePillButton(Copy.startCTA, style: .glass, haptic: .none, action: startReclaiming)"))
+        let hero = try Self.block("private var heroColumn: some View {", in: source)
+        XCTAssertTrue(hero.contains("if hasCarriedStanding {\n                HomeCarriedStandingCard("),
+                      "the carried card sits under the pill, above the record")
+        let record = try Self.block("private var recordSection: some View {", in: source)
+        XCTAssertTrue(record.contains("HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel, isDisplay: true)"))
+        XCTAssertTrue(record.contains("if !redirectCells.isEmpty {\n                HomeRedirectsModule(cells: redirectCells)"),
+                      "no records, no module")
+        XCTAssertTrue(record.contains("if !insightLine.isEmpty {"))
+        XCTAssertTrue(record.contains("if !upcomingTitle.isEmpty {\n                HomeScheduledCard(title: upcomingTitle, action: viewUpcoming)"))
+        XCTAssertEqual(HomeIdleScreen.Frame.for(carried: false),
+                       .init(photoSlotHeight: 420, photoOffsetY: 0, isCarried: false))
+        XCTAssertEqual(HomeIdleScreen.Frame.for(carried: true),
+                       .init(photoSlotHeight: 340, photoOffsetY: -86, isCarried: true))
+        let module = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/HomeRedirectsModule.swift"))
+        XCTAssertTrue(module.contains("if !cells.isEmpty {"), "the module draws nothing without cells")
+        XCTAssertTrue(module.contains("fill(TitheDark.tile)"), "the solid surface, Tithe reports")
+        XCTAssertFalse(module.contains("HomeShieldEdge"), "the red edge marks the shield only, never money")
+        XCTAssertFalse(module.contains("chevron"), "derived values, no navigation")
+        XCTAssertTrue(module.contains("static var heading: String { CopyBank.Home.redirectsHeading }"),
+                      "the existing string, named not re-typed")
+    }
+
+    /// The flow hands H11 its live content: P-108, the cells, the insight and the slot.
+    func test_h11IsFedItsModulesByTheFlow() throws {
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift"))
+        for wire in ["comparisonLabel: content.recordComparisonLabel", "redirectCells: content.redirectCells",
+                     "insightLine: content.insightLine", "upcomingTitle: content.upcomingTitle",
+                     "viewUpcoming: actions.viewTerms"] {
+            XCTAssertTrue(flow.contains(wire), "RedesignHomeFlow does not pass \(wire)")
+        }
+    }
+
+    /// H12 (the board's `H12 Carried alert.png`): the 340pt slot, the column at 284pt, the
+    /// statement and the glass pill; the alert card on the solid surface opens B8 through
+    /// `carriedAlertTap` (FD-6 unchanged); the figure splits "3,000" / " steps".
+    ///
+    /// *** NAMED MUTANT `12-alert-taps-nothing` (the card's action no longer calls
+    /// `carriedAlertTap()`): dies. ***
+    func test_h12IsTheBoardsAlertCardUnderTheStatement() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        let idle = try Self.block("private var idleBlock: some View {", in: source)
+        XCTAssertTrue(idle.contains("statementHeadline(Copy.idleHeadline)"))
+        XCTAssertTrue(idle.contains("style: .glass"))
+        XCTAssertEqual(RedesignHomeScreen.topAnchoredBlockGap(for: .idle) ?? 0, 284 - 58 - 14.4, accuracy: 0.01)
+        XCTAssertEqual(RedesignHomeScreen.boardPhotoSlotHeight(for: .idle), 340)
+        guard let alert = source.range(of: "case .alert:") else { return XCTFail("the alert arm is gone") }
+        let arm = String(source[alert.upperBound...].prefix(900))
+        XCTAssertTrue(arm.contains("HomeCarriedAlertCard("))
+        XCTAssertTrue(arm.contains("carriedAlertTap()"), "the card opens B8 as ruled")
+        let card = try Self.block("struct HomeCarriedAlertCard: View {", in: source)
+        XCTAssertTrue(card.contains("fill(TitheDark.tile)"))
+        XCTAssertFalse(card.contains("HomeShieldEdge"))
+        XCTAssertTrue(HomeStandingFigure.parts("3,000 steps") == ("3,000", " steps"))
+        XCTAssertTrue(HomeStandingFigure.parts("7,000 of 10,000") == ("7,000", " of 10,000"))
+        XCTAssertTrue(HomeStandingFigure.parts("12") == ("12", ""))
     }
 
     /// H9 (the board's `H9 Unreadable.png`, her ruling): framed photograph, the headline, Clarity's
@@ -262,11 +349,11 @@ final class HomeScreensPinTests: XCTestCase {
     ///
     /// Step 2, Task 9 (DATED CORRECTION, 2026-09-29): H4 and H5 are rebuilt to the handoff board,
     /// which draws its one bar (D1, `.standard`) on them as on every Home state, so
-    /// `HomeCommitFlowScreens.swift` draws `.standard` on its fixture route now. `HomeIdleScreen`
-    /// keeps the default until its own task (Task 12).
+    /// `HomeCommitFlowScreens.swift` draws `.standard` on its fixture route now. Step 2, Task 12:
+    /// H11 (`HomeIdleScreen`) too; no Home surface draws the Commit Flow bar any more.
     func testCommitFlowHomeScreensDoNotAdoptTheStandardStyle() throws {
         let idle = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
-        XCTAssertFalse(idle.contains("style: .standard"), "HomeIdleScreen keeps the default .commitFlow style until Task 12")
+        XCTAssertTrue(idle.contains("TitheTabBar(active: .home, style: .standard)"), "H11 draws the handoff's bar")
         let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
         XCTAssertTrue(commit.contains("TitheTabBar(active: .home, style: .standard)"), "H4 and H5 draw the handoff's bar")
     }
@@ -698,7 +785,11 @@ final class HomeScreensPinTests: XCTestCase {
         let commit = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
         XCTAssertTrue(commit.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
         XCTAssertFalse(commit.contains("Image("), "a photograph drawn outside HomeBoardPhoto")
-        for file in ["Tithe/Screens/Redesign/HomeScreen.swift", "Tithe/Screens/Redesign/HomeIdleScreen.swift",
+        // Step 2, Task 12: H11 draws its photograph through `HomeBoardPhoto` too.
+        let idle = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
+        XCTAssertTrue(idle.contains("HomeBoardPhoto(assetName: photoAssetName, height: frame.photoSlotHeight,"))
+        XCTAssertFalse(idle.contains("Image("), "a photograph drawn outside HomeBoardPhoto")
+        for file in ["Tithe/Screens/Redesign/HomeScreen.swift",
                      "Tithe/Components/Redesign/TitheFramedPhoto.swift"] {
             let code = Self.codeOnly(try Self.sourceFile(file))
             var cursor = code.startIndex

@@ -240,7 +240,12 @@ final class DebugScreenRouterPinTests: XCTestCase {
         // it's real, non-DEBUG code; see HomeIdleScreenPinTests).
         XCTAssertTrue(caseBody.contains("ScreenFixtures.dateLabel"))
         XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedThisMonth.label"))
-        XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedComparisonLabel"))
+        // Step 2, Task 12: the record card carries P-108 (`recordComparisonLabel`), and the module
+        // is read from fixture records through the live mapping.
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.recordComparisonLabel"))
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.homeRedirectCells()"))
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.homeIdleCarried(arguments: args)"),
+                      "-titheSeedHomeDebtDays draws H11 carried on this route")
     }
 
     // MARK: - 7 · Router mapping (Phase 1) — splash and gateScreenTime route to their real screens

@@ -348,7 +348,9 @@ struct RedesignClarityTab: View {
     /// `PatternsEngine` consumes the value-type `FocusSession`; this is
     /// `LedgerNarrative.fetchSessions`' own mapping, kept here rather than reached for because
     /// that one is private to its own fetch.
-    private static func value(from model: SchemaV4.FocusSession) -> FocusSession {
+    /// Internal since step 2, Task 12: `HomeView` reads H11's insight line through the same
+    /// conversion, so Home and Clarity state the same weekday from the same sessions.
+    static func value(from model: SchemaV4.FocusSession) -> FocusSession {
         FocusSession(
             id: model.id,
             startedAt: model.startedAt,

@@ -769,7 +769,7 @@ extension RedesignFixPlanAPinTests {
     /// live arm scroll. Both halves are pinned here, in their new direction.
     ///
     /// *** NAMED MUTANT (e) — put `EmptyView()` back on the `.carried` arm: dies. ***
-    /// *** NAMED MUTANT (p) — drop the card from `HomeIdleScreen`'s sheet: dies. ***
+    /// *** NAMED MUTANT (p) — drop the card from `HomeIdleScreen`'s column: dies. ***
     func test_theCarriedStandingIsNoLongerEmpty() throws {
         let src = try code(Self.homeScreen)
         guard let start = src.range(of: "private var standingCard") else {
@@ -808,10 +808,13 @@ extension RedesignFixPlanAPinTests {
         XCTAssertTrue(idle.contains("HomeCarriedStandingCard("),
                       "05-home.md:44-46 puts the card in the record sheet — the Commit-Flow variant draws it")
         XCTAssertTrue(idle.contains("if hasCarriedStanding {"), "absent by default, so homeIdle does not move")
-        XCTAssertTrue(idle.contains("sheetSurface(height: max(0, proxy.size.height - Metrics.sheetTop), scrolls: true)"),
-                      "the live arm ends the sheet at the screen bottom and scrolls its column")
-        XCTAssertTrue(idle.contains("sheetSurface(height: Metrics.sheetHeight, scrolls: false)"),
-                      "the fixture arm keeps the literal 754pt panel and no scroll view")
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): H11 has no sheet any more. The whole
+        // column scrolls on both routes, the card sits under the pill (the board's H11 Carried),
+        // and the column ends the bar's height below its last module, so no tab bar can cut it.
+        XCTAssertTrue(idle.contains("ScrollView(.vertical, showsIndicators: false) {"),
+                      "H11's column scrolls, so the card is always reachable")
+        XCTAssertTrue(idle.contains("Spacer().frame(height: TitheTabBar.Metrics.height(for: .standard) + Metrics.bottomClearance)"),
+                      "the column reserves the floating bar's height")
         let flow = try code("Tithe/Screens/Redesign/Integration/RedesignHomeFlow.swift")
         XCTAssertTrue(flow.contains("if standing == .alert {"),
                       "a carried standing no longer diverts Home to the standard variant")

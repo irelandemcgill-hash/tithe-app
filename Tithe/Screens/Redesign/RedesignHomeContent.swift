@@ -159,9 +159,21 @@ struct RedesignHomeContent: Equatable {
     /// move to it in Tasks 10 to 12 (they still draw `reclaimedComparisonLabel` today).
     var recordComparisonLabel: String = ""
 
+    // MARK: H11's "Where it redirects" and its insight line (step 2, Task 12)
+
+    /// The module's cells, read from the month's records by `RedesignHomeMapping.redirects`. Empty
+    /// (the default) is the absent module: her rule, "With no records, the module is absent."
+    var redirectCells: [RedirectCell] = []
+    /// The one insight line under the module ("Tuesdays are your most focused day."): the first
+    /// line of `RedesignClarityMapping.insights(patternLine:)`, Clarity's own string path. Empty
+    /// (the default) draws nothing.
+    var insightLine: String = ""
+
     /// Do-NOT #8: an absent module DISAPPEARS. Nothing here is drawn as a zero.
     var hasCarriedProgress: Bool { !carriedProgressLabel.isEmpty }
     var hasUpcoming: Bool { !upcomingTitle.isEmpty }
+    var hasRedirects: Bool { !redirectCells.isEmpty }
+    var hasInsight: Bool { !insightLine.isEmpty }
 
     /// Must-fix 19 (plan 4's H4 made real): an empty reclaimed label is an absent module. The
     /// standard screen omits its record card; the Commit Flow sheets omit the figure block.

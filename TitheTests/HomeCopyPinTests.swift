@@ -74,7 +74,9 @@ final class HomeCopyPinTests: XCTestCase {
         .init(node: "homeIdle", text: "Decide where your attention goes.", source: "Commit:521", file: idle),
         .init(node: "homeIdle", text: "And what it\u{2019}s worth.", source: "Commit:524", file: idle),
         .init(node: "homeIdle", text: "Start reclaiming", source: "Tabs:210", file: idle),
-        .init(node: "homeIdle", text: "Reclaimed this month", source: "Commit:83", file: idle),
+        // Step 2, Task 12 (2026-09-29): H11 draws the shared record card's "reclaimed this month"
+        // (the board's H11, her v2), where `Commit:83`'s sheet label stood. Moved, not deleted.
+        .init(node: "homeIdle", text: "reclaimed this month", source: "Tabs:270", file: home),
         .init(node: "homeIdle", text: "Thursday 28 August", source: "Commit:65", file: fixtures),
         .init(node: "homeIdle", text: "+8h 12m from July", source: "Commit:84", file: fixtures),
 
@@ -515,6 +517,8 @@ final class HomeCopyPinTests: XCTestCase {
 
     private static let obligationScreens = "Tithe/Screens/Redesign/ObligationScreens.swift"
     private static let homeMapping = "Tithe/Screens/Redesign/Integration/RedesignHomeMapping.swift"
+    /// Step 2, Task 12: P-109 to P-113 moved from `HomeIdleScreen` to the module that draws them.
+    private static let module = "Tithe/Components/Redesign/HomeRedirectsModule.swift"
 
     /// Her table ("Her strings", revision.md), byte for byte, and the file whose constant carries
     /// each. P-114 and P-115 are the two IDs assigned for the lines she asked to number.
@@ -536,11 +540,11 @@ final class HomeCopyPinTests: XCTestCase {
         ("P-115", "moved to %@", home),
         ("P-107", "On your word", home),
         ("P-108", "%@ in %@", home),
-        ("P-109", "Verified", idle),
-        ("P-110", "Pending", idle),
-        ("P-111", "Delivered", idle),
-        ("P-112", "%@", idle),
-        ("P-113", "read from Apple Health", idle),
+        ("P-109", "Verified", module),
+        ("P-110", "Pending", module),
+        ("P-111", "Delivered", module),
+        ("P-112", "%@", module),
+        ("P-113", "read from Apple Health", module),
         ("B4", "Move it into %@.", obligationScreens),
     ]
 
@@ -596,7 +600,7 @@ final class HomeCopyPinTests: XCTestCase {
     func test_noHardCodedDestinationSurvivesOnHomeOrB4() throws {
         let files = [Self.home, Self.idle, Self.commitFlow, Self.obPending, Self.obligationScreens, Self.homeMapping,
                      "Tithe/Screens/Redesign/RedesignHomeContent.swift",
-                     "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"]
+                     "Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift", Self.module]
         let allowed: Set<String> = []
         for file in files {
             for literal in try Self.stringLiterals(in: file) where !allowed.contains(literal) {

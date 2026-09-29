@@ -479,9 +479,10 @@ final class RedesignHomeMappingTests: XCTestCase {
         // Final review: the comparison line inside that figure block gates on its own value,
         // not on the figure's — a first-month member has a figure with no comparison to show.
         // Step 2, Task 9 (DATED CORRECTION, 2026-09-29): H4 and H5 draw the shared `HomeRecordCard`,
-        // which owns that gate now; `HomeIdleScreen` keeps its own until Task 12.
+        // which owns that gate now. Step 2, Task 12: H11 draws it too (the display figure).
         let idle = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeIdleScreen.swift"))
-        XCTAssertTrue(idle.contains("if RedesignHomeContent.showsComparison(value: comparisonLabel)"), "HomeIdleScreen gates its comparison line")
+        XCTAssertTrue(idle.contains("HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel, isDisplay: true)"),
+                      "H11 draws the shared record card with P-108")
         let commit = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"))
         XCTAssertTrue(commit.contains("HomeRecordCard(figure: reclaimedValueLabel, comparison: comparisonLabel)"),
                       "H4 and H5 draw the shared record card with P-108")
@@ -504,11 +505,13 @@ final class RedesignHomeMappingTests: XCTestCase {
         s.carriedProgress = .init(delivered: 1_100, target: 1_500, goalType: .steps)
         s.carriedDaysRemaining = 2
         let c = RedesignHomeMapping.content(s)
-        XCTAssertEqual(c.carriedProgressLabel, "1,100 of 1,500 steps")
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): the board's H11 Carried lays the same words
+        // on two lines, "1,100 of 1,500" and "steps delivered"; the unit heads the second line.
+        XCTAssertEqual(c.carriedProgressLabel, "1,100 of 1,500")
         XCTAssertEqual(c.carriedProgressLabel,
-                       String(format: CopyBank.Home.carriedProgressFormat, "1,100",
-                              LedgerNarrative.movementPhrase(goalType: .steps, amount: 1_500)),
-                       "the shipped Home's own composition, not a second one")
+                       String(format: CopyBank.Home.carriedProgressFormat, "1,100", "1,500"),
+                       "the shipped format, not a second one")
+        XCTAssertEqual(c.carriedDeliveredLabel, "steps delivered")
         XCTAssertEqual(c.carriedProgressFraction, 1_100.0 / 1_500.0, accuracy: 0.001)
         XCTAssertEqual(c.carriedDaysRemainingLabel,
                        String(format: CopyBank.Home.carriedWindowFormat, "2", CopyBank.Home.windowDaysNoun))
@@ -552,7 +555,8 @@ final class RedesignHomeMappingTests: XCTestCase {
     func test_carriedProgressCarriesTheGoalTypesOwnUnitNeverDollars() {
         var s = fullSources()
         s.carriedProgress = .init(delivered: 12, target: 30, goalType: .exerciseMinutes)
-        XCTAssertEqual(RedesignHomeMapping.content(s).carriedProgressLabel, "12 of 30 min")
+        XCTAssertEqual(RedesignHomeMapping.content(s).carriedProgressLabel, "12 of 30")
+        XCTAssertEqual(RedesignHomeMapping.content(s).carriedDeliveredLabel, "min delivered")
         XCTAssertFalse(RedesignHomeMapping.content(s).carriedProgressLabel.contains("$"))
     }
 
@@ -605,7 +609,8 @@ final class RedesignHomeMappingTests: XCTestCase {
         var s = fullSources()
         s.carriedProgress = .init(delivered: 1_100, target: 1_500, goalType: .steps)
         let c = RedesignHomeMapping.content(s)
-        XCTAssertEqual(c.carriedDeliveredLabel, CopyBank.Home.deliveredCaption)
+        XCTAssertEqual(c.carriedDeliveredLabel,
+                       LedgerNarrative.movementUnit(goalType: .steps) + " " + CopyBank.Home.deliveredCaption)
         XCTAssertEqual(c.carriedEyebrowLabel, CopyBank.Home.carriedLabel)
         // Absent module, absent words.
         s.carriedProgress = nil
@@ -683,9 +688,11 @@ final class RedesignHomeMappingTests: XCTestCase {
         // Step 2, Task 9 (DATED CORRECTION, 2026-09-29): twice. The second is H3's stake, resolved
         // with the member's CURRENT path from the same cached names
         // (`test_theStakeCellNamesTheCurrentPathsDestinationNotTheRecords`).
-        XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 2,
-                       "HomeView resolves the record's destination and the stake's, once each per render")
-        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 2,
+        // Step 2, Task 12 (DATED CORRECTION, 2026-09-29): three. The third names each "Where it
+        // redirects" cell's own record's destination (`RedesignHomeMapping.redirects`).
+        XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 3,
+                       "HomeView resolves the record's destination, the stake's and the redirect cells', once each per render")
+        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 3,
                        "both read the cached name, never the Keychain in the render path")
         XCTAssertTrue(source.contains("linkedAccountName: cachedLinkedDestinationLabel"))
         XCTAssertTrue(source.contains("memberName: cachedMemberDestinationName"))
@@ -735,6 +742,156 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertFalse(flow.contains(".accountName"), "the raw Plaid account name reaches no destination string")
         let home = try Self.code("Tithe/Screens/Home/HomeView.swift")
         XCTAssertFalse(home.contains("loadDestination()?.accountName"))
+    }
+
+    // MARK: - H11's "Where it redirects" (step 2, Task 12)
+    //
+    // Her words: "A cell shows only when it has a record, and zeros are never drawn. With no
+    // records, the module is absent. The figures are read from records and never entered by hand."
+    // Controller ruling (2026-09-29): Verified is money settled by a witnessed match; Pending is
+    // money claimed and not yet matched, and money settled on the member's word with no match (her
+    // P-105, "Only a matched transfer reads as verified"); Delivered is the goal delivered on this
+    // month's Fitness records, not HealthKit's raw month total.
+
+    private static let redirectCalendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    private static func day(_ month: Int, _ day: Int) -> Date {
+        redirectCalendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+    }
+
+    private static let redirectNow = day(9, 26)
+
+    private static func money(_ amount: Double, method: TitheMethod = .future, triggered: Date,
+                              outcome: ConsequenceOutcome, settledAt: Date? = nil, claimedAt: Date? = nil,
+                              witnessed: String? = nil, attestedAt: Date? = nil) -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: triggered, method: method, amountOrGoal: amount, goalType: nil,
+                          outcome: outcome, settledAt: settledAt, claimedAt: claimedAt,
+                          witnessedTransactionID: witnessed, attestedAt: attestedAt)
+    }
+
+    private static func fitness(_ goal: Double, _ type: FitnessGoalType = .steps, on date: Date,
+                                outcome: ConsequenceOutcome = .completed) -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: date, method: .wellbeing, amountOrGoal: goal, goalType: type,
+                          outcome: outcome)
+    }
+
+    private static func redirects(_ records: [ConsequenceRecord]) -> [RedirectCell] {
+        RedesignHomeMapping.redirects(records: records, now: redirectNow, calendar: redirectCalendar) { method in
+            method == .cause ? "Water.org" : "Chase Savings"
+        }
+    }
+
+    /// Her v2 picture's three cells, from records: two matched transfers ($80 + $40), one claimed
+    /// and unmatched ($25) and one settled on the member's word ($15), two delivered step goals.
+    ///
+    /// *** NAMED MUTANTS `12-attested-verified` (count an attested record as Verified) and
+    /// `12-delivered-any-outcome` (sum every Fitness record, not the delivered ones): each dies. ***
+    func test_redirects_theThreeCellsAreReadFromTheMonthsRecords() {
+        let cells = Self.redirects([
+            Self.money(80, triggered: Self.day(9, 9), outcome: .completed, settledAt: Self.day(9, 10), witnessed: "tx-1"),
+            Self.money(40, triggered: Self.day(9, 11), outcome: .completed, settledAt: Self.day(9, 12), witnessed: "tx-2"),
+            Self.money(25, triggered: Self.day(9, 23), outcome: .owed, claimedAt: Self.day(9, 24)),
+            Self.money(15, triggered: Self.day(9, 19), outcome: .completed, settledAt: Self.day(9, 20), attestedAt: Self.day(9, 20)),
+            Self.fitness(10_000, on: Self.day(9, 5)),
+            Self.fitness(14_000, on: Self.day(9, 20)),
+            Self.fitness(9_000, on: Self.day(9, 21), outcome: .pending),
+            Self.fitness(9_000, on: Self.day(9, 22), outcome: .expired),
+        ])
+        XCTAssertEqual(cells, [
+            RedirectCell(kind: .verified, figure: "$120", line: "Chase Savings"),
+            RedirectCell(kind: .pending, figure: "$40", line: "Chase Savings"),
+            RedirectCell(kind: .delivered, figure: "24,000 steps", line: "read from Apple Health"),
+        ])
+    }
+
+    /// An attested record alone is Pending, never Verified (her P-105).
+    func test_redirects_aTransferOnTheMembersWordReadsPending() {
+        let cells = Self.redirects([
+            Self.money(40, triggered: Self.day(9, 19), outcome: .completed, settledAt: Self.day(9, 20), attestedAt: Self.day(9, 20)),
+        ])
+        XCTAssertEqual(cells.map(\.kind), [.pending])
+    }
+
+    /// With no record this month the module is absent: last month's settlement, an unclaimed
+    /// outstanding record, a lapsed claim, Fitness records not delivered, last month's delivered
+    /// goal and a zero figure all draw nothing.
+    ///
+    /// *** NAMED MUTANT `12-any-month` (drop the month check): dies here. ***
+    func test_redirects_nothingThisMonthIsTheAbsentModule() {
+        let cells = Self.redirects([
+            Self.money(60, triggered: Self.day(8, 28), outcome: .completed, settledAt: Self.day(8, 30), witnessed: "tx-0"),
+            Self.money(30, triggered: Self.day(9, 20), outcome: .owed),
+            Self.money(30, triggered: Self.day(9, 1), outcome: .owed, claimedAt: Self.day(9, 2)),
+            Self.money(0, triggered: Self.day(9, 3), outcome: .completed, settledAt: Self.day(9, 4), witnessed: "tx-z"),
+            Self.fitness(9_000, on: Self.day(9, 21), outcome: .pending),
+            Self.fitness(9_000, on: Self.day(9, 22), outcome: .expired),
+            Self.fitness(12_000, on: Self.day(8, 20)),
+        ])
+        XCTAssertEqual(cells, [], "no figure this month: no cell, and no module")
+    }
+
+    /// A month that mixes a gift and a savings transfer names each destination: the cell carries
+    /// the record's own destination (the resolver per record's method), so Verified and Pending may
+    /// differ, and two destinations under one kind are two cells.
+    func test_redirects_eachCellNamesItsRecordsOwnDestination() {
+        let cells = Self.redirects([
+            Self.money(50, triggered: Self.day(9, 9), outcome: .completed, settledAt: Self.day(9, 10), witnessed: "tx-1"),
+            Self.money(25, method: .cause, triggered: Self.day(9, 11), outcome: .completed, settledAt: Self.day(9, 12)),
+            Self.money(10, method: .cause, triggered: Self.day(9, 23), outcome: .owed, claimedAt: Self.day(9, 24)),
+        ])
+        XCTAssertEqual(cells, [
+            RedirectCell(kind: .verified, figure: "$50", line: "Chase Savings"),
+            RedirectCell(kind: .verified, figure: "$25", line: "Water.org"),
+            RedirectCell(kind: .pending, figure: "$10", line: "Water.org"),
+        ])
+    }
+
+    /// Fitness figures stay in their own unit, one Delivered cell per unit, never summed across.
+    func test_redirects_deliveredStaysInEachGoalsOwnUnit() {
+        let cells = Self.redirects([
+            Self.fitness(8_000, .steps, on: Self.day(9, 5)),
+            Self.fitness(300, .activeCalories, on: Self.day(9, 6)),
+        ])
+        XCTAssertEqual(cells, [
+            RedirectCell(kind: .delivered, figure: "8,000 steps", line: "read from Apple Health"),
+            RedirectCell(kind: .delivered, figure: "300 cal", line: "read from Apple Health"),
+        ])
+    }
+
+    /// The content carries the cells as given and the FIRST insight line, empty when none.
+    func test_content_carriesTheRedirectCellsAndClaritysInsightLine() {
+        let cell = RedirectCell(kind: .verified, figure: "$120", line: "Chase Savings")
+        var s = fullSources()
+        s.redirectCells = [cell]
+        s.insightLine = "Tuesdays are your most focused day."
+        let c = RedesignHomeMapping.content(s)
+        XCTAssertEqual(c.redirectCells, [cell])
+        XCTAssertEqual(c.insightLine, "Tuesdays are your most focused day.")
+        XCTAssertTrue(c.hasRedirects && c.hasInsight)
+        s.redirectCells = []
+        s.insightLine = nil
+        let none = RedesignHomeMapping.content(s)
+        XCTAssertFalse(none.hasRedirects)
+        XCTAssertEqual(none.insightLine, "")
+        XCTAssertEqual(CopyBank.Redesign.Clarity.weekdayPattern(weekdayName: "Tuesday"),
+                       "Tuesdays are your most focused day.", "the line is Clarity's existing string, not new copy")
+    }
+
+    /// The board's grid: money cells two to a row, each Delivered cell on its own full row.
+    func test_redirectsModule_layoutAndLabels() {
+        let v = RedirectCell(kind: .verified, figure: "$120", line: "Chase Savings")
+        let p = RedirectCell(kind: .pending, figure: "$40", line: "Chase Savings")
+        let d = RedirectCell(kind: .delivered, figure: "24,000 steps", line: "read from Apple Health")
+        XCTAssertEqual(HomeRedirectsModule.rows(of: [v, p, d]), [[v, p], [d]])
+        XCTAssertEqual(HomeRedirectsModule.rows(of: [p]), [[p]])
+        XCTAssertEqual(HomeRedirectsModule.rows(of: [d]), [[d]])
+        XCTAssertEqual(HomeRedirectsModule.rows(of: []), [])
+        XCTAssertEqual([v, p, d].map(\.label), ["Verified", "Pending", "Delivered"], "P-109, P-110, P-111")
+        XCTAssertEqual(HomeRedirectsModule.Copy.heading, "Where it redirects")
     }
 
     /// The text of one function: from its signature to the next declaration at the same

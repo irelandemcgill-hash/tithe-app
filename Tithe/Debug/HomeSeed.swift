@@ -83,6 +83,18 @@ enum HomeSeed {
         arguments.contains("-titheSeedHomeAttested")
     }
 
+    /// Step 2, Task 12 capture aid. `-titheSeedHomeNoRedirects`: `homeIdle` with no record this
+    /// month, so "Where it redirects" is absent (her rule). Reads nothing and writes nothing.
+    static func noRedirects(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeNoRedirects")
+    }
+
+    /// Step 2, Task 12 capture aid. `-titheSeedHomeScrolledToEnd`: `homeIdle` opens at the end of
+    /// its column, so the modules below the fold can be photographed. Reads and writes nothing.
+    static func scrolledToEnd(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHomeScrolledToEnd")
+    }
+
     /// Everything the fixture router hands the node's screen, gathered for the flow. `state` is
     /// what the router's own case resolves to (`DebugScreenRouter.swift`); the flow renders the
     /// REAL resolver's state and these values, so a mismatch shows.

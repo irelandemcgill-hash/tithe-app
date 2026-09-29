@@ -989,6 +989,19 @@ struct TitheTypography {
     /// Savings" (`Home Workbench.dc.html`, H7: `font-size:22px;color:rgba(245,241,234,0.7)`, the root
     /// Roman). Its line box is `LineBox.homeSettledLine`.
     static let homeSettledLine = Font.custom(Face.roman, size: 22, relativeTo: .title3)
+    /// Step 2, Task 12 — H11's record figure, "42h 18m" (`Home Workbench.dc.html`, H11:
+    /// `font-weight:700;font-size:52px;letter-spacing:-0.03em;line-height:1`; her v2 `H11 Idle.jpg`
+    /// draws it at the same scale). H11's one display number; the other record cards keep Bold 30.
+    /// Natural 1.0 line, so no `LineBox`.
+    static let homeRecordDisplayFigure = Font.custom(Face.bold, size: 52, relativeTo: .largeTitle)
+    /// Step 2, Task 12 — H11's sub line, "And what it's worth." (`Home Workbench.dc.html`, H11:
+    /// `font-size:22px;line-height:1.3;color:rgba(245,241,234,0.75)`), Roman 22. Its line box is
+    /// `LineBox.homeSettledLine`'s Roman 22 at 1.20 (the board's 1.3 is a single line here).
+    static var homeIdleSub: Font { homeSettledLine }
+    /// Step 2, Task 12 — H11's insight line, "Tuesdays are your most focused day."
+    /// (`Home Workbench.dc.html`, H11: `font-weight:500;font-size:22px;line-height:1.3;
+    /// letter-spacing:-0.01em`). Medium 22, `homeProtectedLine`'s face and size.
+    static var homeInsightLine: Font { homeProtectedLine }
 
     /// Phase 8 — the Tabs surfaces' tracked-caps eyebrow: **Neue Haas Medium**
     /// 11pt, not Futura. See `LineBox.tabEyebrow`'s doc comment for the eleven
@@ -1080,6 +1093,10 @@ struct TitheTypography {
         /// Step 2, Task 10 — H6's P-104 headline (`font-weight:500;font-size:28px;
         /// letter-spacing:-0.02em;line-height:1.15`), drawn in `headlineMedium` (Medium 28).
         static let homeStatusHeadline: CGFloat = -0.56   // 28 × -0.02
+        /// Step 2, Task 12 — see `homeRecordDisplayFigure`'s own doc comment.
+        static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
+        /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
+        static let homeInsightLine: CGFloat = -0.22   // 22 × -0.01
     }
 
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
@@ -1553,6 +1570,8 @@ struct TitheTypography {
         ("homeActiveFigure", homeActiveFigure), ("homeProtectedLine", homeProtectedLine),
         // Step 2, Task 10 (H7's line) — the board's H7 markup.
         ("homeSettledLine", homeSettledLine),
+        // Step 2, Task 12 (H11) — the board's H11 markup.
+        ("homeRecordDisplayFigure", homeRecordDisplayFigure),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not

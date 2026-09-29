@@ -197,6 +197,8 @@ final class BrandFontTests: XCTestCase {
         (name: "homeProtectedLine", font: TitheTypography.homeProtectedLine, face: Face.medium, size: 22, style: .title3),
         // Step 2, Task 10 (H7's line) — the board's H7 markup.
         (name: "homeSettledLine", font: TitheTypography.homeSettledLine, face: Face.roman, size: 22, style: .title3),
+        // Step 2, Task 12 (H11) — the board's H11 markup.
+        (name: "homeRecordDisplayFigure", font: TitheTypography.homeRecordDisplayFigure, face: Face.bold, size: 52, style: .largeTitle),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

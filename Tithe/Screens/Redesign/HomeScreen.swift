@@ -359,6 +359,8 @@ struct RedesignHomeScreen: View {
     /// column draws first), at the board's `gap:22px`; so its value is the gap under the photograph.
     /// Step 2, Task 11: H9 the same way as H7 (framed photograph, then the column at `gap:22px`);
     /// H8 and H10 at the board's column top under their photograph slots (344pt and 404pt).
+    /// Step 2, Task 12: H12 (`.idle` here, which this screen draws only with the alert standing)
+    /// at the board's column top under its 340pt slot (284pt).
     static func topAnchoredBlockGap(for state: RedesignHomeState) -> CGFloat? {
         switch state {
         case .actionOutstanding: return Metrics.outstandingBlockGap
@@ -366,7 +368,8 @@ struct RedesignHomeScreen: View {
         case .transferSettled, .unreadable: return Metrics.statusModuleGap
         case .upcomingRelevant: return Metrics.upcomingBlockGap
         case .empty: return Metrics.emptyBlockGap
-        case .shieldFailure, .idle, .startingSoon, .justReclaimed, .transferPending:
+        case .idle: return Metrics.alertIdleBlockGap
+        case .shieldFailure, .startingSoon, .justReclaimed, .transferPending:
             return nil
         }
     }
@@ -380,6 +383,7 @@ struct RedesignHomeScreen: View {
         case .sessionActive: return Metrics.activePhotoSlotHeight
         case .upcomingRelevant: return Metrics.upcomingPhotoSlotHeight
         case .empty: return Metrics.emptyPhotoSlotHeight
+        case .idle: return Metrics.alertIdlePhotoSlotHeight
         default: return nil
         }
     }
@@ -522,8 +526,10 @@ struct RedesignHomeScreen: View {
                 standingCard
                     .padding(.horizontal, Metrics.gutter)
 
+                // Step 2, Task 12: the one record card, carrying P-108 (her "Comparison line" rule),
+                // where the retired board's translucent card stood.
                 if showsRecord {
-                    reclaimedRecordCard
+                    HomeRecordCard(figure: content.reclaimedThisMonthLabel, comparison: content.recordComparisonLabel)
                         .padding(.horizontal, Metrics.gutter)
                         .padding(.top, Metrics.recordCardGap)
                 }
@@ -1003,27 +1009,25 @@ struct RedesignHomeScreen: View {
         )
     }
 
-    /// The STANDARD idle rendering — "Your time is still yours." + a single
-    /// pill — used by `obDayTen`'s own node id (`fitnessStanding: .alert`
-    /// adds the butter card below via `standingCard`). NOT the Commit-Flow
-    /// two-line north-star hero `homeIdle`'s own bespoke screen renders —
-    /// `05-home.md` §7-8 names both as approved variants of the SAME `idle`
-    /// rank; this is the one `Tithe Tabs.dc.html`'s own `hsIdle` block ships.
+    /// H12, idle with the carried standing past its alert day (step 2, Task 12; the board's
+    /// `H12 Carried alert.png`, `Home Workbench.dc.html` H12). This screen draws `.idle` only with
+    /// the alert standing (`RedesignHomeFlow`; `obDayTen` on the router); plain idle is
+    /// `HomeIdleScreen`. The 340pt photograph slot, then the column at 284pt: the statement (Bold 46,
+    /// "Your time is still / yours."), `gap:16px`, the glass "Start reclaiming". The alert card
+    /// follows through `standingCard`, and the record card (P-108) under it when there is a record.
     private var idleBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Copy.idleHeadline)
-                .font(TitheTypography.homeIdleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.homeIdleHeadline)
-            Spacer().frame(height: 26)
+            statementHeadline(Copy.idleHeadline)
+            Spacer().frame(height: Metrics.idleColumnGap)
             // Fix round 1 (ruling R-Y). `startReclaiming` is `HomeView.beginSetupFlow`, which
             // plays `TitheHaptics.action()` itself (`HomeView.swift:1411`) — and still must, since
             // the shipped heroes call it too. So the pill defers, exactly as the four Task 1 sites
             // do. The invariant that proves it now reaches this supplier (`RedesignHomeActions`,
             // `HomeView.swift:344`), which is the boundary round 0's one-hop scan could not see.
-            TithePillButton(Copy.startReclaimingCTA, haptic: .none, action: startReclaiming)
+            // Step 2, Task 12: the board's glass tone.
+            TithePillButton(Copy.startReclaimingCTA, style: .glass, haptic: .none, action: startReclaiming)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// H7 Settled (step 2, Task 10). The build reference is the founder's v2 `rulings-v2/H7 Settled
@@ -1187,48 +1191,12 @@ struct RedesignHomeScreen: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// The Upcoming card (`Home Workbench.dc.html`, H8: `background:#2E1F13;border-radius:18px;
-    /// padding:18px 20px;gap:12px`, "Upcoming" Roman 14 at 60%, the slot Medium 18, a 20pt chevron
-    /// at 60%, the two lines 4pt apart) with the 3pt red edge, which marks scheduled time and
-    /// nothing else (her red-edge rule). It is the reach to the Schedule tab: it calls `viewTerms`,
-    /// which the container answers by selecting Schedule when no session runs
-    /// (`HomeView.redesignActions`), her Task 9 ruling after H4's "View terms".
+    /// The Upcoming card, the one shared drawing (`HomeScheduledCard`, below; H8 here, H11 in
+    /// `HomeIdleScreen`). It is the reach to the Schedule tab: it calls `viewTerms`, which the
+    /// container answers by selecting Schedule when no session runs (`HomeView.redesignActions`),
+    /// her Task 9 ruling after H4's "View terms".
     private var upcomingCell: some View {
-        Button {
-            TitheHaptics.tap()
-            viewTerms()
-        } label: {
-            HStack(spacing: Metrics.upcomingRowGap) {
-                VStack(alignment: .leading, spacing: Metrics.upcomingLineGap) {
-                    Text(Copy.upcomingLabel)
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheDark.ink60)
-                        .titheLineBox(.homeStatusCellLabel)
-                    Text(content.upcomingTitle)
-                        .font(TitheTypography.labelMedium)
-                        .foregroundStyle(TitheDark.ink)
-                        .titheLineBox(.homeStatusCellValue)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // Row R-AB: the chevron is the cell's affordance, drawn for the eye; the Button
-                // already carries the lines as its label, so VoiceOver must not read a nameless
-                // image after them.
-                Image(systemName: "chevron.right")
-                    .font(.system(size: Metrics.upcomingChevronSize, weight: .regular))
-                    .foregroundStyle(TitheDark.ink60)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, Metrics.upcomingPadV)
-            .padding(.horizontal, Metrics.upcomingPadH)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Metrics.upcomingRadius).fill(TitheDark.tile))
-            .overlay(alignment: .leading) { HomeShieldEdge() }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.upcomingRadius))
-            .contentShape(RoundedRectangle(cornerRadius: Metrics.upcomingRadius))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+        HomeScheduledCard(title: content.upcomingTitle, action: { viewTerms() })
     }
 
     // MARK: - Carried Fitness standing (a SECTION, not a resolver branch)
@@ -1237,48 +1205,22 @@ struct RedesignHomeScreen: View {
     private var standingCard: some View {
         switch fitnessStanding {
         case .alert:
-            Button {
-                // Row A9. The one tappable standing card; `carriedAlertTap` itself only opens a
-                // destination (`RedesignHomeActions.carriedAlertTap`) and plays nothing, so the
-                // acknowledgement lands here and cannot double.
-                TitheHaptics.tap()
-                carriedAlertTap()
-            } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(content.carriedRemainingLabel)
-                    .font(TitheTypography.blockTitle)
-                    .tracking(TitheTypography.RedesignTracking.blockTitle)
-                    .foregroundStyle(TitheColors.espresso)
-                    .titheLineBox(.blockTitle)
-                Text(content.carriedWindowLabel)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.espresso.opacity(0.66))
-                    .titheLineBox(.bodySmall)
-                Spacer().frame(height: 12)
-                HStack {
-                    Text(Copy.settleAnotherWay)
-                        .font(TitheTypography.bodyMedium15)
-                        // 2026-09-03 (Phase 7 Task 0d). `lineheight-round-
-                        // report.md` §"NOT applied" listed this site as the
-                        // one 15pt `Text` in the redesign with no line box,
-                        // because 02-TOKENS §3 has no 15pt row. It still has
-                        // none — reported — but the markup does:
-                        // `Tithe Tabs.dc.html:236` draws this exact row
-                        // (`obDayTen`'s butter card, "Keep it open, or settle
-                        // it another way") at `font-size:15px;line-height:1.45`.
-                        .titheLineBox(.bodyMedium15)
-                        .foregroundStyle(TitheColors.espresso)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(TitheColors.espresso.opacity(0.5))
+            // Step 2, Task 12 (H12, the board's `H12 Carried alert.png`): the solid surface, the
+            // figure in its own unit with "carried N days" beside it, and the row that opens B8
+            // (FD-6: what it opens stays as ruled). The butter card is retired with the old board.
+            HomeCarriedAlertCard(
+                remainingLabel: content.carriedRemainingLabel,
+                windowLabel: content.carriedWindowLabel,
+                rowLabel: Copy.settleAnotherWay,
+                action: {
+                    // Row A9. The one tappable standing card; `carriedAlertTap` itself only opens a
+                    // destination (`RedesignHomeActions.carriedAlertTap`) and plays nothing, so the
+                    // acknowledgement lands here and cannot double.
+                    TitheHaptics.tap()
+                    carriedAlertTap()
                 }
-            }
-            .padding(18)
-            .background(RoundedRectangle(cornerRadius: 18).fill(TitheColors.cream))
-            .padding(.top, 26)
-            }
-            .buttonStyle(.plain)
+            )
+            .padding(.top, Metrics.alertCardTopGap)
         // Fix plan A Task 2 (gap-audit row A4, ruling R-D). This arm was `EmptyView()`: Home was
         // silent for the whole earn-back and only spoke on day seven, while the SHIPPED route
         // drew the progress card the entire time (`HomeView.standingCards`, `:575-627`). The
@@ -1305,45 +1247,6 @@ struct RedesignHomeScreen: View {
         case .none, .settled:
             EmptyView()
         }
-    }
-
-    // MARK: - Act II sliver — the reclaimed record card (translucent, not an
-    // opaque sliding sheet — `Tithe Tabs.dc.html`'s own standard variant
-    // scrolls this in the SAME column as the state block, unlike the
-    // Commit-Flow variant's fixed two-act layout `HomeIdleScreen` uses).
-
-    private var reclaimedRecordCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(content.reclaimedThisMonthLabel)
-                .font(TitheTypography.displayHeadline)
-                .tracking(TitheTypography.RedesignTracking.displayHeadline)
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.displayHeadline)
-            Spacer().frame(height: 9)
-            Text(Copy.reclaimedThisMonthLabel)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
-                .titheLineBox(.bodySmall)
-            // Plan 4 (ruling H4): the comparison renders only when both months have data
-            // (`05-home.md`); the flow passes an empty label otherwise.
-            if !content.reclaimedComparisonLabel.isEmpty {
-                Spacer().frame(height: 7)
-                Text(content.reclaimedComparisonLabel)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(0.62))
-                    .titheLineBox(.subtitleSmall)
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 22)
-                .fill(TitheColors.espressoDeep.opacity(0.38))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 22)
-                        .strokeBorder(TitheColors.statementInk.opacity(0.16), lineWidth: 1)
-                )
-        )
     }
 
     // MARK: - The one derived string, exposed for a by-value pin
@@ -1469,9 +1372,6 @@ struct RedesignHomeScreen: View {
         /// yours.". The copy pins normalise `\n` to a space, so the words are unchanged.
         static let idleHeadline = "Your time is still\nyours."
         static let startReclaimingCTA = "Start reclaiming"
-        /// H8's card label, as both the board and her v2 `H8 Upcoming.jpg` draw it. Not in her
-        /// numbered table; new copy, pending review.
-        static let upcomingLabel = "Upcoming"
 
         /// P-106 (step 2 rulings, addendum 36; H7 matched). Replaces "reached Future" (and the
         /// unlanded P-66a "reached Philanthropy").
@@ -1537,14 +1437,8 @@ struct RedesignHomeScreen: View {
         // MARK: step 2, Task 11 (H8, H9, H10; `Home Workbench.dc.html`, measured against her v2
         // pictures at 402pt)
 
-        /// H8's Upcoming card: `border-radius:18px;padding:18px 20px;gap:12px`, the two lines 4pt
-        /// apart, a 20pt chevron, and the card's own `margin-top:10px` on the column's `gap:18px`.
-        static let upcomingRadius: CGFloat = 18
-        static let upcomingPadV: CGFloat = 18
-        static let upcomingPadH: CGFloat = 20
-        static let upcomingRowGap: CGFloat = 12
-        static let upcomingLineGap: CGFloat = 4
-        static let upcomingChevronSize: CGFloat = 20
+        /// H8's Upcoming card's own `margin-top:10px` on the column's `gap:18px`. The card's own
+        /// numbers live on `HomeScheduledCard.Metrics` since Task 12 (one drawing for H8 and H11).
         static let upcomingCardMargin: CGFloat = 10
         /// The column's `gap:18px` on H8 and H10.
         static let statementGap: CGFloat = 18
@@ -1561,6 +1455,18 @@ struct RedesignHomeScreen: View {
             - TitheTypography.LineBox.microValue.height
         /// P-76's own `margin-top:48px` on H10, on top of the column's `gap:18px`.
         static let emptySubMargin: CGFloat = 48
+
+        // MARK: step 2, Task 12 (H12; `Home Workbench.dc.html`, H12)
+
+        /// H12's photograph slot (`height:340px`) and its column's `margin-top:-56px`: 284pt.
+        static let alertIdlePhotoSlotHeight: CGFloat = 340
+        static let alertIdleContentTop: CGFloat = alertIdlePhotoSlotHeight - 56
+        static let alertIdleBlockGap: CGFloat = alertIdleContentTop - headerTop
+            - TitheTypography.LineBox.microValue.height
+        /// The column's `gap:16px` (statement to pill).
+        static let idleColumnGap: CGFloat = 16
+        /// The alert card under the pill: the column's `gap:16px` plus its own `margin-top:8px`.
+        static let alertCardTopGap: CGFloat = 16 + 8
 
         // MARK: step 2, Task 9 (H3; the board's H3 markup, measured against her v2 picture
         // `rulings-v2/H3 Active.jpg` at 402pt, 2026-09-29)
@@ -1677,12 +1583,10 @@ struct RedesignHomeScreen: View {
         /// `gap:18px` between H1's four elements, and the pill's own `margin-top:8px` on top.
         static let textLedGap: CGFloat = 18
         static let textLedPillExtraGap: CGFloat = 8
-        /// `Tithe Tabs.dc.html:265` (`<div style="height:56px"></div>`,
-        /// immediately before the reclaimed record card) — iteration 1 used
-        /// 26 (the alert/carried/settled card's own PRECEDING gap, `:230`/
-        /// `:242`/`:258`) for this different, LATER gap by mistake; the two
-        /// are distinct values in the source, not one reused constant.
-        static let recordCardGap: CGFloat = 56
+        /// The gap above the record card on H12. Step 2, Task 12 (DATED CORRECTION, 2026-09-29):
+        /// 40, H11's record section (`Home Workbench.dc.html`, H11: `padding:40px 28px 0`); it was
+        /// 56, the retired board's spacer (`Tithe Tabs.dc.html:265`).
+        static let recordCardGap: CGFloat = 40
         /// The content column's own bottom clip — flush with `TitheTabBar`'s
         /// `.standard` top edge, reusing that style's own height constant
         /// rather than a second literal, so the two can't drift apart. See
@@ -1694,26 +1598,23 @@ struct RedesignHomeScreen: View {
 
 // MARK: - HomeCarriedStandingCard (fix plan A Task 2, row A4; rulings R-D, R-AA, R-AB)
 
-/// The carried Fitness standing, days 0 to 6 — `05-home.md:44-46`, markup
-/// `Tithe Tabs.dc.html:241-255`: an outlined card, radius 18, padding 18, 1pt at 0.18, with the
-/// figure Bold 22, "delivered", a 5pt track, the window line and a `CARRIED` micro value.
+/// The carried Fitness standing, days 0 to 6. Step 2, Task 12 (DATED CORRECTION, 2026-09-29):
+/// rebuilt to the handoff board's H11 Carried (`Home Workbench.dc.html`; `H11 Carried.png`): the
+/// solid surface (`TitheDark.tile`, radius 22, `padding:20px 22px`, `gap:10px`, no stroke), the
+/// figure "7,000" Bold 30 with "of 10,000" Roman 20 at 70% beside it and "CARRIED" at 60% on the
+/// right, "steps delivered" Roman 15 at 75%, the 5pt track in glass blue on cream 15% ("Blue track,
+/// native units, no colour judgement"), and "2 days remaining" Roman 15 at 60%. It was the retired
+/// board's outlined card (`Tithe Tabs.dc.html:241-255`).
 ///
-/// **ONE implementation, two hosts** (ruling R-AA). `05-home.md` puts this card in the record
-/// section, and both Home variants have one: the Commit-Flow variant's record SHEET
-/// (`HomeIdleScreen`) and the standard variant's standing section (`RedesignHomeScreen`). Round 0
-/// transcribed it into the standard screen alone and routed a carried standing there so it would
-/// be seen; the review found it cut in half by the shipped tab bar in that variant's own `.empty`
-/// capture. This type is the card, the routing is back to what it was, and neither host keeps a
-/// second copy of the drawing.
-///
-/// **Every string arrives as DATA** (ruling R-AB). "delivered" and "Carried" are
-/// `CopyBank.Home.deliveredCaption` / `.carriedLabel`, supplied by `RedesignHomeMapping`; nothing
-/// member-facing is minted in a screen file.
+/// **ONE implementation, two hosts** (ruling R-AA): `HomeIdleScreen` (H11 carried, under the pill)
+/// and the standard screen's standing section. **Every string arrives as DATA** (ruling R-AB):
+/// `RedesignHomeMapping` composes them from `CopyBank.Home`; nothing member-facing is minted here.
 struct HomeCarriedStandingCard: View {
-    /// "1,100 of 1,500 steps" — the figure line. The card's own presence is gated by the host on
-    /// this being non-empty, so it never draws a zeroed placeholder (Do-NOT #8).
+    /// "7,000 of 10,000": today's delivered count and the daily obligation
+    /// (`CopyBank.Home.carriedProgressFormat`). The host gates the card on this being non-empty, so
+    /// it never draws a zeroed placeholder (Do-NOT #8). Its leading figure is drawn Bold.
     let progressLabel: String
-    /// `CopyBank.Home.deliveredCaption`.
+    /// "steps delivered": the unit (`LedgerNarrative.movementUnit`) and `CopyBank.Home.deliveredCaption`.
     let deliveredLabel: String
     /// delivered / target, clamped at the call below. 0 is the ABSENT fraction.
     let fraction: Double
@@ -1724,66 +1625,208 @@ struct HomeCarriedStandingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.lineGap) {
-            Text(progressLabel)
-                .font(TitheTypography.blockTitle)
-                .tracking(TitheTypography.RedesignTracking.blockTitle)
-                .monospacedDigit()
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.blockTitle)
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.rowGap) {
+                HomeStandingFigure.text(progressLabel)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HomeMicroCaption(text: eyebrowLabel)
+            }
             Text(deliveredLabel)
-                .font(TitheTypography.bodySmall)
-                .foregroundStyle(TitheColors.statementInk.opacity(Metrics.deliveredOpacity))
-                .titheLineBox(.bodySmall)
-            Spacer().frame(height: Metrics.trackGap)
-            // `:247-249` — a 5pt track at 0.16 with a 0.66 fill. It states delivered against
-            // owed and nothing else: no colour, no warning, nothing that reads as owed or as
-            // failure (law 2, and Do-NOT #7).
+                .font(TitheTypography.Handoff.body)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeCellLabel)
+            // A 5pt track: delivered against owed and nothing else. No colour judgement, nothing
+            // that reads as owed or as failure (law 2, Do-NOT #7); the fill is glass blue, "yours".
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(TitheColors.statementInk.opacity(Metrics.trackOpacity))
+                    Capsule().fill(TitheDark.ink.opacity(Metrics.trackOpacity))
                     Capsule()
-                        .fill(TitheColors.statementInk.opacity(Metrics.fillOpacity))
+                        .fill(TitheColors.skye)
                         .frame(width: geo.size.width * min(1, max(0, fraction)))
                 }
             }
             .frame(height: Metrics.trackHeight)
-            Spacer().frame(height: Metrics.trackGap)
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(daysRemainingLabel)
-                    .font(TitheTypography.subtitleSmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.windowOpacity))
-                    .titheLineBox(.subtitleSmall)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                // `:253` is `rgba(245,241,234,0.56)` — the same rung
-                // `TitheMicroLabel.Tone.surfaceInsightKicker` already names.
-                TitheMicroLabel(eyebrowLabel, variant: .value, tone: .surfaceInsightKicker)
-            }
+            .accessibilityHidden(true)
+            Text(daysRemainingLabel)
+                .font(TitheTypography.Handoff.body)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.homeCellLabel)
         }
-        .padding(Metrics.padding)
+        .padding(.vertical, Metrics.padV)
+        .padding(.horizontal, Metrics.padH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(TitheColors.statementInk.opacity(Metrics.borderOpacity), lineWidth: 1)
-        )
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(TitheDark.tile))
+        .accessibilityElement(children: .combine)
     }
 
-    /// `Tithe Tabs.dc.html:242-254` — a 26pt spacer above the card, `padding:18px`,
-    /// `border:1px solid rgba(245,241,234,0.18)`, `border-radius:18px`, column `gap:5px`, two
-    /// `height:10px` spacers around a 5pt track (0.16 ground, 0.66 fill), "delivered" at 0.72
-    /// and the window line at 0.62. `topGap` is the host's to apply — the two hosts place the
-    /// card in different columns.
+    /// `Home Workbench.dc.html`, H11 Carried. `topGap` is the host's to apply: the column's
+    /// `gap:16px` plus the card's own `margin-top:8px`.
     enum Metrics {
-        static let topGap: CGFloat = 26
-        static let padding: CGFloat = 18
-        static let radius: CGFloat = 18
-        static let borderOpacity: Double = 0.18
-        static let lineGap: CGFloat = 5
-        static let trackGap: CGFloat = 10
+        static let topGap: CGFloat = 16 + 8
+        static let padV: CGFloat = 20
+        static let padH: CGFloat = 22
+        static let radius: CGFloat = 22
+        static let lineGap: CGFloat = 10
+        static let rowGap: CGFloat = 12
         static let trackHeight: CGFloat = 5
-        static let trackOpacity: Double = 0.16
-        static let fillOpacity: Double = 0.66
-        static let deliveredOpacity: Double = 0.72
-        static let windowOpacity: Double = 0.62
+        static let trackOpacity: Double = 0.15
+    }
+}
+
+// MARK: - HomeCarriedAlertCard (step 2, Task 12; H12)
+
+/// The carried standing past its alert day, H12 (`H12 Carried alert.png`; `Home Workbench.dc.html`
+/// H12): the solid surface, radius 22, `padding:20px 22px`, `gap:14px`. Row one: the figure in its
+/// own unit ("3,000" Bold 30, "steps" Roman 20 at 70%) and "carried 10 days" (Futura 12 caps at 60%).
+/// Row two: "Keep it open, or settle it another way" (Medium 17) and the chevron. The whole card is
+/// one button; it opens B8 as ruled (FD-6), which this view does not decide.
+struct HomeCarriedAlertCard: View {
+    /// "3,000 steps" (`LedgerNarrative.movementPhrase` over the remaining deficit).
+    let remainingLabel: String
+    /// "carried 10 days" (`CopyBank.Home.carriedDaysLabel`).
+    let windowLabel: String
+    /// "Keep it open, or settle it another way".
+    let rowLabel: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: Metrics.rowGap) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.inlineGap) {
+                    HomeStandingFigure.text(remainingLabel)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HomeMicroCaption(text: windowLabel)
+                }
+                HStack(spacing: Metrics.inlineGap) {
+                    Text(rowLabel)
+                        .font(TitheTypography.Handoff.labelStrong)
+                        .foregroundStyle(TitheDark.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    // The row's affordance, for the eye; the Button's label already reads the row.
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: Metrics.chevronSize, weight: .regular))
+                        .foregroundStyle(TitheDark.ink60)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.vertical, Metrics.padV)
+            .padding(.horizontal, Metrics.padH)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(TitheDark.tile))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    enum Metrics {
+        static let padV: CGFloat = 20
+        static let padH: CGFloat = 22
+        static let radius: CGFloat = 22
+        static let rowGap: CGFloat = 14
+        static let inlineGap: CGFloat = 12
+        static let chevronSize: CGFloat = 20
+    }
+}
+
+// MARK: - HomeStandingFigure / HomeMicroCaption (step 2, Task 12)
+
+/// A standing figure as the board draws it: the leading figure Bold 30 at -0.02em and the rest of
+/// the same string Roman 20 at 70% ("7,000" + " of 10,000"; "3,000" + " steps"). The label is one
+/// string from the mapping; this only splits it at its first space, so the words are unchanged and
+/// VoiceOver reads the whole line.
+enum HomeStandingFigure {
+    static func parts(_ label: String) -> (figure: String, rest: String) {
+        guard let space = label.firstIndex(of: " ") else { return (label, "") }
+        return (String(label[..<space]), String(label[space...]))
+    }
+
+    static func text(_ label: String) -> Text {
+        let (figure, rest) = parts(label)
+        return Text(figure)
+            .font(TitheTypography.homeTitleHeadline)
+            .tracking(TitheTypography.RedesignTracking.homeCellFigure)
+            .foregroundStyle(TitheDark.ink)
+            + Text(rest)
+            .font(TitheTypography.homeStatementBody)
+            .foregroundStyle(TitheDark.ink70)
+    }
+}
+
+/// Home's small tracked caps at 60% (Futura 12, 0.16em): "WHERE IT REDIRECTS", "CARRIED",
+/// "CARRIED 10 DAYS" (`Home Workbench.dc.html`: `font-size:12px;letter-spacing:0.16em;
+/// text-transform:uppercase;color:rgba(245,241,234,0.6)`). Stored sentence case, drawn uppercase
+/// by the one micro-label primitive (`TitheMicroLabel`, the app's only uppercase voice).
+struct HomeMicroCaption: View {
+    let text: String
+
+    var body: some View {
+        TitheMicroLabel(text, variant: .value, tone: .flat, ink: TitheDark.ink60)
+    }
+}
+
+// MARK: - HomeScheduledCard (step 2, Tasks 11 and 12)
+
+/// The Upcoming card (`Home Workbench.dc.html`, H8 and H11: `background:#2E1F13;border-radius:18px;
+/// padding:18px 20px;gap:12px`, "Upcoming" Roman 14 at 60%, the slot Medium 18, a 20pt chevron at
+/// 60%, the two lines 4pt apart) with the 3pt red edge, which marks scheduled time and nothing else
+/// (her red-edge rule). One drawing for H8 (`RedesignHomeScreen`) and H11 (`HomeIdleScreen`).
+struct HomeScheduledCard: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            TitheHaptics.tap()
+            action()
+        } label: {
+            HStack(spacing: Metrics.rowGap) {
+                VStack(alignment: .leading, spacing: Metrics.lineGap) {
+                    Text(Copy.upcomingLabel)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheDark.ink60)
+                        .titheLineBox(.homeStatusCellLabel)
+                    Text(title)
+                        .font(TitheTypography.labelMedium)
+                        .foregroundStyle(TitheDark.ink)
+                        .titheLineBox(.homeStatusCellValue)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Row R-AB: the chevron is the cell's affordance, drawn for the eye; the Button
+                // already carries the lines as its label, so VoiceOver must not read a nameless
+                // image after them.
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Metrics.chevronSize, weight: .regular))
+                    .foregroundStyle(TitheDark.ink60)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, Metrics.padV)
+            .padding(.horizontal, Metrics.padH)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(TitheDark.tile))
+            .overlay(alignment: .leading) { HomeShieldEdge() }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    enum Copy {
+        /// P-116, PROPOSED (step 2; the controller's numbering, 2026-09-29). The card's label as
+        /// both the board and her v2 `H8 Upcoming.jpg` and `H11 Idle.jpg` draw it. Not in her
+        /// numbered table; new copy, pending review.
+        static let upcomingLabel = "Upcoming"
+    }
+
+    enum Metrics {
+        static let radius: CGFloat = 18
+        static let padV: CGFloat = 18
+        static let padH: CGFloat = 20
+        static let rowGap: CGFloat = 12
+        static let lineGap: CGFloat = 4
+        static let chevronSize: CGFloat = 20
     }
 }
 
@@ -1863,12 +1906,16 @@ struct RedesignHomeDateHeader: View {
 struct HomeRecordCard: View {
     let figure: String
     var comparison: String = ""
+    /// Step 2, Task 12: H11 draws the record as its one display number, Bold 52 at -0.03em (the
+    /// board's H11 markup; her v2). Every other state's card keeps Bold 30.
+    var isDisplay: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(figure)
-                .font(TitheTypography.homeTitleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .font(isDisplay ? TitheTypography.homeRecordDisplayFigure : TitheTypography.homeTitleHeadline)
+                .tracking(isDisplay ? TitheTypography.RedesignTracking.homeRecordDisplayFigure
+                                    : TitheTypography.RedesignTracking.homeTitleHeadline)
                 .foregroundStyle(TitheDark.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(Metrics.figureMinimumScale)
@@ -1922,6 +1969,9 @@ struct HomeRecordCard: View {
 struct HomeBoardPhoto: View {
     let assetName: String?
     let height: CGFloat
+    /// Step 2, Task 12: where the photograph sits in its slot, from its centred fill. 0 for every
+    /// slot except H11 carried's (`HomeIdleScreen.Metrics.carriedPhotoOffsetY`, measured).
+    var verticalOffset: CGFloat = 0
 
     var body: some View {
         Color.clear
@@ -1932,6 +1982,7 @@ struct HomeBoardPhoto: View {
                     Image(assetName)
                         .resizable()
                         .scaledToFill()
+                        .offset(y: verticalOffset)
                         .accessibilityHidden(true)
                 } else {
                     TitheDark.ground

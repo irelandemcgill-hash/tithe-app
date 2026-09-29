@@ -446,14 +446,32 @@ struct DebugScreenRouter: View {
             // `HomeIdleScreen`'s own defaults) so the calibration capture is
             // provably driven by `ScreenFixtures`, not by coincidentally
             // matching literals — see `HomeIdleScreen`'s own doc comment.
+            //
+            // Step 2, Task 12: H11 as her v2 draws it. The record card carries P-108
+            // (`recordComparisonLabel`); "Where it redirects" is read from fixture records through
+            // the live mapping (`-titheSeedHomeNoRedirects` draws it absent); the insight line and
+            // the Upcoming slot are the picture's. `-titheSeedHomeDebtDays <d>` draws H11 carried.
+            let args = ProcessInfo.processInfo.arguments
+            // The board's carried frame draws the card alone under the pill (no record, no module),
+            // so the carried capture passes none; live, they follow the card when they exist.
+            let carried = ScreenFixtures.homeIdleCarried(arguments: args)
+            let full = carried == nil
             HomeIdleScreen(
                 dateLabel: ScreenFixtures.dateLabel,
-                reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
-                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel,
+                reclaimedValueLabel: full ? ScreenFixtures.reclaimedThisMonth.label : "",
+                comparisonLabel: ScreenFixtures.recordComparisonLabel,
                 // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedHomeNotice` gives the
-                // obligation caption a capture on this route. Absent by default, so `homeIdle`'s
-                // own calibration capture does not move.
-                notice: HomeSeed.notice(arguments: ProcessInfo.processInfo.arguments) ?? ""
+                // obligation caption a capture on this route. Absent by default.
+                notice: HomeSeed.notice(arguments: args) ?? "",
+                carriedProgressLabel: carried?.carriedProgressLabel ?? "",
+                carriedDeliveredLabel: carried?.carriedDeliveredLabel ?? "",
+                carriedProgressFraction: carried?.carriedProgressFraction ?? 0,
+                carriedDaysRemainingLabel: carried?.carriedDaysRemainingLabel ?? "",
+                carriedEyebrowLabel: carried?.carriedEyebrowLabel ?? "",
+                redirectCells: full && !HomeSeed.noRedirects(arguments: args) ? ScreenFixtures.homeRedirectCells() : [],
+                insightLine: full ? ScreenFixtures.homeInsightLine : "",
+                upcomingTitle: full ? ScreenFixtures.homeUpcomingTitle : "",
+                opensAtEnd: HomeSeed.scrolledToEnd(arguments: args)
             )
         case .splash:
             SplashView()

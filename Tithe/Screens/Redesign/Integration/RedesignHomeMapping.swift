@@ -117,6 +117,12 @@ enum RedesignHomeMapping {
         /// Step 2, Task 8 (P-108). `recordComparisonLine(...)` over the month's narrative; nil
         /// unless both months have data.
         var recordComparison: String?
+        /// Step 2, Task 12. H11's module cells, `redirects(records:now:destination:)` over the
+        /// records the flow already holds; empty when no record this month has a figure.
+        var redirectCells: [RedirectCell]
+        /// Step 2, Task 12. Clarity's weekday pattern line (`PatternsEngine.weekdayPatternCopy`
+        /// through `RedesignClarityMapping.insights`), nil when the engine has none.
+        var insightLine: String?
 
         init(reclaimedThisMonth: String? = nil, reclaimedComparison: String? = nil, activeEndTime: String? = nil,
              remainingSeconds: Int = 0, appCount: Int? = nil, stake: String? = nil, outstandingAmount: Double? = nil,
@@ -127,7 +133,9 @@ enum RedesignHomeMapping {
              obligationMethod: TitheMethod? = nil,
              destination: String = DestinationNaming.noAccountFallback,
              stakeDestination: String = DestinationNaming.noAccountFallback,
-             recordComparison: String? = nil) {
+             recordComparison: String? = nil,
+             redirectCells: [RedirectCell] = [],
+             insightLine: String? = nil) {
             self.reclaimedThisMonth = reclaimedThisMonth
             self.reclaimedComparison = reclaimedComparison
             self.activeEndTime = activeEndTime
@@ -148,6 +156,8 @@ enum RedesignHomeMapping {
             self.destination = destination
             self.stakeDestination = stakeDestination
             self.recordComparison = recordComparison
+            self.redirectCells = redirectCells
+            self.insightLine = insightLine
         }
     }
 
@@ -201,10 +211,14 @@ enum RedesignHomeMapping {
             // for line (`HomeView.swift:613-627`): the delivered count through `Int.formatted()`,
             // the obligation through `LedgerNarrative.movementPhrase` so the unit noun has one
             // source, both inside `CopyBank.Home.carriedProgressFormat`.
+            //
+            // Step 2, Task 12 (the board's H11 Carried): the same words on two lines, "7,000 of
+            // 10,000" and "steps delivered". The unit moves from the end of the figure line to the
+            // head of the delivered line; `LedgerNarrative.movementUnit` is still its one source.
             carriedProgressLabel: s.carriedProgress.map {
                 String(format: CopyBank.Home.carriedProgressFormat,
                        Int(max(0, $0.delivered)).formatted(),
-                       LedgerNarrative.movementPhrase(goalType: $0.goalType, amount: $0.target))
+                       Int(max(0, $0.target)).formatted())
             } ?? "",
             // A target of zero cannot divide. 0 is the ABSENT fraction, not a rendered one: the
             // card itself is gated on the label, so the track never draws alone.
@@ -216,7 +230,9 @@ enum RedesignHomeMapping {
             // Fix round 1 (ruling R-AB). The card's two fixed words come from the shipped bank
             // and travel as data; the screen file mints neither. They are supplied only when
             // there IS a carried standing, so an absent module stays empty end to end.
-            carriedDeliveredLabel: s.carriedProgress.map { _ in CopyBank.Home.deliveredCaption } ?? "",
+            carriedDeliveredLabel: s.carriedProgress.map {
+                LedgerNarrative.movementUnit(goalType: $0.goalType) + " " + CopyBank.Home.deliveredCaption
+            } ?? "",
             carriedEyebrowLabel: s.carriedProgress.map { _ in CopyBank.Home.carriedLabel } ?? "",
             // Fix plan A Task 2 (row A5, rulings R-C and R-X). CORRECTED 2026-09-15 (fix round
             // 1): round 0 took the title from the SHIPPED `HomeView.upcomingTimeLine`, which
@@ -233,8 +249,75 @@ enum RedesignHomeMapping {
             obligationIsGift: s.obligationMethod == .cause,
             destination: s.destination,
             stakeDestination: s.stakeDestination,
-            recordComparisonLabel: s.recordComparison ?? ""
+            recordComparisonLabel: s.recordComparison ?? "",
+            redirectCells: s.redirectCells,
+            insightLine: RedesignClarityMapping.insights(patternLine: s.insightLine).first?.line ?? ""
         )
+    }
+
+    // MARK: - H11's "Where it redirects" (step 2, Task 12)
+
+    /// The module's cells, read from the consequence records and never entered by hand (her H11
+    /// ruling). Pure and read-only: the records are the ones `HomeView` already loads for the
+    /// obligation surface (`ConsequenceStore().loadAll()`), and each record's state is
+    /// `ObligationPolicy.state(of:now:)`'s own answer, read and never recomputed.
+    ///
+    /// - Verified (P-109): money records the policy reads `.verified` (settled with no attestation:
+    ///   a witnessed match, or a gift's own round trip), counted in the month they SETTLED.
+    /// - Pending (P-110): money records claimed and not yet matched (`.pendingWitness`), counted in
+    ///   the month they were CLAIMED, and money settled on the member's word (`.attested`), counted
+    ///   in the month they settled. Her P-105: "Only a matched transfer reads as verified."
+    /// - Delivered (P-111): Fitness records whose goal was delivered (`outcome == .completed`, the
+    ///   only outcome `FitnessConsequenceService.handleGoalMet` writes), in the month they were
+    ///   recorded, summed per goal type in that goal's own unit (`LedgerNarrative.movementPhrase`).
+    ///   The primary goal only, as every Fitness figure on Home reads it.
+    ///
+    /// A money cell is keyed by kind AND destination: each record names its own destination
+    /// (`destination(record.method)`, the one resolver), so a month that mixes a gift and a savings
+    /// transfer draws a cell per destination rather than one figure under one name. A figure of zero
+    /// is no cell; no cell is no module. Order: Verified, Pending, then Delivered, each in the order
+    /// its destination first appears.
+    static func redirects(records: [ConsequenceRecord], now: Date, calendar: Calendar = .current,
+                          destination: (TitheMethod) -> String) -> [RedirectCell] {
+        guard let month = calendar.dateInterval(of: .month, for: now) else { return [] }
+        var verified: [(String, Double)] = []
+        var pending: [(String, Double)] = []
+        var delivered: [FitnessGoalType?: Double] = [:]
+        func add(_ amount: Double, to list: inout [(String, Double)], at name: String) {
+            if let i = list.firstIndex(where: { $0.0 == name }) { list[i].1 += amount } else { list.append((name, amount)) }
+        }
+        for record in records where record.amountOrGoal > 0 {
+            switch record.method {
+            case .future, .cause:
+                let name = destination(record.method)
+                switch ObligationPolicy.state(of: record, now: now) {
+                case .verified:
+                    if let settled = record.settledAt, month.contains(settled) { add(record.amountOrGoal, to: &verified, at: name) }
+                case .attested:
+                    if let settled = record.settledAt, month.contains(settled) { add(record.amountOrGoal, to: &pending, at: name) }
+                case .pendingWitness:
+                    if let claimed = record.claimedAt, month.contains(claimed) { add(record.amountOrGoal, to: &pending, at: name) }
+                case .notAnObligation, .outstanding, .lapsed:
+                    break
+                }
+            case .wellbeing:
+                guard record.outcome == .completed, month.contains(record.triggeredAt) else { continue }
+                delivered[record.goalType, default: 0] += record.amountOrGoal
+            }
+        }
+        func money(_ kind: RedirectCell.Kind, _ list: [(String, Double)]) -> [RedirectCell] {
+            list.filter { $0.1 > 0 }.map {
+                RedirectCell(kind: kind, figure: LedgerNarrative.formatDollars($0.1),
+                             line: String(format: HomeRedirectsModule.Copy.destinationFormat, $0.0))
+            }
+        }
+        let units: [FitnessGoalType?] = FitnessGoalType.allCases.map { Optional($0) } + [nil]
+        let fitness = units.compactMap { unit -> RedirectCell? in
+            guard let total = delivered[unit], total > 0 else { return nil }
+            return RedirectCell(kind: .delivered, figure: LedgerNarrative.movementPhrase(goalType: unit, amount: total),
+                                line: HomeRedirectsModule.Copy.stepsSource)
+        }
+        return money(.verified, verified) + money(.pending, pending) + fitness
     }
 
     /// Ruling R-X. The prototype's own shape for the upcoming cell's title
