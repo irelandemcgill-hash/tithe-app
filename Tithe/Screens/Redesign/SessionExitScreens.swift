@@ -196,68 +196,106 @@ struct ExitConfirmScreen: View {
     }
 }
 
-// MARK: - SessionCompleteScreen (`sessionComplete` — reclaimed in full)
+// MARK: - SessionCompleteScreen (`sessionComplete` — reclaimed in full): S6
 
-/// `Tithe Prototype.dc.html:1368-1375`: statement, photo `tennis-court`,
-/// `gap: '30px'`, `back: false`. Headline is the RECLAIMED DURATION — the
-/// section's own acceptance line ("leads with the reclaimed duration, not with
-/// 'nothing is due'"), which is structural here: the headline parameter is the
-/// duration and the reassurance is the sub, in that order, in one VStack.
+/// S6 Reclaimed (step 3, Task 4; `design_handoff_tithe_launch/screenshots/session/S6
+/// Reclaimed.png` and the S6 frame of `boards/Session Loop Workbench.dc.html`). Reached only by an
+/// hour that ran out on its own (Q17). The headline is still the RECLAIMED DURATION and the
+/// reassurance is the sub, in that order (the section's acceptance line).
+///
+/// The board: the member's photograph in a `height:480px` slot under the board's gradient
+/// (`HomeBoardPhoto`); a column with `margin-top:-56px; padding:0 28px 28px`: the cream Tithe mark
+/// (`tithe-icon-cream.svg`, 44 x 28 at 0.9; the board: "completion is where identity belongs"),
+/// 24pt, the headline (Bold 52, -0.03em), 24pt, the sub (Roman 19 at 75%), flexible space, and a
+/// quiet-tone "Done" (`rgba(245,241,234,0.08)`, 56pt; "completion is a state, not a victory").
+/// It replaces the statement template, its tennis-court ground and the session chrome's mark.
 struct SessionCompleteScreen: View {
     let durationLabel: String
+    var photoAssetName: String? = Metrics.photoAsset
     var doneAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheStatementScreen(photo: Metrics.photoAsset) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Copy.headline(duration: durationLabel))
-                        .font(TitheTypography.statementHeadline)
-                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
 
-                    Spacer().frame(height: Metrics.headGap)
+            HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
 
-                    Text(Copy.sub)
-                        .font(TitheTypography.subLarge)
-                        .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        .titheLineBox(.subLargeStatement)
-                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TithePillButton(Copy.cta, action: doneAction)
-                }
+            // At 100% text the column fits; at an accessibility size it scrolls so "Done" stays
+            // reachable.
+            ViewThatFits(in: .vertical) {
+                column
+                ScrollView(.vertical, showsIndicators: false) { column }
+                    .scrollBounceBehavior(.basedOnSize)
             }
-            TitheSessionChrome(showBack: false)
         }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: Metrics.contentTop)
+
+            Monogram(color: TitheDark.ink.opacity(Metrics.markOpacity), height: Metrics.markHeight)
+                .titheMarkAccessibility()
+
+            Spacer().frame(height: Metrics.headGap)
+
+            Text(Copy.headline(duration: durationLabel))
+                .font(TitheTypography.sessionReclaimedHeadline)
+                .tracking(TitheTypography.RedesignTracking.sessionReclaimedHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer().frame(height: Metrics.headGap)
+
+            Text(Copy.sub)
+                .font(TitheTypography.subLarge)
+                .tracking(TitheTypography.RedesignTracking.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.subLargeStatement)
+                // The shell's statement measure (`TitheSubMeasure`), kept from the retired
+                // template: the board sets none, and P-154 is one line inside it at 100%.
+                .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: Metrics.headGap)
+
+            TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
+
+            Spacer().frame(height: Metrics.contentBottom)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     enum Copy {
         /// `this.fmt(s.durationMin) + ' reclaimed.'` — the duration first.
         static func headline(duration: String) -> String { "\(duration) reclaimed." }
-        static let sub = "Finished on its own. Nothing is due."
+        /// P-154 (step 3, FINAL, register addendum 47): replaces "Finished on its own. Nothing is due."
+        static let sub = "Finished on its own. Nothing moves."
         static let cta = "Done"
     }
 
     enum Metrics {
-        /// `assets/img/tennis-court.png`, already registered for this screen.
-        static let photoAsset = "sessionCompleteGround-default"
-        /// Statement head block gap.
-        static let headGap: CGFloat = 16
-        /// The node's own `gap: '30px'`.
-        static let gap: CGFloat = 30
-        /// 00-SHELL sub measure, statement: 30ch of the Roman 19 sub face.
-        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
-        // constant is superseded by `TitheSubMeasure`, which carries all
-        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
-        // one place instead of the statement branch being re-transcribed per
-        // screen. Same number, one source; the call site names the branch it
-        // derived.
+        /// `user-map.json` slot s6, imported by `scripts/import-handoff-photos.py`.
+        static let photoAsset = "sessionPhoto-s6"
+        /// `position:relative;height:480px`.
+        static let photoHeight: CGFloat = 480
+        /// The column's `margin-top:-56px`.
+        static let contentTop: CGFloat = photoHeight - 56
+        /// `padding:0 28px 28px`.
+        static let gutter: CGFloat = 28
+        static let contentBottom: CGFloat = 28
+        /// The head block's `gap:24px`: mark to headline, headline to sub.
+        static let headGap: CGFloat = 24
+        /// `width:44px;height:28px;opacity:0.9`. `Monogram` crops to the glyph's own 504 x 310 box,
+        /// so 27pt tall is 44pt wide, the board's box.
+        static let markHeight: CGFloat = 27
+        static let markOpacity: Double = 0.9
     }
 }
 

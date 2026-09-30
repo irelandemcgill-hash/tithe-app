@@ -297,9 +297,10 @@ final class SessionLoopPinTests: XCTestCase {
         let headline = SessionCompleteScreen.Copy.headline(duration: "3h")
         XCTAssertEqual(headline, "3h reclaimed.")
         XCTAssertTrue(headline.hasPrefix("3h"), "the duration is the hero, not the reassurance")
-        XCTAssertEqual(SessionCompleteScreen.Copy.sub, "Finished on its own. Nothing is due.")
+        // Step 3, Task 4 (DATED CORRECTION, 2026-09-30): P-154 replaces the sub on S6.
+        XCTAssertEqual(SessionCompleteScreen.Copy.sub, "Finished on its own. Nothing moves.")
         XCTAssertFalse(
-            headline.contains("Nothing is due"),
+            headline.contains("Nothing moves"),
             "the headline must not lead with the reassurance"
         )
     }
@@ -744,5 +745,50 @@ extension SessionLoopPinTests {
         let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("if !shown && sessionService.phase.isActive { sessionCoverHidden = true }"),
                       "the binding records the step aside; the session runs on")
+    }
+
+    // MARK: Task 4, S6 Reclaimed (`S6 Reclaimed.png`, the board's S6 frame)
+
+    /// Her words: the headline "%@ reclaimed." (existing), P-154 "Finished on its own. Nothing
+    /// moves." (replaces "Finished on its own. Nothing is due."), and "Done".
+    ///
+    /// *** NAMED MUTANT `t4-old-sub` (the sub reverted to "Nothing is due."): dies here. ***
+    func test_s6CarriesP154AndTheExistingHeadlineAndDone() {
+        XCTAssertEqual(SessionCompleteScreen.Copy.headline(duration: "2h"), "2h reclaimed.")
+        XCTAssertEqual(SessionCompleteScreen.Copy.sub, "Finished on its own. Nothing moves.")
+        XCTAssertEqual(SessionCompleteScreen.Copy.cta, "Done")
+    }
+
+    /// The board's S6: `sessionPhoto-s6` in a `height:480px` slot under the board's gradient, the
+    /// column `margin-top:-56px; padding:0 28px 28px`, the cream mark (44 x 28 at 0.9) 24pt above
+    /// the headline (Bold 52, -0.03em), the sub 24pt under it (Roman 19 at 75%), flexible space,
+    /// and the quiet-tone "Done" ("Outline Done: completion is a state, not a victory"). The
+    /// statement template and its tennis-court ground are gone.
+    ///
+    /// *** NAMED MUTANTS `t4-no-mark` (the `Monogram` removed) and `t4-glass-done` (the pill's
+    /// style `.glass`): each dies on its own assertion. ***
+    func test_s6LayoutFollowsTheBoardWithTheMarkAboveTheHeadlineAndAQuietDone() throws {
+        typealias Metrics = SessionCompleteScreen.Metrics
+        XCTAssertEqual(Metrics.photoAsset, "sessionPhoto-s6")
+        XCTAssertEqual(Metrics.photoHeight, 480)
+        XCTAssertEqual(Metrics.contentTop, 480 - 56)
+        XCTAssertEqual(Metrics.gutter, 28)
+        XCTAssertEqual(Metrics.contentBottom, 28)
+        XCTAssertEqual(Metrics.headGap, 24)
+        XCTAssertEqual(Metrics.markOpacity, 0.9)
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        let screen = try XCTUnwrap(code.range(of: "struct SessionCompleteScreen").flatMap { start in
+            code.range(of: "struct FitnessExitScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
+        })
+        XCTAssertTrue(screen.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
+        let mark = try XCTUnwrap(screen.range(of: "Monogram(color: TitheDark.ink.opacity(Metrics.markOpacity), height: Metrics.markHeight)"),
+                                 "the cream mark")
+        let headline = try XCTUnwrap(screen.range(of: "Text(Copy.headline(duration: durationLabel))"))
+        XCTAssertLessThan(mark.lowerBound, headline.lowerBound, "the mark sits above the headline")
+        XCTAssertTrue(screen.contains(".titheMarkAccessibility()"))
+        XCTAssertTrue(screen.contains("TithePillButton(Copy.cta, style: .quietTone, action: doneAction)"))
+        for retired in ["TitheStatementScreen", "sessionCompleteGround", "TitheSessionChrome"] {
+            XCTAssertFalse(screen.contains(retired), "S6 no longer draws \(retired)")
+        }
     }
 }

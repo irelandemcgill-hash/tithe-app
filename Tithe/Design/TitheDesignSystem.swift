@@ -998,6 +998,10 @@ struct TitheTypography {
     /// `font-size:22px;line-height:1.3;color:rgba(245,241,234,0.75)`), Roman 22. Its line box is
     /// `LineBox.homeSettledLine`'s Roman 22 at 1.20 (the board's 1.3 is a single line here).
     static var homeIdleSub: Font { homeSettledLine }
+    /// Step 3, Task 4 — S6's headline, "2h reclaimed." (`Session Loop Workbench.dc.html`, S6:
+    /// `font-weight:700;font-size:52px;letter-spacing:-0.03em`): the same face, size and tracking as
+    /// `homeRecordDisplayFigure`, named for its role.
+    static var sessionReclaimedHeadline: Font { homeRecordDisplayFigure }
     /// Step 2, Task 12 — H11's insight line, "Tuesdays are your most focused day."
     /// (`Home Workbench.dc.html`, H11: `font-weight:500;font-size:22px;line-height:1.3;
     /// letter-spacing:-0.01em`). Medium 22, `homeProtectedLine`'s face and size.
@@ -1095,6 +1099,8 @@ struct TitheTypography {
         static let homeStatusHeadline: CGFloat = -0.56   // 28 × -0.02
         /// Step 2, Task 12 — see `homeRecordDisplayFigure`'s own doc comment.
         static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
+        /// Step 3, Task 4 — see `sessionReclaimedHeadline`'s own doc comment.
+        static var sessionReclaimedHeadline: CGFloat { homeRecordDisplayFigure }
         /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
         static let homeInsightLine: CGFloat = -0.22   // 22 × -0.01
     }
