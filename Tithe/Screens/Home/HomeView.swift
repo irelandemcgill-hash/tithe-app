@@ -337,8 +337,15 @@ struct HomeView: View {
             appCount: activeAppCount,
             stake: futureStakeText,
             outstandingAmount: outstanding?.amountOrGoal,
-            // U-12's "N days left to move it." is no longer passed here: fix round 1 (controller
-            // ruling B) took it off the H2 card; it stays in the B4 sheet (`RedesignFulfillFlow`).
+            // U-12 (UX audit group 3). Future path only: a gift has no deadline in code (FD-129(c))
+            // and Fitness is never a money obligation (`ObligationPolicy.state`), so neither passes
+            // a value. H2 draws it again (founder, 2026-09-29, T addendum 40); the B4 sheet keeps
+            // its own line (`RedesignFulfillFlow`). Past the window the label is nil (H2b).
+            outstandingWindowLabel: outstanding.flatMap { record in
+                record.method == .future
+                    ? RedesignObligationMapping.daysLeftToMoveLabel(now: now, windowCloses: ObligationPolicy.windowCloses(for: record))
+                    : nil
+            },
             // Step 2, Task 8 (H2): the figure is the hero only while the most recent recorded
             // session ended within her 120 s (`RedesignHomeMapping.reclaimedHeroWindow`). `now` is
             // the timeline entry's date: minute boundaries plus one entry at the deadline

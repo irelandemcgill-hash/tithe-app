@@ -603,13 +603,34 @@ final class HomeScreensPinTests: XCTestCase {
 
     // MARK: - U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)
 
-    /// Fix round 1 (controller ruling B, DATED CORRECTION 2026-09-29): the U-12 line left the H2
-    /// card (her card list omits it) and lives in the B4 sheet. The card no longer reads it; the
-    /// sheet's line is pinned in `RedesignObligationFlowPinTests
-    /// .test_theWindowLineLivesInTheSheetNotOnTheCard`.
+    /// DATED CORRECTION 2026-09-29 (evening, T addendum 40, the founder's words: "'6 days left to
+    /// move it.' appears on the transfer sheet, AND on the H2 card"): fix round 1's ruling B took
+    /// the U-12 line off the H2 card; it is back, under the destination line, at the card's own
+    /// fine-print rung (16pt bodySmall, 75%), and H2b (the window has passed) does not draw it.
+    /// *** NAMED MUTANT `h2days-card`: delete the line from `transferCard`; both pins die. ***
     func testActionOutstandingWindowLineIsGatedAndUsesTheCardsOwnFinePrintRung() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
-        XCTAssertFalse(source.contains("Text(content.outstandingWindowLabel)"), "no window line on Home's card")
+        XCTAssertTrue(source.contains("Text(content.outstandingWindowLabel)"), "H2's card draws the days-left line")
+        guard let card = source.range(of: "private func transferCard(_ words: TransferCardCopy) -> some View {"),
+              let cardEnd = source.range(of: "private var outstandingNoticeModule: some View {"),
+              let line = source.range(of: "Text(content.outstandingWindowLabel)", range: card.upperBound..<cardEnd.lowerBound) else {
+            return XCTFail("the days-left line is not inside transferCard")
+        }
+        let cardBody = String(source[card.upperBound..<cardEnd.lowerBound])
+        let afterLine = String(source[line.upperBound..<cardEnd.lowerBound].prefix(200))
+        XCTAssertTrue(afterLine.contains(".font(TitheTypography.bodySmall)")
+                      && afterLine.contains(".foregroundStyle(TitheDark.ink75)"), "16pt at 75%, nothing below 55%")
+        XCTAssertLessThan(try XCTUnwrap(cardBody.range(of: "words.destinationLine")).lowerBound,
+                          try XCTUnwrap(cardBody.range(of: "Text(content.outstandingWindowLabel)")).lowerBound,
+                          "the line sits under the destination line")
+    }
+
+    /// H2b: the seven days have passed, so the card does not draw the line (the label would be nil
+    /// there anyway; the guard makes the card say so on its own). Also nothing when empty.
+    func testLapsedCardDoesNotDrawTheDaysLeftLine() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(source.contains("if !outstandingIsLapsed, !content.outstandingWindowLabel.isEmpty {"),
+                      "the line is gated on H2 (not lapsed) and on a non-empty label")
     }
 
     /// `RedesignHomeMapping.content(_:)` carries the new field through from `Sources`, empty by

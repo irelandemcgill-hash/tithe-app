@@ -417,19 +417,21 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         """), "a failed sheet check refreshes Home and writes no notice there")
     }
 
-    /// Ruling B: the U-12 "N days left to move it." line is not on the H2 card and stays in B4.
-    /// *** NAMED MUTANT `fr1-window-home`: the window line restored to `transferCard`; dies. ***
-    func test_theWindowLineLivesInTheSheetNotOnTheCard() throws {
+    /// Ruling B (fix round 1) took the U-12 "N days left to move it." line off the H2 card; the
+    /// founder reversed it on 2026-09-29 (T addendum 40, "on the transfer sheet, AND on the H2
+    /// card"): the line is on the card again AND in B4. Inverted, dated.
+    /// *** NAMED MUTANT `h2days-card`: the line removed from `transferCard`; dies. ***
+    func test_theWindowLineIsOnTheCardAndInTheSheet() throws {
         let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
         guard let card = home.range(of: "private func transferCard(_ words: TransferCardCopy) -> some View {"),
               let cardEnd = home.range(of: "private var outstandingNoticeModule: some View {") else {
             return XCTFail("could not isolate transferCard")
         }
-        XCTAssertFalse(home[card.upperBound..<cardEnd.lowerBound].contains("outstandingWindowLabel"),
-                       "the card omits the window line (her card list)")
+        XCTAssertTrue(home[card.upperBound..<cardEnd.lowerBound].contains("outstandingWindowLabel"),
+                      "the card draws the window line (founder, T addendum 40)")
         let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
         XCTAssertTrue(flow.contains("RedesignObligationMapping.daysLeftToMoveLabel(now: Date(), windowCloses: ObligationPolicy.windowCloses(for: record))"),
-                      "the sheet keeps the window line (the details are in the sheet)")
+                      "the sheet keeps its own window line, unchanged")
     }
 
     /// D1 (2026-09-29): the shell draws its own tab bar, so `titheRedesignPush()` must take THAT bar

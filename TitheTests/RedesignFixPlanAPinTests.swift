@@ -513,8 +513,9 @@ extension RedesignFixPlanAPinTests {
             return XCTFail("redesignLiveSurface not found — the scan broke, not the code")
         }
         // Step 2, Task 8: the window widened 6_000 -> 7_000 (the function gained the hero rule and
-        // P-108's source lines); the assertion is unchanged.
-        let body = String(src[start.lowerBound...].prefix(7_000))
+        // P-108's source lines); the assertion is unchanged. 2026-09-29 (T addendum 40): 7_000 ->
+        // 8_000, the function regained the U-12 window-label source; the assertion is unchanged.
+        let body = String(src[start.lowerBound...].prefix(8_000))
         XCTAssertTrue(body.contains("notice: obligationNotice"),
                       "the live redesign surface must hand RedesignHomeFlow the obligation notice")
         XCTAssertTrue(src.contains("RedesignHomeFlow(") && src.contains("obligationNotice"),
