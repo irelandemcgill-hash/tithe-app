@@ -55,6 +55,15 @@ enum BlockedApps {
         !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty
     }
 
+    /// How many things a selection shields: its application and category tokens, the two sets
+    /// `ShieldEnforcementService.applyShields` and the DeviceActivity extension hand to
+    /// `ManagedSettingsStore` (web domains are not shielded, the tracked inconsistency above).
+    /// Step 3, A2 fix round, item 7: the ONE count S1 ("N apps") and S3 ("Shielded") both state,
+    /// so the same selection reads the same figure on both.
+    static func shieldedCount(_ selection: FamilyActivitySelection) -> Int {
+        selection.applicationTokens.count + selection.categoryTokens.count
+    }
+
     /// Whether a decoded selection may be handed to a session start.
     ///
     /// Two terms. The second is the build-28 addition and belongs to the same

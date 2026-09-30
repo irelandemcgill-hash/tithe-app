@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import FamilyControls
 @testable import Tithe
 
 // MARK: - SessionLoopPinTests
@@ -758,10 +759,10 @@ extension SessionLoopPinTests {
         XCTAssertTrue(S.isAtTop(columnTop: -0.5), "rounding")
         XCTAssertFalse(S.isAtTop(columnTop: -40), "scrolled")
         let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
-        XCTAssertTrue(screen.contains(".simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .none : .all)"))
+        XCTAssertTrue(screen.contains(".simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .subviews : .all)"))
         let gesture = try XCTUnwrap(screen.range(of: "private var stepAsideGesture: some Gesture {").map { String(screen[$0.upperBound...].prefix(600)) })
         XCTAssertTrue(gesture.contains("DragGesture(minimumDistance: 0)"), "the top is read at touch-down")
-        XCTAssertTrue(gesture.contains("if dragBeganAtTop == nil { dragBeganAtTop = Self.isAtTop(columnTop: columnTop) }"))
+        XCTAssertTrue(gesture.contains("dragBeganAtTop = Self.beganAtTop(previous: dragBeganAtTop, translation: value.translation,"))
         XCTAssertTrue(gesture.contains("if Self.stepsAside(translation: value.translation, beganAtTop: beganAtTop) { stepAsideAction?() }"))
         XCTAssertTrue(screen.contains("proxy.frame(in: .named(Metrics.space)).minY"), "the column's top is measured")
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
@@ -970,7 +971,7 @@ extension SessionLoopPinTests {
         XCTAssertEqual(RedesignOnboardingPath.allCases.map(M.photoAsset(for:)),
                        ["sessionPhoto-s2a", "sessionPhoto-s2b", "sessionPhoto-s2c"])
         XCTAssertEqual(RedesignSessionLoopMapping.fitnessPanelLine(goalType: .steps, target: 8_000), "8,000 steps, Apple Health")
-        let d = RedesignSessionLoopMapping.pathDestinations(linkedDestinationName: "Chase Savings", destinationLabel: "Savings account",
+        let d = RedesignSessionLoopMapping.pathDestinations(linkedDestinationName: "Chase Savings", memberDestinationName: nil,
                                                             goalType: .steps, goalTarget: 8_000, charityName: "Feeding America")
         XCTAssertEqual(d[.future], "Chase Savings")
         XCTAssertEqual(d[.fitness], "8,000 steps, Apple Health")
@@ -1006,10 +1007,14 @@ extension SessionLoopPinTests {
         model.goBackSkippingPaths()
         XCTAssertEqual(model.step, .setup, "a pick on S2 returns to S1")
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
-        XCTAssertTrue(flow.contains("SessionSetupView(onContinue: { flow.advanceSkippingPaths() },"))
-        let pick = try XCTUnwrap(flow.range(of: "pickAction: { path in").map { String(flow[$0.upperBound...].prefix(500)) })
-        XCTAssertTrue(pick.contains("flow.goBackSkippingPaths()"))
-        XCTAssertFalse(pick.contains("flow.advance()"))
+        // A2 fix round, item 3 (dated 2026-09-30): "Start reclaiming" goes through
+        // `continueFromTerms`, which skips S2 unless savings is off and the path is Future.
+        XCTAssertTrue(flow.contains("SessionSetupView(onContinue: { continueFromTerms() },"))
+        let terms = try XCTUnwrap(flow.range(of: "private func continueFromTerms() {").map { String(flow[$0.upperBound...].prefix(500)) })
+        XCTAssertTrue(terms.contains("} else {\n            flow.advanceSkippingPaths()\n        }"))
+        let pick = try XCTUnwrap(flow.range(of: "pickAction: { path in").map { String(flow[$0.upperBound...].prefix(900)) })
+        XCTAssertTrue(pick.contains("} else {\n                            flow.goBackSkippingPaths()\n                        }"),
+                      "a pick from S1's line returns to S1")
         let setupView = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupView.swift"))
         XCTAssertTrue(setupView.contains("showPathChooser = false"), "S1's own door closes on the pick")
     }
@@ -1180,5 +1185,101 @@ extension SessionLoopPinTests {
                           "Tithe/Debug/DebugScreenRouter.swift"] {
             XCTAssertFalse(try Self.sourceFile(untouched).contains("sessionVariant"), "\(untouched) draws onboarding's step")
         }
+    }
+
+    // MARK: A2 fix round (review at 92f41438)
+
+    /// Item 1 (Important): opening S1 writes nothing. The restore fills `activitySelection` and is
+    /// marked, so its `onChange` echo persists nothing; `blockedAppsData` is written by a real
+    /// picker change or at "Start reclaiming", before `onContinue()` (S3's commit reads it).
+    ///
+    /// *** NAMED MUTANT `f1-restore-persists` (the echo guard removed, so the restore's echo
+    /// persists): dies on the source assertion. ***
+    func test_a2fix_openingS1WritesNoSelection() throws {
+        XCTAssertTrue(SessionSetupView.isRestoreEcho(FamilyActivitySelection(), restored: FamilyActivitySelection()))
+        XCTAssertFalse(SessionSetupView.isRestoreEcho(FamilyActivitySelection(), restored: nil), "a picker change persists")
+        let setup = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupView.swift"))
+        let change = try XCTUnwrap(setup.range(of: ".onChange(of: activitySelection) { _, newSelection in").map { String(setup[$0.upperBound...].prefix(300)) })
+        XCTAssertTrue(change.contains("if Self.isRestoreEcho(newSelection, restored: restoredSelection) {\n                restoredSelection = nil\n                return\n            }"))
+        XCTAssertTrue(setup.contains("restoredSelection = saved\n            activitySelection = saved"), "marked before it is set")
+        let start = try XCTUnwrap(setup.range(of: "if let onContinue {").map { String(setup[$0.upperBound...].prefix(400)) })
+        let persist = try XCTUnwrap(start.range(of: "if boardLayout { persistSelection(activitySelection) }"))
+        let proceed = try XCTUnwrap(start.range(of: "onContinue()"))
+        XCTAssertLessThan(persist.lowerBound, proceed.lowerBound, "written before S3 reads it")
+        XCTAssertEqual(setup.components(separatedBy: "persistSelection(").count - 1, 3,
+                       "the declaration, the picker change and the start; nothing else writes the selection")
+    }
+
+    /// Item 2 (Important): a cancelled drag (no `onEnded`) cannot leave a stale "began at top".
+    ///
+    /// *** NAMED MUTANT `f2-stale-top` (the zero-translation re-read dropped): dies on the first row. ***
+    func test_a2fix_theSwipeReReadsTheTopAtEveryTouchDown() {
+        XCTAssertFalse(ShieldScreen.beganAtTop(previous: true, translation: .zero, isAtTopNow: false),
+                       "a new drag after a cancelled one reads the top afresh")
+        XCTAssertTrue(ShieldScreen.beganAtTop(previous: false, translation: .zero, isAtTopNow: true))
+        XCTAssertTrue(ShieldScreen.beganAtTop(previous: true, translation: CGSize(width: 0, height: 80), isAtTopNow: false),
+                      "mid-drag the answer holds")
+        XCTAssertFalse(ShieldScreen.beganAtTop(previous: false, translation: CGSize(width: 0, height: 80), isAtTopNow: true))
+        XCTAssertTrue(ShieldScreen.beganAtTop(previous: nil, translation: CGSize(width: 0, height: 5), isAtTopNow: true))
+    }
+
+    /// Item 3 (Important, controller ruling): with savings off, a member whose path is Future (or
+    /// not yet chosen) goes through S2 before S3, and S2 offers no Future panel, so none is marked
+    /// current until one is picked.
+    ///
+    /// *** NAMED MUTANT `f3-skips-chooser` (`mustChoosePathFirst` ignores `savingsEnabled`): dies here. ***
+    @MainActor
+    func test_a2fix_savingsOffFutureRoutesThroughS2() throws {
+        XCTAssertTrue(RedesignSetupFlow.mustChoosePathFirst(method: .future, savingsEnabled: false))
+        XCTAssertTrue(RedesignSetupFlow.mustChoosePathFirst(method: nil, savingsEnabled: false), "nil is drawn as Future")
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .future, savingsEnabled: true))
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .wellbeing, savingsEnabled: false))
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .cause, savingsEnabled: false))
+        XCTAssertFalse(RedesignPathMapping.offeredPaths(savingsEnabled: false).contains(.future),
+                       "S2 draws no Future panel, so no panel is current")
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        let terms = try XCTUnwrap(flow.range(of: "private func continueFromTerms() {").map { String(flow[$0.upperBound...].prefix(500)) })
+        XCTAssertTrue(terms.contains("savingsEnabled: LaunchConfigService.shared.savingsEnabled"))
+        XCTAssertTrue(terms.contains("choosingPathBeforeReview = true\n            flow.advance()"))
+        let pick = try XCTUnwrap(flow.range(of: "pickAction: { path in").map { String(flow[$0.upperBound...].prefix(900)) })
+        XCTAssertTrue(pick.contains("if choosingPathBeforeReview {\n                            choosingPathBeforeReview = false\n                            flow.advance()"),
+                      "reached from Start, a pick goes on to S3")
+    }
+
+    /// Item 4: S2's Future line is the resolver's (the linked account, else the member's own name,
+    /// else "your financial future"), not "Savings account".
+    ///
+    /// *** NAMED MUTANT `f4-s3-fallback` (the Future line back to a fixed "Savings account"): dies here. ***
+    func test_a2fix_s2FutureLineIsTheResolvers() {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertEqual(M.pathDestinations(linkedDestinationName: nil, memberDestinationName: nil, goalType: nil, goalTarget: 0,
+                                          charityName: nil)[.future], "your financial future")
+        XCTAssertEqual(M.pathDestinations(linkedDestinationName: nil, memberDestinationName: "My brokerage", goalType: nil,
+                                          goalTarget: 0, charityName: nil)[.future], "My brokerage")
+        XCTAssertEqual(M.pathDestinations(linkedDestinationName: "Chase Savings", memberDestinationName: "My brokerage",
+                                          goalType: nil, goalTarget: 0, charityName: nil)[.future], "Chase Savings")
+    }
+
+    /// Items 5, 6 and 7 (Minor): the fixture route's mask leaves the column working; a refusal line
+    /// clears on any step change; S1 and S3 state one count, apps + categories (what
+    /// `ShieldEnforcementService` shields; web domains are not).
+    ///
+    /// *** NAMED MUTANTS `f6-notice-sticks` (the step-change clear removed) and `f7-web-domains`
+    /// (S3's count adds web domains again): each dies on its own assertion. ***
+    @MainActor
+    func test_a2fix_maskNoticeAndOneCount() throws {
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        XCTAssertFalse(screen.contains("stepAsideAction == nil ? .none"), "`.none` disables the column's own gestures")
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains(".onChange(of: flow.step) { _, _ in refusalNotice = nil }"))
+        XCTAssertTrue(flow.contains("return BlockedApps.shieldedCount(saved)"))
+        XCTAssertFalse(flow.contains("webDomainTokens"))
+        let peripherals = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupPeripherals.swift"))
+        XCTAssertTrue(peripherals.contains("let count = BlockedApps.shieldedCount(activitySelection)"))
+        let suite = UserDefaults(suiteName: "test.a2fix.count.\(UUID().uuidString)")!
+        let selection = FamilyActivitySelection()
+        suite.set(try JSONEncoder().encode(selection), forKey: AppGroup.Keys.blockedAppsData)
+        XCTAssertEqual(RedesignSetupFlow.shieldedCount(defaults: suite), BlockedApps.shieldedCount(selection),
+                       "the same selection reads the same count on S1 and S3")
     }
 }

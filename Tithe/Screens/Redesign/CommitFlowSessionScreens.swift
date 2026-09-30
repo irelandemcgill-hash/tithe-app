@@ -415,7 +415,9 @@ struct ShieldScreen: View {
         }
         .coordinateSpace(name: Metrics.space)
         .onPreferenceChange(ShieldColumnTopKey.self) { columnTop = $0 }
-        .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .none : .all)
+        // A2 fix round, item 5: with no step-aside action (the fixture route) the gesture is
+        // masked to `.subviews`, which leaves the column's scroll and "End early" working.
+        .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
     }
@@ -424,14 +426,24 @@ struct ShieldScreen: View {
     /// scroll view has moved, which is where "began at its top" is read.
     private var stepAsideGesture: some Gesture {
         DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                if dragBeganAtTop == nil { dragBeganAtTop = Self.isAtTop(columnTop: columnTop) }
+            .onChanged { value in
+                dragBeganAtTop = Self.beganAtTop(previous: dragBeganAtTop, translation: value.translation,
+                                                 isAtTopNow: Self.isAtTop(columnTop: columnTop))
             }
             .onEnded { value in
                 let beganAtTop = dragBeganAtTop ?? false
                 dragBeganAtTop = nil
                 if Self.stepsAside(translation: value.translation, beganAtTop: beganAtTop) { stepAsideAction?() }
             }
+    }
+
+    /// A2 fix round, item 2: whether the drag in progress began at the top. SwiftUI does not call
+    /// `onEnded` for a cancelled gesture (a system pull-down, a call, the scroll view taking the
+    /// pan), so a stored answer can outlive its drag; every gesture's first change arrives at
+    /// touch-down with no translation (`minimumDistance: 0`), and there the top is read afresh.
+    static func beganAtTop(previous: Bool?, translation: CGSize, isAtTopNow: Bool) -> Bool {
+        guard let previous, translation != .zero else { return isAtTopNow }
+        return previous
     }
 
     /// At its top: unscrolled, or pulled down past the top (within a point of rounding).

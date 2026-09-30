@@ -80,6 +80,11 @@ struct SessionSetupView: View {
 
     @State var durationMinutes: Int = 25
     @State var activitySelection = FamilyActivitySelection()
+    /// A2 fix round, item 1: the selection `loadStateOnAppear` restored. Its echo through
+    /// `onChange(of: activitySelection)` is not a choice, so it writes nothing; opening S1 and
+    /// closing it with the X leaves `blockedAppsData` (read by calendar auto-starts, the watch,
+    /// schedules and the DeviceActivity extension) exactly as it was.
+    @State private var restoredSelection: FamilyActivitySelection?
     @State var showPicker: Bool = false
     /// FD-108. The shipped Health permission step, reached from the start gate instead of from
     /// onboarding. `PermissionsScreenState` is not `Identifiable`, so presentation is a Bool and
@@ -383,7 +388,9 @@ struct SessionSetupView: View {
                 selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future),
                 destinations: RedesignSetupFlow.pathDestinations(
                     onboardingState: onboardingState,
-                    chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil
+                    chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil,
+                    linkedAccountName: linkedAccountName,
+                    memberName: memberDestinationName
                 ),
                 backAction: { boardPathChooserShown = false },
                 pickAction: { path in
@@ -419,12 +426,13 @@ struct SessionSetupView: View {
         }
         .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
         .onChange(of: activitySelection) { _, newSelection in
-            if let encoded = try? JSONEncoder().encode(newSelection) {
-                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
-                // Q2 (step 3, Task 7): the board layout keeps the member's last choice under its
-                // own key, which the end of an hour does not clear.
-                if boardLayout { AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }
+            // A2 fix round, item 1: the restore's own echo persists nothing.
+            if Self.isRestoreEcho(newSelection, restored: restoredSelection) {
+                restoredSelection = nil
+                return
             }
+            restoredSelection = nil
+            persistSelection(newSelection)
         }
         .onAppear(perform: loadStateOnAppear)
         // The alert used to fire and forget: tapping Enable Access dismissed it,
@@ -524,9 +532,25 @@ struct SessionSetupView: View {
 
     /// The selection this screen opens on: the live one (`blockedAppsData`), else, on the board
     /// layout, the member's last choice (Q2, `setupLastAppSelection`), which the end of an hour does
-    /// not clear. Restoring it into `activitySelection` writes `blockedAppsData` back through the
-    /// `onChange` above, which is the key the start reads; `SessionService.clearActiveSession` is
-    /// not touched.
+    /// not clear. Restoring it only fills `activitySelection`; `blockedAppsData` is written when the
+    /// member starts (`beginSession`) or picks apps, never by opening S1 (A2 fix round, item 1).
+    /// `SessionService.clearActiveSession` is not touched.
+    /// A change that only repeats what `loadStateOnAppear` restored (A2 fix round, item 1).
+    static func isRestoreEcho(_ selection: FamilyActivitySelection, restored: FamilyActivitySelection?) -> Bool {
+        restored == selection
+    }
+
+    /// Writes the member's choice where the start reads it (`blockedAppsData`) and, on the board
+    /// layout, under Q2's last-choice key. Called for a real picker change and at `beginSession`,
+    /// never for a restore (A2 fix round, item 1).
+    private func persistSelection(_ selection: FamilyActivitySelection) {
+        guard let encoded = try? JSONEncoder().encode(selection) else { return }
+        AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+        // Q2 (step 3, Task 7): the board layout keeps the member's last choice under its own key,
+        // which the end of an hour does not clear.
+        if boardLayout { AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }
+    }
+
     static func selectionData(keepsLastSelection: Bool, defaults: UserDefaults = AppGroup.defaults) -> Data? {
         if let live = defaults.data(forKey: AppGroup.Keys.blockedAppsData) { return live }
         return keepsLastSelection ? defaults.data(forKey: AppGroup.Keys.setupLastAppSelection) : nil
@@ -573,6 +597,8 @@ struct SessionSetupView: View {
         durationMinutes = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
         if let data = Self.selectionData(keepsLastSelection: boardLayout),
            let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+            // Restored, not chosen: marked so the `onChange` echo writes nothing (item 1).
+            restoredSelection = saved
             activitySelection = saved
         }
         loadRecommendationIfNeeded()
@@ -704,7 +730,9 @@ struct SessionSetupView: View {
                             // one, so the Fitness panel and the hero above it can never state
                             // different figures. Off the Fitness path there is no goal to hand
                             // over and the chain falls back to their own store (ruling S-6).
-                            chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil
+                            chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil,
+                            linkedAccountName: linkedAccountName,
+                            memberName: memberDestinationName
                         ),
                         backAction: { showPathChooser = false },
                         pickAction: { path in
@@ -1127,6 +1155,7 @@ struct SessionSetupView: View {
         }
 
         if let onContinue {
+            if boardLayout { persistSelection(activitySelection) }
             onContinue()
         } else {
             sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)

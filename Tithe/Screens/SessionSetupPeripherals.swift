@@ -124,7 +124,8 @@ extension SessionSetupView {
     // MARK: - Shielded (app selection, kept)
 
     var shieldedCountText: String {
-        let count = activitySelection.applicationTokens.count + activitySelection.categoryTokens.count
+        // Step 3, A2 fix round, item 7: the one count S3 states too.
+        let count = BlockedApps.shieldedCount(activitySelection)
         guard count > 0 else { return "Select apps" }
         return "\(count) app\(count == 1 ? "" : "s")"
     }

@@ -175,13 +175,20 @@ enum RedesignSessionLoopMapping {
     /// nil, amount: 0)`'s "0 goal". The caller composes the goal from the review's own chain —
     /// what the member just chose, else their durable `OnboardingStore` goal — so the chooser
     /// and the review can never name different goals.
+    ///
+    /// A2 fix round, item 4 (DATED CORRECTION 2026-09-30): the Future panel names the destination
+    /// through `DestinationNaming.destination`, the one resolver S1, S3 and S5 use (the linked
+    /// account's name, else the member's own name for it, else "your financial future"), in place
+    /// of ruling S-3's shipped fallback, the destination type's account label ("Savings account").
     static func pathDestinations(linkedDestinationName: String?,
-                                 destinationLabel: String,
+                                 memberDestinationName: String?,
                                  goalType: FitnessGoalType?,
                                  goalTarget: Double,
                                  charityName: String?) -> [RedesignOnboardingPath: String] {
         [
-            .future: linkedDestinationName ?? destinationLabel,
+            .future: DestinationNaming.destination(method: .future, causeName: nil,
+                                                   linkedAccountName: linkedDestinationName,
+                                                   memberName: memberDestinationName),
             .fitness: goalType.map { fitnessPanelLine(goalType: $0, target: goalTarget) }
                 ?? Copy.fitnessDestinationFallback,
             .philanthropy: charityName ?? Copy.causeDestinationFallback,

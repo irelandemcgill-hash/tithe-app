@@ -376,6 +376,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
 
         if let onContinue {
+            if boardLayout { persistSelection(activitySelection) }
             onContinue()
         } else {
             sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
@@ -392,7 +393,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_thePathPanelsNameTheMembersOwnDestinations() {
         let mine = RedesignSessionLoopMapping.pathDestinations(
             linkedDestinationName: "Ally savings 4021",
-            destinationLabel: "Savings account",
+            memberDestinationName: nil,
             goalType: .steps,
             goalTarget: 11_627,
             charityName: "American Red Cross"
@@ -416,22 +417,24 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_thePathDestinationsFallBackOnlyToTheShippedFallbacks() {
         let empty = RedesignSessionLoopMapping.pathDestinations(
             linkedDestinationName: nil,
-            destinationLabel: "Savings account",
+            memberDestinationName: nil,
             goalType: nil,
             goalTarget: 0,
             charityName: nil
         )
-        XCTAssertEqual(empty[.future], "Savings account", "the shipped account label, not a new string")
+        // A2 fix round, item 4 (DATED CORRECTION 2026-09-30): Future's fallback is the resolver's
+        // "your financial future" (addendum 36, FINAL), not the destination type's account label.
+        XCTAssertEqual(empty[.future], DestinationNaming.noAccountFallback)
         XCTAssertEqual(empty[.fitness], "Apple Health", "the shipped fitness fallback")
         XCTAssertNotEqual(empty[.fitness], LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
                           "no goal is not a zero goal (ruling S-6)")
         XCTAssertEqual(empty[.philanthropy], "your chosen cause", "the shipped cause fallback")
-        // An investment member gets that label instead; both are `DestinationType.accountLabel`.
-        let investments = RedesignSessionLoopMapping.pathDestinations(
-            linkedDestinationName: nil, destinationLabel: DestinationType.investments.accountLabel,
+        // The member's own name for the destination comes before the fallback (the resolver's order).
+        let named = RedesignSessionLoopMapping.pathDestinations(
+            linkedDestinationName: nil, memberDestinationName: "My brokerage",
             goalType: nil, goalTarget: 0, charityName: nil
         )
-        XCTAssertEqual(investments[.future], "Investment account")
+        XCTAssertEqual(named[.future], "My brokerage")
         // The two fallbacks are the terms screen's own literals, not a second copy of them.
         XCTAssertEqual(RedesignSessionLoopMapping.Copy.fitnessDestinationFallback, "Apple Health")
         XCTAssertEqual(RedesignSessionLoopMapping.Copy.causeDestinationFallback, "your chosen cause")
@@ -444,14 +447,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
         XCTAssertTrue(flow.contains("destinations: pathDestinations"), "the live mount passes the member's own destinations")
         XCTAssertTrue(flow.contains("RedesignSessionLoopMapping.pathDestinations("), "through the mapping, not an inline switch")
-        XCTAssertTrue(flow.contains("linkedDestinationName: onboardingState.linkedDestinationAccount?.displayName"))
-        XCTAssertTrue(flow.contains("destinationLabel: onboardingState.destinationType.accountLabel"))
+        XCTAssertTrue(flow.contains("linkedDestinationName: linkedAccountName ?? onboardingState.linkedDestinationAccount?.displayName"))
+        XCTAssertTrue(flow.contains("memberDestinationName: memberName ?? OnboardingStore().loadDestinationName()"))
         XCTAssertTrue(flow.contains("charityName: onboardingState.selectedCharity?.name"))
         // Ruling S-6, the one goal chain: chosen on the terms step, else the member's own store.
         // AMENDED BY TASK 3 (F-16). Task 2 wrote that chain inline here and a second time in
         // `reviewGoal`; F-16 needed it from the terms screen too, so rather than a third copy
         // both fold onto `chosenElseStoredGoal`. Same rule, one expression of it.
-        XCTAssertTrue(flow.contains("Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal)"),
+        XCTAssertTrue(flow.contains("Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal,"),
                       "the panels read the review's own source chain")
         XCTAssertTrue(flow.contains("if let chosen { return (chosen.type, chosen.target) }\n        return Self.storedGoal()"),
                       "the chain itself: the chosen goal, else the member's own store")
