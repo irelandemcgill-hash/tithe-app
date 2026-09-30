@@ -112,10 +112,6 @@ enum RedesignSessionLoopMapping {
         }
     }
 
-    static func redirectLabel(method: TitheMethod?) -> String {
-        RedesignPathMapping.path(for: method ?? .future).name
-    }
-
     /// S3's 2x2 (step 3, Task 5): Time, Shielded (the red edge), Your Tithe (P-122), To (P-123).
     /// "To" is `destination`, which the caller resolves with `DestinationNaming.destination` over
     /// the CURRENT method; a Fitness member's Tithe is the goal in native units and its "To" is
