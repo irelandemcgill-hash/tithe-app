@@ -108,6 +108,22 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         XCTAssertTrue(screen.contains("Text(footnoteOverride ?? Copy.footnote)"))
     }
 
+    /// B4 review (Important): after the link sheet closes, B4 reads the stored names again, so a
+    /// just-linked destination is named in the headline and the From row.
+    ///
+    /// *** NAMED MUTANTS `b4-stale-names` (drop the `onDismiss` reload) and `b4-reload-noop`
+    /// (`reload` keeps the old names); each dies. ***
+    func test_theSheetReadsTheNamesAgainAfterTheLinkSheetCloses() throws {
+        let before = RedesignFulfillFlow.StoredNames(linkedDestinationLabel: nil, memberDestinationName: nil, sourceLabel: nil)
+        let after = RedesignFulfillFlow.StoredNames(linkedDestinationLabel: "Chase Savings", memberDestinationName: nil,
+                                                    sourceLabel: "Chase Checking")
+        let holder = RedesignFulfillFlow.StoredNamesHolder(names: before)
+        holder.reload { after }
+        XCTAssertEqual(holder.names, after)
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flow.contains(".sheet(isPresented: $isPresentingLink, onDismiss: { storedNames.reload() })"))
+    }
+
     func test_theClaimAndTheAttestMakeExactlyTheShippedCalls() throws {
         let fulfillCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
         XCTAssertEqual(fulfillCode.components(separatedBy: "settlementService.settle(record:").count - 1, 1)
@@ -170,6 +186,8 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift"))
         XCTAssertFalse(code.contains("LedgerView()"), "no fall-through to the shipped ledger")
         XCTAssertTrue(code.contains("tryAgainAction: { ledger.reload() }"), "Try again re-reads the store once")
+        // B4 review (2026-09-30): the view USES the pinned predicate, so its mutant tests the view.
+        XCTAssertTrue(code.contains("state: Self.drawsUnreadable(isUnreadable: ledger.isUnreadable, rowCount: rows.count) ? .unreadable : .rows"))
         XCTAssertEqual(LedgerScreen.Copy.unreadableLine, "We can't read your record right now. Nothing is lost. It just can't be shown yet.")  // P-146
         XCTAssertEqual(LedgerScreen.Copy.emptyLine, "Your Tithes will appear here.")   // P-145
     }

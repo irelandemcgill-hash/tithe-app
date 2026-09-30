@@ -81,8 +81,13 @@ struct RedesignFulfillFlow: View {
     /// SwiftUI runs once per sheet identity; a `@State` initial value would be re-evaluated (the
     /// Keychain read again, then discarded) every time `HomeView` rebuilds the sheet's content.
     final class StoredNamesHolder: ObservableObject {
-        let names: StoredNames
+        @Published private(set) var names: StoredNames
         init(names: StoredNames = StoredNames.read()) { self.names = names }
+
+        /// B4 review (2026-09-30): after the link sheet closes the names on record have changed (a
+        /// destination was just linked), so the sheet reads them again, once, there; otherwise its
+        /// headline and From row keep the generic pre-link names.
+        func reload(_ read: () -> StoredNames = StoredNames.read) { names = read() }
     }
 
     /// Final review fix (2026-09-29), restructured in the re-review: the stores are read ONCE,
@@ -176,7 +181,7 @@ struct RedesignFulfillFlow: View {
         // Step 3, Task 15 (Q20). Closing the link sheet re-renders this one, which re-reads the
         // link state (`settlementService.hasLinkedDestination`), so a completed link turns the
         // sheet into the linked B4.
-        .sheet(isPresented: $isPresentingLink) {
+        .sheet(isPresented: $isPresentingLink, onDismiss: { storedNames.reload() }) {
             B4LinkSheet(bankService: bankService, state: onboardingState) { isPresentingLink = false }
         }
         // Step 2, Task 8b: B4 is a SHEET now (`HomeView`, `.sheet(isPresented: $isPresentingFulfill)`),

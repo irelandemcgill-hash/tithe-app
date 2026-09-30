@@ -30,7 +30,7 @@ struct RedesignLedgerFlow: View {
                                           memberName: names.memberDestinationName)
         })
         LedgerScreen(rows: rows,
-                     state: ledger.isUnreadable ? .unreadable : .rows,
+                     state: Self.drawsUnreadable(isUnreadable: ledger.isUnreadable, rowCount: rows.count) ? .unreadable : .rows,
                      doneAction: { dismiss() },
                      tryAgainAction: { ledger.reload() })
             .titheRedesignPush()

@@ -75,9 +75,10 @@ final class RedesignObligationMappingTests: XCTestCase {
         XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "On your word"), .settled)
         XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Pending"), .quiet)
         XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Lapsed"), .quiet)
-        XCTAssertEqual(RedesignLedgerRow.Tier.open.inkOpacity, 1)
-        XCTAssertEqual(RedesignLedgerRow.Tier.settled.inkOpacity, 0.85)
-        XCTAssertEqual(RedesignLedgerRow.Tier.quiet.inkOpacity, 0.70)
+        // B4 review (2026-09-30): the tiers are the ink tokens, not raw opacities.
+        XCTAssertEqual(RedesignLedgerRow.Tier.open.ink, TitheDark.ink)
+        XCTAssertEqual(RedesignLedgerRow.Tier.settled.ink, TitheDark.ink85)
+        XCTAssertEqual(RedesignLedgerRow.Tier.quiet.ink, TitheDark.ink70)
     }
 
     func test_anUnclaimedMoneyRecordInsideItsWindowReadsOutstandingUntinted() {   // P-6

@@ -519,7 +519,7 @@ struct LedgerScreen: View {
             VStack(alignment: .leading, spacing: Metrics.rowLineGap) {
                 (Text(row.amount)
                     .font(TitheTypography.labelMedium)
-                    .foregroundColor(TitheDark.ink.opacity(row.tier.inkOpacity))
+                    .foregroundColor(row.tier.ink)
                  + Text(row.destination.isEmpty ? "" : " " + row.destination)
                     .font(TitheTypography.bodyLarge)
                     .foregroundColor(TitheDark.ink70))
@@ -577,11 +577,12 @@ struct RedesignLedgerRow: Identifiable, Equatable {
     /// Open at 100%, settled at 85%, pending and lapsed at 70% (the board's B7 rule).
     enum Tier: Equatable {
         case open, settled, quiet
-        var inkOpacity: Double {
+        /// The ink rung each tier draws in (`TitheDark.ink`, `ink85`, `ink70`).
+        var ink: Color {
             switch self {
-            case .open: return 1
-            case .settled: return 0.85
-            case .quiet: return 0.70
+            case .open: return TitheDark.ink
+            case .settled: return TitheDark.ink85
+            case .quiet: return TitheDark.ink70
             }
         }
     }
