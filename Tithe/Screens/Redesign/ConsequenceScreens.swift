@@ -359,9 +359,17 @@ extension View {
 /// a sheet (large detent, `TitheDark.tile`, radius 28, as G2e and B4); inside a cover that is
 /// already up (Home's terminal cover on a Fitness exit) the flow draws the same card centred on
 /// the ground, as the board's frame does.
+///
+/// Step 3 picture fixes, T2 (2026-09-30, addendum 48): the same card carries E9's Health form
+/// (P-163, P-164, PROPOSED) when a Fitness early exit cleared out because Apple Health could not
+/// be read (`RedesignTerminalFlow.fitnessExitTerminal`); the title and the line are passed in.
 struct ShieldRestoreFailedSheet: View {
     /// True inside a cover: the card sits centred on the ground.
     var onGround: Bool = false
+    /// T2 (addendum 48): the Health form passes its own words; the default is the shield form.
+    /// (The plan's `body:` would collide with `View.body`, so the second line is `message`.)
+    var title: String = Copy.title
+    var message: String = Copy.body
     var continueAction: () -> Void = {}
 
     var body: some View {
@@ -382,13 +390,13 @@ struct ShieldRestoreFailedSheet: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
-            Text(Copy.title)
+            Text(title)
                 .font(TitheTypography.homeTitleHeadline)
                 .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                 .foregroundStyle(TitheDark.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text(Copy.body)
+            Text(message)
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheDark.ink75)
                 .titheLineBox(.bodySmall)
@@ -408,6 +416,11 @@ struct ShieldRestoreFailedSheet: View {
         static let body = "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like."
         /// FINAL.
         static let continueCTA = "Continue"
+        /// P-163 (PROPOSED, step 3 picture fixes, addendum 48): E9's Health form, the title, when
+        /// the early exit cleared out because Apple Health could not be read.
+        static let healthUnverifiedTitle = "Apple Health couldn't be read."
+        /// P-164 (PROPOSED, step 3 picture fixes, addendum 48): E9's Health form, the body.
+        static let healthUnverifiedBody = "Tithe could not confirm your movement, so your apps are open again. Nothing is carried."
     }
 
     enum Metrics {

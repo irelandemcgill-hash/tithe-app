@@ -1237,14 +1237,16 @@ extension RedesignFixPlanAPinTests {
         // 2026-09-30 (step 3, plan REVISION item 11): the Fitness `.earlyExit` arm draws one of
         // three terminals (E9, E8, E8b) from `wellbeingEarlyExit`; each plays the cue there.
         let fitnessExit = try between(terminal, "private var wellbeingEarlyExit: some View {", "private struct Figures")
-        for arm in ["case .shieldRestoreFailed:", "case .carried:", "case .settled(let showsFigure):"] {
+        // 2026-09-30 (step 3 picture fixes, T2, addendum 48): a fourth, E9's Health form.
+        for arm in ["case .shieldRestoreFailed:", "case .healthUnverified:", "case .carried:", "case .settled(let showsFigure):"] {
             let next = fitnessExit.range(of: arm).map { String(fitnessExit[$0.upperBound...]) } ?? ""
             let armBody = next.components(separatedBy: "case .").first ?? ""
             XCTAssertTrue(armBody.contains(".onAppear(perform: Self.playArrivalCue)"),
                           "the Fitness early exit's \(arm) terminal must play the arrival cue (ruling A-4)")
         }
-        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 6,
-                       "six cues: three phase arms, and the Fitness .earlyExit's three terminals — the "
+        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 7,
+                       "seven cues: three phase arms, and the Fitness .earlyExit's four terminals (the "
+                       + "Health form added 2026-09-30, T2) — the "
                        + "non-wellbeing .earlyExit arm is "
                        + "unreachable under the flag by RedesignTerminalFlow.autoReturnsToIdle, so no "
                        + "cue is owed there; ReceiptView plays none of its own either (corrected 2026-09-15)")

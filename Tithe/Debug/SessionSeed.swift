@@ -53,6 +53,16 @@ enum SessionSeed {
         arguments.contains("-titheSeedHealthGate")
     }
 
+    /// Step 3 picture fixes, T2 (addendum 48): `-titheSeedTerminal healthUnverified` with the
+    /// `conseqActive` node (phase `earlyExit`) writes what `SessionService.chooseFitnessEarnBack`
+    /// leaves behind when Apple Health could not be read: the verdict an explicit `false`, a goal
+    /// on record, nothing delivered, and no debt minted. The live terminal flow then draws E9's
+    /// Health form. (The fixture route's `-titheSeedTerminal nofigure|shieldRestoreFailed` values
+    /// are `DebugScreenRouter`'s and unchanged.)
+    static func seedsHealthUnverified(arguments: [String]) -> Bool {
+        node(arguments: arguments) == "conseqActive" && arguments.value(after: "-titheSeedTerminal") == "healthUnverified"
+    }
+
     static func forcesConsequenceConfirm(arguments: [String]) -> Bool {
         node(arguments: arguments) == "conseqConfirm"
     }
@@ -151,6 +161,12 @@ enum SessionSeed {
         defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
         let values = values(for: node)
         SessionPreferencesStore().saveDuration(values.durationMinutes)
+        if seedsHealthUnverified(arguments: arguments) {
+            defaults.set(false, forKey: AppGroup.Keys.healthReadsVerified)
+            defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+            FitnessDebtManager.clearDebt()
+            return true
+        }
         switch node {
         case "fitnessExit":
             defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)

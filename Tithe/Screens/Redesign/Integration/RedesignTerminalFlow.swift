@@ -108,21 +108,31 @@ struct RedesignTerminalFlow: View {
     /// - a stored debt → E8, the movement is open (checked before any "settled" arm, so
     ///   "Settled. Nothing is carried." is never shown while a debt exists);
     /// - a goal on record that was already met (the discharged clear-out) → E8b with the figure;
-    /// - anything else → E8b's settled line alone. That arm is the no-goal clear-out and the
-    ///   Health-unverified clear-out: nothing was carried and nothing moved, but nothing was
-    ///   delivered either, so no figure is claimed. The Health case CAN be told apart
-    ///   (`healthReadsVerified` false) but is not drawn as E9: E9's P-140 says the apps "could
-    ///   not be shielded again", which is untrue there (reported for her word).
+    /// - Apple Health unverified with a goal on record → E9 in its Health form (below);
+    /// - anything else → E8b's settled line alone. That arm is the no-goal clear-out: nothing was
+    ///   carried and nothing moved, but nothing was delivered either, so no figure is claimed.
+    ///
+    /// CORRECTED 2026-09-30 (step 3 picture fixes, T2; her review of the pictures, register §T
+    /// addendum 48, "Health unverified shows E8b"). This comment used to say the Health-unverified
+    /// clear-out (`SessionService.chooseFitnessEarnBack`'s guard: `healthReadsVerified` false, so
+    /// the shield is cleared and nothing is minted) drew E8b's settled line, and was not drawn as
+    /// E9 because E9's P-140 says the apps "could not be shielded again", untrue there. It now
+    /// draws E9's card with its own words (P-163, P-164, PROPOSED): what happened is that Health
+    /// could not be read, the apps are open, nothing is carried. The flow reads the verdict as the
+    /// engine does, an explicit `false` only; an absent verdict the engine resolves through the
+    /// live service is not visible here and still draws E8b (known limit, reported).
     enum FitnessExitTerminal: Equatable {
         case shieldRestoreFailed
         case carried
+        case healthUnverified
         case settled(showsFigure: Bool)
     }
 
-    static func fitnessExitTerminal(shieldRestoreFailed: Bool, hasStoredDebt: Bool,
+    static func fitnessExitTerminal(shieldRestoreFailed: Bool, hasStoredDebt: Bool, healthUnverified: Bool,
                                     target: Double, isDischarged: Bool) -> FitnessExitTerminal {
         if shieldRestoreFailed { return .shieldRestoreFailed }
         if hasStoredDebt { return .carried }
+        if healthUnverified && target > 0 { return .healthUnverified }
         return .settled(showsFigure: target > 0 && isDischarged)
     }
 
@@ -132,6 +142,7 @@ struct RedesignTerminalFlow: View {
         let terminal = Self.fitnessExitTerminal(
             shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
             hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil,
+            healthUnverified: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool == false,
             target: snapshot.target,
             isDischarged: SessionService.fitnessObligationIsDischarged(
                 target: snapshot.target, current: snapshot.current,
@@ -144,6 +155,14 @@ struct RedesignTerminalFlow: View {
                 AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
                 sessionService.returnToIdle()
             })
+            .onAppear(perform: Self.playArrivalCue)
+        case .healthUnverified:
+            // T2 (addendum 48): E9's card in its Health form. The verdict is the member's; it is
+            // read, never cleared, here.
+            ShieldRestoreFailedSheet(onGround: true,
+                                     title: ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle,
+                                     message: ShieldRestoreFailedSheet.Copy.healthUnverifiedBody,
+                                     continueAction: { sessionService.returnToIdle() })
             .onAppear(perform: Self.playArrivalCue)
         case .carried:
             carried(.open)

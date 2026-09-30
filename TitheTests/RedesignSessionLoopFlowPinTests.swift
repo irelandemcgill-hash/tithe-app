@@ -160,35 +160,84 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT `f3-settled-first`: the settled arm checked before the debt; dies. ***
     /// *** NAMED MUTANT `f3-no-e9`: the restore flag ignored; dies. ***
     /// *** NAMED MUTANT `f3-figure`: the figure shown whenever a goal exists; dies. ***
+    ///
+    /// 2026-09-30 (step 3 picture fixes, T2, her review, addendum 48): Health unverified with a
+    /// goal on record is E9 in its Health form, no longer E8b's settled line.
+    /// *** NAMED MUTANT `fixa-no-health-arm` (the Health arm deleted): dies on the first Health
+    /// row. `fixa-health-without-goal` (`target > 0` dropped from the Health arm): dies on the
+    /// no-goal Health row. ***
     func test_aFitnessEarlyExitDrawsWhatActuallyHappened() {
         typealias T = RedesignTerminalFlow
         // The shield did not come back (reapplyShields' flag) → E9.
-        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: true, hasStoredDebt: false, target: 8_000, isDischarged: false),
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: true, hasStoredDebt: false, healthUnverified: false,
+                                             target: 8_000, isDischarged: false),
                        .shieldRestoreFailed)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: true, hasStoredDebt: false, healthUnverified: true,
+                                             target: 8_000, isDischarged: false),
+                       .shieldRestoreFailed, "the shield's own failure outranks the Health form")
         // A debt was minted (or stands) → E8, even when the goal also reads met.
-        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, target: 8_000, isDischarged: false), .carried)
-        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, target: 8_000, isDischarged: true), .carried)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, healthUnverified: false,
+                                             target: 8_000, isDischarged: false), .carried)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, healthUnverified: false,
+                                             target: 8_000, isDischarged: true), .carried)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, healthUnverified: true,
+                                             target: 8_000, isDischarged: false), .carried, "a stored debt is still E8")
         // Discharged (every goal met before the break) → E8b with the figure.
-        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, target: 8_000, isDischarged: true),
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: false,
+                                             target: 8_000, isDischarged: true),
                        .settled(showsFigure: true))
         // No goal on record → E8b's settled line alone.
-        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, target: 0, isDischarged: false),
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: false,
+                                             target: 0, isDischarged: false),
                        .settled(showsFigure: false))
-        // Health unverified (a goal, not met, no debt) → the settled line alone, no delivery claimed.
-        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, target: 8_000, isDischarged: false),
+        // Health unverified with a goal on record → E9's Health form (P-163, P-164).
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: true,
+                                             target: 8_000, isDischarged: false),
+                       .healthUnverified)
+        // Health unverified but no goal on record → not a Health matter: the settled line alone.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: true,
+                                             target: 0, isDischarged: false),
+                       .settled(showsFigure: false))
+        // A goal, not met, no debt, Health not flagged → the settled line alone, no delivery claimed.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: false,
+                                             target: 8_000, isDischarged: false),
                        .settled(showsFigure: false))
     }
 
     /// The seams: the flow switches on the predicate for a Fitness `.earlyExit`, and `TitheApp`
     /// does not present E9's sheet while Home's terminal cover is up (that cover draws E9).
+    /// T2 (addendum 48): the flow reads the Health verdict as `SessionService` does (an explicit
+    /// `false` only), and the Health arm draws E9's card with P-163 / P-164 and returns to idle.
     func test_theFitnessEarlyExitArmAndTheSheetGuardAreWired() throws {
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift"))
         XCTAssertTrue(flow.contains("wellbeingEarlyExit"))
         XCTAssertTrue(flow.contains("let terminal = Self.fitnessExitTerminal("))
         XCTAssertTrue(flow.contains("hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil"))
         XCTAssertTrue(flow.contains("shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed)"))
+        XCTAssertTrue(flow.contains("healthUnverified: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool == false"))
+        let health = try XCTUnwrap(flow.range(of: "case .healthUnverified:").map { String(flow[$0.upperBound...]) }?
+            .components(separatedBy: "case .").first)
+        XCTAssertTrue(health.contains("ShieldRestoreFailedSheet(onGround: true,"))
+        XCTAssertTrue(health.contains("title: ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle,"))
+        XCTAssertTrue(health.contains("message: ShieldRestoreFailedSheet.Copy.healthUnverifiedBody,"))
+        XCTAssertTrue(health.contains("continueAction: { sessionService.returnToIdle() }"))
+        XCTAssertFalse(health.contains("removeObject"), "the Health verdict is the member's, never cleared here")
         let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
         XCTAssertTrue(app.contains("!RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod)"))
+    }
+
+    /// T2: E9's Health form (P-163, P-164, PROPOSED). The shield form keeps its FINAL words.
+    func test_e9HealthFormSaysWhatHappenedAndNothingIsCarried() {
+        typealias C = ShieldRestoreFailedSheet.Copy
+        XCTAssertEqual(C.healthUnverifiedTitle, "Apple Health couldn't be read.")                               // P-163
+        XCTAssertEqual(C.healthUnverifiedBody,
+                       "Tithe could not confirm your movement, so your apps are open again. Nothing is carried.") // P-164
+        XCTAssertEqual(C.title, "The shield didn't come back.")
+        for line in [C.healthUnverifiedTitle, C.healthUnverifiedBody] {
+            for banned in ["session", "window", "owed", "unlock", "streak", "discipline", "failure", "punishment", "\u{2014}", "!"] {
+                XCTAssertFalse(line.lowercased().contains(banned), "\(line) carries \(banned)")
+            }
+        }
     }
 
     // MARK: - Step 3, Tasks 10 and 11: E4's claim, U7, E5's gift
@@ -1979,5 +2028,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let foot = try XCTUnwrap(Self.balanced(shield, from: "private var foot: some View {"))
         XCTAssertTrue(foot.contains("if let notice = Self.offlineNotice(isOnline: isOnline) {"))
         XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"))
+    }
+
+    // MARK: - Step 3 picture fixes, T2: the DEBUG seed that draws E9's Health form
+
+    /// `-titheSeedTerminal healthUnverified` answers only on the `conseqActive` node, and writes the
+    /// engine's Health clear-out: the verdict `false`, nothing delivered, no debt, and nothing else.
+    func test_theHealthUnverifiedSeedWritesTheEnginesClearOut() throws {
+        XCTAssertTrue(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedSession", "conseqActive", "-titheSeedTerminal", "healthUnverified"]))
+        XCTAssertFalse(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedSession", "conseqActive"]))
+        XCTAssertFalse(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedSession", "conseqCompleted", "-titheSeedTerminal", "healthUnverified"]))
+        XCTAssertFalse(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedTerminal", "healthUnverified"]))
+        let seed = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/SessionSeed.swift"))
+        XCTAssertTrue(seed.hasPrefix("#if DEBUG"), "the seed never compiles into Release")
+        let arm = try XCTUnwrap(Self.balanced(seed, from: "if seedsHealthUnverified(arguments: arguments) {"))
+        XCTAssertTrue(arm.contains("defaults.set(false, forKey: AppGroup.Keys.healthReadsVerified)"))
+        XCTAssertTrue(arm.contains("FitnessDebtManager.clearDebt()"))
+        XCTAssertFalse(arm.contains("saveDebt"), "the Health clear-out mints nothing")
     }
 }
