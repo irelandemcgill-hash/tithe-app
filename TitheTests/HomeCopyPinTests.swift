@@ -671,8 +671,9 @@ final class HomeCopyPinTests: XCTestCase {
     //
     // *** NAMED MUTANTS: `4b-swap-operands` (the linked and member operands of the `??` chain
     // swapped) dies on `test_destination_linkedAccountNameWinsOverTheMembersOwnName`;
-    // `4b-cause-fallback` (`.cause` returns `noAccountFallback`) dies on
-    // `test_destination_aCauseRecordReadsTheCauseNameEvenWhenAnAccountIsLinked`. ***
+    // `4b-cause-fallback` (`.cause` returns the linked account's name) dies on
+    // `test_destination_aCauseRecordReadsTheCauseNameEvenWhenAnAccountIsLinked`; so does
+    // `s3-cause-fallback` (`.cause` falls back to `noAccountFallback`, 2026-09-30). ***
 
     func test_destination_linkedAccountNameWinsOverTheMembersOwnName() {
         XCTAssertEqual(
@@ -714,8 +715,16 @@ final class HomeCopyPinTests: XCTestCase {
         XCTAssertEqual(
             DestinationNaming.destination(method: .cause, causeName: "  ",
                                           linkedAccountName: "Chase Savings", memberName: "the house"),
-            "your financial future",
-            "a cause record with no cause on record reads the fallback, not a bank account's name")
+            "your cause",
+            "a cause record with no cause on record reads the cause fallback, not a bank account's name")
+        // 2026-09-30 DATED CORRECTION (step 3, controller ruling on the b1 report's concern 1): a
+        // cause with no name read "your financial future", which drew "To your financial future,
+        // given by you." on E3. It now reads "your cause", the string the shipped Home and the B4
+        // gift arm already use. The money paths keep "your financial future".
+        XCTAssertEqual(DestinationNaming.noCauseFallback, "your cause")
+        XCTAssertEqual(
+            DestinationNaming.destination(method: .cause, causeName: nil, linkedAccountName: nil, memberName: nil),
+            "your cause")
     }
 
     func test_destination_aLongAccountNameIsCappedAtTheExistingMaxLength() {
