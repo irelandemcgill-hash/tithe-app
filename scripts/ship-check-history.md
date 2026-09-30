@@ -2656,3 +2656,12 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Step 2, Tasks 1 to 12 and the final review's fix wave, 35 commits `830678ba..5a4af827` on `staged/step2-home-shell`: the drawn tab bar, dark-only, H9 rank, date header, destination resolver and her strings, per-state photographs, H1 and the D3 gate, H2/H2b v2 and B4 as a sheet, H3 to H12, Where it redirects, pill label 17 Medium, disabled pill at 55%, time left rounding up | `5a4af827` | +74 | new pins across `TabShellAccessibilityTests`, `HomeScreensPinTests`, `HomeCopyPinTests`, `RedesignHomeMappingTests`, `RedesignObligationFlowPinTests`, `FocusEnforcementTests`, `HomeViewTests`, `TithePrimitivesPinTests` and others; tests retired with the native tab bar's tile and writer (R10a/R10b, superseded by D1) replaced on the drawn bar |
 
 2801 +74 = **2875**, the count the suite executed on the branch (`Executed 2875 tests, with 4 tests skipped and 0 failures`). `PaywallScreen.swift` carries no `#if`; flag sites 32; no gated file touched.
+
+
+## 2026-09-30 — floor 2875 → 2876 (the days-left line on H2; exit-time gifts read Verified; register T addenda 40, 41, 42)
+
+| Contributor | Branch commit | Δ | Tests |
+|---|---|---|---|
+| The days-left line on the H2 card too; H2b draws none (`11fe01c5`); a gift given at exit reads Verified (`504445e2`) | `1424afa8` | +1 | `HomeScreensPinTests` +1 (H2b draws no line); the card pin and `test_theWindowLineIsOnTheCardAndInTheSheet` inverted; the exit-gift pin renamed to Verified |
+
+2875 +1 = **2876**, the count the suite executed on the branch (`Executed 2876 tests, with 4 tests skipped and 0 failures`). Flag sites 32; no gated file touched.
