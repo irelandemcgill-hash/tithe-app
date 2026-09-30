@@ -731,9 +731,14 @@ struct DebugScreenRouter: View {
         case .sessionComplete:
             SessionCompleteScreen(durationLabel: ScreenFixtures.sessionDurationLabel)
         case .fitnessExit:
+            // Step 3, M1 / Task 12: the board's E6 figures. `-titheSeedFitnessExit discharged`
+            // draws the discharged variant (every goal met, one action).
+            let discharged = ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit") == "discharged"
             FitnessExitScreen(
-                carryValue: ScreenFixtures.fitnessStepTargetLabel,
-                remainingLabel: ScreenFixtures.sessionRemainingLabel
+                deliveredLine: discharged ? ScreenFixtures.fitnessExitDischargedDeliveredLine : ScreenFixtures.fitnessExitDeliveredLine,
+                moveNowLine: ScreenFixtures.fitnessExitMoveNowLine,
+                carryLine: ScreenFixtures.fitnessExitCarryLine,
+                isDischarged: discharged
             )
         case .conseqActive:
             ConsequenceCarriedScreen(

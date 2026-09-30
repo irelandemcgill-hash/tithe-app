@@ -891,17 +891,11 @@ struct TitheApp: App {
                 set: { _ in }
             )) {
                 #if REDESIGN_ENABLED
-                // Plan 5, ruling L8: the two-card node for a first break; the shipped view keeps
-                // the repeat-break, discharged, charity and earn-back variants (FD-36).
-                if let node = RedesignExitChain.fitnessExit(sessionService: sessionService) {
-                    node.interactiveDismissDisabled()
-                } else {
-                    FitnessExitDecisionView()
-                        .environmentObject(sessionService)
-                        .environmentObject(consequenceService)
-                        .environmentObject(onboardingState)
-                        .interactiveDismissDisabled()
-                }
+                // Step 3, M1 (founder conversion, register section T addendum 45): the board's E6
+                // for every fitness break, first or repeat, discharged or not. The shipped
+                // `FitnessExitDecisionView` stays on the release route (`#else`) only.
+                RedesignExitChain.fitnessExit(sessionService: sessionService)
+                    .interactiveDismissDisabled()
                 #else
                 FitnessExitDecisionView()
                     .environmentObject(sessionService)

@@ -265,9 +265,44 @@ enum RedesignSessionLoopMapping {
         return max(0, FitnessDebt.carryForwardDays - carried)
     }
 
-    /// The `fitnessExit` card's carry value: what would carry if the member stepped away now.
+    /// What would carry if the member stepped away now, whole. E6's card shows the per-day figure
+    /// instead (`fitnessCarryPerDay`); this stays for the carried surfaces.
     static func carryValue(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
         LedgerNarrative.movementPhrase(goalType: goalType, amount: FitnessDebt.remainingGap(target: target, current: current))
+    }
+
+    // MARK: - fitnessExit, E6 (M1)
+
+    struct FitnessExitLabels: Equatable {
+        let delivered: String
+        let moveNow: String
+        let carry: String
+    }
+
+    /// E6's per-day carry figure: what the mint stores (`FitnessDebt.carriedDailyGap`, the gap
+    /// over `carryForwardDays`), never the whole gap.
+    static func fitnessCarryPerDay(target: Double, current: Double) -> Double {
+        FitnessDebt.carriedDailyGap(target: target, current: current)
+    }
+
+    /// E6's three lines, P-132, P-134, P-135 (FINAL, addendum 47). The FINAL strings name steps;
+    /// on a steps goal they draw verbatim ("3,200 of 8,000 steps delivered.", "Apps stay shielded
+    /// until 8,000 steps.", "2,400 a day for the next 2 days."). On another unit the word "steps"
+    /// would be untrue, so the figure carries its own unit instead ("10 of 30 min delivered.",
+    /// "15 min a day ..."): a derived form, reported for her word, never a false unit.
+    static func fitnessExitLabels(target: Double, current: Double, goalType: FitnessGoalType?) -> FitnessExitLabels {
+        let unit = goalType ?? .steps
+        let unitFormat: (String) -> String = { $0.replacingOccurrences(of: " steps", with: "") }
+        let delivered = Int(max(0, min(current, target))).formatted()
+        let perDay = fitnessCarryPerDay(target: target, current: current)
+        let perDayFigure = unit == .steps ? Int(perDay).formatted() : LedgerNarrative.movementPhrase(goalType: unit, amount: perDay)
+        return FitnessExitLabels(
+            delivered: String(format: unitFormat(FitnessExitScreen.Copy.deliveredFormat), delivered,
+                              LedgerNarrative.movementPhrase(goalType: unit, amount: target)),
+            moveNow: String(format: unitFormat(FitnessExitScreen.Copy.moveNowLineFormat),
+                            LedgerNarrative.movementPhrase(goalType: unit, amount: target)),
+            carry: String(format: FitnessExitScreen.Copy.carryLineFormat, perDayFigure, String(FitnessDebt.carryForwardDays))
+        )
     }
 
     static func targetLabel(target: Double, goalType: FitnessGoalType?) -> String {

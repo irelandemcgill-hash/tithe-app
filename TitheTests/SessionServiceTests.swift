@@ -1568,8 +1568,9 @@ final class SessionServiceTests: XCTestCase {
 
     /// Behaviour 4 — two early exits in a week: the second is classified a
     /// repeat EXACTLY as it is today. This is the literal expression the
-    /// classification sites read (`RedesignExitChain.fitnessExit:75`,
-    /// `FitnessExitDecisionView.isRepeatBreak:43`) — neither file is edited by
+    /// classification sites read (`FitnessExitDecisionView.isRepeatBreak:43`;
+    /// DATED CORRECTION 2026-09-30, step 3 M1: `RedesignExitChain.fitnessExit`
+    /// no longer reads it, E6 draws every break) — neither file is edited by
     /// this fix, so the formula itself is reproduced here rather than called,
     /// proving the INPUT it reads (`currentWeeklyBreakCount()`) still carries the
     /// same value at decision-build time that it does today.
@@ -1597,7 +1598,30 @@ final class SessionServiceTests: XCTestCase {
 
         let isRepeatBreak = service.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
         XCTAssertTrue(isRepeatBreak,
-                      "RedesignExitChain.fitnessExit:75 and FitnessExitDecisionView.isRepeatBreak:43's own formula, reproduced verbatim — a genuine second break this week must still read as a repeat")
+                      "FitnessExitDecisionView.isRepeatBreak:43's own formula, reproduced verbatim — a genuine second break this week must still read as a repeat")
+    }
+
+    /// Step 3, M1 test (b): E6's carry card previews exactly the per-day figure the mint stores.
+    ///
+    /// *** NAMED MUTANT `m1-whole-gap`: `fitnessCarryPerDay` returns `remainingGap`; dies. ***
+    func testE6CarryPreviewEqualsTheMintedDebtsDailyGap() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+
+        let preview = RedesignSessionLoopMapping.fitnessCarryPerDay(target: 10_000, current: 7_000)
+        service.chooseFitnessDebt()
+
+        XCTAssertEqual(preview, 1_500)
+        XCTAssertEqual(FitnessDebtManager.loadStoredDebt()?.carriedDailyGap, preview,
+                       "the card promises what the debt carries")
     }
 
     /// Behaviour 5 — a relaunch between the gate and the settle choice must not

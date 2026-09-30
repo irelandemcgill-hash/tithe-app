@@ -361,21 +361,20 @@ final class SessionLoopPinTests: XCTestCase {
         )
     }
 
-    // MARK: - Acceptance 7 — exactly two Fitness choices, in native units
+    // MARK: - Acceptance 7 — exactly two Fitness cards, in native units
 
-    /// "Only two options. 'Give instead' belongs to `obDebtSettle` at ten days,
-    /// never here." Named mutant: add a third card, or put a dollar value on
-    /// the carry card.
-    func testFitnessExitOffersExactlyTwoChoicesInNativeUnits() {
-        let cards = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
-        XCTAssertEqual(cards.count, 2, "exactly two — never a third")
-        XCTAssertEqual(cards[0].name, "Carry it forward")
-        XCTAssertEqual(cards[1].name, "Keep reclaiming")
-        for card in cards {
-            XCTAssertFalse(card.value.contains("$"), "a Fitness obligation is never shown in dollars")
-            XCTAssertFalse(card.name.contains("Give instead"), "'Give instead' belongs to obDebtSettle")
+    /// REWRITTEN 2026-09-30 (step 3, M1 / Task 12): the board's E6. Two cards, "Move now" and
+    /// "Carry it forward", "Keep reclaiming" a quiet pill beneath; no dollar and no "Give instead"
+    /// (that belongs to the ten-day settle). Named mutant: add a third card, or a dollar figure.
+    func testFitnessExitOffersExactlyTwoCardsInNativeUnits() {
+        XCTAssertEqual(FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:)), ["Move now", "Carry it forward"])
+        XCTAssertEqual(FitnessExitScreen.Choice.allCases, [.moveNow, .carryForward, .keepReclaiming])
+        let labels = RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps)
+        for line in [labels.delivered, labels.moveNow, labels.carry] {
+            XCTAssertFalse(line.contains("$"), "a Fitness obligation is never shown in dollars")
         }
-        XCTAssertTrue(cards[0].value.contains("steps"), "native units on the carry card")
+        XCTAssertTrue(labels.moveNow.contains("steps"), "native units")
+        XCTAssertFalse(FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:)).contains("Give instead"))
     }
 
     // MARK: - Acceptance 8 — no red in the session loop
@@ -523,8 +522,16 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ExitConfirmScreen.Copy.primaryLabel(for: .give), "Give and step away")
         XCTAssertEqual(ExitConfirmScreen.Copy.secondaryCTA, "Go back")
 
-        XCTAssertEqual(FitnessExitScreen.Copy.headline, "How do you want to settle it?")
-        XCTAssertEqual(FitnessExitScreen.Copy.cta, "Continue")
+        // REWRITTEN 2026-09-30 (step 3, M1 / Task 12): the board's E6 strings.
+        XCTAssertEqual(FitnessExitScreen.Copy.headline, "Ended early.")
+        XCTAssertEqual(FitnessExitScreen.Copy.deliveredFormat, "%@ of %@ steps delivered.")            // P-132
+        XCTAssertEqual(FitnessExitScreen.Copy.moveNow, "Move now")                                       // P-133
+        XCTAssertEqual(FitnessExitScreen.Copy.moveNowLineFormat, "Apps stay shielded until %@ steps.")   // P-134
+        XCTAssertEqual(FitnessExitScreen.Copy.carryForward, "Carry it forward")
+        XCTAssertEqual(FitnessExitScreen.Copy.carryLineFormat, "%@ a day for the next %@ days.")         // P-135
+        XCTAssertEqual(FitnessExitScreen.Copy.keepReclaiming, "Keep reclaiming")                         // P-77
+        XCTAssertEqual(FitnessExitScreen.Copy.dischargedLine, "Settled. Nothing is carried.")
+        XCTAssertEqual(FitnessExitScreen.Copy.continueCTA, "Continue")
 
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.eyebrow, "Carried")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .open), "The movement is open.")
@@ -570,12 +577,6 @@ final class SessionLoopPinTests: XCTestCase {
         // Embedded break — a LAYOUT instruction at the reference's own
         // measured wrap point, not a copy change. The words, their order and
         // their punctuation are byte-identical once the break is removed.
-        let carryCard = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")[0]
-        XCTAssertEqual(carryCard.line, "Two days to deliver the\nmovement.")
-        XCTAssertEqual(
-            carryCard.line.replacingOccurrences(of: "\n", with: " "),
-            "Two days to deliver the movement."
-        )
         XCTAssertEqual(CommitUnlockScreen.Copy.primaryCTA, "Keep reclaiming")
         XCTAssertEqual(CommitUnlockScreen.Copy.secondaryCTA, "End now")
         // Step 3, Task 9 (P-157): the year tile in whole hours, as the board's "28 hours".

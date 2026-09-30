@@ -192,113 +192,144 @@ struct SessionCompleteScreen: View {
     }
 }
 
-// MARK: - FitnessExitScreen (`fitnessExit` — the Fitness settle decision)
+// MARK: - FitnessExitScreen (E6, the Fitness decision)
 
-/// `Tithe Prototype.dc.html:1377-1394`: `back: false`, `gap: '20px'`, headline
-/// "How do you want to settle it?", and 00-SHELL's `swipeCards` deck with
-/// EXACTLY TWO cards, both in native units. `fitnessExit` is in the shell's own
-/// `centeredFlow` list, so the head is centred.
-///
-/// "Give instead" belongs to `obDebtSettle` at ten days and is deliberately
-/// absent — the card list is a fixed two-element array in `Copy.cards`, so
-/// adding a third is a visible, pin-catchable change rather than a quiet one.
+/// E6 as the board draws it (step 3, M1 and Task 12; `Session Loop Workbench.dc.html`, E6), for
+/// every fitness break (M1, founder conversion, register section T addendum 45): the left-aligned
+/// column at 110 (`gap:16px`), "Ended early." (Bold 44), the delivered line (P-132, Roman 20 at
+/// 75%), two cards, "Move now" (P-133 / P-134) and "Carry it forward" (P-135, selected by
+/// default, glass), and at the foot the glass CTA naming the selected card over the quiet-tone
+/// "Keep reclaiming" (P-77). A discharged break (every goal met) draws the delivered line,
+/// "Settled. Nothing is carried." and one glass "Continue". The screen names no engine type; the
+/// parent learns which choice was made.
 struct FitnessExitScreen: View {
-    /// Plan 5 (G14): the deck's two cards, in the deck's own order (`Copy.cards`), so the
-    /// parent learns which one "Continue" applies to. The screen still names no engine type.
-    enum Choice: Int, CaseIterable {
-        case carryForward = 0
-        case keepReclaiming = 1
+    enum Choice: CaseIterable, Equatable { case moveNow, carryForward, keepReclaiming }
+    /// The two cards, in the board's order.
+    enum Card: CaseIterable, Equatable { case moveNow, carryForward }
 
-        init(cardIndex: Int) { self = Choice(rawValue: cardIndex) ?? .carryForward }
-    }
-
-    let carryValue: String
-    let remainingLabel: String
+    let deliveredLine: String
+    let moveNowLine: String
+    let carryLine: String
+    var isDischarged: Bool = false
     var continueAction: (Choice) -> Void = { _ in }
-    @State private var settledIndex = 0
+    var dischargedAction: () -> Void = {}
+    @State private var selected: Card = Metrics.defaultCard
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(ground: .dark, contentTop: .centered, justify: .fill) {
-                VStack(spacing: 0) {
-                    Text(Copy.headline)
-                        .font(TitheTypography.headlineBold)
-                        .tracking(TitheTypography.RedesignTracking.headlineBold)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(TitheColors.creamInk)
-                        .titheLineBox(.headlineBold)
-                        .frame(maxWidth: .infinity)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TitheSwipeDeck(cards: Copy.cards(carryValue: carryValue, remaining: remainingLabel),
-                                   onSettle: { settledIndex = $0 })
-                        .frame(maxHeight: .infinity)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TithePillButton(Copy.cta, action: { continueAction(Choice(cardIndex: settledIndex)) })
-                        .padding(.top, Metrics.ctaBlockTopPadding)
+        TitheExitGateFrame(contentTop: Metrics.contentTop, gap: Metrics.gap) {
+            Text(Copy.headline)
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(deliveredLine)
+                .font(TitheTypography.homeStatementBody)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeStatementBody)
+                .fixedSize(horizontal: false, vertical: true)
+            if isDischarged {
+                Text(Copy.dischargedLine)
+                    .font(TitheTypography.homeStatementBody)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeStatementBody)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(Card.allCases, id: \.self) { card in
+                    cardView(card)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            TitheSessionChrome(showBack: false)
+        } actions: {
+            if isDischarged {
+                TithePillButton(Copy.continueCTA, style: .glass, action: dischargedAction)
+            } else {
+                TithePillButton(Copy.title(for: selected), style: .glass,
+                                action: { continueAction(Self.choice(for: selected)) })
+                TithePillButton(Copy.keepReclaiming, style: .quietTone,
+                                action: { continueAction(.keepReclaiming) })
+            }
         }
     }
 
-    enum Copy {
-        static let headline = "How do you want to settle it?"
-        static let cta = "Continue"
+    /// The CTA acts on the selected card.
+    static func choice(for card: Card) -> Choice {
+        switch card {
+        case .moveNow: return .moveNow
+        case .carryForward: return .carryForward
+        }
+    }
 
-        /// EXACTLY TWO, in the source's own order. Native units on the carry
-        /// card — never dollars for a Fitness obligation.
-        static func cards(carryValue: String, remaining: String) -> [TitheSwipeDeck.Card] {
-            [
-                .init(
-                    name: "Carry it forward",
-                    value: carryValue,
-                    // Embedded break at the reference's own measured wrap
-                    // point: inside the 230pt card's 186pt content box the
-                    // prototype breaks "Two days to deliver the / movement.",
-                    // and SwiftUI's own advances break one word earlier
-                    // ("Two days to deliver / the movement.") — measured on
-                    // iteration 1's capture. Same mechanism and precedent as
-                    // `CommitUnlockScreen.Copy.headline`; the words are
-                    // byte-identical to the prototype.
-                    line: "Two days to deliver the\nmovement.",
-                    icon: .carry
-                ),
-                .init(
-                    name: "Keep reclaiming",
-                    value: remaining,
-                    line: "Still to reclaim. Nothing is carried.",
-                    icon: .resume
-                ),
-            ]
+    private func cardView(_ card: Card) -> some View {
+        let isSelected = selected == card
+        return Button { selected = card } label: {
+            VStack(alignment: .leading, spacing: Metrics.cardLineGap) {
+                Text(Copy.title(for: card))
+                    .font(TitheTypography.labelMedium)
+                    .foregroundStyle(TitheDark.ink)
+                    .titheLineBox(.homeStatusCellValue)
+                Text(card == .moveNow ? moveNowLine : carryLine)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeCellLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Metrics.cardVerticalPadding)
+            .padding(.horizontal, Metrics.cardHorizontalPadding)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.cardRadius)
+                    .fill(isSelected ? TitheDark.glassFill : TitheDark.tile)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.cardRadius)
+                    .strokeBorder(isSelected ? TitheDark.glassStroke : Color.clear, lineWidth: TitheDark.glassStrokeWidth)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.cardRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    enum Copy {
+        /// FINAL (the shield's "Ended early.", `ShieldEndedScreen.Copy.headline`).
+        static let headline = "Ended early."
+        /// P-132 (FINAL, addendum 47).
+        static let deliveredFormat = "%@ of %@ steps delivered."
+        /// P-133 (FINAL).
+        static let moveNow = "Move now"
+        /// P-134 (FINAL).
+        static let moveNowLineFormat = "Apps stay shielded until %@ steps."
+        /// FINAL.
+        static let carryForward = "Carry it forward"
+        /// P-135 (FINAL, as revised: "%@ a day for the next %@ days.").
+        static let carryLineFormat = "%@ a day for the next %@ days."
+        /// P-77 (FINAL).
+        static let keepReclaiming = "Keep reclaiming"
+        /// FINAL (E8b's "Settled. Nothing is carried."), the discharged line.
+        static let dischargedLine = "Settled. Nothing is carried."
+        /// FINAL ("Continue").
+        static let continueCTA = "Continue"
+
+        static func title(for card: Card) -> String {
+            switch card {
+            case .moveNow: return moveNow
+            case .carryForward: return carryForward
+            }
         }
     }
 
     enum Metrics {
-        /// The node's own `gap: '20px'`.
-        static let gap: CGFloat = 20
-
-        /// `ctaPad: stmt ? '0px' : '20px'` (`Tithe Prototype.dc.html:873`).
-        ///
-        /// CORRECTED 2026-09-03 (Phase 8 Task 0b) 20 -> 0. `fitnessExit`
-        /// (`:1377-1394`) declares ground, back, gap, headline, swipeCards,
-        /// cta. `swipeCards` is NOT one of `:763`'s nine `hasBlock` keys
-        /// (choices/rateRows/amount/plans/rows/carried/clock/hold/figure), the
-        /// shell's `dark` is the hardcoded `true` of `:746`, and the node has a
-        /// headline — so `:764`'s
-        /// `stmt = !!d.statement || (dark && !hasBlock && !!d.headline)`
-        /// DERIVES **true** and the CTA block takes no top padding. The 20 was
-        /// the non-statement branch, chosen from the absent `statement` KEY
-        /// rather than the derived flag; same misreading `ForkScreen`'s header
-        /// note settles, and `phase7-report.md` §5 flagged for this round.
-        /// `subLead`/`subMeasure`/`headGap` are inert on this node: it declares
-        /// no `sub`, so the head block is a single centred headline.
-        static let ctaBlockTopPadding: CGFloat = 0
+        /// `padding:110px 28px 28px;gap:16px`.
+        static let contentTop: CGFloat = 110
+        static let gap: CGFloat = 16
+        /// The board draws "Carry it forward" selected.
+        static let defaultCard: Card = .carryForward
+        /// `border-radius:18px;padding:18px 20px;gap:6px`.
+        static let cardRadius: CGFloat = 18
+        static let cardVerticalPadding: CGFloat = 18
+        static let cardHorizontalPadding: CGFloat = 20
+        static let cardLineGap: CGFloat = 6
     }
 }
 
@@ -402,7 +433,8 @@ struct TitheQuietLink: View {
 }
 #Preview("sessionComplete") { SessionCompleteScreen(durationLabel: ScreenFixtures.sessionDurationLabel) }
 #Preview("fitnessExit") {
-    FitnessExitScreen(carryValue: ScreenFixtures.fitnessStepTargetLabel,
-                      remainingLabel: ScreenFixtures.sessionRemainingLabel)
+    FitnessExitScreen(deliveredLine: ScreenFixtures.fitnessExitDeliveredLine,
+                      moveNowLine: ScreenFixtures.fitnessExitMoveNowLine,
+                      carryLine: ScreenFixtures.fitnessExitCarryLine)
 }
 #endif

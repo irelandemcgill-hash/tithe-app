@@ -91,31 +91,46 @@ enum RedesignExitChain {
         }
     }
 
-    // MARK: fitnessExit (ruling L8)
+    // MARK: fitnessExit, E6 (M1, founder conversion, register section T addendum 45)
 
-    /// The node draws the first break of the week only: two cards, no charity, no earn-back, no
-    /// discharged state. Otherwise nil and the cover keeps `FitnessExitDecisionView` (FD-36).
-    nonisolated static func showsFitnessNode(isRepeatBreak: Bool, isDischarged: Bool) -> Bool {
-        !isRepeatBreak && !isDischarged
+    /// What each E6 choice asks of the engine. Pure, so the mapping is pinned without a
+    /// `SessionService`; `fitnessExit`'s closure switches on it and makes exactly the named call.
+    enum FitnessExitCall: Equatable { case earnBack, carryForward, keepReclaiming }
+
+    nonisolated static func fitnessCall(for choice: FitnessExitScreen.Choice) -> FitnessExitCall {
+        switch choice {
+        case .moveNow: return .earnBack
+        case .carryForward: return .carryForward
+        case .keepReclaiming: return .keepReclaiming
+        }
     }
 
-    static func fitnessExit(sessionService: SessionService) -> FitnessExitScreen? {
+    /// The board's E6 for every fitness break (the first-break-only rule and its count read are
+    /// gone with M1). A discharged break (every goal already met) draws one action, which is
+    /// `chooseFitnessDebt()`: its only gate ahead of the discharge check is `target > 0`, which a
+    /// discharged member passes, so it clears out for the reason the member sees
+    /// (`FitnessExitDecisionView.continueButton`'s own reasoning, kept).
+    static func fitnessExit(sessionService: SessionService) -> FitnessExitScreen {
         let progress = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
-        let isRepeatBreak = sessionService.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
         let isDischarged = SessionService.fitnessObligationIsDischarged(
             target: progress.target, current: progress.current,
             secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent)
-        guard showsFitnessNode(isRepeatBreak: isRepeatBreak, isDischarged: isDischarged) else { return nil }
         let goalType = FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
+        let labels = RedesignSessionLoopMapping.fitnessExitLabels(target: progress.target, current: progress.current,
+                                                                   goalType: goalType)
         return FitnessExitScreen(
-            carryValue: RedesignSessionLoopMapping.carryValue(target: progress.target, current: progress.current, goalType: goalType),
-            remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds),
+            deliveredLine: labels.delivered,
+            moveNowLine: labels.moveNow,
+            carryLine: labels.carry,
+            isDischarged: isDischarged,
             continueAction: { choice in
-                switch choice {
+                switch fitnessCall(for: choice) {
+                case .earnBack: sessionService.chooseFitnessEarnBack()
                 case .carryForward: sessionService.chooseFitnessDebt()
                 case .keepReclaiming: sessionService.reapplyShields()
                 }
-            }
+            },
+            dischargedAction: { sessionService.chooseFitnessDebt() }
         )
     }
 

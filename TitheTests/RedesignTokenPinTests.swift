@@ -535,8 +535,9 @@ final class RedesignTokenPinTests: XCTestCase {
         // the two screens.
         XCTAssertEqual(ForkScreen.Metrics.headGap, 16,
                        "headGap: stmt ? '16px' : '11px' (:870) — fork derives the statement branch")
-        XCTAssertEqual(FitnessExitScreen.Metrics.ctaBlockTopPadding, 0,
-                       "ctaPad: stmt ? '0px' : '20px' (:873) — fitnessExit derives the statement branch")
+        // RETIRED 2026-09-30 (step 3, M1): `fitnessExit` is the handoff board's E6 now
+        // (`Session Loop Workbench.dc.html`), not the prototype node, so its CTA block no longer
+        // reads `ctaPad`. The derivation above still holds for the prototype's own keys.
         XCTAssertEqual(TitheTypography.LineBox.subLargeStatement.lineHeight, 1.50,
                        "subLead: stmt ? '1.5' : '1.45' (:868) — fork's sub now takes the statement box")
         XCTAssertEqual(TitheSubMeasure.statement.characters, 30,

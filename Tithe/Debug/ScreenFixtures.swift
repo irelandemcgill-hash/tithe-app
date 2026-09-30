@@ -502,6 +502,14 @@ enum ScreenFixtures {
     /// Step 3, Task 9 (P-157): the year tile in whole hours, for E1's line.
     static let commitUnlockYearHoursLabel = "104"
 
+    /// Step 3, M1 / Task 12: E6 at the board's figures (8,000-step goal broken at 3,200), each a
+    /// row against `RedesignSessionLoopMapping.fitnessExitLabels` in the mapping tests.
+    static let fitnessExitDeliveredLine = "3,200 of 8,000 steps delivered."
+    static let fitnessExitMoveNowLine = "Apps stay shielded until 8,000 steps."
+    static let fitnessExitCarryLine = "2,400 a day for the next 2 days."
+    /// The discharged variant: the goal met before the break.
+    static let fitnessExitDischargedDeliveredLine = "8,000 of 8,000 steps delivered."
+
     // MARK: - Phase 7 (obligation, 4 screens) — `screens/07-obligation.md`
     //
     // Three of the four screens read fixtures this file ALREADY carries, and

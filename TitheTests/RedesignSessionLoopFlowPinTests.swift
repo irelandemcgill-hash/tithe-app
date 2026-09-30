@@ -247,11 +247,35 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(RedesignShieldFlow.keepsShippedView(phase: .earlyExitUnlock))
     }
 
-    func test_theFitnessNodeShowsForAFirstBreakOnly() {
-        XCTAssertTrue(RedesignExitChain.showsFitnessNode(isRepeatBreak: false, isDischarged: false))
-        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: false))
-        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: false, isDischarged: true))
-        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: true))
+    /// REWRITTEN 2026-09-30 (step 3, M1, founder conversion, register section T addendum 45). Was
+    /// `test_theFitnessNodeShowsForAFirstBreakOnly` over `showsFitnessNode`, which is gone: the
+    /// redesign E6 draws every fitness break, and `FitnessExitDecisionView` is built only on the
+    /// release route. M1 test (a).
+    ///
+    /// *** NAMED MUTANT `m1-if-let`: restore the `if let node … else FitnessExitDecisionView()`; dies. ***
+    func test_theFitnessCoverDrawsE6ForEveryBreakUnderTheFlag() throws {
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        guard let cover = app.range(of: "get: { sessionService.phase == .fitnessExitDecision }"),
+              let flag = app.range(of: "#if REDESIGN_ENABLED", range: cover.upperBound..<app.endIndex),
+              let elseArm = app.range(of: "#else", range: flag.upperBound..<app.endIndex),
+              let end = app.range(of: "#endif", range: elseArm.upperBound..<app.endIndex) else {
+            return XCTFail("the fitness cover's flag arms were not found")
+        }
+        let flagged = String(app[flag.upperBound..<elseArm.lowerBound])
+        XCTAssertFalse(flagged.contains("FitnessExitDecisionView()"), "the shipped view is off the live route")
+        XCTAssertTrue(flagged.contains("RedesignExitChain.fitnessExit(sessionService: sessionService)"))
+        XCTAssertFalse(flagged.contains("if let"), "E6 is unconditional")
+        XCTAssertTrue(String(app[elseArm.upperBound..<end.lowerBound]).contains("FitnessExitDecisionView()"),
+                      "the release route keeps the shipped view")
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertFalse(chain.contains("showsFitnessNode"))
+        XCTAssertFalse(chain.contains("currentWeeklyBreakCount"), "no count read decides the screen")
+        for call in ["case .earnBack: sessionService.chooseFitnessEarnBack()",
+                     "case .carryForward: sessionService.chooseFitnessDebt()",
+                     "case .keepReclaiming: sessionService.reapplyShields()",
+                     "dischargedAction: { sessionService.chooseFitnessDebt() }"] {
+            XCTAssertTrue(chain.contains(call), call)
+        }
     }
 
     func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {

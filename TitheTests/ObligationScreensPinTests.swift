@@ -332,11 +332,12 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(settle[1].name, "Give instead")
         XCTAssertEqual(settle[1].icon, .give)
 
-        let exit = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
+        // REWRITTEN 2026-09-30 (step 3, M1): E6's two cards and its quiet "Keep reclaiming".
+        let exit = FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:))
         XCTAssertEqual(exit.count, 2)
-        XCTAssertFalse(exit.map(\.name).contains("Give instead"),
+        XCTAssertFalse(exit.contains("Give instead"),
                        "ten-days-carried is the only place the give option exists")
-        XCTAssertEqual(exit[1].name, "Keep reclaiming")
+        XCTAssertEqual(FitnessExitScreen.Copy.keepReclaiming, "Keep reclaiming")
     }
 
     /// "`fulfill` follows the fixed order and shows the correct pair of rows

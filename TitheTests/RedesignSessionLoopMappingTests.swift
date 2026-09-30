@@ -107,8 +107,9 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: 3 * 3_600), "3h")
         let code = RedesignSourceScan.codeOnly(
             try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
-        XCTAssertEqual(code.components(separatedBy: "remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds)").count - 1, 2,
-                       "E2 and the fitness exit both read the rounded-up label")
+        // 2026-09-30 (step 3, M1): the board's E6 draws no time left, so E2 is the one reader.
+        XCTAssertEqual(code.components(separatedBy: "remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds)").count - 1, 1,
+                       "E2 reads the rounded-up label")
         XCTAssertFalse(code.contains("durationLabel(seconds: sessionService.remainingSeconds)"))
     }
 
@@ -272,13 +273,36 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
 
     // MARK: - fitnessExit choice (G14)
 
-    func test_fitnessExitChoiceMirrorsTheDeckOrder() {
-        XCTAssertEqual(FitnessExitScreen.Choice(cardIndex: 0), .carryForward)
-        XCTAssertEqual(FitnessExitScreen.Choice(cardIndex: 1), .keepReclaiming)
-        XCTAssertEqual(FitnessExitScreen.Choice(cardIndex: 7), .carryForward, "an out-of-range index is the first card, as the deck shows it")
-        let cards = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
-        XCTAssertEqual(cards.count, FitnessExitScreen.Choice.allCases.count)
-        XCTAssertEqual(cards[0].name, "Carry it forward")
-        XCTAssertEqual(cards[1].name, "Keep reclaiming")
+    /// Step 3, M1 / Task 12 (REWRITTEN 2026-09-30: the two-card deck and its index retired with
+    /// the prototype node). E6's lines at the board's figures, the card order, and the CTA acting
+    /// on the selected card.
+    func test_fitnessExitLabelsReproduceTheBoardAndTheCardsKeepItsOrder() {
+        let board = RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps)
+        XCTAssertEqual(board.delivered, ScreenFixtures.fitnessExitDeliveredLine)
+        XCTAssertEqual(board.moveNow, ScreenFixtures.fitnessExitMoveNowLine)
+        XCTAssertEqual(board.carry, ScreenFixtures.fitnessExitCarryLine)
+        XCTAssertEqual(board.delivered, "3,200 of 8,000 steps delivered.")
+        XCTAssertEqual(board.moveNow, "Apps stay shielded until 8,000 steps.")
+        XCTAssertEqual(board.carry, "2,400 a day for the next 2 days.")
+        XCTAssertEqual(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 9_000, goalType: .steps).delivered,
+                       ScreenFixtures.fitnessExitDischargedDeliveredLine, "delivered never reads above the target")
+        // Another unit never reads "steps" (the derived form, reported for her word).
+        let minutes = RedesignSessionLoopMapping.fitnessExitLabels(target: 30, current: 10, goalType: .exerciseMinutes)
+        XCTAssertEqual(minutes.delivered, "10 of 30 min delivered.")
+        XCTAssertEqual(minutes.moveNow, "Apps stay shielded until 30 min.")
+        XCTAssertEqual(minutes.carry, "10 min a day for the next 2 days.")
+        XCTAssertEqual(FitnessExitScreen.Card.allCases, [.moveNow, .carryForward])
+        XCTAssertEqual(FitnessExitScreen.Metrics.defaultCard, .carryForward, "the board draws Carry it forward selected")
+        XCTAssertEqual(FitnessExitScreen.choice(for: .moveNow), .moveNow)
+        XCTAssertEqual(FitnessExitScreen.choice(for: .carryForward), .carryForward)
+    }
+
+    /// M1 test (c): each E6 choice makes its own engine call.
+    ///
+    /// *** NAMED MUTANT `m1-swap`: `.moveNow` and `.carryForward` swapped in `fitnessCall`; dies. ***
+    func test_eachFitnessChoiceMakesItsOwnEngineCall() {
+        XCTAssertEqual(RedesignExitChain.fitnessCall(for: .moveNow), .earnBack)
+        XCTAssertEqual(RedesignExitChain.fitnessCall(for: .carryForward), .carryForward)
+        XCTAssertEqual(RedesignExitChain.fitnessCall(for: .keepReclaiming), .keepReclaiming)
     }
 }
