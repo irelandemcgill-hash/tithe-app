@@ -313,9 +313,77 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         try Auth.auth().signOut()
     }
 
+    // MARK: - Apple token revocation at deletion
+    // Guideline 5.1.1(v); Apple: "Apps that support Sign in with Apple should use the Sign in
+    // with Apple REST API to revoke user tokens." Firebase performs the REST exchange and
+    // revocation with the Apple provider's OAuth code flow configuration (Team ID, Key ID,
+    // private key) held in the Firebase console, never in this repo.
+    // Plan .planning/plans/2026-09-30-apple-token-revocation.md.
+
+    /// True when the signed-in account has an Apple grant to revoke. Email-only is false.
+    var signedInWithApple: Bool {
+        AppleRevocationRegister.carriesApple(
+            providerIDs: Auth.auth().currentUser?.providerData.map(\.providerID) ?? [])
+    }
+
+    /// Asks Apple to re-authorize, confirms the credential is this account's Apple ID, then
+    /// asks Firebase to revoke the Apple tokens. Throws `AppleRevocationFailure`; the Settings
+    /// screen decides what the member sees through `AppleRevocationRegister.response(to:)`.
+    /// Logs step, domain and code only; never the code, token, nonce or uid.
+    func revokeAppleTokenForDeletion() async throws {
+        TitheLog.auth.notice("apple revoke: re-authorization requested")
+        // FirebaseAuth 11.0.0 `Auth.swift:1437`: revokeToken never calls back without a
+        // current user; an await on it would hang. Refuse here instead.
+        guard let user = Auth.auth().currentUser else {
+            TitheLog.auth.error("apple revoke: no signed-in user")
+            throw AppleRevocationFailure(step: .revoke,
+                                         underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.nullUser.rawValue))
+        }
+        let nonce = randomNonceString()
+        let reauthorizer = AppleReauthorizer()
+        let credential: ASAuthorizationAppleIDCredential
+        do {
+            credential = try await reauthorizer.authorize(nonceHash: sha256(nonce))
+        } catch {
+            TitheLog.auth.notice("apple revoke: re-authorization ended, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            throw AppleRevocationFailure(step: .reauthorization, underlying: error)
+        }
+        guard let identityData = credential.identityToken,
+              let idToken = String(data: identityData, encoding: .utf8),
+              let authorizationCode = AppleRevocationRegister.authorizationCodeString(credential.authorizationCode) else {
+            TitheLog.auth.error("apple revoke: the Apple credential was incomplete")
+            throw AppleRevocationFailure(step: .incompleteCredential, underlying: ASAuthorizationError(.invalidResponse))
+        }
+        do {
+            // Same account: Firebase answers userMismatch if this Apple ID is not the member's.
+            _ = try await user.reauthenticate(with: OAuthProvider.appleCredential(
+                withIDToken: idToken, rawNonce: nonce, fullName: nil))
+        } catch {
+            TitheLog.auth.error("apple revoke: same-account check failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            throw AppleRevocationFailure(step: .sameAccountCheck, underlying: error)
+        }
+        // Re-checked at the call (deviation from the plan, 2026-09-30): Apple's sheet was up
+        // for as long as the member left it, and the same SDK hang applies if the session
+        // ended meanwhile.
+        guard Auth.auth().currentUser != nil else {
+            TitheLog.auth.error("apple revoke: no signed-in user at the revoke")
+            throw AppleRevocationFailure(step: .revoke,
+                                         underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.nullUser.rawValue))
+        }
+        do {
+            try await Auth.auth().revokeToken(withAuthorizationCode: authorizationCode)
+            TitheLog.auth.notice("apple revoke: tokens revoked")
+        } catch {
+            TitheLog.auth.error("apple revoke: revoke failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+            throw AppleRevocationFailure(step: .revoke, underlying: error)
+        }
+    }
+
     // MARK: - Account Deletion
 
     /// Permanently deletes the user's account and all associated data.
+    ///
+    /// Apple members first (plan 2026-09-30-apple-token-revocation): Apple re-authorizes, the credential is checked against this account, Firebase revokes the Apple tokens. See revokeAppleTokenForDeletion().
     ///
     /// Server-side (deleteAccount Cloud Function):
     ///   1. Revokes Plaid access tokens via itemRemove
@@ -341,9 +409,19 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     ///     about, and the cost is one directory removal.
     ///
     /// Required by Apple App Store Review Guidelines (5.1.1) and Plaid production requirements.
-    func deleteAccount() async throws {
+    func deleteAccount(revokingApple: Bool = true) async throws {
         isLoading = true
         defer { isLoading = false }
+
+        // Guideline 5.1.1(v). BEFORE the callable: revokeToken needs this user's ID token, and
+        // the callable deletes the user (`backend/functions/index.js:1469-1474`). Skipped for an
+        // email-only account, and when the member chose "Delete anyway" (P-169) after Apple
+        // could not confirm; that alert has already named the manual path (P-168).
+        if revokingApple && signedInWithApple {
+            try await revokeAppleTokenForDeletion()
+        } else if signedInWithApple {
+            TitheLog.auth.notice("apple revoke: skipped at the member's word")
+        }
 
         // Call server to delete Plaid items, Firestore data, and Auth account
         let callable = Functions.functions().httpsCallable("deleteAccount")

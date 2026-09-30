@@ -578,4 +578,62 @@ final class AppleTokenRevocationTests: XCTestCase {
             XCTAssertFalse(s.contains("\u{2014}") || s.contains("!"), "brand voice: no em dash, no exclamation")
         }
     }
+
+    private func authCode() throws -> String {
+        RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/AuthService.swift"))
+    }
+
+    /// Revoke needs the live user's ID token; the callable deletes that user
+    /// (`backend/functions/index.js:1469-1474`). So the revoke must come first.
+    /// *** NAMED MUTANT (revoke-after-delete) — move the revoke call below
+    ///     `httpsCallable("deleteAccount")`: dies here. ***
+    func test_theAppleTokenIsRevokedBeforeTheAccountIsDeleted() throws {
+        let code = try authCode()
+        guard let deletion = code.range(of: "func deleteAccount(revokingApple: Bool = true) async throws {"),
+              let revoke = code.range(of: "try await revokeAppleTokenForDeletion()", range: deletion.upperBound..<code.endIndex),
+              let callable = code.range(of: "httpsCallable(\"deleteAccount\")", range: deletion.upperBound..<code.endIndex) else {
+            return XCTFail("deleteAccount must call revokeAppleTokenForDeletion and then the callable")
+        }
+        XCTAssertLessThan(revoke.lowerBound, callable.lowerBound)
+        XCTAssertTrue(code.contains("if revokingApple && signedInWithApple {"),
+                      "an email-only member, and Delete anyway, skip Apple")
+    }
+
+    /// FirebaseAuth 11.0.0 `Auth.swift:1437`: `revokeToken` never calls back without a current
+    /// user, so the await would hang and "Deleting..." would never clear.
+    /// *** NAMED MUTANT (revoke-without-user) — delete the `guard let user = Auth.auth().currentUser`
+    ///     line: dies here. ***
+    /// *** NAMED MUTANT (revoke-any-apple-id) — delete the `user.reauthenticate(with:` call:
+    ///     dies here. ***
+    func test_revokeRunsOnlyForTheSignedInSameAppleAccount() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let guardUser = code.range(of: "guard let user = Auth.auth().currentUser", range: fn.upperBound..<code.endIndex),
+              let reauth = code.range(of: "try await user.reauthenticate(with:", range: fn.upperBound..<code.endIndex),
+              let revoke = code.range(of: "try await Auth.auth().revokeToken(withAuthorizationCode: authorizationCode)", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("revokeAppleTokenForDeletion must guard the user, re-authenticate, then revoke")
+        }
+        XCTAssertLessThan(guardUser.lowerBound, reauth.lowerBound)
+        XCTAssertLessThan(reauth.lowerBound, revoke.lowerBound)
+        // Added 2026-09-30 (implementation deviation): the user is re-checked at the revoke
+        // itself, after Apple's sheet, because the same hang applies if the session ended
+        // while the sheet was up.
+        // *** NAMED MUTANT (revoke-without-user-at-call) — delete the re-check: dies here. ***
+        guard let recheck = code.range(of: "guard Auth.auth().currentUser != nil else",
+                                       range: reauth.upperBound..<code.endIndex) else {
+            return XCTFail("the user must be re-checked between the same-account check and the revoke")
+        }
+        XCTAssertLessThan(recheck.lowerBound, revoke.lowerBound)
+    }
+
+    /// *** NAMED MUTANT (revoke-logs-the-code) — add `\(authorizationCode, privacy: .public)` to
+    ///     a log line: dies here. ***
+    func test_noAppleSecretOrPersonalValueIsEverLogged() throws {
+        let code = try authCode() + RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Services/AppleTokenRevocation.swift"))
+        for forbidden in ["\\(authorizationCode", "\\(idToken", "\\(nonce", "\\(credential", "\\(user.uid"] {
+            XCTAssertFalse(code.contains(forbidden), "\(forbidden) must never reach a log line")
+        }
+        XCTAssertTrue(code.contains("request.nonce = nonceHash"), "Apple receives the hash, never the raw nonce")
+    }
 }

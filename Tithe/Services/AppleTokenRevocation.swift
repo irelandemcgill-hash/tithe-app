@@ -1,6 +1,7 @@
 import Foundation
 import AuthenticationServices
 import FirebaseAuth
+import UIKit
 
 /// An Apple-side step of account deletion failed. Carries which step and the raw error,
 /// so `AppleRevocationRegister.response(to:)` can decide what the member sees. Never
@@ -56,5 +57,57 @@ enum AppleRevocationRegister {
         if underlying.domain == AuthErrorDomain,
            AuthErrorCode(rawValue: underlying.code) == .networkError { return .notDeleted }
         return .offerDeleteWithoutApple
+    }
+}
+
+/// One Apple re-authorization, awaited. Used only at account deletion, so the sign-in
+/// delegate on `AuthService` (`:108-150`) and its pins stay untouched. Single use: make one
+/// per attempt; the instance holds itself and its controller until Apple answers.
+@MainActor
+final class AppleReauthorizer: NSObject, ASAuthorizationControllerDelegate,
+                               ASAuthorizationControllerPresentationContextProviding {
+
+    private var continuation: CheckedContinuation<ASAuthorizationAppleIDCredential, Error>?
+    private var controller: ASAuthorizationController?
+
+    /// Presents Apple's sheet. No scopes: a re-authorization needs no name or email.
+    func authorize(nonceHash: String) async throws -> ASAuthorizationAppleIDCredential {
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = []
+        request.nonce = nonceHash
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller
+        return try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+            controller.performRequests()
+        }
+    }
+
+    func authorizationController(controller: ASAuthorizationController,
+                                 didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
+            finish(.failure(ASAuthorizationError(.invalidResponse)))
+            return
+        }
+        finish(.success(credential))
+    }
+
+    func authorizationController(controller: ASAuthorizationController,
+                                 didCompleteWithError error: Error) {
+        finish(.failure(error))
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first ?? UIWindow()
+    }
+
+    private func finish(_ result: Result<ASAuthorizationAppleIDCredential, Error>) {
+        continuation?.resume(with: result)
+        continuation = nil
+        controller = nil
     }
 }
