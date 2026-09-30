@@ -280,16 +280,15 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
 
     // MARK: - conseqConfirm (ruling L11)
 
+    /// 2026-09-30 (B3 fix round): the prototype headline ("$25 to American Red Cross.") is retired
+    /// with the board's E4; the destination rows stand.
     func test_confirmHeadlineReproducesTheFixtureAndProposesTheFutureForm() {
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "American Red Cross"),
-                       ScreenFixtures.conseqConfirmHeadline)
         XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .cause, causeName: "American Red Cross",
                                                                      linkedAccountName: nil, memberName: nil),
                        "American Red Cross")
         XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, causeName: nil,
                                                                      linkedAccountName: "Ally Bank Savings", memberName: nil),
                        "Ally Bank Savings")   // P-4
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "Ally Bank Savings"), "$25 to Ally Bank Savings.")
     }
 
     // MARK: - fitnessExit choice (G14)

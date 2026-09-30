@@ -214,6 +214,9 @@ struct TitheApp: App {
             donationService: donationSvc
         )
         _settlementService = StateObject(wrappedValue: settlementSvc)
+        // Step 3, B3 fix round (minor): start the reachability reader at launch, so its first path
+        // has arrived long before E4 first appears (it starts optimistic, online).
+        _ = ReachabilityMonitor.shared
 
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
@@ -952,7 +955,13 @@ struct TitheApp: App {
             .fullScreenCover(isPresented: Binding(
                 get: { isConsequenceConfirmed || seededConsequenceConfirm },
                 set: { _ in }
-            )) {
+            ), onDismiss: {
+                // Step 3, B3 fix round (controller ruling): E5's "Give now" is started here, once
+                // this cover is gone, so the donation cover (its own background host) is asked to
+                // present only then. A no-op unless E5 recorded a gift.
+                RedesignConsequenceClaimFlow.startPendingGift(service: settlementService,
+                                                              userId: authService.currentUser?.uid ?? "")
+            }) {
                 #if REDESIGN_ENABLED
                 // Plan 5, ruling L11: the node for a Future `.owed` (witness: the member's transfer is
                 // outstanding) and a cause `.completed`; the shipped view otherwise (FD-38).

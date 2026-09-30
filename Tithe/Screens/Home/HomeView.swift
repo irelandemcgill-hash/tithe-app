@@ -1131,6 +1131,15 @@ struct HomeView: View {
             .onChange(of: consequenceService.consequencePhase) { _, newPhase in
                 if RedesignTerminalFlow.refreshesHome(consequencePhase: newPhase) { refresh() }
             }
+            // Step 3, B3 fix round (controller rulings): a result E4 or E5 reached with the rail
+            // is stated here through the SAME path B4's results reach, `applyObligationResult`
+            // (the link instruction on `.needsRelink`, the capability on `.pendingWitness`, the
+            // check-failed notice on a gift that did not open).
+            .onReceive(RedesignConsequenceClaimFlow.Relay.shared.$result.compactMap { $0 }) { _ in
+                if let result = RedesignConsequenceClaimFlow.Relay.shared.takeResult() {
+                    applyObligationResult(result)
+                }
+            }
             #else
             #endif
             .task { evaluateUpsell() }

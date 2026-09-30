@@ -217,17 +217,52 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
-    /// B4's routing on E4: a failed check stays with P-98; no destination account stays with the
-    /// link instruction; everything else closes and Home states the record (H6 / H7).
+    /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
+    /// withdrawn match stays with Home's withdrawn notice; everything else closes and is stated by
+    /// Home through the relay (`.needsRelink` as H2's link instruction, `.pendingWitness` as H6's
+    /// capability).
     ///
     /// *** NAMED MUTANT `e4-failed-closes`: `.failed` routes to `.close`; dies. ***
-    func test_theE4ClaimRoutesItsResultAsB4Does() {
+    /// *** NAMED MUTANT `e4-relink-loops`: `.needsRelink` stays on E4; dies. ***
+    /// *** NAMED MUTANT `e4-withdrawn-closes`: `.withdrawn` routes to `.close`; dies. ***
+    func test_theE4ClaimRoutesItsResultAsB4Does() throws {
         typealias F = RedesignConsequenceClaimFlow
         XCTAssertEqual(F.route(after: .failed("x")), .stay(notice: CopyBank.Obligation.checkFailedNotice))
-        XCTAssertEqual(F.route(after: .needsRelink), .stay(notice: CopyBank.Obligation.linkInstruction))
-        for closes in [SettlementService.SettleResult.pendingWitness, .awaitingDonation, .notEligible, .withdrawn] {
+        XCTAssertEqual(F.route(after: .withdrawn), .stay(notice: CopyBank.Obligation.withdrawnNotice))
+        for closes in [SettlementService.SettleResult.needsRelink, .pendingWitness, .awaitingDonation, .notEligible] {
             XCTAssertEqual(F.route(after: closes), .close, "\(closes)")
         }
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
+        let close = try XCTUnwrap(flow.range(of: "case .close:"))
+        let tail = String(flow[close.upperBound...].prefix(200))
+        XCTAssertTrue(tail.contains("Relay.shared.report(result)"), "a closing result is handed to Home")
+        let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains(".onReceive(RedesignConsequenceClaimFlow.Relay.shared.$result.compactMap { $0 })"))
+        XCTAssertTrue(home.contains("if let result = RedesignConsequenceClaimFlow.Relay.shared.takeResult() {\n                    applyObligationResult(result)"),
+                      "Home states the result through the path B4's results reach")
+    }
+
+    /// The relay hands a result over exactly once.
+    @MainActor
+    func test_theRelayHandsAResultOverOnce() {
+        let relay = RedesignConsequenceClaimFlow.Relay.shared
+        _ = relay.takeResult()
+        relay.report(.pendingWitness)
+        XCTAssertEqual(relay.takeResult(), .pendingWitness)
+        XCTAssertNil(relay.takeResult(), "taken once")
+    }
+
+    /// B3 fix round (minor): each node draws the amount of the record it acts on.
+    @MainActor
+    func test_eachConsequenceNodeDrawsItsOwnRecordsAmount() {
+        let now = Date()
+        let open = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-60), method: .future, amountOrGoal: 40, goalType: nil, outcome: .owed)
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-30), method: .cause, amountOrGoal: 15, goalType: nil, outcome: .owed)
+        XCTAssertEqual(RedesignExitChain.drawnRecord(node: .claim, records: [open, gift], now: now)?.amountOrGoal, 40)
+        XCTAssertEqual(RedesignExitChain.drawnRecord(node: .giftIncomplete, records: [open, gift], now: now)?.amountOrGoal, 15)
+        XCTAssertEqual(RedesignExitChain.drawnRecord(node: .given, records: [open, gift], now: now)?.amountOrGoal, 15)
+        let chain = Self.codeOnly(try! Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(chain.contains("amountLabel(amount: record?.amountOrGoal ?? onboardingState.titheAmount)"))
     }
 
     /// The record acted on is the newest open one of the method.
@@ -259,25 +294,35 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(arm.contains(".environmentObject(authService)"))
     }
 
-    /// Step 3, Task 11: E5 replaces the shipped fallback for a gift that did not complete. "Give
-    /// now" closes the cover FIRST and then opens the gift through the same one call, so the
-    /// donation cover never presents over this one; a gift with no cause set goes to the picker.
+    /// Step 3, Task 11 and the B3 fix round (controller ruling): "Give now" records the gift and
+    /// closes the cover; the gift starts in the cover's `onDismiss`, once the cover is gone, and a
+    /// failed open reaches Home's notice. Ordered by independent offsets, not a literal pair.
     ///
-    /// *** NAMED MUTANT `e5-settle-first`: `give()` opens the gift before `finish()`; dies. ***
+    /// *** NAMED MUTANT `e5-settle-in-give`: `give()` calls `Self.settle(` itself; dies. ***
+    /// *** NAMED MUTANT `e5-no-ondismiss`: TitheApp's cover drops the `startPendingGift` call; dies. ***
     func test_e5GivesThroughTheSameCallAfterTheCoverCloses() throws {
         XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed), .giftIncomplete)
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
-        guard let give = flow.range(of: "private func give() {"),
-              let end = flow.range(of: "private static func settle(", range: give.upperBound..<flow.endIndex) else {
-            return XCTFail("give() not found")
-        }
-        let body = String(flow[give.upperBound..<end.lowerBound])
-        guard let close = body.range(of: "finish()\n        let service"),
-              let open = body.range(of: "Self.settle(") else { return XCTFail("give() order not found") }
-        XCTAssertLessThan(close.lowerBound, open.lowerBound, "the cover closes before the gift opens")
-        XCTAssertTrue(body.contains("RedesignFulfillFlow.needsCauseBeforeGiving("), "no cause set: the picker, as B4")
+        let give = try XCTUnwrap(Self.balanced(flow, from: "private func give() {"))
+        let request = try XCTUnwrap(give.range(of: "Relay.shared.requestGift(record)"))
+        let finish = try XCTUnwrap(give.range(of: "finish()", options: .backwards))
+        XCTAssertLessThan(request.lowerBound, finish.lowerBound, "the gift is recorded before the cover closes")
+        XCTAssertFalse(give.contains("settle("), "give() never opens the gift while its cover is up")
+        XCTAssertTrue(give.contains("RedesignFulfillFlow.needsCauseBeforeGiving("), "no cause set: the picker, as B4")
+        let start = try XCTUnwrap(Self.balanced(flow, from: "static func startPendingGift(service: SettlementService, userId: String) {"))
+        let take = try XCTUnwrap(start.range(of: "Relay.shared.takePendingGift()"))
+        let open = try XCTUnwrap(start.range(of: "settle(record"))
+        XCTAssertLessThan(take.lowerBound, open.lowerBound)
+        XCTAssertTrue(start.contains("if case .failed = result { Relay.shared.report(result) }"), "a failed open reaches Home")
+        XCTAssertEqual(flow.components(separatedBy: ".settle(record:").count - 1, 1, "one call into the rail")
         let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
-        let flagged = String(app[(app.range(of: "if let node = RedesignExitChain.consequenceConfirm(")!.lowerBound)...].prefix(1400))
+        let cover = try XCTUnwrap(app.range(of: "get: { isConsequenceConfirmed || seededConsequenceConfirm },"))
+        let onDismiss = try XCTUnwrap(app.range(of: "), onDismiss: {", range: cover.upperBound..<app.endIndex))
+        let startCall = try XCTUnwrap(app.range(of: "RedesignConsequenceClaimFlow.startPendingGift(service: settlementService,", range: onDismiss.upperBound..<app.endIndex))
+        let content = try XCTUnwrap(app.range(of: "RedesignExitChain.consequenceConfirm(", range: cover.upperBound..<app.endIndex))
+        XCTAssertLessThan(startCall.lowerBound, content.lowerBound, "the gift starts in this cover's onDismiss")
+        XCTAssertTrue(String(app[cover.upperBound..<onDismiss.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines) == "set: { _ in }", "onDismiss belongs to this cover")
+        let flagged = String(app[content.lowerBound...].prefix(1400))
         XCTAssertTrue(flagged.contains("ConsequenceConfirmationView(autoDismisses: false)"),
                       "the shipped view stays the fallback for every pair the redesign does not draw")
     }

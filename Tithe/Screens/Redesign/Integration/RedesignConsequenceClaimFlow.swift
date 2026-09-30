@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - RedesignConsequenceClaimFlow
 //
@@ -6,14 +7,18 @@ import SwiftUI
 // between the two redesign consequence screens that ACT (E4 Future's claim, E5's gift) and the
 // shipped money path. It reaches the rail through ONE call, the same entry point the B4 sheet uses
 // (`RedesignFulfillFlow.claim`): `settlementService.settle(record:userId:)`. No gated file is
-// edited; the record is READ from the store the way Home reads it, at tap time.
+// edited; the record is READ from the store the way Home reads it.
 //
-// Results are routed as B4 routes them: a failed check stays on E4 and says P-98 there; a claim
-// with no destination account stays and says the link instruction (Home's own words for
-// `.needsRelink`); every other result closes the cover and Home renders the record's truth
-// (pending is H6, settled is H7). E5 closes the cover FIRST and then opens the gift, so the
-// donation cover (hosted on its own background node in `TitheApp`) is never asked to present over
-// this one.
+// B3 fix round (controller rulings, 2026-09-30):
+// - E4 routes its result as B4 does. A failed check stays with P-98; a withdrawn match stays with
+//   Home's withdrawn notice (the record is outstanding again, so the claim stays valid); every
+//   other result closes the cover AND is handed to Home through `Relay`, where
+//   `HomeView.applyObligationResult` (the path B4's results reach) states it: `.needsRelink`
+//   becomes H2's link instruction with its working "Link" CTA, `.pendingWitness` gives H6 its
+//   capability line and Ruling C's "Confirm on my word" route.
+// - E5's "Give now" only records the gift and closes the cover. `TitheApp` starts it from the
+//   cover's `onDismiss` (`startPendingGift`), so the donation cover is asked to present only
+//   after this one is gone; a `.failed` result reaches Home's notice through `Relay`.
 //
 // U7 (her ruling 2): offline, E4 draws P-153 and no claim; nothing is queued.
 struct RedesignConsequenceClaimFlow: View {
@@ -50,7 +55,6 @@ struct RedesignConsequenceClaimFlow: View {
             GiftIncompleteScreen(
                 amountLabel: amountLabel,
                 destinationLabel: destinationLabel,
-                working: working,
                 giveAction: give,
                 laterAction: finish
             )
@@ -70,19 +74,53 @@ struct RedesignConsequenceClaimFlow: View {
             .max { $0.triggeredAt < $1.triggeredAt }
     }
 
+    /// The newest record of a method, whatever its state (E4 Philanthropy draws a completed gift).
+    static func newestRecord(records: [ConsequenceRecord], method: TitheMethod) -> ConsequenceRecord? {
+        records.filter { $0.method == method }.max { $0.triggeredAt < $1.triggeredAt }
+    }
+
     enum Route: Equatable {
         case close
         case stay(notice: String)
     }
 
-    /// B4's routing (`RedesignFulfillFlow.keepsSheetOpen` and `HomeView.applyObligationResult`):
-    /// a failed check stays with P-98; no destination account stays with the link instruction;
-    /// everything else closes and Home states the record.
+    /// B4's routing (`RedesignFulfillFlow.keepsSheetOpen`, `HomeView.applyObligationResult`): a
+    /// failed check stays with P-98; a withdrawn match stays with Home's withdrawn notice (the
+    /// record is outstanding again, so the claim is still the member's to make); everything else
+    /// closes and Home states it (the relay).
     static func route(after result: SettlementService.SettleResult) -> Route {
         switch result {
         case .failed: return .stay(notice: CopyBank.Obligation.checkFailedNotice)
-        case .needsRelink: return .stay(notice: CopyBank.Obligation.linkInstruction)
+        case .withdrawn: return .stay(notice: CopyBank.Obligation.withdrawnNotice)
         default: return .close
+        }
+    }
+
+    // MARK: - The hand-off to Home and to the cover's dismissal
+
+    /// A result for Home to state on its own surface, and the gift E5 asked for. In memory only;
+    /// nothing here is persisted or sent.
+    @MainActor
+    final class Relay: ObservableObject {
+        static let shared = Relay()
+
+        /// Home consumes this (`HomeView`, `.onReceive`) through `applyObligationResult`.
+        @Published private(set) var result: SettlementService.SettleResult?
+        /// The gift E5's "Give now" recorded; `startPendingGift` takes it once the cover is gone.
+        private(set) var pendingGift: ConsequenceRecord?
+
+        func report(_ result: SettlementService.SettleResult) { self.result = result }
+
+        func takeResult() -> SettlementService.SettleResult? {
+            defer { result = nil }
+            return result
+        }
+
+        func requestGift(_ record: ConsequenceRecord) { pendingGift = record }
+
+        func takePendingGift() -> ConsequenceRecord? {
+            defer { pendingGift = nil }
+            return pendingGift
         }
     }
 
@@ -104,37 +142,52 @@ struct RedesignConsequenceClaimFlow: View {
             let result = await Self.settle(record, service: service, userId: userId)
             working = false
             switch Self.route(after: result) {
-            case .stay(let words): notice = words
-            case .close: finish()
+            case .stay(let words):
+                notice = words
+            case .close:
+                Relay.shared.report(result)
+                finish()
             }
         }
     }
 
-    /// "Give now": the gift the B4 sheet opens, after this cover has closed.
+    /// "Give now": records the gift and closes the cover. The gift itself starts in the cover's
+    /// `onDismiss` (`startPendingGift`), never while this cover is still up.
     private func give() {
-        guard !working else { return }
         if RedesignFulfillFlow.needsCauseBeforeGiving(method: .cause,
                                                        hasSelectedCharity: DonationStore().loadSelectedCharity() != nil) {
             isPresentingCausePicker = true
             return
         }
-        guard let record = Self.actionableRecord(records: ConsequenceStore().loadAll(), method: .cause, now: Date()) else {
-            finish()
-            return
+        if let record = Self.actionableRecord(records: ConsequenceStore().loadAll(), method: .cause, now: Date()) {
+            Relay.shared.requestGift(record)
         }
-        working = true
         finish()
-        let service = settlementService
-        let userId = authService.currentUser?.uid ?? ""
+    }
+
+    /// Called from the consequence cover's `onDismiss` in `TitheApp`: the cover is gone, so the
+    /// donation cover can present. A failed open reaches Home's notice through the relay.
+    @MainActor
+    static func startPendingGift(service: SettlementService, userId: String) {
+        guard let record = Relay.shared.takePendingGift() else { return }
         Task { @MainActor in
-            _ = await Self.settle(record, service: service, userId: userId)
+            let result = await settle(record, service: service, userId: userId)
+            if case .failed = result { Relay.shared.report(result) }
         }
     }
 
-    /// The ONE call into the rail, the B4 sheet's own entry point. The service and the user id are
-    /// captured at tap time, so a cover that closes first (E5) never reads its environment late.
+    /// The ONE call into the rail, the B4 sheet's own entry point.
     private static func settle(_ record: ConsequenceRecord, service: SettlementService,
                                userId: String) async -> SettlementService.SettleResult {
         await service.settle(record: record, userId: userId)
+    }
+
+    // MARK: - The records the screens draw
+
+    /// Read once, when the cover mounts: E4 and E5 draw the record's own amount, not the member's
+    /// current Tithe amount (B3 fix round, minor).
+    final class RecordsHolder: ObservableObject {
+        let records: [ConsequenceRecord]
+        init(records: [ConsequenceRecord] = ConsequenceStore().loadAll()) { self.records = records }
     }
 }

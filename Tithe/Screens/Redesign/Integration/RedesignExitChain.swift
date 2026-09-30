@@ -182,6 +182,17 @@ enum RedesignExitChain {
         )
     }
 
+    /// The record each node draws: E4 Future and E5 the newest OPEN record of their method (the one
+    /// the claim and the gift act on), E4 Philanthropy the newest cause record. nil falls back to
+    /// the member's current amount (no record yet, which `.confirmed` rules out in practice).
+    static func drawnRecord(node: ConsequenceNode, records: [ConsequenceRecord], now: Date) -> ConsequenceRecord? {
+        switch node {
+        case .claim: return RedesignConsequenceClaimFlow.actionableRecord(records: records, method: .future, now: now)
+        case .giftIncomplete: return RedesignConsequenceClaimFlow.actionableRecord(records: records, method: .cause, now: now)
+        case .given: return RedesignConsequenceClaimFlow.newestRecord(records: records, method: .cause)
+        }
+    }
+
     /// The destination is the same resolver E3 reads, over names read once at mount. "Later" and
     /// "Done" are the shipped acknowledgement (the cover closes, Home states the record).
     struct ConsequenceConfirmMount: View {
@@ -189,6 +200,9 @@ enum RedesignExitChain {
         @ObservedObject var onboardingState: OnboardingState
         let doneAction: () -> Void
         @StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()
+        /// B3 fix round: the records read once at mount, so each screen draws the amount of the
+        /// record it acts on, not the member's current Tithe amount.
+        @StateObject private var records = RedesignConsequenceClaimFlow.RecordsHolder()
 
         var body: some View {
             let destination = RedesignSessionLoopMapping.confirmDestination(
@@ -196,7 +210,8 @@ enum RedesignExitChain {
                 causeName: onboardingState.selectedCharity?.name,
                 linkedAccountName: storedNames.names.linkedDestinationLabel,
                 memberName: storedNames.names.memberDestinationName)
-            let amount = RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount)
+            let record = RedesignExitChain.drawnRecord(node: node, records: records.records, now: Date())
+            let amount = RedesignSessionLoopMapping.amountLabel(amount: record?.amountOrGoal ?? onboardingState.titheAmount)
             let destinationLabel = RedesignHomeScreen.destinationLine(destination: destination)
             switch node {
             case .claim:

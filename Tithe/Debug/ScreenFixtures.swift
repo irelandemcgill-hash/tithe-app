@@ -478,10 +478,6 @@ enum ScreenFixtures {
          .init(type: .exerciseMinutes, target: 30, current: 10)]
     }
 
-    /// `conseqConfirm` (`:1425`) — `'$' + s.stake + ' to ' + (s.cause ||
-    /// 'American Red Cross') + '.'`. `s.cause` is `''` in the default state,
-    /// so the fallback ships, and `reference/conseqConfirm.png` confirms it.
-    static let conseqConfirmHeadline = "\(futureAmountLabel) to American Red Cross."
 
     /// `Tithe Commit Flow.dc.html:567-571`'s own `reviewCells`, with
     /// `dur == 2` so `end == 22`. Order is the source's order.

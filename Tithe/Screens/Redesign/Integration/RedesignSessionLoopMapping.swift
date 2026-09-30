@@ -44,8 +44,6 @@ enum RedesignSessionLoopMapping {
         static let windowDaysFormat = "%d days remaining"
         /// P-3: the one-day form, which the node never draws.
         static let windowDayFormat = "%d day remaining"
-        /// §conseqConfirm: "$25 to American Red Cross."
-        static let confirmHeadlineFormat = "%@ to %@."
         /// P-2: the shield's session name when the session did not come from a labelled
         /// schedule block (the markup's "Evening" is a literal, `ScreenFixtures.swift:324`).
         static let morning = "Morning"
@@ -391,11 +389,10 @@ enum RedesignSessionLoopMapping {
     }
 
     // MARK: - conseqConfirm (G13, ruling L11)
-
-    /// "$25 to American Red Cross." The destination is `confirmDestination`'s.
-    static func confirmHeadline(amount: Double, destination: String) -> String {
-        String(format: Copy.confirmHeadlineFormat, amountLabel(amount: amount), destination)
-    }
+    //
+    // RETIRED 2026-09-30 (step 3, B3 fix round): `confirmHeadline` ("$25 to American Red Cross.")
+    // and its format drew the prototype's E4 headline, which the board's E4 replaced ("$N" over
+    // "to %@"); they were test-only and are removed, with `ScreenFixtures.conseqConfirmHeadline`.
 
     /// The exit chain's one destination (E3's line, E4's headline). Step 3, Task 2 (her rule,
     /// addendum 36): a money method reads `DestinationNaming.destination` over the same names Home
