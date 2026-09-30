@@ -63,6 +63,10 @@ enum RedesignSessionLoopMapping {
         /// F-12: the two fallbacks the SHIPPED terms screen's own destination line already
         /// draws (`SessionSetupView.swift:146`, `:144`). Named here, not minted here.
         static let fitnessDestinationFallback = "Apple Health"
+        /// P-121 (step 3, FINAL): S2's Fitness panel, "%@ steps, Apple Health". Composed as the
+        /// goal's own phrase then ", Apple Health" (`fitnessPanelLine`), which is P-121 exactly for
+        /// a steps goal and names the unit for the others ("30 min, Apple Health").
+        static let fitnessPanelFormat = "%@, Apple Health"
         static let causeDestinationFallback = "your chosen cause"
     }
 
@@ -167,10 +171,15 @@ enum RedesignSessionLoopMapping {
                                  charityName: String?) -> [RedesignOnboardingPath: String] {
         [
             .future: linkedDestinationName ?? destinationLabel,
-            .fitness: goalType.map { LedgerNarrative.movementPhrase(goalType: $0, amount: goalTarget) }
+            .fitness: goalType.map { fitnessPanelLine(goalType: $0, target: goalTarget) }
                 ?? Copy.fitnessDestinationFallback,
             .philanthropy: charityName ?? Copy.causeDestinationFallback,
         ]
+    }
+
+    /// P-121: "8,000 steps, Apple Health".
+    static func fitnessPanelLine(goalType: FitnessGoalType, target: Double) -> String {
+        String(format: Copy.fitnessPanelFormat, LedgerNarrative.movementPhrase(goalType: goalType, amount: target))
     }
 
     // MARK: - shield / sessionActive (G7, ruling L6)

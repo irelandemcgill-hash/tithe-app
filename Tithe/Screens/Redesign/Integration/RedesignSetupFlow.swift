@@ -65,19 +65,21 @@ struct RedesignSetupFlow: View {
         ZStack {
             switch flow.step {
             case .setup:
-                SessionSetupView(onContinue: { flow.advance() },
+                // Q4 (step 3, Task 6): S3 follows S1 directly; S2 is S1's destination line.
+                SessionSetupView(onContinue: { flow.advanceSkippingPaths() },
                                  onGoalChosen: { flow.chosenGoal = ($0, $1) })
                     .transition(stepTransition)
             case .paths:
                 CommitPathsScreen(
                     selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future),
                     destinations: pathDestinations,
-                    backAction: { flow.goBack() },
+                    backAction: { flow.goBackSkippingPaths() },
                     pickAction: { path in
-                        // The shipped `CommitPathsView.select`: write the method, haptic, advance.
+                        // Q4: a tap selects and returns to S1 (the shipped `CommitPathsView.select`
+                        // wrote the method and advanced; the redesign returns).
                         onboardingState.selectedMethod = RedesignPathMapping.method(for: path)
                         TitheHaptics.selection()
-                        flow.advance()
+                        flow.goBackSkippingPaths()
                     }
                 )
                 .transition(stepTransition)
@@ -86,7 +88,7 @@ struct RedesignSetupFlow: View {
                     cells: reviewCells,
                     headline: RedesignSessionLoopMapping.reviewHeadline(durationMinutes: durationMinutes),
                     refusalNotice: refusalNotice,
-                    backAction: { flow.goBack() },
+                    backAction: { flow.goBackSkippingPaths() },
                     commitAction: { attemptCommit() }
                 )
                 .transition(stepTransition)

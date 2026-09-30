@@ -409,12 +409,13 @@ struct TitheCoverPhoto: View {
 
 // MARK: - TithePathPanel
 
-/// `commitPaths`' full-bleed panel — `Tithe Commit Flow.dc.html:150-161`:
-/// photograph, a 90-degree scrim
-/// `rgba(16,11,10,0.84) 0% / 0.42 54% / 0.16 100%`, and bottom-left content
-/// (left 26, right 22, bottom 24): "name Bold 27 / 1.2 / +0.01em uppercase
-/// `#F5F1EA`, destination 16pt at 0.8, and a 9pt dot on the right — `#A8C8E6`
-/// when selected, transparent otherwise."
+/// S2's photographed panel (step 3, Task 6; `Session Loop Workbench.dc.html`, S2): the member's
+/// photograph in a `border-radius:22px` card, the board's scrim `linear-gradient(180deg,
+/// rgba(34,22,12,0) 40%, rgba(34,22,12,0.85) 100%)`, and bottom-left content (`left:20px;
+/// right:20px; bottom:18px; gap:4px`): the path name Bold 26 at -0.02em, sentence case, and the
+/// member's own destination Roman 15 at 80%. The current path carries the glass border
+/// (`1.5px solid rgba(168,200,230,0.7)`); the others none. Replaces the Commit Flow panel (the
+/// side scrim, the uppercase name, the selection dot).
 struct TithePathPanel: View {
     let name: String
     let destination: String
@@ -425,43 +426,40 @@ struct TithePathPanel: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                photoLayer
+            ZStack(alignment: .bottomLeading) {
+                TitheCoverPhoto(name: photo, anchor: photoAnchor)
                 LinearGradient(
                     stops: [
-                        .init(color: TitheDark.sessionFrame.opacity(Metrics.scrimNear), location: 0.0),
-                        .init(color: TitheDark.sessionFrame.opacity(Metrics.scrimMid), location: 0.54),
-                        .init(color: TitheDark.sessionFrame.opacity(Metrics.scrimFar), location: 1.0),
+                        .init(color: TitheDark.ground.opacity(0), location: Metrics.scrimStart),
+                        .init(color: TitheDark.ground.opacity(Metrics.scrimEnd), location: 1.0),
                     ],
-                    startPoint: .leading,
-                    endPoint: .trailing
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
-                HStack(alignment: .bottom, spacing: Metrics.contentGap) {
-                    VStack(alignment: .leading, spacing: Metrics.nameToDestGap) {
-                        Text(name)
-                            .font(TitheTypography.priceFigure)   // Bold 26 for a 27pt role — REPORTED
-                            .tracking(Metrics.nameTracking)
-                            .textCase(.uppercase)
-                            .foregroundStyle(TitheColors.statementInk)
-                            .titheLineBox(.priceFigure)
-                        Text(destination)
-                            .font(TitheTypography.bodySmall)
-                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.destinationOpacity))
-                            .titheLineBox(.bodySmall)
-                    }
-                    Spacer(minLength: Metrics.contentGap)
-                    Circle()
-                        .fill(isSelected ? TitheColors.skye : Color.clear)
-                        .frame(width: Metrics.dotSize, height: Metrics.dotSize)
-                        .padding(.bottom, Metrics.dotBottomMargin)
+                VStack(alignment: .leading, spacing: Metrics.nameToDestGap) {
+                    Text(name)
+                        .font(TitheTypography.priceFigure)
+                        .tracking(Metrics.nameTracking)
+                        .foregroundStyle(TitheDark.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Metrics.minimumScale)
+                    Text(destination)
+                        .font(TitheTypography.Handoff.body)
+                        .foregroundStyle(TitheDark.ink80)
+                        .lineLimit(2)
                 }
-                .padding(.leading, Metrics.contentLeading)
-                .padding(.trailing, Metrics.contentTrailing)
+                .padding(.horizontal, Metrics.contentInset)
                 .padding(.bottom, Metrics.contentBottom)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
-            .clipped()
-            .contentShape(Rectangle())
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(TitheColors.skye.opacity(Metrics.borderOpacity), lineWidth: Metrics.borderWidth)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(name), \(destination)")
@@ -471,23 +469,17 @@ struct TithePathPanel: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var photoLayer: some View {
-        TitheCoverPhoto(name: photo, anchor: photoAnchor)
-    }
-
     enum Metrics {
-        static let scrimNear: Double = 0.84
-        static let scrimMid: Double = 0.42
-        static let scrimFar: Double = 0.16
-        static let contentLeading: CGFloat = 26
-        static let contentTrailing: CGFloat = 22
-        static let contentBottom: CGFloat = 24
-        static let contentGap: CGFloat = 16
-        static let nameToDestGap: CGFloat = 7
-        /// +0.01em x 27pt, the source's own `letter-spacing:0.01em`.
-        static let nameTracking: CGFloat = 0.01 * 27
-        static let destinationOpacity: Double = 0.8
-        static let dotSize: CGFloat = 9
-        static let dotBottomMargin: CGFloat = 8
+        static let radius: CGFloat = 22
+        static let scrimStart: Double = 0.40
+        static let scrimEnd: Double = 0.85
+        static let contentInset: CGFloat = 20
+        static let contentBottom: CGFloat = 18
+        static let nameToDestGap: CGFloat = 4
+        /// -0.02em x 26pt.
+        static let nameTracking: CGFloat = -0.02 * 26
+        static let minimumScale: CGFloat = 0.7
+        static let borderWidth: CGFloat = 1.5
+        static let borderOpacity: Double = 0.7
     }
 }

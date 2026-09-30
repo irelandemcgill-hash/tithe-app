@@ -39,6 +39,20 @@ final class SetupFlowModel: ObservableObject {
         }
     }
 
+    /// Step 3, Task 6 (Q4): the redesign flow reaches the paths chooser only from S1's destination
+    /// line, so its chain runs terms to review and back without `.paths`. The shipped
+    /// `SetupFlowView` keeps `advance()` / `goBack()`.
+    func advanceSkippingPaths() {
+        step = step == .setup ? .review : step
+    }
+
+    func goBackSkippingPaths() {
+        switch step {
+        case .review, .paths: step = .setup
+        case .setup: break
+        }
+    }
+
     /// Moves one step backward. A no-op at `.setup` — the first step carries
     /// no back affordance (spec §5's "quiet back chevron" applies to paths
     /// and review only).

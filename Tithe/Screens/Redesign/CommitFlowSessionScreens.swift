@@ -35,19 +35,23 @@ import SwiftUI
 //
 // BOUNDARY: router-only visual, no engine, no money path.
 
-// MARK: - CommitPathsScreen (`commitPaths`)
+// MARK: - CommitPathsScreen (`commitPaths`): S2
 
-/// `Tithe Commit Flow.dc.html:140-164`. Full-bleed three-panel chooser on
-/// `#100B0A`, grain 150pt / multiply / 0.20, a 56pt lead-in, a header row
-/// (34pt back button pulled 9pt left, micro label "Where it redirects"), then
-/// three equal-height photographic panels in the fixed order
-/// FUTURE - FITNESS - PHILANTHROPY.
+/// S2 Where it redirects (step 3, Task 6; `screenshots/session/S2 Where it redirects.png` and the
+/// S2 frame of `boards/Session Loop Workbench.dc.html`). Replaces the Commit Flow chooser (the
+/// full-bleed side-scrimmed bands, the grain).
+///
+/// The board: a flat ground; the back chevron at `left:22px;top:52px` (40pt); a column with
+/// `padding:104px 28px 28px; gap:16px`: the eyebrow "Where it redirects" (Futura 12, 0.16em,
+/// uppercase, 85%), then three photographed panels (`gap:12px`, equal heights) in the fixed order
+/// Future, Fitness, Philanthropy, each naming the member's own destination (P-121 on Fitness).
+///
+/// Q4: reached only from S1's destination line; a tap selects and returns (the mounts decide
+/// where "returns" is: `SessionSetupView`'s pill closes its cover, `RedesignSetupFlow` steps back).
 struct CommitPathsScreen: View {
     let selected: RedesignOnboardingPath
     /// F-12: the member's OWN destinations, keyed by path, from the live mount
-    /// (`RedesignSetupFlow.swift`). nil — the debug router's fixture route and
-    /// the preview — keeps the node's own `pathData` lines, so the `commitPaths`
-    /// capture is byte-unchanged.
+    /// (`RedesignSetupFlow.swift`). nil keeps the node's own `pathData` lines.
     var destinations: [RedesignOnboardingPath: String]? = nil
     var backAction: () -> Void = {}
     var pickAction: (RedesignOnboardingPath) -> Void = { _ in }
@@ -67,73 +71,58 @@ struct CommitPathsScreen: View {
     }
 
     var body: some View {
-        ZStack {
-            TitheDark.sessionFrame.ignoresSafeArea()
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                Spacer().frame(height: Metrics.topInset)
+            VStack(alignment: .leading, spacing: Metrics.columnGap) {
+                Text(Copy.eyebrow)
+                    .font(TitheTypography.microValue)
+                    .tracking(TitheTypography.RedesignTracking.microValue)
+                    .textCase(.uppercase)
+                    .foregroundStyle(TitheDark.ink85)
+                    .titheLineBox(.microValue)
+                    .accessibilityAddTraits(.isHeader)
 
-                HStack(spacing: Metrics.headerGap) {
-                    Button(action: backAction) {
-                        // Glyph-metrics round, 2026-09-07 — SF `chevron.left`
-                        // replaced by the ported Lucide `chevron-left`.
-                        // `Tithe Commit Flow.dc.html:146`: `width="20" height="20"
-                        // viewBox="0 0 24 24" stroke-width="1.6"` round cap/join,
-                        // `d="M15 18l-6-6 6-6"`, in the `width:34px;height:34px;
-                        // margin-left:-9px` button at `:145`, `color:
-                        // rgba(245,241,234,0.82)`.
-                        TitheChevronBackGlyph(
-                            size: Metrics.backGlyphSize,
-                            strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
-                            ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                VStack(spacing: Metrics.panelGap) {
+                    // Kill-switch list, not `allCases`. With savings dark the chooser draws two
+                    // equal panels and, for a member whose stored method IS Future, nothing is
+                    // marked current (the shipped Settings switcher's posture,
+                    // `Screen6_Redirect.swift:279`). The onboarding fork filters by the same rule.
+                    ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
+                        TithePathPanel(
+                            name: path.name,
+                            destination: destination(for: path),
+                            photo: Metrics.photoAsset(for: path),
+                            isSelected: path == selected,
+                            action: { pickAction(path) }
                         )
-                        .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
-                        // D14 / B-23 (UX audit 2026-09-20): 34pt drawn frame doubled as the tap
-                        // target. The house's net-zero idiom (`AuditContentBlocks.ratingPill`):
-                        // padding grows the frame BEFORE `contentShape` captures it, then an
-                        // equal negative padding shrinks it back for layout — 34 + 2*5 = 44 of
-                        // tap/VoiceOver area, glyph unmoved.
-                        .padding(5)
-                        .contentShape(Rectangle())
-                        .contentShape(.accessibility, Rectangle())
-                        .padding(-5)
+                        .frame(maxHeight: .infinity)
                     }
-                    .padding(.leading, Metrics.backPull)
-                    .accessibilityLabel("Back")
-
-                    TitheMicroLabel(
-                        Copy.eyebrow,
-                        tone: .flat,
-                        ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
-                    )
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, Metrics.headerTopPadding)
-                .padding(.horizontal, Metrics.headerGutter)
-                .padding(.bottom, Metrics.headerBottomPadding)
-
-                // Kill-switch list, not `allCases`. With savings dark the chooser draws two
-                // equal panels (they divide the same height between them) and, for a member
-                // whose stored method IS Future, nothing is marked current — their stored
-                // method stands untouched, they simply cannot newly choose it here. That is
-                // the shipped Settings switcher's own posture (`Screen6_Redirect.swift:279`).
-                ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
-                    TithePathPanel(
-                        name: path.name,
-                        destination: destination(for: path),
-                        photo: Metrics.photoAsset(for: path),
-                        photoAnchor: Metrics.photoAnchor(for: path),
-                        isSelected: path == selected,
-                        action: { pickAction(path) }
-                    )
-                    .frame(maxHeight: .infinity)
                 }
             }
+            .padding(.top, Metrics.contentTop)
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, Metrics.contentBottom)
             .ignoresSafeArea()
 
-            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTile, blendMode: .multiply)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+            Button(action: backAction) {
+                TitheChevronBackGlyph(
+                    size: Metrics.backGlyphSize,
+                    strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                    ink: TitheDark.ink80
+                )
+                .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // D14 / B-23 (UX audit 2026-09-20): the net-zero idiom
+                // (`AuditContentBlocks.ratingPill`): 40 + 2*2 = 44 of tap and VoiceOver area.
+                .padding(2)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(-2)
+            }
+            .padding(.leading, Metrics.backLeading)
+            .padding(.top, Metrics.backTop)
+            .ignoresSafeArea()
+            .accessibilityLabel("Back")
         }
         .preferredColorScheme(.dark)
     }
@@ -155,42 +144,25 @@ struct CommitPathsScreen: View {
     }
 
     enum Metrics {
-        static let topInset: CGFloat = 56
-        static let headerGutter: CGFloat = 24
-        static let headerTopPadding: CGFloat = 6
-        static let headerBottomPadding: CGFloat = 18
-        static let headerGap: CGFloat = 8
-        static let backTapTarget: CGFloat = 34
-        static let backGlyphSize: CGFloat = 20
-        /// `Tithe Commit Flow.dc.html:146` — `stroke-width="1.6"`.
-        static let backGlyphStrokeWidth: CGFloat = 1.6
-        /// The source's own `margin-left:-9px` on the back button.
-        static let backPull: CGFloat = -9
-        static let backInkOpacity: Double = 0.82
-        static let eyebrowOpacity: Double = 0.62
-        static let grainTile: CGFloat = 150
-        static let grainOpacity: Double = 0.20
+        /// `padding:104px 28px 28px; gap:16px`; the panels' `gap:12px`.
+        static let contentTop: CGFloat = 104
+        static let gutter: CGFloat = 28
+        static let contentBottom: CGFloat = 28
+        static let columnGap: CGFloat = 16
+        static let panelGap: CGFloat = 12
+        /// The back control: `left:22px;top:52px;width:40px;height:40px`, the glyph 22.
+        static let backLeading: CGFloat = 22
+        static let backTop: CGFloat = 52
+        static let backTapTarget: CGFloat = 40
+        static let backGlyphSize: CGFloat = 22
+        static let backGlyphStrokeWidth: CGFloat = 1.5
 
-        /// Already-registered slots, from an earlier drop of the same three
-        /// rasters (`whiskey-cash` 1538x1023, `tennis-court` 1024x1536,
-        /// `woman-lamb-ledge` 1206x798 — dimensions verified against the
-        /// handoff's own files, not assumed from the names).
+        /// `user-map.json` slots s2a, s2b, s2c (`scripts/import-handoff-photos.py`).
         static func photoAsset(for path: RedesignOnboardingPath) -> String {
             switch path {
-            case .future: return "commitPathFuture-default"
-            case .fitness: return "commitPathFitness-default"
-            case .philanthropy: return "commitPathPhilanthropy-default"
-            }
-        }
-
-        /// `Tithe Commit Flow.dc.html:393-395`'s own `background-position`
-        /// values. Philanthropy's `34%` is 16 percentage points off centre —
-        /// a real crop, not a rounding difference.
-        static func photoAnchor(for path: RedesignOnboardingPath) -> UnitPoint {
-            switch path {
-            case .future: return UnitPoint(x: 0.50, y: 0.46)
-            case .fitness: return UnitPoint(x: 0.50, y: 0.52)
-            case .philanthropy: return UnitPoint(x: 0.52, y: 0.34)
+            case .future: return "sessionPhoto-s2a"
+            case .fitness: return "sessionPhoto-s2b"
+            case .philanthropy: return "sessionPhoto-s2c"
             }
         }
     }

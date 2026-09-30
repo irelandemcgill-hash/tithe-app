@@ -398,8 +398,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             charityName: "American Red Cross"
         )
         XCTAssertEqual(mine[.future], "Ally savings 4021", "the linked account the member actually linked")
-        XCTAssertEqual(mine[.fitness], "11,627 steps", "the goal in native units, through the shipped phrase")
-        XCTAssertEqual(mine[.fitness], LedgerNarrative.movementPhrase(goalType: .steps, amount: 11_627))
+        // Step 3, Task 6 (DATED CORRECTION, 2026-09-30): P-121, "%@ steps, Apple Health".
+        XCTAssertEqual(mine[.fitness], "11,627 steps, Apple Health", "the goal in native units, then P-121's source")
+        XCTAssertEqual(mine[.fitness], LedgerNarrative.movementPhrase(goalType: .steps, amount: 11_627) + ", Apple Health")
         XCTAssertEqual(mine[.philanthropy], "American Red Cross", "the cause the member chose")
         XCTAssertEqual(Set(mine.keys), Set(RedesignOnboardingPath.allCases), "all three panels, no fourth")
         for path in RedesignOnboardingPath.allCases {
@@ -459,15 +460,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(flow.contains("return Self.chosenElseStoredGoal(chosenGoal)"), "the review composes through it too")
         XCTAssertEqual(RedesignSetupFlow.chosenElseStoredGoal((.steps, 11_627)).target, 11_627)
         XCTAssertEqual(RedesignSetupFlow.chosenElseStoredGoal((.steps, 11_627)).type, .steps)
-        // The debug router's fixture route passes nothing: the node keeps `pathData`.
+        // DATED CORRECTION 2026-09-30 (step 3, Task 6): the fixture route draws the board's S2, so
+        // it passes the board's three lines through the live mapping
+        // (`ScreenFixtures.commitPathsDestinations`), not the Commit Flow node's `pathData`.
         let router = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/DebugScreenRouter.swift"))
-        XCTAssertTrue(router.contains("CommitPathsScreen(selected: ScreenFixtures.redesignPath)"), "the fixture mount is unchanged")
-        // Fix wave, item 2 (whole-plan review, minor): the assertion scanned the WHOLE router for
-        // the word, so any other node gaining a `destinations:` parameter would have failed this
-        // pin for nothing. It is the fixture's own construction that must pass none.
         let fixtureMount = try XCTUnwrap(Self.balanced(router, from: "CommitPathsScreen(", open: "(", close: ")"),
                                          "no CommitPathsScreen construction in the router")
-        XCTAssertFalse(fixtureMount.contains("destinations:"), "the fixture mount passes no destinations")
+        XCTAssertTrue(fixtureMount.contains("destinations: ScreenFixtures.commitPathsDestinations"),
+                      "the fixture mount passes the board's lines through the mapping")
     }
 
     /// The screen never draws a `Copy.destination` literal for a path the live mount named.
@@ -740,7 +740,8 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(commitFlowGrowths.count, 3,
                        "expected all 3 CommitFlowSessionScreens.swift back-button sites to carry the enlargement idiom, found \(commitFlowGrowths.count)")
         // Step 3, Task 5 (DATED CORRECTION, 2026-09-30): S3's back control is the board's 40pt.
-        let commitFlowBases: [Double] = [34, 40, 42]
+        // Step 3, Task 6: S2's back control is the board's 40pt too.
+        let commitFlowBases: [Double] = [40, 40, 42]
         for (i, g) in commitFlowGrowths.enumerated() {
             XCTAssertGreaterThanOrEqual(commitFlowBases[i] + 2 * g, 44, "site \(i) does not reach 44pt")
         }

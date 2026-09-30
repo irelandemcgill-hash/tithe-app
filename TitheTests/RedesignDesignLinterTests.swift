@@ -155,7 +155,8 @@ final class RedesignDesignLinterTests: XCTestCase {
         "Tithe/Components/Redesign/TitheMicroLabel.swift",         // the primitive itself
         "Tithe/Screens/Redesign/ShieldPhaseScreens.swift",         // Bold 30 display — markup
         "Tithe/Screens/Redesign/CommitFlowSessionScreens.swift",   // Bold 30 x2 — markup
-        "Tithe/Components/Redesign/SessionLoopContentBlocks.swift",// Bold 26 (priceFigure) — markup
+        // REMOVED 2026-09-30 (step 3, Task 6): SessionLoopContentBlocks.swift's Bold 26 path name is
+        // sentence case on the board's S2 panel.
         "Tithe/Screens/Redesign/SignInScreen.swift",               // REPORTED: Medium 13 / 0.16em, no §3 rung
         "Tithe/Screens/Redesign/PermissionsScreen.swift",          // mock OS chrome, `.system(size: 12)`
         "Tithe/Components/Redesign/TitheTabBar.swift",             // handoff tab bar labels in caps (ruling B, 2026-09-29; board H11)

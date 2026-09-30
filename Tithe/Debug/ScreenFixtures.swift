@@ -476,6 +476,11 @@ enum ScreenFixtures {
         .init(key: "Your Tithe", value: futureAmountLabel, isFigure: true),
         .init(key: "To", value: homeDestination),
     ]
+    /// S2 (step 3, Task 6): the board's three lines through the live mapping ("Chase Savings",
+    /// P-121 "8,000 steps, Apple Health", "Feeding America").
+    static let commitPathsDestinations = RedesignSessionLoopMapping.pathDestinations(
+        linkedDestinationName: homeDestination, destinationLabel: DestinationType.savings.accountLabel,
+        goalType: .steps, goalTarget: 8_000, charityName: "Feeding America")
     /// P-158 over the fixture's two hours.
     static let commitReviewHeadline = RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120)
 

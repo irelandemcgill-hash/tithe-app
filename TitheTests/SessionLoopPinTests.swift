@@ -950,4 +950,86 @@ extension SessionLoopPinTests {
         XCTAssertTrue(screen.contains("if cell.marksShield { HomeShieldEdge() }"))
         XCTAssertEqual(TitheSlideToCommit().style, .commitFlow, "the Commit Flow node keeps its slide")
     }
+
+    // MARK: Task 6, S2 Where it redirects (`S2 Where it redirects.png`, the board's S2 frame)
+
+    private static func pathsScreenSource() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        guard let start = code.range(of: "struct CommitPathsScreen"),
+              let end = code.range(of: "struct CommitReviewScreen") else { throw SourceScanError.rootNotFound("CommitPathsScreen") }
+        return String(code[start.lowerBound..<end.lowerBound])
+    }
+
+    /// The board's photographs (s2a, s2b, s2c) in the fixed order, P-121 on the Fitness panel, the
+    /// glass border on the current path only, sentence-case names, no grain.
+    ///
+    /// *** NAMED MUTANTS `t6-old-photos` (Future back on `commitPathFuture-default`) and
+    /// `t6-p121` (the Fitness line back to the bare phrase): each dies on its own assertion. ***
+    func test_s2DrawsTheBoardsPhotographsAndP121() throws {
+        typealias M = CommitPathsScreen.Metrics
+        XCTAssertEqual(RedesignOnboardingPath.allCases.map(M.photoAsset(for:)),
+                       ["sessionPhoto-s2a", "sessionPhoto-s2b", "sessionPhoto-s2c"])
+        XCTAssertEqual(RedesignSessionLoopMapping.fitnessPanelLine(goalType: .steps, target: 8_000), "8,000 steps, Apple Health")
+        let d = RedesignSessionLoopMapping.pathDestinations(linkedDestinationName: "Chase Savings", destinationLabel: "Savings account",
+                                                            goalType: .steps, goalTarget: 8_000, charityName: "Feeding America")
+        XCTAssertEqual(d[.future], "Chase Savings")
+        XCTAssertEqual(d[.fitness], "8,000 steps, Apple Health")
+        XCTAssertEqual(d[.philanthropy], "Feeding America")
+        XCTAssertEqual(M.contentTop, 104)
+        XCTAssertEqual(M.gutter, 28)
+        XCTAssertEqual(M.columnGap, 16)
+        XCTAssertEqual(M.panelGap, 12)
+        XCTAssertEqual(TithePathPanel.Metrics.radius, 22)
+        XCTAssertEqual(TithePathPanel.Metrics.borderWidth, 1.5)
+        let screen = try Self.pathsScreenSource()
+        XCTAssertFalse(screen.contains("GrainLayer"))
+        let panel = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/SessionLoopContentBlocks.swift"))
+        let panelBody = try XCTUnwrap(panel.range(of: "struct TithePathPanel").map { String(panel[$0.lowerBound...]) })
+        XCTAssertFalse(panelBody.contains(".textCase(.uppercase)"), "sentence-case names")
+        XCTAssertTrue(panelBody.contains("if isSelected {"), "the border marks the current path only")
+    }
+
+    /// Q4: S2 is reached only from S1's destination line; S3 follows S1 directly; a tap on S2
+    /// selects and returns. The redesign flow's chain skips `.paths` both ways.
+    ///
+    /// *** NAMED MUTANTS `t6-continue-to-s2` (`onContinue: { flow.advance() }`) dies on the flow
+    /// assertion; `t6-pick-advances` (the pick calls `flow.advance()`) dies on the pick assertion;
+    /// `t6-model-lands-on-paths` (`advanceSkippingPaths` sets `.paths`) dies on the model row. ***
+    func test_s2IsReachedFromS1AndATapSelectsAndReturns() throws {
+        let model = SetupFlowModel()
+        model.advanceSkippingPaths()
+        XCTAssertEqual(model.step, .review, "S3 follows S1 directly")
+        model.goBackSkippingPaths()
+        XCTAssertEqual(model.step, .setup, "back from S3 is S1")
+        model.advance()
+        XCTAssertEqual(model.step, .paths, "the shipped chain is unchanged")
+        model.goBackSkippingPaths()
+        XCTAssertEqual(model.step, .setup, "a pick on S2 returns to S1")
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains("SessionSetupView(onContinue: { flow.advanceSkippingPaths() },"))
+        let pick = try XCTUnwrap(flow.range(of: "pickAction: { path in").map { String(flow[$0.upperBound...].prefix(500)) })
+        XCTAssertTrue(pick.contains("flow.goBackSkippingPaths()"))
+        XCTAssertFalse(pick.contains("flow.advance()"))
+        let setupView = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupView.swift"))
+        XCTAssertTrue(setupView.contains("showPathChooser = false"), "S1's own door closes on the pick")
+    }
+
+    /// The plan's REVISION, item 23: S2 and the onboarding fork hide Future by the SAME rule,
+    /// `RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled)`, over the same
+    /// observed `LaunchConfigService.shared` (verified already true at `924fa1b9`; this holds it).
+    ///
+    /// *** NAMED MUTANT `t6-fork-drifts` (the fork iterates `RedesignOnboardingPath.allCases`): dies here. ***
+    func test_s2AndTheForkHideFutureByTheSameRule() throws {
+        let rule = "RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled)"
+        let observed = "@ObservedObject private var launchConfig = LaunchConfigService.shared"
+        let paths = try Self.pathsScreenSource()
+        let fork = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ForkScreen.swift"))
+        for (name, source) in [("S2", paths), ("the fork", fork)] {
+            XCTAssertTrue(source.contains("ForEach(\(rule)"), "\(name) draws its panels from the shared rule")
+            XCTAssertTrue(source.contains(observed), "\(name) observes the same switch")
+            XCTAssertFalse(source.contains("ForEach(RedesignOnboardingPath.allCases"), "\(name) draws an unfiltered list")
+        }
+        XCTAssertEqual(RedesignPathMapping.offeredPaths(savingsEnabled: false), [.fitness, .philanthropy])
+        XCTAssertEqual(RedesignPathMapping.offeredPaths(savingsEnabled: true), [.future, .fitness, .philanthropy])
+    }
 }
