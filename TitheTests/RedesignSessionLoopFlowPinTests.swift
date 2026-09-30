@@ -382,6 +382,32 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(state.contains("LinkedAccountStore().clear(role: .source)"))
     }
 
+    /// Step 3, Task 13: the earn-back phase draws E7; it refreshes on the poller's 30-second cadence
+    /// from the App Group keys (never a store, never per second); its "Carry it forward instead"
+    /// is M2's `chooseFitnessDebt()`.
+    ///
+    /// *** NAMED MUTANT `e7-per-second`: the E7 timeline ticks every second; dies. ***
+    @MainActor
+    func test_theEarnBackPhaseDrawsE7OnThePollersCadence() throws {
+        XCTAssertEqual(RedesignExitChain.earnBackRefreshSeconds, 30)
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
+        XCTAssertTrue(mount.contains("TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds))"))
+        XCTAssertTrue(mount.contains("carryForwardAction: { sessionService.chooseFitnessDebt() }"))
+        for store in ["ConsequenceStore", "loadStoredDebt", "loadAll("] {
+            XCTAssertFalse(mount.contains(store), "E7 reads the App Group keys, not \(store)")
+        }
+        let shield = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(shield.contains("if case .fitnessConsequenceActive(let end) = sessionService.phase {\n                RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)"))
+        // The M2 baseline floors the current (F2), as the mint's own read does.
+        let defaults = UserDefaults(suiteName: "e7-baseline-\(UUID().uuidString)")!
+        defaults.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        defaults.set(3_200.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent)
+        XCTAssertEqual(RedesignExitChain.earnBackComponents(defaults: defaults).first?.current, 3_200)
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

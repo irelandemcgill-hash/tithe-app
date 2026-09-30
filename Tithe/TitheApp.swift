@@ -350,6 +350,9 @@ struct TitheApp: App {
         // rather than from zero — the shield and the carry-forward deficit both read
         // that value (audit P1).
         sessionSvc.healthKitService = healthKitSvc
+        // Step 3, M2 (founder conversion, register section T addendum 45): carrying forward from
+        // earn back stops its polling loop first.
+        sessionSvc.stopFitnessEarnBack = { [weak fitnessConsequenceSvc] in fitnessConsequenceSvc?.stopPolling() }
         _communityService = StateObject(wrappedValue: communitySvc)
 
         let auditSvc = AuditService()

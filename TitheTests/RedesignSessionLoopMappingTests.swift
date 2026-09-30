@@ -373,6 +373,37 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
                        "2,400 a day for the next 2 days.")
     }
 
+    /// Step 3, Task 13 (E7): P-136 and P-137 verbatim for one steps goal; the derived "and" form
+    /// for a compound goal; a met goal is never drawn.
+    ///
+    /// *** NAMED MUTANT `e7-primary-always`: the hero is the primary even when it is met; dies. ***
+    func test_earnBackLabelsFollowTheBoardAndTheShortGoalRule() throws {
+        typealias C = RedesignSessionLoopMapping.FitnessComponent
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = utc
+        let end = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 17, minute: 30)))
+        let single = RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 8_000, current: 3_200)],
+                                                               scheduledEnd: end, timeZone: utc)
+        XCTAssertEqual(single.figure, "4,800")
+        XCTAssertEqual(single.figureLabel, "steps to go")                                         // P-136
+        XCTAssertEqual(single.untilLine, "Apps stay shielded until 8,000 steps, or until 5:30 PM.")  // P-137
+        XCTAssertEqual(single.untilLine, String(format: EarnBackScreen.Copy.untilFormat, "8,000", "5:30 PM"))
+        XCTAssertEqual(single.otherGoals, [])
+        XCTAssertEqual(single.fractions, [0.4])
+        let both = RedesignSessionLoopMapping.earnBackLabels(components: [
+            C(type: .steps, target: 8_000, current: 3_200), C(type: .exerciseMinutes, target: 30, current: 10)],
+                                                             scheduledEnd: end, timeZone: utc)
+        XCTAssertEqual(both.figure, "4,800")
+        XCTAssertEqual(both.otherGoals, ["20 min to go"])
+        XCTAssertEqual(both.untilLine, "Apps stay shielded until 8,000 steps and 30 min, or until 5:30 PM.")
+        XCTAssertEqual(both.fractions.count, 2)
+        let stepsMet = RedesignSessionLoopMapping.earnBackLabels(components: [
+            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)],
+                                                                 scheduledEnd: end, timeZone: utc)
+        XCTAssertEqual(stepsMet.figure, "20")
+        XCTAssertEqual(stepsMet.figureLabel, "min to go")
+        XCTAssertEqual(stepsMet.untilLine, "Apps stay shielded until 30 min, or until 5:30 PM.")
+    }
+
     /// M1 test (c): each E6 choice makes its own engine call.
     ///
     /// *** NAMED MUTANT `m1-swap`: `.moveNow` and `.carryForward` swapped in `fitnessCall`; dies. ***

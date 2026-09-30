@@ -169,6 +169,11 @@ final class SessionService: ObservableObject {
     /// existing values stand rather than being replaced by zeros.
     var healthKitService: HealthKitServiceProtocol?
 
+    /// Step 3, M2 (founder conversion, register section T addendum 45): stops the earn-back
+    /// polling loop when the member carries it forward from earn back. Wired in `TitheApp.init()`
+    /// to `FitnessConsequenceService.stopPolling()`; nil-safe (tests inject a spy).
+    var stopFitnessEarnBack: (@MainActor () -> Void)?
+
     /// Active fitness debt from a previous broken wellbeing session (two-day carry-forward).
     /// Loaded from App Group on access; nil if no debt or debt period expired.
     var activeFitnessDebt: FitnessDebt? {
@@ -1264,7 +1269,21 @@ final class SessionService: ObservableObject {
     /// User chose to carry the fitness deficit forward over FitnessDebt.carryForwardDays.
     /// Creates a FitnessDebt record and persists it to App Group.
     func chooseFitnessDebt() {
-        guard phase == .fitnessExitDecision else { return }
+        // Step 3, M2 (founder conversion, register section T addendum 45): earn back's "Carry it
+        // forward instead" reaches here from `.fitnessConsequenceActive` too.
+        let fromEarnBack: Bool
+        if case .fitnessConsequenceActive = phase {
+            fromEarnBack = true
+        } else {
+            guard phase == .fitnessExitDecision else { return }
+            fromEarnBack = false
+        }
+        if fromEarnBack {
+            // Stop the poller before the mint, so no tick lands on a debt already chosen, and
+            // lift the shields earn back re-applied.
+            stopFitnessEarnBack?()
+            shieldService.clearShields()
+        }
 
         // Commit the deferred early-exit session record now — the user has
         // chosen to carry forward rather than continue.
@@ -1275,7 +1294,12 @@ final class SessionService: ObservableObject {
 
         let defaults = AppGroup.defaults
         let target = defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
-        let current = defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+        // M2 (F2): from earn back, the poller may have zeroed the current and not yet ticked;
+        // the progress on record when earn back began is the floor.
+        let current = fromEarnBack
+            ? max(defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent),
+                  defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent))
+            : defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
         let goalTypeRaw = defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
         let goalType = FitnessGoalType(rawValue: goalTypeRaw) ?? .steps
 
@@ -1297,7 +1321,10 @@ final class SessionService: ObservableObject {
         let secondaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
             .flatMap { FitnessGoalType(rawValue: $0) }
         let secondaryTarget: Double? = secondaryType != nil ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget) : nil
-        let secondaryCurrent: Double? = secondaryType != nil ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent) : nil
+        let secondaryCurrent: Double? = secondaryType == nil ? nil : fromEarnBack
+            ? max(defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent),
+                  defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent))
+            : defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
 
         // Spec §4.3: nothing left to discharge, so nothing to carry.
         //
@@ -1482,6 +1509,10 @@ final class SessionService: ObservableObject {
             phase = .earlyExit
             return
         }
+
+        // Step 3, M2 (F2): the progress on record now, before the poller zeroes it.
+        AppGroup.defaults.set(progress.current, forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent)
+        AppGroup.defaults.set(progress.secondaryCurrent ?? 0, forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)
 
         // Clear any stale consequence dedup guard so trigger() is GUARANTEED to
         // start the polling loop. The wellbeing path never reaches

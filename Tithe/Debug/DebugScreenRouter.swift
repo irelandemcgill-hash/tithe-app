@@ -746,6 +746,15 @@ struct DebugScreenRouter: View {
                 isDischarged: seed == "discharged"
             )
         case .conseqActive:
+            // Step 3, Task 13 capture aid: `-titheSeedEarnBack single|compound` draws E7 (the earn-
+            // back lock) at the board's figures, through the live mapping.
+            if let earnBack = ProcessInfo.processInfo.arguments.value(after: "-titheSeedEarnBack") {
+                let labels = RedesignSessionLoopMapping.earnBackLabels(
+                    components: ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
+                    scheduledEnd: ScreenFixtures.earnBackEnd)
+                EarnBackScreen(eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
+                               otherGoals: labels.otherGoals, fractions: labels.fractions, untilLine: labels.untilLine)
+            } else {
             // B2 fix round: `-titheSeedFitnessExit compoundBothShort` draws a compound E8 (a row per
             // goal still short).
             ConsequenceCarriedScreen(
@@ -754,6 +763,7 @@ struct DebugScreenRouter: View {
                     ? RedesignSessionLoopMapping.carriedRows(components: ScreenFixtures.fitnessCompound(stepsMet: false))
                     : ScreenFixtures.carriedRows
             )
+            }
         case .conseqCompleted:
             // Step 3, Task 14 capture aids: `-titheSeedTerminal nofigure` draws E8b with no figure
             // on record; `-titheSeedTerminal shieldRestoreFailed` presents E9's sheet over it.

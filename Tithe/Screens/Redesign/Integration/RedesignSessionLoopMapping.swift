@@ -373,6 +373,53 @@ enum RedesignSessionLoopMapping {
         }
     }
 
+    // MARK: - E7, earn back (step 3, Task 13)
+
+    struct EarnBackLabels: Equatable {
+        /// The display figure: what the first goal still short needs ("4,800"); nil when none is.
+        let figure: String?
+        /// "steps to go" (P-136) under the figure; another unit carries its own word.
+        let figureLabel: String
+        /// Any further goal still short, one line each ("20 min to go"): one display number per
+        /// screen, so a compound goal's second goal is a line, not a second figure.
+        let otherGoals: [String]
+        /// One track per goal drawn (delivered / target).
+        let fractions: [Double]
+        /// P-137, or its derived "and" form for a compound goal.
+        let untilLine: String
+    }
+
+    /// E7 over the goals still short (the E6 rule, B2 fix round). "4,800" / "steps to go" and
+    /// "Apps stay shielded until 8,000 steps, or until 5:30 PM." (P-136, P-137, FINAL) for one
+    /// steps goal; another unit or a compound goal takes the derived forms ("20 min to go",
+    /// "Apps stay shielded until 8,000 steps and 30 min, or until 5:30 PM."), reported for her word.
+    static func earnBackLabels(components: [FitnessComponent], scheduledEnd: Date,
+                               timeZone: TimeZone = .current) -> EarnBackLabels {
+        let short = shortComponents(components)
+        let drawn = short.isEmpty ? components.filter { $0.target > 0 } : short
+        let toGo: (FitnessComponent) -> Double = { max(0, $0.target - $0.current) }
+        let hero = short.first
+        let unitless: (String) -> String = { $0.replacingOccurrences(of: " steps", with: "") }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "h:mm a"
+        let goals = drawn.map { LedgerNarrative.movementPhrase(goalType: $0.type, amount: $0.target) }.joined(separator: " and ")
+        return EarnBackLabels(
+            figure: hero.map { movementFigure(toGo($0)) },
+            figureLabel: hero.map { toGoLabel(type: $0.type) } ?? "",
+            otherGoals: short.dropFirst().map { LedgerNarrative.movementPhrase(goalType: $0.type, amount: toGo($0)) + " " + EarnBackScreen.Copy.toGoSuffix },
+            fractions: drawn.map { $0.target > 0 ? min(1, max(0, $0.current / $0.target)) : 0 },
+            untilLine: String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
+        )
+    }
+
+    /// "steps to go" (P-136) for steps; the unit's own word otherwise ("min to go").
+    static func toGoLabel(type: FitnessGoalType) -> String {
+        type == .steps ? EarnBackScreen.Copy.stepsToGo
+                       : LedgerNarrative.movementUnit(goalType: type) + " " + EarnBackScreen.Copy.toGoSuffix
+    }
+
     /// E8's "steps delivered" line, built exactly as H11 Carried builds it
     /// (`RedesignHomeMapping`: the unit and `CopyBank.Home.deliveredCaption`). No new words.
     static func deliveredLabel(goalType: FitnessGoalType?) -> String {

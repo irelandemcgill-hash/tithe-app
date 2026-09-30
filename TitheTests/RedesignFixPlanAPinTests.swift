@@ -1376,9 +1376,12 @@ extension RedesignFixPlanAPinTests {
                       .fitnessConsequenceCompleted, .fitnessConsequenceExpired] {
             XCTAssertFalse(RedesignShieldFlow.hidesUnlockOptions(phase: phase), "\(phase) keeps the escape")
         }
+        // DATED CORRECTION 2026-09-30 (step 3, Task 13): the earn-back lock is the redesign E7 now,
+        // which draws no "Unlock options" at all; the shipped view is no longer drawn here.
         let flow = try code(Self.shieldFlowFile)
-        XCTAssertTrue(flow.contains("ActiveSessionView(showsSecondary: !Self.hidesUnlockOptions(phase: sessionService.phase))"),
-                      "the decision is the predicate at the CALL SITE, not an inline case")
+        XCTAssertTrue(flow.contains("RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)"),
+                      "the earn-back phase draws E7")
+        XCTAssertFalse(flow.contains("ActiveSessionView("), "the shipped active view is gone from the flag route")
     }
 
     /// The other end of the hop: the screen actually honours the Bool, and its default keeps the

@@ -235,6 +235,104 @@ struct ConsequenceCompletedScreen: View {
     }
 }
 
+// MARK: - EarnBackScreen (E7)
+
+/// Step 3, Task 13: E7 as the board draws it (`Session Loop Workbench.dc.html`, E7), the earn-back
+/// lock, replacing the shipped `ActiveSessionView` for `.fitnessConsequenceActive`. The
+/// photograph (400pt, the board's scrim: ground at 60% to clear at 28%, clear to 55%, then the
+/// ground), then the column 56pt up into it (`padding:0 28px 28px;gap:22px`): the time-of-day
+/// eyebrow (Futura 12 caps at 85%), what the first goal still short needs (Bold 96) over P-136
+/// "steps to go" (Roman 18 at 75%), any further goal as a line, the 6pt track (red: this is the
+/// shield's schedule, which the red rule allows), P-137 (Roman 17 / 1.35 at 75%), and the quiet
+/// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
+struct EarnBackScreen: View {
+    let eyebrow: String
+    let figure: String?
+    let figureLabel: String
+    var otherGoals: [String] = []
+    var fractions: [Double] = []
+    let untilLine: String
+    var carryForwardAction: () -> Void = {}
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            TitheDark.ground.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ZStack {
+                    TitheCoverPhoto(name: Metrics.photo)
+                    LinearGradient(stops: [
+                        .init(color: TitheDark.ground.opacity(Metrics.scrimTop), location: 0),
+                        .init(color: TitheDark.ground.opacity(0), location: 0.28),
+                        .init(color: TitheDark.ground.opacity(0), location: 0.55),
+                        .init(color: TitheDark.ground, location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
+                }
+                .frame(height: Metrics.photoHeight)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Metrics.gap) {
+                    TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+                    if let figure {
+                        TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+                    }
+                    ForEach(otherGoals, id: \.self) { line in
+                        Text(line)
+                            .font(TitheTypography.bodyLarge)
+                            .foregroundStyle(TitheDark.ink75)
+                            .titheLineBox(.homeFigureCaption)
+                    }
+                    ForEach(Array(fractions.enumerated()), id: \.offset) { _, fraction in
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                                Capsule().fill(TitheDark.red)
+                                    .frame(width: geo.size.width * min(1, max(0, fraction)))
+                            }
+                        }
+                        .frame(height: Metrics.trackHeight)
+                        .accessibilityHidden(true)
+                    }
+                    Text(untilLine)
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheDark.ink75)
+                        .titheLineBox(.homeStatusBody)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, TitheExitGateMetrics.gutter)
+                .padding(.bottom, TitheExitGateMetrics.bottom)
+                .padding(.top, -Metrics.overlap)
+            }
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    enum Copy {
+        /// P-136 (FINAL, addendum 47).
+        static let stepsToGo = "steps to go"
+        /// P-136's own words after the unit, for the derived form ("min to go").
+        static let toGoSuffix = "to go"
+        /// P-137 (FINAL): "Apps stay shielded until %@ steps, or until %@."
+        static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
+        /// P-138 (FINAL).
+        static let carryForwardInstead = "Carry it forward instead"
+    }
+
+    enum Metrics {
+        static let photo = "sessionPhoto-e7"
+        /// `height:400px`, the column `margin-top:-56px`, `gap:22px`, the track `height:6px`.
+        static let photoHeight: CGFloat = 400
+        static let overlap: CGFloat = 56
+        static let gap: CGFloat = 22
+        static let trackHeight: CGFloat = 6
+        /// The scrim's top stop, `rgba(34,22,12,0.6)`.
+        static let scrimTop: Double = 0.6
+    }
+}
+
 // MARK: - E9's presentation (one place, so the app and the fixture route present it alike)
 
 extension View {

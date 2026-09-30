@@ -91,6 +91,47 @@ enum RedesignExitChain {
         }
     }
 
+    // MARK: E7, earn back (step 3, Task 13; M2)
+
+    /// E7 for `.fitnessConsequenceActive`. Progress is what `FitnessConsequenceService` already
+    /// writes to the App Group goal keys on each poll; this re-reads them on the same 30-second
+    /// cadence (a `TimelineView`), never per second and never a store. Before the poller's first
+    /// tick the current reads zero (`startGoalPolling` zeroes it), so the earn-back baseline M2
+    /// captured is the floor, as the mint's own read is. "Carry it forward instead" is M2's
+    /// `chooseFitnessDebt()`.
+    struct EarnBackMount: View {
+        let sessionService: SessionService
+        let scheduledEnd: Date
+
+        var body: some View {
+            TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
+                let labels = RedesignSessionLoopMapping.earnBackLabels(
+                    components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
+                EarnBackScreen(
+                    eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
+                    figure: labels.figure,
+                    figureLabel: labels.figureLabel,
+                    otherGoals: labels.otherGoals,
+                    fractions: labels.fractions,
+                    untilLine: labels.untilLine,
+                    carryForwardAction: { sessionService.chooseFitnessDebt() }
+                )
+            }
+        }
+    }
+
+    /// `FitnessConsequenceService`'s own poll interval (`Timer.publish(every: 30 …)`).
+    nonisolated static let earnBackRefreshSeconds: TimeInterval = 30
+
+    /// The App Group goal(s), each current floored at the earn-back baseline M2 captured.
+    static func earnBackComponents(defaults: UserDefaults = AppGroup.defaults) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        let baselines = [defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent),
+                         defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)]
+        return fitnessComponents(SessionService.fitnessProgressSnapshot(defaults), defaults: defaults)
+            .enumerated()
+            .map { index, c in .init(type: c.type, target: c.target, current: max(c.current, baselines[min(index, 1)])) }
+    }
+
     // MARK: fitnessExit, E6 (M1, founder conversion, register section T addendum 45)
 
     /// What each E6 choice asks of the engine. Pure, so the mapping is pinned without a

@@ -298,6 +298,14 @@ enum AppGroup {
         /// Double — target for the OPTIONAL secondary fitness metric. Absent for single-goal.
         static let fitnessGoalSecondaryTarget = "tithe.fitness.secondaryTargetGoal"
 
+        /// Step 3, M2 (founder conversion, register section T addendum 45): the progress on
+        /// record when earn back began. `startGoalPolling` zeroes `fitnessGoalCurrent` and its
+        /// first tick is 30 s out, so carrying forward from earn back inside that window would mint
+        /// the whole target; `chooseFitnessDebt` from earn back reads the larger of the two.
+        static let fitnessEarnBackBaselineCurrent = "tithe.fitness.earnBackBaselineCurrent"
+        /// The same baseline for the optional secondary metric.
+        static let fitnessEarnBackBaselineSecondaryCurrent = "tithe.fitness.earnBackBaselineSecondaryCurrent"
+
         /// String (FitnessGoalType rawValue) — the OPTIONAL secondary fitness metric type
         /// (e.g. exerciseMinutes). Absent for single-goal sessions.
         static let fitnessGoalSecondaryType = "tithe.fitness.secondaryGoalType"

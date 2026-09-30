@@ -471,6 +471,17 @@ enum ScreenFixtures {
     /// E8's one row at the fixture figures.
     static let carriedRows = [ConsequenceCarriedScreen.Row(delivered: carriedDeliveredLabel, target: carriedTargetFigure,
                                                            deliveredLabel: carriedDeliveredCaption, fraction: carriedFraction)]
+    /// Step 3, Task 13: E7 at the board's figures (8,000 steps, 3,200 delivered, "or until 5:30 PM"),
+    /// and a compound goal adding 30 min with 10 delivered.
+    static let earnBackEyebrow = "Afternoon"
+    static var earnBackEnd: Date {
+        Calendar.current.date(bySettingHour: 17, minute: 30, second: 0, of: Date()) ?? Date()
+    }
+    static func earnBackComponents(compound: Bool) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        let steps = RedesignSessionLoopMapping.FitnessComponent(type: .steps, target: 8_000, current: 3_200)
+        return compound ? [steps, .init(type: .exerciseMinutes, target: 30, current: 10)] : [steps]
+    }
+
     /// B2 fix round: a compound goal (8,000 steps and 30 min). `stepsMet` has steps done and 10 of
     /// 30 min; `bothShort` has 3,200 steps and 10 min. Drawn through the live mapping.
     static func fitnessCompound(stepsMet: Bool) -> [RedesignSessionLoopMapping.FitnessComponent] {
