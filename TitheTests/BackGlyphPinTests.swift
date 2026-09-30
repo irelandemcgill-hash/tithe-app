@@ -247,9 +247,13 @@ final class BackGlyphPinTests: XCTestCase {
     ///
     ///   ManifestoScreen            `Tithe Manifesto.dc.html:49`   `m15 18-6-6 6-6` (19x19, sw 1.6)
     ///   ShieldPhaseScreens         `Tithe Shield.dc.html:110`     `M15 18l-6-6 6-6` (20x20, sw 1.6)
-    ///   CommitFlowSessionScreens   `Tithe Commit Flow.dc.html:146` commitPaths (20x20, sw 1.6)
-    ///                              `Tithe Commit Flow.dc.html:172` commitReview (20x20, sw 1.6)
-    ///                              `Tithe Commit Flow.dc.html:240` commitUnlock (20x20, sw 1.6)
+    ///   CommitFlowSessionScreens   `Session Loop Workbench.dc.html` S2 commitPaths (22x22, sw 1.5)
+    ///                              `Session Loop Workbench.dc.html` S3 commitReview (22x22, sw 1.5)
+    ///                              `Session Loop Workbench.dc.html` E1 commitUnlock (22x22, sw 1.5)
+    ///   (DATED CORRECTION 2026-09-30, step 3 merge: these three read `Tithe Commit Flow.dc.html:146`
+    ///   / `:172` / `:240`, 20x20 at sw 1.6. The setup branch moved S2 and S3 to the handoff's Session
+    ///   Loop board and the exits branch moved E1; each branch left one Commit Flow site standing,
+    ///   so the row held until the merge. The board draws `width="22" height="22" stroke-width="1.5"`.)
     ///   LinkConsentScreen          `Tithe Link Account.dc.html:41` `M15 18l-6-6 6-6` (19x19, sw 1.7)
     ///
     /// `PermissionsScreen` is deliberately ABSENT: `Tithe Permissions.dc.html:38`
@@ -302,8 +306,8 @@ final class BackGlyphPinTests: XCTestCase {
          "static let backGlyphSize: CGFloat = 20",
          "static let backGlyphStrokeWidth: CGFloat = 1.6", "Tithe Shield.dc.html:110"),
         ("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift", 3,
-         "static let backGlyphSize: CGFloat = 20",
-         "static let backGlyphStrokeWidth: CGFloat = 1.6", "Tithe Commit Flow.dc.html:146/172/240"),
+         "static let backGlyphSize: CGFloat = 22",
+         "static let backGlyphStrokeWidth: CGFloat = 1.5", "Session Loop Workbench.dc.html S2/S3/E1"),
         ("Tithe/Screens/Redesign/LinkConsentScreen.swift", 1,
          "static let backGlyphSize: CGFloat = 19",
          "static let backGlyphStrokeWidth: CGFloat = 1.7", "Tithe Link Account.dc.html:41"),
