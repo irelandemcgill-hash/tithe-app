@@ -305,6 +305,15 @@ enum RedesignSessionLoopMapping {
         )
     }
 
+    /// E8c's P-155 line, "1,100 of 1,500 steps delivered. It stays on the record.", unit-aware as
+    /// E6's lines are (`fitnessExitLabels`): another unit carries its own word, never "steps".
+    static func passedLine(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
+        let unit = goalType ?? .steps
+        let format = ConsequenceCarriedScreen.Copy.passedFormat.replacingOccurrences(of: " steps", with: "")
+        return String(format: format, Int(max(0, min(current, target))).formatted(),
+                      LedgerNarrative.movementPhrase(goalType: unit, amount: target))
+    }
+
     static func targetLabel(target: Double, goalType: FitnessGoalType?) -> String {
         LedgerNarrative.movementPhrase(goalType: goalType, amount: target)
     }

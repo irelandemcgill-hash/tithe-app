@@ -230,6 +230,37 @@ final class SessionLoopPinTests: XCTestCase {
         }
     }
 
+    /// Step 3, Task 14. E8, E8b and E8c are covers: no back chevron, the quiet-tone "Done". E8c
+    /// draws no days-remaining line. E9 is an in-app sheet, not the system alert.
+    ///
+    /// *** NAMED MUTANT `s3t14-chevron`: `TitheSessionChrome(backAction:)` back on E8b; dies. ***
+    /// *** NAMED MUTANT `s3t14-alert`: TitheApp back on `.alert(CopyBank.ShieldRestore.failedTitle`; dies. ***
+    func testTheCarriedFamilyIsCoversAndE9IsASheet() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        guard let carried = source.range(of: "struct ConsequenceCarriedScreen"),
+              let completed = source.range(of: "struct ConsequenceCompletedScreen"),
+              let confirm = source.range(of: "// MARK: - E9's presentation") ?? source.range(of: "extension View") else {
+            return XCTFail("the carried family was not found")
+        }
+        let family = String(source[carried.lowerBound..<confirm.lowerBound])
+        XCTAssertFalse(family.contains("TitheSessionChrome"), "E8, E8b, E8c draw no chrome")
+        XCTAssertFalse(family.contains("backAction"), "E8, E8b, E8c have no back")
+        XCTAssertEqual(family.components(separatedBy: "TithePillButton(Copy.cta, style: .quietTone, action: doneAction)").count - 1, 3)
+        guard let passedStart = family.range(of: "private var passed: some View {") else { return XCTFail("E8c body") }
+        let passed = String(family[passedStart.lowerBound..<(family.range(of: "enum Copy", range: passedStart.upperBound..<family.endIndex)?.lowerBound ?? family.endIndex)])
+        XCTAssertFalse(passed.contains("windowLabel"), "E8c draws no days line")
+        XCTAssertFalse(passed.contains("windowLine"), "E8c draws no days line")
+        _ = completed
+
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertFalse(app.contains(".alert(\n                CopyBank.ShieldRestore.failedTitle"))
+        XCTAssertFalse(app.contains("CopyBank.ShieldRestore"), "the system alert is gone")
+        XCTAssertTrue(app.contains(".titheShieldRestoreFailedSheet(isPresented: $showShieldRestoreFailedNotice)"))
+        XCTAssertTrue(source.contains(".presentationDetents([.large])"))
+        XCTAssertTrue(source.contains(".presentationBackground(TitheDark.tile)"))
+        XCTAssertEqual(ShieldRestoreFailedSheet.Metrics.radius, 28)
+    }
+
     // MARK: - Acceptance 3 — the 900ms hold
 
     /// "Hold-to-step-away runs 900ms and cancels cleanly on early release."
@@ -535,18 +566,19 @@ final class SessionLoopPinTests: XCTestCase {
 
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.eyebrow, "Carried")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .open), "The movement is open.")
-        XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .expired), "The two days passed.")
+        // 2026-09-30 (step 3, Task 14): P-139 replaces "The two days passed."
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .expired), "The time passed.")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .open), "2 days remaining")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .expired), "Closed")
-        XCTAssertEqual(
-            ConsequenceCarriedScreen.Copy.footnote(for: .open, shortfall: "400 steps"),
-            "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
-        )
-        XCTAssertEqual(
-            ConsequenceCarriedScreen.Copy.footnote(for: .expired, shortfall: "400 steps"),
-            "400 steps was not delivered. It stays on the record."
-        )
-
+        // 2026-09-30 (step 3, Task 14): P-159 is E8's footnote; E8c's line is P-155 (the shortfall
+        // sentence retired).
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.footnote,
+                       "Tithe reads this from Apple Health. Nothing is settled until the target is reached.")
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedFormat, "%@ of %@ steps delivered. It stays on the record.")
+        XCTAssertEqual(ShieldRestoreFailedSheet.Copy.title, "The shield didn't come back.")
+        XCTAssertEqual(ShieldRestoreFailedSheet.Copy.body,
+                       "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like.")   // P-140
+        XCTAssertEqual(ShieldRestoreFailedSheet.Copy.continueCTA, "Continue")
         XCTAssertEqual(ConsequenceCompletedScreen.Copy.headline(target: "1,500 steps"), "1,500 steps delivered.")
         XCTAssertEqual(ConsequenceCompletedScreen.Copy.sub, "Settled. Nothing is carried.")
 

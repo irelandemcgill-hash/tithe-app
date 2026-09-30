@@ -745,18 +745,21 @@ struct DebugScreenRouter: View {
                 state: .open,
                 delivered: ScreenFixtures.carriedDeliveredLabel,
                 target: ScreenFixtures.fitnessStepTargetLabel,
-                fraction: ScreenFixtures.carriedFraction,
-                shortfall: ScreenFixtures.carriedShortfallLabel
+                fraction: ScreenFixtures.carriedFraction
             )
         case .conseqCompleted:
-            ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel)
+            // Step 3, Task 14 capture aids: `-titheSeedTerminal nofigure` draws E8b with no figure
+            // on record; `-titheSeedTerminal shieldRestoreFailed` presents E9's sheet over it.
+            let seed = ProcessInfo.processInfo.arguments.value(after: "-titheSeedTerminal")
+            ConsequenceCompletedScreen(target: seed == "nofigure" ? nil : ScreenFixtures.fitnessStepTargetLabel)
+                .titheShieldRestoreFailedSheet(isPresented: .constant(seed == "shieldRestoreFailed"), onContinue: {})
         case .conseqExpired:
             ConsequenceCarriedScreen(
                 state: .expired,
                 delivered: ScreenFixtures.carriedDeliveredLabel,
                 target: ScreenFixtures.fitnessStepTargetLabel,
                 fraction: ScreenFixtures.carriedFraction,
-                shortfall: ScreenFixtures.carriedShortfallLabel
+                passedLine: ScreenFixtures.carriedPassedLine
             )
         case .conseqConfirm:
             // Pre-release fixes Task 4 (hunt #17), 2026-09-20. `-titheCauseVariant` draws the

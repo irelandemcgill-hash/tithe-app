@@ -237,6 +237,18 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(zero.fraction, 0)
     }
 
+    /// Step 3, Task 14 (P-155): E8c's line at the fixture's figures, and unit-aware.
+    ///
+    /// *** NAMED MUTANT `s3t14-passed`: `passedLine` draws the shortfall instead of the delivered figure; dies. ***
+    func test_passedLineStatesWhatWasDelivered() {
+        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 1_500, current: 1_100, goalType: .steps),
+                       ScreenFixtures.carriedPassedLine)
+        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 8_000, current: 3_200, goalType: .steps),
+                       "3,200 of 8,000 steps delivered. It stays on the record.")
+        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 30, current: 12, goalType: .exerciseMinutes),
+                       "12 of 30 min delivered. It stays on the record.")
+    }
+
     func test_windowLineSingularAndClosed() {   // P-3
         XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 2), "2 days remaining")
         XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 1), "1 day remaining")

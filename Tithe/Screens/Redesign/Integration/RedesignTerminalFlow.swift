@@ -129,8 +129,8 @@ struct RedesignTerminalFlow: View {
             delivered: block.delivered,
             target: block.target,
             fraction: block.fraction,
-            shortfall: block.shortfall,
             windowLabel: block.window,
+            passedLine: RedesignSessionLoopMapping.passedLine(target: f.target, current: f.current, goalType: f.goalType),
             doneAction: { sessionService.returnToIdle() }
         )
     }

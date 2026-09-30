@@ -1140,19 +1140,15 @@ struct TitheApp: App {
             } message: {
                 Text(CopyBank.StoreRecovery.recoveredBody)
             }
-            // Same alert rationale as above. Armed when a "Stay focused" resume
-            // could not restore app blocking: SessionService ends the session and
-            // charges nothing, and this is what tells the member so — otherwise
-            // the session just disappears with no explanation.
-            .alert(
-                CopyBank.ShieldRestore.failedTitle,
-                isPresented: $showShieldRestoreFailedNotice
-            ) {
-                Button(CopyBank.ShieldRestore.failedDismiss) {
-                    AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
-                }
-            } message: {
-                Text(CopyBank.ShieldRestore.failedBody)
+            // Armed when a "Stay focused" resume could not restore app blocking:
+            // SessionService ends the session and charges nothing, and this is what
+            // tells the member so. Step 3, Task 14 (Q19): E9, an in-app sheet in the
+            // board's grammar (large detent, tile, radius 28) in place of the system
+            // alert, which could not be styled and said "session", "owed" and
+            // "charged". Same flag, same dismissal; no engine change.
+            .titheShieldRestoreFailedSheet(isPresented: $showShieldRestoreFailedNotice) {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+                showShieldRestoreFailedNotice = false
             }
             .onChange(of: sessionService.phase) { _, _ in
                 if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed) {
