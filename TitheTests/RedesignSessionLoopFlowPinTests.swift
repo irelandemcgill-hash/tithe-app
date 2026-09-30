@@ -560,14 +560,20 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (t3-pick-no-write) — drop the method write from the pick: dies here. ***
     func test_thePathPickWritesTheMembersMethodAndReSeedsTheStake() throws {
         let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
-        let body = try XCTUnwrap(Self.balanced(setup, from: "pickAction: { path in"), "no pickAction")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 7): the pick's body is `applyPathPick`, shared
+        // by the two doors onto the chooser (the path pill and the board layout's destination
+        // line, Q4); each door calls it and closes its own cover.
+        let body = try XCTUnwrap(Self.balanced(setup, from: "private func applyPathPick(_ path: RedesignOnboardingPath) {"),
+                                 "no applyPathPick")
+        XCTAssertEqual(setup.components(separatedBy: "applyPathPick(path)").count - 1, 2, "both doors pick through it")
+        XCTAssertTrue(setup.contains("applyPathPick(path)\n                            showPathChooser = false"))
+        XCTAssertTrue(setup.contains("applyPathPick(path)\n                    boardPathChooserShown = false"))
 
         XCTAssertTrue(body.contains("let picked = RedesignPathMapping.method(for: path)"))
         XCTAssertTrue(body.contains("onboardingState.selectedMethod = picked"),
                       "the pick writes the member's method, the same write the `.paths` step makes")
         XCTAssertTrue(body.contains("TitheHaptics.selection()"), "the act is acknowledged, quietly")
         XCTAssertTrue(body.contains("seedStakeForCurrentPath()"), "and the stake is re-seeded onto the new path's curve")
-        XCTAssertTrue(body.contains("showPathChooser = false"), "the cover closes on the pick")
         XCTAssertFalse(body.contains("sessionService."), "a path change starts nothing and settles nothing")
 
         // The re-seed is the SAME two lines `loadStateOnAppear` already ran, folded onto one
@@ -619,7 +625,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// current, which is the same defect the raw optional had: dies here. ***
     func test_thePathPickComparesAgainstThePathTheChooserDisplayed() throws {
         let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
-        let body = try XCTUnwrap(Self.balanced(setup, from: "pickAction: { path in"), "no pickAction")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 7): the pick's body is `applyPathPick`.
+        let body = try XCTUnwrap(Self.balanced(setup, from: "private func applyPathPick(_ path: RedesignOnboardingPath) {"),
+                                 "no applyPathPick")
 
         XCTAssertTrue(body.contains("let displayed = onboardingState.selectedMethod ?? .future"),
                       "captured BEFORE the write, and defaulted the way the chooser's `selected:` defaults")
@@ -780,8 +788,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         // Fitness member, a capture route with no fixture twin.
         // A1 review (2026-09-30): sixteen, with S5's two duration captures; seventeen with S3's
         // Fitness capture (step 3, Task 5).
-        XCTAssertEqual(SessionSeed.nodes.count, 17,
-                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong, commitReviewFitness")
+        // Eighteen with S1's Fitness capture (step 3, Task 7).
+        XCTAssertEqual(SessionSeed.nodes.count, 18,
+                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong, commitReviewFitness, sessionSetupFitness")
+        XCTAssertEqual(SessionSeed.setupStep(for: "sessionSetupFitness"), 0)
         XCTAssertEqual(SessionSeed.setupStep(for: "commitReviewFitness"), 2)
         XCTAssertEqual(SessionSeed.method(for: "commitReviewFitness"), .wellbeing)
         XCTAssertEqual(SessionSeed.refusalNotice(arguments: ["-titheSeedStartRefusal", "obligationOutstanding"]),

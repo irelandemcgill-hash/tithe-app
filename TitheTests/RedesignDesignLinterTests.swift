@@ -161,6 +161,7 @@ final class RedesignDesignLinterTests: XCTestCase {
         "Tithe/Screens/Redesign/PermissionsScreen.swift",          // mock OS chrome, `.system(size: 12)`
         "Tithe/Components/Redesign/TitheTabBar.swift",             // handoff tab bar labels in caps (ruling B, 2026-09-29; board H11)
         "Tithe/Screens/Redesign/HomeScreen.swift",                 // the Home date header, tracked caps (Step 2 Task 4; board H11 "SATURDAY 26 SEPTEMBER")
+        "Tithe/Screens/Redesign/SessionSetupScreen.swift",         // S1's section eyebrows, Futura 12 / 0.16em caps (step 3 Task 7; board S1 "TIME TO RECLAIM")
     ]
 
     func testUppercaseIsConfinedToItsAllowList() throws {

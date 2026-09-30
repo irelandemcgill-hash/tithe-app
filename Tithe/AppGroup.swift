@@ -198,6 +198,13 @@ enum AppGroup {
         /// Data — JSON-encoded FamilyActivitySelection for blocked apps.
         static let blockedAppsData = "tithe.session.blockedAppsData"
 
+        /// Data — JSON-encoded FamilyActivitySelection: the last apps the member chose on the setup
+        /// screen (step 3, Task 7; plan Q2). `SessionService.clearActiveSession` removes
+        /// `blockedAppsData` after every hour; the redesign setup screen writes this key alongside it
+        /// and reads it back when `blockedAppsData` is gone, so the next setup opens on the member's
+        /// own apps. Only the setup screen reads or writes it; the shield never does.
+        static let setupLastAppSelection = "tithe.setup.lastAppSelection"
+
         /// Bool — whether a focus session is currently active (read by extensions).
         static let sessionIsActive = "tithe.session.isActive"
 

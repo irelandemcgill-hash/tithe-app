@@ -1013,6 +1013,10 @@ struct TitheTypography {
     /// the column (`ShieldScreen.Metrics.figureMinimumScale`) rather than wrap. Natural line, so
     /// no `LineBox`.
     static let shieldTimeLeftFigure = Font.custom(Face.bold, size: 112, relativeTo: .largeTitle)
+    /// Step 3, Task 7 — S1's stake, "$40" (`Session Loop Workbench.dc.html`, S1:
+    /// `font-weight:700;font-size:80px;letter-spacing:-0.04em;line-height:0.95`), and a Fitness
+    /// member's goal in its place (Q3). Natural line, so no `LineBox`.
+    static let setupStakeFigure = Font.custom(Face.bold, size: 80, relativeTo: .largeTitle)
     /// Step 2, Task 12 — H11's insight line, "Tuesdays are your most focused day."
     /// (`Home Workbench.dc.html`, H11: `font-weight:500;font-size:22px;line-height:1.3;
     /// letter-spacing:-0.01em`). Medium 22, `homeProtectedLine`'s face and size.
@@ -1114,6 +1118,8 @@ struct TitheTypography {
         static var sessionReclaimedHeadline: CGFloat { homeRecordDisplayFigure }
         /// Step 3, Task 5 — see `sessionReviewHeadline`'s own doc comment.
         static let sessionReviewHeadline: CGFloat = -1.44   // 48 × -0.03
+        /// Step 3, Task 7 — see `setupStakeFigure`'s own doc comment.
+        static let setupStakeFigure: CGFloat = -3.2   // 80 × -0.04
         /// Step 3, Task 3 — see `shieldTimeLeftFigure`'s own doc comment.
         static let shieldTimeLeftFigure: CGFloat = -5.04   // 112 × -0.045
         /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
@@ -1595,6 +1601,8 @@ struct TitheTypography {
         ("homeRecordDisplayFigure", homeRecordDisplayFigure),
         // Step 3, Task 3 (S5's time left) — the board's S5 frame.
         ("shieldTimeLeftFigure", shieldTimeLeftFigure),
+        // Step 3, Task 7 (S1's stake) — the board's S1 frame.
+        ("setupStakeFigure", setupStakeFigure),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not

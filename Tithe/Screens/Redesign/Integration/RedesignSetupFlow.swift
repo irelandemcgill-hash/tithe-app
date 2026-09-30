@@ -67,7 +67,12 @@ struct RedesignSetupFlow: View {
             case .setup:
                 // Q4 (step 3, Task 6): S3 follows S1 directly; S2 is S1's destination line.
                 SessionSetupView(onContinue: { flow.advanceSkippingPaths() },
-                                 onGoalChosen: { flow.chosenGoal = ($0, $1) })
+                                 onGoalChosen: { flow.chosenGoal = ($0, $1) },
+                                 // Step 3, Task 7: the board's S1 over the shipped screen's state.
+                                 boardLayout: true,
+                                 linkedAccountName: linkedAccountName,
+                                 memberDestinationName: memberDestinationName,
+                                 shieldedCountOverride: shieldedCountOverride)
                     .transition(stepTransition)
             case .paths:
                 CommitPathsScreen(
@@ -121,6 +126,8 @@ struct RedesignSetupFlow: View {
         .onChange(of: activitySelection) { _, newSelection in
             if let encoded = try? JSONEncoder().encode(newSelection) {
                 AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+                // Q2 (step 3, Task 7): the same last-choice key the board's S1 keeps.
+                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection)
             }
         }
     }

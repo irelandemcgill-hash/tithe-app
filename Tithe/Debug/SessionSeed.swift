@@ -20,7 +20,9 @@ enum SessionSeed {
                                   // long "12h 30m", to see the figure scale down rather than wrap.
                                   "sessionActiveBoard", "sessionActiveLong",
                                   // Step 3, Task 5: S3 for a Fitness member (the goal in its units).
-                                  "commitReviewFitness"]
+                                  "commitReviewFitness",
+                                  // Step 3, Task 7: S1 for a Fitness member (the goal in the hero).
+                                  "sessionSetupFitness"]
 
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedSession"), nodes.contains(name) else { return nil }
@@ -64,7 +66,7 @@ enum SessionSeed {
     /// "8h" / "104h" on unlock, "3h" on the gates and completion, "20:00 to 22:00" on review.
     static func values(for node: String) -> Values {
         switch node {
-        case "sessionSetup", "commitPaths", "commitReview", "commitReviewFitness":
+        case "sessionSetup", "commitPaths", "commitReview", "commitReviewFitness", "sessionSetupFitness":
             return Values(phase: "setup", durationMinutes: 120, remainingSeconds: 120 * 60, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
         case "sessionActive", "sessionActiveFitness":
             // 125 min total; 0.42 elapsed = 3,150 s (the dial's progress). Step 2, Task 10: time left
@@ -108,7 +110,7 @@ enum SessionSeed {
     static func method(for node: String) -> TitheMethod {
         switch node {
         case "fitnessExit", "conseqActive", "conseqCompleted", "conseqExpired", "sessionActiveFitness",
-             "commitReviewFitness": return .wellbeing
+             "commitReviewFitness", "sessionSetupFitness": return .wellbeing
         case "conseqConfirm": return .cause
         default: return .future
         }

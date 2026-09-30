@@ -67,6 +67,17 @@ enum RedesignSessionLoopMapping {
         /// goal's own phrase then ", Apple Health" (`fitnessPanelLine`), which is P-121 exactly for
         /// a steps goal and names the unit for the others ("30 min, Apple Health").
         static let fitnessPanelFormat = "%@, Apple Health"
+        /// S1 (step 3, Task 7). The destination line, "To %@" (P-123's word, with the resolver's
+        /// destination).
+        static let setupDestinationFormat = "To %@"
+        /// Q1: the start is always now. The shipped terms screen's own value for this row.
+        static let setupStartsNow = "Now"
+        /// P-118 (step 3, FINAL): "End early and %@ moves to %@, by you." (resolver; replaces the
+        /// board's "to your savings").
+        static let setupMoneyConsequenceFormat = "End early and %@ moves to %@, by you."
+        /// P-161 (step 3, FINAL): "End early and %@ steps are yours to deliver." Composed over the
+        /// goal's own phrase (`setupFitnessConsequence`), which is P-161 exactly for a steps goal.
+        static let setupFitnessConsequenceFormat = "End early and %@ are yours to deliver."
         static let causeDestinationFallback = "your chosen cause"
     }
 
@@ -175,6 +186,21 @@ enum RedesignSessionLoopMapping {
                 ?? Copy.fitnessDestinationFallback,
             .philanthropy: charityName ?? Copy.causeDestinationFallback,
         ]
+    }
+
+    /// S1's destination line: "To Chase Savings".
+    static func setupDestinationLine(_ destination: String) -> String {
+        String(format: Copy.setupDestinationFormat, destination)
+    }
+
+    /// P-118: "End early and $40 moves to Chase Savings, by you."
+    static func setupMoneyConsequence(amount: String, destination: String) -> String {
+        String(format: Copy.setupMoneyConsequenceFormat, amount, destination)
+    }
+
+    /// P-161: "End early and 8,000 steps are yours to deliver."
+    static func setupFitnessConsequence(goalType: FitnessGoalType, target: Double) -> String {
+        String(format: Copy.setupFitnessConsequenceFormat, LedgerNarrative.movementPhrase(goalType: goalType, amount: target))
     }
 
     /// P-121: "8,000 steps, Apple Health".

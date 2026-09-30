@@ -1032,4 +1032,113 @@ extension SessionLoopPinTests {
         XCTAssertEqual(RedesignPathMapping.offeredPaths(savingsEnabled: false), [.fitness, .philanthropy])
         XCTAssertEqual(RedesignPathMapping.offeredPaths(savingsEnabled: true), [.future, .fitness, .philanthropy])
     }
+
+    // MARK: Task 7, S1 Terms (`S1 Terms.png`, the board's S1 frame)
+
+    private static func termsScreenSource() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/SessionSetupScreen.swift"))
+        guard let start = code.range(of: "struct SetupTermsScreen") else { throw SourceScanError.rootNotFound("SetupTermsScreen") }
+        return String(code[start.lowerBound...])
+    }
+
+    private static func boardContentSource() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/SessionSetupView.swift"))
+        guard let start = code.range(of: "private var boardContent: SetupTermsScreen.Content {"),
+              let end = code.range(of: "private func loadStateOnAppear() {", range: start.upperBound..<code.endIndex)
+        else { throw SourceScanError.rootNotFound("boardContent") }
+        return String(code[start.lowerBound..<end.lowerBound])
+    }
+
+    /// Her words: "To %@" (P-123's word) with the resolver's destination, P-118 "End early and %@
+    /// moves to %@, by you." on money, P-161 "End early and %@ steps are yours to deliver." on
+    /// Fitness, and "Now" for Starts (Q1).
+    ///
+    /// *** NAMED MUTANT `t7-p118-savings` (the destination argument dropped for "your savings"):
+    /// dies on the P-118 row. ***
+    func test_s1WordsAreP118P161AndTheResolversDestination() throws {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertEqual(M.setupDestinationLine("Chase Savings"), "To Chase Savings")
+        XCTAssertEqual(M.setupMoneyConsequence(amount: "$40", destination: "Chase Savings"),
+                       "End early and $40 moves to Chase Savings, by you.")
+        XCTAssertEqual(M.setupFitnessConsequence(goalType: .steps, target: 8_000),
+                       "End early and 8,000 steps are yours to deliver.")
+        XCTAssertEqual(M.Copy.setupStartsNow, "Now")
+        let content = try Self.boardContentSource()
+        XCTAssertTrue(content.contains("DestinationNaming.destination(method: method, causeName: onboardingState.selectedCharity?.name,"))
+        XCTAssertTrue(content.contains("? RedesignSessionLoopMapping.Copy.fitnessDestinationFallback"), "Fitness goes to Apple Health")
+        XCTAssertFalse(content.contains("redirectLabel"), "a path name is not a destination")
+        XCTAssertFalse(content.contains("pathShortLabel"), "a path name is not a destination")
+        for line in [M.Copy.setupMoneyConsequenceFormat, M.Copy.setupFitnessConsequenceFormat] {
+            XCTAssertFalse(line.lowercased().contains("savings"))
+            XCTAssertFalse(line.lowercased().contains("session"))
+        }
+    }
+
+    /// The board's S1, with her rulings: Starts "Now" and not tappable (Q1), Ends tappable (the
+    /// length), Length derived with no chevron; no calendar card or toggle (REVISION item 21) and
+    /// no "Recurring"; a Fitness member's hero is the goal and there is no slider (Q3); the red
+    /// edge on the app row only; the X top-right; the glass "Start reclaiming" pinned.
+    ///
+    /// *** NAMED MUTANTS `t7-starts-tappable` (Starts takes `endsAction`) and `t7-fitness-slider`
+    /// (`showsSlider: true`): each dies on its own assertion. ***
+    func test_s1LayoutFollowsTheBoardAndHerRulings() throws {
+        let screen = try Self.termsScreenSource()
+        XCTAssertTrue(screen.contains("row(label: content.startsLabel, value: content.startsValue, action: nil)"), "Starts takes no tap")
+        XCTAssertTrue(screen.contains("row(label: content.endsLabel, value: content.endsValue, action: endsAction)"))
+        XCTAssertTrue(screen.contains("row(label: content.lengthLabel, value: content.lengthValue, action: nil, isDerived: true)"))
+        for retired in ["alendar", "Recurring", "recurring", "Repeats"] {
+            XCTAssertFalse(screen.contains(retired), "S1 draws no \(retired)")
+        }
+        XCTAssertEqual(screen.components(separatedBy: "HomeShieldEdge()").count - 1, 1, "the edge marks the app row only")
+        XCTAssertTrue(screen.contains("TithePillButton(content.ctaLabel, style: .glass, action: startAction)"))
+        XCTAssertTrue(screen.contains(".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)"), "the X top-right")
+        XCTAssertTrue(screen.contains("if content.showsSlider {"))
+        let content = try Self.boardContentSource()
+        XCTAssertTrue(content.contains("showsSlider: !isFitness,"), "Q3: no slider on Fitness")
+        XCTAssertTrue(content.contains("heroUnit: isFitness ? fitnessUnitNoun(fitnessUnit) : nil,"))
+        XCTAssertTrue(content.contains("lengthValue: TitheType.fmtDur(durationMinutes * 60),"))
+        typealias Metrics = SetupTermsScreen.Metrics
+        XCTAssertEqual(Metrics.headerTop, 100)
+        XCTAssertEqual(Metrics.gutter, 28)
+        XCTAssertEqual(Metrics.rowMinHeight, 56)
+        XCTAssertEqual(Metrics.rowRadius, 16)
+        XCTAssertEqual(Metrics.rowGap, 6)
+        XCTAssertEqual(Metrics.tileSize, 26)
+        XCTAssertEqual(Metrics.closeTop, 52)
+        XCTAssertEqual(Metrics.closeTrailing, 24)
+        XCTAssertEqual(Metrics.ctaBottom, 34)
+        XCTAssertEqual(TitheTypography.RedesignTracking.setupStakeFigure, 80 * -0.04, accuracy: 0.0001)
+        // Only the redesign flow draws the board; the shipped flow is unchanged.
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains("boardLayout: true,"))
+        let shipped = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SetupFlowView.swift"))
+        XCTAssertFalse(shipped.contains("boardLayout"))
+    }
+
+    /// Q2: the setup screen keeps the member's last app selection under a NEW key
+    /// (`setupLastAppSelection`), written beside `blockedAppsData` and read back when the end of an
+    /// hour has cleared it. `blockedAppsData` keeps its meaning and `SessionService` is not touched.
+    ///
+    /// *** NAMED MUTANTS `t7-q2-no-restore` (the fallback read dropped) dies on the restore row;
+    /// `t7-q2-no-write` (the board's write dropped) dies on the source assertion. ***
+    func test_s1KeepsTheLastAppSelectionUnderItsOwnKey() throws {
+        let suite = UserDefaults(suiteName: "test.s1.lastSelection.\(UUID().uuidString)")!
+        let live = Data("live".utf8), last = Data("last".utf8)
+        XCTAssertNil(SessionSetupView.selectionData(keepsLastSelection: true, defaults: suite))
+        suite.set(last, forKey: AppGroup.Keys.setupLastAppSelection)
+        XCTAssertEqual(SessionSetupView.selectionData(keepsLastSelection: true, defaults: suite), last,
+                       "after an hour cleared the live key, the board opens on the member's last choice")
+        XCTAssertNil(SessionSetupView.selectionData(keepsLastSelection: false, defaults: suite), "the shipped layout is unchanged")
+        suite.set(live, forKey: AppGroup.Keys.blockedAppsData)
+        XCTAssertEqual(SessionSetupView.selectionData(keepsLastSelection: true, defaults: suite), live, "the live key wins")
+        XCTAssertNotEqual(AppGroup.Keys.setupLastAppSelection, AppGroup.Keys.blockedAppsData)
+        let setup = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupView.swift"))
+        XCTAssertTrue(setup.contains("if boardLayout { AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }"))
+        XCTAssertTrue(setup.contains("if let data = Self.selectionData(keepsLastSelection: boardLayout),"))
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains("AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection)"))
+        for engine in ["Tithe/Services/SessionService.swift", "Tithe/Services/ShieldEnforcementService.swift"] {
+            XCTAssertFalse(try Self.sourceFile(engine).contains("setupLastAppSelection"), "\(engine) never reads the setup's key")
+        }
+    }
 }
