@@ -152,6 +152,45 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    // MARK: - Step 3, plan REVISION item 11 (spec F3): what a Fitness early exit draws
+
+    /// One row per case. A debt is checked before any settled arm, so "Settled. Nothing is
+    /// carried." never shows while a debt exists.
+    ///
+    /// *** NAMED MUTANT `f3-settled-first`: the settled arm checked before the debt; dies. ***
+    /// *** NAMED MUTANT `f3-no-e9`: the restore flag ignored; dies. ***
+    /// *** NAMED MUTANT `f3-figure`: the figure shown whenever a goal exists; dies. ***
+    func test_aFitnessEarlyExitDrawsWhatActuallyHappened() {
+        typealias T = RedesignTerminalFlow
+        // The shield did not come back (reapplyShields' flag) → E9.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: true, hasStoredDebt: false, target: 8_000, isDischarged: false),
+                       .shieldRestoreFailed)
+        // A debt was minted (or stands) → E8, even when the goal also reads met.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, target: 8_000, isDischarged: false), .carried)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, target: 8_000, isDischarged: true), .carried)
+        // Discharged (every goal met before the break) → E8b with the figure.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, target: 8_000, isDischarged: true),
+                       .settled(showsFigure: true))
+        // No goal on record → E8b's settled line alone.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, target: 0, isDischarged: false),
+                       .settled(showsFigure: false))
+        // Health unverified (a goal, not met, no debt) → the settled line alone, no delivery claimed.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, target: 8_000, isDischarged: false),
+                       .settled(showsFigure: false))
+    }
+
+    /// The seams: the flow switches on the predicate for a Fitness `.earlyExit`, and `TitheApp`
+    /// does not present E9's sheet while Home's terminal cover is up (that cover draws E9).
+    func test_theFitnessEarlyExitArmAndTheSheetGuardAreWired() throws {
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift"))
+        XCTAssertTrue(flow.contains("wellbeingEarlyExit"))
+        XCTAssertTrue(flow.contains("let terminal = Self.fitnessExitTerminal("))
+        XCTAssertTrue(flow.contains("hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil"))
+        XCTAssertTrue(flow.contains("shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed)"))
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("!RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod)"))
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

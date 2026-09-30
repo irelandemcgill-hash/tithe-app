@@ -27,8 +27,7 @@ struct RedesignTerminalFlow: View {
             .onAppear(perform: Self.playArrivalCue)
         case .earlyExit:
             if onboardingState.selectedMethod == .wellbeing {
-                carried(.open)
-                    .onAppear(perform: Self.playArrivalCue)
+                wellbeingEarlyExit
             } else {
                 // Unreachable under the flag: `RedesignTerminalFlow.autoReturnsToIdle` answers
                 // true for a non-wellbeing `.earlyExit`, so `presentsCover` is false and Home
@@ -98,6 +97,65 @@ struct RedesignTerminalFlow: View {
     static func refreshesHome(consequencePhase: ConsequencePhase) -> Bool {
         if case .confirmed = consequencePhase { return true }
         return false
+    }
+
+    // MARK: - A Fitness early exit (plan REVISION item 11; money-path spec F3)
+
+    /// What a Fitness `.earlyExit` draws. It used to be "Carried." for every one, debt or not
+    /// (spec F3). Read from facts the flow can already read, with no engine change:
+    /// - the shield-restore flag `SessionService.reapplyShields` sets (the one E9's sheet uses)
+    ///   → E9, the time ended because the shield did not come back;
+    /// - a stored debt → E8, the movement is open (checked before any "settled" arm, so
+    ///   "Settled. Nothing is carried." is never shown while a debt exists);
+    /// - a goal on record that was already met (the discharged clear-out) → E8b with the figure;
+    /// - anything else → E8b's settled line alone. That arm is the no-goal clear-out and the
+    ///   Health-unverified clear-out: nothing was carried and nothing moved, but nothing was
+    ///   delivered either, so no figure is claimed. The Health case CAN be told apart
+    ///   (`healthReadsVerified` false) but is not drawn as E9: E9's P-140 says the apps "could
+    ///   not be shielded again", which is untrue there (reported for her word).
+    enum FitnessExitTerminal: Equatable {
+        case shieldRestoreFailed
+        case carried
+        case settled(showsFigure: Bool)
+    }
+
+    static func fitnessExitTerminal(shieldRestoreFailed: Bool, hasStoredDebt: Bool,
+                                    target: Double, isDischarged: Bool) -> FitnessExitTerminal {
+        if shieldRestoreFailed { return .shieldRestoreFailed }
+        if hasStoredDebt { return .carried }
+        return .settled(showsFigure: target > 0 && isDischarged)
+    }
+
+    @ViewBuilder
+    private var wellbeingEarlyExit: some View {
+        let snapshot = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+        let terminal = Self.fitnessExitTerminal(
+            shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+            hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil,
+            target: snapshot.target,
+            isDischarged: SessionService.fitnessObligationIsDischarged(
+                target: snapshot.target, current: snapshot.current,
+                secondaryTarget: snapshot.secondaryTarget, secondaryCurrent: snapshot.secondaryCurrent))
+        switch terminal {
+        case .shieldRestoreFailed:
+            // The flag is cleared BEFORE the phase leaves `.earlyExit`, so `TitheApp`'s phase
+            // observer never presents the same notice again as a sheet.
+            ShieldRestoreFailedSheet(onGround: true, continueAction: {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+                sessionService.returnToIdle()
+            })
+            .onAppear(perform: Self.playArrivalCue)
+        case .carried:
+            carried(.open)
+                .onAppear(perform: Self.playArrivalCue)
+        case .settled(let showsFigure):
+            let goalType = FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
+            ConsequenceCompletedScreen(
+                target: showsFigure ? RedesignSessionLoopMapping.targetLabel(target: snapshot.target, goalType: goalType) : nil,
+                doneAction: { sessionService.returnToIdle() }
+            )
+            .onAppear(perform: Self.playArrivalCue)
+        }
     }
 
     // MARK: - The carried block

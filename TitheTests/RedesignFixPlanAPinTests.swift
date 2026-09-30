@@ -1245,13 +1245,23 @@ extension RedesignFixPlanAPinTests {
             (".fitnessConsequenceCompleted", "case .fitnessConsequenceCompleted:", "case .fitnessConsequenceExpired:"),
             (".fitnessConsequenceExpired", "case .fitnessConsequenceExpired:", "case .idle,"),
         ]
-        for arm in arms {
+        for arm in arms where arm.from != "case .earlyExit:" {
             let body = try between(terminal, arm.from, arm.to)
             XCTAssertTrue(body.contains(".onAppear(perform: Self.playArrivalCue)"),
                           "RedesignTerminalFlow's \(arm.name) arm must play the arrival cue (ruling A-4)")
         }
-        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 4,
-                       "four arms, four cues — the fifth switch arm (a non-wellbeing .earlyExit) is "
+        // 2026-09-30 (step 3, plan REVISION item 11): the Fitness `.earlyExit` arm draws one of
+        // three terminals (E9, E8, E8b) from `wellbeingEarlyExit`; each plays the cue there.
+        let fitnessExit = try between(terminal, "private var wellbeingEarlyExit: some View {", "private struct Figures")
+        for arm in ["case .shieldRestoreFailed:", "case .carried:", "case .settled(let showsFigure):"] {
+            let next = fitnessExit.range(of: arm).map { String(fitnessExit[$0.upperBound...]) } ?? ""
+            let armBody = next.components(separatedBy: "case .").first ?? ""
+            XCTAssertTrue(armBody.contains(".onAppear(perform: Self.playArrivalCue)"),
+                          "the Fitness early exit's \(arm) terminal must play the arrival cue (ruling A-4)")
+        }
+        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 6,
+                       "six cues: three phase arms, and the Fitness .earlyExit's three terminals — the "
+                       + "non-wellbeing .earlyExit arm is "
                        + "unreachable under the flag by RedesignTerminalFlow.autoReturnsToIdle, so no "
                        + "cue is owed there; ReceiptView plays none of its own either (corrected 2026-09-15)")
     }

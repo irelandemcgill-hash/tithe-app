@@ -1150,8 +1150,12 @@ struct TitheApp: App {
                 AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
                 showShieldRestoreFailedNotice = false
             }
-            .onChange(of: sessionService.phase) { _, _ in
-                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed) {
+            .onChange(of: sessionService.phase) { _, newPhase in
+                // Step 3 (plan REVISION item 11): when Home's terminal cover is up for this phase
+                // (a Fitness early exit), that cover draws E9 itself; a second presentation here
+                // would collide with it.
+                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+                   !RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod) {
                     showShieldRestoreFailedNotice = true
                 }
             }
