@@ -802,16 +802,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(empty[.fitness], "Apple Health", "the shipped fitness fallback")
         XCTAssertNotEqual(empty[.fitness], LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
                           "no goal is not a zero goal (ruling S-6)")
-        XCTAssertEqual(empty[.philanthropy], "your chosen cause", "the shipped cause fallback")
+        // Final fix wave (DATED CORRECTION 2026-09-30): the resolver's one cause fallback, not
+        // "your chosen cause". *** NAMED MUTANT `ff3-own-fallback` (the panel back to its own
+        // literal): dies here. ***
+        XCTAssertEqual(empty[.philanthropy], DestinationNaming.noCauseFallback, "the resolver's cause fallback")
+        XCTAssertEqual(empty[.philanthropy], "your cause")
+        let blank = RedesignSessionLoopMapping.pathDestinations(linkedDestinationName: nil, memberDestinationName: nil,
+                                                                goalType: nil, goalTarget: 0, charityName: "  ")
+        XCTAssertEqual(blank[.philanthropy], "your cause", "a blank name is no name (the resolver's sanitize)")
         // The member's own name for the destination comes before the fallback (the resolver's order).
         let named = RedesignSessionLoopMapping.pathDestinations(
             linkedDestinationName: nil, memberDestinationName: "My brokerage",
             goalType: nil, goalTarget: 0, charityName: nil
         )
         XCTAssertEqual(named[.future], "My brokerage")
-        // The two fallbacks are the terms screen's own literals, not a second copy of them.
+        // The fitness fallback is the terms screen's own literal, not a second copy of it.
         XCTAssertEqual(RedesignSessionLoopMapping.Copy.fitnessDestinationFallback, "Apple Health")
-        XCTAssertEqual(RedesignSessionLoopMapping.Copy.causeDestinationFallback, "your chosen cause")
     }
 
     /// Call site (R-3-F3): the LIVE `.paths` mount passes the mapping; the fixture route does not,

@@ -79,7 +79,6 @@ enum RedesignSessionLoopMapping {
         /// P-161 (step 3, FINAL): "End early and %@ steps are yours to deliver." Composed over the
         /// goal's own phrase (`setupFitnessConsequence`), which is P-161 exactly for a steps goal.
         static let setupFitnessConsequenceFormat = "End early and %@ are yours to deliver."
-        static let causeDestinationFallback = "your chosen cause"
     }
 
     // MARK: - commitReview (G5)
@@ -177,6 +176,8 @@ enum RedesignSessionLoopMapping {
     /// through `DestinationNaming.destination`, the one resolver S1, S3 and S5 use (the linked
     /// account's name, else the member's own name for it, else "your financial future"), in place
     /// of ruling S-3's shipped fallback, the destination type's account label ("Savings account").
+    /// The Philanthropy panel goes through the same resolver (final fix wave, DATED CORRECTION
+    /// 2026-09-30: it read its own "your chosen cause").
     static func pathDestinations(linkedDestinationName: String?,
                                  memberDestinationName: String?,
                                  goalType: FitnessGoalType?,
@@ -188,7 +189,10 @@ enum RedesignSessionLoopMapping {
                                                    memberName: memberDestinationName),
             .fitness: goalType.map { fitnessPanelLine(goalType: $0, target: goalTarget) }
                 ?? Copy.fitnessDestinationFallback,
-            .philanthropy: charityName ?? Copy.causeDestinationFallback,
+            // Step 3 final fix wave: the resolver's cause arm (the name, else `noCauseFallback`,
+            // "your cause"), the one fallback S1, S3, S5 and the B4 sheet read.
+            .philanthropy: DestinationNaming.destination(method: .cause, causeName: charityName,
+                                                         linkedAccountName: nil, memberName: nil),
         ]
     }
 
