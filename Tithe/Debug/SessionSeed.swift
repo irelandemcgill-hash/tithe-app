@@ -15,7 +15,10 @@ enum SessionSeed {
                                   "exitPending", "exitConfirm", "sessionComplete", "fitnessExit",
                                   "conseqActive", "conseqCompleted", "conseqExpired", "conseqConfirm",
                                   // Step 3, Task 3: S5 for a Fitness member (the stake cell states the goal).
-                                  "sessionActiveFitness"]
+                                  "sessionActiveFitness",
+                                  // Step 3, A1 review: S5's 112pt figure at the board's "1h 27m" and a
+                                  // long "12h 30m", to see the figure scale down rather than wrap.
+                                  "sessionActiveBoard", "sessionActiveLong"]
 
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedSession"), nodes.contains(name) else { return nil }
@@ -54,6 +57,10 @@ enum SessionSeed {
             // rounds up to the minute, so the fixture dial's "1h 12m" is 72 whole minutes, 4,320 s
             // (it was 4,350 s, which floored to 1h 12m and now rounds to 1h 13m).
             return Values(phase: "active", durationMinutes: 125, remainingSeconds: 4_320, elapsedSeconds: 3_150, lastSessionDurationSeconds: 0)
+        case "sessionActiveBoard":
+            return Values(phase: "active", durationMinutes: 120, remainingSeconds: 87 * 60, elapsedSeconds: 33 * 60, lastSessionDurationSeconds: 0)
+        case "sessionActiveLong":
+            return Values(phase: "active", durationMinutes: 780, remainingSeconds: 750 * 60, elapsedSeconds: 30 * 60, lastSessionDurationSeconds: 0)
         case "commitUnlock":
             return Values(phase: "earlyExitUnlock", durationMinutes: 120, remainingSeconds: 82 * 60, elapsedSeconds: 38 * 60, lastSessionDurationSeconds: 0)
         case "exitPending":

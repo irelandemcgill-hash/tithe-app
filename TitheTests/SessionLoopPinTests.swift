@@ -733,20 +733,39 @@ extension SessionLoopPinTests {
     /// `sessionCoverHidden`, so the session, the shields and the timer run on and "View terms"
     /// brings the cover back. VoiceOver's escape gesture takes the same step.
     ///
+    /// A1 review (Important, 2026-09-30): only from the TOP of the column. On a 667pt phone the
+    /// column scrolls at default text, and a scroll back up (a long downward drag that began
+    /// mid-column) must not close the cover. The screen reads where the drag began from the
+    /// column's measured top at touch-down (`minimumDistance: 0`).
+    ///
     /// *** NAMED MUTANTS `t3-swipe-threshold` (`stepsAside` answers true for any downward drag)
-    /// dies on the short-drag row; `t3-swipe-no-dismiss` (`dismiss()` removed from the gesture's
-    /// end) dies on the source assertion. ***
+    /// dies on the short-drag row; `t3-swipe-no-dismiss` (`dismiss()` removed from the
+    /// `stepAsideAction`) dies on the source assertion; `a2-swipe-mid-column` (the `beganAtTop &&`
+    /// dropped) dies on the scroll-back row; `a2-top-read-late` (`minimumDistance: 24`) dies on
+    /// the gesture assertion. ***
     func test_s5SwipeDownStepsTheCoverAsideToHome() throws {
-        typealias F = RedesignShieldFlow
-        XCTAssertTrue(F.stepsAside(translation: CGSize(width: 0, height: 140)))
-        XCTAssertTrue(F.stepsAside(translation: CGSize(width: 30, height: F.stepAsideDistance)))
-        XCTAssertFalse(F.stepsAside(translation: CGSize(width: 0, height: 60)), "a short drag is not a swipe")
-        XCTAssertFalse(F.stepsAside(translation: CGSize(width: 0, height: -200)), "upward does nothing")
-        XCTAssertFalse(F.stepsAside(translation: CGSize(width: 220, height: 130)), "a sideways drag does nothing")
+        typealias S = ShieldScreen
+        XCTAssertTrue(S.stepsAside(translation: CGSize(width: 0, height: 140), beganAtTop: true))
+        XCTAssertTrue(S.stepsAside(translation: CGSize(width: 30, height: S.Metrics.stepAsideDistance), beganAtTop: true))
+        XCTAssertFalse(S.stepsAside(translation: CGSize(width: 0, height: 60), beganAtTop: true), "a short drag is not a swipe")
+        XCTAssertFalse(S.stepsAside(translation: CGSize(width: 0, height: -200), beganAtTop: true), "upward does nothing")
+        XCTAssertFalse(S.stepsAside(translation: CGSize(width: 220, height: 130), beganAtTop: true), "a sideways drag does nothing")
+        XCTAssertFalse(S.stepsAside(translation: CGSize(width: 0, height: 400), beganAtTop: false),
+                       "a scroll back up from mid-column never closes the cover")
+        XCTAssertTrue(S.isAtTop(columnTop: 0), "unscrolled")
+        XCTAssertTrue(S.isAtTop(columnTop: 30), "pulled down past the top")
+        XCTAssertTrue(S.isAtTop(columnTop: -0.5), "rounding")
+        XCTAssertFalse(S.isAtTop(columnTop: -40), "scrolled")
+        let screen = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        XCTAssertTrue(screen.contains(".simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .none : .all)"))
+        let gesture = try XCTUnwrap(screen.range(of: "private var stepAsideGesture: some Gesture {").map { String(screen[$0.upperBound...].prefix(600)) })
+        XCTAssertTrue(gesture.contains("DragGesture(minimumDistance: 0)"), "the top is read at touch-down")
+        XCTAssertTrue(gesture.contains("if dragBeganAtTop == nil { dragBeganAtTop = Self.isAtTop(columnTop: columnTop) }"))
+        XCTAssertTrue(gesture.contains("if Self.stepsAside(translation: value.translation, beganAtTop: beganAtTop) { stepAsideAction?() }"))
+        XCTAssertTrue(screen.contains("proxy.frame(in: .named(Metrics.space)).minY"), "the column's top is measured")
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("@Environment(\\.dismiss) private var dismiss"))
-        let gesture = try XCTUnwrap(flow.range(of: ".simultaneousGesture(").map { String(flow[$0.upperBound...].prefix(260)) })
-        XCTAssertTrue(gesture.contains("if Self.stepsAside(translation: value.translation) { dismiss() }"))
+        XCTAssertTrue(flow.contains("stepAsideAction: { dismiss() }"))
         XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { dismiss() }"))
         let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("if !shown && sessionService.phase.isActive { sessionCoverHidden = true }"),

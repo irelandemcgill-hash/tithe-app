@@ -45,26 +45,14 @@ struct RedesignShieldFlow: View {
                     timeLeft: Self.dialLabel(remainingSeconds: remaining),
                     shieldedLabel: RedesignSessionLoopMapping.shieldedCellValue(count: shieldedCount),
                     stake: stake,
-                    endEarlyAction: { sessionService.requestUnlockOptions() }
+                    endEarlyAction: { sessionService.requestUnlockOptions() },
+                    // Q6: the screen decides when a drag is a swipe down from the top of its
+                    // column (`ShieldScreen.stepsAside`); stepping aside is this cover's dismiss.
+                    stepAsideAction: { dismiss() }
                 )
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: Self.dragMinimumDistance)
-                    .onEnded { value in
-                        if Self.stepsAside(translation: value.translation) { dismiss() }
-                    }
-            )
             .accessibilityAction(.escape) { dismiss() }
         }
-    }
-
-    /// Q6: how far down a drag travels before the cover steps aside, and how much sideways travel
-    /// it tolerates (a swipe down, not a diagonal). A short drag or an upward one does nothing.
-    static let stepAsideDistance: CGFloat = 96
-    static let dragMinimumDistance: CGFloat = 24
-
-    static func stepsAside(translation: CGSize) -> Bool {
-        translation.height >= stepAsideDistance && abs(translation.width) < translation.height
     }
 
     /// The stake cell: the member's CURRENT path, its amount or goal, and its destination.

@@ -776,7 +776,11 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                      "fitnessExitDecision", "fitnessConsequenceActive", "fitnessConsequenceCompleted", "fitnessConsequenceExpired", "idle"]
         // Step 3, Task 3 (DATED CORRECTION, 2026-09-30): fourteen. `sessionActiveFitness` is S5 for a
         // Fitness member, a capture route with no fixture twin.
-        XCTAssertEqual(SessionSeed.nodes.count, 14, "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness")
+        // A1 review (2026-09-30): sixteen, with S5's two duration captures.
+        XCTAssertEqual(SessionSeed.nodes.count, 16,
+                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveBoard").remainingSeconds), "1h 27m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveLong").remainingSeconds), "12h 30m")
         XCTAssertEqual(SessionSeed.values(for: "sessionActiveFitness"), SessionSeed.values(for: "sessionActive"))
         XCTAssertEqual(SessionSeed.method(for: "sessionActiveFitness"), .wellbeing)
         let seam = Self.codeOnly(try Self.repositoryFile("Tithe/Services/SessionService.swift"))

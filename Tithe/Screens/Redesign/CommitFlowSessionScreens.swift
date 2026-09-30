@@ -376,8 +376,12 @@ struct CommitReviewScreen: View {
 /// marks the shielded cell only (the shield and its schedule). An empty value is an absent cell
 /// (no zero-value cells). A Fitness member's stake is the goal in its units, with no line.
 ///
-/// No tab bar: this is a cover. Stepping aside to Home is a swipe down, owned by the container
-/// (`RedesignShieldFlow`, Q6), so the fixture route draws the same screen without it.
+/// No tab bar: this is a cover. Stepping aside to Home is a swipe down (Q6): the container
+/// (`RedesignShieldFlow`) supplies what stepping aside does; this screen decides when a drag is
+/// one. A1 review (Important, 2026-09-30): the drag counts only if it BEGAN with the column at
+/// its top. On a short phone (iPhone SE, 667pt) the column scrolls at default text, and a plain
+/// scroll back up must never close the cover mid-read. The column's top is read through a
+/// preference in the screen's own coordinate space (`onScrollGeometryChange` is iOS 18 only).
 struct ShieldScreen: View {
     /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
     /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
@@ -395,6 +399,14 @@ struct ShieldScreen: View {
     var stake: Stake? = nil
     var photoAssetName: String? = Metrics.photoAsset
     var endEarlyAction: () -> Void = {}
+    /// Q6: what a swipe down does (the container's `dismiss()`); nil draws no gesture.
+    var stepAsideAction: (() -> Void)? = nil
+
+    /// The column's top in `Metrics.space`: 0 unscrolled, negative once scrolled, positive while
+    /// pulled down past the top.
+    @State private var columnTop: CGFloat = 0
+    /// Whether the drag in progress began with the column at its top; nil between drags.
+    @State private var dragBeganAtTop: Bool?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -413,8 +425,37 @@ struct ShieldScreen: View {
                     .scrollBounceBehavior(.basedOnSize)
             }
         }
+        .coordinateSpace(name: Metrics.space)
+        .onPreferenceChange(ShieldColumnTopKey.self) { columnTop = $0 }
+        .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .none : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+    }
+
+    /// Q6's swipe. `minimumDistance: 0` so the first change arrives at touch-down, before the
+    /// scroll view has moved, which is where "began at its top" is read.
+    private var stepAsideGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                if dragBeganAtTop == nil { dragBeganAtTop = Self.isAtTop(columnTop: columnTop) }
+            }
+            .onEnded { value in
+                let beganAtTop = dragBeganAtTop ?? false
+                dragBeganAtTop = nil
+                if Self.stepsAside(translation: value.translation, beganAtTop: beganAtTop) { stepAsideAction?() }
+            }
+    }
+
+    /// At its top: unscrolled, or pulled down past the top (within a point of rounding).
+    static func isAtTop(columnTop: CGFloat) -> Bool {
+        columnTop >= -Metrics.topTolerance
+    }
+
+    /// A swipe down: it began at the top, travelled `stepAsideDistance` down, and more down than
+    /// sideways. A short drag, an upward one, a sideways one, or one that began mid-column (a
+    /// scroll back up) does nothing.
+    static func stepsAside(translation: CGSize, beganAtTop: Bool) -> Bool {
+        beganAtTop && translation.height >= Metrics.stepAsideDistance && abs(translation.width) < translation.height
     }
 
     private var column: some View {
@@ -469,6 +510,11 @@ struct ShieldScreen: View {
         }
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)
+            }
+        }
     }
 
     /// One of the two cells. Only the shielded cell carries the red edge (her red-edge rule).
@@ -541,7 +587,19 @@ struct ShieldScreen: View {
         static let cellLineGap: CGFloat = 6
         /// A figure may shrink to half before it would wrap (Home's `heroMinimumScale` rule).
         static let figureMinimumScale: CGFloat = 0.5
+        /// Q6: how far down a swipe travels before the cover steps aside.
+        static let stepAsideDistance: CGFloat = 96
+        /// A point of rounding in the column's measured top.
+        static let topTolerance: CGFloat = 1
+        /// The screen's own coordinate space, where the column's top is measured.
+        static let space = "ShieldScreen.space"
     }
+}
+
+/// The S5 column's top in `ShieldScreen.Metrics.space` (the A1 review's swipe fix).
+private struct ShieldColumnTopKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
 // MARK: - CommitUnlockScreen (`commitUnlock`)

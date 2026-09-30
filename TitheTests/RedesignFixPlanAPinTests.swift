@@ -91,7 +91,11 @@ final class RedesignFixPlanAPinTests: XCTestCase {
     /// alone cannot catch that class of miss, so `testNoIntegrationHapticReachesAPillWithoutOptingOut`
     /// below re-derives the set from the call graph on every run.
     ///
-    /// Mutant: drop `haptic: .none` from any one of the four — this fails.
+    /// DATED CORRECTION 2026-09-30 (step 3, Task 3): THREE again. S5 drew the board and the
+    /// `ShieldScreen` pill ("Stay focused") went with the Commit Flow panel; the name of this test
+    /// keeps its history.
+    ///
+    /// Mutant: drop `haptic: .none` from any one of the three — this fails.
     func testTheFourPillSitesWithTheirOwnHapticOptOut() throws {
         let commitFlow = try code(Self.commitFlowScreens)
         // Step 3, Task 3 (2026-09-30, dated): S5 drew the board and "Stay focused" went with the
@@ -250,8 +254,9 @@ final class RedesignFixPlanAPinTests: XCTestCase {
     /// Integration closure that plays a haptic into a pill's action parameter fails this pin on
     /// the run it is written, which is exactly what did NOT happen for `ShieldScreen`.
     ///
-    /// Mutant: revert the `haptic: .none` at `CommitFlowSessionScreens.swift:393` — this fails
-    /// with `ShieldScreen.stayAction` named.
+    /// Mutant: revert the `haptic: .none` on `ExitConfirmScreen`'s pill (`SessionExitScreens.swift`)
+    /// — this fails with `ExitConfirmScreen.moveAction` named. (Until step 3, Task 3 the named
+    /// site was `ShieldScreen.stayAction`, which S5 removed with its pill.)
     func testNoIntegrationHapticReachesAPillWithoutOptingOut() throws {
         let root = try Self.repoRoot()
         let screenFiles = try Self.swiftFiles(under: root.appendingPathComponent("Tithe/Screens/Redesign"), recursive: false)
@@ -316,13 +321,15 @@ final class RedesignFixPlanAPinTests: XCTestCase {
                         "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming"],
                        "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
         // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)
-        // CONSUMERS, and one consumer can have two call sites. So:
-        //   5 detected consumers
+        // CONSUMERS, and one consumer can have several call sites. So (DATED CORRECTION
+        // 2026-09-30, step 3 Task 3: `ShieldScreen.stayAction` left with S5's pill):
+        //   4 detected consumers (ExitConfirmScreen.moveAction, FulfillScreen.transferAction,
+        //     RedesignHomeScreen.startReclaiming, HomeIdleScreen.startReclaiming)
         // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
         //   rather than a struct member, so the resolver above cannot see it — named here
         // + 2 more `RedesignHomeScreen.startReclaiming` pills (`idleBlock`, `emptyBlock` and, since
         //   step 2 Task 11, `upcomingBlock` each draw one from the same parameter)
-        // = 8.
+        // = 7.
         XCTAssertEqual(optedOutCount, detected.count + 3,
                        "opted-out pill sites == resolved consumers + the named two-hop "
                        + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's two further startReclaiming pills")

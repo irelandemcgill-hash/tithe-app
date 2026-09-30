@@ -114,20 +114,23 @@ struct TithePillButton: View {
     /// and listed Task 1's three. Ruling R-Y added three more the same day (the `startReclaiming`
     /// pills, whose closure is `HomeView.beginSetupFlow`, which plays `TitheHaptics.action()`),
     /// and the count has been wrong since. Enumerated rather than counted in prose, so the next
-    /// addition has a list to join — SEVEN pill sites, by `grep -rn 'haptic: .none' Tithe/` (SIX since step 3, Task 3, 2026-09-30: S5 dropped `ShieldScreen`'s "Stay focused" pill):
+    /// addition has a list to join — SEVEN pill sites, by `grep -rn 'haptic: .none' Tithe/`
+    /// (DATED CORRECTION 2026-09-30, step 3 Task 3: S5 dropped `ShieldScreen`'s "Stay focused"
+    /// pill, and `RedesignHomeScreen.startReclaiming` draws three pills since step 2 Task 11, so
+    /// the count is seven again with a different membership):
     ///
     /// | site | the closure's own haptic |
     /// |---|---|
     /// | `ExitConfirmScreen.moveAction` (`SessionExitScreens.swift`) | `RedesignExitChain.confirm`'s `moneyConfirm()` |
     /// | `FulfillScreen.transferAction` (`ObligationScreens.swift`) | `RedesignFulfillFlow.claim`'s `action()` |
     /// | `StartingScheduleScreen.primaryAction` | the onboarding container's `ScheduleWriter` `commit()` |
-    /// | `RedesignHomeScreen.startReclaiming` ×2 (`HomeScreen.swift`, the idle and empty blocks) | `HomeView.beginSetupFlow`'s `action()` |
+    /// | `RedesignHomeScreen.startReclaiming` ×3 (`HomeScreen.swift`, the idle, empty and upcoming blocks) | `HomeView.beginSetupFlow`'s `action()` |
     /// | `HomeIdleScreen.startReclaiming` | the same closure, one hop through `RedesignHomeActions` |
     ///
     /// The count is pinned, not just written down:
     /// `RedesignFixPlanAPinTests.testNoIntegrationHapticReachesAPillWithoutOptingOut` resolves
-    /// the suppliers by call graph and asserts seven opted-out pill sites (five resolved
-    /// consumers, one of them drawing two pills, plus the two-hop `ScheduleWriter` one it names
+    /// the suppliers by call graph and asserts seven opted-out pill sites (four resolved
+    /// consumers, one of them drawing three pills, plus the two-hop `ScheduleWriter` one it names
     /// by hand).
     ///
     /// `TitheQuietLink` carries the SAME `haptic: .none` shape (ruling R-A) and has two opt-outs
