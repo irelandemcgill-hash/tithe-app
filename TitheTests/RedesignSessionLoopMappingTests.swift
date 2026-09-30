@@ -219,23 +219,17 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
 
     // MARK: - carried block
 
-    func test_carriedBlockReproducesTheFixture() {
-        let block = RedesignSessionLoopMapping.carriedBlock(target: 1_500, current: 1_100, goalType: .steps, daysLeft: 2)
-        XCTAssertEqual(block.delivered, ScreenFixtures.carriedDeliveredLabel)
-        XCTAssertEqual(block.target, ScreenFixtures.fitnessStepTargetLabel)
-        XCTAssertEqual(block.fraction, ScreenFixtures.carriedFraction, accuracy: 0.0001, "whole percent, so the seeded track is the node's 73%")
-        XCTAssertEqual(block.shortfall, ScreenFixtures.carriedShortfallLabel)
-        XCTAssertEqual(block.window, ConsequenceCarriedScreen.Copy.windowLine(for: .open))
-        XCTAssertEqual(RedesignSessionLoopMapping.carriedBlock(target: 1_500, current: 1_100, goalType: .steps, daysLeft: 0).window,
-                       ConsequenceCarriedScreen.Copy.windowLine(for: .expired))
+    /// RETIRED 2026-09-30 (B2 review minor): the carriedBlock tests went with `carriedBlock`; E8's
+    /// rows and E8c's line are pinned by `test_aCompoundGoalDrawsEachGoalStillShortAndNoOther` and
+    /// `test_noGoalShortDrawsNothingOnE8OrE8c`.
+    func test_noGoalShortDrawsNothingOnE8OrE8c() {
+        typealias C = RedesignSessionLoopMapping.FitnessComponent
+        let met = [C(type: .steps, target: 8_000, current: 9_000), C(type: .exerciseMinutes, target: 30, current: 30)]
+        XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: met), [], "never a met goal's row")
+        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(components: met), "", "never a met goal's line")
+        XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [C(type: .steps, target: 0, current: 0)]), [])
     }
 
-    func test_carriedBlockClampsOverDeliveryAndAZeroTarget() {
-        let over = RedesignSessionLoopMapping.carriedBlock(target: 1_500, current: 2_000, goalType: .steps, daysLeft: 1)
-        XCTAssertEqual(over.delivered, "1,500"); XCTAssertEqual(over.fraction, 1); XCTAssertEqual(over.shortfall, "0 steps")
-        let zero = RedesignSessionLoopMapping.carriedBlock(target: 0, current: 0, goalType: .steps, daysLeft: 1)
-        XCTAssertEqual(zero.fraction, 0)
-    }
 
     /// Step 3, Task 14 (P-155): E8c's line at the fixture's figures, and unit-aware.
     ///

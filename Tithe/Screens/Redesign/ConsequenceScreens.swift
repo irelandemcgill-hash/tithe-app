@@ -134,6 +134,7 @@ struct ConsequenceCarriedScreen: View {
                 .foregroundStyle(TitheDark.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+            if !passedLine.isEmpty {
             Text(passedLine)
                 .font(TitheTypography.subLarge)
                 .foregroundStyle(TitheDark.ink75)
@@ -141,6 +142,7 @@ struct ConsequenceCarriedScreen: View {
                 // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
                 .titheLineBox(.labelLarge)
                 .fixedSize(horizontal: false, vertical: true)
+            }
         } actions: {
             TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
         }

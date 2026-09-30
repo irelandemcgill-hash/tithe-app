@@ -228,25 +228,8 @@ enum RedesignSessionLoopMapping {
 
     // MARK: - conseqActive / conseqExpired / conseqCompleted (G15)
 
-    struct CarriedBlock: Equatable {
-        let delivered: String
-        let target: String
-        let fraction: Double
-        let shortfall: String
-        let window: String
-    }
-
-    static func carriedBlock(target: Double, current: Double, goalType: FitnessGoalType?, daysLeft: Int) -> CarriedBlock {
-        let delivered = max(0, min(current, target))
-        let gap = FitnessDebt.remainingGap(target: target, current: current)
-        return CarriedBlock(
-            delivered: Int(delivered).formatted(),
-            target: LedgerNarrative.movementPhrase(goalType: goalType, amount: target),
-            fraction: target > 0 ? (min(1, max(0, delivered / target)) * 100).rounded() / 100 : 0,   // whole percent, as the node's '73%'
-            shortfall: LedgerNarrative.movementPhrase(goalType: goalType, amount: gap),
-            window: windowLine(daysLeft: daysLeft)
-        )
-    }
+    // RETIRED 2026-09-30 (step 3, B2 review minor): `CarriedBlock` / `carriedBlock`, the prototype
+    // E8's single-goal block; E8 draws `carriedRows(components:)` (one row per goal still short).
 
     static func windowLine(daysLeft: Int) -> String {
         switch daysLeft {
@@ -349,10 +332,11 @@ enum RedesignSessionLoopMapping {
     /// the record."; a compound or non-steps goal takes the derived form E6 takes. With no short
     /// goal (nothing should reach E8c then) it states the goals on record, never "0 of 0".
     static func passedLine(components: [FitnessComponent]) -> String {
+        // B2 review minor: no goal short draws NOTHING, never a met goal (E8c then has no line).
         let short = shortComponents(components)
-        let drawn = short.isEmpty ? components.filter { $0.target > 0 } : short
+        guard !short.isEmpty else { return "" }
         let suffix = ConsequenceCarriedScreen.Copy.passedFormat.components(separatedBy: " delivered.").last ?? ""
-        return drawn.map(deliveredClause).joined(separator: " and ") + " delivered." + suffix
+        return short.map(deliveredClause).joined(separator: " and ") + " delivered." + suffix
     }
 
     static func passedLine(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
@@ -362,9 +346,8 @@ enum RedesignSessionLoopMapping {
     /// E8's block rows: one per goal still short (else every goal on record), each "3,200" /
     /// "of 8,000" / "steps delivered" / its own track, as H11 Carried draws one.
     static func carriedRows(components: [FitnessComponent]) -> [ConsequenceCarriedScreen.Row] {
-        let short = shortComponents(components)
-        let drawn = short.isEmpty ? components.filter { $0.target > 0 } : short
-        return drawn.map { c in
+        // B2 review minor: no goal short draws no row, never a met goal.
+        return shortComponents(components).map { c in
             ConsequenceCarriedScreen.Row(
                 delivered: movementFigure(max(0, min(c.current, c.target))),
                 target: targetFigure(target: c.target),

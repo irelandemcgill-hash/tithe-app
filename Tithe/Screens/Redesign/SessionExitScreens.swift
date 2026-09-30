@@ -223,11 +223,14 @@ struct FitnessExitScreen: View {
                 .foregroundStyle(TitheDark.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text(deliveredLine)
-                .font(TitheTypography.homeStatementBody)
-                .foregroundStyle(TitheDark.ink75)
-                .titheLineBox(.homeStatementBody)
-                .fixedSize(horizontal: false, vertical: true)
+            // B2 review minor: the discharged variant has no delivered line; no empty row for it.
+            if !deliveredLine.isEmpty {
+                Text(deliveredLine)
+                    .font(TitheTypography.homeStatementBody)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeStatementBody)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if isDischarged {
                 Text(Copy.dischargedLine)
                     .font(TitheTypography.homeStatementBody)

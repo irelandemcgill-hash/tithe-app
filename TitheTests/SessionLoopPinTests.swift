@@ -403,6 +403,12 @@ final class SessionLoopPinTests: XCTestCase {
         }
         XCTAssertTrue(labels.moveNow.contains("steps"), "native units")
         XCTAssertFalse(FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:)).contains("Give instead"))
+        // B2 review minor (2026-09-30): the discharged variant draws no empty delivered row.
+        // *** NAMED MUTANT `e6-empty-row`: drop the guard; dies. ***
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        XCTAssertTrue(exits.contains("if !deliveredLine.isEmpty {\n                Text(deliveredLine)"))
+        let consequences = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        XCTAssertTrue(consequences.contains("if !passedLine.isEmpty {"), "E8c draws no empty line either")
     }
 
     // MARK: - Acceptance 8 — no red in the session loop
