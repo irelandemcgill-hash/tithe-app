@@ -821,15 +821,21 @@ struct DebugScreenRouter: View {
             // node's PHILANTHROPY state through the live resolver. Without the flag every value
             // below is what `FulfillScreen`'s own defaults already drew, so this route does not
             // move (`fulfillCaptureCopy`'s non-cause arm IS `FulfillScreen.Copy`).
+            // Step 3, Task 15 capture aid: `-titheSeedSheetChecking` draws the linked sheet mid-check
+            // (the visible P-144 line).
+            let checking = ProcessInfo.processInfo.arguments.contains("-titheSeedSheetChecking")
             FulfillScreen(
-                linkState: ScreenFixtures.fulfillLinkState,
+                linkState: checking ? .linked : ScreenFixtures.fulfillLinkState,
                 amount: ScreenFixtures.futureAmountLabel,
-                rows: ScreenFixtures.fulfillCaptureCopy.rows,
-                attestVisible: ScreenFixtures.fulfillCaptureAttestVisible,
+                rows: checking ? FulfillScreen.Copy.rows(for: .linked, amount: ScreenFixtures.futureAmountLabel)
+                               : ScreenFixtures.fulfillCaptureCopy.rows,
+                attestVisible: checking ? false : ScreenFixtures.fulfillCaptureAttestVisible,
+                working: checking,
                 headlineOverride: ScreenFixtures.fulfillCaptureCopy.headline,
-                subVisible: ScreenFixtures.fulfillCaptureCopy.sub != nil,
+                subVisible: checking ? false : ScreenFixtures.fulfillCaptureCopy.sub != nil,
                 footnoteVisible: ScreenFixtures.fulfillCaptureCopy.footnote != nil,
-                ctaOverride: ScreenFixtures.fulfillCaptureCopy.cta,
+                footnoteOverride: ScreenFixtures.fulfillCaptureCopy.footnote,
+                ctaOverride: checking ? FulfillScreen.Copy.cta : ScreenFixtures.fulfillCaptureCopy.cta,
                 // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>`. Without it this
                 // node is byte-identical to before the item.
                 windowLabel: ScreenFixtures.windowLabelOverride()

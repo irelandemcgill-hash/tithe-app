@@ -139,16 +139,21 @@ enum RedesignObligationMapping {
                             transferDestination: String = DestinationNaming.noAccountFallback)
         -> (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
         guard method == .cause else {
+            // Step 3, Task 15 (Q20): not linked, the primary is P-141 "Link the account" and opens
+            // the link flow; the claim would only come back `.needsRelink`.
             return (headline: FulfillScreen.Copy.headline(for: linkState, destination: transferDestination),
                     sub: FulfillScreen.Copy.sub(for: linkState),
                     rows: rows ?? FulfillScreen.Copy.rows(for: linkState, amount: LedgerNarrative.formatDollars(Double(amount))),
                     footnote: FulfillScreen.Copy.footnote,
-                    cta: FulfillScreen.Copy.cta)
+                    cta: method == .future && linkState == .notLinked ? FulfillScreen.Copy.linkCTA : FulfillScreen.Copy.cta)
         }
+        // Step 3, Task 15 (Q21): the gift names its cause (P-143 "To") and says where it opens
+        // (P-142).
         return (headline: CopyBank.Obligation.giveInstruction(amount: amount, cause: destination),
                 sub: nil,
-                rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount)))],
-                footnote: nil,
+                rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount))),
+                       .init(FulfillScreen.Copy.toKey, destination)],
+                footnote: FulfillScreen.Copy.giftFootnote,
                 cta: CopyBank.Obligation.giveCTA)
     }
 

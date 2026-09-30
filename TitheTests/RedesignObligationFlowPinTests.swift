@@ -81,6 +81,33 @@ final class RedesignObligationFlowPinTests: XCTestCase {
     // controller with `git diff` at review instead of by a test here. This file keeps only the
     // pass-through pin, extended with plan 5's full banned list over all three new flow files.
 
+    /// Step 3, Task 15 (Q20, Q22). A Future sheet with nothing linked opens the onboarding link flow
+    /// (the same `RedesignLinkFlow` over the live bridge, closing instead of advancing) before any
+    /// claim; the check in flight is drawn (P-144), not only spoken.
+    ///
+    /// *** NAMED MUTANT `b4-no-link`: `opensLink` answers false; dies. ***
+    /// *** NAMED MUTANT `b4-silent-check`: the P-144 line not drawn while working; dies. ***
+    func test_theNotLinkedSheetLinksFirstAndTheCheckIsDrawn() throws {
+        XCTAssertTrue(RedesignFulfillFlow.opensLink(method: .future, linkState: .notLinked))
+        XCTAssertFalse(RedesignFulfillFlow.opensLink(method: .future, linkState: .linked))
+        XCTAssertFalse(RedesignFulfillFlow.opensLink(method: .cause, linkState: .notLinked))
+        XCTAssertEqual(FulfillScreen.Copy.linkCTA, "Link the account")                              // P-141
+        XCTAssertEqual(FulfillScreen.Copy.giftFootnote, "The gift opens on Every.org. Tithe never touches it.")  // P-142
+        XCTAssertEqual(FulfillScreen.Copy.toKey, "To")                                               // P-143
+        XCTAssertEqual(FulfillScreen.Copy.checkingLine, "Checking for your transfer")                // P-144
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        let claim = try XCTUnwrap(flow.range(of: "private func claim() {"))
+        let link = try XCTUnwrap(flow.range(of: "isPresentingLink = true", range: claim.upperBound..<flow.endIndex))
+        let settle = try XCTUnwrap(flow.range(of: "settlementService.settle(record:", range: claim.upperBound..<flow.endIndex))
+        XCTAssertLessThan(link.lowerBound, settle.lowerBound, "the link opens before any claim")
+        XCTAssertTrue(flow.contains("B4LinkSheet(bankService: bankService, state: onboardingState) { isPresentingLink = false }"))
+        XCTAssertTrue(flow.contains("liveBridge: bridge,"), "the live bridge onboarding uses, unchanged")
+        XCTAssertTrue(flow.contains("onComplete: close,"))
+        let screen = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        XCTAssertTrue(screen.contains("if working {\n                Text(Copy.checkingLine)"))
+        XCTAssertTrue(screen.contains("Text(footnoteOverride ?? Copy.footnote)"))
+    }
+
     func test_theClaimAndTheAttestMakeExactlyTheShippedCalls() throws {
         let fulfillCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
         XCTAssertEqual(fulfillCode.components(separatedBy: "settlementService.settle(record:").count - 1, 1)

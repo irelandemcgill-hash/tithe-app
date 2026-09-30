@@ -214,6 +214,9 @@ struct FulfillScreen: View {
     var headlineOverride: String? = nil
     var subVisible: Bool = true
     var footnoteVisible: Bool = true
+    /// Step 3, Task 15 (Q21): the gift's own footnote, P-142 "The gift opens on Every.org. Tithe
+    /// never touches it."; nil draws the transfer's `Copy.footnote`.
+    var footnoteOverride: String? = nil
     var ctaOverride: String? = nil
     /// U-12 (P-60, final 2026-09-22). "N days left to move it." for a Future record inside its
     /// window, drawn as a fine-print line above the footnote; `nil` omits it (Do-NOT #8). Her v2
@@ -262,7 +265,7 @@ struct FulfillScreen: View {
             }
 
             if footnoteVisible {
-                Text(Copy.footnote)
+                Text(footnoteOverride ?? Copy.footnote)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheDark.ink70)
                     .titheLineBox(.subtitleSmall)
@@ -282,6 +285,18 @@ struct FulfillScreen: View {
                     .padding(.bottom, Metrics.noticeGap)
                     .accessibilityLabel(notice)
                     .onAppear { AccessibilityNotification.Announcement(notice).post() }
+            }
+
+            // Step 3, Task 15 (Q22): the check in flight is said on the sheet, not only to
+            // VoiceOver: P-144 above the dimmed pill, as the board's B4 Checking draws it.
+            if working {
+                Text(Copy.checkingLine)
+                    .font(TitheTypography.linkMedium16)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.homeLink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, Metrics.noticeGap)
+                    .accessibilityHidden(true)   // the pill's own label already says it
             }
 
             VStack(spacing: Metrics.ctaBlockGap) {
@@ -348,6 +363,14 @@ struct FulfillScreen: View {
     enum Copy {
         static let footnote = "Tithe checks once each time you open it. It cannot move the money for you."
         static let cta = "I've made the transfer"
+        /// Step 3, Task 15. P-141 (FINAL): the not-linked sheet's primary opens the link flow.
+        static let linkCTA = "Link the account"
+        /// P-142 (FINAL): the gift's footnote.
+        static let giftFootnote = "The gift opens on Every.org. Tithe never touches it."
+        /// P-143 (FINAL): the gift's cause row.
+        static let toKey = "To"
+        /// P-144 (FINAL): the check in flight, drawn (it was VoiceOver only).
+        static let checkingLine = "Checking for your transfer"
         static let secondary = "Confirm on my word"
         /// The row keys, the fixture route's and the mapping's (`RedesignObligationMapping
         /// .fulfillRows`): one declaration each, so the Amount row's figure styling cannot drift

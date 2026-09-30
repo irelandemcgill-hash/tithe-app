@@ -199,13 +199,19 @@ final class RedesignObligationMappingTests: XCTestCase {
         let cause = RedesignObligationMapping.fulfillCopy(method: .cause, amount: 25, destination: "American Red Cross")
         XCTAssertEqual(cause.cta, CopyBank.Obligation.giveCTA)
         XCTAssertEqual(cause.headline, CopyBank.Obligation.giveInstruction(amount: 25, cause: "American Red Cross"))
-        XCTAssertNil(cause.footnote, "Tithe does not watch a charity gift the way it watches a transfer")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 15, Q21): the gift says where it opens (P-142,
+        // not the transfer's watching footnote) and names its cause in a "To" row (P-143); still no
+        // From/Into account rows.
+        XCTAssertEqual(cause.footnote, "The gift opens on Every.org. Tithe never touches it.")
         XCTAssertNil(cause.sub, "the link sentence states a fact a gift does not have")
-        XCTAssertEqual(cause.rows.count, 1, "no From/Into account rows on a gift")
-        XCTAssertEqual(cause.rows.first?.key, "Amount")
+        XCTAssertEqual(cause.rows.map(\.key), ["Amount", "To"], "no From/Into account rows on a gift")
         XCTAssertEqual(cause.rows.first?.value, "$25")
-        let future = RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings")
-        XCTAssertEqual(future.cta, FulfillScreen.Copy.cta, "the Future screen is untouched")
+        XCTAssertEqual(cause.rows.last?.value, "American Red Cross")
+        // Q20: a Future sheet with nothing linked leads with "Link the account" (P-141).
+        let future = RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings", linkState: .linked)
+        XCTAssertEqual(future.cta, FulfillScreen.Copy.cta, "the linked Future screen is untouched")
+        XCTAssertEqual(RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings").cta,
+                       "Link the account")
         XCTAssertNotNil(future.footnote)
     }
 
@@ -233,7 +239,10 @@ final class RedesignObligationMappingTests: XCTestCase {
                 XCTAssertEqual(copy.sub, FulfillScreen.Copy.sub(for: state), "\(method) \(state) sub")
                 XCTAssertEqual(copy.rows, FulfillScreen.Copy.rows(for: state, amount: "$25"), "\(method) \(state) rows")
                 XCTAssertEqual(copy.footnote, FulfillScreen.Copy.footnote, "\(method) \(state) footnote")
-                XCTAssertEqual(copy.cta, FulfillScreen.Copy.cta, "\(method) \(state) cta")
+                // DATED CORRECTION 2026-09-30 (step 3, Task 15, Q20): a Future sheet with nothing
+                // linked leads with P-141 "Link the account"; Fitness never moves.
+                XCTAssertEqual(copy.cta, method == .future && state == .notLinked ? FulfillScreen.Copy.linkCTA : FulfillScreen.Copy.cta,
+                               "\(method) \(state) cta")
             }
             let cause = RedesignObligationMapping.fulfillCopy(
                 method: .cause, amount: 25, destination: "American Red Cross", linkState: state)
