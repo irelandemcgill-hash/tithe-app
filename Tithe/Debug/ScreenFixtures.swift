@@ -548,11 +548,9 @@ enum ScreenFixtures {
     /// The method the capture is posing: the flag's whole meaning, in one place.
     static var captureMethod: TitheMethod { causeVariant ? .cause : .future }
 
-    /// A charity exit that reaches `conseqConfirm` is `.completed` (`RedesignExitChain
-    /// .consequenceNodeApplies`), a Future one `.owed` — each variant's own real pair.
-    static var conseqConfirmWords: (eyebrow: String?, sub: String) {
-        ConsequenceConfirmScreen.copy(for: causeVariant ? .completed : .owed, method: captureMethod)
-    }
+    /// Step 3, Tasks 10 and 11: E4 and E5's "to %@" lines, through Home's own format.
+    static let conseqConfirmDestinationLabel = RedesignHomeScreen.destinationLine(destination: homeDestination)
+    static let conseqConfirmCauseDestinationLabel = RedesignHomeScreen.destinationLine(destination: "American Red Cross")
 
     static var fulfillCaptureCopy: (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
         RedesignObligationMapping.fulfillCopy(

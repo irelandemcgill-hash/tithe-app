@@ -191,6 +191,74 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(app.contains("!RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod)"))
     }
 
+    // MARK: - Step 3, Tasks 10 and 11: E4's claim, U7, E5's gift
+
+    /// U7 (her ruling 2): offline, E4 Future draws P-153 and no claim; "Later" stays. No queue.
+    ///
+    /// *** NAMED MUTANT `u7-claim-offline`: `drawsClaim` answers true offline; dies. ***
+    func test_offlineE4HidesTheClaimAndSaysTheOfflineLine() throws {
+        XCTAssertFalse(ConsequenceConfirmScreen.drawsClaim(isOnline: false))
+        XCTAssertTrue(ConsequenceConfirmScreen.drawsClaim(isOnline: true))
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .claim, isOnline: false),
+                       "Your Tithe is set. Tithe checks for your transfer when you're back online.")   // P-153
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.later, "Later")                                   // P-129
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        XCTAssertTrue(screens.contains("if Self.drawsClaim(isOnline: isOnline) {"))
+        XCTAssertTrue(screens.contains("TithePillButton(Copy.later, style: .quietTone, action: laterAction)"),
+                      "Later is drawn outside the online gate")
+        XCTAssertTrue(ReachabilityMonitor.isOnline(status: .satisfied))
+        XCTAssertFalse(ReachabilityMonitor.isOnline(status: .unsatisfied))
+        XCTAssertFalse(ReachabilityMonitor.isOnline(status: .requiresConnection))
+        XCTAssertEqual(ReachabilityMonitor.debugOverride(arguments: ["-titheSeedReachability", "offline"]), false)
+        XCTAssertNil(ReachabilityMonitor.debugOverride(arguments: []))
+        let monitor = Self.codeOnly(try Self.repositoryFile("Tithe/Services/ReachabilityMonitor.swift"))
+        for queued in ["settle(", "retry", "enqueue", "UserDefaults"] {
+            XCTAssertFalse(monitor.contains(queued), "the reader reads; nothing is queued (\(queued))")
+        }
+    }
+
+    /// B4's routing on E4: a failed check stays with P-98; no destination account stays with the
+    /// link instruction; everything else closes and Home states the record (H6 / H7).
+    ///
+    /// *** NAMED MUTANT `e4-failed-closes`: `.failed` routes to `.close`; dies. ***
+    func test_theE4ClaimRoutesItsResultAsB4Does() {
+        typealias F = RedesignConsequenceClaimFlow
+        XCTAssertEqual(F.route(after: .failed("x")), .stay(notice: CopyBank.Obligation.checkFailedNotice))
+        XCTAssertEqual(F.route(after: .needsRelink), .stay(notice: CopyBank.Obligation.linkInstruction))
+        for closes in [SettlementService.SettleResult.pendingWitness, .awaitingDonation, .notEligible, .withdrawn] {
+            XCTAssertEqual(F.route(after: closes), .close, "\(closes)")
+        }
+    }
+
+    /// The record acted on is the newest open one of the method.
+    ///
+    /// *** NAMED MUTANT `e4-oldest`: `.min` in place of `.max`; dies. ***
+    func test_theClaimActsOnTheNewestOpenRecordOfItsMethod() {
+        let now = Date()
+        let old = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-3_600), method: .future, amountOrGoal: 10, goalType: nil, outcome: .owed)
+        let new = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-60), method: .future, amountOrGoal: 40, goalType: nil, outcome: .owed)
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-30), method: .cause, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        XCTAssertEqual(RedesignConsequenceClaimFlow.actionableRecord(records: [old, new, gift], method: .future, now: now)?.id, new.id)
+        XCTAssertEqual(RedesignConsequenceClaimFlow.actionableRecord(records: [old, new, gift], method: .cause, now: now)?.id, gift.id)
+        XCTAssertNil(RedesignConsequenceClaimFlow.actionableRecord(records: [gift], method: .future, now: now))
+    }
+
+    /// The claim flow reaches the rail through ONE call, B4's entry point, and nothing else; the
+    /// cover injects the two services it reads.
+    func test_theClaimFlowMakesExactlyTheShippedCall() throws {
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
+        XCTAssertEqual(flow.components(separatedBy: ".settle(record:").count - 1, 1)
+        for banned in ["Dwolla", "Plaid", "StoreKit", "consequenceService.trigger", "attestWithLiveCapability",
+                       "ObligationPolicy.claim", "ObligationPolicy.attest", ".append(", ".save(", "DonationService("] {
+            XCTAssertFalse(flow.contains(banned), banned)
+        }
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        guard let node = app.range(of: "if let node = RedesignExitChain.consequenceConfirm(") else { return XCTFail("node arm") }
+        let arm = String(app[node.lowerBound...].prefix(900))
+        XCTAssertTrue(arm.contains(".environmentObject(settlementService)"))
+        XCTAssertTrue(arm.contains(".environmentObject(authService)"))
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame
@@ -317,7 +385,12 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    /// DATED CORRECTION 2026-09-30 (step 3, Task 11): a gift that did not complete (`.cause`,
+    /// `.owed`) now draws E5 instead of the shipped fallback.
     func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .future, outcome: .owed), .claim)
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .completed), .given)
+        XCTAssertNil(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed))
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .owed))
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .completed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .owed))

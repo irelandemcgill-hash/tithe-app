@@ -767,10 +767,15 @@ struct DebugScreenRouter: View {
             // so the proposal capture shows what a member sees rather than a hand-posed screen.
             // No new `ScreenNode` (the id universe stays 104, `DebugScreenRouterPinTests:105`);
             // without the flag this case is byte-identical to before.
+            //
+            // Step 3, Task 10: the board's E4. `-titheCauseVariant` is E4 Philanthropy;
+            // `-titheSeedReachability offline` is U7 (E4 Future offline).
             ConsequenceConfirmScreen(
-                headline: ScreenFixtures.conseqConfirmHeadline,
-                eyebrow: ScreenFixtures.conseqConfirmWords.eyebrow,
-                sub: ScreenFixtures.conseqConfirmWords.sub
+                amountLabel: ScreenFixtures.futureAmountLabel,
+                destinationLabel: ScreenFixtures.causeVariant ? ScreenFixtures.conseqConfirmCauseDestinationLabel
+                                                              : ScreenFixtures.conseqConfirmDestinationLabel,
+                variant: ScreenFixtures.causeVariant ? .given : .claim,
+                isOnline: ReachabilityMonitor.debugOverride(arguments: ProcessInfo.processInfo.arguments) ?? true
             )
 
         // MARK: Phase 7 — obligation

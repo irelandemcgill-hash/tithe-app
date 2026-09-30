@@ -134,33 +134,40 @@ enum RedesignExitChain {
         )
     }
 
-    // MARK: conseqConfirm (ruling L11)
+    // MARK: conseqConfirm: E4 (ruling L11; step 3, Task 10)
 
-    /// The node ("$25 to <destination>." under TRANSFER PENDING, "Tithe is watching for it.")
-    /// fits a Future exit, which ends `.confirmed(.owed)` on the witness model (the member's
-    /// transfer is outstanding), and a cause whose donation completed. Everything else has no
-    /// draw and keeps the shipped view (FD-38).
-    nonisolated static func consequenceNodeApplies(method: TitheMethod?, outcome: ConsequenceOutcome) -> Bool {
+    /// What the consequence cover draws for each `(method, outcome)` pair after an early exit.
+    /// A Future exit ends `.owed` (the member's transfer is outstanding): E4's claim surface. A
+    /// gift that completed: E4 Philanthropy. Everything else has no draw and keeps the shipped
+    /// view (FD-38).
+    enum ConsequenceNode: Equatable { case claim, given }
+
+    nonisolated static func consequenceNode(method: TitheMethod?, outcome: ConsequenceOutcome) -> ConsequenceNode? {
         switch (method, outcome) {
-        case (.future, .owed), (.cause, .completed): return true
-        default: return false
+        case (.future, .owed): return .claim
+        case (.cause, .completed): return .given
+        default: return nil
         }
+    }
+
+    nonisolated static func consequenceNodeApplies(method: TitheMethod?, outcome: ConsequenceOutcome) -> Bool {
+        consequenceNode(method: method, outcome: outcome) != nil
     }
 
     static func consequenceConfirm(outcome: ConsequenceOutcome, consequenceService: ConsequenceService,
                                    sessionService: SessionService, onboardingState: OnboardingState) -> ConsequenceConfirmMount? {
-        guard consequenceNodeApplies(method: onboardingState.selectedMethod, outcome: outcome) else { return nil }
+        guard let node = consequenceNode(method: onboardingState.selectedMethod, outcome: outcome) else { return nil }
         return ConsequenceConfirmMount(
-            outcome: outcome,
+            node: node,
             onboardingState: onboardingState,
             doneAction: { ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService) }
         )
     }
 
-    /// Step 3, Task 2. The headline's destination is the same resolver E3 reads (it was the linked
-    /// account's display name, else the path's name "Future"), over names read once at mount.
+    /// The destination is the same resolver E3 reads, over names read once at mount. "Later" and
+    /// "Done" are the shipped acknowledgement (the cover closes, Home states the record).
     struct ConsequenceConfirmMount: View {
-        let outcome: ConsequenceOutcome
+        let node: ConsequenceNode
         @ObservedObject var onboardingState: OnboardingState
         let doneAction: () -> Void
         @StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()
@@ -171,16 +178,16 @@ enum RedesignExitChain {
                 causeName: onboardingState.selectedCharity?.name,
                 linkedAccountName: storedNames.names.linkedDestinationLabel,
                 memberName: storedNames.names.memberDestinationName)
-            // Hunt #17 (2026-09-20). The routing table above is unchanged; what the node SAYS is now
-            // resolved from the same pair it routes on. A completed charity donation stops reading
-            // "Transfer pending"/"Tithe is watching for it." of money already given.
-            let words = ConsequenceConfirmScreen.copy(for: outcome, method: onboardingState.selectedMethod)
-            ConsequenceConfirmScreen(
-                headline: RedesignSessionLoopMapping.confirmHeadline(amount: onboardingState.titheAmount, destination: destination),
-                eyebrow: words.eyebrow,
-                sub: words.sub,
-                doneAction: doneAction
-            )
+            let amount = RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount)
+            let destinationLabel = RedesignHomeScreen.destinationLine(destination: destination)
+            switch node {
+            case .claim:
+                RedesignConsequenceClaimFlow(kind: .futureClaim, amountLabel: amount,
+                                             destinationLabel: destinationLabel, finish: doneAction)
+            case .given:
+                ConsequenceConfirmScreen(amountLabel: amount, destinationLabel: destinationLabel,
+                                         variant: .given, laterAction: doneAction)
+            }
         }
     }
 

@@ -966,7 +966,11 @@ struct TitheApp: App {
                     // (`RedesignTerminalFlow.playArrivalCue`), attached at the MOUNT rather than
                     // inside `RedesignExitChain.consequenceConfirm` so the appearance is owned
                     // where the cover presents it, exactly as the fallback arm below owns its own.
+                    // Step 3, Tasks 10 and 11: E4's claim and E5's gift reach the rail through
+                    // `RedesignConsequenceClaimFlow`, which reads these two from the environment.
                     node.interactiveDismissDisabled()
+                        .environmentObject(settlementService)
+                        .environmentObject(authService)
                         .onAppear(perform: RedesignTerminalFlow.playArrivalCue)
                 } else {
                     // Fix plan A (2026-09-15), rows A10 and A11 (rulings A-4, A-5, R-H, R-T).

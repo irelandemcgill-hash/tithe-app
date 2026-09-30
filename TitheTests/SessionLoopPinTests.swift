@@ -582,8 +582,15 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ConsequenceCompletedScreen.Copy.headline(target: "1,500 steps"), "1,500 steps delivered.")
         XCTAssertEqual(ConsequenceCompletedScreen.Copy.sub, "Settled. Nothing is carried.")
 
-        XCTAssertEqual(ConsequenceConfirmScreen.Copy.eyebrow, "Transfer pending")
-        XCTAssertEqual(ConsequenceConfirmScreen.Copy.sub, "Tithe is watching for it.")
+        // 2026-09-30 (step 3, Tasks 10 and 11): E4 and E5. "Transfer pending" and "Tithe is watching
+        // for it." are retired from E4.
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.claimLine,
+                       "Yours to move. Tithe checks once you say it's done, until seven days from now.")   // P-128
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.offlineLine,
+                       "Your Tithe is set. Tithe checks for your transfer when you're back online.")       // P-153
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.givenLine, "Given, on your word.")                      // P-162
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.claimCTA, "I've made the transfer")
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.later, "Later")                                         // P-129
 
         XCTAssertEqual(CommitReviewScreen.Copy.headline, "Two hours. Reclaim them.")
         XCTAssertEqual(CommitReviewScreen.Copy.note, "Nothing moves unless you end early.")

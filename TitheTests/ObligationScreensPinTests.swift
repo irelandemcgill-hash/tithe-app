@@ -444,25 +444,18 @@ final class ObligationScreensPinTests: XCTestCase {
 
     // MARK: - 9 · The settled gift's terminal (pre-release fixes Task 4, hunt #17)
 
-    /// Hunt #17 (2026-09-20). `RedesignExitChain.consequenceNodeApplies` routes a COMPLETED charity
-    /// donation to `ConsequenceConfirmScreen` (`:99-104`), whose eyebrow reads "Transfer pending"
-    /// and whose sub reads "Tithe is watching for it." — of money already given. The settled sub is
-    /// `ConsequenceCompletedScreen.Copy.sub`, register row 149, final.
-    /// *** NAMED MUTANT (settled-gift-still-pending) — restore the unconditional eyebrow: dies on
-    ///     the first assertion. ***
+    /// Hunt #17 (2026-09-20), REWRITTEN 2026-09-30 (step 3, Task 10). A completed gift is E4
+    /// Philanthropy: P-162 "Given, on your word." (her item 4), never "Transfer pending" or "Tithe
+    /// is watching for it." (both retired from E4). The Future claim reads P-128.
+    /// *** NAMED MUTANT (settled-gift-still-pending): the given variant draws the claim line; dies. ***
     func test_aSettledGiftIsNotAnnouncedAsPending() {
-        let settled = ConsequenceConfirmScreen.copy(for: .completed, method: .cause)
-        XCTAssertNil(settled.eyebrow, "nothing on this screen is pending")
-        XCTAssertEqual(settled.sub, ConsequenceCompletedScreen.Copy.sub)
-        let owed = ConsequenceConfirmScreen.copy(for: .owed, method: .future)
-        XCTAssertEqual(owed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
-        XCTAssertEqual(owed.sub, ConsequenceConfirmScreen.Copy.sub)
-        // The node routes exactly two pairs (`RedesignExitChain.consequenceNodeApplies`); the
-        // Future one is the untouched half, stated here so the branch cannot widen unnoticed.
-        let futureCompleted = ConsequenceConfirmScreen.copy(for: .completed, method: .future)
-        XCTAssertEqual(futureCompleted.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
-        let causeOwed = ConsequenceConfirmScreen.copy(for: .owed, method: .cause)
-        XCTAssertEqual(causeOwed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .given, isOnline: true), "Given, on your word.")
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .given, isOnline: false), "Given, on your word.")
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .claim, isOnline: true),
+                       "Yours to move. Tithe checks once you say it's done, until seven days from now.")
+        let source = RedesignSourceScan.codeOnly(try! RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        XCTAssertFalse(source.contains("Transfer pending"))
+        XCTAssertFalse(source.contains("Tithe is watching for it."))
     }
 
     // MARK: - 10 · U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)

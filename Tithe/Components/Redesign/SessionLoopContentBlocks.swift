@@ -214,6 +214,9 @@ struct TitheExitGateFigure: View {
     let value: String
     let label: String
     var scale: Scale = .standard
+    /// E4 Philanthropy recedes: the figure at 85%, its label at 70% (the board's settled register).
+    var valueInk: Color = TitheDark.ink
+    var labelInk: Color = TitheDark.ink75
 
     var body: some View {
         VStack(alignment: .leading, spacing: TitheExitGateMetrics.figureLabelGap) {
@@ -221,12 +224,12 @@ struct TitheExitGateFigure: View {
                 .font(scale == .large ? TitheTypography.exitGateFigureLarge : TitheTypography.exitGateFigure)
                 .tracking(scale == .large ? TitheTypography.RedesignTracking.exitGateFigureLarge
                                           : TitheTypography.RedesignTracking.exitGateFigure)
-                .foregroundStyle(TitheDark.ink)
+                .foregroundStyle(valueInk)
                 .lineLimit(1)
                 .minimumScaleFactor(TitheExitGateMetrics.figureMinimumScale)
             Text(label)
                 .font(TitheTypography.bodyLarge)
-                .foregroundStyle(TitheDark.ink75)
+                .foregroundStyle(labelInk)
                 .titheLineBox(.homeFigureCaption)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -299,97 +299,96 @@ struct ShieldRestoreFailedSheet: View {
     }
 }
 
-// MARK: - ConsequenceConfirmScreen (`conseqConfirm`)
+// MARK: - ConsequenceConfirmScreen (E4, after an early exit)
 
-/// `Tithe Prototype.dc.html:1421-1427`: statement, photo `bedroom-tithe`,
-/// `gap: '30px'`, eyebrow "Transfer pending", headline "$25 to American Red
-/// Cross.", sub "Tithe is watching for it.", CTA "Done".
+/// Step 3, Task 10: E4 as the board draws it (`Session Loop Workbench.dc.html`, E4 Future and E4
+/// Philanthropy; her rulings Q13, Q25 and addendum 45). A cover: no back chevron, no photo, no
+/// eyebrow. The left-aligned column at 130 (`gap:22px`): the amount (Bold 80) over "to %@" (the
+/// resolver's destination), then one line (Roman 19 / 1.35 at 75%).
 ///
-/// The eyebrow earns its place here (`03-PRIMITIVES.md` §4: "Eyebrows only
-/// when the state cannot be inferred from the screen") — nothing else on the
-/// screen says the transfer has not settled yet. Statement eyebrow ink is
-/// `rgba(245,241,234,0.62)` (`:860`), not `inkFaint`.
+/// `.claim` (Future) is a claim surface: P-128, the glass "I've made the transfer" and the
+/// quiet-tone P-129 "Later". Offline (U7) the line is P-153 and the claim is not drawn; "Later"
+/// stays. A failed check draws P-98 above the pills and the screen stays. `.given`
+/// (Philanthropy): the amount receding to 85%, the label at 70%, P-162 "Given, on your word." and
+/// the quiet-tone "Done". "Transfer pending" and "Tithe is watching for it." are retired here.
 struct ConsequenceConfirmScreen: View {
-    let headline: String
-    /// Hunt #17 (2026-09-20). Injected, defaulted to exactly what this screen drew before, so
-    /// every existing call site (the fixture route, the preview) is byte-identical. `nil` draws
-    /// no eyebrow at all — the `Text` and its `Spacer` both go; nothing is re-spaced.
-    var eyebrow: String? = Copy.eyebrow
-    var sub: String = Copy.sub
-    var doneAction: () -> Void = {}
-    var backAction: () -> Void = {}
+    enum Variant: Equatable { case claim, given }
+
+    let amountLabel: String
+    let destinationLabel: String
+    var variant: Variant = .claim
+    var isOnline: Bool = true
+    /// P-98 after a failed check (the flow passes it; nil draws nothing).
+    var notice: String? = nil
+    /// The claim is in flight: the pill dims (its own disabled look) and speaks the shipped
+    /// "Checking for your transfer".
+    var working: Bool = false
+    var claimAction: () -> Void = {}
+    var laterAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheStatementScreen(photo: Metrics.photoAsset) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let eyebrow {
-                        TitheMicroLabel(
-                            eyebrow,
-                            tone: .flat,
-                            ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
-                        )
-
-                        Spacer().frame(height: Metrics.headGap)
-                    }
-
-                    Text(headline)
-                        .font(TitheTypography.statementHeadline)
-                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.headGap)
-
-                    Text(sub)
-                        .font(TitheTypography.subLarge)
-                        .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        .titheLineBox(.subLargeStatement)
-                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TithePillButton(Copy.cta, action: doneAction)
-                }
+        TitheExitGateFrame(contentTop: Metrics.top, gap: Metrics.gap) {
+            TitheExitGateFigure(value: amountLabel, label: destinationLabel,
+                                valueInk: variant == .given ? TitheDark.ink85 : TitheDark.ink,
+                                labelInk: variant == .given ? TitheDark.ink70 : TitheDark.ink75)
+            Text(Copy.line(variant: variant, isOnline: isOnline))
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                // The board's 19 / 1.35 line, full column width: the 19pt box at 1.32.
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            if let notice {
+                Text(notice)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeCellLabel)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            TitheSessionChrome(backAction: backAction)
+            switch variant {
+            case .claim:
+                if Self.drawsClaim(isOnline: isOnline) {
+                    TithePillButton(Copy.claimCTA, style: .glass, enabled: !working, action: claimAction)
+                        .accessibilityLabel(working ? Copy.workingLabel : Copy.claimCTA)
+                }
+                TithePillButton(Copy.later, style: .quietTone, action: laterAction)
+            case .given:
+                TithePillButton(Copy.done, style: .quietTone, action: laterAction)
+            }
         }
     }
 
-    /// Hunt #17 (2026-09-20). A Future exit ends `.owed` and the eyebrow earns its place
-    /// (nothing else says the transfer has not settled). A charity exit that reaches this node is
-    /// `.completed` — the gift is made, so "Transfer pending"/"Tithe is watching for it." are both
-    /// false. The settled words already exist: `ConsequenceCompletedScreen.Copy.sub`, register row
-    /// 149, final. No string is written; the eyebrow is simply not drawn.
-    static func copy(for outcome: ConsequenceOutcome, method: TitheMethod?) -> (eyebrow: String?, sub: String) {
-        if method == .cause && outcome == .completed {
-            return (nil, ConsequenceCompletedScreen.Copy.sub)
-        }
-        return (Copy.eyebrow, Copy.sub)
-    }
+    /// U7 (her ruling 2): the claim is hidden while offline; nothing is queued.
+    static func drawsClaim(isOnline: Bool) -> Bool { isOnline }
 
     enum Copy {
-        static let eyebrow = "Transfer pending"
-        static let sub = "Tithe is watching for it."
-        static let cta = "Done"
+        /// P-128 (FINAL, addendum 47).
+        static let claimLine = "Yours to move. Tithe checks once you say it's done, until seven days from now."
+        /// P-153 (FINAL, "Your Tithe" form, addendum 45): U7, offline.
+        static let offlineLine = "Your Tithe is set. Tithe checks for your transfer when you're back online."
+        /// P-162 (FINAL, her item 4).
+        static let givenLine = "Given, on your word."
+        /// FINAL (B4's pill).
+        static let claimCTA = "I've made the transfer"
+        /// P-129 (FINAL).
+        static let later = "Later"
+        static let done = "Done"
+        /// The shipped `FulfillSheet`'s own VoiceOver string for the same wait.
+        static let workingLabel = "Checking for your transfer"
+
+        static func line(variant: Variant, isOnline: Bool) -> String {
+            switch variant {
+            case .claim: return isOnline ? claimLine : offlineLine
+            case .given: return givenLine
+            }
+        }
     }
 
     enum Metrics {
-        /// `assets/img/bedroom-tithe.png`.
-        static let photoAsset = "conseqConfirmGround-default"
-        static let headGap: CGFloat = 16
-        static let gap: CGFloat = 30
-        /// `Tithe Prototype.dc.html:860` — statement eyebrow ink.
-        static let eyebrowOpacity: Double = 0.62
-        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
-        // constant is superseded by `TitheSubMeasure`, which carries all
-        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
-        // one place instead of the statement branch being re-transcribed per
-        // screen. Same number, one source; the call site names the branch it
-        // derived.
+        /// `padding:130px 28px 28px;gap:22px`.
+        static let top: CGFloat = 130
+        static let gap: CGFloat = 22
     }
 }
 
@@ -413,5 +412,7 @@ struct ConsequenceConfirmScreen: View {
 }
 #Preview("conseqCompleted") { ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel) }
 #Preview("shieldRestoreFailed") { ShieldRestoreFailedSheet(onGround: true) }
-#Preview("conseqConfirm") { ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline) }
+#Preview("conseqConfirm") {
+    ConsequenceConfirmScreen(amountLabel: ScreenFixtures.futureAmountLabel, destinationLabel: ScreenFixtures.conseqConfirmDestinationLabel)
+}
 #endif
