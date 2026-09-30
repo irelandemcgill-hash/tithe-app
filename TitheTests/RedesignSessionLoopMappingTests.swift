@@ -393,4 +393,31 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.fitnessCall(for: .carryForward), .carryForward)
         XCTAssertEqual(RedesignExitChain.fitnessCall(for: .keepReclaiming), .keepReclaiming)
     }
+
+    // MARK: - Step 3 picture fixes, T3 (her review, addendum 48): S3's refusal without "due", at 16
+
+    /// Her review withdrew "due" from S3's refusal. The `.obligationOutstanding` line is S3's own
+    /// P-124a redraft (PROPOSED); Home's `CopyBank.Obligation.refusalNotice` is a separate surface
+    /// and keeps its words. The line is drawn at `bodySmall` 16 in its own line box (R1).
+    ///
+    /// *** NAMED MUTANTS `fixa-refusal-bank` (the mapping names `CopyBank.Obligation.refusalNotice`
+    /// again): dies on the equality row; `fixa-refusal-14` (the notice back on `subtitleSmall`):
+    /// dies on the source rows. ***
+    func test_s3RefusalSaysMoveYourLastTitheFirstAtSixteen() throws {
+        let line = try XCTUnwrap(RedesignSessionLoopMapping.startRefusalNotice(started: false, refusal: .obligationOutstanding))
+        XCTAssertEqual(line, "Move your last Tithe first. Reclaiming starts again once it's moved.")   // P-124a
+        XCTAssertEqual(RedesignSessionLoopMapping.Copy.startRefusalOutstanding, line)
+        XCTAssertFalse(line.lowercased().contains("due"), "addendum 48 withdrew \"due\"")
+        for banned in ["session", "window", "owed", "unlock", "failure", "\u{2014}", "!"] {
+            XCTAssertFalse(line.lowercased().contains(banned), "\(line) carries \(banned)")
+        }
+        XCTAssertEqual(CopyBank.Obligation.refusalNotice, "Your Tithe is due. Reclaiming starts again once you move it.",
+                       "Home's notice is a separate surface and is untouched")
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let notice = try XCTUnwrap(code.range(of: "if let refusalNotice {").map { String(code[$0.upperBound...].prefix(400)) })
+        XCTAssertTrue(notice.contains(".font(TitheTypography.bodySmall)"))
+        XCTAssertTrue(notice.contains(".titheLineBox(.bodySmall)"))
+        XCTAssertFalse(notice.contains("subtitleSmall"))
+    }
 }

@@ -1008,12 +1008,13 @@ extension SessionLoopPinTests {
         typealias M = RedesignSessionLoopMapping
         XCTAssertNil(M.startRefusalNotice(started: true, refusal: nil))
         XCTAssertNil(M.startRefusalNotice(started: true, refusal: .obligationOutstanding), "a stale reason after a start says nothing")
-        XCTAssertEqual(M.startRefusalNotice(started: false, refusal: .obligationOutstanding), CopyBank.Obligation.refusalNotice)
+        // 2026-09-30 (step 3 picture fixes, T3, addendum 48): S3's own P-124a, no longer Home's "due" line.
+        XCTAssertEqual(M.startRefusalNotice(started: false, refusal: .obligationOutstanding), M.Copy.startRefusalOutstanding)
         XCTAssertEqual(M.startRefusalNotice(started: false, refusal: .lifecycleInProgress),
                        "You are already reclaiming. This can start once that time ends.")
         XCTAssertEqual(M.startRefusalNotice(started: false, refusal: nil),
                        "This could not start. Nothing is shielded and nothing moves.")
-        for line in [M.Copy.refusalLifecycleInProgress, M.Copy.refusalUnspecified] {
+        for line in [M.Copy.startRefusalOutstanding, M.Copy.refusalLifecycleInProgress, M.Copy.refusalUnspecified] {
             for banned in ["session", "window", "owed", "unlock", "failure", "\u{2014}", "!"] {
                 XCTAssertFalse(line.lowercased().contains(banned), "\(line) carries \(banned)")
             }

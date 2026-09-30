@@ -37,8 +37,12 @@ enum RedesignSessionLoopMapping {
         /// start). One line per reason `SessionService` publishes in `lastStartRefusal`, and one for
         /// a refusal that publishes none (onboarding incomplete, nothing to shield, the selection
         /// not saved). Not FINAL: they go to the founder before landing.
-        /// P-124a, `.obligationOutstanding`: the FINAL `CopyBank.Obligation.refusalNotice`, reused
-        /// rather than re-worded (`startRefusalNotice` names it).
+        /// P-124a, `.obligationOutstanding`. CORRECTED 2026-09-30 (step 3 picture fixes, T3): it
+        /// used to reuse Home's FINAL `CopyBank.Obligation.refusalNotice` ("Your Tithe is due.");
+        /// her review (addendum 48) withdrew "due" here, so S3 has its own line. Home's notice is a
+        /// separate surface and keeps its words.
+        /// P-124a (PROPOSED, step 3 picture fixes, addendum 48).
+        static let startRefusalOutstanding = "Move your last Tithe first. Reclaiming starts again once it's moved."
         /// P-124b, `.lifecycleInProgress`.
         static let refusalLifecycleInProgress = "You are already reclaiming. This can start once that time ends."
         /// P-124c, no published reason.
@@ -147,7 +151,7 @@ enum RedesignSessionLoopMapping {
     static func startRefusalNotice(started: Bool, refusal: SessionService.StartRefusal?) -> String? {
         guard !started else { return nil }
         switch refusal {
-        case .obligationOutstanding: return CopyBank.Obligation.refusalNotice
+        case .obligationOutstanding: return Copy.startRefusalOutstanding
         case .lifecycleInProgress: return Copy.refusalLifecycleInProgress
         case .none: return Copy.refusalUnspecified
         }

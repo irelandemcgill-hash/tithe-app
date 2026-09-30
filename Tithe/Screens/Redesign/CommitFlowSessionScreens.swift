@@ -233,10 +233,11 @@ struct CommitReviewScreen: View {
                 Spacer(minLength: Metrics.columnGap)
 
                 if let refusalNotice {
+                    // R1 (step 3 picture fixes, T3): a sentence line, at 16.
                     Text(refusalNotice)
-                        .font(TitheTypography.subtitleSmall)
+                        .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheDark.ink75)
-                        .titheLineBox(.subtitleSmall)
+                        .titheLineBox(.bodySmall)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.bottom, Metrics.noticeToSlide)

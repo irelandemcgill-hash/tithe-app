@@ -1227,8 +1227,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(SessionSeed.setupStep(for: "sessionSetupFitness"), 0)
         XCTAssertEqual(SessionSeed.setupStep(for: "commitReviewFitness"), 2)
         XCTAssertEqual(SessionSeed.method(for: "commitReviewFitness"), .wellbeing)
+        // 2026-09-30 (step 3 picture fixes, T3, addendum 48): S3's own P-124a, not Home's "due" line.
         XCTAssertEqual(SessionSeed.refusalNotice(arguments: ["-titheSeedStartRefusal", "obligationOutstanding"]),
-                       CopyBank.Obligation.refusalNotice)
+                       RedesignSessionLoopMapping.Copy.startRefusalOutstanding)
         XCTAssertNil(SessionSeed.refusalNotice(arguments: []))
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveBoard").remainingSeconds), "1h 27m")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveLong").remainingSeconds), "12h 30m")
