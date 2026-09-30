@@ -1691,6 +1691,41 @@ final class SessionServiceTests: XCTestCase {
                        "7,000 delivered before earn back began is not forgotten")
     }
 
+    /// B4 review (Important): the M2 baseline is WRITTEN when earn back begins, before the poller
+    /// zeroes the current; without the write F2 re-opens.
+    ///
+    /// *** NAMED MUTANT `m2-no-baseline-write`: delete the two baseline writes in
+    /// `chooseFitnessEarnBack`; dies. ***
+    func testEnteringEarnBackRecordsTheProgressBaseline() {
+        resetFitnessBreakCountKeys()
+        resetEarnBackBaselineKeys()
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+        defer {
+            resetFitnessBreakCountKeys()
+            resetEarnBackBaselineKeys()
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.healthReadsVerified)
+        }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        AppGroup.defaults.set(99.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)   // stale, must be overwritten
+
+        svc.chooseFitnessEarnBack()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            return XCTFail("precondition: earn back began (phase \(svc.phase))")
+        }
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent), 7_000)
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent), 0,
+                       "a single-goal session records a zero secondary baseline")
+    }
+
     /// B2 review tripwire (2026-09-30): E6's components agree with the debt the mint stores, for a
     /// compound App Group seed.
     func testE6ComponentsAgreeWithTheMintedDebtForACompoundGoal() {
