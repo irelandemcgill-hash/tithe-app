@@ -97,6 +97,47 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(chain.contains("ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService)"))
     }
 
+    // MARK: - Step 3, Task 2: the exit chain names the destination (addendum 36)
+
+    /// Her rule: "Never hard-code 'Future' or 'your savings'." No string literal in the exit
+    /// chain's three Integration files carries either (word boundary, literals only; comments may
+    /// quote the board), the Future path's name is never a fallback there, and the chain reads
+    /// the stored names ONCE (a `@StateObject` holder), never a store in a body the per-second
+    /// session publish re-runs.
+    ///
+    /// *** NAMED MUTANT `s3t2-literal`: restore a "your savings" literal in the mapping; dies. ***
+    /// *** NAMED MUTANT `s3t2-body-read`: read `OnboardingStore().loadDestinationName()` in the E3 mount's body; dies. ***
+    func test_theExitChainFilesCarryNoFutureOrYourSavingsLiteral() throws {
+        let files = [
+            "Tithe/Screens/Redesign/Integration/RedesignExitChain.swift",
+            "Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift",
+            "Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift",
+        ]
+        let literal = try NSRegularExpression(pattern: #""(?:[^"\\\n]|\\.)*""#)
+        let banned = try NSRegularExpression(pattern: #"\bFuture\b|\b[Yy]our savings\b"#)
+        var scanned = 0
+        for file in files {
+            let code = Self.codeOnly(try Self.repositoryFile(file))
+            let ns = code as NSString
+            for match in literal.matches(in: code, range: NSRange(location: 0, length: ns.length)) {
+                let text = ns.substring(with: match.range)
+                scanned += 1
+                XCTAssertEqual(banned.numberOfMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length)), 0,
+                               "\(file) hard-codes \(text); destinations come from DestinationNaming.destination")
+            }
+            XCTAssertFalse(code.contains("RedesignOnboardingPath.future.name"), "\(file) falls back to the Future path's name")
+        }
+        XCTAssertGreaterThan(scanned, 20, "sweep guard: the literals were read")
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertEqual(chain.components(separatedBy: "RedesignSessionLoopMapping.confirmDestination(").count - 1, 2,
+                       "E3's line and E4's headline both resolve through the one resolver")
+        XCTAssertEqual(chain.components(separatedBy: "@StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()").count - 1, 2,
+                       "E3 and E4 each read the stored names once, when mounted")
+        for store in ["OnboardingStore()", "LinkedAccountStore()", "loadDestinationName", "loadDestination("] {
+            XCTAssertFalse(chain.contains(store), "the exit chain reads \(store) in a view body")
+        }
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

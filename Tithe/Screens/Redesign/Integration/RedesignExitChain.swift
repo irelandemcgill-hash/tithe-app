@@ -57,17 +57,36 @@ enum RedesignExitChain {
 
     // MARK: Gate 3 — exitConfirm, the money gate (ruling L2: pass-through)
 
-    static func confirm(sessionService: SessionService, onboardingState: OnboardingState) -> ExitConfirmScreen {
-        ExitConfirmScreen(
-            amountLabel: RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount),
-            headline: RedesignSessionLoopMapping.exitConfirmHeadline(method: onboardingState.selectedMethod,
-                                                                     charityName: onboardingState.selectedCharity?.name),
-            moveAction: {
-                TitheHaptics.moneyConfirm()
-                sessionService.confirmTitheAndExit()
-            },
-            goBackAction: { sessionService.reapplyShields() }
-        )
+    static func confirm(sessionService: SessionService, onboardingState: OnboardingState) -> ExitConfirmMount {
+        ExitConfirmMount(sessionService: sessionService, onboardingState: onboardingState)
+    }
+
+    /// Step 3, Task 2. E3 names the ONE resolved destination (`confirmDestination`, over
+    /// `DestinationNaming.destination`). The stored names are read ONCE, when the gate mounts (the
+    /// fulfil sheet's holder, the same names Home reads), never in this body, which the cover
+    /// re-evaluates on the session's per-second publish.
+    struct ExitConfirmMount: View {
+        let sessionService: SessionService
+        @ObservedObject var onboardingState: OnboardingState
+        @StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()
+
+        var body: some View {
+            let method = onboardingState.selectedMethod
+            let destination = RedesignSessionLoopMapping.confirmDestination(
+                method: method,
+                causeName: onboardingState.selectedCharity?.name,
+                linkedAccountName: storedNames.names.linkedDestinationLabel,
+                memberName: storedNames.names.memberDestinationName)
+            ExitConfirmScreen(
+                amountLabel: RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount),
+                headline: RedesignSessionLoopMapping.exitConfirmHeadline(method: method, destination: destination),
+                moveAction: {
+                    TitheHaptics.moneyConfirm()
+                    sessionService.confirmTitheAndExit()
+                },
+                goBackAction: { sessionService.reapplyShields() }
+            )
+        }
     }
 
     // MARK: fitnessExit (ruling L8)
@@ -112,22 +131,40 @@ enum RedesignExitChain {
     }
 
     static func consequenceConfirm(outcome: ConsequenceOutcome, consequenceService: ConsequenceService,
-                                   sessionService: SessionService, onboardingState: OnboardingState) -> ConsequenceConfirmScreen? {
+                                   sessionService: SessionService, onboardingState: OnboardingState) -> ConsequenceConfirmMount? {
         guard consequenceNodeApplies(method: onboardingState.selectedMethod, outcome: outcome) else { return nil }
-        let destination = RedesignSessionLoopMapping.confirmDestination(
-            method: onboardingState.selectedMethod,
-            charityName: onboardingState.selectedCharity?.name,
-            linkedAccountName: onboardingState.linkedDestinationAccount?.displayName)
-        // Hunt #17 (2026-09-20). The routing table above is unchanged; what the node SAYS is now
-        // resolved from the same pair it routes on. A completed charity donation stops reading
-        // "Transfer pending"/"Tithe is watching for it." of money already given.
-        let words = ConsequenceConfirmScreen.copy(for: outcome, method: onboardingState.selectedMethod)
-        return ConsequenceConfirmScreen(
-            headline: RedesignSessionLoopMapping.confirmHeadline(amount: onboardingState.titheAmount, destination: destination),
-            eyebrow: words.eyebrow,
-            sub: words.sub,
+        return ConsequenceConfirmMount(
+            outcome: outcome,
+            onboardingState: onboardingState,
             doneAction: { ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService) }
         )
+    }
+
+    /// Step 3, Task 2. The headline's destination is the same resolver E3 reads (it was the linked
+    /// account's display name, else the path's name "Future"), over names read once at mount.
+    struct ConsequenceConfirmMount: View {
+        let outcome: ConsequenceOutcome
+        @ObservedObject var onboardingState: OnboardingState
+        let doneAction: () -> Void
+        @StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()
+
+        var body: some View {
+            let destination = RedesignSessionLoopMapping.confirmDestination(
+                method: onboardingState.selectedMethod,
+                causeName: onboardingState.selectedCharity?.name,
+                linkedAccountName: storedNames.names.linkedDestinationLabel,
+                memberName: storedNames.names.memberDestinationName)
+            // Hunt #17 (2026-09-20). The routing table above is unchanged; what the node SAYS is now
+            // resolved from the same pair it routes on. A completed charity donation stops reading
+            // "Transfer pending"/"Tithe is watching for it." of money already given.
+            let words = ConsequenceConfirmScreen.copy(for: outcome, method: onboardingState.selectedMethod)
+            ConsequenceConfirmScreen(
+                headline: RedesignSessionLoopMapping.confirmHeadline(amount: onboardingState.titheAmount, destination: destination),
+                eyebrow: words.eyebrow,
+                sub: words.sub,
+                doneAction: doneAction
+            )
+        }
     }
 
     private static func elapsedSeconds(sessionService: SessionService, at date: Date) -> Int {

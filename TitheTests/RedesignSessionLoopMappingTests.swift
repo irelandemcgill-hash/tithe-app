@@ -147,15 +147,48 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.durationLabel(seconds: -30), "0m")
     }
 
+    /// Step 3, Task 2 (P-127, P-156; her "never hard-code Future or your savings", addendum 36).
+    /// The E3 line names the ONE resolved destination, so the fixture table's Future row is the
+    /// resolver's account name, not "your savings".
+    ///
+    /// *** NAMED MUTANT `s3t2-savings`: the Future arm returns "Into your savings, moved by you."; dies. ***
     func test_exitConfirmHeadlineByPathMatchesTheFixtureTable() {
-        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .future, charityName: nil),
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .future, destination: ScreenFixtures.homeDestination),
                        ScreenFixtures.exitConfirmHeadline(for: .future))
-        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .cause, charityName: "American Red Cross"),
+        XCTAssertEqual(ScreenFixtures.exitConfirmHeadline(for: .future), "Into Chase Savings, moved by you.")
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .cause, destination: "American Red Cross"),
                        ScreenFixtures.exitConfirmHeadline(for: .philanthropy))
-        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .wellbeing, charityName: nil),
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .wellbeing, destination: "Chase Savings"),
                        ScreenFixtures.exitConfirmHeadline(for: .fitness))
-        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .cause, charityName: "  "), "To Philanthropy, given by you.")
-        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: nil, charityName: nil), "Into your savings, moved by you.")
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: nil, destination: DestinationNaming.noAccountFallback),
+                       "Into your financial future, moved by you.")
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmHeadline(method: .cause, destination: "Feeding America"),
+                       "To Feeding America, given by you.")
+    }
+
+    /// Step 3, Task 2. The exit chain's destination (E3's line and E4's headline) is
+    /// `DestinationNaming.destination` over the same names Home reads, for every money method and
+    /// every name combination; Fitness names its path (the resolver has no Fitness arm).
+    ///
+    /// *** NAMED MUTANT `s3t2-future-fallback`: a blank linked name falls back to the path name "Future"; dies. ***
+    func test_theExitChainsDestinationIsTheResolvers() {
+        let names: [String?] = [nil, "", "  ", "Ally Bank Savings", "Rainy day fund"]
+        for method in [TitheMethod.future, .cause, nil] as [TitheMethod?] {
+            for cause in names { for linked in names { for member in names {
+                XCTAssertEqual(
+                    RedesignSessionLoopMapping.confirmDestination(method: method, causeName: cause,
+                                                                  linkedAccountName: linked, memberName: member),
+                    DestinationNaming.destination(method: method, causeName: cause, linkedAccountName: linked, memberName: member))
+            } } }
+        }
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, causeName: nil,
+                                                                     linkedAccountName: "", memberName: nil),
+                       "your financial future")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, causeName: nil,
+                                                                     linkedAccountName: nil, memberName: "Rainy day fund"),
+                       "Rainy day fund")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .wellbeing, causeName: nil,
+                                                                     linkedAccountName: nil, memberName: nil), "Fitness")
     }
 
     // MARK: - carried block
@@ -203,14 +236,13 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     func test_confirmHeadlineReproducesTheFixtureAndProposesTheFutureForm() {
         XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "American Red Cross"),
                        ScreenFixtures.conseqConfirmHeadline)
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .cause, charityName: "American Red Cross", linkedAccountName: nil),
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .cause, causeName: "American Red Cross",
+                                                                     linkedAccountName: nil, memberName: nil),
                        "American Red Cross")
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .cause, charityName: nil, linkedAccountName: nil), "Philanthropy")
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, charityName: nil, linkedAccountName: "Ally Bank Savings"),
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, causeName: nil,
+                                                                     linkedAccountName: "Ally Bank Savings", memberName: nil),
                        "Ally Bank Savings")   // P-4
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .future, charityName: nil, linkedAccountName: ""), "Future")
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmDestination(method: .wellbeing, charityName: nil, linkedAccountName: nil), "Fitness")
-        XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "Future"), "$25 to Future.")
+        XCTAssertEqual(RedesignSessionLoopMapping.confirmHeadline(amount: 25, destination: "Ally Bank Savings"), "$25 to Ally Bank Savings.")
     }
 
     // MARK: - fitnessExit choice (G14)

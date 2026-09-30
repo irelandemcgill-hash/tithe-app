@@ -32,8 +32,11 @@ enum RedesignSessionLoopMapping {
         static let reviewKeyRedirects = "Redirects to"
         /// §shield: "Redirecting to Future".
         static let pathLineFormat = "Redirecting to %@"
-        /// §exitConfirm, by path. The philanthropy line names the charity.
-        static let exitConfirmFuture = "Into your savings, moved by you."
+        /// §exitConfirm (E3), by path. Step 3, Task 2: both money lines name the ONE resolved
+        /// destination (`DestinationNaming.destination`, through `confirmDestination`), never a
+        /// hard-coded one (addendum 36). P-127 (FINAL, addendum 47) replaces the board's
+        /// savings line; P-156 (FINAL) is the Philanthropy line.
+        static let exitConfirmFutureFormat = "Into %@, moved by you."
         static let exitConfirmPhilanthropyFormat = "To %@, given by you."
         static let exitConfirmFitness = "Carried until you deliver it."
         /// §conseqActive / §conseqExpired window lines.
@@ -204,13 +207,12 @@ enum RedesignSessionLoopMapping {
         LedgerNarrative.formatDollars(amount)
     }
 
-    static func exitConfirmHeadline(method: TitheMethod?, charityName: String?) -> String {
+    /// E3's line. `destination` is `confirmDestination(...)`'s, resolved once by the caller.
+    static func exitConfirmHeadline(method: TitheMethod?, destination: String) -> String {
         switch method {
-        case .cause:
-            let name = charityName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return String(format: Copy.exitConfirmPhilanthropyFormat, name.isEmpty ? RedesignOnboardingPath.philanthropy.name : name)
+        case .cause: return String(format: Copy.exitConfirmPhilanthropyFormat, destination)
         case .wellbeing: return Copy.exitConfirmFitness
-        case .future, .none: return Copy.exitConfirmFuture
+        case .future, .none: return String(format: Copy.exitConfirmFutureFormat, destination)
         }
     }
 
@@ -262,21 +264,20 @@ enum RedesignSessionLoopMapping {
 
     // MARK: - conseqConfirm (G13, ruling L11)
 
-    /// "$25 to American Red Cross." The destination is the charity's name on a cause, and on
-    /// Future the linked account's display name when there is one, else the path name (P-4).
+    /// "$25 to American Red Cross." The destination is `confirmDestination`'s.
     static func confirmHeadline(amount: Double, destination: String) -> String {
         String(format: Copy.confirmHeadlineFormat, amountLabel(amount: amount), destination)
     }
 
-    static func confirmDestination(method: TitheMethod?, charityName: String?, linkedAccountName: String?) -> String {
-        let clean: (String?) -> String? = { raw in
-            let s = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return s.isEmpty ? nil : s
-        }
-        switch method {
-        case .cause: return clean(charityName) ?? RedesignOnboardingPath.philanthropy.name
-        case .future, .none: return clean(linkedAccountName) ?? RedesignOnboardingPath.future.name
-        case .wellbeing: return RedesignOnboardingPath.fitness.name
-        }
+    /// The exit chain's one destination (E3's line, E4's headline). Step 3, Task 2 (her rule,
+    /// addendum 36): a money method reads `DestinationNaming.destination` over the same names Home
+    /// reads (the cause's name on `.cause`; else the linked account's, else the member's own, else
+    /// "your financial future"), so it never falls back to the path's name "Future". Fitness has no
+    /// account and keeps its path's name; the chain never draws a Fitness destination today.
+    static func confirmDestination(method: TitheMethod?, causeName: String?,
+                                   linkedAccountName: String?, memberName: String?) -> String {
+        if method == .wellbeing { return RedesignOnboardingPath.fitness.name }
+        return DestinationNaming.destination(method: method, causeName: causeName,
+                                             linkedAccountName: linkedAccountName, memberName: memberName)
     }
 }

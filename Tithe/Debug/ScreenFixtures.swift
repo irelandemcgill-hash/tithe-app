@@ -449,7 +449,8 @@ enum ScreenFixtures {
 
     static func exitConfirmHeadline(for path: RedesignOnboardingPath) -> String {
         switch path {
-        case .future: return "Into your savings, moved by you."
+        // Step 3, Task 2 (P-127): the resolver's destination, the fixture account Home draws.
+        case .future: return "Into \(homeDestination), moved by you."
         case .philanthropy: return "To American Red Cross, given by you."
         case .fitness: return "Carried until you deliver it."
         }
