@@ -313,7 +313,9 @@ final class ObligationScreensPinTests: XCTestCase {
         guard let fitnessRow = RedesignLedgerRow.fixture.first(where: { $0.label.contains("steps") }) else {
             return XCTFail("the ledger carries one Fitness obligation, in native units")
         }
-        XCTAssertEqual(fitnessRow.label, "1,500 steps")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 16): the Fitness row reads P-113 beside its figure.
+        XCTAssertEqual(fitnessRow.amount, "1,500 steps")
+        XCTAssertEqual(fitnessRow.destination, "read from Apple Health")
         XCTAssertFalse(fitnessRow.label.contains("$"), "never dollars on a Fitness row")
 
         let carry = ObDebtSettleScreen.Copy.cards(carry: "1,500 steps", give: "$25")[0]
@@ -332,11 +334,12 @@ final class ObligationScreensPinTests: XCTestCase {
         XCTAssertEqual(settle[1].name, "Give instead")
         XCTAssertEqual(settle[1].icon, .give)
 
-        let exit = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
+        // REWRITTEN 2026-09-30 (step 3, M1): E6's two cards and its quiet "Keep reclaiming".
+        let exit = FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:))
         XCTAssertEqual(exit.count, 2)
-        XCTAssertFalse(exit.map(\.name).contains("Give instead"),
+        XCTAssertFalse(exit.contains("Give instead"),
                        "ten-days-carried is the only place the give option exists")
-        XCTAssertEqual(exit[1].name, "Keep reclaiming")
+        XCTAssertEqual(FitnessExitScreen.Copy.keepReclaiming, "Keep reclaiming")
     }
 
     /// "`fulfill` follows the fixed order and shows the correct pair of rows
@@ -382,10 +385,10 @@ final class ObligationScreensPinTests: XCTestCase {
         // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): of the other three, `obLapsed` is retired
         // to Home's card and `fulfill` is B4's sheet at the handoff's 28pt column
         // (`FulfillScreen.Metrics.gutter`); `ledger` alone keeps the dense 24.
-        XCTAssertEqual(
-            code.components(separatedBy: "gutter: .dense").count - 1, 1,
-            "ledger sets gutter: '24px' explicitly in the markup"
-        )
+        // DATED CORRECTION 2026-09-30 (step 3, Task 16): the ledger is the board's B7 on the
+        // handoff's 28pt column (`TitheExitGateFrame`), so no Phase 7 screen takes the dense 24.
+        XCTAssertEqual(code.components(separatedBy: "gutter: .dense").count - 1, 0)
+        XCTAssertEqual(TitheExitGateMetrics.gutter, 28, "B7 sits on the handoff's 28pt column")
         XCTAssertEqual(FulfillScreen.Metrics.gutter, 28, "B4 sits on the handoff's 28pt column")
         XCTAssertEqual(TitheSpacing.gutter, 34, accuracy: 0.0001)
         XCTAssertEqual(TitheSpacing.gutterDense, 24, accuracy: 0.0001)
@@ -443,25 +446,18 @@ final class ObligationScreensPinTests: XCTestCase {
 
     // MARK: - 9 · The settled gift's terminal (pre-release fixes Task 4, hunt #17)
 
-    /// Hunt #17 (2026-09-20). `RedesignExitChain.consequenceNodeApplies` routes a COMPLETED charity
-    /// donation to `ConsequenceConfirmScreen` (`:99-104`), whose eyebrow reads "Transfer pending"
-    /// and whose sub reads "Tithe is watching for it." — of money already given. The settled sub is
-    /// `ConsequenceCompletedScreen.Copy.sub`, register row 149, final.
-    /// *** NAMED MUTANT (settled-gift-still-pending) — restore the unconditional eyebrow: dies on
-    ///     the first assertion. ***
+    /// Hunt #17 (2026-09-20), REWRITTEN 2026-09-30 (step 3, Task 10). A completed gift is E4
+    /// Philanthropy: P-162 "Given, on your word." (her item 4), never "Transfer pending" or "Tithe
+    /// is watching for it." (both retired from E4). The Future claim reads P-128.
+    /// *** NAMED MUTANT (settled-gift-still-pending): the given variant draws the claim line; dies. ***
     func test_aSettledGiftIsNotAnnouncedAsPending() {
-        let settled = ConsequenceConfirmScreen.copy(for: .completed, method: .cause)
-        XCTAssertNil(settled.eyebrow, "nothing on this screen is pending")
-        XCTAssertEqual(settled.sub, ConsequenceCompletedScreen.Copy.sub)
-        let owed = ConsequenceConfirmScreen.copy(for: .owed, method: .future)
-        XCTAssertEqual(owed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
-        XCTAssertEqual(owed.sub, ConsequenceConfirmScreen.Copy.sub)
-        // The node routes exactly two pairs (`RedesignExitChain.consequenceNodeApplies`); the
-        // Future one is the untouched half, stated here so the branch cannot widen unnoticed.
-        let futureCompleted = ConsequenceConfirmScreen.copy(for: .completed, method: .future)
-        XCTAssertEqual(futureCompleted.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
-        let causeOwed = ConsequenceConfirmScreen.copy(for: .owed, method: .cause)
-        XCTAssertEqual(causeOwed.eyebrow, ConsequenceConfirmScreen.Copy.eyebrow)
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .given, isOnline: true), "Given, on your word.")
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .given, isOnline: false), "Given, on your word.")
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .claim, isOnline: true),
+                       "Yours to move. Tithe checks once you say it's done, until seven days from now.")
+        let source = RedesignSourceScan.codeOnly(try! RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        XCTAssertFalse(source.contains("Transfer pending"))
+        XCTAssertFalse(source.contains("Tithe is watching for it."))
     }
 
     // MARK: - 10 · U-12 (UX audit group 3, PROPOSAL 2026-09-20, drawn/staged, not converted)

@@ -123,8 +123,10 @@ final class RedesignShellMeasurePinTests: XCTestCase {
                 )
             }
         }
-        XCTAssertGreaterThanOrEqual(sitesChecked, 18,
-                                    "the sweep found fewer sub sites than the 18 this round wired — did a screen lose its sub?")
+        // 2026-09-30 (step 3, Task 14): E8b's line left the shell-sub set (the board draws it full
+        // width, no shell measure), so the floor is 17.
+        XCTAssertGreaterThanOrEqual(sitesChecked, 17,
+                                    "the sweep found fewer sub sites than the 17 wired — did a screen lose its sub?")
     }
 
     // MARK: - (c) · the derived statement flag drives conseqCompleted's box
@@ -138,27 +140,22 @@ final class RedesignShellMeasurePinTests: XCTestCase {
     /// Pinned by source scan because the box is a modifier on a `Text`, not a
     /// value any pure API exposes — same technique the router and tab-bar pins
     /// already use.
+    /// REWRITTEN 2026-09-30 (step 3, Task 14). E8b and E8c are drawn from the handoff board now
+    /// (`Session Loop Workbench.dc.html`: `font-size:19px;line-height:1.35`), not the prototype
+    /// node whose derived statement flag gave 1.50. The board draws both lines full width with no
+    /// shell measure, so neither is a shell sub: each takes the 19pt box (`.labelLarge`, 1.32, the
+    /// nearest rung to 1.35), and E8c grows the line the board draws (P-155).
     func testConseqCompletedSubUsesTheDerivedStatementLineBox() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
-        guard let range = source.range(of: "struct ConsequenceCompletedScreen") else {
-            return XCTFail("ConsequenceCompletedScreen not found")
+        guard let completed = source.range(of: "struct ConsequenceCompletedScreen"),
+              let carried = source.range(of: "struct ConsequenceCarriedScreen") else {
+            return XCTFail("the consequence screens were not found")
         }
-        let body = String(source[range.lowerBound...].prefix(2600))
-        XCTAssertTrue(body.contains(".titheLineBox(.subLargeStatement)"),
-                      "conseqCompleted derives stmt=true, so its sub takes the 1.50 box")
-        XCTAssertFalse(body.contains(".titheLineBox(.subLarge)"),
-                       "the 1.45 box is the non-statement branch and must not appear here")
-
-        /// And the two nodes the follow-up NAMED have no sub at all to drive —
-        /// the report's premise, re-checked against `:1396-1419` rather than
-        /// carried forward. If `ConsequenceCarriedScreen` ever grows a sub,
-        /// this fails and the branch question becomes real.
-        guard let carried = source.range(of: "struct ConsequenceCarriedScreen") else {
-            return XCTFail("ConsequenceCarriedScreen not found")
-        }
-        let carriedBody = String(source[carried.lowerBound..<range.lowerBound])
-        XCTAssertFalse(carriedBody.contains("titheLineBox(.subLarge"),
-                       "conseqActive/conseqExpired render no sub in the markup")
+        let completedBody = String(source[completed.lowerBound...].prefix(2600))
+        XCTAssertTrue(completedBody.contains(".titheLineBox(.labelLarge)"), "E8b's line is the board's 19pt line, full width")
+        XCTAssertFalse(completedBody.contains(".titheLineBox(.subLargeStatement)"), "the prototype's 1.50 box is retired")
+        let carriedBody = String(source[carried.lowerBound..<completed.lowerBound])
+        XCTAssertTrue(carriedBody.contains(".titheLineBox(.labelLarge)"), "E8c draws P-155 as the board's 19pt line, full width")
     }
 
     // MARK: - (d) · the three table-gap roles are applied where they were read

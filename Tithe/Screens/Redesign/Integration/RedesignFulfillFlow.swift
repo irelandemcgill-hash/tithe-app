@@ -52,6 +52,10 @@ struct RedesignFulfillFlow: View {
     /// presented in place of a rail call that cannot succeed. Not a money surface: choosing a
     /// cause writes the member's own setting and nothing else.
     @State private var isPresentingCausePicker = false
+    /// Step 3, Task 15 (Q20): the not-linked sheet's "Link the account" opens the onboarding link
+    /// flow (the live bridge the onboarding container uses) in a sheet over this one.
+    @State private var isPresentingLink = false
+    @EnvironmentObject var bankService: BankConnectionService
 
     /// The stored names the sheet draws, read from the Keychain and the onboarding store.
     struct StoredNames: Equatable {
@@ -77,8 +81,13 @@ struct RedesignFulfillFlow: View {
     /// SwiftUI runs once per sheet identity; a `@State` initial value would be re-evaluated (the
     /// Keychain read again, then discarded) every time `HomeView` rebuilds the sheet's content.
     final class StoredNamesHolder: ObservableObject {
-        let names: StoredNames
+        @Published private(set) var names: StoredNames
         init(names: StoredNames = StoredNames.read()) { self.names = names }
+
+        /// B4 review (2026-09-30): after the link sheet closes the names on record have changed (a
+        /// destination was just linked), so the sheet reads them again, once, there; otherwise its
+        /// headline and From row keep the generic pre-link names.
+        func reload(_ read: () -> StoredNames = StoredNames.read) { names = read() }
     }
 
     /// Final review fix (2026-09-29), restructured in the re-review: the stores are read ONCE,
@@ -145,6 +154,7 @@ struct RedesignFulfillFlow: View {
             headlineOverride: copy.headline,
             subVisible: copy.sub != nil,
             footnoteVisible: copy.footnote != nil,
+            footnoteOverride: copy.footnote,
             ctaOverride: copy.cta,
             // U-12 (UX audit group 3, PROPOSAL). Future path only — a gift has no deadline in
             // code (FD-129(c)) and Fitness never reaches this screen at all
@@ -167,6 +177,12 @@ struct RedesignFulfillFlow: View {
         // here because this is where the member asked to give and the cause is missing.
         .sheet(isPresented: $isPresentingCausePicker) {
             Screen9C_CharityPicker(settingsMode: true)
+        }
+        // Step 3, Task 15 (Q20). Closing the link sheet re-renders this one, which re-reads the
+        // link state (`settlementService.hasLinkedDestination`), so a completed link turns the
+        // sheet into the linked B4.
+        .sheet(isPresented: $isPresentingLink, onDismiss: { storedNames.reload() }) {
+            B4LinkSheet(bankService: bankService, state: onboardingState) { isPresentingLink = false }
         }
         // Step 2, Task 8b: B4 is a SHEET now (`HomeView`, `.sheet(isPresented: $isPresentingFulfill)`),
         // not a push, so the push chrome (`titheRedesignPush()`: hide the shell's bar and the nav
@@ -214,6 +230,14 @@ struct RedesignFulfillFlow: View {
     /// `HomeView.obligationPrimaryAction` already keeps.
     private func claim() {
         guard !working else { return }
+        // Step 3, Task 15 (Q20): nothing linked, the primary is "Link the account" and opens the
+        // link flow; a claim here would only come back `.needsRelink`.
+        if Self.opensLink(method: record.method,
+                          linkState: RedesignObligationMapping.fulfillLinkState(hasDestination: settlementService.hasLinkedDestination)) {
+            TitheHaptics.action()
+            isPresentingLink = true
+            return
+        }
         // Hunt #18: the cause first, then the rail. `DonationStore` is the same stored fact
         // `SettlementService`'s charity arm reads through `donationService.selectedCharity`
         // (loaded from it at init, written alongside it by the picker,
@@ -241,6 +265,11 @@ struct RedesignFulfillFlow: View {
                 onResult(result)
             }
         }
+    }
+
+    /// Step 3, Task 15 (Q20): a Future sheet with no destination linked links first.
+    static func opensLink(method: TitheMethod, linkState: FulfillScreen.LinkState) -> Bool {
+        method == .future && linkState == .notLinked
     }
 
     /// Ruling A, pure: only a failed check keeps B4 open (settled goes to H7, pending to H6, and
@@ -274,5 +303,46 @@ struct RedesignFulfillFlow: View {
                 onResult(result)
             }
         }
+    }
+}
+
+// MARK: - B4LinkSheet (step 3, Task 15)
+
+/// The onboarding link flow, reused as it stands (`RedesignOnboardingContainerView
+/// .liveLinkAccountsFlow`): the same `RedesignLinkFlow` over a `LinkAccountsLiveBridge`, the same
+/// restore-from-facts first step and the same `setLinked` writes. Only the ends differ: finishing
+/// or backing out closes the sheet instead of advancing onboarding. No gated file is changed; the
+/// bridge calls `BankConnectionService` exactly as onboarding does.
+struct B4LinkSheet: View {
+    @StateObject private var bridge: LinkAccountsLiveBridge
+    @ObservedObject private var state: OnboardingState
+    private let close: () -> Void
+
+    @MainActor
+    init(bankService: BankConnectionService, state: OnboardingState, close: @escaping () -> Void) {
+        _bridge = StateObject(wrappedValue: LinkAccountsLiveBridge(bankService: bankService, state: state))
+        self.state = state
+        self.close = close
+    }
+
+    var body: some View {
+        RedesignLinkFlow(
+            bridge: bridge,
+            liveBridge: bridge,
+            initial: LinkFlowState(
+                step: RedesignLinkFlowModel.initialStep(sourceLinked: state.linkedAccount != nil,
+                                                        destinationLinked: state.linkedDestinationAccount != nil),
+                destination: RedesignLinkMapping.destination(for: state.destinationType),
+                sourceAccount: state.linkedAccount,
+                destinationAccount: state.linkedDestinationAccount,
+                isRequesting: false
+            ),
+            saveDestination: { type in state.destinationType = type },
+            setLinked: { purpose, account in
+                if purpose == .source { state.linkedAccount = account } else { state.linkedDestinationAccount = account }
+            },
+            onComplete: close,
+            onBack: close
+        )
     }
 }

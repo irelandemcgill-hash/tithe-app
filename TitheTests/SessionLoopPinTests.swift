@@ -169,7 +169,94 @@ final class SessionLoopPinTests: XCTestCase {
             confirmBody.contains("amountLabel"),
             "exitConfirm IS the money gate — it must show the amount"
         )
-        XCTAssertEqual(ExitConfirmScreen.Copy.figureLabel, "Your Tithe is due")
+        // Step 3, Task 9 (P-122, "Your Tithe" with the capital, addendum 45): "due" reads as a bill.
+        XCTAssertEqual(ExitConfirmScreen.Copy.figureLabel, "Your Tithe")
+    }
+
+    /// Step 3, Task 9 (Q10). E1 draws no headline: the figure, the two tiles, the line.
+    ///
+    /// *** NAMED MUTANT `s3t9-headline`: put `Text(Copy.headline)` back on `CommitUnlockScreen`; dies. ***
+    func testCommitUnlockDrawsNoHeadline() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        guard let start = code.range(of: "struct CommitUnlockScreen") else { return XCTFail("could not isolate CommitUnlockScreen") }
+        let body = String(code[start.lowerBound...])
+        XCTAssertFalse(body.contains("Copy.headline"), "E1 has no headline")
+        XCTAssertFalse(body.contains("This is what keeping"), "the retired headline is gone")
+        XCTAssertTrue(body.contains("Copy.consistencyLine(hours: yearHoursLabel)"), "the line quotes the year tile in hours")
+    }
+
+    /// Step 3, Task 9 fix (controller ruling: E1 to E3 are "to the board", layout included). Each
+    /// gate is the board's left-aligned frame with no mark, the glass primary over the quiet-tone
+    /// secondary (E2's secondary is the hold on the quiet-tone track), and nothing below 55%.
+    ///
+    /// *** NAMED MUTANT `s3t9f-quiet-link`: E3's "Go back" back to `TitheQuietLink`; dies. ***
+    /// *** NAMED MUTANT `s3t9f-centred`: `.multilineTextAlignment(.center)` on E2's headline; dies. ***
+    func testTheExitGatesAreLaidOutAsTheBoardDrawsThem() throws {
+        XCTAssertEqual(TitheExitGateMetrics.unlockTop, 110)
+        XCTAssertEqual(TitheExitGateMetrics.unlockGap, 22)
+        XCTAssertEqual(TitheExitGateMetrics.gateTop, 130)
+        XCTAssertEqual(TitheExitGateMetrics.gateGap, 24)
+        XCTAssertEqual(TitheExitGateMetrics.gutter, 28)
+        XCTAssertEqual(TitheExitGateMetrics.bottom, 28)
+        XCTAssertEqual(CommitUnlockScreen.Metrics.backLeading, 22)
+        XCTAssertEqual(CommitUnlockScreen.Metrics.backTop, 52)
+        XCTAssertEqual(TitheStatTile.Metrics.radius, 18)
+
+        let unlock = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        guard let u = unlock.range(of: "struct CommitUnlockScreen"),
+              let p = exits.range(of: "struct ExitPendingScreen"),
+              let c = exits.range(of: "struct ExitConfirmScreen"),
+              let done = exits.range(of: "struct SessionCompleteScreen") else { return XCTFail("could not isolate the gates") }
+        let bodies = [
+            ("E1", String(unlock[u.lowerBound...])),
+            ("E2", String(exits[p.lowerBound..<c.lowerBound])),
+            ("E3", String(exits[c.lowerBound..<done.lowerBound])),
+        ]
+        for (id, body) in bodies {
+            XCTAssertTrue(body.contains("TitheExitGateFrame("), "\(id) is the board's frame")
+            XCTAssertTrue(body.contains("style: .glass"), "\(id)'s primary is glass")
+            XCTAssertFalse(body.contains(".multilineTextAlignment(.center)"), "\(id) is left-aligned")
+            XCTAssertFalse(body.contains("TitheSessionChrome"), "\(id) draws no mark")
+            XCTAssertFalse(body.contains("TitheQuietLink"), "\(id)'s secondary is a pill")
+            XCTAssertFalse(body.contains("TitheMicroLabel"), "\(id)'s labels are sentence case")
+        }
+        XCTAssertTrue(bodies[0].1.contains("TithePillButton(Copy.secondaryCTA, style: .quietTone, haptic: .none, action: endNowAction)"))
+        XCTAssertTrue(bodies[1].1.contains("baseFill: TitheDark.quietTone"), "E2's hold runs on the quiet-tone track")
+        XCTAssertTrue(bodies[2].1.contains("TithePillButton(Copy.secondaryCTA, style: .quietTone, action: goBackAction)"))
+        // Nothing below 55%: E1's label was 0.52 (fix); every ink in the three gates is a rung at or above 0.55.
+        for (id, body) in bodies {
+            XCTAssertNil(body.range(of: #"opacity\(0\.[0-4]"#, options: .regularExpression), "\(id) draws ink below 55%")
+            XCTAssertNil(body.range(of: #"opacity\(0\.5[0-4]"#, options: .regularExpression), "\(id) draws ink below 55%")
+        }
+    }
+
+    /// Step 3, Task 14. E8, E8b and E8c are covers: no back chevron, the quiet-tone "Done". E8c
+    /// draws no days-remaining line. E9 is an in-app sheet, not the system alert.
+    ///
+    /// *** NAMED MUTANT `s3t14-chevron`: `TitheSessionChrome(backAction:)` back on E8b; dies. ***
+    /// *** NAMED MUTANT `s3t14-alert`: TitheApp back on `.alert(CopyBank.ShieldRestore.failedTitle`; dies. ***
+    func testTheCarriedFamilyIsCoversAndE9IsASheet() throws {
+        let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        guard let carried = source.range(of: "struct ConsequenceCarriedScreen"),
+              let confirm = source.range(of: "// MARK: - E9's presentation") ?? source.range(of: "extension View") else {
+            return XCTFail("the carried family was not found")
+        }
+        let family = String(source[carried.lowerBound..<confirm.lowerBound])
+        XCTAssertFalse(family.contains("TitheSessionChrome"), "E8, E8b, E8c draw no chrome")
+        XCTAssertFalse(family.contains("backAction"), "E8, E8b, E8c have no back")
+        XCTAssertEqual(family.components(separatedBy: "TithePillButton(Copy.cta, style: .quietTone, action: doneAction)").count - 1, 3)
+        guard let passedStart = family.range(of: "private var passed: some View {") else { return XCTFail("E8c body") }
+        let passed = String(family[passedStart.lowerBound..<(family.range(of: "enum Copy", range: passedStart.upperBound..<family.endIndex)?.lowerBound ?? family.endIndex)])
+        XCTAssertFalse(passed.contains("windowLabel"), "E8c draws no days line")
+        XCTAssertFalse(passed.contains("windowLine"), "E8c draws no days line")
+
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertFalse(app.contains("CopyBank.ShieldRestore"), "the system alert is gone")
+        XCTAssertTrue(app.contains(".titheShieldRestoreFailedSheet(isPresented: $showShieldRestoreFailedNotice)"))
+        XCTAssertTrue(source.contains(".presentationDetents([.large])"))
+        XCTAssertTrue(source.contains(".presentationBackground(TitheDark.tile)"))
+        XCTAssertEqual(ShieldRestoreFailedSheet.Metrics.radius, 28)
     }
 
     // MARK: - Acceptance 3 — the 900ms hold
@@ -306,40 +393,44 @@ final class SessionLoopPinTests: XCTestCase {
         )
     }
 
-    // MARK: - Acceptance 7 — exactly two Fitness choices, in native units
+    // MARK: - Acceptance 7 — exactly two Fitness cards, in native units
 
-    /// "Only two options. 'Give instead' belongs to `obDebtSettle` at ten days,
-    /// never here." Named mutant: add a third card, or put a dollar value on
-    /// the carry card.
-    func testFitnessExitOffersExactlyTwoChoicesInNativeUnits() {
-        let cards = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
-        XCTAssertEqual(cards.count, 2, "exactly two — never a third")
-        XCTAssertEqual(cards[0].name, "Carry it forward")
-        XCTAssertEqual(cards[1].name, "Keep reclaiming")
-        for card in cards {
-            XCTAssertFalse(card.value.contains("$"), "a Fitness obligation is never shown in dollars")
-            XCTAssertFalse(card.name.contains("Give instead"), "'Give instead' belongs to obDebtSettle")
+    /// REWRITTEN 2026-09-30 (step 3, M1 / Task 12): the board's E6. Two cards, "Move now" and
+    /// "Carry it forward", "Keep reclaiming" a quiet pill beneath; no dollar and no "Give instead"
+    /// (that belongs to the ten-day settle). Named mutant: add a third card, or a dollar figure.
+    func testFitnessExitOffersExactlyTwoCardsInNativeUnits() throws {
+        XCTAssertEqual(FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:)), ["Move now", "Carry it forward"])
+        XCTAssertEqual(FitnessExitScreen.Choice.allCases, [.moveNow, .carryForward, .keepReclaiming])
+        let labels = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps))
+        for line in [labels.delivered, labels.moveNow, labels.carry] {
+            XCTAssertFalse(line.contains("$"), "a Fitness obligation is never shown in dollars")
         }
-        XCTAssertTrue(cards[0].value.contains("steps"), "native units on the carry card")
+        XCTAssertTrue(labels.moveNow.contains("steps"), "native units")
+        XCTAssertFalse(FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:)).contains("Give instead"))
+        // B2 review minor (2026-09-30): the discharged variant draws no empty delivered row.
+        // *** NAMED MUTANT `e6-empty-row`: drop the guard; dies. ***
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        XCTAssertTrue(exits.contains("if !deliveredLine.isEmpty {\n                Text(deliveredLine)"))
+        let consequences = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        XCTAssertTrue(consequences.contains("if !passedLine.isEmpty {"), "E8c draws no empty line either")
     }
 
-    // MARK: - Acceptance 8 — no red except the hold fill and shield failure
+    // MARK: - Acceptance 8 — no red in the session loop
 
-    /// Named mutant: colour any other element `rouge` in a Phase 6 file.
-    func testNoRedAnywhereExceptTheHoldProgressFill() throws {
+    /// Step 3, Task 9 (Q11; her 29 September rule: red marks the shield and its schedule only).
+    /// E2's hold fill is the board's outline treatment, cream at 15%, so no Phase 6 file carries
+    /// red at all.
+    ///
+    /// *** NAMED MUTANT `s3t9-rouge`: the hold fill back to `TitheColors.rouge`; dies. ***
+    func testNoRedAnywhereAndTheHoldFillIsCreamAtFifteenPercent() throws {
         for path in Self.phase6ScreenFiles + Self.phase6ComponentFiles {
             let code = Self.codeOnly(try Self.sourceFile(path))
-            let occurrences = code.components(separatedBy: "rouge").count - 1
-            if path.hasSuffix("SessionExitScreens.swift") {
-                XCTAssertEqual(
-                    occurrences, 1,
-                    "the ONLY red in this section is exitPending's hold-progress fill"
-                )
-                XCTAssertTrue(code.contains("fillColor: TitheColors.rouge"))
-            } else {
-                XCTAssertEqual(occurrences, 0, "\(path) must carry no red")
-            }
+            XCTAssertEqual(code.components(separatedBy: "rouge").count - 1, 0, "\(path) must carry no red")
         }
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        XCTAssertTrue(exits.contains("fillColor: TitheColors.statementInk"), "E2's hold fill is the board's cream")
+        XCTAssertEqual(ExitPendingScreen.Metrics.holdFillOpacity, TitheOpacity.light)
+        XCTAssertEqual(ExitPendingScreen.Metrics.holdFillOpacity, 0.15)
     }
 
     // MARK: - Acceptance 9 — the countdown is an ENGINE property (deferred)
@@ -464,30 +555,52 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ExitPendingScreen.Copy.figureLabel, "still yours")
 
         XCTAssertEqual(ExitConfirmScreen.Copy.primaryCTA, "Move it and step away")
+        XCTAssertEqual(ExitConfirmScreen.Copy.givePrimaryCTA, "Give and step away")   // P-126
+        XCTAssertEqual(ExitConfirmScreen.Copy.primaryLabel(for: .move), "Move it and step away")
+        XCTAssertEqual(ExitConfirmScreen.Copy.primaryLabel(for: .give), "Give and step away")
         XCTAssertEqual(ExitConfirmScreen.Copy.secondaryCTA, "Go back")
 
-        XCTAssertEqual(FitnessExitScreen.Copy.headline, "How do you want to settle it?")
-        XCTAssertEqual(FitnessExitScreen.Copy.cta, "Continue")
+        // REWRITTEN 2026-09-30 (step 3, M1 / Task 12): the board's E6 strings.
+        XCTAssertEqual(FitnessExitScreen.Copy.headline, "Ended early.")
+        XCTAssertEqual(FitnessExitScreen.Copy.deliveredFormat, "%@ of %@ steps delivered.")            // P-132
+        XCTAssertEqual(FitnessExitScreen.Copy.moveNow, "Move now")                                       // P-133
+        XCTAssertEqual(FitnessExitScreen.Copy.moveNowLineFormat, "Apps stay shielded until %@ steps.")   // P-134
+        XCTAssertEqual(FitnessExitScreen.Copy.carryForward, "Carry it forward")
+        XCTAssertEqual(FitnessExitScreen.Copy.carryLineFormat, "%@ a day for the next %@ days.")         // P-135
+        XCTAssertEqual(FitnessExitScreen.Copy.keepReclaiming, "Keep reclaiming")                         // P-77
+        XCTAssertEqual(FitnessExitScreen.Copy.dischargedLine, "Settled. Nothing is carried.")
+        XCTAssertEqual(FitnessExitScreen.Copy.continueCTA, "Continue")
 
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.eyebrow, "Carried")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .open), "The movement is open.")
-        XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .expired), "The two days passed.")
+        // 2026-09-30 (step 3, Task 14): P-139 replaces "The two days passed."
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .expired), "The time passed.")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .open), "2 days remaining")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .expired), "Closed")
-        XCTAssertEqual(
-            ConsequenceCarriedScreen.Copy.footnote(for: .open, shortfall: "400 steps"),
-            "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
-        )
-        XCTAssertEqual(
-            ConsequenceCarriedScreen.Copy.footnote(for: .expired, shortfall: "400 steps"),
-            "400 steps was not delivered. It stays on the record."
-        )
-
+        // 2026-09-30 (step 3, Task 14): P-159 is E8's footnote; E8c's line is P-155 (the shortfall
+        // sentence retired).
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.footnote,
+                       "Tithe reads this from Apple Health. Nothing is settled until the target is reached.")
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedFormat, "%@ of %@ steps delivered. It stays on the record.")
+        XCTAssertEqual(ShieldRestoreFailedSheet.Copy.title, "The shield didn't come back.")
+        XCTAssertEqual(ShieldRestoreFailedSheet.Copy.body,
+                       "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like.")   // P-140
+        XCTAssertEqual(ShieldRestoreFailedSheet.Copy.continueCTA, "Continue")
         XCTAssertEqual(ConsequenceCompletedScreen.Copy.headline(target: "1,500 steps"), "1,500 steps delivered.")
         XCTAssertEqual(ConsequenceCompletedScreen.Copy.sub, "Settled. Nothing is carried.")
 
-        XCTAssertEqual(ConsequenceConfirmScreen.Copy.eyebrow, "Transfer pending")
-        XCTAssertEqual(ConsequenceConfirmScreen.Copy.sub, "Tithe is watching for it.")
+        // 2026-09-30 (step 3, Tasks 10 and 11): E4 and E5. "Transfer pending" and "Tithe is watching
+        // for it." are retired from E4.
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.claimLine,
+                       "Yours to move. Tithe checks once you say it's done, until seven days from now.")   // P-128
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.offlineLine,
+                       "Your Tithe is set. Tithe checks for your transfer when you're back online.")       // P-153
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.givenLine, "Given, on your word.")                      // P-162
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.claimCTA, "I've made the transfer")
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.later, "Later")                                         // P-129
+        XCTAssertEqual(GiftIncompleteScreen.Copy.headline, "The gift didn't complete.")                      // P-130
+        XCTAssertEqual(GiftIncompleteScreen.Copy.line, "It stays open in your record. Give when you're ready.") // P-131
+        XCTAssertEqual(GiftIncompleteScreen.Copy.giveCTA, "Give now")
 
         // Step 3, Task 5 (dated 2026-09-30): the headline is P-158, composed per length
         // (`test_s3HeadlineIsP158SentenceCaseAndLeftAligned`).
@@ -514,22 +627,14 @@ final class SessionLoopPinTests: XCTestCase {
         // Embedded break — a LAYOUT instruction at the reference's own
         // measured wrap point, not a copy change. The words, their order and
         // their punctuation are byte-identical once the break is removed.
-        XCTAssertEqual(CommitUnlockScreen.Copy.headline, "This is what keeping\nit up looks like.")
-        XCTAssertEqual(
-            CommitUnlockScreen.Copy.headline.replacingOccurrences(of: "\n", with: " "),
-            "This is what keeping it up looks like."
-        )
-        let carryCard = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")[0]
-        XCTAssertEqual(carryCard.line, "Two days to deliver the\nmovement.")
-        XCTAssertEqual(
-            carryCard.line.replacingOccurrences(of: "\n", with: " "),
-            "Two days to deliver the movement."
-        )
+        // Step 3, Task 9 fix (the board's E1): sentence case, as the board draws it.
+        XCTAssertEqual(CommitUnlockScreen.Copy.figureLabel, "reclaimed so far")
         XCTAssertEqual(CommitUnlockScreen.Copy.primaryCTA, "Keep reclaiming")
         XCTAssertEqual(CommitUnlockScreen.Copy.secondaryCTA, "End now")
+        // Step 3, Task 9 (P-157): the year tile in whole hours, as the board's "28 hours".
         XCTAssertEqual(
-            CommitUnlockScreen.Copy.consistencyLine(year: "104h"),
-            "104h a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+            CommitUnlockScreen.Copy.consistencyLine(hours: "28"),
+            "28 hours a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
         )
 
         XCTAssertEqual(CommitPathsScreen.Copy.eyebrow, "Where it redirects")

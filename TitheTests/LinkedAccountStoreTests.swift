@@ -98,4 +98,24 @@ final class LinkedAccountStoreTests: XCTestCase {
         let loaded = store.load()
         XCTAssertNil(loaded, "load() must return nil after clear()")
     }
+
+    // MARK: - M8 (founder conversion, register section T addendum 45)
+
+    /// `SettlementService.hasLinkedDestination` reads the DESTINATION account, the one the
+    /// witness matches credits into (ENG-3 C-1). It read the source account, so "not linked" on
+    /// B4 and `settleSavings`' pre-flight tested the wrong account. Against the real Keychain.
+    ///
+    /// *** NAMED MUTANT `m8-source`: the default `hasLinkedAccount` back to `LinkedAccountStore().load()`; dies. ***
+    @MainActor
+    func test_hasLinkedDestinationReadsTheDestinationAccountNotTheSource() {
+        AppGroup.defaults.removeObject(forKey: "linkedAccount")   // the bare legacy key `load()` migrates
+        XCTAssertFalse(SettlementService().hasLinkedDestination, "nothing linked reads not linked")
+
+        XCTAssertTrue(store.save(migratedAccount, role: .destination))
+        XCTAssertTrue(SettlementService().hasLinkedDestination, "a destination alone is linked")
+
+        store.clear(role: .destination)
+        XCTAssertTrue(store.save(testAccount, role: .source))
+        XCTAssertFalse(SettlementService().hasLinkedDestination, "a source alone is not a destination")
+    }
 }

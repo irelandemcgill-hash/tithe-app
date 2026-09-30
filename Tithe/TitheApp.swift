@@ -214,6 +214,9 @@ struct TitheApp: App {
             donationService: donationSvc
         )
         _settlementService = StateObject(wrappedValue: settlementSvc)
+        // Step 3, B3 fix round (minor): start the reachability reader at launch, so its first path
+        // has arrived long before E4 first appears (it starts optimistic, online).
+        _ = ReachabilityMonitor.shared
 
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
@@ -347,6 +350,9 @@ struct TitheApp: App {
         // rather than from zero — the shield and the carry-forward deficit both read
         // that value (audit P1).
         sessionSvc.healthKitService = healthKitSvc
+        // Step 3, M2 (founder conversion, register section T addendum 45): carrying forward from
+        // earn back stops its polling loop first.
+        sessionSvc.stopFitnessEarnBack = { [weak fitnessConsequenceSvc] in fitnessConsequenceSvc?.stopPolling() }
         _communityService = StateObject(wrappedValue: communitySvc)
 
         let auditSvc = AuditService()
@@ -891,17 +897,12 @@ struct TitheApp: App {
                 set: { _ in }
             )) {
                 #if REDESIGN_ENABLED
-                // Plan 5, ruling L8: the two-card node for a first break; the shipped view keeps
-                // the repeat-break, discharged, charity and earn-back variants (FD-36).
-                if let node = RedesignExitChain.fitnessExit(sessionService: sessionService) {
-                    node.interactiveDismissDisabled()
-                } else {
-                    FitnessExitDecisionView()
-                        .environmentObject(sessionService)
-                        .environmentObject(consequenceService)
-                        .environmentObject(onboardingState)
-                        .interactiveDismissDisabled()
-                }
+                // Step 3, M1 (founder conversion, register section T addendum 45): the board's E6
+                // for every fitness break, first or repeat, discharged or not. The `#else` arm keeps
+                // the shipped `FitnessExitDecisionView`, but both build configurations define
+                // REDESIGN_ENABLED (Debug and Release), so that arm is compiled into no build today.
+                RedesignExitChain.fitnessExit(sessionService: sessionService)
+                    .interactiveDismissDisabled()
                 #else
                 FitnessExitDecisionView()
                     .environmentObject(sessionService)
@@ -957,7 +958,13 @@ struct TitheApp: App {
             .fullScreenCover(isPresented: Binding(
                 get: { isConsequenceConfirmed || seededConsequenceConfirm },
                 set: { _ in }
-            )) {
+            ), onDismiss: {
+                // Step 3, B3 fix round (controller ruling): E5's "Give now" is started here, once
+                // this cover is gone, so the donation cover (its own background host) is asked to
+                // present only then. A no-op unless E5 recorded a gift.
+                RedesignConsequenceClaimFlow.startPendingGift(service: settlementService,
+                                                              userId: authService.currentUser?.uid ?? "")
+            }) {
                 #if REDESIGN_ENABLED
                 // Plan 5, ruling L11: the node for a Future `.owed` (witness: the member's transfer is
                 // outstanding) and a cause `.completed`; the shipped view otherwise (FD-38).
@@ -972,7 +979,11 @@ struct TitheApp: App {
                     // (`RedesignTerminalFlow.playArrivalCue`), attached at the MOUNT rather than
                     // inside `RedesignExitChain.consequenceConfirm` so the appearance is owned
                     // where the cover presents it, exactly as the fallback arm below owns its own.
+                    // Step 3, Tasks 10 and 11: E4's claim and E5's gift reach the rail through
+                    // `RedesignConsequenceClaimFlow`, which reads these two from the environment.
                     node.interactiveDismissDisabled()
+                        .environmentObject(settlementService)
+                        .environmentObject(authService)
                         .onAppear(perform: RedesignTerminalFlow.playArrivalCue)
                 } else {
                     // Fix plan A (2026-09-15), rows A10 and A11 (rulings A-4, A-5, R-H, R-T).
@@ -1146,22 +1157,22 @@ struct TitheApp: App {
             } message: {
                 Text(CopyBank.StoreRecovery.recoveredBody)
             }
-            // Same alert rationale as above. Armed when a "Stay focused" resume
-            // could not restore app blocking: SessionService ends the session and
-            // charges nothing, and this is what tells the member so — otherwise
-            // the session just disappears with no explanation.
-            .alert(
-                CopyBank.ShieldRestore.failedTitle,
-                isPresented: $showShieldRestoreFailedNotice
-            ) {
-                Button(CopyBank.ShieldRestore.failedDismiss) {
-                    AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
-                }
-            } message: {
-                Text(CopyBank.ShieldRestore.failedBody)
+            // Armed when a "Stay focused" resume could not restore app blocking:
+            // SessionService ends the session and charges nothing, and this is what
+            // tells the member so. Step 3, Task 14 (Q19): E9, an in-app sheet in the
+            // board's grammar (large detent, tile, radius 28) in place of the system
+            // alert, which could not be styled and said "session", "owed" and
+            // "charged". Same flag, same dismissal; no engine change.
+            .titheShieldRestoreFailedSheet(isPresented: $showShieldRestoreFailedNotice) {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+                showShieldRestoreFailedNotice = false
             }
-            .onChange(of: sessionService.phase) { _, _ in
-                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed) {
+            .onChange(of: sessionService.phase) { _, newPhase in
+                // Step 3 (plan REVISION item 11): when Home's terminal cover is up for this phase
+                // (a Fitness early exit), that cover draws E9 itself; a second presentation here
+                // would collide with it.
+                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+                   !RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod) {
                     showShieldRestoreFailedNotice = true
                 }
             }

@@ -36,7 +36,11 @@ struct RedesignShieldFlow: View {
 
     var body: some View {
         if Self.keepsShippedView(phase: sessionService.phase) {
-            ActiveSessionView(showsSecondary: !Self.hidesUnlockOptions(phase: sessionService.phase))
+            // Step 3, Task 13 (the exits branch; its only edit to this file): E7 draws the earn-back
+            // lock in place of the shipped `ActiveSessionView`.
+            if case .fitnessConsequenceActive(let end) = sessionService.phase {
+                RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)
+            }
         } else {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 let remaining = remainingSeconds(at: context.date)

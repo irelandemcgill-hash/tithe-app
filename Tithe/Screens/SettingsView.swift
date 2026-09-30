@@ -764,7 +764,9 @@ struct SettingsView: View {
 
                 sectionDivider
 
-                NavigationLink(destination: LedgerView()) {
+                // Step 3, Task 16 (Q23): one ledger. Settings' row opens the same redesign B7 Home
+                // opens (both build configurations define REDESIGN_ENABLED).
+                NavigationLink(destination: RedesignLedgerFlow()) {
                     settingsNavRow(label: "Tithe History")
                 }
             }

@@ -174,15 +174,18 @@ final class NavChromeGeometryPinTests: XCTestCase {
     ///
     /// DATED CORRECTION 2026-09-30 (step 3, Tasks 5 and 6): `commitPaths` (S2) and `commitReview`
     /// (S3) draw the handoff's Session Loop board now, whose back control is `left:22px;top:52px;
-    /// width:40px;height:40px` on both; only `commitUnlock` keeps the Commit Flow's `:239`.
+    /// width:40px;height:40px` on both.
+    /// DATED CORRECTION 2026-09-30 (step 3 merge): the exits branch's Task 9 fix moved E1
+    /// (`commitUnlock`) to the same board control (`Session Loop Workbench.dc.html`, E1), so none
+    /// of the three keeps the Commit Flow's `top:66px` / `left:16px`; the counts are the union.
     func testTheThreeCommitFlowBackControlsSitAtTheirMarkupsOwnTops() throws {
         let source = try code("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift")
-        XCTAssertTrue(source.contains("static let backLeading: CGFloat = 16"), "`:239` `left:16px` (commitUnlock)")
+        XCTAssertFalse(source.contains("static let backLeading: CGFloat = 16"), "no control keeps `:239`'s `left:16px`")
         let absoluteTops = source.components(separatedBy: "static let backTop: CGFloat = 66").count - 1
-        XCTAssertEqual(absoluteTops, 1,
-                       "`Tithe Commit Flow.dc.html:239` is `top:66px` (commitUnlock); S2 and S3 left it for the board's 52")
-        XCTAssertEqual(source.components(separatedBy: "static let backTop: CGFloat = 52").count - 1, 2, "S2 and S3, the board's `top:52px`")
-        XCTAssertEqual(source.components(separatedBy: "static let backLeading: CGFloat = 22").count - 1, 2, "S2 and S3, `left:22px`")
-        XCTAssertEqual(source.components(separatedBy: "static let backTapTarget: CGFloat = 40").count - 1, 2, "S2 and S3, 40pt")
+        XCTAssertEqual(absoluteTops, 0,
+                       "S2, S3 and E1 all left the Commit Flow's `top:66px` for the board's 52")
+        XCTAssertEqual(source.components(separatedBy: "static let backTop: CGFloat = 52").count - 1, 3, "S2, S3 and E1, the board's `top:52px`")
+        XCTAssertEqual(source.components(separatedBy: "static let backLeading: CGFloat = 22").count - 1, 3, "S2, S3 and E1, `left:22px`")
+        XCTAssertEqual(source.components(separatedBy: "static let backTapTarget: CGFloat = 40").count - 1, 3, "S2, S3 and E1, 40pt")
     }
 }

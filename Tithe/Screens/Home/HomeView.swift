@@ -1131,6 +1131,12 @@ struct HomeView: View {
             .onChange(of: consequenceService.consequencePhase) { _, newPhase in
                 if RedesignTerminalFlow.refreshesHome(consequencePhase: newPhase) { refresh() }
             }
+            // Step 3, B3 fix round (controller rulings): a result E4 or E5 reached with the rail
+            // is stated here through the SAME path B4's results reach, `applyObligationResult`
+            // (the link instruction on `.needsRelink`, the capability on `.pendingWitness`, the
+            // check-failed notice on a gift that did not open).
+            // B3 fix re-review: the DELIVERED value, applied once (the relay stores nothing).
+            .titheReceivesConsequenceResults { result in applyObligationResult(result) }
             #else
             #endif
             .task { evaluateUpsell() }
@@ -1152,18 +1158,10 @@ struct HomeView: View {
             // `onboardingState`-derived values) are resolved here, where `onboardingState` is
             // already available, and passed in as plain parameters.
             #if REDESIGN_ENABLED
-            .navigationDestination(isPresented: $showLedgerFromReceipt) {
-                RedesignLedgerFlow(
-                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
-                    charityName: onboardingState.selectedCharity?.name
-                )
-            }
-            .navigationDestination(isPresented: $showLedgerFromLine) {
-                RedesignLedgerFlow(
-                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
-                    charityName: onboardingState.selectedCharity?.name
-                )
-            }
+            // Step 3, Task 16: B7 reads its own records and the stored names once, when created, and
+            // resolves every destination through `DestinationNaming.destination`.
+            .navigationDestination(isPresented: $showLedgerFromReceipt) { RedesignLedgerFlow() }
+            .navigationDestination(isPresented: $showLedgerFromLine) { RedesignLedgerFlow() }
             #else
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }

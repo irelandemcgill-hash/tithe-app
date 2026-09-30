@@ -103,10 +103,14 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         XCTAssertFalse(commitFlow.contains("action: stayAction)"), "S5 draws no Stay focused pill")
         // …and only that one in this file: `CommitUnlockScreen.keepAction` is supplied by
         // `sessionService.keepReclaiming()`, which plays nothing.
-        XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, action: keepAction)"),
+        XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, style: .glass, action: keepAction)"),
                       "CommitUnlockScreen's pill keeps the default .action")
         let exit = try code(Self.exitScreens)
-        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)"),
+        // 2026-09-30 DATED CORRECTION (step 3, Task 9, P-126): the label is path-aware ("Give and
+        // step away" on a cause). The rule this pin holds, `haptic: .none`, is unchanged.
+        // 2026-09-30 (step 3, Task 9 fix, E1 to E3 laid out as the board draws them): the pill is
+        // the board's glass style; the `haptic: .none` rule is unchanged.
+        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryLabel(for: act), style: .glass, haptic: .none, action: moveAction)"),
                       "the money gate's pill defers to RedesignExitChain's moneyConfirm()")
         let obligation = try code(Self.obligationScreens)
         // 2026-09-20 DATED CORRECTION (pre-release fixes Task 4, hunt #20): the label expression
@@ -172,7 +176,17 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         for (i, line) in lines.enumerated() where line.contains(type + "(") {
             let window = lines[i..<min(i + 8, lines.count)].joined(separator: " ")
             guard let start = window.range(of: type + "(") else { continue }
-            calls.append(String(window[start.lowerBound...]))
+            // 2026-09-30 (step 3, Task 9 fix). The call ends at its own balanced `)`: an 8-line
+            // window also swallowed the NEXT call's arguments, so E1's glass pill read as opted
+            // out because its quiet-tone sibling three lines down passes `haptic: .none`.
+            var depth = 0
+            var call = ""
+            for ch in window[start.lowerBound...] {
+                call.append(ch)
+                if ch == "(" { depth += 1 }
+                if ch == ")" { depth -= 1; if depth == 0 { break } }
+            }
+            calls.append(call)
         }
         return calls
     }
@@ -317,19 +331,25 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         }
 
         XCTAssertEqual(Set(detected),
+                       // 2026-09-30 (step 3, Task 9 fix): E1's "End now" is the board's quiet-tone
+                       // PILL now, not a quiet link, so its opt-out moved from the quiet-link pin
+                       // below to this one.
                        ["ExitConfirmScreen.moveAction", "FulfillScreen.transferAction",
-                        "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming"],
+                        "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming",
+                        "CommitUnlockScreen.endNowAction"],
                        "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
         // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)
         // CONSUMERS, and one consumer can have several call sites. So (DATED CORRECTION
-        // 2026-09-30, step 3 Task 3: `ShieldScreen.stayAction` left with S5's pill):
-        //   4 detected consumers (ExitConfirmScreen.moveAction, FulfillScreen.transferAction,
-        //     RedesignHomeScreen.startReclaiming, HomeIdleScreen.startReclaiming)
+        // 2026-09-30, step 3 merge: `ShieldScreen.stayAction` left with the setup branch's S5 pill,
+        // and the exits branch's `CommitUnlockScreen.endNowAction` joined as E1's pill):
+        //   5 detected consumers (ExitConfirmScreen.moveAction, FulfillScreen.transferAction,
+        //     RedesignHomeScreen.startReclaiming, HomeIdleScreen.startReclaiming,
+        //     CommitUnlockScreen.endNowAction)
         // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
         //   rather than a struct member, so the resolver above cannot see it — named here
         // + 2 more `RedesignHomeScreen.startReclaiming` pills (`idleBlock`, `emptyBlock` and, since
         //   step 2 Task 11, `upcomingBlock` each draw one from the same parameter)
-        // = 7.
+        // = 8.
         XCTAssertEqual(optedOutCount, detected.count + 3,
                        "opted-out pill sites == resolved consumers + the named two-hop "
                        + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's two further startReclaiming pills")
@@ -1005,46 +1025,20 @@ extension RedesignFixPlanAPinTests {
     ///
     /// *** NAMED MUTANT (j) — remove the ScrollView, or the empty branch: dies. ***
     func test_theLedgerScrolls() throws {
+        // REWRITTEN 2026-09-30 (step 3, Task 16). B7 draws in `TitheExitGateFrame`, whose column
+        // is a `ScrollView`, so a long record scrolls rather than clips (row A8 stays closed) with
+        // one scroll idiom instead of the Commit Flow ledger's `ViewThatFits` + floor, retired.
+        // The empty ledger is still its own branch, drawing the line it is handed (P-145).
         let src = try code(Self.ledgerScreen)
         guard let start = src.range(of: "struct LedgerScreen") else {
             return XCTFail("LedgerScreen not found — the scan broke, not the code")
         }
         let body = String(src[start.lowerBound...].prefix(6_000))
-        XCTAssertTrue(body.contains("ScrollView(.vertical"), "a long ledger must scroll rather than clip")
-        XCTAssertTrue(body.contains(".scrollIndicators(.hidden)"), "no indicator on a redesign column")
+        XCTAssertTrue(body.contains("TitheExitGateFrame("), "the scrolling frame")
         XCTAssertTrue(body.contains("rows.isEmpty"), "the empty ledger is its own branch")
-        // Ruling R-U. The scroll is GATED ON OVERFLOW. A `ScrollView` hosts its content in its
-        // own rasterised layer and text at a fractional y renders one sub-pixel differently
-        // there — measured: with the scroll always present, `ledger` differed from its
-        // pre-Task-2 capture in 3,786 px at max channel delta 207, with and without plan 8's
-        // floor `Layout` inside it. `ViewThatFits` keeps a record that FITS on exactly the
-        // shipped shape (byte-identical by `cmp`) and falls through to the scroll only when the
-        // rows outgrow the column.
-        //
-        // *** NAMED MUTANT (t) — drop the ViewThatFits and scroll unconditionally: dies. ***
-        XCTAssertTrue(body.contains("ViewThatFits(in: .vertical)"),
-                      "a ledger that fits must not enter a scroll layer at all — byte-identity is the gate")
-        XCTAssertTrue(body.contains("Spacer(minLength: Metrics.gap)"),
-                      "the fitting arm keeps the shell's own flex:1 spacer, verbatim")
-        XCTAssertTrue(body.contains("LedgerScrollFloor(regionHeight: proxy.size.height)"),
-                      "the overflowing arm is plan 8's shape: GeometryReader -> ScrollView -> floor Layout")
-        XCTAssertTrue(src.contains("struct LedgerScrollFloor: Layout"),
-                      "a sibling of HabitsScrollFloor, not an import of it")
-        // The floor measures against an UNBOUNDED height. Measured, in the 15-row diagnostic:
-        // proposing `regionHeight` (the Habits floor's own form) compressed the column, and a
-        // wrapping row label truncated to "$10 to American Red Cro…" inside the scroll where it
-        // wrapped outside it.
-        //
-        // *** NAMED MUTANT (z) — measure against `regionHeight`: dies. ***
-        XCTAssertTrue(src.contains(".sizeThatFits(ProposedViewSize(width: width, height: nil)).height"),
-                      "the natural height is measured unbounded, or a wrapping row truncates in the scroll")
-        // The screen file is router-only visual (`ObligationScreensPinTests` bans `CopyBank`
-        // there), so the shipped string is supplied by the Integration flow and the screen draws
-        // it as data. Both halves are pinned, or the branch could draw an empty string.
-        XCTAssertTrue(body.contains("Text(emptyLine)"), "the branch draws the line it is handed")
-        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift")
-        XCTAssertTrue(flow.contains("emptyLine: CopyBank.Ledger.empty"),
-                      "and the flow hands it the shipped empty string")
+        XCTAssertTrue(body.contains("stateLine(emptyLine)"), "the branch draws the line it is handed")
+        let frame = try code("Tithe/Components/Redesign/SessionLoopContentBlocks.swift")
+        XCTAssertTrue(frame.contains("ScrollView(.vertical, showsIndicators: false)"), "the frame's column scrolls")
     }
 
     /// A9 (ruling R-A). Home's acts were silent: zero `TitheHaptics` sites across the five Home
@@ -1133,7 +1127,9 @@ extension RedesignFixPlanAPinTests {
                 }
             }
         }
-        XCTAssertEqual(Set(detected), ["CommitUnlockScreen.endNowAction", "FulfillScreen.attestAction"],
+        // 2026-09-30 (step 3, Task 9 fix): `CommitUnlockScreen.endNowAction` left this set; E1's
+        // "End now" is a quiet-tone pill (the pill pin above holds its opt-out).
+        XCTAssertEqual(Set(detected), ["FulfillScreen.attestAction"],
                        "the one-hop call graph's own answer for the quiet links")
         XCTAssertEqual(optedOutCount, detected.count,
                        "every opted-out quiet link is one the graph detected — no quiet opt-outs")
@@ -1233,13 +1229,23 @@ extension RedesignFixPlanAPinTests {
             (".fitnessConsequenceCompleted", "case .fitnessConsequenceCompleted:", "case .fitnessConsequenceExpired:"),
             (".fitnessConsequenceExpired", "case .fitnessConsequenceExpired:", "case .idle,"),
         ]
-        for arm in arms {
+        for arm in arms where arm.from != "case .earlyExit:" {
             let body = try between(terminal, arm.from, arm.to)
             XCTAssertTrue(body.contains(".onAppear(perform: Self.playArrivalCue)"),
                           "RedesignTerminalFlow's \(arm.name) arm must play the arrival cue (ruling A-4)")
         }
-        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 4,
-                       "four arms, four cues — the fifth switch arm (a non-wellbeing .earlyExit) is "
+        // 2026-09-30 (step 3, plan REVISION item 11): the Fitness `.earlyExit` arm draws one of
+        // three terminals (E9, E8, E8b) from `wellbeingEarlyExit`; each plays the cue there.
+        let fitnessExit = try between(terminal, "private var wellbeingEarlyExit: some View {", "private struct Figures")
+        for arm in ["case .shieldRestoreFailed:", "case .carried:", "case .settled(let showsFigure):"] {
+            let next = fitnessExit.range(of: arm).map { String(fitnessExit[$0.upperBound...]) } ?? ""
+            let armBody = next.components(separatedBy: "case .").first ?? ""
+            XCTAssertTrue(armBody.contains(".onAppear(perform: Self.playArrivalCue)"),
+                          "the Fitness early exit's \(arm) terminal must play the arrival cue (ruling A-4)")
+        }
+        XCTAssertEqual(terminal.components(separatedBy: ".onAppear(perform: Self.playArrivalCue)").count - 1, 6,
+                       "six cues: three phase arms, and the Fitness .earlyExit's three terminals — the "
+                       + "non-wellbeing .earlyExit arm is "
                        + "unreachable under the flag by RedesignTerminalFlow.autoReturnsToIdle, so no "
                        + "cue is owed there; ReceiptView plays none of its own either (corrected 2026-09-15)")
     }
@@ -1352,9 +1358,12 @@ extension RedesignFixPlanAPinTests {
                       .fitnessConsequenceCompleted, .fitnessConsequenceExpired] {
             XCTAssertFalse(RedesignShieldFlow.hidesUnlockOptions(phase: phase), "\(phase) keeps the escape")
         }
+        // DATED CORRECTION 2026-09-30 (step 3, Task 13): the earn-back lock is the redesign E7 now,
+        // which draws no "Unlock options" at all; the shipped view is no longer drawn here.
         let flow = try code(Self.shieldFlowFile)
-        XCTAssertTrue(flow.contains("ActiveSessionView(showsSecondary: !Self.hidesUnlockOptions(phase: sessionService.phase))"),
-                      "the decision is the predicate at the CALL SITE, not an inline case")
+        XCTAssertTrue(flow.contains("RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)"),
+                      "the earn-back phase draws E7")
+        XCTAssertFalse(flow.contains("ActiveSessionView("), "the shipped active view is gone from the flag route")
     }
 
     /// The other end of the hop: the screen actually honours the Bool, and its default keeps the

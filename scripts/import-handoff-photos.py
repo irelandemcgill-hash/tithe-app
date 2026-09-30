@@ -15,10 +15,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / "design_handoff_tithe_launch/boards/assets/photos"
 MAP = json.loads((SRC / "user-map.json").read_text())
 SLOTS = ["h2", "h2b", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "h11c", "h11f", "h12"]
-SESSION_SLOTS = ["s2a", "s2b", "s2c", "s5", "s6"]
+# Step 3 (session loop): the session photographs, imported as `sessionPhoto-<slot>`. The setup
+# branch's slots (S2, S5, S6) and the exits branch's (E7), merged by hand.
+SESSION_SLOTS = ["s2a", "s2b", "s2c", "s5", "s6", "e7"]
 PREFIX = {**{slot: "homePhoto" for slot in SLOTS}, **{slot: "sessionPhoto" for slot in SESSION_SLOTS}}
-wanted = sys.argv[1:] or list(PREFIX)
-for slot in wanted:
+
+
+def write(slot):
     name = f"{PREFIX[slot]}-{slot}"
     src = SRC / pathlib.Path(MAP[slot]["p"]).name
     im = Image.open(src).convert("RGB")
@@ -35,4 +38,12 @@ for slot in wanted:
     }, indent=2) + "\n")
     (out / "SOURCE.md").write_text(
         f"{src.relative_to(ROOT)} {im.size[0]}x{im.size[1]} (board resolution; originals awaited from the founder)\n")
-    print(slot, im.size)
+    print(name, im.size)
+
+
+# Name slots to import only those; `session` imports the session slots alone; no arguments
+# imports every slot.
+args = sys.argv[1:]
+wanted = SESSION_SLOTS if args == ["session"] else (args or list(PREFIX))
+for slot in wanted:
+    write(slot)

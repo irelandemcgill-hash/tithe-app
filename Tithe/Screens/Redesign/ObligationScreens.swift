@@ -214,6 +214,9 @@ struct FulfillScreen: View {
     var headlineOverride: String? = nil
     var subVisible: Bool = true
     var footnoteVisible: Bool = true
+    /// Step 3, Task 15 (Q21): the gift's own footnote, P-142 "The gift opens on Every.org. Tithe
+    /// never touches it."; nil draws the transfer's `Copy.footnote`.
+    var footnoteOverride: String? = nil
     var ctaOverride: String? = nil
     /// U-12 (P-60, final 2026-09-22). "N days left to move it." for a Future record inside its
     /// window, drawn as a fine-print line above the footnote; `nil` omits it (Do-NOT #8). Her v2
@@ -262,7 +265,7 @@ struct FulfillScreen: View {
             }
 
             if footnoteVisible {
-                Text(Copy.footnote)
+                Text(footnoteOverride ?? Copy.footnote)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheDark.ink70)
                     .titheLineBox(.subtitleSmall)
@@ -282,6 +285,18 @@ struct FulfillScreen: View {
                     .padding(.bottom, Metrics.noticeGap)
                     .accessibilityLabel(notice)
                     .onAppear { AccessibilityNotification.Announcement(notice).post() }
+            }
+
+            // Step 3, Task 15 (Q22): the check in flight is said on the sheet, not only to
+            // VoiceOver: P-144 above the dimmed pill, as the board's B4 Checking draws it.
+            if working {
+                Text(Copy.checkingLine)
+                    .font(TitheTypography.linkMedium16)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.homeLink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, Metrics.noticeGap)
+                    .accessibilityHidden(true)   // the pill's own label already says it
             }
 
             VStack(spacing: Metrics.ctaBlockGap) {
@@ -348,6 +363,14 @@ struct FulfillScreen: View {
     enum Copy {
         static let footnote = "Tithe checks once each time you open it. It cannot move the money for you."
         static let cta = "I've made the transfer"
+        /// Step 3, Task 15. P-141 (FINAL): the not-linked sheet's primary opens the link flow.
+        static let linkCTA = "Link the account"
+        /// P-142 (FINAL): the gift's footnote.
+        static let giftFootnote = "The gift opens on Every.org. Tithe never touches it."
+        /// P-143 (FINAL): the gift's cause row.
+        static let toKey = "To"
+        /// P-144 (FINAL): the check in flight, drawn (it was VoiceOver only).
+        static let checkingLine = "Checking for your transfer"
         static let secondary = "Confirm on my word"
         /// The row keys, the fixture route's and the mapping's (`RedesignObligationMapping
         /// .fulfillRows`): one declaration each, so the Amount row's figure styling cannot drift
@@ -412,251 +435,188 @@ struct FulfillScreen: View {
     }
 }
 
-// MARK: - LedgerScreen (`ledger`)
+// MARK: - LedgerScreen (B7, Every Tithe)
 
-/// `Tithe Prototype.dc.html:1471-1483`: `gutter: '24px'`, `gap: '20px'`,
-/// headline "Every Tithe.", five `rows`, CTA "Done".
-///
-/// NOT a statement screen (`rows` is a `hasBlock` block): 34pt title headline,
-/// head gap 11 — there is no sub here — content top-anchored at 124, CTA block
-/// padding-top 20.
-///
-/// STATUS IS A WORD, NOT A COLOUR. Five distinct statuses render — Pending,
-/// Verified, Settled, On your word, Lapsed — and only PENDING is tinted
-/// (`tone: '#A8C8E6'`), because pending is the only one still moving. Lapsed
-/// is NOT red; settled is NOT green. "On your word" is the attested status and
-/// never reads "Verified": they are two different rows in the source and two
-/// different words here.
-///
-/// The `rows` block is `TitheFactCell(style: .tile, emphasis: .label)` — the
-/// same primitive `linkComplete`/`startingSchedule` already use for this exact
-/// markup (`:353-368`), extended this phase with a `valueInk` parameter for
-/// the one tinted row rather than forked.
+/// Step 3, Task 16: B7 as the board draws it (`Session Loop Workbench.dc.html`, B7 Ledger, empty,
+/// unreadable), one ledger for Home and Settings. The flat ground, an X at the board's `right:24px;
+/// top:52px` (not a back chevron), the column at 110 (`gap:14px`; 18 on the empty and unreadable
+/// states), "Every Tithe." (Bold 48 / 0.98 at -0.03em), then BARE rows, no tiles: the amount
+/// (Medium 18) with "to Chase Savings" (Roman 18 at 70%), the note (Roman 14 at 55%), and the
+/// status word on the right (Futura 12 caps at 70%). The row's ink is its tier: open at 100%,
+/// settled at 85%, pending and lapsed at 70% (`RedesignLedgerRow.Tier`). STATUS IS A WORD: no
+/// red, no green, no tint. The quiet-tone "Done" at the foot; unreadable adds the glass "Try
+/// again" above it.
 struct LedgerScreen: View {
+    enum State: Equatable { case rows, unreadable }
+
     var rows: [RedesignLedgerRow] = RedesignLedgerRow.fixture
+    var state: State = .rows
     var doneAction: () -> Void = {}
-    var backAction: () -> Void = {}
-    /// Fix plan A Task 2 (gap-audit row A8). The empty ledger's one line, passed in as DATA:
-    /// this file is router-only visual and `ObligationScreensPinTests
-    /// .testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine` bans `CopyBank` here, so
-    /// `RedesignLedgerFlow` (Integration, where shipped types are allowed) supplies the shipped
-    /// `CopyBank.Ledger.empty`. Empty on the fixture route, which has rows and never reads it.
-    var emptyLine: String = ""
+    /// Unreadable only: re-read the store once (read-only).
+    var tryAgainAction: () -> Void = {}
+    /// The empty ledger's line, P-145.
+    var emptyLine: String = Copy.emptyLine
+    /// The unreadable line: P-146 and the existing "Nothing is lost. It just can't be shown yet."
+    var unreadableLine: String = Copy.unreadableLine
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .standard,
-                gutter: .dense,
-                justify: .fill
-            ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Copy.headline)
-                        .font(TitheTypography.headlineBold)
-                        .tracking(TitheTypography.RedesignTracking.headlineBold)
-                        .foregroundStyle(TitheColors.creamInk)
-                        .titheLineBox(.headlineBold)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    // Fix plan A Task 2 (gap-audit row A8). Two defects, one shape.
-                    //
-                    // 1. The rows sat in a `TitheGroundScreen` with no scroll of its own, so a
-                    //    member with more Tithes than fit the column simply could not see the
-                    //    rest of their own record — it clipped, silently.
-                    // 2. An EMPTY ledger drew the headline over nothing at all, while
-                    //    `CopyBank.Ledger.empty` ("Your tithes will appear here.") sat unused on
-                    //    the redesign route. Do-NOT #9: the empty state is its own state.
-                    //
-                    // CORRECTED 2026-09-15 (fix round 1, ruling R-U). The comment that stood here
-                    // claimed "no row and no control moved" and read the pair's 3,786 differing
-                    // pixels as antialiasing inside a scroll layer. Half of that was false and is
-                    // recorded as such: the pair's max channel delta is 207, not 1 — whole glyph
-                    // edges appear in one capture and not the other — and the best-fit vertical
-                    // shift is −0.45 device px. The rows really did move, sub-pixel.
-                    //
-                    // MEASURED, twice. Ruling R-U named plan 8's shape (`GeometryReader` →
-                    // `ScrollView` → a floor `Layout` reporting `max(natural, regionHeight)`;
-                    // `HabitsContentBlocks.swift:1015-1032`). Applied here it changed NOTHING:
-                    // the pair still differed in exactly 3,786 px, best-fit dy still 0. That
-                    // identifies the cause, and it is not the proposal the column resolves
-                    // against — it is the scroll layer itself. A `ScrollView` hosts its content
-                    // in its own rasterised layer, and text laid out at a fractional y renders
-                    // one sub-pixel differently there than it does drawn straight into the
-                    // column. No floor can fix that, because the floor is inside the layer.
-                    //
-                    // So the scroll is GATED ON OVERFLOW rather than always present.
-                    // `ViewThatFits(in: .vertical)` measures the first candidate's ideal height
-                    // against the space the column actually has: a record that FITS renders the
-                    // shipped shape exactly — the same rows column, the same
-                    // `Spacer(minLength: gap)` that reproduced the shell's `flex:1`, no scroll
-                    // view anywhere in the tree, `ledger` byte-identical by `cmp` — and a record
-                    // that does not fit falls through to plan 8's shape, which is where the floor
-                    // earns its keep. One structure, two regimes, and the regime a member with
-                    // five Tithes sees is the one the reference PNG holds.
-                    if rows.isEmpty {
-                        Text(emptyLine)
-                            .font(TitheTypography.bodyMedium)
-                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
-                            .titheLineBox(.bodyMedium)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: Metrics.gap)
-                    } else {
-                        ViewThatFits(in: .vertical) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                rowsColumn
-                                // The `rows` container is `flex:1` in the shell (`:354`), so it
-                                // eats the free space and the CTA's own `margin-top:auto`
-                                // resolves to nothing. ONE flexible spacer reproduces both at
-                                // once; its `minLength` is the column's own `gap`. Verbatim the
-                                // pre-Task-2 shape, which is why this arm is byte-identical.
-                                Spacer(minLength: Metrics.gap)
-                            }
-                            GeometryReader { proxy in
-                                ScrollView(.vertical) {
-                                    LedgerScrollFloor(regionHeight: proxy.size.height) { rowsColumn }
-                                }
-                                .scrollIndicators(.hidden)
-                                .scrollBounceBehavior(.basedOnSize)
-                            }
-                        }
+        ZStack(alignment: .topTrailing) {
+            TitheExitGateFrame(contentTop: Metrics.top,
+                               gap: state == .rows && !rows.isEmpty ? Metrics.rowsGap : Metrics.stateGap) {
+                Text(Copy.headline)
+                    .font(TitheTypography.displaySmall)
+                    .tracking(Metrics.headlineTracking)
+                    .foregroundStyle(TitheDark.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                if state == .unreadable {
+                    stateLine(unreadableLine)
+                } else if rows.isEmpty {
+                    stateLine(emptyLine)
+                } else {
+                    // The frame's own column scrolls when a long record outgrows it (the old
+                    // clipping defect, gap-audit row A8, stays closed).
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(rows) { row in rowView(row) }
                     }
-
-                    TithePillButton(Copy.cta, action: doneAction)
-                        .padding(.top, Metrics.ctaBlockTopPadding)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } actions: {
+                if state == .unreadable {
+                    TithePillButton(Copy.tryAgain, style: .glass, action: tryAgainAction)
+                }
+                TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
             }
-            TitheSessionChrome(backAction: backAction)
+
+            Button(action: doneAction) {
+                Image(systemName: "xmark")
+                    .font(.system(size: Metrics.closeGlyphSize, weight: .light))
+                    .foregroundStyle(TitheDark.ink80)
+                    .frame(width: Metrics.closeBox, height: Metrics.closeBox)
+                    .padding(2)
+                    .contentShape(Rectangle())
+                    .padding(-2)
+            }
+            .padding(.trailing, Metrics.closeTrailing)
+            .padding(.top, Metrics.closeTop)
+            .ignoresSafeArea()
+            .accessibilityLabel("Close")
         }
     }
 
-    /// The rows themselves, extracted so the two `ViewThatFits` candidates above render ONE
-    /// column rather than two transcriptions of it.
-    private var rowsColumn: some View {
-        VStack(spacing: Metrics.rowGap) {
-            ForEach(rows) { row in
-                TitheFactCell(.init(
-                    row.label,
-                    row.status,
-                    note: row.note,
-                    style: .tile,
-                    emphasis: .label,
-                    tone: row.isPending ? .flat : .soft,
-                    valueInk: row.isPending ? TitheColors.skye : nil
-                ))
+    private func stateLine(_ line: String) -> some View {
+        Text(line)
+            .font(TitheTypography.subLarge)
+            .foregroundStyle(TitheDark.ink75)
+            // The board's 19 / 1.35 line, full column width: the 19pt box at 1.32.
+            .titheLineBox(.labelLarge)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// One bare row (`padding:18px 0`): the amount and its destination over the note, the status
+    /// word on the right. One VoiceOver stop.
+    private func rowView(_ row: RedesignLedgerRow) -> some View {
+        HStack(alignment: .center, spacing: Metrics.rowGap) {
+            VStack(alignment: .leading, spacing: Metrics.rowLineGap) {
+                (Text(row.amount)
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(row.tier.ink)
+                 + Text(row.destination.isEmpty ? "" : " " + row.destination)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundColor(TitheDark.ink70))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(row.note)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheDark.ink.opacity(TitheDark.inkQuietAlpha))
+                    .titheLineBox(.homeStatusCellLabel)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            TitheMicroLabel(row.status, variant: .value, tone: .flat, ink: TitheDark.ink70)
+                .fixedSize()
         }
+        .padding(.vertical, Metrics.rowPadding)
+        .accessibilityElement(children: .combine)
     }
 
     enum Copy {
         static let headline = "Every Tithe."
         static let cta = "Done"
+        /// FINAL ("Try again").
+        static let tryAgain = "Try again"
+        /// P-145 (FINAL, "Your Tithe" form): replaces the lowercase "Your tithes will appear here."
+        static let emptyLine = "Your Tithes will appear here."
+        /// P-146 (FINAL) and the existing unreadable sub (Clarity's and Habits' own words).
+        static let unreadableLine = "We can't read your record right now. Nothing is lost. It just can't be shown yet."
     }
 
     enum Metrics {
-        /// The node's own `gap: '20px'`.
-        static let gap: CGFloat = 20
-        /// `:354` — the rows column's own `gap:9px`.
-        static let rowGap: CGFloat = 9
-        /// `ctaPad: stmt ? '0px' : '20px'`.
-        static let ctaBlockTopPadding: CGFloat = 20
+        /// `padding:110px 28px 28px;gap:14px` (rows), `gap:18px` (empty, unreadable).
+        static let top: CGFloat = 110
+        static let rowsGap: CGFloat = 14
+        static let stateGap: CGFloat = 18
+        /// "Every Tithe." `letter-spacing:-0.03em` at 48.
+        static let headlineTracking: CGFloat = -1.44
+        /// Each row `padding:18px 0`, `gap:14px` between its two sides, `gap:4px` inside.
+        static let rowPadding: CGFloat = 18
+        static let rowGap: CGFloat = 14
+        static let rowLineGap: CGFloat = 4
+        /// The X: `right:24px;top:52px;width:40px;height:40px`, grown to 44 for the finger.
+        static let closeTrailing: CGFloat = 24
+        static let closeTop: CGFloat = 52
+        static let closeBox: CGFloat = 40
+        static let closeGlyphSize: CGFloat = 18
     }
 }
 
-/// **Fix plan A Task 2, fix round 1 (ruling R-U).** The one-subview host between `LedgerScreen`'s
-/// scroll view and its rows column, on the OVERFLOWING arm only.
-///
-/// CORRECTED 2026-09-15 (fix round 2, ruling R-AF). The comment that stood here credited this
-/// host with the fixture's byte-identity — "five fixture rows therefore resolve identically to
-/// before (`ledger` byte-identical by `cmp`)". That is not what happens and the measurement says
-/// so: with this host in place the pair still differed in 3,786 px at max channel delta 207,
-/// exactly as it had without it. The five fixture rows FIT, so they take `ViewThatFits`'s FIRST
-/// candidate and never reach this host at all — that is what makes `ledger` byte-identical, and
-/// this type has nothing to do with it.
-///
-/// What it does do is keep a record that does NOT fit honest. A `ScrollView` proposes an
-/// UNBOUNDED height to its content, so a column inside one is asked "how tall do you want to be?"
-/// rather than "here is the region, fit in it". This host proposes the region height and reports
-/// whichever is taller — the region, or the height the rows insisted on because they could not
-/// fit — so an overflowing column is exactly as tall as its content and scrolls through it.
-///
-/// A SIBLING of `HabitsScrollFloor` (`HabitsContentBlocks.swift:1015-1032`), not an import of it:
-/// `ObligationScreensPinTests` keeps this file clear of the other phases' symbols, and the two
-/// hosts are eight lines each. Same shape, same reason, stated twice on purpose.
-struct LedgerScrollFloor: Layout {
-    let regionHeight: CGFloat
+// RETIRED 2026-09-30 (step 3, Task 16): `LedgerScrollFloor`, the overflow host of the Commit Flow
+// ledger. B7 draws in `TitheExitGateFrame`, whose column scrolls when a long record outgrows it,
+// so the clipping defect (gap-audit row A8) stays closed without a second scroll idiom.
 
-    /// The natural height is measured against an UNBOUNDED height, not against `regionHeight`.
-    /// That is the one place this differs from `HabitsScrollFloor`, and it is measured, not a
-    /// transcription slip: a ledger row's label WRAPS (`$10 to American Red Cross` is two lines),
-    /// and a `VStack` handed a height smaller than its content compresses the compressible
-    /// children to fit — so measuring against the region made that row truncate to
-    /// `$10 to American Red Cro…` inside the scroll, where it wrapped outside it. Seen in the
-    /// 15-row diagnostic capture, fixed here.
-    ///
-    /// CORRECTED 2026-09-16 (whole-plan fix wave, ruling W-4). This closed with "The Habits
-    /// column has no wrapping child and never hit it", which Task 4b then measured and
-    /// disproved: its 15-row diagnostic gave the Habits arms wrapping children on every row
-    /// (the habit label, the proposal label, the two-line cue) and NOTHING truncated
-    /// (`t4b-overflow-diag-habView.png`, `t4b-overflow-diag-habProposal.png`). The reason is
-    /// the mechanism, not the absence of wrapping: `HabitsScrollFloor`'s subview is
-    /// `HabitsFlexColumn`, which measures every `.content` child with
-    /// `ProposedViewSize(width: width, height: nil)` — UNBOUNDED — and places it at exactly that
-    /// natural height, so the region height it receives is spent on its own spacer arithmetic
-    /// and never reaches a text child. This host's subview is a bare `VStack`, with nothing in
-    /// between to do that, which is why the measurement has to be unbounded HERE. Two distinct
-    /// scroll idioms, not one idiom with a lucky exception.
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 0
-        let natural = subviews.first?
-            .sizeThatFits(ProposedViewSize(width: width, height: nil)).height ?? 0
-        return CGSize(width: width, height: max(natural, regionHeight))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let view = subviews.first else { return }
-        view.place(at: CGPoint(x: bounds.minX, y: bounds.minY),
-                   anchor: .topLeading,
-                   proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
-    }
-}
-
-/// One ledger row. A plain, non-DEBUG value type — same "must compile in
-/// Release" reasoning `RedesignScheduleRow` already established; the fixture
-/// VALUES live on `fixture` below, which mirrors the prototype's own literal
-/// array rather than reaching into `ScreenFixtures` for numbers the markup
-/// states directly.
+/// One B7 row. Step 3, Task 16: the amount and the destination are drawn apart (the board sets
+/// the destination at 70%), and the row carries its ink TIER, the board's opacity rule.
 struct RedesignLedgerRow: Identifiable, Equatable {
+    /// Open at 100%, settled at 85%, pending and lapsed at 70% (the board's B7 rule).
+    enum Tier: Equatable {
+        case open, settled, quiet
+        /// The ink rung each tier draws in (`TitheDark.ink`, `ink85`, `ink70`).
+        var ink: Color {
+            switch self {
+            case .open: return TitheDark.ink
+            case .settled: return TitheDark.ink85
+            case .quiet: return TitheDark.ink70
+            }
+        }
+    }
+
     let id = UUID()
-    let label: String
-    /// The status WORD. Rendered uppercase by `TitheMicroLabel`'s `.value`
-    /// rung, matching the markup's own `text-transform:uppercase` — the data
-    /// stays sentence case, as the source writes it.
+    /// "$40", or "8,000 steps" on a Fitness row.
+    let amount: String
+    /// "to Chase Savings" (the resolver's destination), or "read from Apple Health" (P-113) on a
+    /// Fitness row.
+    let destination: String
+    /// The status WORD, drawn uppercase by `TitheMicroLabel`'s `.value` rung; the data stays
+    /// sentence case, as the source writes it.
     let status: String
     let note: String
-    /// Only pending is tinted. Modelled as a flag rather than a stored colour
-    /// so the "one status is still moving" rule lives in one place and a row
-    /// cannot be given an arbitrary hue at a call site.
+    /// Pending is the one status still moving (kept for the rule; the board draws no tint).
     let isPending: Bool
+    let tier: Tier
+
+    /// The row's words as one line ("$40 to Chase Savings"), for VoiceOver and the pins.
+    var label: String { destination.isEmpty ? amount : amount + " " + destination }
 
     static func == (lhs: RedesignLedgerRow, rhs: RedesignLedgerRow) -> Bool {
-        lhs.label == rhs.label && lhs.status == rhs.status
-            && lhs.note == rhs.note && lhs.isPending == rhs.isPending
+        lhs.amount == rhs.amount && lhs.destination == rhs.destination && lhs.status == rhs.status
+            && lhs.note == rhs.note && lhs.isPending == rhs.isPending && lhs.tier == rhs.tier
     }
 
-    /// `Tithe Prototype.dc.html:1474-1478` verbatim, in the source's own
-    /// order. Note the third row is a FITNESS obligation and shows native
-    /// units ("1,500 steps"), never a dollar amount — `05-VISUAL-
-    /// VERIFICATION.md`'s own checklist line and CLAUDE.md's Do-NOT #12.
+    /// The board's B7 rows at the fixture figures (the destinations are the resolver's, the
+    /// Fitness row reads P-113).
     static let fixture: [RedesignLedgerRow] = [
-        .init(label: "$25 to savings", status: "Pending", note: "Opened 2 hours ago", isPending: true),
-        .init(label: "$25 to savings", status: "Verified", note: "Aug 18", isPending: false),
-        .init(label: "1,500 steps", status: "Settled", note: "Aug 14", isPending: false),
-        .init(label: "$10 to American Red Cross", status: "On your word", note: "Aug 9", isPending: false),
-        .init(label: "$25 to savings", status: "Lapsed", note: "Aug 2", isPending: false),
+        .init(amount: "$25", destination: "to Chase Savings", status: "Pending", note: "Opened 2 hours ago", isPending: true, tier: .quiet),
+        .init(amount: "$25", destination: "to Chase Savings", status: "Verified", note: "Aug 18", isPending: false, tier: .open),
+        .init(amount: "1,500 steps", destination: "read from Apple Health", status: "Settled", note: "Aug 14", isPending: false, tier: .settled),
+        .init(amount: "$10", destination: "to American Red Cross", status: "On your word", note: "Aug 9", isPending: false, tier: .settled),
+        .init(amount: "$25", destination: "to Chase Savings", status: "Lapsed", note: "Aug 2", isPending: false, tier: .quiet),
     ]
 }
 

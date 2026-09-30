@@ -116,42 +116,124 @@ struct TitheTermsRowCell: View {
 
 // MARK: - TitheStatTile
 
-/// `commitUnlock`'s "A MONTH OF THIS" / "A YEAR OF THIS" pair —
-/// `Tithe Commit Flow.dc.html:250-257`: "radius 16, fill
-/// `rgba(245,241,234,0.09)`, padding 15/16 — value Bold 27 tabular, micro
-/// label at 0.56."
-///
-/// TYPE-RAMP NOTE: the value's ground truth is Bold **27**; the ramp's nearest
-/// Bold rung is `priceFigure` (26). Used here and REPORTED — the same 27pt gap
-/// `phase5-report.md` §7.3 already raised for `obPending`'s headline, now with
-/// a second call site.
+/// Step 3, Task 9 fix (E1 laid out as the board draws it, `Session Loop Workbench.dc.html`, E1):
+/// `background:#2E1F13;border-radius:18px;padding:18px;gap:6px`, the label ("A month of this",
+/// Roman 14 at 60%) ABOVE the value ("2h 12m", Bold 24 at -0.02em). Replaces the Commit Flow tile
+/// (value over an uppercase micro label at 0.56, below the 55% floor). E1 is its one caller.
 struct TitheStatTile: View {
     let value: String
     let label: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
+            Text(label)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.homeStatusCellLabel)
             Text(value)
-                .font(TitheTypography.priceFigure)
-                .tracking(TitheTypography.RedesignTracking.priceFigure)
-                .monospacedDigit()
-                .foregroundStyle(TitheColors.statementInk)
-                .titheLineBox(.priceFigure)
-            TitheMicroLabel(label, tone: .flat, ink: TitheColors.statementInk.opacity(Metrics.labelOpacity))
+                .font(TitheTypography.exitGateTileValue)
+                .tracking(TitheTypography.RedesignTracking.exitGateTileValue)
+                .foregroundStyle(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.valueMinimumScale)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, Metrics.verticalPadding)
-        .padding(.horizontal, Metrics.horizontalPadding)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(TitheColors.statementInk.opacity(Metrics.fillOpacity)))
+        .padding(Metrics.padding)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(TitheDark.tile))
+        .accessibilityElement(children: .combine)
     }
 
     enum Metrics {
-        static let radius: CGFloat = TitheRadius.card   // 16
-        static let fillOpacity: Double = 0.09
-        static let labelOpacity: Double = 0.56
-        static let verticalPadding: CGFloat = 15
-        static let horizontalPadding: CGFloat = 16
-        static let gap: CGFloat = 5
+        static let radius: CGFloat = 18
+        static let padding: CGFloat = 18
+        static let gap: CGFloat = 6
+        /// At accessibility sizes the one-line value scales down rather than wrap.
+        static let valueMinimumScale: CGFloat = 0.5
+    }
+}
+
+// MARK: - TitheExitGateFrame (E1 to E3)
+
+/// Step 3, Task 9 fix: the exit gates' frame as the board draws it (`Session Loop
+/// Workbench.dc.html`, E1 to E3): the flat ground, a LEFT-aligned column (`padding:<top>px 28px
+/// 28px;display:flex;flex-direction:column;gap:<gap>px`), and the two pills at its foot
+/// (`flex:1` spacer above them, the same gap between them). The column scrolls so a large text
+/// size never pushes it under the pills; the pills stay at the foot. No mark, no tab bar (a
+/// cover). The numbers are measured against the frame top, as the board's are, so the frame
+/// ignores the safe area.
+struct TitheExitGateFrame<Column: View, Actions: View>: View {
+    let contentTop: CGFloat
+    let gap: CGFloat
+    @ViewBuilder let column: () -> Column
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: gap, content: column)
+                        .padding(.top, contentTop)
+                        .padding(.horizontal, TitheExitGateMetrics.gutter)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                VStack(spacing: gap, content: actions)
+                    .padding(.top, gap)
+                    .padding(.horizontal, TitheExitGateMetrics.gutter)
+                    .padding(.bottom, TitheExitGateMetrics.bottom)
+            }
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+}
+
+/// The frame's numbers (a generic type cannot hold static stored properties).
+enum TitheExitGateMetrics {
+    /// `padding: … 28px`.
+    static let gutter: CGFloat = 28
+    static let bottom: CGFloat = 28
+    /// E1: `padding:110px 28px 28px;gap:22px`.
+    static let unlockTop: CGFloat = 110
+    static let unlockGap: CGFloat = 22
+    /// E2 and E3: `padding:130px 28px 28px;gap:24px`.
+    static let gateTop: CGFloat = 130
+    static let gateGap: CGFloat = 24
+    /// The figure block: `gap:6px` between the figure and its label.
+    static let figureLabelGap: CGFloat = 6
+    /// At accessibility sizes the one-line figure scales down rather than wrap.
+    static let figureMinimumScale: CGFloat = 0.5
+}
+
+/// The gates' figure and its sentence-case label (`font-weight:700;font-size:80px` or 96 on E2;
+/// the label `font-size:18px;color:rgba(245,241,234,0.75)`). One VoiceOver stop.
+struct TitheExitGateFigure: View {
+    enum Scale { case standard, large }
+
+    let value: String
+    let label: String
+    var scale: Scale = .standard
+    /// E4 Philanthropy recedes: the figure at 85%, its label at 70% (the board's settled register).
+    var valueInk: Color = TitheDark.ink
+    var labelInk: Color = TitheDark.ink75
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TitheExitGateMetrics.figureLabelGap) {
+            Text(value)
+                .font(scale == .large ? TitheTypography.exitGateFigureLarge : TitheTypography.exitGateFigure)
+                .tracking(scale == .large ? TitheTypography.RedesignTracking.exitGateFigureLarge
+                                          : TitheTypography.RedesignTracking.exitGateFigure)
+                .foregroundStyle(valueInk)
+                .lineLimit(1)
+                .minimumScaleFactor(TitheExitGateMetrics.figureMinimumScale)
+            Text(label)
+                .font(TitheTypography.bodyLarge)
+                .foregroundStyle(labelInk)
+                .titheLineBox(.homeFigureCaption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

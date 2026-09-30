@@ -1568,8 +1568,9 @@ final class SessionServiceTests: XCTestCase {
 
     /// Behaviour 4 — two early exits in a week: the second is classified a
     /// repeat EXACTLY as it is today. This is the literal expression the
-    /// classification sites read (`RedesignExitChain.fitnessExit:75`,
-    /// `FitnessExitDecisionView.isRepeatBreak:43`) — neither file is edited by
+    /// classification sites read (`FitnessExitDecisionView.isRepeatBreak:43`;
+    /// DATED CORRECTION 2026-09-30, step 3 M1: `RedesignExitChain.fitnessExit`
+    /// no longer reads it, E6 draws every break) — neither file is edited by
     /// this fix, so the formula itself is reproduced here rather than called,
     /// proving the INPUT it reads (`currentWeeklyBreakCount()`) still carries the
     /// same value at decision-build time that it does today.
@@ -1597,7 +1598,163 @@ final class SessionServiceTests: XCTestCase {
 
         let isRepeatBreak = service.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
         XCTAssertTrue(isRepeatBreak,
-                      "RedesignExitChain.fitnessExit:75 and FitnessExitDecisionView.isRepeatBreak:43's own formula, reproduced verbatim — a genuine second break this week must still read as a repeat")
+                      "FitnessExitDecisionView.isRepeatBreak:43's own formula, reproduced verbatim — a genuine second break this week must still read as a repeat")
+    }
+
+    /// Step 3, M1 test (b): E6's carry card previews exactly the per-day figure the mint stores.
+    ///
+    /// *** NAMED MUTANT `m1-whole-gap`: `fitnessCarryPerDay` returns `remainingGap`; dies. ***
+    func testE6CarryPreviewEqualsTheMintedDebtsDailyGap() {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .fitnessExitDecision)
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+
+        let preview = RedesignSessionLoopMapping.fitnessCarryPerDay(target: 10_000, current: 7_000)
+        service.chooseFitnessDebt()
+
+        XCTAssertEqual(preview, 1_500)
+        XCTAssertEqual(FitnessDebtManager.loadStoredDebt()?.carriedDailyGap, preview,
+                       "the card promises what the debt carries")
+    }
+
+    // MARK: - Step 3, M2 (founder conversion, register section T addendum 45)
+
+    private func resetEarnBackBaselineKeys() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)
+    }
+
+    /// "Carry it forward instead" from earn back: the poller stops, the shields come down once,
+    /// the debt is the per-day gap, and the break is not counted twice.
+    ///
+    /// *** NAMED MUTANTS `m2-guard` (revert the guard to `.fitnessExitDecision` only),
+    /// `m2-no-clear` (delete `clearShields()`), `m2-no-stop` (delete the stop call); each dies. ***
+    func testCarryingForwardFromEarnBackStopsThePollerClearsTheShieldsAndMintsTheDailyGap() {
+        resetFitnessBreakCountKeys()
+        resetEarnBackBaselineKeys()
+        defer { resetFitnessBreakCountKeys(); resetEarnBackBaselineKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(), shieldService: shield)
+        var stops = 0
+        svc.stopFitnessEarnBack = { stops += 1 }
+
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1)
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: Date().addingTimeInterval(1_800))
+        let clearsBefore = shield.clearCallCount
+
+        svc.chooseFitnessDebt()
+
+        XCTAssertEqual(svc.phase, .earlyExit)
+        XCTAssertEqual(FitnessDebtManager.loadStoredDebt()?.carriedDailyGap, 1_500)
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), 1, "the break was counted at the gate, once")
+        XCTAssertEqual(shield.clearCallCount - clearsBefore, 1, "the shields earn back re-applied come down")
+        XCTAssertEqual(stops, 1, "the earn-back poller is stopped")
+    }
+
+    /// F2: the poller zeroes the App Group current and ticks 30 s later; carrying forward inside
+    /// that window reads the baseline captured when earn back began.
+    ///
+    /// *** NAMED MUTANT `m2-no-max`: read the App Group current alone; dies. ***
+    func testCarryingForwardFromEarnBackBeforeTheFirstTickReadsTheBaseline() {
+        resetFitnessBreakCountKeys()
+        resetEarnBackBaselineKeys()
+        defer { resetFitnessBreakCountKeys(); resetEarnBackBaselineKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)   // the poller's zero
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: Date().addingTimeInterval(1_800))
+
+        svc.chooseFitnessDebt()
+
+        XCTAssertEqual(FitnessDebtManager.loadStoredDebt()?.carriedDailyGap, 1_500,
+                       "7,000 delivered before earn back began is not forgotten")
+    }
+
+    /// B4 review (Important): the M2 baseline is WRITTEN when earn back begins, before the poller
+    /// zeroes the current; without the write F2 re-opens.
+    ///
+    /// *** NAMED MUTANT `m2-no-baseline-write`: delete the two baseline writes in
+    /// `chooseFitnessEarnBack`; dies. ***
+    func testEnteringEarnBackRecordsTheProgressBaseline() {
+        resetFitnessBreakCountKeys()
+        resetEarnBackBaselineKeys()
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+        defer {
+            resetFitnessBreakCountKeys()
+            resetEarnBackBaselineKeys()
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.healthReadsVerified)
+        }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        AppGroup.defaults.set(99.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)   // stale, must be overwritten
+
+        svc.chooseFitnessEarnBack()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            return XCTFail("precondition: earn back began (phase \(svc.phase))")
+        }
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent), 7_000)
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent), 0,
+                       "a single-goal session records a zero secondary baseline")
+    }
+
+    /// B2 review tripwire (2026-09-30): E6's components agree with the debt the mint stores, for a
+    /// compound App Group seed.
+    func testE6ComponentsAgreeWithTheMintedDebtForACompoundGoal() {
+        resetFitnessBreakCountKeys()
+        defer {
+            resetFitnessBreakCountKeys()
+            CompoundFitnessGoal.clearSecondaryKeys(from: AppGroup.defaults)
+        }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        service.confirmEarlyExit()
+        AppGroup.defaults.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(3_200.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        AppGroup.defaults.set(30.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        AppGroup.defaults.set(10.0, forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        AppGroup.defaults.set(FitnessGoalType.exerciseMinutes.rawValue, forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+
+        let components = RedesignExitChain.fitnessComponents(SessionService.fitnessProgressSnapshot(AppGroup.defaults))
+        service.chooseFitnessDebt()
+        let debt = FitnessDebtManager.loadStoredDebt()
+
+        XCTAssertEqual(components.map(\.type), [.steps, .exerciseMinutes])
+        XCTAssertEqual(components.first?.target, debt?.originalGoal)
+        XCTAssertEqual(components.first?.current, debt?.completedProgress)
+        XCTAssertEqual(components.last?.target, debt?.secondaryOriginalGoal)
+        XCTAssertEqual(components.last?.current, debt?.secondaryCompletedProgress)
+        XCTAssertEqual(debt?.secondaryGoalType, .exerciseMinutes)
     }
 
     /// Behaviour 5 — a relaunch between the gate and the settle choice must not

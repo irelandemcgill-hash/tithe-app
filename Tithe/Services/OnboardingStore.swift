@@ -538,14 +538,19 @@ enum DestinationNaming {
     /// 'your financial future'. Never hard-code 'Future' or 'your savings'." Order per D6.
     static let noAccountFallback = "your financial future"
 
+    /// Step 3 (controller ruling, 2026-09-30, on the b1 report's concern 1): a `.cause` record
+    /// with no cause name on record reads "your cause", the string the shipped Home
+    /// (`HomeView.obligationNote`) and the B4 gift arm already use, never the money fallback.
+    static let noCauseFallback = "your cause"
+
     /// The one source of every destination string on Home and in the B4 sheet. D6 (taken as
     /// recommended, addendum 37): the linked Plaid destination account's name first, then the
     /// member's own name for the destination, then `noAccountFallback`. A `.cause` record reads
-    /// the cause name and never an account's. Every input goes through `sanitize`, so a blank
+    /// the cause name and never an account's, else `noCauseFallback`. Every input goes through `sanitize`, so a blank
     /// name is no name and a long one is capped at `maxLength`.
     static func destination(method: TitheMethod?, causeName: String?,
                             linkedAccountName: String?, memberName: String?) -> String {
-        if method == .cause { return sanitize(causeName) ?? noAccountFallback }
+        if method == .cause { return sanitize(causeName) ?? noCauseFallback }
         return sanitize(linkedAccountName) ?? sanitize(memberName) ?? noAccountFallback
     }
 }
