@@ -468,6 +468,15 @@ enum ScreenFixtures {
     /// E8's bare target figure and its delivered line (as H11 Carried).
     static let carriedTargetFigure = "1,500"
     static let carriedDeliveredCaption = "steps delivered"
+    /// E8's one row at the fixture figures.
+    static let carriedRows = [ConsequenceCarriedScreen.Row(delivered: carriedDeliveredLabel, target: carriedTargetFigure,
+                                                           deliveredLabel: carriedDeliveredCaption, fraction: carriedFraction)]
+    /// B2 fix round: a compound goal (8,000 steps and 30 min). `stepsMet` has steps done and 10 of
+    /// 30 min; `bothShort` has 3,200 steps and 10 min. Drawn through the live mapping.
+    static func fitnessCompound(stepsMet: Bool) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        [.init(type: .steps, target: 8_000, current: stepsMet ? 8_000 : 3_200),
+         .init(type: .exerciseMinutes, target: 30, current: 10)]
+    }
 
     /// `conseqConfirm` (`:1425`) — `'$' + s.stake + ' to ' + (s.cause ||
     /// 'American Red Cross') + '.'`. `s.cause` is `''` in the default state,
@@ -512,8 +521,6 @@ enum ScreenFixtures {
     static let fitnessExitDeliveredLine = "3,200 of 8,000 steps delivered."
     static let fitnessExitMoveNowLine = "Apps stay shielded until 8,000 steps."
     static let fitnessExitCarryLine = "2,400 a day for the next 2 days."
-    /// The discharged variant: the goal met before the break.
-    static let fitnessExitDischargedDeliveredLine = "8,000 of 8,000 steps delivered."
 
     // MARK: - Phase 7 (obligation, 4 screens) — `screens/07-obligation.md`
     //

@@ -126,7 +126,7 @@ final class RedesignShellMeasurePinTests: XCTestCase {
         // 2026-09-30 (step 3, Task 14): E8b's line left the shell-sub set (the board draws it full
         // width, no shell measure), so the floor is 17.
         XCTAssertGreaterThanOrEqual(sitesChecked, 17,
-                                    "the sweep found fewer sub sites than the 18 this round wired — did a screen lose its sub?")
+                                    "the sweep found fewer sub sites than the 17 wired — did a screen lose its sub?")
     }
 
     // MARK: - (c) · the derived statement flag drives conseqCompleted's box

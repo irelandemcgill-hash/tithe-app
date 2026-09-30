@@ -733,20 +733,26 @@ struct DebugScreenRouter: View {
         case .fitnessExit:
             // Step 3, M1 / Task 12: the board's E6 figures. `-titheSeedFitnessExit discharged`
             // draws the discharged variant (every goal met, one action).
-            let discharged = ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit") == "discharged"
+            // B2 fix round: `compoundStepsMet` / `compoundBothShort` draw a compound goal (steps and
+            // minutes) through the live mapping.
+            let seed = ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit")
+            let compound = (seed == "compoundStepsMet" || seed == "compoundBothShort")
+                ? RedesignSessionLoopMapping.fitnessExitLabels(components: ScreenFixtures.fitnessCompound(stepsMet: seed == "compoundStepsMet"))
+                : nil
             FitnessExitScreen(
-                deliveredLine: discharged ? ScreenFixtures.fitnessExitDischargedDeliveredLine : ScreenFixtures.fitnessExitDeliveredLine,
-                moveNowLine: ScreenFixtures.fitnessExitMoveNowLine,
-                carryLine: ScreenFixtures.fitnessExitCarryLine,
-                isDischarged: discharged
+                deliveredLine: compound?.delivered ?? (seed == "discharged" ? "" : ScreenFixtures.fitnessExitDeliveredLine),
+                moveNowLine: compound?.moveNow ?? ScreenFixtures.fitnessExitMoveNowLine,
+                carryLine: compound?.carry ?? ScreenFixtures.fitnessExitCarryLine,
+                isDischarged: seed == "discharged"
             )
         case .conseqActive:
+            // B2 fix round: `-titheSeedFitnessExit compoundBothShort` draws a compound E8 (a row per
+            // goal still short).
             ConsequenceCarriedScreen(
                 state: .open,
-                delivered: ScreenFixtures.carriedDeliveredLabel,
-                target: ScreenFixtures.carriedTargetFigure,
-                fraction: ScreenFixtures.carriedFraction,
-                deliveredLabel: ScreenFixtures.carriedDeliveredCaption
+                rows: ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit") == "compoundBothShort"
+                    ? RedesignSessionLoopMapping.carriedRows(components: ScreenFixtures.fitnessCompound(stepsMet: false))
+                    : ScreenFixtures.carriedRows
             )
         case .conseqCompleted:
             // Step 3, Task 14 capture aids: `-titheSeedTerminal nofigure` draws E8b with no figure
@@ -755,13 +761,7 @@ struct DebugScreenRouter: View {
             ConsequenceCompletedScreen(target: seed == "nofigure" ? nil : ScreenFixtures.fitnessStepTargetLabel)
                 .titheShieldRestoreFailedSheet(isPresented: .constant(seed == "shieldRestoreFailed"), onContinue: {})
         case .conseqExpired:
-            ConsequenceCarriedScreen(
-                state: .expired,
-                delivered: ScreenFixtures.carriedDeliveredLabel,
-                target: ScreenFixtures.fitnessStepTargetLabel,
-                fraction: ScreenFixtures.carriedFraction,
-                passedLine: ScreenFixtures.carriedPassedLine
-            )
+            ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
         case .conseqConfirm:
             // Pre-release fixes Task 4 (hunt #17), 2026-09-20. `-titheCauseVariant` draws the
             // PHILANTHROPY state of this same node — a completed gift — through the live resolver,

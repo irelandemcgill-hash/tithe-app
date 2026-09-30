@@ -238,7 +238,6 @@ final class SessionLoopPinTests: XCTestCase {
     func testTheCarriedFamilyIsCoversAndE9IsASheet() throws {
         let source = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
         guard let carried = source.range(of: "struct ConsequenceCarriedScreen"),
-              let completed = source.range(of: "struct ConsequenceCompletedScreen"),
               let confirm = source.range(of: "// MARK: - E9's presentation") ?? source.range(of: "extension View") else {
             return XCTFail("the carried family was not found")
         }
@@ -250,10 +249,8 @@ final class SessionLoopPinTests: XCTestCase {
         let passed = String(family[passedStart.lowerBound..<(family.range(of: "enum Copy", range: passedStart.upperBound..<family.endIndex)?.lowerBound ?? family.endIndex)])
         XCTAssertFalse(passed.contains("windowLabel"), "E8c draws no days line")
         XCTAssertFalse(passed.contains("windowLine"), "E8c draws no days line")
-        _ = completed
 
         let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
-        XCTAssertFalse(app.contains(".alert(\n                CopyBank.ShieldRestore.failedTitle"))
         XCTAssertFalse(app.contains("CopyBank.ShieldRestore"), "the system alert is gone")
         XCTAssertTrue(app.contains(".titheShieldRestoreFailedSheet(isPresented: $showShieldRestoreFailedNotice)"))
         XCTAssertTrue(source.contains(".presentationDetents([.large])"))
@@ -397,10 +394,10 @@ final class SessionLoopPinTests: XCTestCase {
     /// REWRITTEN 2026-09-30 (step 3, M1 / Task 12): the board's E6. Two cards, "Move now" and
     /// "Carry it forward", "Keep reclaiming" a quiet pill beneath; no dollar and no "Give instead"
     /// (that belongs to the ten-day settle). Named mutant: add a third card, or a dollar figure.
-    func testFitnessExitOffersExactlyTwoCardsInNativeUnits() {
+    func testFitnessExitOffersExactlyTwoCardsInNativeUnits() throws {
         XCTAssertEqual(FitnessExitScreen.Card.allCases.map(FitnessExitScreen.Copy.title(for:)), ["Move now", "Carry it forward"])
         XCTAssertEqual(FitnessExitScreen.Choice.allCases, [.moveNow, .carryForward, .keepReclaiming])
-        let labels = RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps)
+        let labels = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps))
         for line in [labels.delivered, labels.moveNow, labels.carry] {
             XCTAssertFalse(line.contains("$"), "a Fitness obligation is never shown in dollars")
         }

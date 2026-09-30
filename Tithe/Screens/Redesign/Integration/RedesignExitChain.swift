@@ -115,14 +115,15 @@ enum RedesignExitChain {
         let isDischarged = SessionService.fitnessObligationIsDischarged(
             target: progress.target, current: progress.current,
             secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent)
-        let goalType = FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
-        let labels = RedesignSessionLoopMapping.fitnessExitLabels(target: progress.target, current: progress.current,
-                                                                   goalType: goalType)
+        // B2 fix round (controller ruling): every goal still short, the secondary included (the
+        // mint and earn back honour both); nil when none is (no goal on record, or all met), which
+        // draws the one-action variant, never "0 of 0".
+        let labels = RedesignSessionLoopMapping.fitnessExitLabels(components: fitnessComponents(progress))
         return FitnessExitScreen(
-            deliveredLine: labels.delivered,
-            moveNowLine: labels.moveNow,
-            carryLine: labels.carry,
-            isDischarged: isDischarged,
+            deliveredLine: isDischarged ? "" : labels?.delivered ?? "",
+            moveNowLine: labels?.moveNow ?? "",
+            carryLine: labels?.carry ?? "",
+            isDischarged: isDischarged || labels == nil,
             continueAction: { choice in
                 switch fitnessCall(for: choice) {
                 case .earnBack: sessionService.chooseFitnessEarnBack()
@@ -132,6 +133,21 @@ enum RedesignExitChain {
             },
             dischargedAction: { sessionService.chooseFitnessDebt() }
         )
+    }
+
+    /// The App Group's goal(s) as components: the primary, and the secondary when its type is on
+    /// record (`fitnessProgressSnapshot` already drops a stale secondary target).
+    nonisolated static func fitnessComponents(
+        _ progress: (target: Double, current: Double, secondaryTarget: Double?, secondaryCurrent: Double?),
+        defaults: UserDefaults = AppGroup.defaults
+    ) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        let primaryType = FitnessGoalType(rawValue: defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "") ?? .steps
+        var components = [RedesignSessionLoopMapping.FitnessComponent(type: primaryType, target: progress.target, current: progress.current)]
+        if let secondaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType).flatMap(FitnessGoalType.init(rawValue:)),
+           let target = progress.secondaryTarget {
+            components.append(.init(type: secondaryType, target: target, current: progress.secondaryCurrent ?? 0))
+        }
+        return components
     }
 
     // MARK: conseqConfirm: E4 and E5 (ruling L11; step 3, Tasks 10 and 11)

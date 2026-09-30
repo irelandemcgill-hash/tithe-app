@@ -285,33 +285,94 @@ enum RedesignSessionLoopMapping {
         FitnessDebt.carriedDailyGap(target: target, current: current)
     }
 
-    /// E6's three lines, P-132, P-134, P-135 (FINAL, addendum 47). The FINAL strings name steps;
-    /// on a steps goal they draw verbatim ("3,200 of 8,000 steps delivered.", "Apps stay shielded
-    /// until 8,000 steps.", "2,400 a day for the next 2 days."). On another unit the word "steps"
-    /// would be untrue, so the figure carries its own unit instead ("10 of 30 min delivered.",
-    /// "15 min a day ..."): a derived form, reported for her word, never a false unit.
-    static func fitnessExitLabels(target: Double, current: Double, goalType: FitnessGoalType?) -> FitnessExitLabels {
-        let unit = goalType ?? .steps
-        let unitFormat: (String) -> String = { $0.replacingOccurrences(of: " steps", with: "") }
-        let delivered = Int(max(0, min(current, target))).formatted()
-        let perDay = fitnessCarryPerDay(target: target, current: current)
-        let perDayFigure = unit == .steps ? Int(perDay).formatted() : LedgerNarrative.movementPhrase(goalType: unit, amount: perDay)
+    /// One goal of a (possibly compound) fitness goal: the member's chosen metric, and the optional
+    /// exercise-minutes secondary `CompoundFitnessGoal.fromOnboarding` adds when
+    /// `activeMinutesEnabled`. The mint and earn back honour both.
+    struct FitnessComponent: Equatable {
+        let type: FitnessGoalType
+        let target: Double
+        let current: Double
+    }
+
+    /// B2 fix round (controller ruling): E6, E8 and E8c draw each goal STILL SHORT, in its own
+    /// unit, never a met or zero component (the shipped view's rule, `FitnessExitDecisionView
+    /// .carriedGapPhrase`). Primary first, as the shipped view orders them.
+    static func shortComponents(_ components: [FitnessComponent]) -> [FitnessComponent] {
+        components.filter { $0.target > 0 && $0.current < $0.target }
+    }
+
+    /// The bare figure `movementPhrase` prints (`Int(amount)`, the same rounding the ledger and
+    /// Home's carried figures use), for the board's unitless "2,400 a day".
+    static func movementFigure(_ amount: Double) -> String {
+        Int(amount).formatted()
+    }
+
+    /// "3,200 of 8,000 steps", "10 of 30 min": what was delivered of one short goal.
+    static func deliveredClause(_ c: FitnessComponent) -> String {
+        movementFigure(max(0, min(c.current, c.target))) + " of " + LedgerNarrative.movementPhrase(goalType: c.type, amount: c.target)
+    }
+
+    /// E6's three lines over the goals still short; nil when none is (no goal on record, or every
+    /// goal met): E6 then draws its one-action variant, never "0 of 0" or a met component.
+    ///
+    /// The FINAL strings (P-132, P-134, P-135, addendum 47) name one steps goal and draw verbatim
+    /// for one ("3,200 of 8,000 steps delivered.", "Apps stay shielded until 8,000 steps.",
+    /// "2,400 a day for the next 2 days."). Every other shape is a DERIVED form, reported for her
+    /// word: another unit carries its own ("10 of 30 min delivered."), and a compound goal names
+    /// each short goal joined with "and" ("3,200 of 8,000 steps and 10 of 30 min delivered.",
+    /// "Apps stay shielded until 8,000 steps and 30 min.", "2,400 steps and 10 min a day for the
+    /// next 2 days.").
+    static func fitnessExitLabels(components: [FitnessComponent]) -> FitnessExitLabels? {
+        let short = shortComponents(components)
+        guard !short.isEmpty else { return nil }
+        let unitless: (String) -> String = { $0.replacingOccurrences(of: " steps", with: "") }
+        let perDayFigures: [String] = short.map { c in
+            let perDay = fitnessCarryPerDay(target: c.target, current: c.current)
+            return short.count == 1 && c.type == .steps
+                ? movementFigure(perDay)
+                : LedgerNarrative.movementPhrase(goalType: c.type, amount: perDay)
+        }
         return FitnessExitLabels(
-            delivered: String(format: unitFormat(FitnessExitScreen.Copy.deliveredFormat), delivered,
-                              LedgerNarrative.movementPhrase(goalType: unit, amount: target)),
-            moveNow: String(format: unitFormat(FitnessExitScreen.Copy.moveNowLineFormat),
-                            LedgerNarrative.movementPhrase(goalType: unit, amount: target)),
-            carry: String(format: FitnessExitScreen.Copy.carryLineFormat, perDayFigure, String(FitnessDebt.carryForwardDays))
+            delivered: short.map(deliveredClause).joined(separator: " and ") + " delivered.",
+            moveNow: String(format: unitless(FitnessExitScreen.Copy.moveNowLineFormat),
+                            short.map { LedgerNarrative.movementPhrase(goalType: $0.type, amount: $0.target) }
+                                 .joined(separator: " and ")),
+            carry: String(format: FitnessExitScreen.Copy.carryLineFormat, perDayFigures.joined(separator: " and "),
+                          String(FitnessDebt.carryForwardDays))
         )
     }
 
-    /// E8c's P-155 line, "1,100 of 1,500 steps delivered. It stays on the record.", unit-aware as
-    /// E6's lines are (`fitnessExitLabels`): another unit carries its own word, never "steps".
+    /// One steps-or-other goal, the pre-compound call shape (tests and the router's fixtures).
+    static func fitnessExitLabels(target: Double, current: Double, goalType: FitnessGoalType?) -> FitnessExitLabels? {
+        fitnessExitLabels(components: [FitnessComponent(type: goalType ?? .steps, target: target, current: current)])
+    }
+
+    /// E8c's P-155 line over the goals still short: "1,100 of 1,500 steps delivered. It stays on
+    /// the record."; a compound or non-steps goal takes the derived form E6 takes. With no short
+    /// goal (nothing should reach E8c then) it states the goals on record, never "0 of 0".
+    static func passedLine(components: [FitnessComponent]) -> String {
+        let short = shortComponents(components)
+        let drawn = short.isEmpty ? components.filter { $0.target > 0 } : short
+        let suffix = ConsequenceCarriedScreen.Copy.passedFormat.components(separatedBy: " delivered.").last ?? ""
+        return drawn.map(deliveredClause).joined(separator: " and ") + " delivered." + suffix
+    }
+
     static func passedLine(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
-        let unit = goalType ?? .steps
-        let format = ConsequenceCarriedScreen.Copy.passedFormat.replacingOccurrences(of: " steps", with: "")
-        return String(format: format, Int(max(0, min(current, target))).formatted(),
-                      LedgerNarrative.movementPhrase(goalType: unit, amount: target))
+        passedLine(components: [FitnessComponent(type: goalType ?? .steps, target: target, current: current)])
+    }
+
+    /// E8's block rows: one per goal still short (else every goal on record), each "3,200" /
+    /// "of 8,000" / "steps delivered" / its own track, as H11 Carried draws one.
+    static func carriedRows(components: [FitnessComponent]) -> [ConsequenceCarriedScreen.Row] {
+        let short = shortComponents(components)
+        let drawn = short.isEmpty ? components.filter { $0.target > 0 } : short
+        return drawn.map { c in
+            ConsequenceCarriedScreen.Row(
+                delivered: movementFigure(max(0, min(c.current, c.target))),
+                target: targetFigure(target: c.target),
+                deliveredLabel: deliveredLabel(goalType: c.type),
+                fraction: c.target > 0 ? (min(1, max(0, c.current / c.target)) * 100).rounded() / 100 : 0)
+        }
     }
 
     /// E8's "steps delivered" line, built exactly as H11 Carried builds it

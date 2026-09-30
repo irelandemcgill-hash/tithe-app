@@ -297,18 +297,19 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     /// Step 3, M1 / Task 12 (REWRITTEN 2026-09-30: the two-card deck and its index retired with
     /// the prototype node). E6's lines at the board's figures, the card order, and the CTA acting
     /// on the selected card.
-    func test_fitnessExitLabelsReproduceTheBoardAndTheCardsKeepItsOrder() {
-        let board = RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps)
+    func test_fitnessExitLabelsReproduceTheBoardAndTheCardsKeepItsOrder() throws {
+        let board = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 3_200, goalType: .steps))
         XCTAssertEqual(board.delivered, ScreenFixtures.fitnessExitDeliveredLine)
         XCTAssertEqual(board.moveNow, ScreenFixtures.fitnessExitMoveNowLine)
         XCTAssertEqual(board.carry, ScreenFixtures.fitnessExitCarryLine)
         XCTAssertEqual(board.delivered, "3,200 of 8,000 steps delivered.")
         XCTAssertEqual(board.moveNow, "Apps stay shielded until 8,000 steps.")
         XCTAssertEqual(board.carry, "2,400 a day for the next 2 days.")
-        XCTAssertEqual(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 9_000, goalType: .steps).delivered,
-                       ScreenFixtures.fitnessExitDischargedDeliveredLine, "delivered never reads above the target")
+        // The FINAL strings verbatim for one steps goal.
+        XCTAssertEqual(board.delivered, String(format: FitnessExitScreen.Copy.deliveredFormat, "3,200", "8,000"))
+        XCTAssertEqual(board.moveNow, String(format: FitnessExitScreen.Copy.moveNowLineFormat, "8,000"))
         // Another unit never reads "steps" (the derived form, reported for her word).
-        let minutes = RedesignSessionLoopMapping.fitnessExitLabels(target: 30, current: 10, goalType: .exerciseMinutes)
+        let minutes = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(target: 30, current: 10, goalType: .exerciseMinutes))
         XCTAssertEqual(minutes.delivered, "10 of 30 min delivered.")
         XCTAssertEqual(minutes.moveNow, "Apps stay shielded until 30 min.")
         XCTAssertEqual(minutes.carry, "10 min a day for the next 2 days.")
@@ -316,6 +317,61 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(FitnessExitScreen.Metrics.defaultCard, .carryForward, "the board draws Carry it forward selected")
         XCTAssertEqual(FitnessExitScreen.choice(for: .moveNow), .moveNow)
         XCTAssertEqual(FitnessExitScreen.choice(for: .carryForward), .carryForward)
+    }
+
+    /// B2 fix round (controller ruling): each goal still short, in its own unit, never a met or
+    /// zero component; the "until" and per-day lines name every goal still short, joined "and".
+    ///
+    /// *** NAMED MUTANT `b2f-primary-always`: `shortComponents` keeps the primary regardless; dies. ***
+    func test_aCompoundGoalDrawsEachGoalStillShortAndNoOther() throws {
+        typealias C = RedesignSessionLoopMapping.FitnessComponent
+        // Primary met, secondary unmet: only minutes.
+        let stepsMet = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(components: [
+            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)]))
+        XCTAssertEqual(stepsMet.delivered, "10 of 30 min delivered.")
+        XCTAssertEqual(stepsMet.moveNow, "Apps stay shielded until 30 min.")
+        XCTAssertEqual(stepsMet.carry, "10 min a day for the next 2 days.")
+        for line in [stepsMet.delivered, stepsMet.moveNow, stepsMet.carry] {
+            XCTAssertFalse(line.contains("steps"), "a met goal is never drawn: \(line)")
+            XCTAssertFalse(line.hasPrefix("0 "), "no zero component: \(line)")
+        }
+        // Both unmet: both, joined with "and".
+        let both = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(components: [
+            C(type: .steps, target: 8_000, current: 3_200), C(type: .exerciseMinutes, target: 30, current: 10)]))
+        XCTAssertEqual(both.delivered, "3,200 of 8,000 steps and 10 of 30 min delivered.")
+        XCTAssertEqual(both.moveNow, "Apps stay shielded until 8,000 steps and 30 min.")
+        XCTAssertEqual(both.carry, "2,400 steps and 10 min a day for the next 2 days.")
+        // Secondary absent: the FINAL single-goal lines.
+        let single = try XCTUnwrap(RedesignSessionLoopMapping.fitnessExitLabels(components: [C(type: .steps, target: 8_000, current: 3_200)]))
+        XCTAssertEqual(single.delivered, ScreenFixtures.fitnessExitDeliveredLine)
+        // E8 and E8c follow the same rule.
+        XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [
+            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)]).map(\.deliveredLabel),
+                       ["min delivered"])
+        XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [
+            C(type: .steps, target: 8_000, current: 3_200), C(type: .exerciseMinutes, target: 30, current: 10)]).count, 2)
+        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(components: [
+            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)]),
+                       "10 of 30 min delivered. It stays on the record.")
+    }
+
+    /// B2 fix round (minor): nothing short (no goal on record, or every goal met) draws no lines, so
+    /// E6 takes its one-action variant, never "0 of 0".
+    func test_noGoalShortDrawsTheOneActionVariant() {
+        XCTAssertNil(RedesignSessionLoopMapping.fitnessExitLabels(target: 0, current: 0, goalType: .steps))
+        XCTAssertNil(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_000, current: 9_000, goalType: .steps))
+        XCTAssertNil(RedesignSessionLoopMapping.fitnessExitLabels(target: -1, current: 0, goalType: nil))
+    }
+
+    /// B2 fix round (minor): the per-day steps figure is `movementPhrase`'s own figure (both are
+    /// `Int(amount)`), so E6's "2,400 a day" and the ledger's "2,400 steps" never differ.
+    func test_thePerDayFigureMatchesMovementPhrase() {
+        for amount in [2_400.0, 2_400.5, 2_400.99, 0.4] {
+            XCTAssertEqual(RedesignSessionLoopMapping.movementFigure(amount) + " steps",
+                           LedgerNarrative.movementPhrase(goalType: .steps, amount: amount))
+        }
+        XCTAssertEqual(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_001, current: 3_200, goalType: .steps)?.carry,
+                       "2,400 a day for the next 2 days.")
     }
 
     /// M1 test (c): each E6 choice makes its own engine call.

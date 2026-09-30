@@ -165,31 +165,39 @@ struct RedesignTerminalFlow: View {
         let current: Double
         let goalType: FitnessGoalType?
         let debtStart: Date?
+        /// B2 fix round: the primary and (when on record) the secondary goal, so E8 and E8c draw
+        /// every goal still short, never only the primary.
+        let components: [RedesignSessionLoopMapping.FitnessComponent]
     }
 
     private var figures: Figures {
         let debt = FitnessDebtManager.loadStoredDebt()
         let snapshot = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
         let goalType = debt?.goalType ?? FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
-        return Figures(target: debt?.originalGoal ?? snapshot.target,
-                       current: max(snapshot.current, debt?.completedProgress ?? 0),
-                       goalType: goalType,
-                       debtStart: debt?.startDate)
+        let target = debt?.originalGoal ?? snapshot.target
+        let current = max(snapshot.current, debt?.completedProgress ?? 0)
+        var components = [RedesignSessionLoopMapping.FitnessComponent(type: goalType ?? .steps, target: target, current: current)]
+        if let debt, let type = debt.secondaryGoalType, let secondaryTarget = debt.secondaryOriginalGoal {
+            components.append(.init(type: type, target: secondaryTarget,
+                                    current: max(snapshot.secondaryCurrent ?? 0, debt.secondaryCompletedProgress ?? 0)))
+        } else if debt == nil,
+                  let type = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType).flatMap(FitnessGoalType.init(rawValue:)),
+                  let secondaryTarget = snapshot.secondaryTarget {
+            components.append(.init(type: type, target: secondaryTarget, current: snapshot.secondaryCurrent ?? 0))
+        }
+        return Figures(target: target, current: current, goalType: goalType, debtStart: debt?.startDate,
+                       components: components)
     }
 
     private func carried(_ state: ConsequenceCarriedScreen.State) -> some View {
         let f = figures
         let daysLeft = f.debtStart.map { RedesignSessionLoopMapping.daysLeft(debtStart: $0, now: Date()) }
             ?? (state == .open ? FitnessDebt.carryForwardDays : 0)
-        let block = RedesignSessionLoopMapping.carriedBlock(target: f.target, current: f.current, goalType: f.goalType, daysLeft: daysLeft)
         return ConsequenceCarriedScreen(
             state: state,
-            delivered: block.delivered,
-            target: RedesignSessionLoopMapping.targetFigure(target: f.target),
-            fraction: block.fraction,
-            deliveredLabel: RedesignSessionLoopMapping.deliveredLabel(goalType: f.goalType),
-            windowLabel: block.window,
-            passedLine: RedesignSessionLoopMapping.passedLine(target: f.target, current: f.current, goalType: f.goalType),
+            rows: RedesignSessionLoopMapping.carriedRows(components: f.components),
+            windowLabel: RedesignSessionLoopMapping.windowLine(daysLeft: daysLeft),
+            passedLine: RedesignSessionLoopMapping.passedLine(components: f.components),
             doneAction: { sessionService.returnToIdle() }
         )
     }

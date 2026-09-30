@@ -7,13 +7,15 @@ import SwiftUI
 // `'NEW'`); node definitions at `:1396-1427`.
 //
 // VOICE: the record states what happened and never judges the member for it.
-// `conseqExpired`'s footnote reports the shortfall as a fact ("400 steps was
-// not delivered. It stays on the record.") — no red, no exclamation, no
-// re-prompt. `conseqCompleted` recedes: no celebration, no green.
+// E8c states what was delivered as a fact (P-155, "1,100 of 1,500 steps
+// delivered. It stays on the record.") — no red, no exclamation, no re-prompt.
+// E8b recedes: no celebration, no green. (DATED CORRECTION 2026-09-30: this
+// quoted the retired shortfall footnote.)
 //
-// BOUNDARY: router-only visual. Nothing here touches consequence execution,
-// `ConsequenceService`, or any money-path code — the "Done" CTAs take a
-// fixture callback.
+// BOUNDARY: no screen here touches consequence execution, `ConsequenceService`
+// or any money-path code; every action is a closure the Integration layer
+// supplies (`RedesignTerminalFlow`, `RedesignExitChain`, and for E4 and E5
+// `RedesignConsequenceClaimFlow`, the one seam that reaches the rail).
 
 // MARK: - ConsequenceCarriedScreen (E8 Carried / E8c The time passed)
 
@@ -22,10 +24,11 @@ import SwiftUI
 ///
 /// `.open` is E8: the left-aligned column at 110 (`gap:18px`), the "Carried" eyebrow (Futura 12
 /// caps at 85%), "The movement is open." (Bold 44), the block (`#2E1F13`, radius 22, padding
-/// 20 / 22, gap 12: the delivered figure Bold 30 with "of 8,000" Roman 20 at 70%, "steps
-/// delivered" Roman 15 at 75% (as H11 Carried), the track
-/// 5pt in skye over cream 15%, the days line P-160 Roman 15 at 60%), the footnote P-159 (Roman
-/// 15 / 1.35 at 75%), and the quiet-tone "Done".
+/// 20 / 22, gap 12: per goal still short, the delivered figure Bold 30 with "of 8,000" Roman 20
+/// at 70%, "steps delivered" Roman 15 at 75% (as H11 Carried) and the 5pt track in skye over
+/// cream 15%; then the days line P-160 Roman 15 at 60%), the footnote P-159 (Roman 15 / 1.35 at
+/// 75%), and the quiet-tone "Done". A compound goal draws one row per goal still short (B2 fix
+/// round, controller ruling), never a met one.
 ///
 /// `.expired` is E8c: the statement column at 150, P-139 "The time passed." (Bold 44) over P-155
 /// (Roman 19 at 75%), no block and no days-remaining line, and the quiet-tone "Done".
@@ -38,14 +41,21 @@ struct ConsequenceCarriedScreen: View {
         case expired
     }
 
+    /// One goal's row in E8's block (`RedesignSessionLoopMapping.carriedRows`).
+    struct Row: Equatable, Hashable {
+        /// "3,200".
+        let delivered: String
+        /// The target figure, bare ("8,000"): the unit is on the delivered line beneath.
+        let target: String
+        /// "steps delivered", as H11 Carried builds it (the unit and
+        /// `CopyBank.Home.deliveredCaption`, composed by the mapping).
+        let deliveredLabel: String
+        let fraction: Double
+    }
+
     var state: State
-    let delivered: String
-    /// The target figure, bare ("1,500"): the unit is on the delivered line beneath.
-    let target: String
-    let fraction: Double
-    /// E8's "steps delivered" line, as H11 Carried builds it (the unit and
-    /// `CopyBank.Home.deliveredCaption`, composed by the mapping). Empty draws nothing.
-    var deliveredLabel: String = ""
+    /// E8's rows, one per goal still short. Empty on E8c, which draws no block.
+    var rows: [Row] = []
     /// The live days line ("1 day remaining", P-160); nil keeps the fixture's by state.
     var windowLabel: String? = nil
     /// E8c's P-155 sentence, composed by the mapping (`RedesignSessionLoopMapping.passedLine`).
@@ -81,29 +91,29 @@ struct ConsequenceCarriedScreen: View {
 
     private var block: some View {
         VStack(alignment: .leading, spacing: Metrics.blockGap) {
-            (Text(delivered)
-                .font(TitheTypography.homeTitleHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeCellFigure)
-                .foregroundColor(TitheDark.ink)
-             + Text(" " + Copy.ofLine(target: target))
-                .font(TitheTypography.homeStatementBody)
-                .foregroundColor(TitheDark.ink70))
-                .fixedSize(horizontal: false, vertical: true)
-            if !deliveredLabel.isEmpty {
-                Text(deliveredLabel)
+            ForEach(rows, id: \.self) { row in
+                (Text(row.delivered)
+                    .font(TitheTypography.homeTitleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeCellFigure)
+                    .foregroundColor(TitheDark.ink)
+                 + Text(" " + Copy.ofLine(target: row.target))
+                    .font(TitheTypography.homeStatementBody)
+                    .foregroundColor(TitheDark.ink70))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(row.deliveredLabel)
                     .font(TitheTypography.Handoff.body)
                     .foregroundStyle(TitheDark.ink75)
                     .titheLineBox(.homeCellLabel)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
-                    Capsule().fill(TitheColors.skye)
-                        .frame(width: geo.size.width * min(1, max(0, fraction)))
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                        Capsule().fill(TitheColors.skye)
+                            .frame(width: geo.size.width * min(1, max(0, row.fraction)))
+                    }
                 }
+                .frame(height: Metrics.trackHeight)
+                .accessibilityHidden(true)
             }
-            .frame(height: Metrics.trackHeight)
-            .accessibilityHidden(true)
             Text(windowLabel ?? Copy.windowLine(for: .open))
                 .font(TitheTypography.Handoff.body)
                 .foregroundStyle(TitheDark.ink60)
@@ -203,8 +213,8 @@ struct ConsequenceCompletedScreen: View {
                     .font(TitheTypography.subLarge)
                     .foregroundStyle(TitheDark.ink75)
                     // The board's 19 / 1.35 line, full column width (no shell measure): the 19pt
-                // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
-                .titheLineBox(.labelLarge)
+                    // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
+                    .titheLineBox(.labelLarge)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } actions: {
@@ -454,17 +464,10 @@ struct GiftIncompleteScreen: View {
 // them out of Release (integration plan Part 1, Task 1).
 #if DEBUG
 #Preview("conseqActive") {
-    ConsequenceCarriedScreen(state: .open,
-                             delivered: ScreenFixtures.carriedDeliveredLabel,
-                             target: ScreenFixtures.fitnessStepTargetLabel,
-                             fraction: ScreenFixtures.carriedFraction)
+    ConsequenceCarriedScreen(state: .open, rows: ScreenFixtures.carriedRows)
 }
 #Preview("conseqExpired") {
-    ConsequenceCarriedScreen(state: .expired,
-                             delivered: ScreenFixtures.carriedDeliveredLabel,
-                             target: ScreenFixtures.fitnessStepTargetLabel,
-                             fraction: ScreenFixtures.carriedFraction,
-                             passedLine: ScreenFixtures.carriedPassedLine)
+    ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
 }
 #Preview("conseqCompleted") { ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel) }
 #Preview("shieldRestoreFailed") { ShieldRestoreFailedSheet(onGround: true) }

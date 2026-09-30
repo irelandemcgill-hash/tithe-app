@@ -892,8 +892,9 @@ struct TitheApp: App {
             )) {
                 #if REDESIGN_ENABLED
                 // Step 3, M1 (founder conversion, register section T addendum 45): the board's E6
-                // for every fitness break, first or repeat, discharged or not. The shipped
-                // `FitnessExitDecisionView` stays on the release route (`#else`) only.
+                // for every fitness break, first or repeat, discharged or not. The `#else` arm keeps
+                // the shipped `FitnessExitDecisionView`, but both build configurations define
+                // REDESIGN_ENABLED (Debug and Release), so that arm is compiled into no build today.
                 RedesignExitChain.fitnessExit(sessionService: sessionService)
                     .interactiveDismissDisabled()
                 #else
