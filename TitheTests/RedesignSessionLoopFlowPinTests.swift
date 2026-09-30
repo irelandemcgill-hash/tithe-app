@@ -218,12 +218,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     }
 
     /// U3 (step 3, Task 18; her ruling Q9): while an hour runs and the phone is offline, S5 draws
-    /// P-152 under the cells, the board's second sentence dropped; online it draws nothing. The
+    /// P-152 at the foot of the column, where the board draws it (after the flexible space, above
+    /// "End early"; controller ruling 2026-09-30), the board's second sentence dropped; online it
+    /// draws nothing. The
     /// cover reads `ReachabilityMonitor.shared` (no polling of its own); nothing else on S5 changes,
     /// and "End early" is drawn outside the gate.
     ///
-    /// *** NAMED MUTANTS `u3-notice-online` (`offlineNotice` answers the line online) and
-    /// `u3-flow-unwired` (the cover passes `isOnline: true`): each dies on its own assertion. ***
+    /// *** NAMED MUTANTS `u3-notice-online` (`offlineNotice` answers the line online),
+    /// `u3-flow-unwired` (the cover passes `isOnline: true`) and `u3-under-cells` (the notice
+    /// moved back above the flexible space): each dies on its own assertion. ***
     func test_offlineS5SaysTheShieldHoldsAndOnlineSaysNothing() throws {
         XCTAssertEqual(ShieldScreen.offlineNotice(isOnline: false),
                        "No connection. The shield holds on this phone.")                              // P-152
@@ -231,9 +234,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(ShieldScreen.Copy.offlineNotice, "No connection. The shield holds on this phone.")
         XCTAssertFalse(ShieldScreen.Copy.offlineNotice.contains("record"), "Q9 drops the board's second sentence")
         let screen = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
-        XCTAssertTrue(screen.contains("if let notice = Self.offlineNotice(isOnline: isOnline) {"))
-        XCTAssertTrue(screen.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"),
-                      "End early stays, drawn outside the offline gate")
+        let column = try XCTUnwrap(screen.range(of: "struct ShieldScreen: View {").map { String(screen[$0.upperBound...]) })
+        let cells = try XCTUnwrap(column.range(of: "cell(key: Copy.ifEndedEarlyKey"), "S5's stake cell")
+        let flex = try XCTUnwrap(column.range(of: "Spacer(minLength: Metrics.columnGap)", range: cells.upperBound..<column.endIndex),
+                                 "the column's flexible space after the cells")
+        let notice = try XCTUnwrap(column.range(of: "if let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        let endEarly = try XCTUnwrap(column.range(of: "HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"),
+                                     "End early stays, drawn outside the offline gate")
+        XCTAssertTrue(flex.upperBound <= notice.lowerBound, "the notice sits at the foot, after the flexible space")
+        XCTAssertTrue(notice.upperBound <= endEarly.lowerBound, "End early stays under the notice")
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("@ObservedObject private var reachability = ReachabilityMonitor.shared"))
         XCTAssertTrue(flow.contains("isOnline: reachability.isOnline,"))

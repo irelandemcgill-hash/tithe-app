@@ -372,8 +372,10 @@ struct CommitReviewScreen: View {
 /// preference in the screen's own coordinate space (`onScrollGeometryChange` is iOS 18 only).
 ///
 /// U3 (step 3, Task 18; `screenshots/universal/U3 Active offline.png`): offline, one notice line
-/// under the cells, P-152 (her ruling Q9 drops the board's second sentence), Roman 15 / 1.40 at
-/// 70%, the column's 22 above it. Online it is absent. Nothing else changes; "End early" stays.
+/// at the foot of the column where the board draws it (after the flexible space), P-152 (her
+/// ruling Q9 drops the board's second sentence), Roman 15 / 1.40 at 70%. "End early" stays under
+/// it, the column's 22 between (controller ruling 2026-09-30: ending is always available; the
+/// board's U3 frame omits it). Online the line is absent. Nothing else changes.
 struct ShieldScreen: View {
     /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
     /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
@@ -507,16 +509,17 @@ struct ShieldScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
+            Spacer(minLength: Metrics.columnGap)
+
+            // U3: the board's foot of the column, after its `flex:1`; "End early" stays under it.
             if let notice = Self.offlineNotice(isOnline: isOnline) {
-                Spacer().frame(height: Metrics.columnGap)
                 Text(notice)
                     .font(TitheTypography.Handoff.body)
                     .foregroundStyle(TitheDark.ink70)
                     .titheLineBox(.shieldNotice)
                     .fixedSize(horizontal: false, vertical: true)
+                Spacer().frame(height: Metrics.columnGap)
             }
-
-            Spacer(minLength: Metrics.columnGap)
 
             HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)
                 .frame(maxWidth: .infinity)
