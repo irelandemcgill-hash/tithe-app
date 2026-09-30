@@ -100,21 +100,23 @@ struct RedesignConsequenceClaimFlow: View {
 
     /// A result for Home to state on its own surface, and the gift E5 asked for. In memory only;
     /// nothing here is persisted or sent.
+    ///
+    /// DATED CORRECTION 2026-09-30 (B3 fix re-review): this was a `@Published` property that Home
+    /// re-read inside `.onReceive`. `@Published` emits in `willSet`, before the value is stored, so
+    /// the re-read saw nil and the real value sat undelivered until a later, unrelated report. A
+    /// `PassthroughSubject` delivers the value itself and stores nothing, so nothing can surface
+    /// late. Home receives through `titheReceivesConsequenceResults` (below).
     @MainActor
-    final class Relay: ObservableObject {
+    final class Relay {
         static let shared = Relay()
 
-        /// Home consumes this (`HomeView`, `.onReceive`) through `applyObligationResult`.
-        @Published private(set) var result: SettlementService.SettleResult?
+        /// Home receives each result as it is reported and applies it through
+        /// `applyObligationResult`.
+        let results = PassthroughSubject<SettlementService.SettleResult, Never>()
         /// The gift E5's "Give now" recorded; `startPendingGift` takes it once the cover is gone.
         private(set) var pendingGift: ConsequenceRecord?
 
-        func report(_ result: SettlementService.SettleResult) { self.result = result }
-
-        func takeResult() -> SettlementService.SettleResult? {
-            defer { result = nil }
-            return result
-        }
+        func report(_ result: SettlementService.SettleResult) { results.send(result) }
 
         func requestGift(_ record: ConsequenceRecord) { pendingGift = record }
 
@@ -122,6 +124,16 @@ struct RedesignConsequenceClaimFlow: View {
             defer { pendingGift = nil }
             return pendingGift
         }
+
+        /// A new consequence cover starts clean: a gift queued by an earlier presentation that
+        /// never reached its `onDismiss` can never start on a later, unrelated dismissal.
+        func clearPendingGift() { pendingGift = nil }
+    }
+
+    /// Whether a queued gift is still the member's to give when the cover is gone: the same record,
+    /// still open in the store (a stale or already-settled gift is dropped, not started).
+    static func giftStillOpen(_ gift: ConsequenceRecord, records: [ConsequenceRecord], now: Date) -> Bool {
+        actionableRecord(records: records, method: .cause, now: now)?.id == gift.id
     }
 
     // MARK: - Actions
@@ -169,7 +181,8 @@ struct RedesignConsequenceClaimFlow: View {
     /// donation cover can present. A failed open reaches Home's notice through the relay.
     @MainActor
     static func startPendingGift(service: SettlementService, userId: String) {
-        guard let record = Relay.shared.takePendingGift() else { return }
+        guard let record = Relay.shared.takePendingGift(),
+              giftStillOpen(record, records: ConsequenceStore().loadAll(), now: Date()) else { return }
         Task { @MainActor in
             let result = await settle(record, service: service, userId: userId)
             if case .failed = result { Relay.shared.report(result) }
@@ -189,5 +202,25 @@ struct RedesignConsequenceClaimFlow: View {
     final class RecordsHolder: ObservableObject {
         let records: [ConsequenceRecord]
         init(records: [ConsequenceRecord] = ConsequenceStore().loadAll()) { self.records = records }
+    }
+}
+
+// MARK: - Home's receiver
+
+/// The one way a view receives the relay's results: the DELIVERED value, applied once.
+struct ConsequenceResultReceiver: ViewModifier {
+    let apply: (SettlementService.SettleResult) -> Void
+
+    func body(content: Content) -> some View {
+        content.onReceive(RedesignConsequenceClaimFlow.Relay.shared.results) { result in
+            apply(result)
+        }
+    }
+}
+
+extension View {
+    /// `HomeView` applies each result E4 or E5 reports through `applyObligationResult`.
+    func titheReceivesConsequenceResults(_ apply: @escaping (SettlementService.SettleResult) -> Void) -> some View {
+        modifier(ConsequenceResultReceiver(apply: apply))
     }
 }

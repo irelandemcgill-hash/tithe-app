@@ -237,19 +237,65 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let tail = String(flow[close.upperBound...].prefix(200))
         XCTAssertTrue(tail.contains("Relay.shared.report(result)"), "a closing result is handed to Home")
         let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
-        XCTAssertTrue(home.contains(".onReceive(RedesignConsequenceClaimFlow.Relay.shared.$result.compactMap { $0 })"))
-        XCTAssertTrue(home.contains("if let result = RedesignConsequenceClaimFlow.Relay.shared.takeResult() {\n                    applyObligationResult(result)"),
-                      "Home states the result through the path B4's results reach")
+        XCTAssertTrue(home.contains(".titheReceivesConsequenceResults { result in applyObligationResult(result) }"),
+                      "Home states the DELIVERED result through the path B4's results reach")
     }
 
-    /// The relay hands a result over exactly once.
+    /// B3 fix re-review (Important): through REAL SwiftUI delivery. A hosted view with the
+    /// receiver Home uses gets the result it was given, once, at once; and because the relay stores
+    /// nothing, a view that subscribes later is never handed an old result.
+    ///
+    /// *** NAMED MUTANT `relay-reread`: the receiver ignores the delivered value and re-reads
+    /// stored state (the pre-fix shape; with nothing stored, it applies nothing); dies. ***
     @MainActor
-    func test_theRelayHandsAResultOverOnce() {
+    func test_theRelayDeliversTheValueItWasGivenOnceThroughSwiftUI() throws {
+        final class Box { var applied: [SettlementService.SettleResult] = [] }
+        let first = Box()
+        let window = try Self.hostingWindow(Color.clear.titheReceivesConsequenceResults { first.applied.append($0) })
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+
+        RedesignConsequenceClaimFlow.Relay.shared.report(.pendingWitness)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(first.applied, [.pendingWitness], "delivered at once, once")
+
+        let second = Box()
+        let later = try Self.hostingWindow(Color.clear.titheReceivesConsequenceResults { second.applied.append($0) })
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(second.applied, [], "nothing is left in the relay to surface on a later subscriber")
+        XCTAssertEqual(first.applied, [.pendingWitness], "and nothing is delivered twice")
+        window.isHidden = true
+        later.isHidden = true
+    }
+
+    /// A view hosted in a real window so SwiftUI installs its `.onReceive` subscription.
+    @MainActor
+    private static func hostingWindow<V: View>(_ view: V) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the test host has a window scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
+
+    /// A queued gift is dropped, never started, unless it is still the open gift in the store, and
+    /// a new cover presentation starts with none queued.
+    @MainActor
+    func test_aQueuedGiftStartsOnlyIfStillOpenAndANewCoverClearsIt() throws {
+        let now = Date()
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-60), method: .cause, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        let other = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-30), method: .cause, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        XCTAssertTrue(RedesignConsequenceClaimFlow.giftStillOpen(gift, records: [gift], now: now))
+        XCTAssertFalse(RedesignConsequenceClaimFlow.giftStillOpen(gift, records: [], now: now), "gone from the store")
+        XCTAssertFalse(RedesignConsequenceClaimFlow.giftStillOpen(gift, records: [gift, other], now: now), "not the open gift now")
         let relay = RedesignConsequenceClaimFlow.Relay.shared
-        _ = relay.takeResult()
-        relay.report(.pendingWitness)
-        XCTAssertEqual(relay.takeResult(), .pendingWitness)
-        XCTAssertNil(relay.takeResult(), "taken once")
+        relay.requestGift(gift)
+        relay.clearPendingGift()
+        XCTAssertNil(relay.takePendingGift())
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(chain.contains(".onAppear { RedesignConsequenceClaimFlow.Relay.shared.clearPendingGift() }"))
     }
 
     /// B3 fix round (minor): each node draws the amount of the record it acts on.

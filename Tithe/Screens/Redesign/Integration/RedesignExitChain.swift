@@ -213,17 +213,21 @@ enum RedesignExitChain {
             let record = RedesignExitChain.drawnRecord(node: node, records: records.records, now: Date())
             let amount = RedesignSessionLoopMapping.amountLabel(amount: record?.amountOrGoal ?? onboardingState.titheAmount)
             let destinationLabel = RedesignHomeScreen.destinationLine(destination: destination)
-            switch node {
-            case .claim:
-                RedesignConsequenceClaimFlow(kind: .futureClaim, amountLabel: amount,
-                                             destinationLabel: destinationLabel, finish: doneAction)
-            case .given:
-                ConsequenceConfirmScreen(amountLabel: amount, destinationLabel: destinationLabel,
-                                         variant: .given, laterAction: doneAction)
-            case .giftIncomplete:
-                RedesignConsequenceClaimFlow(kind: .giftIncomplete, amountLabel: amount,
-                                             destinationLabel: destinationLabel, finish: doneAction)
+            Group {
+                switch node {
+                case .claim:
+                    RedesignConsequenceClaimFlow(kind: .futureClaim, amountLabel: amount,
+                                                 destinationLabel: destinationLabel, finish: doneAction)
+                case .given:
+                    ConsequenceConfirmScreen(amountLabel: amount, destinationLabel: destinationLabel,
+                                             variant: .given, laterAction: doneAction)
+                case .giftIncomplete:
+                    RedesignConsequenceClaimFlow(kind: .giftIncomplete, amountLabel: amount,
+                                                 destinationLabel: destinationLabel, finish: doneAction)
+                }
             }
+            // B3 fix re-review: a new presentation starts with no gift queued.
+            .onAppear { RedesignConsequenceClaimFlow.Relay.shared.clearPendingGift() }
         }
     }
 

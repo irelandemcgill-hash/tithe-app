@@ -1135,11 +1135,8 @@ struct HomeView: View {
             // is stated here through the SAME path B4's results reach, `applyObligationResult`
             // (the link instruction on `.needsRelink`, the capability on `.pendingWitness`, the
             // check-failed notice on a gift that did not open).
-            .onReceive(RedesignConsequenceClaimFlow.Relay.shared.$result.compactMap { $0 }) { _ in
-                if let result = RedesignConsequenceClaimFlow.Relay.shared.takeResult() {
-                    applyObligationResult(result)
-                }
-            }
+            // B3 fix re-review: the DELIVERED value, applied once (the relay stores nothing).
+            .titheReceivesConsequenceResults { result in applyObligationResult(result) }
             #else
             #endif
             .task { evaluateUpsell() }
