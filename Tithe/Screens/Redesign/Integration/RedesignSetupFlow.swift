@@ -4,11 +4,15 @@ import FamilyControls
 // MARK: - RedesignSetupFlow
 //
 // Part 2 plan 5, Task 2 (G1, G2, G4, G5, G6; rulings L1, L3, L4). The content of Home's setup
-// cover under `REDESIGN_ENABLED`: the shipped `SessionSetupView` for the terms (it is
-// `SetTermsADark.dc.html` made functional: the picker, the CL-9 slider, the calendar card, the
-// authorization chain — the router-only `SessionSetupScreen` holds no state and draws no app
-// picker, FD-34), then the redesign `CommitPathsScreen` and `CommitReviewScreen`, on the shipped
-// `SetupFlowModel`'s linear step chain. Commit makes the one call `SetupFlowView` makes.
+// cover under `REDESIGN_ENABLED`: the shipped `SessionSetupView` for the terms, then the redesign
+// `CommitPathsScreen` and `CommitReviewScreen`, on the shipped `SetupFlowModel`'s linear step
+// chain. Commit makes the one call `SetupFlowView` makes.
+//
+// DATED CORRECTION 2026-09-30 (step 3 final fix wave): since step 3 Task 7 the terms step is
+// `SessionSetupView` in its board layout (`boardLayout: true`), which draws the board's S1
+// (`SetupTermsScreen`): the app picker, the stake slider, the length sheet and the Health gate
+// (S1h), with the shipped authorization chain underneath. It draws no calendar card (the shipped
+// layout's, which this header used to name).
 
 struct RedesignSetupFlow: View {
 

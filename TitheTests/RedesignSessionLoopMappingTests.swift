@@ -113,12 +113,6 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertFalse(code.contains("durationLabel(seconds: sessionService.remainingSeconds)"))
     }
 
-    func test_progressIsTheClampedElapsedFraction() {
-        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 48 * 60, totalSeconds: 120 * 60), 0.4, accuracy: 0.0001)
-        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: -1, totalSeconds: 60), 0)
-        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 61, totalSeconds: 60), 1)
-        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 10, totalSeconds: 0), 0)
-    }
 
     // MARK: - commitUnlock (ruling L7)
 
@@ -260,9 +254,8 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.daysLeft(debtStart: start, now: start.addingTimeInterval(5 * 86_400)), 0)
     }
 
-    func test_carryValueAndTargetInNativeUnits() {
-        XCTAssertEqual(RedesignSessionLoopMapping.carryValue(target: 1_500, current: 0, goalType: .steps), "1,500 steps")
-        XCTAssertEqual(RedesignSessionLoopMapping.carryValue(target: 1_500, current: 400, goalType: .steps), "1,100 steps")
+    /// Final fix wave (2026-09-30): `carryValue` retired with its rows (no caller outside tests).
+    func test_targetInNativeUnits() {
         XCTAssertEqual(RedesignSessionLoopMapping.targetLabel(target: 30, goalType: .exerciseMinutes), "30 min")
     }
 

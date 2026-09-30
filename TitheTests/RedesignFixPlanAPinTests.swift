@@ -1342,24 +1342,18 @@ extension RedesignFixPlanAPinTests {
     // MARK: - A13 · "Unlock options" during .fitnessConsequenceActive (ruling R-J)
 
     /// `requestUnlockOptions()` guards on `phase.isRunningFocusSession`, which is false for
-    /// `.fitnessConsequenceActive` (`SessionPhase.isRunningFocusSession`), so the control the
-    /// earn-back lock draws does nothing at all. The phase is reachable under the flag: a REPEAT
-    /// fitness break falls outside `RedesignExitChain.showsFitnessNode`, keeps
-    /// `FitnessExitDecisionView`, whose earn-back choice sets the phase, and
-    /// `RedesignShieldFlow.keepsShippedView` then draws `ActiveSessionView` — which is the active
-    /// screen for that phase, and so the screen this ruling hides the secondary on.
+    /// `.fitnessConsequenceActive`, so an "Unlock options" drawn in that phase could not act.
     ///
-    /// *** NAMED MUTANT (f) — make the flow pass `showsSecondary: true`: dies here. ***
-    func test_theActiveScreenHidesUnlockOptionsDuringAFitnessConsequence() throws {
-        XCTAssertTrue(RedesignShieldFlow.hidesUnlockOptions(phase: .fitnessConsequenceActive(scheduledEnd: Date())),
-                      "the one phase where the control cannot act")
-        for phase in [SessionPhase.idle, .setup, .active(scheduledEnd: Date()), .earlyExitUnlock, .earlyExitPending,
-                      .earlyExitConfirm, .earlyExit, .fitnessExitDecision, .completed,
-                      .fitnessConsequenceCompleted, .fitnessConsequenceExpired] {
-            XCTAssertFalse(RedesignShieldFlow.hidesUnlockOptions(phase: phase), "\(phase) keeps the escape")
-        }
-        // DATED CORRECTION 2026-09-30 (step 3, Task 13): the earn-back lock is the redesign E7 now,
-        // which draws no "Unlock options" at all; the shipped view is no longer drawn here.
+    /// DATED CORRECTION 2026-09-30 (step 3, Task 13, and the final fix wave): the earn-back lock
+    /// is the redesign E7 now (`RedesignExitChain.EarnBackMount`), which draws no "Unlock options"
+    /// at all, so the shipped `ActiveSessionView` is no longer drawn on the flag route and the
+    /// `hidesUnlockOptions` predicate that hid its secondary is retired with its rows.
+    ///
+    /// *** NAMED MUTANT (f), restated: draw `ActiveSessionView(` for the earn-back phase again:
+    /// dies here. ***
+    func test_theEarnBackPhaseDrawsE7AndNoUnlockOptions() throws {
+        XCTAssertTrue(RedesignShieldFlow.keepsShippedView(phase: .fitnessConsequenceActive(scheduledEnd: Date())),
+                      "the earn-back phase leaves the shield for its own screen")
         let flow = try code(Self.shieldFlowFile)
         XCTAssertTrue(flow.contains("RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)"),
                       "the earn-back phase draws E7")

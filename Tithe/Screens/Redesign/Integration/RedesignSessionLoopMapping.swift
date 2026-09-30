@@ -252,11 +252,6 @@ enum RedesignSessionLoopMapping {
         }
     }
 
-    static func progress(elapsedSeconds: Int, totalSeconds: Int) -> Double {
-        guard totalSeconds > 0 else { return 0 }
-        return min(1, max(0, Double(elapsedSeconds) / Double(totalSeconds)))
-    }
-
     // MARK: - commitUnlock (G9, ruling L7: the tiles follow the spec, duration × 4 and × 52)
 
     struct UnlockLabels: Equatable {
@@ -335,12 +330,6 @@ enum RedesignSessionLoopMapping {
     static func daysLeft(debtStart: Date, now: Date, calendar: Calendar = .current) -> Int {
         let carried = max(0, calendar.dateComponents([.day], from: debtStart, to: now).day ?? 0)
         return max(0, FitnessDebt.carryForwardDays - carried)
-    }
-
-    /// What would carry if the member stepped away now, whole. E6's card shows the per-day figure
-    /// instead (`fitnessCarryPerDay`); this stays for the carried surfaces.
-    static func carryValue(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
-        LedgerNarrative.movementPhrase(goalType: goalType, amount: FitnessDebt.remainingGap(target: target, current: current))
     }
 
     // MARK: - fitnessExit, E6 (M1)

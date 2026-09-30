@@ -1202,11 +1202,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(SessionSeed.forcesConsequenceConfirm(arguments: ["-titheSeedSession", "exitConfirm"]))
     }
 
-    func test_theSeededShieldValuesReproduceTheFixtureClockAndTheMarkupProgress() {
+    /// Final fix wave (2026-09-30): the markup-progress row went with `progress` (S5 draws no dial).
+    func test_theSeededShieldValuesReproduceTheFixtureClock() {
         let v = SessionSeed.values(for: "sessionActive")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: v.remainingSeconds), ScreenFixtures.shieldClockLabel)
-        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: v.elapsedSeconds, totalSeconds: v.durationMinutes * 60),
-                       TitheShieldDial<EmptyView>.Metrics.defaultProgress, accuracy: 0.0001)
         let u = SessionSeed.values(for: "commitUnlock")
         XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds, durationMinutes: u.durationMinutes),
                        .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel,
@@ -1372,17 +1371,23 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// a re-tap of the slide gesture reads the same stale (empty) selection and refuses again.
     /// *** NAMED MUTANT (u6-picker-choice-not-persisted) — drop either file's
     ///     `.onChange(of: activitySelection)` write: dies here. ***
+    ///
+    /// DATED CORRECTION 2026-09-30 (step 3 final fix wave): the redesign flow writes through S1's
+    /// one writer, `SessionSetupView.persist`, whose `blockedAppsData` write
+    /// `SessionLoopPinTests.test_finalFix_oneWriterForTheKeptSelection` pins by behaviour.
     func testAPickedSelectionPersistsToTheSameKeyTheGateReadsInBothFlows() throws {
-        for path in [
-            "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
-            "Tithe/Screens/SetupFlowView.swift",
+        for (path, write) in [
+            ("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+             "SessionSetupView.persist(newSelection, keepsLastSelection: true)"),
+            ("Tithe/Screens/SetupFlowView.swift",
+             "AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)"),
         ] {
             let source = try Self.codeOnlySource(path)
             guard let onChange = source.range(of: ".onChange(of: activitySelection)") else {
                 return XCTFail("\(path): .onChange(of: activitySelection) not found")
             }
             let after = String(source[onChange.upperBound...].prefix(220))
-            XCTAssertTrue(after.contains("AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)"),
+            XCTAssertTrue(after.contains(write),
                           "\(path): a picked selection must persist to the same key hasPersistedApps(defaults:) reads")
         }
     }
