@@ -308,10 +308,11 @@ struct FitnessExitScreen: View {
                     .font(TitheTypography.labelMedium)
                     .foregroundStyle(TitheDark.ink)
                     .titheLineBox(.homeStatusCellValue)
+                // R1 (step 3 picture fixes, T4, 2026-09-30): the card line at 16.
                 Text(card == .moveNow ? moveNowLine : carryLine)
-                    .font(TitheTypography.Handoff.body)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink75)
-                    .titheLineBox(.homeCellLabel)
+                    .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

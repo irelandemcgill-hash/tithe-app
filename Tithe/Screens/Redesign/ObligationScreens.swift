@@ -255,20 +255,22 @@ struct FulfillScreen: View {
             }
             .padding(.top, Metrics.rowsGap)
 
+            // R1 (step 3 picture fixes, T4, 2026-09-30): the days-left line and the footnote are
+            // sentences, at 16.
             if let windowLabel, !windowLabel.isEmpty {
                 Text(windowLabel)
-                    .font(TitheTypography.subtitleSmall)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink70)
-                    .titheLineBox(.subtitleSmall)
+                    .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Metrics.footnoteGap)
             }
 
             if footnoteVisible {
                 Text(footnoteOverride ?? Copy.footnote)
-                    .font(TitheTypography.subtitleSmall)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink70)
-                    .titheLineBox(.subtitleSmall)
+                    .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Metrics.footnoteGap)
             }
@@ -524,10 +526,11 @@ struct LedgerScreen: View {
                     .font(TitheTypography.bodyLarge)
                     .foregroundColor(TitheDark.ink70))
                     .fixedSize(horizontal: false, vertical: true)
+                // R1 (T4, 2026-09-30): the note at 16 (the board's Roman 14).
                 Text(row.note)
-                    .font(TitheTypography.subtitleSmall)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink.opacity(TitheDark.inkQuietAlpha))
-                    .titheLineBox(.homeStatusCellLabel)
+                    .titheLineBox(.bodySmall)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             TitheMicroLabel(row.status, variant: .value, tone: .flat, ink: TitheDark.ink70)

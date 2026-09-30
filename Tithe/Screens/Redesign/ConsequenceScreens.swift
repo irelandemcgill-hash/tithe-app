@@ -79,10 +79,12 @@ struct ConsequenceCarriedScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             block
+            // R1 (step 3 picture fixes, T4, 2026-09-30): E8's delivered, days and footnote lines
+            // at 16 (the board's Roman 15).
             Text(Copy.footnote)
-                .font(TitheTypography.Handoff.body)
+                .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheDark.ink75)
-                .titheLineBox(.homeCellLabel)
+                .titheLineBox(.bodySmall)
                 .fixedSize(horizontal: false, vertical: true)
         } actions: {
             TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
@@ -101,9 +103,9 @@ struct ConsequenceCarriedScreen: View {
                     .foregroundColor(TitheDark.ink70))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(row.deliveredLabel)
-                    .font(TitheTypography.Handoff.body)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink75)
-                    .titheLineBox(.homeCellLabel)
+                    .titheLineBox(.bodySmall)
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
@@ -115,9 +117,9 @@ struct ConsequenceCarriedScreen: View {
                 .accessibilityHidden(true)
             }
             Text(windowLabel ?? Copy.windowLine(for: .open))
-                .font(TitheTypography.Handoff.body)
+                .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheDark.ink60)
-                .titheLineBox(.homeCellLabel)
+                .titheLineBox(.bodySmall)
         }
         .padding(.vertical, Metrics.blockVerticalPadding)
         .padding(.horizontal, Metrics.blockHorizontalPadding)
@@ -473,10 +475,11 @@ struct ConsequenceConfirmScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
         } actions: {
             if let notice {
+                // R1 (T4, 2026-09-30): P-98 at 16.
                 Text(notice)
-                    .font(TitheTypography.Handoff.body)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink75)
-                    .titheLineBox(.homeCellLabel)
+                    .titheLineBox(.bodySmall)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

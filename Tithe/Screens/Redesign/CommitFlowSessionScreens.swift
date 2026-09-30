@@ -544,10 +544,11 @@ struct ShieldScreen: View {
         VStack(alignment: .leading, spacing: Metrics.columnGap) {
             // U3: the board's foot of the column, after its `flex:1`; "End early" stays under it.
             if let notice = Self.offlineNotice(isOnline: isOnline) {
+                // R1 (T4, 2026-09-30): the notice at 16 (the board's Roman 15).
                 Text(notice)
-                    .font(TitheTypography.Handoff.body)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink70)
-                    .titheLineBox(.shieldNotice)
+                    .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -579,10 +580,11 @@ struct ShieldScreen: View {
                 .lineLimit(1)
                 .minimumScaleFactor(Metrics.figureMinimumScale)
             if let line {
+                // R1 (T4, 2026-09-30): the stake's destination at 16 (the board's Roman 15).
                 Text(line)
-                    .font(TitheTypography.Handoff.body)
+                    .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheDark.ink75)
-                    .titheLineBox(.homeCellLabel)
+                    .titheLineBox(.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -2047,4 +2047,94 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(arm.contains("FitnessDebtManager.clearDebt()"))
         XCTAssertFalse(arm.contains("saveDebt"), "the Health clear-out mints nothing")
     }
+
+    // MARK: - Step 3 picture fixes, T4 (R1, her ruling 4): sentence lines at 16
+
+    /// One step 3 screen's code, from its `struct` line to the next top-level `struct` (or the
+    /// file's end), comments stripped.
+    private static func screenSlice(_ file: String, _ name: String) throws -> String {
+        let code = codeOnly(try repositoryFile(file))
+        let start = try XCTUnwrap(code.range(of: "struct \(name)"), "\(name) in \(file)")
+        let rest = code[start.upperBound...]
+        let end = rest.range(of: "\nstruct ")?.lowerBound ?? rest.endIndex
+        return String(code[start.lowerBound..<end])
+    }
+
+    /// The modifiers a `Text` carries: from its needle to the next `Text(` (or 400 characters).
+    private static func styling(of needle: String, in slice: String) throws -> String {
+        let start = try XCTUnwrap(slice.range(of: needle), "the line \(needle)")
+        let rest = slice[start.upperBound...]
+        let end = rest.range(of: "Text(")?.lowerBound ?? rest.endIndex
+        return String(rest[rest.startIndex..<end].prefix(400))
+    }
+
+    /// R1 (rulings taken on her behalf, reversible): every sentence-length line on the step 3
+    /// screens draws at `bodySmall` 16 in the `.bodySmall` line box: the S1 destination line
+    /// (a one-line button label, no line box), the S5 stake destination and U3 notice, the E4
+    /// P-98 notice, the E6 card line, the E8 delivered, days and footnote lines, the B7 note, the
+    /// S3 refusal, and B4's days-left and footnote.
+    ///
+    /// *** NAMED MUTANT `fixa-b4-footnote-14` (B4's footnote back on `subtitleSmall`): dies on the
+    /// B4 footnote row here and on the label allowlist below. ***
+    func test_stepThreeSentenceLinesDrawAtSixteen() throws {
+        let redesign = "Tithe/Screens/Redesign/"
+        let sites: [(file: String, screen: String, needle: String, lineBox: Bool)] = [
+            ("SessionSetupScreen.swift", "SetupTermsScreen", "Text(content.destinationLine)", false),        // S1
+            ("CommitFlowSessionScreens.swift", "CommitReviewScreen", "Text(refusalNotice)", true),          // S3
+            ("CommitFlowSessionScreens.swift", "ShieldScreen", "Text(line)", true),                         // S5 stake
+            ("CommitFlowSessionScreens.swift", "ShieldScreen", "Text(notice)", true),                       // U3
+            ("ConsequenceScreens.swift", "ConsequenceConfirmScreen", "Text(notice)", true),                 // E4 P-98
+            ("SessionExitScreens.swift", "FitnessExitScreen", "Text(card == .moveNow ? moveNowLine : carryLine)", true), // E6
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", "Text(row.deliveredLabel)", true),     // E8 delivered
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", "Text(windowLabel ?? Copy.windowLine(for: .open))", true), // E8 days
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", "Text(Copy.footnote)", true),          // E8 footnote
+            ("ObligationScreens.swift", "LedgerScreen", "Text(row.note)", true),                            // B7 note
+            ("ObligationScreens.swift", "FulfillScreen", "Text(windowLabel)", true),                        // B4 days left
+            ("ObligationScreens.swift", "FulfillScreen", "Text(footnoteOverride ?? Copy.footnote)", true),  // B4 footnote
+        ]
+        for site in sites {
+            let slice = try Self.screenSlice(redesign + site.file, site.screen)
+            let style = try Self.styling(of: site.needle, in: slice)
+            XCTAssertTrue(style.contains(".font(TitheTypography.bodySmall)"), "\(site.screen) \(site.needle) draws at 16")
+            XCTAssertEqual(style.components(separatedBy: ".font(TitheTypography.").count - 1, 1, "\(site.screen) \(site.needle): one type token")
+            if site.lineBox {
+                XCTAssertTrue(style.contains(".titheLineBox(.bodySmall)"), "\(site.screen) \(site.needle): the line box matches")
+            }
+        }
+    }
+
+    /// The other half of R1: on the step 3 screens, `subtitleSmall` (14), `subtitleSmall13` and
+    /// `Handoff.body` (15) are left only on LABELS at the board's scale: the S3 and S5 cell keys
+    /// (14) and the S1 slider range (13). Any new sentence line on them fails the count.
+    func test_stepThreeScreensKeepSmallTypeForLabelsOnly() throws {
+        let redesign = "Tithe/Screens/Redesign/"
+        let screens: [(file: String, screen: String, subtitleSmall: Int, subtitleSmall13: Int)] = [
+            ("SessionSetupScreen.swift", "SetupTermsScreen", 0, 1),        // the slider range
+            ("CommitFlowSessionScreens.swift", "CommitReviewScreen", 1, 0), // the cell key
+            ("CommitFlowSessionScreens.swift", "ShieldScreen", 1, 0),       // the cell key
+            ("CommitFlowSessionScreens.swift", "CommitUnlockScreen", 0, 0),
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", 0, 0),
+            ("ConsequenceScreens.swift", "ConsequenceCompletedScreen", 0, 0),
+            ("ConsequenceScreens.swift", "EarnBackScreen", 0, 0),
+            ("ConsequenceScreens.swift", "ShieldRestoreFailedSheet", 0, 0),
+            ("ConsequenceScreens.swift", "ConsequenceConfirmScreen", 0, 0),
+            ("ConsequenceScreens.swift", "GiftIncompleteScreen", 0, 0),
+            ("SessionExitScreens.swift", "ExitPendingScreen", 0, 0),
+            ("SessionExitScreens.swift", "ExitConfirmScreen", 0, 0),
+            ("SessionExitScreens.swift", "SessionCompleteScreen", 0, 0),
+            ("SessionExitScreens.swift", "FitnessExitScreen", 0, 0),
+            ("ObligationScreens.swift", "FulfillScreen", 0, 0),
+            ("ObligationScreens.swift", "LedgerScreen", 0, 0),
+        ]
+        func count(_ pattern: String, in text: String) throws -> Int {
+            let regex = try NSRegularExpression(pattern: pattern)
+            return regex.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
+        }
+        for screen in screens {
+            let slice = try Self.screenSlice(redesign + screen.file, screen.screen)
+            XCTAssertEqual(try count("TitheTypography\\.subtitleSmall\\b", in: slice), screen.subtitleSmall, "\(screen.screen): subtitleSmall")
+            XCTAssertEqual(try count("TitheTypography\\.subtitleSmall13\\b", in: slice), screen.subtitleSmall13, "\(screen.screen): subtitleSmall13")
+            XCTAssertEqual(try count("TitheTypography\\.Handoff\\.body\\b", in: slice), 0, "\(screen.screen): Handoff.body")
+        }
+    }
 }

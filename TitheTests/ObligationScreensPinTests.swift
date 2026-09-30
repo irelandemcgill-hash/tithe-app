@@ -487,8 +487,10 @@ final class ObligationScreensPinTests: XCTestCase {
         }
         let line = String(source[window.upperBound..<footnote.lowerBound])
         let foot = String(source[footnote.upperBound..<footnoteEnd.upperBound])
-        XCTAssertTrue(line.contains(".font(TitheTypography.subtitleSmall)") && foot.contains(".font(TitheTypography.subtitleSmall)"),
-                      "the same fine-print token the footnote uses")
+        // 2026-09-30 (step 3 picture fixes, T4, R1): both lines are sentences, now at 16; still
+        // the same token as each other.
+        XCTAssertTrue(line.contains(".font(TitheTypography.bodySmall)") && foot.contains(".font(TitheTypography.bodySmall)"),
+                      "the same token the footnote uses")
         XCTAssertTrue(line.contains(".foregroundStyle(TitheDark.ink70)") && foot.contains(".foregroundStyle(TitheDark.ink70)"),
                       "the same ink rung the footnote uses")
     }
