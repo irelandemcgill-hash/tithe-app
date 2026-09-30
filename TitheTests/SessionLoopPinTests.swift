@@ -619,6 +619,8 @@ final class SessionLoopPinTests: XCTestCase {
         // Embedded break — a LAYOUT instruction at the reference's own
         // measured wrap point, not a copy change. The words, their order and
         // their punctuation are byte-identical once the break is removed.
+        // Step 3, Task 9 fix (the board's E1): sentence case, as the board draws it.
+        XCTAssertEqual(CommitUnlockScreen.Copy.figureLabel, "reclaimed so far")
         XCTAssertEqual(CommitUnlockScreen.Copy.primaryCTA, "Keep reclaiming")
         XCTAssertEqual(CommitUnlockScreen.Copy.secondaryCTA, "End now")
         // Step 3, Task 9 (P-157): the year tile in whole hours, as the board's "28 hours".

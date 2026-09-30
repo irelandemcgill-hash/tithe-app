@@ -185,8 +185,9 @@ struct RedesignTerminalFlow: View {
         return ConsequenceCarriedScreen(
             state: state,
             delivered: block.delivered,
-            target: block.target,
+            target: RedesignSessionLoopMapping.targetFigure(target: f.target),
             fraction: block.fraction,
+            deliveredLabel: RedesignSessionLoopMapping.deliveredLabel(goalType: f.goalType),
             windowLabel: block.window,
             passedLine: RedesignSessionLoopMapping.passedLine(target: f.target, current: f.current, goalType: f.goalType),
             doneAction: { sessionService.returnToIdle() }

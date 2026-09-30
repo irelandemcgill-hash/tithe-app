@@ -249,6 +249,15 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
                        "12 of 30 min delivered. It stays on the record.")
     }
 
+    /// B1 review minor (2026-09-30): E8's "steps delivered" line is H11 Carried's composition.
+    ///
+    /// *** NAMED MUTANT `e8-caption`: `deliveredLabel` drops the unit; dies. ***
+    func test_e8DeliveredLineIsBuiltAsH11Carried() {
+        XCTAssertEqual(RedesignSessionLoopMapping.deliveredLabel(goalType: .steps), ScreenFixtures.carriedDeliveredCaption)
+        XCTAssertEqual(RedesignSessionLoopMapping.deliveredLabel(goalType: .exerciseMinutes), "min delivered")
+        XCTAssertEqual(RedesignSessionLoopMapping.targetFigure(target: 1_500), ScreenFixtures.carriedTargetFigure)
+    }
+
     func test_windowLineSingularAndClosed() {   // P-3
         XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 2), "2 days remaining")
         XCTAssertEqual(RedesignSessionLoopMapping.windowLine(daysLeft: 1), "1 day remaining")

@@ -465,6 +465,9 @@ enum ScreenFixtures {
     static let carriedShortfallLabel = "400 steps"
     /// Step 3, Task 14: E8c's P-155 line at the same figures.
     static let carriedPassedLine = "1,100 of 1,500 steps delivered. It stays on the record."
+    /// E8's bare target figure and its delivered line (as H11 Carried).
+    static let carriedTargetFigure = "1,500"
+    static let carriedDeliveredCaption = "steps delivered"
 
     /// `conseqConfirm` (`:1425`) — `'$' + s.stake + ' to ' + (s.cause ||
     /// 'American Red Cross') + '.'`. `s.cause` is `''` in the default state,

@@ -744,8 +744,9 @@ struct DebugScreenRouter: View {
             ConsequenceCarriedScreen(
                 state: .open,
                 delivered: ScreenFixtures.carriedDeliveredLabel,
-                target: ScreenFixtures.fitnessStepTargetLabel,
-                fraction: ScreenFixtures.carriedFraction
+                target: ScreenFixtures.carriedTargetFigure,
+                fraction: ScreenFixtures.carriedFraction,
+                deliveredLabel: ScreenFixtures.carriedDeliveredCaption
             )
         case .conseqCompleted:
             // Step 3, Task 14 capture aids: `-titheSeedTerminal nofigure` draws E8b with no figure

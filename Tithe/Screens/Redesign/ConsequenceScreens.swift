@@ -22,7 +22,8 @@ import SwiftUI
 ///
 /// `.open` is E8: the left-aligned column at 110 (`gap:18px`), the "Carried" eyebrow (Futura 12
 /// caps at 85%), "The movement is open." (Bold 44), the block (`#2E1F13`, radius 22, padding
-/// 20 / 22, gap 12: the delivered figure Bold 30 with "of 8,000 steps" Roman 20 at 70%, the track
+/// 20 / 22, gap 12: the delivered figure Bold 30 with "of 8,000" Roman 20 at 70%, "steps
+/// delivered" Roman 15 at 75% (as H11 Carried), the track
 /// 5pt in skye over cream 15%, the days line P-160 Roman 15 at 60%), the footnote P-159 (Roman
 /// 15 / 1.35 at 75%), and the quiet-tone "Done".
 ///
@@ -39,8 +40,12 @@ struct ConsequenceCarriedScreen: View {
 
     var state: State
     let delivered: String
+    /// The target figure, bare ("1,500"): the unit is on the delivered line beneath.
     let target: String
     let fraction: Double
+    /// E8's "steps delivered" line, as H11 Carried builds it (the unit and
+    /// `CopyBank.Home.deliveredCaption`, composed by the mapping). Empty draws nothing.
+    var deliveredLabel: String = ""
     /// The live days line ("1 day remaining", P-160); nil keeps the fixture's by state.
     var windowLabel: String? = nil
     /// E8c's P-155 sentence, composed by the mapping (`RedesignSessionLoopMapping.passedLine`).
@@ -84,6 +89,12 @@ struct ConsequenceCarriedScreen: View {
                 .font(TitheTypography.homeStatementBody)
                 .foregroundColor(TitheDark.ink70))
                 .fixedSize(horizontal: false, vertical: true)
+            if !deliveredLabel.isEmpty {
+                Text(deliveredLabel)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeCellLabel)
+            }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))

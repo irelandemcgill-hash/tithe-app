@@ -333,13 +333,15 @@ final class RedesignFixPlanAPinTests: XCTestCase {
                         "CommitUnlockScreen.endNowAction"],
                        "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
         // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)
-        // CONSUMERS, and one consumer can have two call sites. So:
-        //   5 detected consumers
+        // CONSUMERS, and one consumer can have several call sites. So (DATED CORRECTION 2026-09-30:
+        // this read 5 and 8 after E1's "End now" joined as a pill; the assertion was right, the
+        // comment was not):
+        //   6 detected consumers
         // + 1 `StartingScheduleScreen.primaryAction`, two hops through a `ScheduleWriter` value
         //   rather than a struct member, so the resolver above cannot see it — named here
         // + 2 more `RedesignHomeScreen.startReclaiming` pills (`idleBlock`, `emptyBlock` and, since
         //   step 2 Task 11, `upcomingBlock` each draw one from the same parameter)
-        // = 8.
+        // = 9.
         XCTAssertEqual(optedOutCount, detected.count + 3,
                        "opted-out pill sites == resolved consumers + the named two-hop "
                        + "StartingScheduleScreen.primaryAction + RedesignHomeScreen's two further startReclaiming pills")

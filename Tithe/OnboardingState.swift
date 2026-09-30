@@ -427,6 +427,10 @@ class OnboardingState: ObservableObject {
             case "unlinked":
                 store.append(record(triggeredAt: now.addingTimeInterval(-3_600)))
                 LinkedAccountStore().clear()
+                // M8 (2026-09-30): the linked check reads the DESTINATION role now, so "unlinked"
+                // clears both roles, or a destination left by an earlier seed reads linked.
+                LinkedAccountStore().clear(role: .source)
+                LinkedAccountStore().clear(role: .destination)
             default:
                 break
             }
@@ -434,10 +438,14 @@ class OnboardingState: ObservableObject {
             // place — a wiped sim otherwise renders the link-routing card for
             // all of them. Keychain seed mirrors Screen9B's mock link.
             if seed != "unlinked" {
-                LinkedAccountStore().save(LinkedAccount(
+                let seeded = LinkedAccount(
                     institutionName: "Ally Bank", accountName: "Ally Bank Savings",
                     accountMask: "7731", accountType: "savings",
-                    witnessConsentGranted: true))
+                    witnessConsentGranted: true)
+                LinkedAccountStore().save(seeded)
+                // M8 (2026-09-30): `hasLinkedDestination` reads the destination role, so the seed
+                // saves the account there too, or every linked seed would read "not linked".
+                _ = LinkedAccountStore().save(seeded, role: .destination)
             }
         }
     }

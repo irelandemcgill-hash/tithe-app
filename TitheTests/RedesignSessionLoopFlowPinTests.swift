@@ -282,6 +282,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                       "the shipped view stays the fallback for every pair the redesign does not draw")
     }
 
+    /// B1 review minor (2026-09-30, after M8): the DEBUG obligation seed writes the destination
+    /// role the linked check now reads, and "unlinked" clears both roles.
+    func test_theObligationSeedWritesAndClearsTheDestinationRole() throws {
+        let state = Self.codeOnly(try Self.repositoryFile("Tithe/OnboardingState.swift"))
+        XCTAssertTrue(state.contains("_ = LinkedAccountStore().save(seeded, role: .destination)"))
+        XCTAssertTrue(state.contains("LinkedAccountStore().clear(role: .destination)"))
+        XCTAssertTrue(state.contains("LinkedAccountStore().clear(role: .source)"))
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

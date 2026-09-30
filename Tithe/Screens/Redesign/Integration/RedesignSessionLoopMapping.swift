@@ -314,6 +314,17 @@ enum RedesignSessionLoopMapping {
                       LedgerNarrative.movementPhrase(goalType: unit, amount: target))
     }
 
+    /// E8's "steps delivered" line, built exactly as H11 Carried builds it
+    /// (`RedesignHomeMapping`: the unit and `CopyBank.Home.deliveredCaption`). No new words.
+    static func deliveredLabel(goalType: FitnessGoalType?) -> String {
+        LedgerNarrative.movementUnit(goalType: goalType) + " " + CopyBank.Home.deliveredCaption
+    }
+
+    /// E8's bare target figure ("1,500"); the unit rides on `deliveredLabel`.
+    static func targetFigure(target: Double) -> String {
+        Int(max(0, target)).formatted()
+    }
+
     static func targetLabel(target: Double, goalType: FitnessGoalType?) -> String {
         LedgerNarrative.movementPhrase(goalType: goalType, amount: target)
     }
