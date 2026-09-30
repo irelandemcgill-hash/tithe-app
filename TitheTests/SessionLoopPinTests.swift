@@ -184,6 +184,52 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertTrue(body.contains("Copy.consistencyLine(hours: yearHoursLabel)"), "the line quotes the year tile in hours")
     }
 
+    /// Step 3, Task 9 fix (controller ruling: E1 to E3 are "to the board", layout included). Each
+    /// gate is the board's left-aligned frame with no mark, the glass primary over the quiet-tone
+    /// secondary (E2's secondary is the hold on the quiet-tone track), and nothing below 55%.
+    ///
+    /// *** NAMED MUTANT `s3t9f-quiet-link`: E3's "Go back" back to `TitheQuietLink`; dies. ***
+    /// *** NAMED MUTANT `s3t9f-centred`: `.multilineTextAlignment(.center)` on E2's headline; dies. ***
+    func testTheExitGatesAreLaidOutAsTheBoardDrawsThem() throws {
+        XCTAssertEqual(TitheExitGateMetrics.unlockTop, 110)
+        XCTAssertEqual(TitheExitGateMetrics.unlockGap, 22)
+        XCTAssertEqual(TitheExitGateMetrics.gateTop, 130)
+        XCTAssertEqual(TitheExitGateMetrics.gateGap, 24)
+        XCTAssertEqual(TitheExitGateMetrics.gutter, 28)
+        XCTAssertEqual(TitheExitGateMetrics.bottom, 28)
+        XCTAssertEqual(CommitUnlockScreen.Metrics.backLeading, 22)
+        XCTAssertEqual(CommitUnlockScreen.Metrics.backTop, 52)
+        XCTAssertEqual(TitheStatTile.Metrics.radius, 18)
+
+        let unlock = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        guard let u = unlock.range(of: "struct CommitUnlockScreen"),
+              let p = exits.range(of: "struct ExitPendingScreen"),
+              let c = exits.range(of: "struct ExitConfirmScreen"),
+              let done = exits.range(of: "struct SessionCompleteScreen") else { return XCTFail("could not isolate the gates") }
+        let bodies = [
+            ("E1", String(unlock[u.lowerBound...])),
+            ("E2", String(exits[p.lowerBound..<c.lowerBound])),
+            ("E3", String(exits[c.lowerBound..<done.lowerBound])),
+        ]
+        for (id, body) in bodies {
+            XCTAssertTrue(body.contains("TitheExitGateFrame("), "\(id) is the board's frame")
+            XCTAssertTrue(body.contains("style: .glass"), "\(id)'s primary is glass")
+            XCTAssertFalse(body.contains(".multilineTextAlignment(.center)"), "\(id) is left-aligned")
+            XCTAssertFalse(body.contains("TitheSessionChrome"), "\(id) draws no mark")
+            XCTAssertFalse(body.contains("TitheQuietLink"), "\(id)'s secondary is a pill")
+            XCTAssertFalse(body.contains("TitheMicroLabel"), "\(id)'s labels are sentence case")
+        }
+        XCTAssertTrue(bodies[0].1.contains("TithePillButton(Copy.secondaryCTA, style: .quietTone, haptic: .none, action: endNowAction)"))
+        XCTAssertTrue(bodies[1].1.contains("baseFill: TitheDark.quietTone"), "E2's hold runs on the quiet-tone track")
+        XCTAssertTrue(bodies[2].1.contains("TithePillButton(Copy.secondaryCTA, style: .quietTone, action: goBackAction)"))
+        // Nothing below 55%: E1's label was 0.52 (fix); every ink in the three gates is a rung at or above 0.55.
+        for (id, body) in bodies {
+            XCTAssertNil(body.range(of: #"opacity\(0\.[0-4]"#, options: .regularExpression), "\(id) draws ink below 55%")
+            XCTAssertNil(body.range(of: #"opacity\(0\.5[0-4]"#, options: .regularExpression), "\(id) draws ink below 55%")
+        }
+    }
+
     // MARK: - Acceptance 3 — the 900ms hold
 
     /// "Hold-to-step-away runs 900ms and cancels cleanly on early release."

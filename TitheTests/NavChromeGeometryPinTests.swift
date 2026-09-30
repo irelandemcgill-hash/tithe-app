@@ -184,7 +184,12 @@ final class NavChromeGeometryPinTests: XCTestCase {
                           "CommitFlowSessionScreens no longer carries `\(constant)` — \(cite)")
         }
         let absoluteTops = source.components(separatedBy: "static let backTop: CGFloat = 66").count - 1
-        XCTAssertEqual(absoluteTops, 2,
+        // 2026-09-30 (step 3, Task 9 fix): E1 (`commitUnlock`) is laid out as the handoff board
+        // draws it, its back control at `left:22px;top:52px` (`Session Loop Workbench.dc.html`,
+        // E1); only `commitReview` keeps the Commit Flow's `top:66px`.
+        XCTAssertTrue(source.contains("static let backTop: CGFloat = 52"), "E1's back sits at the board's top:52px")
+        XCTAssertTrue(source.contains("static let backLeading: CGFloat = 22"), "E1's back sits at the board's left:22px")
+        XCTAssertEqual(absoluteTops, 1,
                        "`Tithe Commit Flow.dc.html:171` and `:239` are both `top:66px`, and this file "
                        + "declares \(absoluteTops) `backTop = 66` rather than 2. The builds' chevron "
                        + "ink centres measure 87.00 on both, which IS 66 + 21; the reference's 89.00 is "

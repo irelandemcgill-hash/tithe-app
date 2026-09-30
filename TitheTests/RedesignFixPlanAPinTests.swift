@@ -98,12 +98,14 @@ final class RedesignFixPlanAPinTests: XCTestCase {
                       "ShieldScreen's pill defers to RedesignShieldFlow's own tap()")
         // …and only that one in this file: `CommitUnlockScreen.keepAction` is supplied by
         // `sessionService.keepReclaiming()`, which plays nothing.
-        XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, action: keepAction)"),
+        XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, style: .glass, action: keepAction)"),
                       "CommitUnlockScreen's pill keeps the default .action")
         let exit = try code(Self.exitScreens)
         // 2026-09-30 DATED CORRECTION (step 3, Task 9, P-126): the label is path-aware ("Give and
         // step away" on a cause). The rule this pin holds, `haptic: .none`, is unchanged.
-        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryLabel(for: act), haptic: .none, action: moveAction)"),
+        // 2026-09-30 (step 3, Task 9 fix, E1 to E3 laid out as the board draws them): the pill is
+        // the board's glass style; the `haptic: .none` rule is unchanged.
+        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryLabel(for: act), style: .glass, haptic: .none, action: moveAction)"),
                       "the money gate's pill defers to RedesignExitChain's moneyConfirm()")
         let obligation = try code(Self.obligationScreens)
         // 2026-09-20 DATED CORRECTION (pre-release fixes Task 4, hunt #20): the label expression
@@ -169,7 +171,17 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         for (i, line) in lines.enumerated() where line.contains(type + "(") {
             let window = lines[i..<min(i + 8, lines.count)].joined(separator: " ")
             guard let start = window.range(of: type + "(") else { continue }
-            calls.append(String(window[start.lowerBound...]))
+            // 2026-09-30 (step 3, Task 9 fix). The call ends at its own balanced `)`: an 8-line
+            // window also swallowed the NEXT call's arguments, so E1's glass pill read as opted
+            // out because its quiet-tone sibling three lines down passes `haptic: .none`.
+            var depth = 0
+            var call = ""
+            for ch in window[start.lowerBound...] {
+                call.append(ch)
+                if ch == "(" { depth += 1 }
+                if ch == ")" { depth -= 1; if depth == 0 { break } }
+            }
+            calls.append(call)
         }
         return calls
     }
@@ -313,8 +325,12 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         }
 
         XCTAssertEqual(Set(detected),
+                       // 2026-09-30 (step 3, Task 9 fix): E1's "End now" is the board's quiet-tone
+                       // PILL now, not a quiet link, so its opt-out moved from the quiet-link pin
+                       // below to this one.
                        ["ShieldScreen.stayAction", "ExitConfirmScreen.moveAction", "FulfillScreen.transferAction",
-                        "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming"],
+                        "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming",
+                        "CommitUnlockScreen.endNowAction"],
                        "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
         // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)
         // CONSUMERS, and one consumer can have two call sites. So:
@@ -1127,7 +1143,9 @@ extension RedesignFixPlanAPinTests {
                 }
             }
         }
-        XCTAssertEqual(Set(detected), ["CommitUnlockScreen.endNowAction", "FulfillScreen.attestAction"],
+        // 2026-09-30 (step 3, Task 9 fix): `CommitUnlockScreen.endNowAction` left this set; E1's
+        // "End now" is a quiet-tone pill (the pill pin above holds its opt-out).
+        XCTAssertEqual(Set(detected), ["FulfillScreen.attestAction"],
                        "the one-hop call graph's own answer for the quiet links")
         XCTAssertEqual(optedOutCount, detected.count,
                        "every opted-out quiet link is one the graph detected — no quiet opt-outs")

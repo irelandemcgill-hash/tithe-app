@@ -794,7 +794,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
         XCTAssertEqual(commitFlowGrowths.count, 3,
                        "expected all 3 CommitFlowSessionScreens.swift back-button sites to carry the enlargement idiom, found \(commitFlowGrowths.count)")
-        let commitFlowBases: [Double] = [34, 42, 42]
+        // 2026-09-30 (step 3, Task 9 fix): E1's back box is the board's 40pt (`width:40px`), grown
+        // by 2 each side to 44.
+        let commitFlowBases: [Double] = [34, 42, 40]
         for (i, g) in commitFlowGrowths.enumerated() {
             XCTAssertGreaterThanOrEqual(commitFlowBases[i] + 2 * g, 44, "site \(i) does not reach 44pt")
         }

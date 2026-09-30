@@ -994,6 +994,16 @@ struct TitheTypography {
     /// draws it at the same scale). H11's one display number; the other record cards keep Bold 30.
     /// Natural 1.0 line, so no `LineBox`.
     static let homeRecordDisplayFigure = Font.custom(Face.bold, size: 52, relativeTo: .largeTitle)
+    /// Step 3, Task 9 fix (E1 to E3 laid out as the board draws them): the exit gates' figures,
+    /// "33m" (E1) and "$40" (E3) at `font-weight:700;font-size:80px;letter-spacing:-0.04em;
+    /// line-height:0.95`, and E2's time left at 96 (`Session Loop Workbench.dc.html`, E1 to E3).
+    /// Drawn at the natural 1.0 line (no `LineBox`: a compressed box is a fixed frame), 4pt per
+    /// line taller than the markup.
+    static let exitGateFigure = Font.custom(Face.bold, size: 80, relativeTo: .largeTitle)
+    static let exitGateFigureLarge = Font.custom(Face.bold, size: 96, relativeTo: .largeTitle)
+    /// E1's two tile values, "2h 12m" / "28h 36m" (`font-weight:700;font-size:24px;
+    /// letter-spacing:-0.02em;line-height:1`).
+    static let exitGateTileValue = Font.custom(Face.bold, size: 24, relativeTo: .title2)
     /// Step 2, Task 12 — H11's sub line, "And what it's worth." (`Home Workbench.dc.html`, H11:
     /// `font-size:22px;line-height:1.3;color:rgba(245,241,234,0.75)`), Roman 22. Its line box is
     /// `LineBox.homeSettledLine`'s Roman 22 at 1.20 (the board's 1.3 is a single line here).
@@ -1097,6 +1107,10 @@ struct TitheTypography {
         static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
         /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
         static let homeInsightLine: CGFloat = -0.22   // 22 × -0.01
+        /// Step 3, Task 9 fix — see `exitGateFigure`'s own doc comment.
+        static let exitGateFigure: CGFloat = -3.2        // 80 × -0.04
+        static let exitGateFigureLarge: CGFloat = -3.84  // 96 × -0.04
+        static let exitGateTileValue: CGFloat = -0.48    // 24 × -0.02
     }
 
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
@@ -1572,6 +1586,9 @@ struct TitheTypography {
         ("homeSettledLine", homeSettledLine),
         // Step 2, Task 12 (H11) — the board's H11 markup.
         ("homeRecordDisplayFigure", homeRecordDisplayFigure),
+        // Step 3, Task 9 fix (E1 to E3) — the board's exit-gate markup.
+        ("exitGateFigure", exitGateFigure), ("exitGateFigureLarge", exitGateFigureLarge),
+        ("exitGateTileValue", exitGateTileValue),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not

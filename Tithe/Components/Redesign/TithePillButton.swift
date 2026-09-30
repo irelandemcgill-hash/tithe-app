@@ -124,6 +124,7 @@ struct TithePillButton: View {
     /// | `StartingScheduleScreen.primaryAction` | the onboarding container's `ScheduleWriter` `commit()` |
     /// | `RedesignHomeScreen.startReclaiming` ×2 (`HomeScreen.swift`, the idle and empty blocks) | `HomeView.beginSetupFlow`'s `action()` |
     /// | `HomeIdleScreen.startReclaiming` | the same closure, one hop through `RedesignHomeActions` |
+    /// | `CommitUnlockScreen.endNowAction` (step 3, Task 9 fix: E1's quiet-tone pill, was a quiet link) | `RedesignExitChain.unlock`'s `gateCross()` |
     ///
     /// The count is pinned, not just written down:
     /// `RedesignFixPlanAPinTests.testNoIntegrationHapticReachesAPillWithoutOptingOut` resolves
@@ -131,10 +132,10 @@ struct TithePillButton: View {
     /// consumers, one of them drawing two pills, plus the two-hop `ScheduleWriter` one it names
     /// by hand).
     ///
-    /// `TitheQuietLink` carries the SAME `haptic: .none` shape (ruling R-A) and has two opt-outs
-    /// of its own — `FulfillScreen.attestAction` and `CommitUnlockScreen.endNowAction` — so a
-    /// `grep` for the token across `Tithe/` answers nine, not seven. They are the link's, not the
-    /// pill's; named here because the grep is how the next reader will count.
+    /// `TitheQuietLink` carries the SAME `haptic: .none` shape (ruling R-A) and has one opt-out
+    /// of its own, `FulfillScreen.attestAction` (E1's `endNowAction` moved to the pill table on
+    /// 2026-09-30, step 3 Task 9 fix). It is the link's, not the pill's; named here because a
+    /// `grep` is how the next reader will count.
     enum Haptic { case action, none }
     var haptic: Haptic = .action
 

@@ -27,72 +27,41 @@ import SwiftUI
 
 // MARK: - ExitPendingScreen (`exitPending` — early exit, gate 2)
 
-/// `Tithe Prototype.dc.html:1343-1352`: ground `#1E1515`, `back: false`,
-/// `gap: '44px'`, `contentTop: '170px'`, figure = remaining time with label
-/// `still yours`, headline "What will you spend it on?", and 00-SHELL's `hold`
-/// block. `exitPending` is in the shell's own `centeredFlow` list (`:748`), so
-/// the head is centred.
+/// E2 as the board draws it (step 3, Task 9 and its fix; `Session Loop Workbench.dc.html`, E2):
+/// the left-aligned column at 130 (`gap:24px`), the time left (Bold 96) over "still yours"
+/// (Roman 18 at 75%), the headline "What will you spend it on?" (Medium 28 / 1.15), and at the
+/// foot the glass "Keep going" over the "Hold to step away" track (cream 8%) whose fill sweeps
+/// cream at 15% over the 900ms hold. No mark; red marks the shield only (Q11).
 struct ExitPendingScreen: View {
     let remainingLabel: String
     var keepGoingAction: () -> Void = {}
     var stepAwayAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .custom(Metrics.contentTop),
-                justify: .fill
-            ) {
-                VStack(spacing: 0) {
-                    TitheHeroFigure(remainingLabel, label: Copy.figureLabel)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, Metrics.figureBlockBottomPadding)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    Text(Copy.headline)
-                        .font(TitheTypography.headlineBold)
-                        .tracking(TitheTypography.RedesignTracking.headlineBold)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(TitheColors.creamInk)
-                        .titheLineBox(.headlineBold)
-                        .frame(maxWidth: .infinity)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    // 00-SHELL's `hold` block is `margin-top:auto` — it is
-                    // pinned to the bottom of the content region and takes all
-                    // the free space above it.
-                    Spacer(minLength: Metrics.gap)
-
-                    VStack(spacing: Metrics.holdBlockGap) {
-                        TithePillButton(Copy.keepGoing, action: keepGoingAction)
-                        // Step 3, Task 9 (Q11; her 29 September rule, red marks the
-                        // shield and its schedule only). The board's E2 draws the
-                        // outline treatment: the fill sweeps cream at 15%
-                        // (`rgba(245,241,234,0.15)`) over the 900ms hold. The
-                        // prototype's rouge fill is retired.
-                        TitheHoldButton(
-                            Copy.holdToStepAway,
-                            fillColor: TitheColors.statementInk,
-                            fillOpacity: Metrics.holdFillOpacity,
-                            labelInk: TitheColors.creamInk.opacity(TitheOpacity.soft),
-                            onComplete: stepAwayAction
-                        )
-                    }
-                    .padding(.top, Metrics.holdBlockTopPadding)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-            TitheSessionChrome(showBack: false)
+        TitheExitGateFrame(contentTop: TitheExitGateMetrics.gateTop, gap: TitheExitGateMetrics.gateGap) {
+            TitheExitGateFigure(value: remainingLabel, label: Copy.figureLabel, scale: .large)
+            Text(Copy.headline)
+                .font(TitheTypography.headlineMedium)
+                .tracking(TitheTypography.RedesignTracking.homeStatusHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeStatusHeadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        } actions: {
+            TithePillButton(Copy.keepGoing, style: .glass, action: keepGoingAction)
+            TitheHoldButton(
+                Copy.holdToStepAway,
+                baseFill: TitheDark.quietTone,
+                fillColor: TitheColors.statementInk,
+                fillOpacity: Metrics.holdFillOpacity,
+                labelInk: TitheDark.ink,
+                height: TithePillButton.Metrics.handoffHeight,
+                onComplete: stepAwayAction
+            )
         }
     }
 
-    /// Byte-identical to `Tithe Prototype.dc.html:1348-1350` and 00-SHELL's own
-    /// `hold` block (`:394`, `:397`). `figureLabel` is written lower-case in
-    /// the source and uppercased by CSS `text-transform` — `TitheMicroLabel`
-    /// is the only place `.textCase(.uppercase)` lives, so it is stored here
-    /// exactly as the source stores it.
+    /// `figureLabel` is sentence case as the board draws it ("still yours").
     enum Copy {
         static let figureLabel = "still yours"
         static let headline = "What will you spend it on?"
@@ -101,18 +70,6 @@ struct ExitPendingScreen: View {
     }
 
     enum Metrics {
-        static let contentTop: CGFloat = 170
-        static let gap: CGFloat = 44
-        /// The shell's own figure block carries `padding-bottom:6px`.
-        static let figureBlockBottomPadding: CGFloat = 6
-        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
-        // nudge(s) this Metrics block carried are superseded by the ONE house
-        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
-        // instead of a hand-tuned constant. Removed, not left as dead code.
-        /// 00-SHELL `hold`: "pinned to the bottom (`margin-top: auto`,
-        /// padding-top 30), gap 14."
-        static let holdBlockTopPadding: CGFloat = 30
-        static let holdBlockGap: CGFloat = 14
         /// Step 3, Task 9: the board's `rgba(245,241,234,0.15)`, cream at the light wash.
         static let holdFillOpacity: Double = TitheOpacity.light
     }
@@ -120,11 +77,11 @@ struct ExitPendingScreen: View {
 
 // MARK: - ExitConfirmScreen (`exitConfirm` — the money gate)
 
-/// `Tithe Prototype.dc.html:1354-1366`. THE FIRST AND ONLY SCREEN IN THE EXIT
-/// CHAIN THAT SHOWS THE AMOUNT. Figure = the amount, label "Your Tithe"
-/// (P-122, step 3 Task 9: the board's E3, "due reads as a bill"); headline by
-/// path; CTA by path, "Move it and step away" or, on a cause, "Give and step
-/// away" (P-126); secondary "Go back".
+/// THE FIRST AND ONLY SCREEN IN THE EXIT CHAIN THAT SHOWS THE AMOUNT. E3 as the board draws it
+/// (step 3, Task 9 and its fix; `Session Loop Workbench.dc.html`, E3 Future and Philanthropy):
+/// the left-aligned column at 130, the amount (Bold 80) over "Your Tithe" (P-122), the line by
+/// path (Medium 28 / 1.15), and at the foot the glass primary, "Move it and step away" or, on a
+/// cause, "Give and step away" (P-126), over the quiet-tone "Go back".
 struct ExitConfirmScreen: View {
     /// The verb the primary names: a transfer is moved, a gift is given.
     enum Act: Equatable { case move, give }
@@ -136,51 +93,23 @@ struct ExitConfirmScreen: View {
     var goBackAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .custom(Metrics.contentTop),
-                justify: .fill
-            ) {
-                VStack(spacing: 0) {
-                    TitheHeroFigure(amountLabel, label: Copy.figureLabel)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, Metrics.figureBlockBottomPadding)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    Text(headline)
-                        .font(TitheTypography.headlineBold)
-                        .tracking(TitheTypography.RedesignTracking.headlineBold)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(TitheColors.creamInk)
-                        .titheLineBox(.headlineBold)
-                        .frame(maxWidth: .infinity)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer(minLength: Metrics.gap)
-
-                    VStack(spacing: Metrics.ctaBlockGap) {
-                        // Ruling A-3's de-duplication: `RedesignExitChain.confirm`'s own
-                        // `moveAction` already plays `TitheHaptics.moneyConfirm()` on this tap
-                        // (`RedesignExitChain.swift:58`) — the money moment's weighty `.rigid`
-                        // + `.warning`. The pill's `.action` on top of it would be two
-                        // sensations for one act, and the quieter of the two would blur the
-                        // heavier one. The money gate keeps its own.
-                        TithePillButton(Copy.primaryLabel(for: act), haptic: .none, action: moveAction)
-                        TitheQuietLink(Copy.secondaryCTA, action: goBackAction)
-                    }
-                    .padding(.top, Metrics.ctaBlockTopPadding)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-            TitheSessionChrome(showBack: false)
+        TitheExitGateFrame(contentTop: TitheExitGateMetrics.gateTop, gap: TitheExitGateMetrics.gateGap) {
+            TitheExitGateFigure(value: amountLabel, label: Copy.figureLabel)
+            Text(headline)
+                .font(TitheTypography.headlineMedium)
+                .tracking(TitheTypography.RedesignTracking.homeStatusHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeStatusHeadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        } actions: {
+            // Ruling A-3's de-duplication: `RedesignExitChain.confirm`'s own `moveAction` already
+            // plays `TitheHaptics.moneyConfirm()` on this tap, so the pill opts out of its own.
+            TithePillButton(Copy.primaryLabel(for: act), style: .glass, haptic: .none, action: moveAction)
+            TithePillButton(Copy.secondaryCTA, style: .quietTone, action: goBackAction)
         }
     }
 
-    /// Byte-identical to `:1357-1362`. The three path headlines live in
-    /// `ScreenFixtures.exitConfirmHeadline(for:)` so the money gate's own copy
-    /// table is one lookup, not three scattered conditionals.
     enum Copy {
         /// P-122 (FINAL, addendum 47).
         static let figureLabel = "Your Tithe"
@@ -195,15 +124,6 @@ struct ExitConfirmScreen: View {
             case .give: return givePrimaryCTA
             }
         }
-    }
-
-    enum Metrics {
-        static let contentTop: CGFloat = 170
-        static let gap: CGFloat = 44
-        static let figureBlockBottomPadding: CGFloat = 6
-        /// 00-SHELL CTA block: `padding-top: 20`, `gap: 8`.
-        static let ctaBlockTopPadding: CGFloat = 20
-        static let ctaBlockGap: CGFloat = 8
     }
 }
 
