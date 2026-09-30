@@ -1933,4 +1933,51 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(source.components(separatedBy: "backAction: { dismissHealthGate() }").count - 1, 1,
                        "the back action must reset through dismissHealthGate()")
     }
+
+    // MARK: - Step 3 picture fixes, T1 (her review, addendum 48): S5 keeps "End early" on every phone
+
+    /// Her review of the S5 pictures: on the iPhone SE (667pt) "End early" and the stake's
+    /// destination sat below the fold, because the photograph's slot was the board's fixed 430 and
+    /// the column fell back to scrolling. The photograph now gives way on a short phone,
+    /// `min(430, max(220, H - 384))`, and the column's top follows it (56 above the photograph's
+    /// foot, the board's `margin-top:-56px`).
+    ///
+    /// *** NAMED MUTANT `fixa-photo-fixed` (`photoHeight(forScreenHeight:)` answers the board's
+    /// 430 for every height): dies on the SE row. ***
+    func test_shieldPhotoGivesWayOnShortPhones() {
+        XCTAssertEqual(ShieldScreen.Metrics.photoHeight(forScreenHeight: 874), 430)   // iPhone 17
+        XCTAssertEqual(ShieldScreen.Metrics.photoHeight(forScreenHeight: 667), 283)   // iPhone SE
+        XCTAssertEqual(ShieldScreen.Metrics.photoHeight(forScreenHeight: 500), 220)   // floor
+        XCTAssertEqual(ShieldScreen.Metrics.contentTop(forScreenHeight: 874), 430 - 56)
+        XCTAssertEqual(ShieldScreen.Metrics.contentTop(forScreenHeight: 667), 283 - 56)
+    }
+
+    /// The foot (U3's offline notice and "End early") is drawn in `.safeAreaInset(edge: .bottom)`,
+    /// outside the `ViewThatFits` and so outside its `ScrollView` fallback: ending is on screen
+    /// whatever the column does. The column still carries the Q6 swipe's top measurement
+    /// (`ShieldColumnTopKey`), so the swipe reads the column's top as before.
+    ///
+    /// *** NAMED MUTANT `fixa-end-early-in-column` ("End early" drawn back inside the column):
+    /// dies on the column and foot assertions. ***
+    func test_shieldFootIsPinnedOutsideTheScrollFallback() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen: View {").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.upperBound..<$0.lowerBound]) }
+        })
+        let body = try XCTUnwrap(Self.balanced(shield, from: "var body: some View {"))
+        XCTAssertTrue(body.contains("GeometryReader { proxy in"), "the screen reads its own height")
+        XCTAssertTrue(body.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
+        XCTAssertTrue(body.contains(".safeAreaInset(edge: .bottom, spacing: 0) { foot }"), "the foot is pinned to the bottom")
+        let fits = try XCTUnwrap(Self.balanced(body, from: "ViewThatFits(in: .vertical) {"))
+        XCTAssertTrue(fits.contains("ScrollView(.vertical, showsIndicators: false)"), "the column keeps its scroll fallback")
+        XCTAssertFalse(fits.contains("foot"), "the foot is outside the scroll fallback")
+        let column = try XCTUnwrap(Self.balanced(shield, from: "private func column(contentTop: CGFloat) -> some View {"))
+        XCTAssertFalse(column.contains("HomeQuietLink"), "End early is not in the column")
+        XCTAssertFalse(column.contains("offlineNotice"), "the U3 notice is not in the column")
+        XCTAssertTrue(column.contains("Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)"),
+                      "Q6: the column's top is still measured")
+        let foot = try XCTUnwrap(Self.balanced(shield, from: "private var foot: some View {"))
+        XCTAssertTrue(foot.contains("if let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"))
+    }
 }

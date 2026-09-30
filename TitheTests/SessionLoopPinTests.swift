@@ -792,7 +792,9 @@ extension SessionLoopPinTests {
         typealias Metrics = ShieldScreen.Metrics
         XCTAssertEqual(Metrics.photoAsset, "sessionPhoto-s5")
         XCTAssertEqual(Metrics.photoHeight, 430)
-        XCTAssertEqual(Metrics.contentTop, 430 - 56)
+        // 2026-09-30 (step 3 picture fixes, T1, addendum 48): the column's top follows the
+        // photograph, which gives way on a short phone; at the iPhone 17's 874 it is the board's.
+        XCTAssertEqual(Metrics.contentTop(forScreenHeight: 874), 430 - 56)
         XCTAssertEqual(Metrics.gutter, 28)
         XCTAssertEqual(Metrics.columnGap, 22)
         XCTAssertEqual(Metrics.cellGap, 12)
@@ -803,7 +805,8 @@ extension SessionLoopPinTests {
         let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen").flatMap { start in
             code.range(of: "struct CommitUnlockScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
         })
-        XCTAssertTrue(shield.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
+        // 2026-09-30 (T1, addendum 48): the slot is the board's 430 at most, read from the screen's height.
+        XCTAssertTrue(shield.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
         // Controller ruling 2026-09-30: the time left at the S5 frame's 112, -0.045em.
         // *** NAMED MUTANT `a2-figure-84` (the figure back on `homeActiveFigure`): dies here. ***
         XCTAssertTrue(shield.contains(".font(TitheTypography.shieldTimeLeftFigure)"))

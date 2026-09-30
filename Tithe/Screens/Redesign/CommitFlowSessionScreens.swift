@@ -376,6 +376,12 @@ struct CommitReviewScreen: View {
 /// ruling Q9 drops the board's second sentence), Roman 15 / 1.40 at 70%. "End early" stays under
 /// it, the column's 22 between (controller ruling 2026-09-30: ending is always available; the
 /// board's U3 frame omits it). Online the line is absent. Nothing else changes.
+///
+/// Step 3 picture fixes, T1 (2026-09-30, her review of the pictures, addendum 48): on the iPhone
+/// SE "End early" and the stake's destination sat below the fold. The photograph now gives way on
+/// a short phone (`Metrics.photoHeight(forScreenHeight:)`: 430 on the iPhone 17, 283 on the SE),
+/// and the foot (the U3 notice and "End early") is pinned to the bottom in
+/// `.safeAreaInset(edge: .bottom)`, outside the column's scroll fallback.
 struct ShieldScreen: View {
     /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
     /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
@@ -405,27 +411,35 @@ struct ShieldScreen: View {
     @State private var dragBeganAtTop: Bool?
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            TitheDark.ground.ignoresSafeArea()
+        // Step 3 picture fixes, T1 (her review, addendum 48): the screen reads its own height so
+        // the photograph gives way on a short phone (`Metrics.photoHeight(forScreenHeight:)`).
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                TitheDark.ground.ignoresSafeArea()
 
-            HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .allowsHitTesting(false)
+                HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
 
-            // At 100% text the column fits and does not scroll (the container's swipe down reads
-            // the whole screen); at an accessibility size the scrolling copy keeps "End early"
-            // reachable.
-            ViewThatFits(in: .vertical) {
-                column
-                ScrollView(.vertical, showsIndicators: false) { column }
+                // At 100% text the column fits and does not scroll (the container's swipe down
+                // reads the whole screen); at an accessibility size it scrolls. The foot (U3's
+                // notice and "End early") is pinned to the bottom OUTSIDE this fallback, so ending
+                // is always on screen (addendum 48: on the SE it had fallen below the fold).
+                ViewThatFits(in: .vertical) {
+                    column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                    ScrollView(.vertical, showsIndicators: false) {
+                        column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                    }
                     .scrollBounceBehavior(.basedOnSize)
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) { foot }
             }
+            .coordinateSpace(name: Metrics.space)
+            .onPreferenceChange(ShieldColumnTopKey.self) { columnTop = $0 }
+            // A2 fix round, item 5: with no step-aside action (the fixture route) the gesture is
+            // masked to `.subviews`, which leaves the column's scroll and "End early" working.
+            .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .subviews : .all)
         }
-        .coordinateSpace(name: Metrics.space)
-        .onPreferenceChange(ShieldColumnTopKey.self) { columnTop = $0 }
-        // A2 fix round, item 5: with no step-aside action (the fixture route) the gesture is
-        // masked to `.subviews`, which leaves the column's scroll and "End early" working.
-        .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .subviews : .all)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
     }
@@ -466,9 +480,9 @@ struct ShieldScreen: View {
         beganAtTop && translation.height >= Metrics.stepAsideDistance && abs(translation.width) < translation.height
     }
 
-    private var column: some View {
+    private func column(contentTop: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: Metrics.contentTop)
+            Spacer().frame(height: contentTop)
 
             Text(sessionName)
                 .font(TitheTypography.microValue)
@@ -509,22 +523,8 @@ struct ShieldScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
+            // The board's `flex:1` before the foot; at least the column's gap above it.
             Spacer(minLength: Metrics.columnGap)
-
-            // U3: the board's foot of the column, after its `flex:1`; "End early" stays under it.
-            if let notice = Self.offlineNotice(isOnline: isOnline) {
-                Text(notice)
-                    .font(TitheTypography.Handoff.body)
-                    .foregroundStyle(TitheDark.ink70)
-                    .titheLineBox(.shieldNotice)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer().frame(height: Metrics.columnGap)
-            }
-
-            HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)
-                .frame(maxWidth: .infinity)
-
-            Spacer().frame(height: Metrics.contentBottom)
         }
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -533,6 +533,29 @@ struct ShieldScreen: View {
                 Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)
             }
         }
+    }
+
+    /// The foot, pinned to the bottom in `.safeAreaInset(edge: .bottom)` (T1, addendum 48): U3's
+    /// notice where the board draws it, then "End early" the column's 22 under it, 28 above the
+    /// screen's edge (`padding:0 28px 28px`). It sits on the ground so a scrolled column (an
+    /// accessibility size) passes under it rather than through its words.
+    private var foot: some View {
+        VStack(alignment: .leading, spacing: Metrics.columnGap) {
+            // U3: the board's foot of the column, after its `flex:1`; "End early" stays under it.
+            if let notice = Self.offlineNotice(isOnline: isOnline) {
+                Text(notice)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.shieldNotice)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, Metrics.contentBottom)
+        .background(TitheDark.ground)
     }
 
     /// U3: P-152 offline, nothing online.
@@ -595,10 +618,27 @@ struct ShieldScreen: View {
     enum Metrics {
         /// `user-map.json` slot s5, imported by `scripts/import-handoff-photos.py`.
         static let photoAsset = "sessionPhoto-s5"
-        /// `position:relative;height:430px`.
+        /// `position:relative;height:430px`: the board's slot, and the most the photograph takes.
         static let photoHeight: CGFloat = 430
+        /// T1 (her review, addendum 48): the least the photograph takes on a very short screen.
+        static let photoMinimumHeight: CGFloat = 220
+        /// T1: what the rest of the screen needs under the photograph at 100% text (the figure,
+        /// the cells and the foot). 874 - 384 = 490 leaves the iPhone 17 at the board's 430.
+        static let belowPhoto: CGFloat = 384
         /// The column's `margin-top:-56px`.
-        static let contentTop: CGFloat = photoHeight - 56
+        static let photoOverlap: CGFloat = 56
+
+        /// T1: the photograph gives way on a short phone, so "End early" and the stake's
+        /// destination stay above the fold: 430 on the iPhone 17 (874), 283 on the SE (667),
+        /// never under 220.
+        static func photoHeight(forScreenHeight height: CGFloat) -> CGFloat {
+            min(photoHeight, max(photoMinimumHeight, height - belowPhoto))
+        }
+
+        /// The column's top, 56 above the photograph's foot.
+        static func contentTop(forScreenHeight height: CGFloat) -> CGFloat {
+            photoHeight(forScreenHeight: height) - photoOverlap
+        }
         /// `padding:0 28px 28px`.
         static let gutter: CGFloat = 28
         static let contentBottom: CGFloat = 28
