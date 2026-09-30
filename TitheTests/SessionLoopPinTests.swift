@@ -591,6 +591,9 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ConsequenceConfirmScreen.Copy.givenLine, "Given, on your word.")                      // P-162
         XCTAssertEqual(ConsequenceConfirmScreen.Copy.claimCTA, "I've made the transfer")
         XCTAssertEqual(ConsequenceConfirmScreen.Copy.later, "Later")                                         // P-129
+        XCTAssertEqual(GiftIncompleteScreen.Copy.headline, "The gift didn't complete.")                      // P-130
+        XCTAssertEqual(GiftIncompleteScreen.Copy.line, "It stays open in your record. Give when you're ready.") // P-131
+        XCTAssertEqual(GiftIncompleteScreen.Copy.giveCTA, "Give now")
 
         XCTAssertEqual(CommitReviewScreen.Copy.headline, "Two hours. Reclaim them.")
         XCTAssertEqual(CommitReviewScreen.Copy.note, "Nothing moves unless you end early.")

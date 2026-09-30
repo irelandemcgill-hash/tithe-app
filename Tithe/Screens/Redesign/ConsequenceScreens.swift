@@ -392,6 +392,51 @@ struct ConsequenceConfirmScreen: View {
     }
 }
 
+// MARK: - GiftIncompleteScreen (E5)
+
+/// Step 3, Task 11: E5 as the board draws it (`Session Loop Workbench.dc.html`, E5), replacing the
+/// shipped lowercase confirmation for a gift that did not complete: the amount over "to %@",
+/// P-130 "The gift didn't complete." (Medium 28 / 1.15), P-131 (Roman 19 at 75%), the glass
+/// "Give now" and the quiet-tone P-129 "Later" (the Home card holds it open).
+struct GiftIncompleteScreen: View {
+    let amountLabel: String
+    let destinationLabel: String
+    var working: Bool = false
+    var giveAction: () -> Void = {}
+    var laterAction: () -> Void = {}
+
+    var body: some View {
+        TitheExitGateFrame(contentTop: ConsequenceConfirmScreen.Metrics.top, gap: ConsequenceConfirmScreen.Metrics.gap) {
+            TitheExitGateFigure(value: amountLabel, label: destinationLabel)
+            Text(Copy.headline)
+                .font(TitheTypography.headlineMedium)
+                .tracking(TitheTypography.RedesignTracking.homeStatusHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeStatusHeadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Copy.line)
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                // The board's 19 / 1.35 line, full column width: the 19pt box at 1.32.
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            TithePillButton(Copy.giveCTA, style: .glass, enabled: !working, action: giveAction)
+            TithePillButton(ConsequenceConfirmScreen.Copy.later, style: .quietTone, action: laterAction)
+        }
+    }
+
+    enum Copy {
+        /// P-130 (FINAL).
+        static let headline = "The gift didn't complete."
+        /// P-131 (FINAL).
+        static let line = "It stays open in your record. Give when you're ready."
+        /// FINAL (the B4 gift arm's "Give now").
+        static let giveCTA = "Give now"
+    }
+}
+
 // `#Preview` is NOT implicitly DEBUG-only — it expands in Release too, so a preview
 // that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
 // a property default did. The previews stay fixture-driven; the fence is what keeps

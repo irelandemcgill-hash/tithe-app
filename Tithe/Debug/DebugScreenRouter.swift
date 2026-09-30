@@ -768,15 +768,21 @@ struct DebugScreenRouter: View {
             // No new `ScreenNode` (the id universe stays 104, `DebugScreenRouterPinTests:105`);
             // without the flag this case is byte-identical to before.
             //
-            // Step 3, Task 10: the board's E4. `-titheCauseVariant` is E4 Philanthropy;
+            // Step 3, Tasks 10 and 11: the board's E4. `-titheCauseVariant` is E4 Philanthropy;
+            // `-titheSeedConsequence gift` is E5 (a gift that did not complete);
             // `-titheSeedReachability offline` is U7 (E4 Future offline).
-            ConsequenceConfirmScreen(
-                amountLabel: ScreenFixtures.futureAmountLabel,
-                destinationLabel: ScreenFixtures.causeVariant ? ScreenFixtures.conseqConfirmCauseDestinationLabel
-                                                              : ScreenFixtures.conseqConfirmDestinationLabel,
-                variant: ScreenFixtures.causeVariant ? .given : .claim,
-                isOnline: ReachabilityMonitor.debugOverride(arguments: ProcessInfo.processInfo.arguments) ?? true
-            )
+            if ProcessInfo.processInfo.arguments.value(after: "-titheSeedConsequence") == "gift" {
+                GiftIncompleteScreen(amountLabel: ScreenFixtures.futureAmountLabel,
+                                     destinationLabel: ScreenFixtures.conseqConfirmCauseDestinationLabel)
+            } else {
+                ConsequenceConfirmScreen(
+                    amountLabel: ScreenFixtures.futureAmountLabel,
+                    destinationLabel: ScreenFixtures.causeVariant ? ScreenFixtures.conseqConfirmCauseDestinationLabel
+                                                                  : ScreenFixtures.conseqConfirmDestinationLabel,
+                    variant: ScreenFixtures.causeVariant ? .given : .claim,
+                    isOnline: ReachabilityMonitor.debugOverride(arguments: ProcessInfo.processInfo.arguments) ?? true
+                )
+            }
 
         // MARK: Phase 7 — obligation
         case .obLapsed:

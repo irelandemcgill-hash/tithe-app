@@ -259,6 +259,29 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(arm.contains(".environmentObject(authService)"))
     }
 
+    /// Step 3, Task 11: E5 replaces the shipped fallback for a gift that did not complete. "Give
+    /// now" closes the cover FIRST and then opens the gift through the same one call, so the
+    /// donation cover never presents over this one; a gift with no cause set goes to the picker.
+    ///
+    /// *** NAMED MUTANT `e5-settle-first`: `give()` opens the gift before `finish()`; dies. ***
+    func test_e5GivesThroughTheSameCallAfterTheCoverCloses() throws {
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed), .giftIncomplete)
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
+        guard let give = flow.range(of: "private func give() {"),
+              let end = flow.range(of: "private static func settle(", range: give.upperBound..<flow.endIndex) else {
+            return XCTFail("give() not found")
+        }
+        let body = String(flow[give.upperBound..<end.lowerBound])
+        guard let close = body.range(of: "finish()\n        let service"),
+              let open = body.range(of: "Self.settle(") else { return XCTFail("give() order not found") }
+        XCTAssertLessThan(close.lowerBound, open.lowerBound, "the cover closes before the gift opens")
+        XCTAssertTrue(body.contains("RedesignFulfillFlow.needsCauseBeforeGiving("), "no cause set: the picker, as B4")
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        let flagged = String(app[(app.range(of: "if let node = RedesignExitChain.consequenceConfirm(")!.lowerBound)...].prefix(1400))
+        XCTAssertTrue(flagged.contains("ConsequenceConfirmationView(autoDismisses: false)"),
+                      "the shipped view stays the fallback for every pair the redesign does not draw")
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame
@@ -390,10 +413,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {
         XCTAssertEqual(RedesignExitChain.consequenceNode(method: .future, outcome: .owed), .claim)
         XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .completed), .given)
-        XCTAssertNil(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed))
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed), .giftIncomplete)
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .owed))
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .completed))
-        XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .owed))
+        XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .owed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .completed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .wellbeing, outcome: .completed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: nil, outcome: .owed))

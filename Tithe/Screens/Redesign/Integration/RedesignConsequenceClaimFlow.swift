@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - RedesignConsequenceClaimFlow
 //
-// Step 3, Task 10 (her rulings Q13, Q25; register section T addendum 45). The seam between the
-// redesign consequence screen that ACTS (E4 Future's claim) and the
+// Step 3, Tasks 10 and 11 (her rulings Q13, Q14, Q25; register section T addendum 45). The seam
+// between the two redesign consequence screens that ACT (E4 Future's claim, E5's gift) and the
 // shipped money path. It reaches the rail through ONE call, the same entry point the B4 sheet uses
 // (`RedesignFulfillFlow.claim`): `settlementService.settle(record:userId:)`. No gated file is
 // edited; the record is READ from the store the way Home reads it, at tap time.
@@ -11,11 +11,13 @@ import SwiftUI
 // Results are routed as B4 routes them: a failed check stays on E4 and says P-98 there; a claim
 // with no destination account stays and says the link instruction (Home's own words for
 // `.needsRelink`); every other result closes the cover and Home renders the record's truth
-// (pending is H6, settled is H7).
+// (pending is H6, settled is H7). E5 closes the cover FIRST and then opens the gift, so the
+// donation cover (hosted on its own background node in `TitheApp`) is never asked to present over
+// this one.
 //
 // U7 (her ruling 2): offline, E4 draws P-153 and no claim; nothing is queued.
 struct RedesignConsequenceClaimFlow: View {
-    enum Kind: Equatable { case futureClaim }
+    enum Kind: Equatable { case futureClaim, giftIncomplete }
 
     let kind: Kind
     let amountLabel: String
@@ -28,6 +30,7 @@ struct RedesignConsequenceClaimFlow: View {
     @ObservedObject private var reachability = ReachabilityMonitor.shared
     @State private var working = false
     @State private var notice: String?
+    @State private var isPresentingCausePicker = false
 
     var body: some View {
         switch kind {
@@ -43,6 +46,18 @@ struct RedesignConsequenceClaimFlow: View {
                 laterAction: finish
             )
             .allowsHitTesting(!working)
+        case .giftIncomplete:
+            GiftIncompleteScreen(
+                amountLabel: amountLabel,
+                destinationLabel: destinationLabel,
+                working: working,
+                giveAction: give,
+                laterAction: finish
+            )
+            // Hunt #18's picker, as B4 presents it: a gift with no cause set goes to the picker.
+            .sheet(isPresented: $isPresentingCausePicker) {
+                Screen9C_CharityPicker(settingsMode: true)
+            }
         }
     }
 
@@ -95,8 +110,29 @@ struct RedesignConsequenceClaimFlow: View {
         }
     }
 
+    /// "Give now": the gift the B4 sheet opens, after this cover has closed.
+    private func give() {
+        guard !working else { return }
+        if RedesignFulfillFlow.needsCauseBeforeGiving(method: .cause,
+                                                       hasSelectedCharity: DonationStore().loadSelectedCharity() != nil) {
+            isPresentingCausePicker = true
+            return
+        }
+        guard let record = Self.actionableRecord(records: ConsequenceStore().loadAll(), method: .cause, now: Date()) else {
+            finish()
+            return
+        }
+        working = true
+        finish()
+        let service = settlementService
+        let userId = authService.currentUser?.uid ?? ""
+        Task { @MainActor in
+            _ = await Self.settle(record, service: service, userId: userId)
+        }
+    }
+
     /// The ONE call into the rail, the B4 sheet's own entry point. The service and the user id are
-    /// captured at tap time.
+    /// captured at tap time, so a cover that closes first (E5) never reads its environment late.
     private static func settle(_ record: ConsequenceRecord, service: SettlementService,
                                userId: String) async -> SettlementService.SettleResult {
         await service.settle(record: record, userId: userId)

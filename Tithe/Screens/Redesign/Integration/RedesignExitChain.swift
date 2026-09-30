@@ -134,18 +134,20 @@ enum RedesignExitChain {
         )
     }
 
-    // MARK: conseqConfirm: E4 (ruling L11; step 3, Task 10)
+    // MARK: conseqConfirm: E4 and E5 (ruling L11; step 3, Tasks 10 and 11)
 
     /// What the consequence cover draws for each `(method, outcome)` pair after an early exit.
     /// A Future exit ends `.owed` (the member's transfer is outstanding): E4's claim surface. A
-    /// gift that completed: E4 Philanthropy. Everything else has no draw and keeps the shipped
-    /// view (FD-38).
-    enum ConsequenceNode: Equatable { case claim, given }
+    /// gift that completed: E4 Philanthropy. A gift that did not complete (`.owed` on a cause):
+    /// E5, which replaces the shipped lowercase confirmation (step 3, Task 11). Everything else
+    /// has no draw and keeps the shipped view (FD-38).
+    enum ConsequenceNode: Equatable { case claim, given, giftIncomplete }
 
     nonisolated static func consequenceNode(method: TitheMethod?, outcome: ConsequenceOutcome) -> ConsequenceNode? {
         switch (method, outcome) {
         case (.future, .owed): return .claim
         case (.cause, .completed): return .given
+        case (.cause, .owed): return .giftIncomplete
         default: return nil
         }
     }
@@ -187,6 +189,9 @@ enum RedesignExitChain {
             case .given:
                 ConsequenceConfirmScreen(amountLabel: amount, destinationLabel: destinationLabel,
                                          variant: .given, laterAction: doneAction)
+            case .giftIncomplete:
+                RedesignConsequenceClaimFlow(kind: .giftIncomplete, amountLabel: amount,
+                                             destinationLabel: destinationLabel, finish: doneAction)
             }
         }
     }
