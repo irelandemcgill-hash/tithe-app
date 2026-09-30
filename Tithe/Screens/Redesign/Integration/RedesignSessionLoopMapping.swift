@@ -459,11 +459,11 @@ enum RedesignSessionLoopMapping {
         let figure: String?
         /// "steps to go" (P-136) under the figure; another unit carries its own word.
         let figureLabel: String
-        /// Any further goal still short, one line each ("20 min to go"): one display number per
-        /// screen, so a compound goal's second goal is a line, not a second figure.
-        let otherGoals: [String]
-        /// One track per goal drawn (delivered / target).
-        let fractions: [Double]
+        /// One entry per goal drawn, each its line over its own track (2026-09-30, picture fixes T6,
+        /// addendum 48: the tracks had all stacked after the lines, unpaired from their goals). The
+        /// hero's line is nil (its line is the figure label); any further goal still short is a
+        /// line ("20 min to go"): one display number per screen, so a second goal is not a figure.
+        let goals: [EarnBackGoal]
         /// P-137, or its derived "and" form for a compound goal.
         let untilLine: String
     }
@@ -472,6 +472,13 @@ enum RedesignSessionLoopMapping {
     /// "Apps stay shielded until 8,000 steps, or until 5:30 PM." (P-136, P-137, FINAL) for one
     /// steps goal; another unit or a compound goal takes the derived forms ("20 min to go",
     /// "Apps stay shielded until 8,000 steps and 30 min, or until 5:30 PM."), reported for her word.
+    /// One goal on E7: its line (nil for the hero, whose words are the figure's label) and its
+    /// track, delivered / target to the hundredth as E8's rows draw it.
+    struct EarnBackGoal: Equatable {
+        let line: String?
+        let fraction: Double
+    }
+
     static func earnBackLabels(components: [FitnessComponent], scheduledEnd: Date,
                                timeZone: TimeZone = .current) -> EarnBackLabels {
         let short = shortComponents(components)
@@ -487,8 +494,14 @@ enum RedesignSessionLoopMapping {
         return EarnBackLabels(
             figure: hero.map { movementFigure(toGo($0)) },
             figureLabel: hero.map { toGoLabel(type: $0.type) } ?? "",
-            otherGoals: short.dropFirst().map { LedgerNarrative.movementPhrase(goalType: $0.type, amount: toGo($0)) + " " + EarnBackScreen.Copy.toGoSuffix },
-            fractions: drawn.map { $0.target > 0 ? min(1, max(0, $0.current / $0.target)) : 0 },
+            goals: drawn.enumerated().map { index, c in
+                // `drawn` is `short` whenever a goal is short, so index 0 is the hero; with every
+                // goal met there is no figure and no line, only each goal's full track.
+                let line = short.isEmpty || index == 0 ? nil
+                    : LedgerNarrative.movementPhrase(goalType: c.type, amount: toGo(c)) + " " + EarnBackScreen.Copy.toGoSuffix
+                let fraction = c.target > 0 ? (min(1, max(0, c.current / c.target)) * 100).rounded() / 100 : 0
+                return EarnBackGoal(line: line, fraction: fraction)
+            },
             untilLine: String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
         )
     }

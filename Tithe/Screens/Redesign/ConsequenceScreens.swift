@@ -246,15 +246,16 @@ struct ConsequenceCompletedScreen: View {
 /// photograph (400pt, the board's scrim: ground at 60% to clear at 28%, clear to 55%, then the
 /// ground), then the column 56pt up into it (`padding:0 28px 28px;gap:22px`): the time-of-day
 /// eyebrow (Futura 12 caps at 85%), what the first goal still short needs (Bold 96) over P-136
-/// "steps to go" (Roman 18 at 75%), any further goal as a line, the 6pt track (red: this is the
-/// shield's schedule, which the red rule allows), P-137 (Roman 17 / 1.35 at 75%), and the quiet
+/// "steps to go" (Roman 18 at 75%), then for each goal its line (any goal after the hero) and its
+/// own 6pt track right under it (red: this is the shield's schedule, which the red rule allows;
+/// picture fixes T6 paired them), P-137 (Roman 17 / 1.35 at 75%), and the quiet
 /// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
 struct EarnBackScreen: View {
     let eyebrow: String
     let figure: String?
     let figureLabel: String
-    var otherGoals: [String] = []
-    var fractions: [Double] = []
+    /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
+    var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
     let untilLine: String
     var carryForwardAction: () -> Void = {}
 
@@ -279,22 +280,14 @@ struct EarnBackScreen: View {
                     if let figure {
                         TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
                     }
-                    ForEach(otherGoals, id: \.self) { line in
-                        Text(line)
-                            .font(TitheTypography.bodyLarge)
-                            .foregroundStyle(TitheDark.ink75)
-                            .titheLineBox(.homeFigureCaption)
-                    }
-                    ForEach(Array(fractions.enumerated()), id: \.offset) { _, fraction in
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
-                                Capsule().fill(TitheDark.red)
-                                    .frame(width: geo.size.width * min(1, max(0, fraction)))
-                            }
+                    ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
+                        if let line = goal.line {
+                            Text(line)
+                                .font(TitheTypography.bodyLarge)
+                                .foregroundStyle(TitheDark.ink75)
+                                .titheLineBox(.homeFigureCaption)
                         }
-                        .frame(height: Metrics.trackHeight)
-                        .accessibilityHidden(true)
+                        Track(fraction: goal.fraction)
                     }
                     Text(untilLine)
                         .font(TitheTypography.bodyMedium)
@@ -312,6 +305,24 @@ struct EarnBackScreen: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+    }
+
+    /// One goal's 6pt track (red: the shield's schedule, which the red rule allows), drawn right
+    /// under the goal it measures.
+    private struct Track: View {
+        let fraction: Double
+
+        var body: some View {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                    Capsule().fill(TitheDark.red)
+                        .frame(width: geo.size.width * min(1, max(0, fraction)))
+                }
+            }
+            .frame(height: Metrics.trackHeight)
+            .accessibilityHidden(true)
+        }
     }
 
     enum Copy {

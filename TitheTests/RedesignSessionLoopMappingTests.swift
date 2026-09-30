@@ -393,21 +393,28 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(single.figureLabel, "steps to go")                                         // P-136
         XCTAssertEqual(single.untilLine, "Apps stay shielded until 8,000 steps, or until 5:30 PM.")  // P-137
         XCTAssertEqual(single.untilLine, String(format: EarnBackScreen.Copy.untilFormat, "8,000", "5:30 PM"))
-        XCTAssertEqual(single.otherGoals, [])
-        XCTAssertEqual(single.fractions, [0.4])
+        // 2026-09-30 (picture fixes T6, addendum 48): each goal carries its own line and track.
+        XCTAssertEqual(single.goals, [.init(line: nil, fraction: 0.4)])
         let both = RedesignSessionLoopMapping.earnBackLabels(components: [
             C(type: .steps, target: 8_000, current: 3_200), C(type: .exerciseMinutes, target: 30, current: 10)],
                                                              scheduledEnd: end, timeZone: utc)
         XCTAssertEqual(both.figure, "4,800")
-        XCTAssertEqual(both.otherGoals, ["20 min to go"])
+        // The hero's line is its figure label; the second goal's line sits over its own track.
+        XCTAssertEqual(both.goals, [.init(line: nil, fraction: 0.4), .init(line: "20 min to go", fraction: 0.33)])
         XCTAssertEqual(both.untilLine, "Apps stay shielded until 8,000 steps and 30 min, or until 5:30 PM.")
-        XCTAssertEqual(both.fractions.count, 2)
         let stepsMet = RedesignSessionLoopMapping.earnBackLabels(components: [
             C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)],
                                                                  scheduledEnd: end, timeZone: utc)
         XCTAssertEqual(stepsMet.figure, "20")
         XCTAssertEqual(stepsMet.figureLabel, "min to go")
         XCTAssertEqual(stepsMet.untilLine, "Apps stay shielded until 30 min, or until 5:30 PM.")
+        XCTAssertEqual(stepsMet.goals, [.init(line: nil, fraction: 0.33)], "a met goal draws no track")
+        // Every goal met: no figure, each goal's full track, and no line.
+        let allMet = RedesignSessionLoopMapping.earnBackLabels(components: [
+            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 30)],
+                                                               scheduledEnd: end, timeZone: utc)
+        XCTAssertNil(allMet.figure)
+        XCTAssertEqual(allMet.goals, [.init(line: nil, fraction: 1), .init(line: nil, fraction: 1)])
     }
 
     /// M1 test (c): each E6 choice makes its own engine call.

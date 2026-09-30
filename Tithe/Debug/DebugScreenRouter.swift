@@ -756,7 +756,7 @@ struct DebugScreenRouter: View {
                     components: ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
                     scheduledEnd: ScreenFixtures.earnBackEnd)
                 EarnBackScreen(eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
-                               otherGoals: labels.otherGoals, fractions: labels.fractions, untilLine: labels.untilLine)
+                               goals: labels.goals, untilLine: labels.untilLine)
             } else {
             // B2 fix round: `-titheSeedFitnessExit compoundBothShort` draws a compound E8 (a row per
             // goal still short).

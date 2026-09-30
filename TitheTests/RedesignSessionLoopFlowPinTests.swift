@@ -491,6 +491,30 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.earnBackComponents(defaults: defaults).first?.current, 3_200)
     }
 
+    /// Step 3 picture fixes, T6 (her review, addendum 48): on a compound E7 each track sits under
+    /// its own goal. One `ForEach` over the goals draws a goal's line and then its track, so no
+    /// track can drift away from the goal it measures.
+    ///
+    /// *** NAMED MUTANT `fixb-t6-tracks-after-lines`: all lines, then all tracks (two loops); dies. ***
+    func test_e7PairsEachTrackWithItsGoal() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        XCTAssertEqual(body.components(separatedBy: "ForEach(").count - 1, 1, "one loop draws every goal")
+        let loop = try XCTUnwrap(Self.balanced(body, from: "ForEach(Array(goals.enumerated()), id: \\.offset) { _, goal in"))
+        let line = try XCTUnwrap(loop.range(of: "if let line = goal.line {"))
+        let track = try XCTUnwrap(loop.range(of: "Track(fraction: goal.fraction)"))
+        XCTAssertLessThan(line.lowerBound, track.lowerBound, "a goal's line, then its track")
+        let figure = try XCTUnwrap(body.range(of: "TitheExitGateFigure("))
+        let loopStart = try XCTUnwrap(body.range(of: "ForEach("))
+        let until = try XCTUnwrap(body.range(of: "Text(untilLine)"))
+        XCTAssertLessThan(figure.lowerBound, loopStart.lowerBound, "the figure, then the goals")
+        XCTAssertLessThan(loopStart.lowerBound, until.lowerBound, "the goals, then the until-line")
+        for retired in ["otherGoals", "fractions"] {
+            XCTAssertFalse(e7.contains(retired), "E7 no longer splits lines from tracks (\(retired))")
+        }
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

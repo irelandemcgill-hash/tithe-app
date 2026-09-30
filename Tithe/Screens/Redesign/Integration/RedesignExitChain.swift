@@ -110,8 +110,7 @@ enum RedesignExitChain {
                     eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
                     figure: labels.figure,
                     figureLabel: labels.figureLabel,
-                    otherGoals: labels.otherGoals,
-                    fractions: labels.fractions,
+                    goals: labels.goals,
                     untilLine: labels.untilLine,
                     carryForwardAction: { sessionService.chooseFitnessDebt() }
                 )
