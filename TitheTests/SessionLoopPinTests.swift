@@ -1389,4 +1389,17 @@ extension SessionLoopPinTests {
         XCTAssertEqual(RedesignSetupFlow.shieldedCount(defaults: suite), BlockedApps.shieldedCount(selection),
                        "the same selection reads the same count on S1 and S3")
     }
+
+    /// Step 3 final fix wave (review, Important): S5 (and H3) state the same count S1 and S3 do.
+    /// `HomeView.activeAppCount` feeds both, and read `applicationTokens` alone.
+    ///
+    /// *** NAMED MUTANT `ff2-apps-only` (`activeAppCount` back to `selection.applicationTokens.count`):
+    /// dies here. ***
+    func test_finalFix_s5CountsWhatS1AndS3Count() throws {
+        let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        let body = try XCTUnwrap(home.range(of: "private var activeAppCount: Int? {").map { String(home[$0.upperBound...].prefix(300)) })
+        XCTAssertTrue(body.contains("let count = BlockedApps.shieldedCount(selection)"), "apps + categories, the one count")
+        XCTAssertFalse(body.contains("applicationTokens"), "apps alone undercounts a category pick")
+        XCTAssertTrue(home.contains("return activeAppCount"), "S5's cover count reads activeAppCount")
+    }
 }

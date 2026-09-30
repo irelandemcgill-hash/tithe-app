@@ -1570,9 +1570,13 @@ struct HomeView: View {
     /// Shielded-app count from the persisted selection — real tokens, the
     /// same source a session start requires (names are display strings and
     /// are never parsed back into counts; audit P0-1's lesson).
+    ///
+    /// Step 3 final fix wave (review, Important): `BlockedApps.shieldedCount`, apps + categories,
+    /// the ONE count S1 and S3 state. It read `applicationTokens` alone, so "5 apps" on S3 became
+    /// "3 apps" on S5 (and H3), and a categories-only pick drew no Shielded cell.
     private var activeAppCount: Int? {
         guard let selection = BlockedApps.persistedSelection else { return nil }
-        let count = selection.applicationTokens.count
+        let count = BlockedApps.shieldedCount(selection)
         return count > 0 ? count : nil
     }
 
