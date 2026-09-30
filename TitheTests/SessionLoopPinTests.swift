@@ -695,6 +695,12 @@ extension SessionLoopPinTests {
             code.range(of: "struct CommitUnlockScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
         })
         XCTAssertTrue(shield.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
+        // Controller ruling 2026-09-30: the time left at the S5 frame's 112, -0.045em.
+        // *** NAMED MUTANT `a2-figure-84` (the figure back on `homeActiveFigure`): dies here. ***
+        XCTAssertTrue(shield.contains(".font(TitheTypography.shieldTimeLeftFigure)"))
+        XCTAssertTrue(shield.contains(".tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)"))
+        XCTAssertEqual(TitheTypography.RedesignTracking.shieldTimeLeftFigure, 112 * -0.045, accuracy: 0.0001)
+        XCTAssertEqual(TitheTypography.shieldTimeLeftFigure, Font.custom(TitheTypography.Face.bold, size: 112, relativeTo: .largeTitle))
         XCTAssertEqual(shield.components(separatedBy: "HomeShieldEdge()").count - 1, 1, "one red edge")
         XCTAssertEqual(shield.components(separatedBy: "marksShield: true").count - 1, 1, "on the shielded cell")
         XCTAssertTrue(shield.contains("cell(key: Copy.shieldedKey, value: shieldedLabel, line: nil, marksShield: true)"))

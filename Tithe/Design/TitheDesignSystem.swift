@@ -1002,6 +1002,13 @@ struct TitheTypography {
     /// `font-weight:700;font-size:52px;letter-spacing:-0.03em`): the same face, size and tracking as
     /// `homeRecordDisplayFigure`, named for its role.
     static var sessionReclaimedHeadline: Font { homeRecordDisplayFigure }
+    /// Step 3, Task 3 (controller ruling, 2026-09-30) — S5's time left, "1h 27m" over "left to
+    /// reclaim", at the S5 frame's size (`Session Loop Workbench.dc.html`, S5:
+    /// `font-weight:700;font-size:112px;letter-spacing:-0.045em;line-height:0.92`). The board drew
+    /// the retired clock "1:27" at this size; the duration keeps the size and scales down to fit
+    /// the column (`ShieldScreen.Metrics.figureMinimumScale`) rather than wrap. Natural line, so
+    /// no `LineBox`.
+    static let shieldTimeLeftFigure = Font.custom(Face.bold, size: 112, relativeTo: .largeTitle)
     /// Step 2, Task 12 — H11's insight line, "Tuesdays are your most focused day."
     /// (`Home Workbench.dc.html`, H11: `font-weight:500;font-size:22px;line-height:1.3;
     /// letter-spacing:-0.01em`). Medium 22, `homeProtectedLine`'s face and size.
@@ -1101,6 +1108,8 @@ struct TitheTypography {
         static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
         /// Step 3, Task 4 — see `sessionReclaimedHeadline`'s own doc comment.
         static var sessionReclaimedHeadline: CGFloat { homeRecordDisplayFigure }
+        /// Step 3, Task 3 — see `shieldTimeLeftFigure`'s own doc comment.
+        static let shieldTimeLeftFigure: CGFloat = -5.04   // 112 × -0.045
         /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
         static let homeInsightLine: CGFloat = -0.22   // 22 × -0.01
     }
@@ -1578,6 +1587,8 @@ struct TitheTypography {
         ("homeSettledLine", homeSettledLine),
         // Step 2, Task 12 (H11) — the board's H11 markup.
         ("homeRecordDisplayFigure", homeRecordDisplayFigure),
+        // Step 3, Task 3 (S5's time left) — the board's S5 frame.
+        ("shieldTimeLeftFigure", shieldTimeLeftFigure),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not

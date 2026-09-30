@@ -371,7 +371,7 @@ struct CommitReviewScreen: View {
 /// Bold 30 at -0.02em, the line Roman 15 at 75%), flexible space, and the quiet "End early".
 ///
 /// Her rulings over the board: the time left is a DURATION, "1h 27m", never the board's "1:27"
-/// (addendum 36; drawn at H3's Bold 84, the size she draws the duration at); the stake cell
+/// (addendum 36; drawn at the board's Bold 112, controller ruling 2026-09-30); the stake cell
 /// names the member's destination through the resolver, never "your savings"; the 3px red edge
 /// marks the shielded cell only (the shield and its schedule). An empty value is an absent cell
 /// (no zero-value cells). A Fitness member's stake is the goal in its units, with no line.
@@ -433,8 +433,8 @@ struct ShieldScreen: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(timeLeft)
-                    .font(TitheTypography.homeActiveFigure)
-                    .tracking(TitheTypography.RedesignTracking.homeActiveFigure)
+                    .font(TitheTypography.shieldTimeLeftFigure)
+                    .tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)
                     .foregroundStyle(TitheDark.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(Metrics.figureMinimumScale)
