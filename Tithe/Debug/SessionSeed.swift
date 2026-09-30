@@ -22,7 +22,10 @@ enum SessionSeed {
                                   // Step 3, Task 5: S3 for a Fitness member (the goal in its units).
                                   "commitReviewFitness",
                                   // Step 3, Task 7: S1 for a Fitness member (the goal in the hero).
-                                  "sessionSetupFitness"]
+                                  "sessionSetupFitness",
+                                  // Picture fixes T5 (R2): E1 at 40 seconds reclaimed, where the year
+                                  // rounds to 0 h and the tiles and the P-157 line are absent.
+                                  "commitUnlockFirstMinute"]
 
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedSession"), nodes.contains(name) else { return nil }
@@ -78,7 +81,7 @@ enum SessionSeed {
 
     /// Per node, the engine values that make the live mapping reproduce the fixture strings
     /// (`ScreenFixtures.swift:279-341`): "1:12" on the dial at the markup's 0.42 progress, "38m" /
-    /// "8h" / "104h" on unlock, "3h" on the gates and completion, "20:00 to 22:00" on review.
+    /// "2h 32m" / "32h 56m" on unlock (picture fixes T5), "3h" on the gates and completion, "20:00 to 22:00" on review.
     static func values(for node: String) -> Values {
         switch node {
         case "sessionSetup", "commitPaths", "commitReview", "commitReviewFitness", "sessionSetupFitness":
@@ -94,6 +97,8 @@ enum SessionSeed {
             return Values(phase: "active", durationMinutes: 780, remainingSeconds: 750 * 60, elapsedSeconds: 30 * 60, lastSessionDurationSeconds: 0)
         case "commitUnlock":
             return Values(phase: "earlyExitUnlock", durationMinutes: 120, remainingSeconds: 82 * 60, elapsedSeconds: 38 * 60, lastSessionDurationSeconds: 0)
+        case "commitUnlockFirstMinute":
+            return Values(phase: "earlyExitUnlock", durationMinutes: 120, remainingSeconds: 120 * 60 - 40, elapsedSeconds: 40, lastSessionDurationSeconds: 0)
         case "exitPending":
             return Values(phase: "earlyExitPending", durationMinutes: 180, remainingSeconds: 3 * 3_600, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
         case "exitConfirm":

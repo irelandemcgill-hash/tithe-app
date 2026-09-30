@@ -114,31 +114,56 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     }
 
 
-    // MARK: - commitUnlock (ruling L7)
+    // MARK: - commitUnlock (addendum 48 reverses ruling L7: the tiles project the hero figure)
 
-    func test_unlockTilesFollowTheSpecDurationTimesFourAndFiftyTwo() {
-        let labels = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 38 * 60, durationMinutes: 120)
+    /// Step 3 picture fixes, T5 (her review, addendum 48). The tiles project what the member has
+    /// ACTUALLY reclaimed, the hero figure, × 4 and × 52. 2026-09-30 correction: ruling L7 had them
+    /// project the full length (38m of a 2h hour read "8h" / "104h"); her review reverses it, so the
+    /// old `XCTAssertNotEqual(labels.month, fmtDur(38 * 60 * 4))` row is retired, not inverted in place.
+    ///
+    /// *** NAMED MUTANT `fixb-t5-duration`: project the length (`durationMinutes`) again; the 38m row dies. ***
+    /// *** NAMED MUTANT `fixb-t5-no-zero-guard`: drop the zero guard (R2); the 60 s row dies. ***
+    /// *** NAMED MUTANT `fixb-t5-seconds`: project the raw seconds, not the hero's minutes; the 38m 5s row dies. ***
+    func test_unlockTilesProjectTheReclaimedFigure() {
+        let labels = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 38 * 60)
+        XCTAssertEqual(labels.reclaimed, "38m")
+        XCTAssertEqual(labels.month, "2h 32m")
+        XCTAssertEqual(labels.year, "32h 56m")
+        XCTAssertEqual(labels.yearHours, "32")
         XCTAssertEqual(labels.reclaimed, ScreenFixtures.commitUnlockReclaimedLabel)
         XCTAssertEqual(labels.month, ScreenFixtures.commitUnlockMonthLabel)
         XCTAssertEqual(labels.year, ScreenFixtures.commitUnlockYearLabel)
-        // The shipped view multiplies ELAPSED; the spec multiplies DURATION. 38m × 4 would be 2h 32m.
-        XCTAssertNotEqual(labels.month, TitheType.fmtDur(38 * 60 * 4))
-        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 25).reclaimed, "0m")
+        XCTAssertEqual(labels.yearHours, ScreenFixtures.commitUnlockYearHoursLabel)
+
+        // The tiles multiply the whole minutes the hero shows: a live clock a few seconds past 38
+        // minutes still reads "32h 56m", never "33h" beside "38m".
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 38 * 60 + 5), labels)
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 38 * 60 + 59), labels)
+
+        // R2: while the year rounds to 0 h, no tile and no P-157 line (no zero-value cell).
+        let firstMinute = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 60)
+        XCTAssertEqual(firstMinute, .init(reclaimed: "1m", month: nil, year: nil, yearHours: nil))
+        XCTAssertNil(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 119).yearHours)
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0),
+                       .init(reclaimed: "0m", month: nil, year: nil, yearHours: nil))
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: -5).reclaimed, "0m")
+        // Two whole minutes is the first hero whose year reaches a whole hour: the projection shows.
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 120),
+                       .init(reclaimed: "2m", month: "8m", year: "1h 44m", yearHours: "1"))
     }
 
     /// Step 3, Task 9 (P-157, Q10). E1's line quotes the year tile in whole hours, rounded down as
-    /// the board rounds "28h 36m" to "28 hours" (never up to an hour not yet reclaimed).
+    /// the board rounds "28h 36m" to "28 hours" (never up to an hour not yet reclaimed). T5: the
+    /// year is now the reclaimed figure × 52, so 33 minutes reclaimed is the board's "28 hours".
     ///
     /// *** NAMED MUTANT `s3t9-hours-nearest`: round to the nearest hour (33 min a week reads 29); dies. ***
     func test_unlockLineQuotesTheYearTileInWholeHours() {
-        let board = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 33)
+        let board = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 33 * 60)
         XCTAssertEqual(board.year, "28h 36m")
         XCTAssertEqual(board.yearHours, "28")
-        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 120).yearHours,
-                       ScreenFixtures.commitUnlockYearHoursLabel)
-        XCTAssertEqual(ScreenFixtures.commitUnlockYearHoursLabel, "104")
-        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 90).yearHours, "78")
-        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: -5).yearHours, "0")
+        XCTAssertEqual(ScreenFixtures.commitUnlockYearHoursLabel, "32")
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 90 * 60).yearHours, "78")
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 120 * 60).yearHours, "104")
     }
 
     /// Step 3, Task 9 (P-126, Q12). E3's primary names the path's verb: a gift is given.

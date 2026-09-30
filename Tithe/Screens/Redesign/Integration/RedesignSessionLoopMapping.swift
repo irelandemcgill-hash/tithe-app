@@ -256,24 +256,36 @@ enum RedesignSessionLoopMapping {
         }
     }
 
-    // MARK: - commitUnlock (G9, ruling L7: the tiles follow the spec, duration × 4 and × 52)
+    // MARK: - commitUnlock (G9; the tiles project the reclaimed figure, addendum 48)
+    //
+    // 2026-09-30 correction (step 3 picture fixes T5, her review in addendum 48): ruling L7 had the
+    // tiles project the hour's full LENGTH × 4 and × 52 (38m of a 2h hour read "8h" / "104h").
+    // Her review reverses it: the tiles project what the member has actually reclaimed, the hero
+    // figure, in the whole minutes it shows. R2: while the year rounds to 0 h (under 2 minutes
+    // reclaimed, since 1m × 52 is 52m) the tiles and the P-157 line are absent (nil) rather than
+    // drawn at zero.
 
     struct UnlockLabels: Equatable {
         let reclaimed: String
-        let month: String
-        let year: String
+        /// nil when the year projection rounds to 0 h (R2): E1 draws no tiles.
+        let month: String?
+        let year: String?
         /// Step 3, Task 9 (P-157): the year tile in whole hours for E1's line, rounded DOWN as
-        /// the board rounds "28h 36m" to "28 hours" (never an hour not yet reclaimed).
-        let yearHours: String
+        /// the board rounds "28h 36m" to "28 hours" (never an hour not yet reclaimed). nil with
+        /// the tiles (R2): E1 draws no line.
+        let yearHours: String?
     }
 
-    static func unlockLabels(elapsedSeconds: Int, durationMinutes: Int) -> UnlockLabels {
-        let duration = max(0, durationMinutes) * 60
-        let yearSeconds = duration * 52
-        return UnlockLabels(reclaimed: TitheType.fmtDur(max(0, elapsedSeconds)),
-                            month: TitheType.fmtDur(duration * 4),
-                            year: TitheType.fmtDur(yearSeconds),
-                            yearHours: String(yearSeconds / secondsPerHour))
+    static func unlockLabels(elapsedSeconds: Int) -> UnlockLabels {
+        // The whole minutes the hero shows (`fmtDur` floors), so the tiles are exactly the hero
+        // × 4 and × 52: 38 min 5 s reads "38m" / "32h 56m", never "38m" / "33h".
+        let reclaimed = max(0, elapsedSeconds) / secondsPerMinute * secondsPerMinute
+        let yearSeconds = reclaimed * 52
+        let hidesProjection = yearSeconds / secondsPerHour == 0
+        return UnlockLabels(reclaimed: TitheType.fmtDur(reclaimed),
+                            month: hidesProjection ? nil : TitheType.fmtDur(reclaimed * 4),
+                            year: hidesProjection ? nil : TitheType.fmtDur(yearSeconds),
+                            yearHours: hidesProjection ? nil : String(yearSeconds / secondsPerHour))
     }
 
     private static let secondsPerHour = 3_600

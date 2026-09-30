@@ -1222,8 +1222,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         // A1 review (2026-09-30): sixteen, with S5's two duration captures; seventeen with S3's
         // Fitness capture (step 3, Task 5).
         // Eighteen with S1's Fitness capture (step 3, Task 7).
-        XCTAssertEqual(SessionSeed.nodes.count, 18,
-                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong, commitReviewFitness, sessionSetupFitness")
+        // Nineteen with E1's first-minute capture (2026-09-30, picture fixes T5, R2).
+        XCTAssertEqual(SessionSeed.nodes.count, 19,
+                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong, commitReviewFitness, sessionSetupFitness, commitUnlockFirstMinute")
+        let firstMinute = SessionSeed.values(for: "commitUnlockFirstMinute")
+        XCTAssertEqual(firstMinute.phase, "earlyExitUnlock")
+        XCTAssertNil(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: firstMinute.elapsedSeconds).yearHours,
+                     "the first-minute seed draws E1 without tiles or line")
+        XCTAssertEqual(firstMinute.elapsedSeconds + firstMinute.remainingSeconds, firstMinute.durationMinutes * 60)
         XCTAssertEqual(SessionSeed.setupStep(for: "sessionSetupFitness"), 0)
         XCTAssertEqual(SessionSeed.setupStep(for: "commitReviewFitness"), 2)
         XCTAssertEqual(SessionSeed.method(for: "commitReviewFitness"), .wellbeing)
@@ -1257,7 +1263,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let v = SessionSeed.values(for: "sessionActive")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: v.remainingSeconds), ScreenFixtures.shieldClockLabel)
         let u = SessionSeed.values(for: "commitUnlock")
-        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds, durationMinutes: u.durationMinutes),
+        // 2026-09-30 (picture fixes T5, addendum 48): the tiles project the elapsed figure, so the
+        // seed's 38 minutes reproduce "38m" / "2h 32m" / "32h 56m" / "32".
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds),
                        .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel,
                              yearHours: ScreenFixtures.commitUnlockYearHoursLabel))
         XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), ScreenFixtures.commitReviewHeadline)

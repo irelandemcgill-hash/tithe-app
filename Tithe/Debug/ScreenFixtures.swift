@@ -525,14 +525,15 @@ enum ScreenFixtures {
     /// `shieldEnded` — `endedDest` for the Future path (`:216`).
     static let shieldEndedDestination = "to Future"
 
-    /// `commitUnlock` (`Tithe Commit Flow.dc.html:245`, `:582-583`) with
-    /// `dur == 2`: the figure is a literal `38m`; the tiles are
-    /// `fmtDur(2 * 60 * 4)` = "8h" and `fmtDur(2 * 60 * 52)` = "104h".
+    /// `commitUnlock` (`Tithe Commit Flow.dc.html:245`, `:582-583`): the figure is `38m`.
+    /// 2026-09-30 (picture fixes T5, addendum 48): the tiles project the reclaimed figure, not the
+    /// hour's length, so they are `fmtDur(38 * 60 * 4)` = "2h 32m" and `fmtDur(38 * 60 * 52)` =
+    /// "32h 56m" (they were the length's "8h" / "104h" under the reversed ruling L7).
     static let commitUnlockReclaimedLabel = "38m"
-    static let commitUnlockMonthLabel = "8h"
-    static let commitUnlockYearLabel = "104h"
+    static let commitUnlockMonthLabel = "2h 32m"
+    static let commitUnlockYearLabel = "32h 56m"
     /// Step 3, Task 9 (P-157): the year tile in whole hours, for E1's line.
-    static let commitUnlockYearHoursLabel = "104"
+    static let commitUnlockYearHoursLabel = "32"
 
     /// Step 3, M1 / Task 12: E6 at the board's figures (8,000-step goal broken at 3,200), each a
     /// row against `RedesignSessionLoopMapping.fitnessExitLabels` in the mapping tests.

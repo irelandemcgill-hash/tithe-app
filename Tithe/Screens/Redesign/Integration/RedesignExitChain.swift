@@ -21,8 +21,7 @@ enum RedesignExitChain {
     static func unlock(sessionService: SessionService) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let labels = RedesignSessionLoopMapping.unlockLabels(
-                elapsedSeconds: elapsedSeconds(sessionService: sessionService, at: context.date),
-                durationMinutes: sessionService.durationMinutes)
+                elapsedSeconds: elapsedSeconds(sessionService: sessionService, at: context.date))
             CommitUnlockScreen(
                 reclaimedLabel: labels.reclaimed,
                 monthLabel: labels.month,
