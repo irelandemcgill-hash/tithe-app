@@ -592,3 +592,26 @@ final class SessionLoopPinTests: XCTestCase {
                       "VoiceOver must be told which path is currently selected")
     }
 }
+
+// MARK: - Step 3, setup branch (plan 2026-09-30-step3-session-loop, Tasks 1, 3, 4)
+
+extension SessionLoopPinTests {
+
+    /// Task 1. The Session Loop board's photographs (`user-map.json` slots s2a, s2b, s2c, s5, s6)
+    /// import as `sessionPhoto-<slot>` through `scripts/import-handoff-photos.py`; each imageset
+    /// names its handoff source and measured size, and the app bundle loads it.
+    ///
+    /// *** NAMED MUTANT `t1-slot-missing` (drop "s6" from the script's `SESSION_SLOTS` and delete
+    /// the imageset): dies on the s6 row. ***
+    func test_step3SessionPhotographsAreImportedWithTheirSourceAndSize() throws {
+        let script = try Self.sourceFile("scripts/import-handoff-photos.py")
+        XCTAssertTrue(script.contains(#"SESSION_SLOTS = ["s2a", "s2b", "s2c", "s5", "s6"]"#))
+        for slot in ["s2a", "s2b", "s2c", "s5", "s6"] {
+            let name = "sessionPhoto-\(slot)"
+            let note = try Self.sourceFile("Tithe/Assets.xcassets/\(name).imageset/SOURCE.md")
+            XCTAssertTrue(note.contains("boards/assets/photos/user-\(slot).webp"), "\(slot) names its source")
+            XCTAssertNotNil(note.range(of: #"\d+x\d+"#, options: .regularExpression), "\(slot) records its size")
+            XCTAssertNotNil(UIImage(named: name), "\(name) is in the app's catalog")
+        }
+    }
+}
