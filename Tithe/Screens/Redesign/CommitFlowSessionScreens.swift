@@ -491,10 +491,15 @@ struct ShieldScreen: View {
 /// **NO AMOUNT APPEARS ON THIS SCREEN.** The cost is shown on the next one,
 /// after the decision. That is the second link in the exit chain and it is
 /// pinned as a source-level invariant, not left to review.
+///
+/// Step 3, Task 9 (Q10, the board's E1): no headline; the line under the tiles
+/// quotes the year tile in whole hours (P-157).
 struct CommitUnlockScreen: View {
     let reclaimedLabel: String
     let monthLabel: String
     let yearLabel: String
+    /// The year tile in whole hours ("28"), `RedesignSessionLoopMapping.unlockLabels`'s.
+    let yearHoursLabel: String
     var keepAction: () -> Void = {}
     var endNowAction: () -> Void = {}
     var backAction: () -> Void = {}
@@ -523,18 +528,7 @@ struct CommitUnlockScreen: View {
                     )
                 }
 
-                Spacer().frame(height: Metrics.figureToHeadline)
-
-                Text(Copy.headline)
-                    .font(TitheTypography.priceFigure)   // Bold 26 for a 27pt role — REPORTED
-                    .tracking(TitheTypography.RedesignTracking.priceFigure)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.priceFigure)
-                    .frame(maxWidth: Metrics.headlineMeasure)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer().frame(height: Metrics.headlineToTiles)
+                Spacer().frame(height: Metrics.figureToTiles)
 
                 HStack(spacing: Metrics.tileGap) {
                     TitheStatTile(value: monthLabel, label: Copy.monthLabel)
@@ -543,7 +537,7 @@ struct CommitUnlockScreen: View {
 
                 Spacer().frame(height: Metrics.tilesToLine)
 
-                Text(Copy.consistencyLine(year: yearLabel))
+                Text(Copy.consistencyLine(hours: yearHoursLabel))
                     .font(TitheTypography.bodySmall)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.lineOpacity))
@@ -600,27 +594,17 @@ struct CommitUnlockScreen: View {
 
     enum Copy {
         static let figureLabel = "Reclaimed so far"
-        /// Embedded break at the reference's own measured wrap point. The
-        /// source (`Tithe Commit Flow.dc.html:247`) sets `text-wrap:balance`
-        /// with `max-width:300px` at Bold 27, where Chromium breaks
-        /// "This is what keeping / it up looks like."; SwiftUI wraps greedily
-        /// and, at the ramp's nearest Bold rung (26pt), fits one more word,
-        /// giving "This is what keeping it up / looks like." — measured on
-        /// iteration 1's own capture, not predicted. Same embedded-break
-        /// mechanism as `AuditIntroScreen.Copy.headline`
-        /// (`batch1-residual-diagnosis.md` Part 2's precedent). The break is a
-        /// LAYOUT instruction, not a copy change: the words and their order
-        /// are byte-identical to the prototype.
-        static let headline = "This is what keeping\nit up looks like."
         static let monthLabel = "A month of this"
         static let yearLabel = "A year of this"
         static let primaryCTA = "Keep reclaiming"
         static let secondaryCTA = "End now"
 
-        /// `Tithe Commit Flow.dc.html:583` — the line is built from the same
-        /// year figure the right-hand tile shows, so the two can never drift.
-        static func consistencyLine(year: String) -> String {
-            "\(year) a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+        /// P-157 (FINAL, addendum 47). Built from the same year figure the
+        /// right-hand tile shows, in whole hours, so the two can never drift.
+        static let consistencyLineFormat = "%@ hours a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+
+        static func consistencyLine(hours: String) -> String {
+            String(format: consistencyLineFormat, hours)
         }
     }
 
@@ -629,9 +613,8 @@ struct CommitUnlockScreen: View {
         static let figureLeadIn: CGFloat = 88
         static let figureGap: CGFloat = 12
         static let figureLabelOpacity: Double = 0.52
-        static let figureToHeadline: CGFloat = 44
-        static let headlineMeasure: CGFloat = 300
-        static let headlineToTiles: CGFloat = 26
+        /// Step 3, Task 9: the board's E1 column gap (22) now that the headline is gone.
+        static let figureToTiles: CGFloat = 22
         static let tileGap: CGFloat = 8
         static let tilesToLine: CGFloat = 16
         static let lineMeasure: CGFloat = 290
@@ -667,6 +650,7 @@ struct CommitUnlockScreen: View {
 #Preview("commitUnlock") {
     CommitUnlockScreen(reclaimedLabel: ScreenFixtures.commitUnlockReclaimedLabel,
                        monthLabel: ScreenFixtures.commitUnlockMonthLabel,
-                       yearLabel: ScreenFixtures.commitUnlockYearLabel)
+                       yearLabel: ScreenFixtures.commitUnlockYearLabel,
+                       yearHoursLabel: ScreenFixtures.commitUnlockYearHoursLabel)
 }
 #endif

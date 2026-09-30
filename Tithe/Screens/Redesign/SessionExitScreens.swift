@@ -67,14 +67,14 @@ struct ExitPendingScreen: View {
 
                     VStack(spacing: Metrics.holdBlockGap) {
                         TithePillButton(Copy.keepGoing, action: keepGoingAction)
-                        // 00-SHELL `hold`: the fill sweeps
-                        // `rgba(211,41,41,0.5)` over the 900ms hold, and the
-                        // label sits at `inkSoft`. This rouge fill and the
-                        // shield-failure state are the ONLY red in the app —
-                        // the section's own acceptance line.
+                        // Step 3, Task 9 (Q11; her 29 September rule, red marks the
+                        // shield and its schedule only). The board's E2 draws the
+                        // outline treatment: the fill sweeps cream at 15%
+                        // (`rgba(245,241,234,0.15)`) over the 900ms hold. The
+                        // prototype's rouge fill is retired.
                         TitheHoldButton(
                             Copy.holdToStepAway,
-                            fillColor: TitheColors.rouge,
+                            fillColor: TitheColors.statementInk,
                             fillOpacity: Metrics.holdFillOpacity,
                             labelInk: TitheColors.creamInk.opacity(TitheOpacity.soft),
                             onComplete: stepAwayAction
@@ -113,24 +113,25 @@ struct ExitPendingScreen: View {
         /// padding-top 30), gap 14."
         static let holdBlockTopPadding: CGFloat = 30
         static let holdBlockGap: CGFloat = 14
-        /// `rgba(211,41,41,0.5)` — the rouge token at 0.5.
-        static let holdFillOpacity: Double = 0.5
+        /// Step 3, Task 9: the board's `rgba(245,241,234,0.15)`, cream at the light wash.
+        static let holdFillOpacity: Double = TitheOpacity.light
     }
 }
 
 // MARK: - ExitConfirmScreen (`exitConfirm` — the money gate)
 
 /// `Tithe Prototype.dc.html:1354-1366`. THE FIRST AND ONLY SCREEN IN THE EXIT
-/// CHAIN THAT SHOWS THE AMOUNT. Figure = the amount owed, label
-/// `Your Tithe is due`; headline by path; CTA "Move it and step away",
-/// secondary "Go back".
-///
-/// "YOUR TITHE IS DUE" reads like a dunning line but is the prototype's own
-/// label, founder-reviewed and final — kept verbatim per the copy law. It is
-/// not on the banned-word list ("owed" is; "due" is the prototype's word).
+/// CHAIN THAT SHOWS THE AMOUNT. Figure = the amount, label "Your Tithe"
+/// (P-122, step 3 Task 9: the board's E3, "due reads as a bill"); headline by
+/// path; CTA by path, "Move it and step away" or, on a cause, "Give and step
+/// away" (P-126); secondary "Go back".
 struct ExitConfirmScreen: View {
+    /// The verb the primary names: a transfer is moved, a gift is given.
+    enum Act: Equatable { case move, give }
+
     let amountLabel: String
     let headline: String
+    var act: Act = .move
     var moveAction: () -> Void = {}
     var goBackAction: () -> Void = {}
 
@@ -166,7 +167,7 @@ struct ExitConfirmScreen: View {
                         // + `.warning`. The pill's `.action` on top of it would be two
                         // sensations for one act, and the quieter of the two would blur the
                         // heavier one. The money gate keeps its own.
-                        TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)
+                        TithePillButton(Copy.primaryLabel(for: act), haptic: .none, action: moveAction)
                         TitheQuietLink(Copy.secondaryCTA, action: goBackAction)
                     }
                     .padding(.top, Metrics.ctaBlockTopPadding)
@@ -181,9 +182,19 @@ struct ExitConfirmScreen: View {
     /// `ScreenFixtures.exitConfirmHeadline(for:)` so the money gate's own copy
     /// table is one lookup, not three scattered conditionals.
     enum Copy {
-        static let figureLabel = "Your Tithe is due"
+        /// P-122 (FINAL, addendum 47).
+        static let figureLabel = "Your Tithe"
         static let primaryCTA = "Move it and step away"
+        /// P-126 (FINAL, addendum 47): the Philanthropy verb.
+        static let givePrimaryCTA = "Give and step away"
         static let secondaryCTA = "Go back"
+
+        static func primaryLabel(for act: Act) -> String {
+            switch act {
+            case .move: return primaryCTA
+            case .give: return givePrimaryCTA
+            }
+        }
     }
 
     enum Metrics {

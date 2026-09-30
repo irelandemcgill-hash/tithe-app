@@ -27,6 +27,7 @@ enum RedesignExitChain {
                 reclaimedLabel: labels.reclaimed,
                 monthLabel: labels.month,
                 yearLabel: labels.year,
+                yearHoursLabel: labels.yearHours,
                 keepAction: { sessionService.keepReclaiming() },
                 endNowAction: {
                     TitheHaptics.gateCross()
@@ -80,6 +81,7 @@ enum RedesignExitChain {
             ExitConfirmScreen(
                 amountLabel: RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount),
                 headline: RedesignSessionLoopMapping.exitConfirmHeadline(method: method, destination: destination),
+                act: RedesignSessionLoopMapping.exitConfirmAct(method: method),
                 moveAction: {
                     TitheHaptics.moneyConfirm()
                     sessionService.confirmTitheAndExit()

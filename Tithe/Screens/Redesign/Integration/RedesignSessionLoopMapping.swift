@@ -174,14 +174,21 @@ enum RedesignSessionLoopMapping {
         let reclaimed: String
         let month: String
         let year: String
+        /// Step 3, Task 9 (P-157): the year tile in whole hours for E1's line, rounded DOWN as
+        /// the board rounds "28h 36m" to "28 hours" (never an hour not yet reclaimed).
+        let yearHours: String
     }
 
     static func unlockLabels(elapsedSeconds: Int, durationMinutes: Int) -> UnlockLabels {
         let duration = max(0, durationMinutes) * 60
+        let yearSeconds = duration * 52
         return UnlockLabels(reclaimed: TitheType.fmtDur(max(0, elapsedSeconds)),
                             month: TitheType.fmtDur(duration * 4),
-                            year: TitheType.fmtDur(duration * 52))
+                            year: TitheType.fmtDur(yearSeconds),
+                            yearHours: String(yearSeconds / secondsPerHour))
     }
+
+    private static let secondsPerHour = 3_600
 
     // MARK: - exitPending / exitConfirm / sessionComplete (G10, G11, G16)
 
@@ -205,6 +212,11 @@ enum RedesignSessionLoopMapping {
 
     static func amountLabel(amount: Double) -> String {
         LedgerNarrative.formatDollars(amount)
+    }
+
+    /// E3's primary verb (P-126, Q12): a cause's Tithe is given; every other path's is moved.
+    static func exitConfirmAct(method: TitheMethod?) -> ExitConfirmScreen.Act {
+        method == .cause ? .give : .move
     }
 
     /// E3's line. `destination` is `confirmDestination(...)`'s, resolved once by the caller.

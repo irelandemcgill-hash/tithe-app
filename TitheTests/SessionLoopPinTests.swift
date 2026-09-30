@@ -168,7 +168,20 @@ final class SessionLoopPinTests: XCTestCase {
             confirmBody.contains("amountLabel"),
             "exitConfirm IS the money gate — it must show the amount"
         )
-        XCTAssertEqual(ExitConfirmScreen.Copy.figureLabel, "Your Tithe is due")
+        // Step 3, Task 9 (P-122, "Your Tithe" with the capital, addendum 45): "due" reads as a bill.
+        XCTAssertEqual(ExitConfirmScreen.Copy.figureLabel, "Your Tithe")
+    }
+
+    /// Step 3, Task 9 (Q10). E1 draws no headline: the figure, the two tiles, the line.
+    ///
+    /// *** NAMED MUTANT `s3t9-headline`: put `Text(Copy.headline)` back on `CommitUnlockScreen`; dies. ***
+    func testCommitUnlockDrawsNoHeadline() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        guard let start = code.range(of: "struct CommitUnlockScreen") else { return XCTFail("could not isolate CommitUnlockScreen") }
+        let body = String(code[start.lowerBound...])
+        XCTAssertFalse(body.contains("Copy.headline"), "E1 has no headline")
+        XCTAssertFalse(body.contains("This is what keeping"), "the retired headline is gone")
+        XCTAssertTrue(body.contains("Copy.consistencyLine(hours: yearHoursLabel)"), "the line quotes the year tile in hours")
     }
 
     // MARK: - Acceptance 3 — the 900ms hold
@@ -319,23 +332,22 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertTrue(cards[0].value.contains("steps"), "native units on the carry card")
     }
 
-    // MARK: - Acceptance 8 — no red except the hold fill and shield failure
+    // MARK: - Acceptance 8 — no red in the session loop
 
-    /// Named mutant: colour any other element `rouge` in a Phase 6 file.
-    func testNoRedAnywhereExceptTheHoldProgressFill() throws {
+    /// Step 3, Task 9 (Q11; her 29 September rule: red marks the shield and its schedule only).
+    /// E2's hold fill is the board's outline treatment, cream at 15%, so no Phase 6 file carries
+    /// red at all.
+    ///
+    /// *** NAMED MUTANT `s3t9-rouge`: the hold fill back to `TitheColors.rouge`; dies. ***
+    func testNoRedAnywhereAndTheHoldFillIsCreamAtFifteenPercent() throws {
         for path in Self.phase6ScreenFiles + Self.phase6ComponentFiles {
             let code = Self.codeOnly(try Self.sourceFile(path))
-            let occurrences = code.components(separatedBy: "rouge").count - 1
-            if path.hasSuffix("SessionExitScreens.swift") {
-                XCTAssertEqual(
-                    occurrences, 1,
-                    "the ONLY red in this section is exitPending's hold-progress fill"
-                )
-                XCTAssertTrue(code.contains("fillColor: TitheColors.rouge"))
-            } else {
-                XCTAssertEqual(occurrences, 0, "\(path) must carry no red")
-            }
+            XCTAssertEqual(code.components(separatedBy: "rouge").count - 1, 0, "\(path) must carry no red")
         }
+        let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
+        XCTAssertTrue(exits.contains("fillColor: TitheColors.statementInk"), "E2's hold fill is the board's cream")
+        XCTAssertEqual(ExitPendingScreen.Metrics.holdFillOpacity, TitheOpacity.light)
+        XCTAssertEqual(ExitPendingScreen.Metrics.holdFillOpacity, 0.15)
     }
 
     // MARK: - Acceptance 9 — the countdown is an ENGINE property (deferred)
@@ -460,6 +472,9 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ExitPendingScreen.Copy.figureLabel, "still yours")
 
         XCTAssertEqual(ExitConfirmScreen.Copy.primaryCTA, "Move it and step away")
+        XCTAssertEqual(ExitConfirmScreen.Copy.givePrimaryCTA, "Give and step away")   // P-126
+        XCTAssertEqual(ExitConfirmScreen.Copy.primaryLabel(for: .move), "Move it and step away")
+        XCTAssertEqual(ExitConfirmScreen.Copy.primaryLabel(for: .give), "Give and step away")
         XCTAssertEqual(ExitConfirmScreen.Copy.secondaryCTA, "Go back")
 
         XCTAssertEqual(FitnessExitScreen.Copy.headline, "How do you want to settle it?")
@@ -509,11 +524,6 @@ final class SessionLoopPinTests: XCTestCase {
         // Embedded break — a LAYOUT instruction at the reference's own
         // measured wrap point, not a copy change. The words, their order and
         // their punctuation are byte-identical once the break is removed.
-        XCTAssertEqual(CommitUnlockScreen.Copy.headline, "This is what keeping\nit up looks like.")
-        XCTAssertEqual(
-            CommitUnlockScreen.Copy.headline.replacingOccurrences(of: "\n", with: " "),
-            "This is what keeping it up looks like."
-        )
         let carryCard = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")[0]
         XCTAssertEqual(carryCard.line, "Two days to deliver the\nmovement.")
         XCTAssertEqual(
@@ -522,9 +532,10 @@ final class SessionLoopPinTests: XCTestCase {
         )
         XCTAssertEqual(CommitUnlockScreen.Copy.primaryCTA, "Keep reclaiming")
         XCTAssertEqual(CommitUnlockScreen.Copy.secondaryCTA, "End now")
+        // Step 3, Task 9 (P-157): the year tile in whole hours, as the board's "28 hours".
         XCTAssertEqual(
-            CommitUnlockScreen.Copy.consistencyLine(year: "104h"),
-            "104h a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+            CommitUnlockScreen.Copy.consistencyLine(hours: "28"),
+            "28 hours a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
         )
 
         XCTAssertEqual(CommitPathsScreen.Copy.eyebrow, "Where it redirects")

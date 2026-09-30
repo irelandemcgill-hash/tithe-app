@@ -101,7 +101,9 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, action: keepAction)"),
                       "CommitUnlockScreen's pill keeps the default .action")
         let exit = try code(Self.exitScreens)
-        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryCTA, haptic: .none, action: moveAction)"),
+        // 2026-09-30 DATED CORRECTION (step 3, Task 9, P-126): the label is path-aware ("Give and
+        // step away" on a cause). The rule this pin holds, `haptic: .none`, is unchanged.
+        XCTAssertTrue(exit.contains("TithePillButton(Copy.primaryLabel(for: act), haptic: .none, action: moveAction)"),
                       "the money gate's pill defers to RedesignExitChain's moneyConfirm()")
         let obligation = try code(Self.obligationScreens)
         // 2026-09-20 DATED CORRECTION (pre-release fixes Task 4, hunt #20): the label expression

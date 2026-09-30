@@ -137,6 +137,31 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 25).reclaimed, "0m")
     }
 
+    /// Step 3, Task 9 (P-157, Q10). E1's line quotes the year tile in whole hours, rounded down as
+    /// the board rounds "28h 36m" to "28 hours" (never up to an hour not yet reclaimed).
+    ///
+    /// *** NAMED MUTANT `s3t9-hours-nearest`: round to the nearest hour (33 min a week reads 29); dies. ***
+    func test_unlockLineQuotesTheYearTileInWholeHours() {
+        let board = RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 33)
+        XCTAssertEqual(board.year, "28h 36m")
+        XCTAssertEqual(board.yearHours, "28")
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 120).yearHours,
+                       ScreenFixtures.commitUnlockYearHoursLabel)
+        XCTAssertEqual(ScreenFixtures.commitUnlockYearHoursLabel, "104")
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: 90).yearHours, "78")
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: 0, durationMinutes: -5).yearHours, "0")
+    }
+
+    /// Step 3, Task 9 (P-126, Q12). E3's primary names the path's verb: a gift is given.
+    ///
+    /// *** NAMED MUTANT `s3t9-act`: `.cause` answers `.move`; dies. ***
+    func test_exitConfirmActIsGiveOnlyForACause() {
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmAct(method: .cause), .give)
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmAct(method: .future), .move)
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmAct(method: .wellbeing), .move)
+        XCTAssertEqual(RedesignSessionLoopMapping.exitConfirmAct(method: nil), .move)
+    }
+
     // MARK: - exit chain and completion
 
     func test_exitChainFiguresReproduceTheFixture() {

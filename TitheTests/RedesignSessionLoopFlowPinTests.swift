@@ -138,6 +138,20 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    /// Step 3, Task 9. The live gates pass what the board draws: E1 the year tile in hours, E3
+    /// the path's verb. The engine calls are unchanged (the money-gate pin above holds E3's).
+    ///
+    /// *** NAMED MUTANT `s3t9-live-act`: the live E3 omits `act:` (every path reads "Move it"); dies. ***
+    func test_theLiveGatesPassTheHoursAndTheVerb() throws {
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(chain.contains("yearHoursLabel: labels.yearHours"))
+        XCTAssertTrue(chain.contains("act: RedesignSessionLoopMapping.exitConfirmAct(method: method)"))
+        for call in ["sessionService.keepReclaiming()", "sessionService.endNow()", "sessionService.reapplyShields()",
+                     "sessionService.confirmEarlyExit()", "sessionService.confirmTitheAndExit()"] {
+            XCTAssertTrue(chain.contains(call), "the exit chain still calls \(call)")
+        }
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame
@@ -840,7 +854,8 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                        TitheShieldDial<EmptyView>.Metrics.defaultProgress, accuracy: 0.0001)
         let u = SessionSeed.values(for: "commitUnlock")
         XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds, durationMinutes: u.durationMinutes),
-                       .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel))
+                       .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel,
+                             yearHours: ScreenFixtures.commitUnlockYearHoursLabel))
         XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), CommitReviewScreen.Copy.headline)
     }
 

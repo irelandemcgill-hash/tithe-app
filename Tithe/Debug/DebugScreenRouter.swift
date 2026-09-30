@@ -714,14 +714,19 @@ struct DebugScreenRouter: View {
             CommitUnlockScreen(
                 reclaimedLabel: ScreenFixtures.commitUnlockReclaimedLabel,
                 monthLabel: ScreenFixtures.commitUnlockMonthLabel,
-                yearLabel: ScreenFixtures.commitUnlockYearLabel
+                yearLabel: ScreenFixtures.commitUnlockYearLabel,
+                yearHoursLabel: ScreenFixtures.commitUnlockYearHoursLabel
             )
         case .exitPending:
             ExitPendingScreen(remainingLabel: ScreenFixtures.sessionRemainingLabel)
         case .exitConfirm:
+            // Step 3, Task 9 capture aid: `-titheSeedExitPath philanthropy` draws E3's
+            // Philanthropy arm (P-156's line, P-126's verb). Absent, the Future arm, as before.
+            let gift = ProcessInfo.processInfo.arguments.value(after: "-titheSeedExitPath") == "philanthropy"
             ExitConfirmScreen(
                 amountLabel: ScreenFixtures.futureAmountLabel,
-                headline: ScreenFixtures.exitConfirmHeadline
+                headline: ScreenFixtures.exitConfirmHeadline(for: gift ? .philanthropy : .future),
+                act: gift ? .give : .move
             )
         case .sessionComplete:
             SessionCompleteScreen(durationLabel: ScreenFixtures.sessionDurationLabel)

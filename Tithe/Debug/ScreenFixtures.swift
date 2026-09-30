@@ -499,6 +499,8 @@ enum ScreenFixtures {
     static let commitUnlockReclaimedLabel = "38m"
     static let commitUnlockMonthLabel = "8h"
     static let commitUnlockYearLabel = "104h"
+    /// Step 3, Task 9 (P-157): the year tile in whole hours, for E1's line.
+    static let commitUnlockYearHoursLabel = "104"
 
     // MARK: - Phase 7 (obligation, 4 screens) — `screens/07-obligation.md`
     //
