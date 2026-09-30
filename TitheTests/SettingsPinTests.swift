@@ -2,6 +2,8 @@ import XCTest
 @testable import Tithe
 import SwiftUI
 import UIKit
+import AuthenticationServices
+import FirebaseAuth
 
 // MARK: - SettingsPinTests
 //
@@ -499,5 +501,81 @@ final class AccountDeletionFailureAlertTests: XCTestCase {
     func test_deletionFailureAlwaysShowsTheFailureAlert() {
         XCTAssertTrue(SettingsView.shouldShowDeletionFailedAlert(afterCatching: StubError()),
                      "a member on bad Wi-Fi must be told the account was not deleted, not left assuming it was")
+    }
+}
+
+// MARK: - AppleTokenRevocationTests
+
+/// Guideline 5.1.1(v): an Apple member's tokens are revoked before the account is deleted
+/// (plan 2026-09-30-apple-token-revocation). Pins the pure register that decides who carries
+/// Apple and what each Apple-step failure means to the member. P-167 to P-170 PROPOSED
+/// 2026-09-30.
+final class AppleTokenRevocationTests: XCTestCase {
+
+    private struct StubError: Error {}
+
+    private func failure(_ step: AppleRevocationFailure.Step, _ underlying: Error) -> AppleRevocationFailure {
+        AppleRevocationFailure(step: step, underlying: underlying)
+    }
+
+    /// *** NAMED MUTANT (revoke-provider-id) — set `appleProviderID = "apple"`: dies here. ***
+    func test_onlyAnAccountCarryingAppleIsRevoked() {
+        XCTAssertEqual(AppleRevocationRegister.appleProviderID, AuthProviderID.apple.rawValue,
+                       "the register's id is the SDK's own, never a guess")
+        XCTAssertTrue(AppleRevocationRegister.carriesApple(providerIDs: ["apple.com"]))
+        XCTAssertTrue(AppleRevocationRegister.carriesApple(providerIDs: ["password", "apple.com"]),
+                      "an Apple account that later set a password still carries Apple")
+        XCTAssertFalse(AppleRevocationRegister.carriesApple(providerIDs: ["password"]),
+                       "an email-only member has no Apple token to revoke")
+        XCTAssertFalse(AppleRevocationRegister.carriesApple(providerIDs: []))
+    }
+
+    func test_anEmptyOrMissingAuthorizationCodeIsNoCode() {
+        XCTAssertNil(AppleRevocationRegister.authorizationCodeString(nil))
+        XCTAssertNil(AppleRevocationRegister.authorizationCodeString(Data()))
+        XCTAssertEqual(AppleRevocationRegister.authorizationCodeString(Data("c0de".utf8)), "c0de")
+    }
+
+    /// *** NAMED MUTANT (revoke-cancel-speaks) — return `.offerDeleteWithoutApple` for
+    ///     `.canceled`: dies here. ***
+    func test_aCancelledAppleSheetIsSilent() {
+        XCTAssertEqual(AppleRevocationRegister.response(
+            to: failure(.reauthorization, ASAuthorizationError(.canceled))), .silent)
+    }
+
+    /// *** NAMED MUTANT (revoke-offline-offers-delete) — drop the `NSURLErrorDomain` branch:
+    ///     dies here. ***
+    func test_aNetworkFailureIsNotDeletedTryAgain() {
+        XCTAssertEqual(AppleRevocationRegister.response(to: failure(.revoke,
+            NSError(domain: AuthErrorDomain, code: AuthErrorCode.networkError.rawValue))), .notDeleted)
+        XCTAssertEqual(AppleRevocationRegister.response(to: failure(.sameAccountCheck,
+            NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))), .notDeleted)
+    }
+
+    func test_whenAppleCannotConfirmTheMemberMayStillDelete() {
+        for f in [failure(.reauthorization, ASAuthorizationError(.unknown)),
+                  failure(.incompleteCredential, ASAuthorizationError(.invalidResponse)),
+                  failure(.sameAccountCheck, NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue)),
+                  failure(.revoke, NSError(domain: AuthErrorDomain, code: AuthErrorCode.invalidCredential.rawValue))] {
+            XCTAssertEqual(AppleRevocationRegister.response(to: f), .offerDeleteWithoutApple,
+                           "\(f.step): deletion is never held hostage to Apple (TN3194)")
+        }
+    }
+
+    func test_anyOtherDeletionErrorKeepsTodaysAlert() {
+        XCTAssertEqual(AppleRevocationRegister.response(to: StubError()), .notDeleted,
+                       "the callable's own failures still read P-57 (FD-132)")
+    }
+
+    func test_theDeletionCopyIsPinned() {
+        XCTAssertEqual(CopyBank.AccountDeletion.appleNotConfirmedTitle, "Apple did not confirm.")
+        XCTAssertEqual(CopyBank.AccountDeletion.appleNotConfirmedMessage,
+                       "Your account can still be deleted. Afterwards, remove Tithe from Sign in with Apple in your Apple Account settings.")
+        XCTAssertEqual(CopyBank.AccountDeletion.deleteWithoutApple, "Delete anyway")
+        XCTAssertEqual(CopyBank.AccountDeletion.appleWillConfirm, "Apple will ask you to confirm it is you.")
+        for s in [CopyBank.AccountDeletion.appleNotConfirmedTitle, CopyBank.AccountDeletion.appleNotConfirmedMessage,
+                  CopyBank.AccountDeletion.deleteWithoutApple, CopyBank.AccountDeletion.appleWillConfirm] {
+            XCTAssertFalse(s.contains("\u{2014}") || s.contains("!"), "brand voice: no em dash, no exclamation")
+        }
     }
 }

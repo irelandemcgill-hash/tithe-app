@@ -193,6 +193,7 @@
 		AAA00101 /* TitheMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00101 /* TitheMigrationPlan.swift */; };
 		AAA00102 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00102 /* AuthService.swift */; };
 		AAAEM002 /* EmailAuthRegister.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBEM002 /* EmailAuthRegister.swift */; };
+		AAAREV01 /* AppleTokenRevocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBREV01 /* AppleTokenRevocation.swift */; };
 		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
 		AAA00104 /* SwiftDataMigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00104 /* SwiftDataMigrationService.swift */; };
 		AAA00105 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00105 /* SchemaV2.swift */; };
@@ -866,6 +867,7 @@
 		BBB00101 /* TitheMigrationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheMigrationPlan.swift; path = Tithe/Models/TitheMigrationPlan.swift; sourceTree = SOURCE_ROOT; };
 		BBB00102 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuthService.swift; path = Tithe/Services/AuthService.swift; sourceTree = SOURCE_ROOT; };
 		BBBEM002 /* EmailAuthRegister.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EmailAuthRegister.swift; path = Tithe/Services/EmailAuthRegister.swift; sourceTree = SOURCE_ROOT; };
+		BBBREV01 /* AppleTokenRevocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppleTokenRevocation.swift; path = Tithe/Services/AppleTokenRevocation.swift; sourceTree = SOURCE_ROOT; };
 		BBB00103 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Tithe/GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
 		BBB00104 /* SwiftDataMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwiftDataMigrationService.swift; path = Tithe/Services/SwiftDataMigrationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00105 /* SchemaV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SchemaV2.swift; path = Tithe/Models/SchemaV2.swift; sourceTree = SOURCE_ROOT; };
@@ -1770,6 +1772,7 @@
 				BBB00098 /* KeychainService.swift */,
 				BBB00102 /* AuthService.swift */,
 				BBBEM002 /* EmailAuthRegister.swift */,
+				BBBREV01 /* AppleTokenRevocation.swift */,
 				BBB00104 /* SwiftDataMigrationService.swift */,
 				BBB00120 /* SubscriptionService.swift */,
 				7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */,
@@ -2577,6 +2580,7 @@
 				AAA00098 /* KeychainService.swift in Sources */,
 				AAA00102 /* AuthService.swift in Sources */,
 				AAAEM002 /* EmailAuthRegister.swift in Sources */,
+				AAAREV01 /* AppleTokenRevocation.swift in Sources */,
 				AAA00104 /* SwiftDataMigrationService.swift in Sources */,
 				AAA00110 /* SignInView.swift in Sources */,
 				AAAEM004 /* EmailAuthSheet.swift in Sources */,
