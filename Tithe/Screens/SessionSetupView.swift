@@ -544,11 +544,18 @@ struct SessionSetupView: View {
     /// layout, under Q2's last-choice key. Called for a real picker change and at `beginSession`,
     /// never for a restore (A2 fix round, item 1).
     private func persistSelection(_ selection: FamilyActivitySelection) {
+        Self.persist(selection, keepsLastSelection: boardLayout)
+    }
+
+    /// The ONE writer of the setup's selection (step 3 final fix wave): `blockedAppsData`, and, on
+    /// the board layout, the member's last choice under its own key, which the end of an hour does
+    /// not clear (Q2, Task 7). `selectionData(keepsLastSelection:)` below is its reader; S1 here and
+    /// the review's picker (`RedesignSetupFlow`) both write through it.
+    static func persist(_ selection: FamilyActivitySelection, keepsLastSelection: Bool,
+                        defaults: UserDefaults = AppGroup.defaults) {
         guard let encoded = try? JSONEncoder().encode(selection) else { return }
-        AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
-        // Q2 (step 3, Task 7): the board layout keeps the member's last choice under its own key,
-        // which the end of an hour does not clear.
-        if boardLayout { AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }
+        defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+        if keepsLastSelection { defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }
     }
 
     static func selectionData(keepsLastSelection: Bool, defaults: UserDefaults = AppGroup.defaults) -> Data? {

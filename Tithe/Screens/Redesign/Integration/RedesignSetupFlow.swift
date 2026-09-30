@@ -147,11 +147,9 @@ struct RedesignSetupFlow: View {
         // U-6 (UX audit 2026-09-20). FD-103's picker, at the review step's own gate.
         .familyActivityPicker(isPresented: $isPickerPresented, selection: $activitySelection)
         .onChange(of: activitySelection) { _, newSelection in
-            if let encoded = try? JSONEncoder().encode(newSelection) {
-                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
-                // Q2 (step 3, Task 7): the same last-choice key the board's S1 keeps.
-                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection)
-            }
+            // Q2 (step 3, Task 7): the same last-choice key the board's S1 keeps, through S1's one
+            // writer (final fix wave).
+            SessionSetupView.persist(newSelection, keepsLastSelection: true)
         }
     }
 

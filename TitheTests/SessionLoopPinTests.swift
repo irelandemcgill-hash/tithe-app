@@ -1245,12 +1245,40 @@ extension SessionLoopPinTests {
         XCTAssertEqual(SessionSetupView.selectionData(keepsLastSelection: true, defaults: suite), live, "the live key wins")
         XCTAssertNotEqual(AppGroup.Keys.setupLastAppSelection, AppGroup.Keys.blockedAppsData)
         let setup = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupView.swift"))
-        XCTAssertTrue(setup.contains("if boardLayout { AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }"))
+        XCTAssertTrue(setup.contains("Self.persist(selection, keepsLastSelection: boardLayout)"))
         XCTAssertTrue(setup.contains("if let data = Self.selectionData(keepsLastSelection: boardLayout),"))
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
-        XCTAssertTrue(flow.contains("AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection)"))
+        XCTAssertTrue(flow.contains("SessionSetupView.persist(newSelection, keepsLastSelection: true)"))
         for engine in ["Tithe/Services/SessionService.swift", "Tithe/Services/ShieldEnforcementService.swift"] {
             XCTAssertFalse(try Self.sourceFile(engine).contains("setupLastAppSelection"), "\(engine) never reads the setup's key")
+        }
+    }
+
+    /// Final fix wave (review, Minor): ONE writer of the kept selection. S1's `persistSelection`
+    /// and the review picker's `onChange` both go through `SessionSetupView.persist`; neither file
+    /// writes either key by hand.
+    ///
+    /// *** NAMED MUTANT `ff4-keep-dropped` (the helper's last-choice write removed): dies on the
+    /// keeps row. ***
+    func test_finalFix_oneWriterForTheKeptSelection() throws {
+        // The encoding's byte order is not stable across calls, so the rows compare the two keys
+        // one call wrote, not a second encoding.
+        let selection = FamilyActivitySelection()
+        let keeps = UserDefaults(suiteName: "test.ff4.keeps.\(UUID().uuidString)")!
+        SessionSetupView.persist(selection, keepsLastSelection: true, defaults: keeps)
+        let live = try XCTUnwrap(keeps.data(forKey: AppGroup.Keys.blockedAppsData))
+        XCTAssertEqual(keeps.data(forKey: AppGroup.Keys.setupLastAppSelection), live, "the board keeps the last choice")
+        let shipped = UserDefaults(suiteName: "test.ff4.shipped.\(UUID().uuidString)")!
+        SessionSetupView.persist(selection, keepsLastSelection: false, defaults: shipped)
+        XCTAssertNotNil(shipped.data(forKey: AppGroup.Keys.blockedAppsData))
+        XCTAssertNil(shipped.data(forKey: AppGroup.Keys.setupLastAppSelection), "the shipped layout keeps nothing")
+        for path in ["Tithe/Screens/SessionSetupView.swift", "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"] {
+            let code = Self.codeOnly(try Self.sourceFile(path))
+            let helper = path.hasSuffix("SessionSetupView.swift") ? 1 : 0
+            for key in ["AppGroup.Keys.setupLastAppSelection", "AppGroup.Keys.blockedAppsData"] {
+                XCTAssertEqual(code.components(separatedBy: ".set(encoded, forKey: \(key))").count - 1, helper,
+                               "\(path): \(key) is written once, in the helper, and nowhere else")
+            }
         }
     }
 
