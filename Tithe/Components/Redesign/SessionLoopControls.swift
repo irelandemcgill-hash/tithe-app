@@ -245,8 +245,15 @@ struct TitheShieldDial<Center: View>: View {
 /// structural here, not a guard clause that could be edited away: there is no
 /// tap path to guard.
 struct TitheSlideToCommit: View {
+    /// Step 3, Task 5: S3's board draws the glass variant (`Session Loop Workbench.dc.html`, S3:
+    /// `height:64px; background:rgba(168,200,230,0.2); border:1.5px solid rgba(168,200,230,0.7)`,
+    /// a 52pt cream knob at inset 6 with a ground-coloured arrow, the label Medium 17 at 80% in
+    /// sentence case). `.commitFlow` is the Commit Flow node's, unchanged, and the default.
+    enum Style { case commitFlow, glass }
+
     var idleLabel: String = Copy.idle
     var armedLabel: String = Copy.armed
+    var style: Style = .commitFlow
     var onCompleted: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -255,37 +262,31 @@ struct TitheSlideToCommit: View {
 
     var body: some View {
         GeometryReader { geo in
-            let travel = max(0, geo.size.width - Metrics.knobSize - Metrics.knobInset * 2)
+            let travel = max(0, geo.size.width - knobSize - knobInset * 2)
             ZStack(alignment: .leading) {
-                Capsule().fill(TitheColors.statementInk.opacity(Metrics.trackOpacity))
+                track
 
                 Capsule()
                     .fill(TitheColors.skye.opacity(Metrics.progressOpacity))
                     .frame(width: geo.size.width * fraction)
 
-                TitheMicroLabel(
-                    fraction > Metrics.commitThreshold ? armedLabel : idleLabel,
-                    variant: .value,
-                    tone: .flat,
-                    ink: TitheColors.statementInk.opacity(Metrics.labelOpacity)
-                )
-                .tracking(Metrics.labelTracking)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .allowsHitTesting(false)
+                label
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .allowsHitTesting(false)
 
                 Circle()
-                    .fill(TitheColors.skye)
-                    .frame(width: Metrics.knobSize, height: Metrics.knobSize)
+                    .fill(style == .glass ? TitheDark.ink : TitheColors.skye)
+                    .frame(width: knobSize, height: knobSize)
                     .overlay(
                         Image(systemName: "arrow.right")
                             .font(.system(size: Metrics.knobGlyphSize, weight: .regular))
-                            .foregroundStyle(TitheColors.espressoDeep)
+                            .foregroundStyle(style == .glass ? TitheDark.ground : TitheColors.espressoDeep)
                     )
-                    .padding(.leading, Metrics.knobInset)
+                    .padding(.leading, knobInset)
                     .offset(x: travel * fraction)
                     .allowsHitTesting(false)
             }
-            .frame(height: Metrics.height)
+            .frame(height: height)
             .contentShape(Capsule())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -303,7 +304,7 @@ struct TitheSlideToCommit: View {
                     }
             )
         }
-        .frame(height: Metrics.height)
+        .frame(height: height)
         // H-1 (whole-branch review, 2026-09-07). The `DragGesture` above was
         // the only interaction; VoiceOver synthesises no drag, so
         // `commitReview`'s "Slide to commit" was unreachable and the
@@ -319,6 +320,35 @@ struct TitheSlideToCommit: View {
         .accessibilityAction { commitFromAssistiveAction() }
         .accessibilityAction(named: Text(TitheConfirmAccessibility.commitActionName)) { commitFromAssistiveAction() }
     }
+
+    @ViewBuilder
+    private var track: some View {
+        switch style {
+        case .commitFlow:
+            Capsule().fill(TitheColors.statementInk.opacity(Metrics.trackOpacity))
+        case .glass:
+            Capsule().fill(TitheDark.glassFill)
+                .overlay(Capsule().strokeBorder(TitheColors.skye.opacity(Metrics.glassBorderOpacity), lineWidth: Metrics.glassBorderWidth))
+        }
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        let text = fraction > Metrics.commitThreshold ? armedLabel : idleLabel
+        switch style {
+        case .commitFlow:
+            TitheMicroLabel(text, variant: .value, tone: .flat, ink: TitheColors.statementInk.opacity(Metrics.labelOpacity))
+                .tracking(Metrics.labelTracking)
+        case .glass:
+            Text(text)
+                .font(TitheTypography.ctaLabel)
+                .foregroundStyle(TitheDark.ink80)
+        }
+    }
+
+    private var height: CGFloat { style == .glass ? Metrics.glassHeight : Metrics.height }
+    private var knobSize: CGFloat { style == .glass ? Metrics.glassKnobSize : Metrics.knobSize }
+    private var knobInset: CGFloat { style == .glass ? Metrics.glassKnobInset : Metrics.knobInset }
 
     /// The assistive activation path (H-1). Leaves `fraction` at rest so the
     /// control does not strand itself armed after an assistive commit.
@@ -352,6 +382,13 @@ struct TitheSlideToCommit: View {
         /// "becoming 'Release to commit' past 72%".
         static let commitThreshold: Double = 0.72
         static let settleDuration: Double = 0.26
+        /// The glass style (S3's board): `height:64px`, the knob `52px` at `left:6px;top:6px`,
+        /// the border `1.5px` at 0.7.
+        static let glassHeight: CGFloat = 64
+        static let glassKnobSize: CGFloat = 52
+        static let glassKnobInset: CGFloat = 6
+        static let glassBorderWidth: CGFloat = 1.5
+        static let glassBorderOpacity: Double = 0.7
     }
 }
 

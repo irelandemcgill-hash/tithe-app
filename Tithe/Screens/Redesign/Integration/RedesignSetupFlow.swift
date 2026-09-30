@@ -40,13 +40,25 @@ struct RedesignSetupFlow: View {
     /// is; the review's time range is anchored to the fixture's 20:00 start.
     private let shieldedCountOverride: Int?
     private let reviewStart: Date?
+    /// Step 3, Task 5: Home's cached destination names (`HomeView.refresh()`), so S3's "To" cell
+    /// states the same destination S5 and Home do, through `DestinationNaming.destination`.
+    private let linkedAccountName: String?
+    private let memberDestinationName: String?
 
-    init(initialStep: Int = 0, shieldedCountOverride: Int? = nil, reviewStart: Date? = nil) {
+    /// Q5: the refusal line S3 draws above the slider after the engine refused a start; nil
+    /// until then, and cleared by a start that goes ahead.
+    @State private var refusalNotice: String?
+
+    init(initialStep: Int = 0, shieldedCountOverride: Int? = nil, reviewStart: Date? = nil,
+         linkedAccountName: String? = nil, memberDestinationName: String? = nil, seededRefusalNotice: String? = nil) {
         let model = SetupFlowModel()
         for _ in 0..<max(0, min(2, initialStep)) { model.advance() }
         _flow = StateObject(wrappedValue: model)
         self.shieldedCountOverride = shieldedCountOverride
         self.reviewStart = reviewStart
+        self.linkedAccountName = linkedAccountName
+        self.memberDestinationName = memberDestinationName
+        _refusalNotice = State(initialValue: seededRefusalNotice)
     }
 
     var body: some View {
@@ -73,6 +85,7 @@ struct RedesignSetupFlow: View {
                 CommitReviewScreen(
                     cells: reviewCells,
                     headline: RedesignSessionLoopMapping.reviewHeadline(durationMinutes: durationMinutes),
+                    refusalNotice: refusalNotice,
                     backAction: { flow.goBack() },
                     commitAction: { attemptCommit() }
                 )
@@ -133,8 +146,17 @@ struct RedesignSetupFlow: View {
             focusAuthService: focusAuthService, onboardingState: onboardingState, healthKitService: healthKitService
         ) {
         case .begin:
-            SetupFlowView.commitAndStartSession(sessionService: sessionService)
-            dismiss()
+            // Q5 (step 3, Task 5): the engine's own answer decides. A start that went ahead closes
+            // the cover as before; a refused one keeps it up and states why, read from the reason
+            // `SessionService` published (`lastStartRefusal`; read, the engine is not edited).
+            let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)
+            refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: sessionService.lastStartRefusal)
+            if started {
+                dismiss()
+            } else if let refusalNotice {
+                TitheLog.session.error("commit refused by the engine; S3 states the reason")
+                AccessibilityNotification.Announcement(refusalNotice).post()
+            }
         case .connectHealth:
             healthGateShown = true
         case .screenTimeGate:
@@ -243,7 +265,11 @@ struct RedesignSetupFlow: View {
             method: onboardingState.selectedMethod,
             amount: onboardingState.titheAmount,
             fitnessTarget: goal.target,
-            goalType: goal.type
+            goalType: goal.type,
+            destination: DestinationNaming.destination(method: onboardingState.selectedMethod,
+                                                       causeName: onboardingState.selectedCharity?.name,
+                                                       linkedAccountName: linkedAccountName,
+                                                       memberName: memberDestinationName)
         )
     }
 

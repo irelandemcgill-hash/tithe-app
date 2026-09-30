@@ -2117,11 +2117,16 @@ private extension HomeView {
         if let node = SessionSeed.node(arguments: arguments) {
             return RedesignSetupFlow(initialStep: SessionSeed.setupStep(for: node),
                                      shieldedCountOverride: SessionSeed.shieldedCount(arguments: arguments),
-                                     reviewStart: SessionSeed.reviewStart())
+                                     reviewStart: SessionSeed.reviewStart(),
+                                     linkedAccountName: cachedLinkedDestinationLabel,
+                                     memberDestinationName: cachedMemberDestinationName,
+                                     seededRefusalNotice: SessionSeed.refusalNotice(arguments: arguments))
         }
-        return RedesignSetupFlow()
+        return RedesignSetupFlow(linkedAccountName: cachedLinkedDestinationLabel,
+                                 memberDestinationName: cachedMemberDestinationName)
         #else
-        return RedesignSetupFlow()
+        return RedesignSetupFlow(linkedAccountName: cachedLinkedDestinationLabel,
+                                 memberDestinationName: cachedMemberDestinationName)
         #endif
     }
     #else

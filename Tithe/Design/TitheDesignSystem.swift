@@ -1002,6 +1002,10 @@ struct TitheTypography {
     /// `font-weight:700;font-size:52px;letter-spacing:-0.03em`): the same face, size and tracking as
     /// `homeRecordDisplayFigure`, named for its role.
     static var sessionReclaimedHeadline: Font { homeRecordDisplayFigure }
+    /// Step 3, Task 5 — S3's headline, "2h 30m. Reclaim them." (`Session Loop Workbench.dc.html`,
+    /// S3: `font-weight:700;font-size:48px;line-height:0.98;letter-spacing:-0.03em`): `displaySmall`'s
+    /// face and size, named for its role, at its own tracking.
+    static var sessionReviewHeadline: Font { displaySmall }
     /// Step 3, Task 3 (controller ruling, 2026-09-30) — S5's time left, "1h 27m" over "left to
     /// reclaim", at the S5 frame's size (`Session Loop Workbench.dc.html`, S5:
     /// `font-weight:700;font-size:112px;letter-spacing:-0.045em;line-height:0.92`). The board drew
@@ -1108,6 +1112,8 @@ struct TitheTypography {
         static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
         /// Step 3, Task 4 — see `sessionReclaimedHeadline`'s own doc comment.
         static var sessionReclaimedHeadline: CGFloat { homeRecordDisplayFigure }
+        /// Step 3, Task 5 — see `sessionReviewHeadline`'s own doc comment.
+        static let sessionReviewHeadline: CGFloat = -1.44   // 48 × -0.03
         /// Step 3, Task 3 — see `shieldTimeLeftFigure`'s own doc comment.
         static let shieldTimeLeftFigure: CGFloat = -5.04   // 112 × -0.045
         /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).

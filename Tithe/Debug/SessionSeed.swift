@@ -18,7 +18,9 @@ enum SessionSeed {
                                   "sessionActiveFitness",
                                   // Step 3, A1 review: S5's 112pt figure at the board's "1h 27m" and a
                                   // long "12h 30m", to see the figure scale down rather than wrap.
-                                  "sessionActiveBoard", "sessionActiveLong"]
+                                  "sessionActiveBoard", "sessionActiveLong",
+                                  // Step 3, Task 5: S3 for a Fitness member (the goal in its units).
+                                  "commitReviewFitness"]
 
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedSession"), nodes.contains(name) else { return nil }
@@ -30,6 +32,18 @@ enum SessionSeed {
     static func shieldedCount(arguments: [String]) -> Int? {
         guard let raw = arguments.value(after: "-titheSeedSessionShieldedCount"), let n = Int(raw), (0...999).contains(n) else { return nil }
         return n
+    }
+
+    /// Step 3, Task 5 (Q5): `-titheSeedStartRefusal obligationOutstanding|lifecycleInProgress|none`
+    /// draws S3's refusal line for a capture, composed by the live mapping (the simulator's engine
+    /// starts, so the refusal itself cannot be produced there).
+    static func refusalNotice(arguments: [String]) -> String? {
+        switch arguments.value(after: "-titheSeedStartRefusal") {
+        case "obligationOutstanding": return RedesignSessionLoopMapping.startRefusalNotice(started: false, refusal: .obligationOutstanding)
+        case "lifecycleInProgress": return RedesignSessionLoopMapping.startRefusalNotice(started: false, refusal: .lifecycleInProgress)
+        case "none": return RedesignSessionLoopMapping.startRefusalNotice(started: false, refusal: nil)
+        default: return nil
+        }
     }
 
     static func forcesConsequenceConfirm(arguments: [String]) -> Bool {
@@ -50,7 +64,7 @@ enum SessionSeed {
     /// "8h" / "104h" on unlock, "3h" on the gates and completion, "20:00 to 22:00" on review.
     static func values(for node: String) -> Values {
         switch node {
-        case "sessionSetup", "commitPaths", "commitReview":
+        case "sessionSetup", "commitPaths", "commitReview", "commitReviewFitness":
             return Values(phase: "setup", durationMinutes: 120, remainingSeconds: 120 * 60, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
         case "sessionActive", "sessionActiveFitness":
             // 125 min total; 0.42 elapsed = 3,150 s (the dial's progress). Step 2, Task 10: time left
@@ -86,14 +100,15 @@ enum SessionSeed {
     static func setupStep(for node: String) -> Int {
         switch node {
         case "commitPaths": return 1
-        case "commitReview": return 2
+        case "commitReview", "commitReviewFitness": return 2
         default: return 0
         }
     }
 
     static func method(for node: String) -> TitheMethod {
         switch node {
-        case "fitnessExit", "conseqActive", "conseqCompleted", "conseqExpired", "sessionActiveFitness": return .wellbeing
+        case "fitnessExit", "conseqActive", "conseqCompleted", "conseqExpired", "sessionActiveFitness",
+             "commitReviewFitness": return .wellbeing
         case "conseqConfirm": return .cause
         default: return .future
         }

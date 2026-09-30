@@ -488,7 +488,8 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ConsequenceConfirmScreen.Copy.eyebrow, "Transfer pending")
         XCTAssertEqual(ConsequenceConfirmScreen.Copy.sub, "Tithe is watching for it.")
 
-        XCTAssertEqual(CommitReviewScreen.Copy.headline, "Two hours. Reclaim them.")
+        // Step 3, Task 5 (dated 2026-09-30): the headline is P-158, composed per length
+        // (`test_s3HeadlineIsP158SentenceCaseAndLeftAligned`).
         XCTAssertEqual(CommitReviewScreen.Copy.note, "Nothing moves unless you end early.")
 
         // Step 3, Task 3 (dated 2026-09-30): S5 draws the board; its words are pinned in
@@ -815,5 +816,138 @@ extension SessionLoopPinTests {
         for retired in ["TitheStatementScreen", "sessionCompleteGround", "TitheSessionChrome"] {
             XCTAssertFalse(screen.contains(retired), "S6 no longer draws \(retired)")
         }
+    }
+
+    // MARK: Task 5, S3 Review (`S3 Review.png`, the board's S3 frame)
+
+    private static func reviewScreenSource() throws -> String {
+        let code = codeOnly(try sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        guard let start = code.range(of: "struct CommitReviewScreen"),
+              let end = code.range(of: "struct ShieldScreen") else { throw SourceScanError.rootNotFound("CommitReviewScreen") }
+        return String(code[start.lowerBound..<end.lowerBound])
+    }
+
+    /// P-158 "%@. Reclaim them." with the length from `fmtDur`, drawn sentence case and
+    /// left-aligned (the board: "Headline drawn in sentence case; code uppercases it").
+    ///
+    /// *** NAMED MUTANT `t5-uppercase` (`.textCase(.uppercase)` back on the headline): dies here. ***
+    func test_s3HeadlineIsP158SentenceCaseAndLeftAligned() throws {
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 150), "2h 30m. Reclaim them.")
+        XCTAssertEqual(RedesignSessionLoopMapping.Copy.reviewHeadlineFormat, "%@. Reclaim them.")
+        let screen = try Self.reviewScreenSource()
+        XCTAssertTrue(screen.contains(".font(TitheTypography.sessionReviewHeadline)"))
+        XCTAssertFalse(screen.contains(".textCase(.uppercase)"), "sentence case")
+        XCTAssertFalse(screen.contains(".multilineTextAlignment(.center)"), "left-aligned")
+        XCTAssertEqual(TitheTypography.RedesignTracking.sessionReviewHeadline, 48 * -0.03, accuracy: 0.0001)
+    }
+
+    /// The 2x2: "Time / 9:00 AM to 11:30 AM" (12-hour), "Shielded / N apps" (the red edge, and
+    /// only there), P-122 "Your Tithe / $N", P-123 "To / destination" from the resolver. Fitness:
+    /// the goal in native units and "To / Apple Health"; never money, never a zero cell.
+    ///
+    /// *** NAMED MUTANTS `t5-path-name` (the "To" value back to `redirectLabel(method:)`) dies on
+    /// the money row; `t5-24-hour` (`"HH:mm"`) dies on the time row; `t5-zero-cell` (the amount
+    /// guard dropped) dies on the zero row. ***
+    func test_s3CellsAreTheBoardsWithTheResolversDestination() {
+        var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(identifier: "UTC")!
+        let nine = calendar.date(from: DateComponents(year: 2026, month: 9, day: 30, hour: 9))!
+        let utc = TimeZone(identifier: "UTC")!
+        let money = RedesignSessionLoopMapping.reviewCells(start: nine, durationMinutes: 150, shieldedCount: 3, method: .future,
+                                                           amount: 40, fitnessTarget: 0, goalType: nil,
+                                                           destination: "Chase Savings", timeZone: utc)
+        XCTAssertEqual(money.map(\.key), ["Time", "Shielded", "Your Tithe", "To"])
+        XCTAssertEqual(money.map(\.value), ["9:00 AM to 11:30 AM", "3 apps", "$40", "Chase Savings"])
+        XCTAssertEqual(money.map(\.marksShield), [false, true, false, false], "the red edge marks the shield only")
+        XCTAssertEqual(money.map(\.isFigure), [false, true, true, false])
+        let fitness = RedesignSessionLoopMapping.reviewCells(start: nine, durationMinutes: 150, shieldedCount: 3, method: .wellbeing,
+                                                             amount: 40, fitnessTarget: 8_000, goalType: .steps,
+                                                             destination: "Chase Savings", timeZone: utc)
+        XCTAssertEqual(fitness.map(\.value), ["9:00 AM to 11:30 AM", "3 apps", "8,000 steps", "Apple Health"])
+        let zero = RedesignSessionLoopMapping.reviewCells(start: nine, durationMinutes: 150, shieldedCount: 0, method: .future,
+                                                          amount: 0, fitnessTarget: 0, goalType: nil,
+                                                          destination: "Chase Savings", timeZone: utc)
+        XCTAssertEqual(zero.map(\.key), ["Time"], "no count and no amount draw no cells")
+        XCTAssertEqual(CommitReviewScreen.rows(of: money).map { $0.map(\.key) }, [["Time", "Shielded"], ["Your Tithe", "To"]])
+    }
+
+    /// The exits branch's review (2026-09-30): "To" takes the destination from
+    /// `DestinationNaming.destination`, never the path name `redirectLabel` yields ("Future").
+    func test_s3DestinationNeverComesFromThePathName() throws {
+        let screen = try Self.reviewScreenSource()
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        let reviewCells = try XCTUnwrap(flow.range(of: "private var reviewCells: [TermsCell] {").map { String(flow[$0.upperBound...].prefix(1_200)) })
+        XCTAssertTrue(reviewCells.contains("destination: DestinationNaming.destination(method: onboardingState.selectedMethod,"))
+        let mapping = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift"))
+        let mappingCells = try XCTUnwrap(mapping.range(of: "static func reviewCells(").flatMap { start in
+            mapping.range(of: "static func startRefusalNotice(", range: start.upperBound..<mapping.endIndex).map { String(mapping[start.lowerBound..<$0.lowerBound]) }
+        })
+        for source in [screen, reviewCells, mappingCells] {
+            XCTAssertFalse(source.contains("redirectLabel"), "a path name is not a destination")
+            XCTAssertFalse(source.contains("RedesignPathMapping.path("), "a path name is not a destination")
+        }
+    }
+
+    /// Q5: the engine's answer decides. A refused start keeps the cover up and draws one line above
+    /// the slider, per `lastStartRefusal` reason (P-124, PROPOSED; a–c).
+    ///
+    /// *** NAMED MUTANTS `t5-dismiss-anyway` (`dismiss()` called whatever `started` says) dies on
+    /// the flow assertion; `t5-notice-on-success` (`startRefusalNotice` answers for a start that
+    /// went ahead) dies on the first row. ***
+    func test_s3RefusedStartKeepsTheCoverAndStatesWhy() throws {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertNil(M.startRefusalNotice(started: true, refusal: nil))
+        XCTAssertNil(M.startRefusalNotice(started: true, refusal: .obligationOutstanding), "a stale reason after a start says nothing")
+        XCTAssertEqual(M.startRefusalNotice(started: false, refusal: .obligationOutstanding), CopyBank.Obligation.refusalNotice)
+        XCTAssertEqual(M.startRefusalNotice(started: false, refusal: .lifecycleInProgress),
+                       "You are already reclaiming. This can start once that time ends.")
+        XCTAssertEqual(M.startRefusalNotice(started: false, refusal: nil),
+                       "This could not start. Nothing is shielded and nothing moves.")
+        for line in [M.Copy.refusalLifecycleInProgress, M.Copy.refusalUnspecified] {
+            for banned in ["session", "window", "owed", "unlock", "failure", "\u{2014}", "!"] {
+                XCTAssertFalse(line.lowercased().contains(banned), "\(line) carries \(banned)")
+            }
+        }
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        let begin = try XCTUnwrap(flow.range(of: "case .begin:").map { String(flow[$0.upperBound...].prefix(700)) })
+        XCTAssertTrue(begin.contains("let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)"))
+        XCTAssertTrue(begin.contains("refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: sessionService.lastStartRefusal)"))
+        XCTAssertTrue(begin.contains("if started {\n                dismiss()\n            }"), "only a start that went ahead closes the cover")
+        XCTAssertEqual(begin.components(separatedBy: "dismiss()").count - 1, 1)
+        let screen = try Self.reviewScreenSource()
+        let notice = try XCTUnwrap(screen.range(of: "if let refusalNotice {"))
+        let slider = try XCTUnwrap(screen.range(of: "TitheSlideToCommit(style: .glass, onCompleted: commitAction)"))
+        XCTAssertLessThan(notice.lowerBound, slider.lowerBound, "the line sits above the slider")
+        let setup = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SetupFlowView.swift"))
+        XCTAssertTrue(setup.contains("return sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)"))
+    }
+
+    /// The board's S3 geometry: flat ground (no photograph, no grain), `padding:110px 28px 28px;
+    /// gap:20px`, the cells `gap:12px; border-radius:18px; padding:18px`, the back control at
+    /// 22 / 52 (40pt), and the glass slide (64pt, the 52pt cream knob).
+    ///
+    /// *** NAMED MUTANT `t5-commit-flow-slide` (the slide back to the default style): dies here. ***
+    func test_s3LayoutFollowsTheBoard() throws {
+        typealias Metrics = CommitReviewScreen.Metrics
+        XCTAssertEqual(Metrics.contentTop, 110)
+        XCTAssertEqual(Metrics.gutter, 28)
+        XCTAssertEqual(Metrics.contentBottom, 28)
+        XCTAssertEqual(Metrics.columnGap, 20)
+        XCTAssertEqual(Metrics.cellGap, 12)
+        XCTAssertEqual(Metrics.cellRadius, 18)
+        XCTAssertEqual(Metrics.cellPadding, 18)
+        XCTAssertEqual(Metrics.backLeading, 22)
+        XCTAssertEqual(Metrics.backTop, 52)
+        XCTAssertEqual(Metrics.backTapTarget, 40)
+        XCTAssertEqual(TitheSlideToCommit.Metrics.glassHeight, 64)
+        XCTAssertEqual(TitheSlideToCommit.Metrics.glassKnobSize, 52)
+        XCTAssertEqual(TitheSlideToCommit.Metrics.glassKnobInset, 6)
+        let screen = try Self.reviewScreenSource()
+        XCTAssertTrue(screen.contains("TitheSlideToCommit(style: .glass, onCompleted: commitAction)"))
+        for retired in ["TitheRadialGround", "GrainLayer", "TitheCoverPhoto", "maskedPhoto", "TitheTermsRowCell"] {
+            XCTAssertFalse(screen.contains(retired), "S3 draws no \(retired)")
+        }
+        XCTAssertEqual(screen.components(separatedBy: "HomeShieldEdge()").count - 1, 1)
+        XCTAssertTrue(screen.contains("if cell.marksShield { HomeShieldEdge() }"))
+        XCTAssertEqual(TitheSlideToCommit().style, .commitFlow, "the Commit Flow node keeps its slide")
     }
 }

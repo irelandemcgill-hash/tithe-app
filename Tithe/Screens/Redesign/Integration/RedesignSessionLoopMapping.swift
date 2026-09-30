@@ -20,16 +20,29 @@ import Foundation
 enum RedesignSessionLoopMapping {
 
     enum Copy {
-        /// `06-session-loop.md` §commitReview: "Two hours. Reclaim them." The node spells the
-        /// whole-hour duration out; P-1 proposes the other values (below `hourWords`).
+        /// P-158 (step 3, FINAL, addendum 47): "%@. Reclaim them." with the length from `fmtDur`
+        /// ("2h 30m. Reclaim them."); replaces the spelled-out "Two hours. Reclaim them." and P-1.
         static let reviewHeadlineFormat = "%@. Reclaim them."
         static let timeRangeFormat = "%@ to %@"
         static let appsFormat = "%d apps"
         static let appFormat = "%d app"
         static let reviewKeyTime = "Time"
         static let reviewKeyShielded = "Shielded"
-        static let reviewKeyTithe = "Tithe"
-        static let reviewKeyRedirects = "Redirects to"
+        /// P-122 (step 3, FINAL): "Your Tithe", replacing "Tithe".
+        static let reviewKeyTithe = "Your Tithe"
+        /// P-123 (step 3, FINAL): "To", replacing "Redirects to". Its value is the resolver's
+        /// destination (`DestinationNaming.destination`), never the path name.
+        static let reviewKeyRedirects = "To"
+        /// P-124, PROPOSED, drafted 2026-09-30 (plan Q5; S3's notice when the engine refuses the
+        /// start). One line per reason `SessionService` publishes in `lastStartRefusal`, and one for
+        /// a refusal that publishes none (onboarding incomplete, nothing to shield, the selection
+        /// not saved). Not FINAL: they go to the founder before landing.
+        /// P-124a, `.obligationOutstanding`: the FINAL `CopyBank.Obligation.refusalNotice`, reused
+        /// rather than re-worded (`startRefusalNotice` names it).
+        /// P-124b, `.lifecycleInProgress`.
+        static let refusalLifecycleInProgress = "You are already reclaiming. This can start once that time ends."
+        /// P-124c, no published reason.
+        static let refusalUnspecified = "This could not start. Nothing is shielded and nothing moves."
         /// §exitConfirm, by path. The philanthropy line names the charity.
         static let exitConfirmFuture = "Into your savings, moved by you."
         static let exitConfirmPhilanthropyFormat = "To %@, given by you."
@@ -51,34 +64,21 @@ enum RedesignSessionLoopMapping {
         /// draws (`SessionSetupView.swift:146`, `:144`). Named here, not minted here.
         static let fitnessDestinationFallback = "Apple Health"
         static let causeDestinationFallback = "your chosen cause"
-        /// P-1: whole hours in words for the review headline; anything else falls back to the
-        /// `fmtDur` figure ("2h 30m").
-        static let hourWords: [Int: String] = [
-            1: "One hour", 2: "Two hours", 3: "Three hours", 4: "Four hours", 5: "Five hours",
-            6: "Six hours", 7: "Seven hours", 8: "Eight hours", 9: "Nine hours", 10: "Ten hours",
-            11: "Eleven hours", 12: "Twelve hours",
-        ]
     }
 
     // MARK: - commitReview (G5)
 
+    /// P-158: "2h 30m. Reclaim them.", the length through `fmtDur`.
     static func reviewHeadline(durationMinutes: Int) -> String {
-        let minutes = max(0, durationMinutes)
-        let phrase: String
-        if minutes % 60 == 0, let words = Copy.hourWords[minutes / 60] {
-            phrase = words
-        } else {
-            phrase = TitheType.fmtDur(minutes * 60)
-        }
-        return String(format: Copy.reviewHeadlineFormat, phrase)
+        String(format: Copy.reviewHeadlineFormat, TitheType.fmtDur(max(0, durationMinutes) * 60))
     }
 
-    /// "20:00 to 22:00" — the node draws a bare 24-hour range (§sessionSetup "no window").
+    /// "9:00 AM to 11:30 AM" — S3's 12-hour range (step 3, Task 5; the board's Time cell).
     static func timeRange(start: Date, durationMinutes: Int, timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm"
+        formatter.dateFormat = "h:mm a"
         let end = start.addingTimeInterval(TimeInterval(max(0, durationMinutes) * 60))
         return String(format: Copy.timeRangeFormat, formatter.string(from: start), formatter.string(from: end))
     }
@@ -100,14 +100,46 @@ enum RedesignSessionLoopMapping {
         RedesignPathMapping.path(for: method ?? .future).name
     }
 
+    /// S3's 2x2 (step 3, Task 5): Time, Shielded (the red edge), Your Tithe (P-122), To (P-123).
+    /// "To" is `destination`, which the caller resolves with `DestinationNaming.destination` over
+    /// the CURRENT method; a Fitness member's Tithe is the goal in native units and its "To" is
+    /// Apple Health (`Copy.fitnessDestinationFallback`, the shipped words), never money. No count,
+    /// no amount and no goal each draw no cell (no zero-value cells).
     static func reviewCells(start: Date, durationMinutes: Int, shieldedCount: Int, method: TitheMethod?, amount: Double,
-                            fitnessTarget: Double, goalType: FitnessGoalType?, timeZone: TimeZone = .current) -> [TermsCell] {
-        [
+                            fitnessTarget: Double, goalType: FitnessGoalType?,
+                            destination: String = DestinationNaming.noAccountFallback,
+                            timeZone: TimeZone = .current) -> [TermsCell] {
+        var cells: [TermsCell] = [
             .init(key: Copy.reviewKeyTime, value: timeRange(start: start, durationMinutes: durationMinutes, timeZone: timeZone)),
-            .init(key: Copy.reviewKeyShielded, value: shieldedLabel(count: shieldedCount)),
-            .init(key: Copy.reviewKeyTithe, value: titheLabel(method: method, amount: amount, fitnessTarget: fitnessTarget, goalType: goalType)),
-            .init(key: Copy.reviewKeyRedirects, value: redirectLabel(method: method)),
         ]
+        if let shielded = shieldedCellValue(count: shieldedCount) {
+            cells.append(.init(key: Copy.reviewKeyShielded, value: shielded, isFigure: true, marksShield: true))
+        }
+        switch method {
+        case .wellbeing:
+            if let goalType, fitnessTarget > 0 {
+                cells.append(.init(key: Copy.reviewKeyTithe,
+                                   value: LedgerNarrative.movementPhrase(goalType: goalType, amount: fitnessTarget), isFigure: true))
+                cells.append(.init(key: Copy.reviewKeyRedirects, value: Copy.fitnessDestinationFallback))
+            }
+        case .future, .cause, .none:
+            if amount > 0 {
+                cells.append(.init(key: Copy.reviewKeyTithe, value: LedgerNarrative.formatDollars(amount), isFigure: true))
+                cells.append(.init(key: Copy.reviewKeyRedirects, value: destination))
+            }
+        }
+        return cells
+    }
+
+    /// S3's refusal notice (Q5): nil when the start went ahead; otherwise one P-124 line for the
+    /// reason `SessionService.lastStartRefusal` published, read after the refused call.
+    static func startRefusalNotice(started: Bool, refusal: SessionService.StartRefusal?) -> String? {
+        guard !started else { return nil }
+        switch refusal {
+        case .obligationOutstanding: return CopyBank.Obligation.refusalNotice
+        case .lifecycleInProgress: return Copy.refusalLifecycleInProgress
+        case .none: return Copy.refusalUnspecified
+        }
     }
 
     // MARK: - commitPaths (F-12)

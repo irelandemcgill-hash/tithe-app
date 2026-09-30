@@ -696,7 +696,7 @@ struct DebugScreenRouter: View {
         case .commitPaths:
             CommitPathsScreen(selected: ScreenFixtures.redesignPath)
         case .commitReview:
-            CommitReviewScreen(cells: ScreenFixtures.commitReviewCells)
+            CommitReviewScreen(cells: ScreenFixtures.commitReviewCells, headline: ScreenFixtures.commitReviewHeadline)
         case .sessionActive, .shield:
             ShieldScreen(
                 sessionName: ScreenFixtures.shieldSessionName,

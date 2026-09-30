@@ -17,32 +17,33 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
 
     // MARK: - commitReview
 
-    func test_reviewHeadlineSpellsWholeHoursAndFallsBackToTheFigure() {
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120), CommitReviewScreen.Copy.headline)
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120), "Two hours. Reclaim them.")
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 60), "One hour. Reclaim them.")     // P-1
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 180), "Three hours. Reclaim them.") // P-1
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 150), "2h 30m. Reclaim them.")     // P-1
+    /// Step 3, Task 5 (DATED CORRECTION, 2026-09-30): P-158 replaces the spelled-out hours (P-1).
+    func test_reviewHeadlineIsTheFmtDurLength() {
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120), ScreenFixtures.commitReviewHeadline)
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120), "2h. Reclaim them.")
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 150), "2h 30m. Reclaim them.")
         XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 25), "25m. Reclaim them.")
     }
 
     func test_reviewCellsReproduceTheFixtureRow() {
         let cells = RedesignSessionLoopMapping.reviewCells(
             start: date(hour: 20), durationMinutes: 120, shieldedCount: ScreenFixtures.shieldedAppCount,
-            method: .future, amount: 25, fitnessTarget: 1_500, goalType: .steps, timeZone: utc)
+            method: .future, amount: 25, fitnessTarget: 1_500, goalType: .steps,
+            destination: ScreenFixtures.homeDestination, timeZone: utc)
         XCTAssertEqual(cells, ScreenFixtures.commitReviewCells)
-        XCTAssertEqual(cells.map(\.value), ["20:00 to 22:00", "14 apps", "$25", "Future"])
+        XCTAssertEqual(cells.map(\.value), ["8:00 PM to 10:00 PM", "14 apps", "$25", "Chase Savings"])
     }
 
     func test_reviewCellsOnFitnessShowTheGoalInNativeUnits() {
         let cells = RedesignSessionLoopMapping.reviewCells(
             start: date(hour: 9, minute: 30), durationMinutes: 90, shieldedCount: 1,
-            method: .wellbeing, amount: 25, fitnessTarget: 1_500, goalType: .steps, timeZone: utc)
-        XCTAssertEqual(cells.map(\.value), ["09:30 to 11:00", "1 app", "1,500 steps", "Fitness"])
+            method: .wellbeing, amount: 25, fitnessTarget: 1_500, goalType: .steps,
+            destination: "Chase Savings", timeZone: utc)
+        XCTAssertEqual(cells.map(\.value), ["9:30 AM to 11:00 AM", "1 app", "1,500 steps", "Apple Health"])
     }
 
-    func test_timeRangeCrossesMidnightInTwentyFourHourForm() {
-        XCTAssertEqual(RedesignSessionLoopMapping.timeRange(start: date(hour: 23), durationMinutes: 120, timeZone: utc), "23:00 to 01:00")
+    func test_timeRangeCrossesMidnightInTwelveHourForm() {
+        XCTAssertEqual(RedesignSessionLoopMapping.timeRange(start: date(hour: 23), durationMinutes: 120, timeZone: utc), "11:00 PM to 1:00 AM")
     }
 
     // MARK: - shield

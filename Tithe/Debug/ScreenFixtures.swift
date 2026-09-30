@@ -468,14 +468,16 @@ enum ScreenFixtures {
     /// so the fallback ships, and `reference/conseqConfirm.png` confirms it.
     static let conseqConfirmHeadline = "\(futureAmountLabel) to American Red Cross."
 
-    /// `Tithe Commit Flow.dc.html:567-571`'s own `reviewCells`, with
-    /// `dur == 2` so `end == 22`. Order is the source's order.
+    /// S3 (step 3, Task 5): the board's cells over the fixture's values, 8:00 PM for two hours
+    /// (the live seed's `reviewStart`), 14 apps, $25 to the resolver's "Chase Savings".
     static let commitReviewCells: [TermsCell] = [
-        .init(key: "Time", value: "20:00 to 22:00"),
-        .init(key: "Shielded", value: "\(shieldedAppCount) apps"),
-        .init(key: "Tithe", value: futureAmountLabel),
-        .init(key: "Redirects to", value: "Future"),
+        .init(key: "Time", value: "8:00 PM to 10:00 PM"),
+        .init(key: "Shielded", value: "\(shieldedAppCount) apps", isFigure: true, marksShield: true),
+        .init(key: "Your Tithe", value: futureAmountLabel, isFigure: true),
+        .init(key: "To", value: homeDestination),
     ]
+    /// P-158 over the fixture's two hours.
+    static let commitReviewHeadline = RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120)
 
     /// `shield`/`sessionActive` (`Tithe Commit Flow.dc.html:209-214`, `:580`).
     /// The session name is a literal in the markup, not a state value.

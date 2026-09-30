@@ -15,5 +15,10 @@ import Foundation
 struct TermsCell: Identifiable, Equatable {
     let key: String
     let value: String
+    /// S3 (step 3, Task 5): the board draws a figure (an app count, an amount, a goal) at Bold 30
+    /// on one line, and text (a time range, a destination) at Bold 22, wrapping.
+    var isFigure: Bool = false
+    /// S3: the 3px red edge, on the shielded cell only (the shield and its schedule).
+    var marksShield: Bool = false
     var id: String { key }
 }

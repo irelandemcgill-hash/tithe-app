@@ -739,7 +739,8 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
         XCTAssertEqual(commitFlowGrowths.count, 3,
                        "expected all 3 CommitFlowSessionScreens.swift back-button sites to carry the enlargement idiom, found \(commitFlowGrowths.count)")
-        let commitFlowBases: [Double] = [34, 42, 42]
+        // Step 3, Task 5 (DATED CORRECTION, 2026-09-30): S3's back control is the board's 40pt.
+        let commitFlowBases: [Double] = [34, 40, 42]
         for (i, g) in commitFlowGrowths.enumerated() {
             XCTAssertGreaterThanOrEqual(commitFlowBases[i] + 2 * g, 44, "site \(i) does not reach 44pt")
         }
@@ -776,9 +777,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                      "fitnessExitDecision", "fitnessConsequenceActive", "fitnessConsequenceCompleted", "fitnessConsequenceExpired", "idle"]
         // Step 3, Task 3 (DATED CORRECTION, 2026-09-30): fourteen. `sessionActiveFitness` is S5 for a
         // Fitness member, a capture route with no fixture twin.
-        // A1 review (2026-09-30): sixteen, with S5's two duration captures.
-        XCTAssertEqual(SessionSeed.nodes.count, 16,
-                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong")
+        // A1 review (2026-09-30): sixteen, with S5's two duration captures; seventeen with S3's
+        // Fitness capture (step 3, Task 5).
+        XCTAssertEqual(SessionSeed.nodes.count, 17,
+                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong, commitReviewFitness")
+        XCTAssertEqual(SessionSeed.setupStep(for: "commitReviewFitness"), 2)
+        XCTAssertEqual(SessionSeed.method(for: "commitReviewFitness"), .wellbeing)
+        XCTAssertEqual(SessionSeed.refusalNotice(arguments: ["-titheSeedStartRefusal", "obligationOutstanding"]),
+                       CopyBank.Obligation.refusalNotice)
+        XCTAssertNil(SessionSeed.refusalNotice(arguments: []))
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveBoard").remainingSeconds), "1h 27m")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveLong").remainingSeconds), "12h 30m")
         XCTAssertEqual(SessionSeed.values(for: "sessionActiveFitness"), SessionSeed.values(for: "sessionActive"))
@@ -808,7 +815,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let u = SessionSeed.values(for: "commitUnlock")
         XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds, durationMinutes: u.durationMinutes),
                        .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel))
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), CommitReviewScreen.Copy.headline)
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), ScreenFixtures.commitReviewHeadline)
     }
 
     // MARK: - FD-103 / FD-108 — what a "Start reclaiming" tap resolves to

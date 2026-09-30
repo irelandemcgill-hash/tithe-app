@@ -228,14 +228,19 @@ struct SetupFlowView: View {
 
     /// Part 2 plan 5 (G6): the same two reads and the same call, reachable by the redesign
     /// setup flow under `REDESIGN_ENABLED` without a second copy of the body.
-    static func commitAndStartSession(sessionService: SessionService) {
+    ///
+    /// Step 3, Task 5 (Q5): returns `startSession`'s own answer, which this body discarded, so the
+    /// redesign review can keep its cover up and say why a start was refused. Discardable, so the
+    /// shipped caller (`commitAndStartSession()` below) is unchanged.
+    @discardableResult
+    static func commitAndStartSession(sessionService: SessionService) -> Bool {
         let duration = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
         var activitySelection = FamilyActivitySelection()
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
            let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
             activitySelection = saved
         }
-        sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)
+        return sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)
     }
 }
 
