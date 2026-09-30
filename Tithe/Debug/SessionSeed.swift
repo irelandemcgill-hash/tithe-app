@@ -48,6 +48,11 @@ enum SessionSeed {
         }
     }
 
+    /// Step 3, Task 8: `-titheSeedHealthGate` opens S1h over the seeded setup step for a capture.
+    static func showsHealthGate(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedHealthGate")
+    }
+
     static func forcesConsequenceConfirm(arguments: [String]) -> Bool {
         node(arguments: arguments) == "conseqConfirm"
     }

@@ -1141,4 +1141,44 @@ extension SessionLoopPinTests {
             XCTAssertFalse(try Self.sourceFile(engine).contains("setupLastAppSelection"), "\(engine) never reads the setup's key")
         }
     }
+
+    // MARK: Task 8, S1h Health (`S1h Health.png`, the board's S1h frame)
+
+    /// P-119 and P-120, the glass "Connect Apple Health" (the existing words), the quiet "Not now",
+    /// the existing denied line; no device mock. A parameter, so onboarding's Health step and every
+    /// fixture route draw exactly what they drew.
+    ///
+    /// *** NAMED MUTANTS `t8-onboarding-leak` (the variant drawn whenever the step is Health) dies on
+    /// the condition assertion; `t8-old-headline` (S1h draws `step3Headline`) dies on the headline
+    /// assertion. ***
+    func test_s1hIsTheSessionVariantOfTheHealthStep() throws {
+        XCTAssertEqual(PermissionsScreen.Copy.sessionHealthHeadline, "Fitness reads from Apple Health.")
+        XCTAssertEqual(PermissionsScreen.Copy.sessionHealthSub,
+                       "Only needed when your time goes to Fitness. Future and Philanthropy work without it.")
+        XCTAssertEqual(PermissionsScreen.Copy.step3Headline, "Earn the unlock through movement.", "onboarding's words are unchanged")
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift"))
+        XCTAssertTrue(code.contains("var sessionVariant: Bool = false"))
+        XCTAssertTrue(code.contains("if sessionVariant && step == .health {"))
+        let variant = try XCTUnwrap(code.range(of: "private var sessionHealthBody: some View {").flatMap { start in
+            code.range(of: "enum SessionHealthMetrics", range: start.upperBound..<code.endIndex).map { String(code[start.upperBound..<$0.lowerBound]) }
+        })
+        XCTAssertTrue(variant.contains("Text(Copy.sessionHealthHeadline)"))
+        XCTAssertTrue(variant.contains("Text(Copy.sessionHealthSub)"))
+        XCTAssertTrue(variant.contains("if let deniedLine = state.deniedLine {"), "the existing denied line")
+        XCTAssertTrue(variant.contains("TithePillButton(Copy.step3CTA, style: .glass,"))
+        XCTAssertTrue(variant.contains("style: .quietTone"))
+        XCTAssertFalse(variant.contains("deviceMock"), "no device mock")
+        XCTAssertFalse(variant.contains("step3Headline"))
+        XCTAssertEqual(PermissionsScreen.SessionHealthMetrics.contentTop, 150)
+        XCTAssertEqual(PermissionsScreen.SessionHealthMetrics.gutter, 28)
+        // Only the two setup gates ask for it.
+        let setup = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SessionSetupView.swift"))
+        XCTAssertTrue(setup.contains("sessionVariant: boardLayout"))
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains("sessionVariant: true"))
+        for untouched in ["Tithe/Screens/SetupFlowView.swift", "Tithe/Screens/Redesign/Integration/RedesignPermissionsFlow.swift",
+                          "Tithe/Debug/DebugScreenRouter.swift"] {
+            XCTAssertFalse(try Self.sourceFile(untouched).contains("sessionVariant"), "\(untouched) draws onboarding's step")
+        }
+    }
 }

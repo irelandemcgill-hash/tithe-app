@@ -24,7 +24,7 @@ struct RedesignSetupFlow: View {
     /// C1 (controller ruling, fix round 1). The same shipped Health step `SessionSetupView`
     /// raises, reached from Review's own commit instead — see `attemptCommit()` for why this
     /// second gate exists.
-    @State private var healthGateShown = false
+    @State private var healthGateShown: Bool
     @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
     /// G1/G2 (fix round 3) — see `SessionSetupView.healthGateEpoch` for the full reasoning.
     @State private var healthGateEpoch = 0
@@ -50,7 +50,8 @@ struct RedesignSetupFlow: View {
     @State private var refusalNotice: String?
 
     init(initialStep: Int = 0, shieldedCountOverride: Int? = nil, reviewStart: Date? = nil,
-         linkedAccountName: String? = nil, memberDestinationName: String? = nil, seededRefusalNotice: String? = nil) {
+         linkedAccountName: String? = nil, memberDestinationName: String? = nil, seededRefusalNotice: String? = nil,
+         seededHealthGate: Bool = false) {
         let model = SetupFlowModel()
         for _ in 0..<max(0, min(2, initialStep)) { model.advance() }
         _flow = StateObject(wrappedValue: model)
@@ -59,6 +60,9 @@ struct RedesignSetupFlow: View {
         self.linkedAccountName = linkedAccountName
         self.memberDestinationName = memberDestinationName
         _refusalNotice = State(initialValue: seededRefusalNotice)
+        // DEBUG capture seed (step 3, Task 8): S1h over the review, as a member reaching commit on
+        // Fitness without Health would see it.
+        _healthGateShown = State(initialValue: seededHealthGate)
     }
 
     var body: some View {
@@ -118,7 +122,9 @@ struct RedesignSetupFlow: View {
             PermissionsScreen(state: healthGateState,
                 primaryAction: { Task { await requestHealthThenCommit() } },
                 secondaryAction: { dismissHealthGate() },
-                backAction: { dismissHealthGate() }
+                backAction: { dismissHealthGate() },
+                // Step 3, Task 8: S1h, the session's Health ask.
+                sessionVariant: true
             )
         }
         // U-6 (UX audit 2026-09-20). FD-103's picker, at the review step's own gate.

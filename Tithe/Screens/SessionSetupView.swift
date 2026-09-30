@@ -412,7 +412,9 @@ struct SessionSetupView: View {
                 // Health, or close the screen (the header X, `closeSetup()`) back to Home. No UI
                 // is added for this; it is stated in the fix-round report.
                 secondaryAction: { dismissHealthGate() },
-                backAction: { dismissHealthGate() }
+                backAction: { dismissHealthGate() },
+                // Step 3, Task 8: the board layout's gate draws S1h; the shipped route is unchanged.
+                sessionVariant: boardLayout
             )
         }
         .sheet(isPresented: $showWheelSheet) { durationWheelSheet }

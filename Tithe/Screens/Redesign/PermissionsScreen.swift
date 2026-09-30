@@ -137,6 +137,11 @@ struct PermissionsScreen: View {
     var primaryAction: () -> Void = {}
     var secondaryAction: () -> Void = {}     // Not now (steps 2, 3) and Later
     var backAction: () -> Void = {}
+    /// Step 3, Task 8 (S1h): the session's Apple Health ask, drawn to the board's S1h when the
+    /// step is `.health`. Only the two setup gates pass true (`SessionSetupView` on the board
+    /// layout, `RedesignSetupFlow`); onboarding and every fixture route keep the default and draw
+    /// exactly what they drew.
+    var sessionVariant: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -230,6 +235,95 @@ struct PermissionsScreen: View {
     }
 
     var body: some View {
+        if sessionVariant && step == .health {
+            sessionHealthBody
+        } else {
+            onboardingBody
+        }
+    }
+
+    // MARK: - S1h, the session's Health ask (step 3, Task 8)
+
+    /// `design_handoff_tithe_launch/screenshots/session/S1h Health.png`, the S1h frame of
+    /// `boards/Session Loop Workbench.dc.html`: a flat ground, no device mock; the X at
+    /// `right:24px;top:52px`; a column with `padding:150px 28px 28px; gap:20px`: the headline P-119
+    /// (Bold 44, -0.03em), the sub P-120 (Roman 19 at 75%), the denied line when there is one (the
+    /// existing words, `state.deniedLine`), flexible space, the glass "Connect Apple Health" and
+    /// the quiet-tone "Not now". The board's note: "Earn the unlock through movement" dropped
+    /// ("unlock" is banned), so the headline says what the permission is for.
+    private var sessionHealthBody: some View {
+        ZStack(alignment: .topTrailing) {
+            TitheDark.ground.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: SessionHealthMetrics.gap) {
+                Text(Copy.sessionHealthHeadline)
+                    .font(TitheTypography.displayHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                    .foregroundStyle(TitheDark.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(Copy.sessionHealthSub)
+                    .font(TitheTypography.subLarge)
+                    .foregroundStyle(TitheDark.ink75)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let deniedLine = state.deniedLine {
+                    Text(deniedLine)
+                        .font(TitheTypography.subtitleMedium)
+                        .foregroundStyle(TitheDark.ink75)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: SessionHealthMetrics.gap)
+                VStack(spacing: SessionHealthMetrics.buttonGap) {
+                    TithePillButton(Copy.step3CTA, style: .glass, isWorking: state.isRequesting, action: primaryAction)
+                    if let secondary = state.secondaryLabel {
+                        TithePillButton(secondary, style: .quietTone, enabled: !state.isRequesting,
+                                        action: secondaryAction)
+                    }
+                }
+            }
+            .padding(.top, SessionHealthMetrics.contentTop)
+            .padding(.horizontal, SessionHealthMetrics.gutter)
+            .padding(.bottom, SessionHealthMetrics.contentBottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .animation(TitheAnimation.motion(.easeOut(duration: Metrics.stepDuration), reduceMotion: reduceMotion),
+                       value: state.deniedLine)
+
+            Button(action: backAction) {
+                Image(systemName: "xmark")
+                    .font(.system(size: SessionHealthMetrics.closeGlyphSize, weight: .regular))
+                    .foregroundStyle(TitheDark.ink80)
+                    .frame(width: SessionHealthMetrics.closeFrame, height: SessionHealthMetrics.closeFrame)
+                    // Net-zero idiom: 40 + 2*2 = 44 of tap and VoiceOver area.
+                    .padding(2)
+                    .contentShape(Rectangle())
+                    .contentShape(.accessibility, Rectangle())
+                    .padding(-2)
+            }
+            .padding(.trailing, SessionHealthMetrics.closeTrailing)
+            .padding(.top, SessionHealthMetrics.closeTop)
+            .accessibilityLabel(SessionHealthMetrics.closeLabel)
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    /// S1h's geometry (the board's S1h frame).
+    enum SessionHealthMetrics {
+        static let contentTop: CGFloat = 150
+        static let gutter: CGFloat = 28
+        static let contentBottom: CGFloat = 28
+        static let gap: CGFloat = 20
+        /// The two pills sit 20pt apart on the board (the column's gap).
+        static let buttonGap: CGFloat = 20
+        static let closeTrailing: CGFloat = 24
+        static let closeTop: CGFloat = 52
+        static let closeFrame: CGFloat = 40
+        static let closeGlyphSize: CGFloat = 20
+        /// The close control's existing label (`SessionSetupScreen`, `SetupTermsScreen`).
+        static let closeLabel = "Close"
+    }
+
+    private var onboardingBody: some View {
         ZStack {
             Metrics.groundColor.ignoresSafeArea()
             GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTileSize, blendMode: .overlay)
@@ -866,6 +960,10 @@ struct PermissionsScreen: View {
         static let step3CTA = "Connect Apple Health"
         static let step3Secondary = "Not now"
         static let step3Footnote = "Tithe reads steps, active minutes, calories, and workouts. Only what verifies your goal. Nothing else."
+        /// P-119 (step 3, FINAL): S1h's headline.
+        static let sessionHealthHeadline = "Fitness reads from Apple Health."
+        /// P-120 (step 3, FINAL): S1h's sub.
+        static let sessionHealthSub = "Only needed when your time goes to Fitness. Future and Philanthropy work without it."
 
         // Done
         static let doneHeadline = "That's all"

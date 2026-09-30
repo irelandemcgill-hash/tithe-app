@@ -2120,7 +2120,8 @@ private extension HomeView {
                                      reviewStart: SessionSeed.reviewStart(),
                                      linkedAccountName: cachedLinkedDestinationLabel,
                                      memberDestinationName: cachedMemberDestinationName,
-                                     seededRefusalNotice: SessionSeed.refusalNotice(arguments: arguments))
+                                     seededRefusalNotice: SessionSeed.refusalNotice(arguments: arguments),
+                                     seededHealthGate: SessionSeed.showsHealthGate(arguments: arguments))
         }
         return RedesignSetupFlow(linkedAccountName: cachedLinkedDestinationLabel,
                                  memberDestinationName: cachedMemberDestinationName)
