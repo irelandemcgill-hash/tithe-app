@@ -702,7 +702,9 @@ struct DebugScreenRouter: View {
                 sessionName: ScreenFixtures.shieldSessionName,
                 timeLeft: ScreenFixtures.shieldClockLabel,
                 shieldedLabel: ScreenFixtures.shieldShieldedLabel,
-                stake: ScreenFixtures.shieldStake
+                stake: ScreenFixtures.shieldStake,
+                // `-titheSeedReachability offline` is U3 (S5 offline).
+                isOnline: ReachabilityMonitor.debugOverride(arguments: ProcessInfo.processInfo.arguments) ?? true
             )
         case .shieldConfirm:
             ShieldConfirmScreen(consequenceLine: ScreenFixtures.shieldConfirmLine)

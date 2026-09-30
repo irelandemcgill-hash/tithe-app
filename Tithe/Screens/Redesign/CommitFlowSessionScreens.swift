@@ -370,6 +370,10 @@ struct CommitReviewScreen: View {
 /// its top. On a short phone (iPhone SE, 667pt) the column scrolls at default text, and a plain
 /// scroll back up must never close the cover mid-read. The column's top is read through a
 /// preference in the screen's own coordinate space (`onScrollGeometryChange` is iOS 18 only).
+///
+/// U3 (step 3, Task 18; `screenshots/universal/U3 Active offline.png`): offline, one notice line
+/// under the cells, P-152 (her ruling Q9 drops the board's second sentence), Roman 15 / 1.40 at
+/// 70%, the column's 22 above it. Online it is absent. Nothing else changes; "End early" stays.
 struct ShieldScreen: View {
     /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
     /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
@@ -387,6 +391,8 @@ struct ShieldScreen: View {
     var stake: Stake? = nil
     var photoAssetName: String? = Metrics.photoAsset
     var endEarlyAction: () -> Void = {}
+    /// U3: the container's `ReachabilityMonitor.shared.isOnline`; false draws P-152.
+    var isOnline: Bool = true
     /// Q6: what a swipe down does (the container's `dismiss()`); nil draws no gesture.
     var stepAsideAction: (() -> Void)? = nil
 
@@ -501,6 +507,15 @@ struct ShieldScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
+            if let notice = Self.offlineNotice(isOnline: isOnline) {
+                Spacer().frame(height: Metrics.columnGap)
+                Text(notice)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink70)
+                    .titheLineBox(.shieldNotice)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Spacer(minLength: Metrics.columnGap)
 
             HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)
@@ -515,6 +530,11 @@ struct ShieldScreen: View {
                 Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)
             }
         }
+    }
+
+    /// U3: P-152 offline, nothing online.
+    static func offlineNotice(isOnline: Bool) -> String? {
+        isOnline ? nil : Copy.offlineNotice
     }
 
     /// One of the two cells. Only the shielded cell carries the red edge (her red-edge rule).
@@ -557,6 +577,9 @@ struct ShieldScreen: View {
         static let shieldedKey = "Shielded"
         /// P-125 (step 3, FINAL, register addendum 47).
         static let ifEndedEarlyKey = "If ended early"
+        /// P-152 (step 3, FINAL): U3, offline while an hour runs. Q9 drops the board's "Your
+        /// record updates when you're back." (true only of the Community presence write).
+        static let offlineNotice = "No connection. The shield holds on this phone."
         /// P-79 (FINAL, addendum 32): the shield's secondary, replacing "Unlock options". Named from
         /// H3's link, which reads the same words and takes the same route.
         static var endEarly: String { RedesignHomeScreen.endEarlyTitle }

@@ -268,6 +268,8 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeStatusCellLabel, 14, 1.20),  // H6 "Attested" / "Verified"
         (.homeStatusCellValue, 18, 1.20),  // H6 cell values
         (.homeSettledLine,    22, 1.20),   // H7 P-106 / P-115
+        // Step 3, Task 18: U3 (`Universal States Workbench.dc.html`, U3 Active offline).
+        (.shieldNotice,       15, 1.40),   // S5's P-152
         // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
         // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
         // below is transcribed from the markup declaration cited, not from §3,

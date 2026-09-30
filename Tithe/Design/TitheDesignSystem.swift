@@ -1274,6 +1274,11 @@ struct TitheTypography {
         /// H7's line, P-106 / P-115 — Roman 22 / 1.20 (`font-size:22px`).
         case homeSettledLine
 
+        // --- Step 3, Task 18: U3 (`Universal States Workbench.dc.html`, U3 Active offline). ---
+
+        /// S5's offline notice, P-152 — Roman 15 / 1.40 (`font-size:15px;line-height:1.4`).
+        case shieldNotice
+
         // --- 2026-09-03 (Phase 7 Task 0d). The THREE roles
         // `lineheight-round-report.md` §Concerns 8 reported as 02-TOKENS §3
         // TABLE GAPS and therefore left without a box. They are still table
@@ -1418,7 +1423,7 @@ struct TitheTypography {
             case .labelMedium, .homeFigureCaption, .homeStatusCellValue: return 18
             case .bodyMedium, .ctaLabel, .homeRecordLabel, .homeStatusBody: return 17
             case .bodySmall, .homeLink: return 16
-            case .bodyMedium15, .homeCellLabel: return 15
+            case .bodyMedium15, .homeCellLabel, .shieldNotice: return 15
             case .subtitleSmall, .homeDateLabel, .dayLetter, .homeStatusCellLabel: return 14
             case .caption13: return 13
             case .microValue, .tabLabel: return 12
@@ -1441,7 +1446,7 @@ struct TitheTypography {
             case .homeStatusCellLabel, .homeStatusCellValue, .homeSettledLine: return 1.20
             case .homeStatusHeadline: return 1.15
             case .labelLarge, .labelMedium, .bodyMedium: return 1.32
-            case .subtitleSmall, .homeDateLabel, .caption13, .homeStatusBody: return 1.40
+            case .subtitleSmall, .homeDateLabel, .caption13, .homeStatusBody, .shieldNotice: return 1.40
             case .subLarge, .bodySmall, .bodyMedium15: return 1.45
             case .subLargeStatement: return 1.50
             }
@@ -1479,7 +1484,7 @@ struct TitheTypography {
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
                  .subtitleSmall, .dayLetter, .caption13, .homeStatementBody,
                  .homeFigureCaption, .homeRecordLabel, .homeCellLabel, .homeStatusBody,
-                 .homeStatusCellLabel, .homeSettledLine:
+                 .homeStatusCellLabel, .homeSettledLine, .shieldNotice:
                 return Face.roman
             }
         }

@@ -27,6 +27,9 @@ struct RedesignShieldFlow: View {
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
     @Environment(\.dismiss) private var dismiss
+    /// U3 (step 3, Task 18): the one reachability reader, started at launch (`TitheApp`); the
+    /// notice comes and goes with its `isOnline`. No polling here.
+    @ObservedObject private var reachability = ReachabilityMonitor.shared
 
     /// Home's cached destination names (`HomeView.refresh()`), for the stake's destination.
     var linkedAccountName: String? = nil
@@ -50,6 +53,7 @@ struct RedesignShieldFlow: View {
                     shieldedLabel: RedesignSessionLoopMapping.shieldedCellValue(count: shieldedCount),
                     stake: stake,
                     endEarlyAction: { sessionService.requestUnlockOptions() },
+                    isOnline: reachability.isOnline,
                     // Q6: the screen decides when a drag is a swipe down from the top of its
                     // column (`ShieldScreen.stepsAside`); stepping aside is this cover's dismiss.
                     stepAsideAction: { dismiss() }

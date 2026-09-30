@@ -217,6 +217,31 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    /// U3 (step 3, Task 18; her ruling Q9): while an hour runs and the phone is offline, S5 draws
+    /// P-152 under the cells, the board's second sentence dropped; online it draws nothing. The
+    /// cover reads `ReachabilityMonitor.shared` (no polling of its own); nothing else on S5 changes,
+    /// and "End early" is drawn outside the gate.
+    ///
+    /// *** NAMED MUTANTS `u3-notice-online` (`offlineNotice` answers the line online) and
+    /// `u3-flow-unwired` (the cover passes `isOnline: true`): each dies on its own assertion. ***
+    func test_offlineS5SaysTheShieldHoldsAndOnlineSaysNothing() throws {
+        XCTAssertEqual(ShieldScreen.offlineNotice(isOnline: false),
+                       "No connection. The shield holds on this phone.")                              // P-152
+        XCTAssertNil(ShieldScreen.offlineNotice(isOnline: true))
+        XCTAssertEqual(ShieldScreen.Copy.offlineNotice, "No connection. The shield holds on this phone.")
+        XCTAssertFalse(ShieldScreen.Copy.offlineNotice.contains("record"), "Q9 drops the board's second sentence")
+        let screen = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        XCTAssertTrue(screen.contains("if let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        XCTAssertTrue(screen.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"),
+                      "End early stays, drawn outside the offline gate")
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("@ObservedObject private var reachability = ReachabilityMonitor.shared"))
+        XCTAssertTrue(flow.contains("isOnline: reachability.isOnline,"))
+        for polled in ["NWPathMonitor", "Timer.", "by: 1)"] {
+            XCTAssertFalse(flow.contains(polled), "the cover reads the shared monitor; it polls nothing (\(polled))")
+        }
+    }
+
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
     /// withdrawn match stays with Home's withdrawn notice; everything else closes and is stated by
     /// Home through the relay (`.needsRelink` as H2's link instruction, `.pendingWitness` as H6's
