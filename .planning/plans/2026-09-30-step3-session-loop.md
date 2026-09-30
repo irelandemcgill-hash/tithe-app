@@ -10,6 +10,59 @@
 
 **Spec:** `design_handoff_tithe_launch/` (README, Playbook, Design Rules, Findings; `boards/Session Loop Workbench.dc.html`, `boards/Universal States Workbench.dc.html`; `screenshots/session/`, `screenshots/universal/`), her rulings (`.planning/DECISIONS-2026-09-28-handoff-rulings.md`; `.planning/DECISIONS-2026-09-29-step2-rulings.html`; register §T addenda 27 to 43), and the reconnaissance of 2026-09-30 (three read-only mappers; every citation below re-checked at lane `68e88b2a` where marked).
 
+
+---
+
+## REVISION 2026-09-30, against her review "Step 3 plan review: flags before approval" (register §T addendum 44). This section wins over everything below it.
+
+Her review's own rule: "Every item gives a recommendation. Unless the founder rules otherwise by number, apply the recommendation." Applied below. Items it marks as hers to rule are listed first and are NOT applied.
+
+### Still hers to rule (not applied)
+
+| Review item | Question | Its recommendation |
+|---|---|---|
+| 3 (M6) | U2 "End now" with the shield down | "End now" ends the hour with nothing charged, because the shield was down; U2 does not ship without it |
+| 6 (U7) | No queue, and U7 as a line on E4 instead of its own screen (changes ruling 9's wording) | confirm no queue and the E4 line; while offline E4 hides "I've made the transfer" and keeps "Later" |
+| 12 | "Your Tithe" or "Your tithe" | hers to pick; applied to P-122, P-153 and every string that uses it |
+| 24 | E4 Philanthropy says "Settled. Nothing is carried." at once, on an amount Tithe asked for | keep "Settled." or use "Given, on your word." (would be P-162) |
+| 25 | "Lapsed" on B7 rows | confirm or name a replacement |
+| 1, 2, 4, 5 | Convert M2 and M4 (E7), M1 (E6), M5 (B8), M8 (B4 not linked)? | each task below has an outcome for both answers |
+| Date | Ruling 10 (1 October) replaced | she sets the new date with the approval |
+
+### Applied (plan edits)
+
+- **Item 1, E7 (Task 13):** if M2 and M4 are converted, E7 ships with "Carry it forward instead". If not, the link is not drawn, and the force-quit risk (the poller is not restored after a kill, so the apps can stay shielded with nothing updating) is written into Findings for her sign-off before build 31.
+- **Item 2, E6 (Task 12):** if M1 is converted, the board's E6 replaces the shipped `FitnessExitDecisionView` and the count fix lands. If not, the count fix does NOT land (so the member never sees both), and the shipped view ships with copy fixes only.
+- **Item 4, B8 (Task 17):** if M5 is not converted, B8 does not ship at launch; "Carry it forward" is already the default state.
+- **Item 5, B4 not linked (Task 15):** M8 is converted with Task 15, or the not-linked arm's "Link the account" does not ship.
+- **Item 7, Q6:** only a swipe down steps the cover aside; "or the tab bar" is removed (the Playbook: covers have no tab bar).
+- **Item 8:** S5, E2, U2 and U3 build every duration with `TitheType.fmtDur`; the boards' "1:27" is superseded (addendum 36). Design updates the boards.
+- **Item 11, Q17:** discharged and no-goal early exits draw E8b's form ("Settled. Nothing is carried."); Health unverified and a failed shield restore draw E9; S6 only for an hour that ran out on its own.
+- **Item 13:** the red rule is quoted as the Playbook words it, "the shield and its schedule" (which is why H8 and H11's Upcoming cards keep the edge); E7's progress track fill is allowed. §1.3's "only on the shielded cell" is corrected to that.
+- **Item 21, S1:** the calendar card and the calendar toggle come off S1 for launch (the start is always now, Q1); calendar-driven time belongs to Schedule. P-117 is withdrawn; no calendar-card strings are numbered.
+- **Item 22, B4:** all four variants (linked, not linked, Philanthropy, checking) follow the step 2 sheet: the headline leads, the amount is a row, no "outstanding" hero, destinations from the resolver.
+- **Item 23, S2:** verified in code, already true: the onboarding fork reads `launchConfig.savingsEnabled` too (`ForkScreen.swift:108,148`, commit `924fa1b9`), so both hide Future by the same rule. Task 6 adds a pin that holds them together.
+- **Item 26, E7 photo:** `user-e7.webp` is in the package's map; Task 1 imports it with the others.
+- **The date and email:** email sign-in is landed on the lane (merge `088fcffd`, 29 September; register addendum 35); the Email/Password provider is on by her report (not checked by the agent); sign-in against the real project is not verified.
+
+### P-batch changes
+
+| P | Change |
+|---|---|
+| P-117 | withdrawn (item 21) |
+| P-135 | now "%@ a day for the next %@ days." (item 20) |
+| **P-154** | S6: "Finished on its own. Nothing moves." replaces the FINAL "Finished on its own. Nothing is due." (item 9) |
+| **P-155** | E8c: "%@ of %@ steps delivered. It stays on the record." replaces "N steps were not delivered."; E8c draws no days-remaining line (item 10) |
+| **P-156** | E3 Philanthropy: "To %@, given by you." (register row: derived; numbered for her word) (item 14) |
+| **P-157** | E1: "%@ hours a year is a language begun, an instrument learnt, a body retrained. One evening a week does that." (register: derived) (item 15) |
+| **P-158** | S3: "%@. Reclaim them." with the length from `fmtDur` ("2h 30m. Reclaim them."); replaces the FINAL "Two hours. Reclaim them." (item 16) |
+| **P-159** | E8 footnote: "Tithe reads this from Apple Health. Nothing is settled until the target is reached." (register: derived) (item 18) |
+| **P-160** | E8: "%d days remaining" (register: derived; also on H11 Carried) (item 18). "The movement is open." is already FINAL. |
+| **P-161** | S1 Fitness: "End early and %@ steps are yours to deliver." (item 19) |
+| P-162 | only if she picks it for item 24: "Given, on your word." |
+
+The batch is now P-118 to P-161 (43 strings; P-117 withdrawn), plus P-162 if she chooses it.
+
 ---
 
 ## 0. What she decides before the tasks that name them
