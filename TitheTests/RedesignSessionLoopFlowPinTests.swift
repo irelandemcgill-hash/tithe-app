@@ -774,7 +774,11 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_everySeedNodeResolvesToAPhaseTheSeamKnowsAndTheThreeSetupSteps() throws {
         let known = ["setup", "active", "earlyExitUnlock", "earlyExitPending", "earlyExitConfirm", "earlyExit", "sessionComplete",
                      "fitnessExitDecision", "fitnessConsequenceActive", "fitnessConsequenceCompleted", "fitnessConsequenceExpired", "idle"]
-        XCTAssertEqual(SessionSeed.nodes.count, 13, "the fourteen in-app nodes less sessionSetupDark, which has no route")
+        // Step 3, Task 3 (DATED CORRECTION, 2026-09-30): fourteen. `sessionActiveFitness` is S5 for a
+        // Fitness member, a capture route with no fixture twin.
+        XCTAssertEqual(SessionSeed.nodes.count, 14, "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness")
+        XCTAssertEqual(SessionSeed.values(for: "sessionActiveFitness"), SessionSeed.values(for: "sessionActive"))
+        XCTAssertEqual(SessionSeed.method(for: "sessionActiveFitness"), .wellbeing)
         let seam = Self.codeOnly(try Self.repositoryFile("Tithe/Services/SessionService.swift"))
         for node in SessionSeed.nodes {
             let values = SessionSeed.values(for: node)

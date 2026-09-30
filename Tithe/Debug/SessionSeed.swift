@@ -13,7 +13,9 @@ import Foundation
 enum SessionSeed {
     static let nodes: [String] = ["sessionSetup", "commitPaths", "commitReview", "sessionActive", "commitUnlock",
                                   "exitPending", "exitConfirm", "sessionComplete", "fitnessExit",
-                                  "conseqActive", "conseqCompleted", "conseqExpired", "conseqConfirm"]
+                                  "conseqActive", "conseqCompleted", "conseqExpired", "conseqConfirm",
+                                  // Step 3, Task 3: S5 for a Fitness member (the stake cell states the goal).
+                                  "sessionActiveFitness"]
 
     static func node(arguments: [String]) -> String? {
         guard let name = arguments.value(after: "-titheSeedSession"), nodes.contains(name) else { return nil }
@@ -47,7 +49,7 @@ enum SessionSeed {
         switch node {
         case "sessionSetup", "commitPaths", "commitReview":
             return Values(phase: "setup", durationMinutes: 120, remainingSeconds: 120 * 60, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
-        case "sessionActive":
+        case "sessionActive", "sessionActiveFitness":
             // 125 min total; 0.42 elapsed = 3,150 s (the dial's progress). Step 2, Task 10: time left
             // rounds up to the minute, so the fixture dial's "1h 12m" is 72 whole minutes, 4,320 s
             // (it was 4,350 s, which floored to 1h 12m and now rounds to 1h 13m).
@@ -84,7 +86,7 @@ enum SessionSeed {
 
     static func method(for node: String) -> TitheMethod {
         switch node {
-        case "fitnessExit", "conseqActive", "conseqCompleted", "conseqExpired": return .wellbeing
+        case "fitnessExit", "conseqActive", "conseqCompleted", "conseqExpired", "sessionActiveFitness": return .wellbeing
         case "conseqConfirm": return .cause
         default: return .future
         }

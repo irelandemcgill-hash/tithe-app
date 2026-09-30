@@ -1578,6 +1578,15 @@ struct HomeView: View {
         return count > 0 ? count : nil
     }
 
+    /// S5's shielded count (step 3, Task 3): `activeAppCount`, or the DEBUG session seed's count, the
+    /// one input a capture cannot reach (the picker's tokens are opaque), as the setup cover takes it.
+    private var shieldCoverAppCount: Int? {
+        #if DEBUG
+        if let seeded = SessionSeed.shieldedCount(arguments: ProcessInfo.processInfo.arguments) { return seeded }
+        #endif
+        return activeAppCount
+    }
+
     /// "11:00 AM" — the active session's scheduled end, from the phase.
     private var activeEndText: String? {
         guard case .active(let scheduledEnd) = sessionService.phase else { return nil }
@@ -2121,7 +2130,11 @@ private extension HomeView {
     var activeCover: some View {
         #if REDESIGN_ENABLED
         // Plan 5 (rulings L1, L6): the shield screen over the same phase, same dismiss rule.
-        RedesignShieldFlow()
+        // Step 3, Task 3 (S5): the stake's destination names and the shielded count are the ones
+        // this view already holds (the cached names `refresh()` reads; `activeAppCount`).
+        RedesignShieldFlow(linkedAccountName: cachedLinkedDestinationLabel,
+                           memberDestinationName: cachedMemberDestinationName,
+                           shieldedCount: shieldCoverAppCount)
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .interactiveDismissDisabled(true)

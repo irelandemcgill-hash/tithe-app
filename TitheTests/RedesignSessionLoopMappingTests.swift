@@ -49,7 +49,6 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
 
     func test_shieldStringsReproduceTheFixture() {
         XCTAssertEqual(RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: date(hour: 19), calendar: utcCalendar), ScreenFixtures.shieldSessionName)
-        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .future), ScreenFixtures.shieldPathLine)
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: 72 * 60), ScreenFixtures.shieldClockLabel)
     }
 
@@ -117,12 +116,6 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: -1, totalSeconds: 60), 0)
         XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 61, totalSeconds: 60), 1)
         XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: 10, totalSeconds: 0), 0)
-    }
-
-    func test_pathLineNamesThePathNotTheAccount() {
-        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .cause), "Redirecting to Philanthropy")
-        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: .wellbeing), "Redirecting to Fitness")
-        XCTAssertEqual(RedesignSessionLoopMapping.pathLine(method: nil), "Redirecting to Future")
     }
 
     // MARK: - commitUnlock (ruling L7)

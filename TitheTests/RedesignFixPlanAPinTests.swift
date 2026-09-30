@@ -94,8 +94,9 @@ final class RedesignFixPlanAPinTests: XCTestCase {
     /// Mutant: drop `haptic: .none` from any one of the four — this fails.
     func testTheFourPillSitesWithTheirOwnHapticOptOut() throws {
         let commitFlow = try code(Self.commitFlowScreens)
-        XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, haptic: .none, action: stayAction)"),
-                      "ShieldScreen's pill defers to RedesignShieldFlow's own tap()")
+        // Step 3, Task 3 (2026-09-30, dated): S5 drew the board and "Stay focused" went with the
+        // Commit Flow panel, so ShieldScreen has no pill and no `stayAction`; three sites remain.
+        XCTAssertFalse(commitFlow.contains("action: stayAction)"), "S5 draws no Stay focused pill")
         // …and only that one in this file: `CommitUnlockScreen.keepAction` is supplied by
         // `sessionService.keepReclaiming()`, which plays nothing.
         XCTAssertTrue(commitFlow.contains("TithePillButton(Copy.primaryCTA, action: keepAction)"),
@@ -311,7 +312,7 @@ final class RedesignFixPlanAPinTests: XCTestCase {
         }
 
         XCTAssertEqual(Set(detected),
-                       ["ShieldScreen.stayAction", "ExitConfirmScreen.moveAction", "FulfillScreen.transferAction",
+                       ["ExitConfirmScreen.moveAction", "FulfillScreen.transferAction",
                         "RedesignHomeScreen.startReclaiming", "HomeIdleScreen.startReclaiming"],
                        "the call graph's own answer; a new one here needs a ruling, not a quiet opt-out")
         // ARITHMETIC. Opted-out pill CALL SITES are counted; `detected` counts (struct, parameter)

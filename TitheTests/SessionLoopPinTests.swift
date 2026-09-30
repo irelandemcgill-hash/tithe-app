@@ -244,12 +244,14 @@ final class SessionLoopPinTests: XCTestCase {
             return XCTFail("could not isolate ShieldScreen")
         }
         let shield = String(code[start.lowerBound..<end.lowerBound])
-        XCTAssertTrue(shield.contains("TithePillButton(Copy.primaryCTA"))
+        // Step 3, Task 3 (dated 2026-09-30): S5 has no pill at all ("Stay focused" removed by the
+        // board), so the 272 exception still has no use here; the board's gutter is 28.
+        XCTAssertFalse(shield.contains("TithePillButton("))
         XCTAssertFalse(
             shield.contains("shieldCTAWidth"),
             "the Commit Flow panel's CTA is full width; using the 272 exception here would contradict the reference"
         )
-        XCTAssertEqual(ShieldScreen.Metrics.gutter, 32)
+        XCTAssertEqual(ShieldScreen.Metrics.gutter, 28)
     }
 
     // MARK: - Acceptance 5 — the elapsed-count headline (REPORTED, not shipped)
@@ -488,9 +490,9 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(CommitReviewScreen.Copy.headline, "Two hours. Reclaim them.")
         XCTAssertEqual(CommitReviewScreen.Copy.note, "Nothing moves unless you end early.")
 
-        XCTAssertEqual(ShieldScreen.Copy.primaryCTA, "Stay focused")
-        XCTAssertEqual(ShieldScreen.Copy.secondaryCTA, "Unlock options")
-        XCTAssertEqual(ShieldScreen.Copy.clockCaption, "left to reclaim")
+        // Step 3, Task 3 (dated 2026-09-30): S5 draws the board; its words are pinned in
+        // `test_s5DrawsTheBoardsWordsAndNotTheRetiredShieldPanel`.
+        XCTAssertEqual(ShieldScreen.Copy.timeLeftCaption, "left to reclaim")
 
         XCTAssertEqual(ShieldConfirmScreen.Copy.headline, "Two hours. Reclaim them.")
         // FOUNDER WORDING 2026-09-21 (register section T addendum 20): "Take My Tithe". The prototype
@@ -613,5 +615,134 @@ extension SessionLoopPinTests {
             XCTAssertNotNil(note.range(of: #"\d+x\d+"#, options: .regularExpression), "\(slot) records its size")
             XCTAssertNotNil(UIImage(named: name), "\(name) is in the app's catalog")
         }
+    }
+
+    // MARK: Task 3, S5 Shield (`S5 Shield.png`, the board's S5 frame)
+
+    /// The stake cell per path. Her rules: the stake names the member's CURRENT path's destination
+    /// (`DestinationNaming.destination`, never "Future" or "your savings"); a Fitness member reads
+    /// the goal in native units (`movementPhrase`), never money and never a zero; no zero-value
+    /// cells, so no amount or no goal draws no cell.
+    ///
+    /// *** NAMED MUTANTS `t3-fitness-money` (the `.wellbeing` arm returns dollars) dies on the
+    /// Fitness row; `t3-zero-cell` (drop the `amount > 0` guard) dies on the zero row. ***
+    func test_s5StakeCellNamesTheCurrentDestinationAndAFitnessGoalInItsUnits() {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertEqual(M.shieldStake(method: .future, amount: 40, fitnessTarget: 0, goalType: nil, destination: "Chase Savings"),
+                       .init(value: "$40", destinationLine: "to Chase Savings"))
+        XCTAssertEqual(M.shieldStake(method: .cause, amount: 25, fitnessTarget: 0, goalType: nil, destination: "American Red Cross"),
+                       .init(value: "$25", destinationLine: "to American Red Cross"))
+        XCTAssertEqual(M.shieldStake(method: nil, amount: 40, fitnessTarget: 0, goalType: nil, destination: "your financial future"),
+                       .init(value: "$40", destinationLine: "to your financial future"))
+        XCTAssertEqual(M.shieldStake(method: .wellbeing, amount: 40, fitnessTarget: 8_000, goalType: .steps, destination: "Chase Savings"),
+                       .init(value: "8,000 steps", destinationLine: nil), "Fitness states the goal, not money")
+        XCTAssertNil(M.shieldStake(method: .future, amount: 0, fitnessTarget: 0, goalType: nil, destination: "Chase Savings"),
+                     "no amount, no cell")
+        XCTAssertNil(M.shieldStake(method: .wellbeing, amount: 40, fitnessTarget: 0, goalType: .steps, destination: "x"),
+                     "no goal, no cell")
+        XCTAssertNil(M.shieldStake(method: .wellbeing, amount: 40, fitnessTarget: 8_000, goalType: nil, destination: "x"),
+                     "an unknown unit is not a goal (never \"8,000 goal\")")
+        XCTAssertEqual(M.shieldedCellValue(count: 14), "14 apps")
+        XCTAssertEqual(M.shieldedCellValue(count: 1), "1 app")
+        XCTAssertNil(M.shieldedCellValue(count: 0), "no zero-value cell")
+        XCTAssertNil(M.shieldedCellValue(count: nil))
+    }
+
+    /// The words: the board's, her FINAL P-125 ("If ended early"), P-79 ("End early"), the P-97
+    /// form ("to %@") and the shield's existing caption ("left to reclaim"). The dial, the
+    /// monogram, the path line ("Redirecting to Future") and "Stay focused" are gone.
+    ///
+    /// *** NAMED MUTANT `t3-stay-focused-back` (the "Stay focused" pill restored): dies on the
+    /// source assertion. ***
+    func test_s5DrawsTheBoardsWordsAndNotTheRetiredShieldPanel() throws {
+        XCTAssertEqual(ShieldScreen.Copy.timeLeftCaption, "left to reclaim")
+        XCTAssertEqual(ShieldScreen.Copy.shieldedKey, "Shielded")
+        XCTAssertEqual(ShieldScreen.Copy.ifEndedEarlyKey, "If ended early")
+        XCTAssertEqual(ShieldScreen.Copy.endEarly, "End early")
+        XCTAssertEqual(ShieldScreen.Copy.destinationLine("Chase Savings"), "to Chase Savings")
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
+        })
+        for retired in ["Stay focused", "Unlock options", "Redirecting", "TitheShieldDial", "Monogram(", "TithePillButton(",
+                        "Future", "your savings"] {
+            XCTAssertFalse(shield.contains(retired), "S5 draws no \(retired)")
+        }
+        XCTAssertFalse(ShieldScreen.Copy.timeLeftCaption.contains(":"))
+    }
+
+    /// The board's S5 geometry: the photograph slot `height:430px` under the board's gradient
+    /// (`HomeBoardPhoto`), the column `margin-top:-56px; padding:0 28px 28px; gap:22px`, the cells
+    /// `grid 1fr 1fr gap:12px`, `border-radius:18px; padding:18px; gap:6px`, and the 3pt red edge
+    /// on the shielded cell only (her rule: the edge marks the shield and its schedule).
+    ///
+    /// *** NAMED MUTANT `t3-edge-on-stake` (the stake cell passes `marksShield: true`): dies on
+    /// the edge count. ***
+    func test_s5LayoutFollowsTheBoardAndTheRedEdgeMarksOnlyTheShieldedCell() throws {
+        typealias Metrics = ShieldScreen.Metrics
+        XCTAssertEqual(Metrics.photoAsset, "sessionPhoto-s5")
+        XCTAssertEqual(Metrics.photoHeight, 430)
+        XCTAssertEqual(Metrics.contentTop, 430 - 56)
+        XCTAssertEqual(Metrics.gutter, 28)
+        XCTAssertEqual(Metrics.columnGap, 22)
+        XCTAssertEqual(Metrics.cellGap, 12)
+        XCTAssertEqual(Metrics.cellRadius, 18)
+        XCTAssertEqual(Metrics.cellPadding, 18)
+        XCTAssertEqual(Metrics.cellLineGap, 6)
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
+        })
+        XCTAssertTrue(shield.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight)"))
+        XCTAssertEqual(shield.components(separatedBy: "HomeShieldEdge()").count - 1, 1, "one red edge")
+        XCTAssertEqual(shield.components(separatedBy: "marksShield: true").count - 1, 1, "on the shielded cell")
+        XCTAssertTrue(shield.contains("cell(key: Copy.shieldedKey, value: shieldedLabel, line: nil, marksShield: true)"))
+        XCTAssertTrue(shield.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"))
+    }
+
+    /// The live cover. Time left is a duration rounded up (`dialLabel`, "1h 27m", never "1:27");
+    /// the stake's destination is `DestinationNaming.destination` over the member's CURRENT
+    /// method; "End early" is the shield's existing route, `requestUnlockOptions()`.
+    ///
+    /// *** NAMED MUTANTS `t3-record-destination` (`method: nil` in the resolver call) and
+    /// `t3-end-early-skips-e1` (`requestEarlyExit()`): each dies on its own assertion. ***
+    func test_s5CoverReadsTheCurrentDestinationAndEndsEarlyThroughE1() throws {
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("timeLeft: Self.dialLabel(remainingSeconds: remaining)"))
+        XCTAssertTrue(flow.contains("DestinationNaming.destination(method: onboardingState.selectedMethod,"))
+        XCTAssertTrue(flow.contains("endEarlyAction: { sessionService.requestUnlockOptions() }"))
+        XCTAssertFalse(flow.contains("requestEarlyExit()"))
+        for literal in ["\"Future\"", "your savings", "pathLine"] {
+            XCTAssertFalse(flow.contains(literal), "the shield names no \(literal)")
+        }
+        let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains("RedesignShieldFlow(linkedAccountName: cachedLinkedDestinationLabel,"),
+                      "the cover takes Home's cached destination names, read by refresh()")
+    }
+
+    /// Q6, her ruling through the approved plan (review item 7): "only a swipe down steps the cover
+    /// aside" to Home; covers have no tab bar. The mechanism is the staged FD-35 change's
+    /// (`782ec43e`): an in-view `dismiss()`, which `HomeView.activeCoverBinding`'s setter records as
+    /// `sessionCoverHidden`, so the session, the shields and the timer run on and "View terms"
+    /// brings the cover back. VoiceOver's escape gesture takes the same step.
+    ///
+    /// *** NAMED MUTANTS `t3-swipe-threshold` (`stepsAside` answers true for any downward drag)
+    /// dies on the short-drag row; `t3-swipe-no-dismiss` (`dismiss()` removed from the gesture's
+    /// end) dies on the source assertion. ***
+    func test_s5SwipeDownStepsTheCoverAsideToHome() throws {
+        typealias F = RedesignShieldFlow
+        XCTAssertTrue(F.stepsAside(translation: CGSize(width: 0, height: 140)))
+        XCTAssertTrue(F.stepsAside(translation: CGSize(width: 30, height: F.stepAsideDistance)))
+        XCTAssertFalse(F.stepsAside(translation: CGSize(width: 0, height: 60)), "a short drag is not a swipe")
+        XCTAssertFalse(F.stepsAside(translation: CGSize(width: 0, height: -200)), "upward does nothing")
+        XCTAssertFalse(F.stepsAside(translation: CGSize(width: 220, height: 130)), "a sideways drag does nothing")
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("@Environment(\\.dismiss) private var dismiss"))
+        let gesture = try XCTUnwrap(flow.range(of: ".simultaneousGesture(").map { String(flow[$0.upperBound...].prefix(260)) })
+        XCTAssertTrue(gesture.contains("if Self.stepsAside(translation: value.translation) { dismiss() }"))
+        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { dismiss() }"))
+        let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains("if !shown && sessionService.phase.isActive { sessionCoverHidden = true }"),
+                      "the binding records the step aside; the session runs on")
     }
 }

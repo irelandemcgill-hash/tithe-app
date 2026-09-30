@@ -700,8 +700,9 @@ struct DebugScreenRouter: View {
         case .sessionActive, .shield:
             ShieldScreen(
                 sessionName: ScreenFixtures.shieldSessionName,
-                pathLine: ScreenFixtures.shieldPathLine,
-                clock: ScreenFixtures.shieldClockLabel
+                timeLeft: ScreenFixtures.shieldClockLabel,
+                shieldedLabel: ScreenFixtures.shieldShieldedLabel,
+                stake: ScreenFixtures.shieldStake
             )
         case .shieldConfirm:
             ShieldConfirmScreen(consequenceLine: ScreenFixtures.shieldConfirmLine)

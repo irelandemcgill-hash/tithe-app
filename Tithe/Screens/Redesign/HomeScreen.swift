@@ -1301,6 +1301,10 @@ struct RedesignHomeScreen: View {
     static var reclaimedThisMonthLabel: String { Copy.reclaimedThisMonthLabel }
     /// "View terms", for H4's link in `HomeCommitFlowLayout` (step 2, Task 9).
     static var viewTermsTitle: String { Copy.viewTerms }
+    /// "End early" (P-79), for S5's link, which takes the same route (step 3, Task 3).
+    static var endEarlyTitle: String { Copy.endEarly }
+    /// P-97's "to %@", for S5's stake line (step 3, Task 3): one destination form on both screens.
+    static func destinationLine(_ destination: String) -> String { String(format: Copy.toDestinationFormat, destination) }
     /// The record card's comparison line (P-108), forwarded for `RedesignHomeMapping
     /// .recordComparisonLine` (the one composer) and its pin.
     static func recordComparisonLine(duration: String, month: String) -> String {

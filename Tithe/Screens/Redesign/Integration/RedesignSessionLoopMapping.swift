@@ -30,8 +30,6 @@ enum RedesignSessionLoopMapping {
         static let reviewKeyShielded = "Shielded"
         static let reviewKeyTithe = "Tithe"
         static let reviewKeyRedirects = "Redirects to"
-        /// §shield: "Redirecting to Future".
-        static let pathLineFormat = "Redirecting to %@"
         /// §exitConfirm, by path. The philanthropy line names the charity.
         static let exitConfirmFuture = "Into your savings, moved by you."
         static let exitConfirmPhilanthropyFormat = "To %@, given by you."
@@ -156,8 +154,27 @@ enum RedesignSessionLoopMapping {
         }
     }
 
-    static func pathLine(method: TitheMethod?) -> String {
-        String(format: Copy.pathLineFormat, redirectLabel(method: method))
+    /// S5's shielded cell (step 3, Task 3): "14 apps", or no cell when there is no count to state
+    /// (no zero-value cells). "Redirecting to Future" (`pathLine`) went with the Commit Flow panel.
+    static func shieldedCellValue(count: Int?) -> String? {
+        guard let count, count > 0 else { return nil }
+        return shieldedLabel(count: count)
+    }
+
+    /// S5's stake cell (step 3, Task 3). Money paths: the member's amount "to" the destination
+    /// the caller resolved with `DestinationNaming.destination` over the CURRENT method. Fitness:
+    /// the goal in its own units and no destination line (her Q3 and the brief: never money,
+    /// never a zero). No amount, or no goal with a known unit, is no cell.
+    static func shieldStake(method: TitheMethod?, amount: Double, fitnessTarget: Double,
+                            goalType: FitnessGoalType?, destination: String) -> ShieldScreen.Stake? {
+        switch method {
+        case .wellbeing:
+            guard let goalType, fitnessTarget > 0 else { return nil }
+            return .init(value: LedgerNarrative.movementPhrase(goalType: goalType, amount: fitnessTarget), destinationLine: nil)
+        case .future, .cause, .none:
+            guard amount > 0 else { return nil }
+            return .init(value: LedgerNarrative.formatDollars(amount), destinationLine: ShieldScreen.Copy.destinationLine(destination))
+        }
     }
 
     static func progress(elapsedSeconds: Int, totalSeconds: Int) -> Double {

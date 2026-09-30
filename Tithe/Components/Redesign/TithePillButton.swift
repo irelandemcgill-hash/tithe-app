@@ -114,12 +114,11 @@ struct TithePillButton: View {
     /// and listed Task 1's three. Ruling R-Y added three more the same day (the `startReclaiming`
     /// pills, whose closure is `HomeView.beginSetupFlow`, which plays `TitheHaptics.action()`),
     /// and the count has been wrong since. Enumerated rather than counted in prose, so the next
-    /// addition has a list to join — SEVEN pill sites, by `grep -rn 'haptic: .none' Tithe/`:
+    /// addition has a list to join — SEVEN pill sites, by `grep -rn 'haptic: .none' Tithe/` (SIX since step 3, Task 3, 2026-09-30: S5 dropped `ShieldScreen`'s "Stay focused" pill):
     ///
     /// | site | the closure's own haptic |
     /// |---|---|
     /// | `ExitConfirmScreen.moveAction` (`SessionExitScreens.swift`) | `RedesignExitChain.confirm`'s `moneyConfirm()` |
-    /// | `ShieldScreen.stayAction` (`CommitFlowSessionScreens.swift`) | `RedesignShieldFlow` supplies `{ TitheHaptics.tap() }` |
     /// | `FulfillScreen.transferAction` (`ObligationScreens.swift`) | `RedesignFulfillFlow.claim`'s `action()` |
     /// | `StartingScheduleScreen.primaryAction` | the onboarding container's `ScheduleWriter` `commit()` |
     /// | `RedesignHomeScreen.startReclaiming` ×2 (`HomeScreen.swift`, the idle and empty blocks) | `HomeView.beginSetupFlow`'s `action()` |

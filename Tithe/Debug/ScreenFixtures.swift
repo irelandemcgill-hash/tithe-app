@@ -480,9 +480,13 @@ enum ScreenFixtures {
     /// `shield`/`sessionActive` (`Tithe Commit Flow.dc.html:209-214`, `:580`).
     /// The session name is a literal in the markup, not a state value.
     static let shieldSessionName = "Evening"
-    static let shieldPathLine = "Redirecting to Future"
-    /// Step 2 (her durations rule): the dial's time left as a duration, never "1:12".
+    /// Step 2 (her durations rule): the time left as a duration, never "1:12".
     static let shieldClockLabel = "1h 12m"
+    /// Step 3, Task 3 (S5): the two cells, composed by the live mapping from the fixture's own
+    /// values (14 apps; $25 to "Chase Savings", the resolver's linked-account answer).
+    static let shieldShieldedLabel = RedesignSessionLoopMapping.shieldedCellValue(count: shieldedAppCount)
+    static let shieldStake = RedesignSessionLoopMapping.shieldStake(method: .future, amount: 25, fitnessTarget: 0,
+                                                                    goalType: nil, destination: homeDestination)
 
     /// `shieldConfirm` — `LINES.Future[0]` (`Tithe Shield.dc.html:139`). The
     /// prototype passes no `lineVariant`, so index 0 ships. See
