@@ -746,7 +746,10 @@ final class RedesignHomeMappingTests: XCTestCase {
                        "HomeView resolves the record's destination, the stake's and the redirect cells', once each per render")
         // Step 3, Task 3 (DATED CORRECTION, 2026-09-30): four. The fourth hands the same cached
         // name to the S5 shield cover (`RedesignShieldFlow`), whose stake resolves it itself.
-        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 4,
+        // Step 3, Task 5 (DATED CORRECTION, 2026-09-30): seven. HomeView hands the same cached name
+        // to the setup cover's three constructions (`redesignSetupFlow`: the seed route, the
+        // DEBUG default and the Release one), whose S1 and S3 resolve it themselves.
+        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 7,
                        "both read the cached name, never the Keychain in the render path")
         XCTAssertTrue(source.contains("linkedAccountName: cachedLinkedDestinationLabel"))
         XCTAssertTrue(source.contains("memberName: cachedMemberDestinationName"))

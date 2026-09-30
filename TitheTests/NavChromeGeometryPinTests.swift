@@ -171,23 +171,18 @@ final class NavChromeGeometryPinTests: XCTestCase {
 
     /// `Tithe Commit Flow.dc.html:143`/`:144`/`:145` (in-flow, `commitPaths`) and
     /// `:171`/`:239` (absolute, `commitReview`/`commitUnlock`).
+    ///
+    /// DATED CORRECTION 2026-09-30 (step 3, Tasks 5 and 6): `commitPaths` (S2) and `commitReview`
+    /// (S3) draw the handoff's Session Loop board now, whose back control is `left:22px;top:52px;
+    /// width:40px;height:40px` on both; only `commitUnlock` keeps the Commit Flow's `:239`.
     func testTheThreeCommitFlowBackControlsSitAtTheirMarkupsOwnTops() throws {
         let source = try code("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift")
-        for (constant, cite) in [
-            ("static let topInset: CGFloat = 56", "`:143` `height:56px;flex:none`"),
-            ("static let headerTopPadding: CGFloat = 6", "`:144` `padding:6px 24px 18px`"),
-            ("static let backTapTarget: CGFloat = 34", "`:145` `width:34px;height:34px`"),
-            ("static let backPull: CGFloat = -9", "`:145` `margin-left:-9px`"),
-            ("static let backLeading: CGFloat = 16", "`:171`/`:239` `left:16px`"),
-        ] {
-            XCTAssertTrue(source.contains(constant),
-                          "CommitFlowSessionScreens no longer carries `\(constant)` — \(cite)")
-        }
+        XCTAssertTrue(source.contains("static let backLeading: CGFloat = 16"), "`:239` `left:16px` (commitUnlock)")
         let absoluteTops = source.components(separatedBy: "static let backTop: CGFloat = 66").count - 1
-        XCTAssertEqual(absoluteTops, 2,
-                       "`Tithe Commit Flow.dc.html:171` and `:239` are both `top:66px`, and this file "
-                       + "declares \(absoluteTops) `backTop = 66` rather than 2. The builds' chevron "
-                       + "ink centres measure 87.00 on both, which IS 66 + 21; the reference's 89.00 is "
-                       + "the reference frame's own 2pt offset.")
+        XCTAssertEqual(absoluteTops, 1,
+                       "`Tithe Commit Flow.dc.html:239` is `top:66px` (commitUnlock); S2 and S3 left it for the board's 52")
+        XCTAssertEqual(source.components(separatedBy: "static let backTop: CGFloat = 52").count - 1, 2, "S2 and S3, the board's `top:52px`")
+        XCTAssertEqual(source.components(separatedBy: "static let backLeading: CGFloat = 22").count - 1, 2, "S2 and S3, `left:22px`")
+        XCTAssertEqual(source.components(separatedBy: "static let backTapTarget: CGFloat = 40").count - 1, 2, "S2 and S3, 40pt")
     }
 }
