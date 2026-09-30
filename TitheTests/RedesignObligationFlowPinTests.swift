@@ -160,10 +160,18 @@ final class RedesignObligationFlowPinTests: XCTestCase {
         XCTAssertFalse(RedesignHomeFlow.showsLapsedNode(state: .transferPending, isLapsed: true))
     }
 
-    func test_theLedgerFlowKeepsTheShippedViewOnlyWhenUnreadable() {
-        XCTAssertTrue(RedesignLedgerFlow.showsShippedView(isUnreadable: true, rowCount: 0))
-        XCTAssertFalse(RedesignLedgerFlow.showsShippedView(isUnreadable: false, rowCount: 0))
-        XCTAssertFalse(RedesignLedgerFlow.showsShippedView(isUnreadable: false, rowCount: 5))
+    /// REWRITTEN 2026-09-30 (step 3, Task 16): the unreadable ledger draws B7's own unreadable
+    /// arm (P-146, "Try again"), not the shipped `LedgerView`; the rule that it is the store's
+    /// verdict, never "no rows", stands.
+    func test_theLedgerFlowKeepsTheShippedViewOnlyWhenUnreadable() throws {
+        XCTAssertTrue(RedesignLedgerFlow.drawsUnreadable(isUnreadable: true, rowCount: 0))
+        XCTAssertFalse(RedesignLedgerFlow.drawsUnreadable(isUnreadable: false, rowCount: 0))
+        XCTAssertFalse(RedesignLedgerFlow.drawsUnreadable(isUnreadable: false, rowCount: 5))
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift"))
+        XCTAssertFalse(code.contains("LedgerView()"), "no fall-through to the shipped ledger")
+        XCTAssertTrue(code.contains("tryAgainAction: { ledger.reload() }"), "Try again re-reads the store once")
+        XCTAssertEqual(LedgerScreen.Copy.unreadableLine, "We can't read your record right now. Nothing is lost. It just can't be shown yet.")  // P-146
+        XCTAssertEqual(LedgerScreen.Copy.emptyLine, "Your Tithes will appear here.")   // P-145
     }
 
     // Plan 6 final-review fix, item 6 (ruling O6's case). Before this fix the store was read in
@@ -171,18 +179,23 @@ final class RedesignObligationFlowPinTests: XCTestCase {
     // a genuinely empty ledger even when the blob was in fact unreadable (the Do-Not #9 merge).
     // Reading once in `init` removes that empty first frame; `destinationName`/`charityName` move
     // to explicit parameters since `onboardingState` is not reachable from `init`.
+    /// DATED CORRECTION 2026-09-30 (step 3, Task 16): the read moved from `init` into a
+    /// `@StateObject` model created with the flow (still before the first frame, still never in
+    /// `.onAppear`), which also holds the stored names; destinations come from the resolver, so
+    /// Home and Settings mount the flow bare. One ledger: Settings opens it too.
     func test_theLedgerFlowReadsItsStoreOnceInInitNotOnAppear() throws {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift"))
-        XCTAssertTrue(code.contains("init(destinationName: String, charityName: String?)"),
-                      "the store read moves into init, taking the onboardingState-derived values as parameters")
+        XCTAssertTrue(code.contains("@StateObject private var ledger = LedgerModel()"))
+        XCTAssertTrue(code.contains("init(names: RedesignFulfillFlow.StoredNames = .read()) {\n            self.names = names\n            reload()"),
+                      "the store and the names are read once, when the model is created")
         XCTAssertFalse(code.contains(".onAppear"),
                        "the first frame must already know rows/unreadable — no more onAppear-driven empty flash")
-
+        XCTAssertTrue(code.contains("DestinationNaming.destination(method: method"))
         let homeCode = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
-        XCTAssertEqual(homeCode.components(separatedBy: "RedesignLedgerFlow(").count - 1, 2,
-                       "both ledger destinations pass the resolved destinationName/charityName")
-        XCTAssertEqual(homeCode.components(separatedBy: "destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label").count - 1, 2)
-        XCTAssertEqual(homeCode.components(separatedBy: "charityName: onboardingState.selectedCharity?.name").count - 1, 2)
+        XCTAssertEqual(homeCode.components(separatedBy: "RedesignLedgerFlow()").count - 1, 2)
+        let settings = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(settings.contains("NavigationLink(destination: RedesignLedgerFlow())"), "one ledger")
+        XCTAssertFalse(settings.contains("LedgerView()"))
     }
 
     func test_everySeedNodeResolves() {

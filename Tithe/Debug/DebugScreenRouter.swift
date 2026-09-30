@@ -844,9 +844,10 @@ struct DebugScreenRouter: View {
             // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedLedgerEmpty` renders the
             // empty branch (a member's first week) on this route. Without the flag the five
             // fixture rows render exactly as before, so `ledger` does not move.
+            // Step 3, Task 16: `-titheSeedLedgerUnreadable` draws B7's unreadable arm.
             LedgerScreen(
                 rows: HomeSeed.emptyLedger(arguments: ProcessInfo.processInfo.arguments) ? [] : RedesignLedgerRow.fixture,
-                emptyLine: CopyBank.Ledger.empty
+                state: ProcessInfo.processInfo.arguments.contains("-titheSeedLedgerUnreadable") ? .unreadable : .rows
             )
 
         case .schedNormal:

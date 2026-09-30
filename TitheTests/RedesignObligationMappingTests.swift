@@ -49,8 +49,35 @@ final class RedesignObligationMappingTests: XCTestCase {
             record(aug(18), settled: aug(18), claimed: aug(18)),
             record(aug(20), claimed: aug(20)),                                            // pending, opened 2 h ago
         ]
-        let rows = RedesignObligationMapping.ledgerRows(.init(records: recs, now: now, destinationName: nil, charityName: "American Red Cross"))
+        // Step 3, Task 16 (DATED CORRECTION 2026-09-30): destinations through the resolver, the
+        // Fitness row reads P-113, and each row carries the board's ink tier.
+        let rows = RedesignObligationMapping.ledgerRows(.init(records: recs, now: now) { method in
+            DestinationNaming.destination(method: method, causeName: "American Red Cross",
+                                          linkedAccountName: "Chase Savings", memberName: nil)
+        })
         XCTAssertEqual(rows, RedesignLedgerRow.fixture)
+    }
+
+    /// Step 3, Task 16: every money row names the resolver's destination (never "savings" or a
+    /// hard-coded path), and the tiers are the board's.
+    ///
+    /// *** NAMED MUTANT `b7-flat-tier`: every status answers `.open`; dies. ***
+    func test_ledgerRowsNameTheResolversDestinationAndCarryTheBoardsTiers() {
+        let future = record(aug(20))
+        let named = RedesignObligationMapping.ledgerWords(record: future) { method in
+            DestinationNaming.destination(method: method, causeName: nil, linkedAccountName: nil, memberName: nil)
+        }
+        XCTAssertEqual(named.destination, "to your financial future")
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Outstanding"), .open)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Verified"), .open)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Carried"), .open)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Settled"), .settled)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "On your word"), .settled)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Pending"), .quiet)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Lapsed"), .quiet)
+        XCTAssertEqual(RedesignLedgerRow.Tier.open.inkOpacity, 1)
+        XCTAssertEqual(RedesignLedgerRow.Tier.settled.inkOpacity, 0.85)
+        XCTAssertEqual(RedesignLedgerRow.Tier.quiet.inkOpacity, 0.70)
     }
 
     func test_anUnclaimedMoneyRecordInsideItsWindowReadsOutstandingUntinted() {   // P-6
@@ -62,7 +89,9 @@ final class RedesignObligationMappingTests: XCTestCase {
     func test_fitnessRowsUseTheShippedWordsAndNativeUnits() {                       // P-7
         let open = record(aug(14), method: .wellbeing, amount: 1_500, goal: .steps)
         XCTAssertEqual(RedesignObligationMapping.ledgerStatus(record: open, now: aug(15)).word, "Carried")
-        XCTAssertEqual(RedesignObligationMapping.ledgerLabel(record: open, destinationName: nil, charityName: nil), "1,500 steps")
+        let words = RedesignObligationMapping.ledgerWords(record: open) { _ in "never read for Fitness" }
+        XCTAssertEqual(words.amount, "1,500 steps")
+        XCTAssertEqual(words.destination, "read from Apple Health")   // P-113
     }
 
     func test_theNoteIsRelativeUnderADayAndADateOtherwise() {                        // P-8

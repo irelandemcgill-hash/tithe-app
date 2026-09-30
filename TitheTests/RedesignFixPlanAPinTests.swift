@@ -1017,46 +1017,20 @@ extension RedesignFixPlanAPinTests {
     ///
     /// *** NAMED MUTANT (j) — remove the ScrollView, or the empty branch: dies. ***
     func test_theLedgerScrolls() throws {
+        // REWRITTEN 2026-09-30 (step 3, Task 16). B7 draws in `TitheExitGateFrame`, whose column
+        // is a `ScrollView`, so a long record scrolls rather than clips (row A8 stays closed) with
+        // one scroll idiom instead of the Commit Flow ledger's `ViewThatFits` + floor, retired.
+        // The empty ledger is still its own branch, drawing the line it is handed (P-145).
         let src = try code(Self.ledgerScreen)
         guard let start = src.range(of: "struct LedgerScreen") else {
             return XCTFail("LedgerScreen not found — the scan broke, not the code")
         }
         let body = String(src[start.lowerBound...].prefix(6_000))
-        XCTAssertTrue(body.contains("ScrollView(.vertical"), "a long ledger must scroll rather than clip")
-        XCTAssertTrue(body.contains(".scrollIndicators(.hidden)"), "no indicator on a redesign column")
+        XCTAssertTrue(body.contains("TitheExitGateFrame("), "the scrolling frame")
         XCTAssertTrue(body.contains("rows.isEmpty"), "the empty ledger is its own branch")
-        // Ruling R-U. The scroll is GATED ON OVERFLOW. A `ScrollView` hosts its content in its
-        // own rasterised layer and text at a fractional y renders one sub-pixel differently
-        // there — measured: with the scroll always present, `ledger` differed from its
-        // pre-Task-2 capture in 3,786 px at max channel delta 207, with and without plan 8's
-        // floor `Layout` inside it. `ViewThatFits` keeps a record that FITS on exactly the
-        // shipped shape (byte-identical by `cmp`) and falls through to the scroll only when the
-        // rows outgrow the column.
-        //
-        // *** NAMED MUTANT (t) — drop the ViewThatFits and scroll unconditionally: dies. ***
-        XCTAssertTrue(body.contains("ViewThatFits(in: .vertical)"),
-                      "a ledger that fits must not enter a scroll layer at all — byte-identity is the gate")
-        XCTAssertTrue(body.contains("Spacer(minLength: Metrics.gap)"),
-                      "the fitting arm keeps the shell's own flex:1 spacer, verbatim")
-        XCTAssertTrue(body.contains("LedgerScrollFloor(regionHeight: proxy.size.height)"),
-                      "the overflowing arm is plan 8's shape: GeometryReader -> ScrollView -> floor Layout")
-        XCTAssertTrue(src.contains("struct LedgerScrollFloor: Layout"),
-                      "a sibling of HabitsScrollFloor, not an import of it")
-        // The floor measures against an UNBOUNDED height. Measured, in the 15-row diagnostic:
-        // proposing `regionHeight` (the Habits floor's own form) compressed the column, and a
-        // wrapping row label truncated to "$10 to American Red Cro…" inside the scroll where it
-        // wrapped outside it.
-        //
-        // *** NAMED MUTANT (z) — measure against `regionHeight`: dies. ***
-        XCTAssertTrue(src.contains(".sizeThatFits(ProposedViewSize(width: width, height: nil)).height"),
-                      "the natural height is measured unbounded, or a wrapping row truncates in the scroll")
-        // The screen file is router-only visual (`ObligationScreensPinTests` bans `CopyBank`
-        // there), so the shipped string is supplied by the Integration flow and the screen draws
-        // it as data. Both halves are pinned, or the branch could draw an empty string.
-        XCTAssertTrue(body.contains("Text(emptyLine)"), "the branch draws the line it is handed")
-        let flow = try code("Tithe/Screens/Redesign/Integration/RedesignLedgerFlow.swift")
-        XCTAssertTrue(flow.contains("emptyLine: CopyBank.Ledger.empty"),
-                      "and the flow hands it the shipped empty string")
+        XCTAssertTrue(body.contains("stateLine(emptyLine)"), "the branch draws the line it is handed")
+        let frame = try code("Tithe/Components/Redesign/SessionLoopContentBlocks.swift")
+        XCTAssertTrue(frame.contains("ScrollView(.vertical, showsIndicators: false)"), "the frame's column scrolls")
     }
 
     /// A9 (ruling R-A). Home's acts were silent: zero `TitheHaptics` sites across the five Home

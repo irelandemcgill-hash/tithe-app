@@ -313,7 +313,9 @@ final class ObligationScreensPinTests: XCTestCase {
         guard let fitnessRow = RedesignLedgerRow.fixture.first(where: { $0.label.contains("steps") }) else {
             return XCTFail("the ledger carries one Fitness obligation, in native units")
         }
-        XCTAssertEqual(fitnessRow.label, "1,500 steps")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 16): the Fitness row reads P-113 beside its figure.
+        XCTAssertEqual(fitnessRow.amount, "1,500 steps")
+        XCTAssertEqual(fitnessRow.destination, "read from Apple Health")
         XCTAssertFalse(fitnessRow.label.contains("$"), "never dollars on a Fitness row")
 
         let carry = ObDebtSettleScreen.Copy.cards(carry: "1,500 steps", give: "$25")[0]
@@ -383,10 +385,10 @@ final class ObligationScreensPinTests: XCTestCase {
         // Step 2, Task 8 (DATED CORRECTION, 2026-09-29): of the other three, `obLapsed` is retired
         // to Home's card and `fulfill` is B4's sheet at the handoff's 28pt column
         // (`FulfillScreen.Metrics.gutter`); `ledger` alone keeps the dense 24.
-        XCTAssertEqual(
-            code.components(separatedBy: "gutter: .dense").count - 1, 1,
-            "ledger sets gutter: '24px' explicitly in the markup"
-        )
+        // DATED CORRECTION 2026-09-30 (step 3, Task 16): the ledger is the board's B7 on the
+        // handoff's 28pt column (`TitheExitGateFrame`), so no Phase 7 screen takes the dense 24.
+        XCTAssertEqual(code.components(separatedBy: "gutter: .dense").count - 1, 0)
+        XCTAssertEqual(TitheExitGateMetrics.gutter, 28, "B7 sits on the handoff's 28pt column")
         XCTAssertEqual(FulfillScreen.Metrics.gutter, 28, "B4 sits on the handoff's 28pt column")
         XCTAssertEqual(TitheSpacing.gutter, 34, accuracy: 0.0001)
         XCTAssertEqual(TitheSpacing.gutterDense, 24, accuracy: 0.0001)

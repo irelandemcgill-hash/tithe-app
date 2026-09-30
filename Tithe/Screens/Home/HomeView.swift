@@ -1158,18 +1158,10 @@ struct HomeView: View {
             // `onboardingState`-derived values) are resolved here, where `onboardingState` is
             // already available, and passed in as plain parameters.
             #if REDESIGN_ENABLED
-            .navigationDestination(isPresented: $showLedgerFromReceipt) {
-                RedesignLedgerFlow(
-                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
-                    charityName: onboardingState.selectedCharity?.name
-                )
-            }
-            .navigationDestination(isPresented: $showLedgerFromLine) {
-                RedesignLedgerFlow(
-                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
-                    charityName: onboardingState.selectedCharity?.name
-                )
-            }
+            // Step 3, Task 16: B7 reads its own records and the stored names once, when created, and
+            // resolves every destination through `DestinationNaming.destination`.
+            .navigationDestination(isPresented: $showLedgerFromReceipt) { RedesignLedgerFlow() }
+            .navigationDestination(isPresented: $showLedgerFromLine) { RedesignLedgerFlow() }
             #else
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
