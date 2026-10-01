@@ -591,7 +591,7 @@ struct LedgerNarrative: Equatable {
         let recordsInPeriod = records.filter { window.contains($0.triggeredAt) }
 
         let focusSeconds = sessionsInPeriod
-            .filter { $0.outcome == .completed || $0.outcome == .earlyExit }
+            .filter { $0.outcome.countsAsFocusTime }
             .reduce(0) { $0 + $1.durationSeconds }
         let focusHours = Double(focusSeconds) / 3600.0
 
@@ -686,7 +686,7 @@ struct LedgerNarrative: Equatable {
         let window = Self.window(for: .month, containing: now, calendar: calendar)
         let counted = sessions.filter {
             window.contains($0.endedAt)
-                && ($0.outcome == .completed || $0.outcome == .earlyExit)
+                && $0.outcome.countsAsFocusTime
         }
         guard counted.count >= Insight.minimumSessions else { return nil }
 
@@ -788,7 +788,7 @@ struct LedgerNarrative: Equatable {
         }
 
         let focusSeconds = sessions
-            .filter { $0.outcome == .completed || $0.outcome == .earlyExit }
+            .filter { $0.outcome.countsAsFocusTime }
             .reduce(0) { $0 + $1.durationSeconds }
 
         return Reclaimed(
@@ -816,7 +816,7 @@ struct LedgerNarrative: Equatable {
         previousWindow: DateInterval,
         sessions: [FocusSession]
     ) -> Int? {
-        let counted = sessions.filter { $0.outcome == .completed || $0.outcome == .earlyExit }
+        let counted = sessions.filter { $0.outcome.countsAsFocusTime }
         let current = counted.filter { window.contains($0.endedAt) }
         let previous = counted.filter { previousWindow.contains($0.endedAt) }
         guard !current.isEmpty, !previous.isEmpty else { return nil }
@@ -944,7 +944,7 @@ struct LedgerNarrative: Equatable {
         let window = Self.window(for: .week, containing: now, calendar: calendar)
 
         let weekSessions = sessions.filter {
-            window.contains($0.endedAt) && ($0.outcome == .completed || $0.outcome == .earlyExit)
+            window.contains($0.endedAt) && $0.outcome.countsAsFocusTime
         }
         let weekRecords = records.filter { window.contains($0.triggeredAt) }
 

@@ -143,6 +143,9 @@ enum RedesignObligationMapping {
     /// Step 2 (rulings addendum 36, B4): `transferDestination` is the one resolved destination
     /// (`DestinationNaming.destination`) the transfer arm's `.linked` headline names. `destination`
     /// stays the gift arm's cause, with today's gift words unchanged (revision "Reading").
+    ///
+    /// DATED CORRECTION 2026-10-01 (addendum 51, P-165): the gift arm's headline is the sheet's own
+    /// P-165, without the deadline; giveCTA stays Home's.
     static func fulfillCopy(method: TitheMethod,
                             amount: Int,
                             destination: String,
@@ -161,7 +164,7 @@ enum RedesignObligationMapping {
         }
         // Step 3, Task 15 (Q21): the gift names its cause (P-143 "To") and says where it opens
         // (P-142).
-        return (headline: CopyBank.Obligation.giveInstruction(amount: amount, cause: destination),
+        return (headline: FulfillScreen.Copy.giftHeadline(amount: amount, cause: destination),
                 sub: nil,
                 rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount))),
                        .init(FulfillScreen.Copy.toKey, destination)],

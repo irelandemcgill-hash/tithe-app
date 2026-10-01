@@ -354,6 +354,37 @@ final class RedesignTabsFlowPinTests: XCTestCase {
         XCTAssertEqual(totals.byWeekday[3], 600, "Wednesday is bucket 3")
     }
 
+    /// U2F, I1 (2026-10-01, U2 review): Clarity's all-time figure, week stat and weekday bars
+    /// count only time spent focused, the rule `LedgerNarrative` states (`.completed` and
+    /// `.earlyExit`; `.interrupted` is not attention directed). U2's "End now" records
+    /// `.interrupted`, and before this its hour raised "reclaimed all time".
+    ///
+    /// *** NAMED MUTANT `i1-unfiltered` (the `countsAsFocusTime` filter dropped from
+    /// `reclaimedTotals`): the End now hour is counted; dies. ***
+    func test_clarityTotalsDoNotCountAnEndNowInterruption() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        var c = DateComponents(); c.year = 2026; c.month = 9; c.day = 30; c.hour = 12
+        let wednesday = calendar.date(from: c)!
+        let kept = RedesignClarityTab.reclaimedTotals(
+            sessions: [(endedAt: wednesday, durationSeconds: 1_800, outcome: .completed),
+                       (endedAt: wednesday, durationSeconds: 600, outcome: .earlyExit)],
+            now: wednesday, calendar: calendar)
+        let withEndNow = RedesignClarityTab.reclaimedTotals(
+            sessions: [(endedAt: wednesday, durationSeconds: 1_800, outcome: .completed),
+                       (endedAt: wednesday, durationSeconds: 600, outcome: .earlyExit),
+                       (endedAt: wednesday, durationSeconds: 2_400, outcome: .interrupted)],
+            now: wednesday, calendar: calendar)
+        XCTAssertEqual(kept.allTimeSeconds, 2_400)
+        XCTAssertEqual(withEndNow.allTimeSeconds, 2_400, "an End now hour does not raise reclaimed all time")
+        XCTAssertEqual(withEndNow.weekSeconds, 2_400)
+        XCTAssertEqual(withEndNow.byWeekday, [0, 0, 0, 2_400, 0, 0, 0], "nor Wednesday's bar")
+        // The rule is the shared one, so Clarity and the ledger cannot drift.
+        XCTAssertTrue(SessionOutcome.completed.countsAsFocusTime)
+        XCTAssertTrue(SessionOutcome.earlyExit.countsAsFocusTime)
+        XCTAssertFalse(SessionOutcome.interrupted.countsAsFocusTime)
+    }
+
     // MARK: - 4 · The seeds
 
     /// G22, ruling T9. `-titheSeedTab <node>` resolves exactly the nine node names and nothing

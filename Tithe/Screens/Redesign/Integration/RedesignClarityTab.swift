@@ -171,14 +171,13 @@ struct RedesignClarityTab: View {
             hasAnySession: !sessions.isEmpty
         )
 
-        let now = Date()
-        let allTimeSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
-        let week = Self.weekTotals(
-            sessions: sessions.map { (endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) },
-            now: now
+        let totals = Self.reclaimedTotals(
+            sessions: sessions.map { (endedAt: $0.endedAt, durationSeconds: $0.durationSeconds, outcome: $0.sessionOutcome) },
+            now: Date()
         )
-        let weekSeconds = week.weekSeconds
-        let byWeekday = week.byWeekday
+        let allTimeSeconds = totals.allTimeSeconds
+        let weekSeconds = totals.weekSeconds
+        let byWeekday = totals.byWeekday
 
         let audit = AuditResultStore().load()
         let patternLine = PatternsEngine(sessions: sessions.map(Self.value(from:))).weekdayPatternCopy()
@@ -279,6 +278,18 @@ struct RedesignClarityTab: View {
             byWeekday[index] += session.durationSeconds
         }
         return (total, byWeekday)
+    }
+
+    /// U2F, I1 (2026-10-01, U2 review): the figure, the week stat and the bars count time spent
+    /// focused only (`SessionOutcome.countsAsFocusTime`, the rule `LedgerNarrative` counts by), so
+    /// U2's "End now" (`.interrupted`) is not reclaimed time. The week is `weekTotals`'.
+    static func reclaimedTotals(sessions: [(endedAt: Date, durationSeconds: Int, outcome: SessionOutcome)],
+                                now: Date,
+                                calendar: Calendar = .current) -> (allTimeSeconds: Int, weekSeconds: Int, byWeekday: [Int]) {
+        let focused = sessions.filter { $0.outcome.countsAsFocusTime }
+        let week = weekTotals(sessions: focused.map { (endedAt: $0.endedAt, durationSeconds: $0.durationSeconds) },
+                              now: now, calendar: calendar)
+        return (focused.reduce(0) { $0 + $1.durationSeconds }, week.weekSeconds, week.byWeekday)
     }
 
     // MARK: - The cross-tab start

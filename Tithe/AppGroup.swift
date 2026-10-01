@@ -312,6 +312,11 @@ enum AppGroup {
         static let fitnessEarnBackBaselineCurrent = "tithe.fitness.earnBackBaselineCurrent"
         /// The same baseline for the optional secondary metric.
         static let fitnessEarnBackBaselineSecondaryCurrent = "tithe.fitness.earnBackBaselineSecondaryCurrent"
+        /// Step 3, M4 (founder conversion, register section T addendum 45): true while an earn-back
+        /// window is open. `SessionService.chooseFitnessEarnBack` sets it; every earn-back exit
+        /// clears it. After iOS ends the app, `reconcile()` reads it from `.idle` and restores earn
+        /// back instead of resuming the broken hour.
+        static let fitnessEarnBackActive = "tithe.fitness.earnBackActive"
 
         /// String (FitnessGoalType rawValue) — the OPTIONAL secondary fitness metric type
         /// (e.g. exerciseMinutes). Absent for single-goal sessions.

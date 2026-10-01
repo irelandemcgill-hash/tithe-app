@@ -353,6 +353,14 @@ struct TitheApp: App {
         // Step 3, M2 (founder conversion, register section T addendum 45): carrying forward from
         // earn back stops its polling loop first.
         sessionSvc.stopFitnessEarnBack = { [weak fitnessConsequenceSvc] in fitnessConsequenceSvc?.stopPolling() }
+        // Step 3, M4 (founder conversion, register section T addendum 45): after iOS ends the app,
+        // `reconcile()` restores earn back and resumes its poller here, not through
+        // `ConsequenceService.trigger` (its dedup key would block it).
+        sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in
+            Task { @MainActor in
+                await fitnessConsequenceSvc?.resumeGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+            }
+        }
         _communityService = StateObject(wrappedValue: communitySvc)
 
         let auditSvc = AuditService()
@@ -1083,6 +1091,11 @@ struct TitheApp: App {
                 // beside the `startScheduledSession` wiring it now shares a rationale with: a
                 // process iOS launches in the background never reaches this modifier at all.
                 sessionService.reconcile()
+                // M4F-1 (2026-10-01, T3b re-read P2-1): a background-launched process's first
+                // foreground may deliver no scene-phase change, so a resume held while Health was
+                // unreadable runs here too. Single-mint safe: `resumeGoalPolling` clears
+                // `deferredResume` before its first await.
+                Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }
                 // COLD LAUNCH (Gap Audit S6). Until this, `reRegisterAll` and the calendar rescan
                 // ran ONLY from `.onChange(of: scenePhase)`, which has no `initial:` — so a launch
                 // that was never backgrounded and brought forward again re-registered no schedule
@@ -1233,6 +1246,9 @@ struct TitheApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     sessionService.reconcile()
+                    // T3b, P1-B (register addendum 53): an earn-back restore that ran while Health
+                    // could not be read (a locked phone, a background launch) decides now.
+                    Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }
                     sessionService.checkEarlyExitFlag()
                     focusAuthService.checkAuthorization()
                     // Recover from a stuck .awaitingDonation phase. Two cases:
@@ -1302,7 +1318,9 @@ struct TitheApp: App {
                 }
             }
             // Observe fitness consequence state — update SessionService phase on terminal states
-            .onChange(of: fitnessConsequenceService.fitnessState) { _, newState in
+            // R-M4-1 (step 3, M4): `initial: true`, so a restore that ended before this view existed
+            // (the BG refresh task reconciles at launch) still moves the phase on first appearance.
+            .onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in
                 switch newState {
                 case .completed:
                     sessionService.enterFitnessConsequenceCompleted()
@@ -1310,6 +1328,16 @@ struct TitheApp: App {
                     sessionService.enterFitnessConsequenceExpired()
                 default:
                     break
+                }
+            }
+            // U2 (step 3; P-151 "Turn access back on and the shield resumes."; R-U2-3): access back on
+            // while an hour runs puts the shield back through the engine's own restore
+            // (`reapplyShields()`, called, not edited). If it cannot, the engine ends the hour with
+            // nothing charged and E9 says so. Redundant, and harmless, if iOS kept the restrictions.
+            .onChange(of: focusAuthService.isAuthorized) { wasAuthorized, isAuthorized in
+                if ShieldPause.resumesShield(wasAuthorized: wasAuthorized, isAuthorized: isAuthorized,
+                                             phase: sessionService.phase) {
+                    sessionService.reapplyShields()
                 }
             }
             // Dual-write: when a session completes or early-exits, mirror latest session to SwiftData
@@ -1328,7 +1356,8 @@ struct TitheApp: App {
                 // recorded to the App Group in chooseFitnessEarnBack — never reached
                 // SwiftData at all, and the member's history silently lost them.
                 // (audit P1)
-                if newPhase.isTerminal {
+                // Step 3, M6 (2026-10-01): and U2's "End now", which records .interrupted and goes straight to .idle.
+                if SessionMirrorPolicy.mirrorsLatestSession(from: oldPhase, to: newPhase) {
                     let store = SessionStore()
                     if let latestSession = store.sessions.last {
                         // Identity check. This inserted `store.sessions.last`
@@ -1355,6 +1384,11 @@ struct TitheApp: App {
                             }
                         }
                     }
+                }
+                // U2F, I1 (2026-10-01): the ledger widget after End now (its hours do not count the
+                // `.interrupted` record; the snapshot's time and count move).
+                if SessionMirrorPolicy.refreshesLedgerSnapshot(from: oldPhase, to: newPhase) {
+                    SessionLiveActivityController.refreshLedgerSnapshot(force: true)
                 }
             }
             .preferredColorScheme(.dark)
@@ -1411,6 +1445,24 @@ struct TitheApp: App {
             }
         }
         .modelContainer(container)
+    }
+}
+
+// MARK: - SessionMirrorPolicy
+
+/// Step 3, M6 (founder conversion, register section T addendum 45). Which phase changes mirror
+/// the latest recorded session to SwiftData: every terminal, and U2's "End now", the one
+/// transition from a running hour straight to `.idle` (`SessionService.endHourAccessRevoked`).
+enum SessionMirrorPolicy {
+    static func mirrorsLatestSession(from oldPhase: SessionPhase, to newPhase: SessionPhase) -> Bool {
+        newPhase.isTerminal || (oldPhase.isRunningFocusSession && newPhase == .idle)
+    }
+
+    /// U2F, I1 (2026-10-01): End now's move to `.idle` refreshes the ledger widget's snapshot.
+    /// The engine refreshes it on `.completed` and `.earlyExit` only (`SessionService
+    /// .syncPlatformSurfaces`, gated, not edited), so its own terminals are not repeated here.
+    static func refreshesLedgerSnapshot(from oldPhase: SessionPhase, to newPhase: SessionPhase) -> Bool {
+        oldPhase.isRunningFocusSession && newPhase == .idle
     }
 }
 

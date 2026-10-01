@@ -256,7 +256,8 @@ struct EarnBackScreen: View {
     let figureLabel: String
     /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
-    let untilLine: String
+    /// P-137, or with no goal readable the unreadable sub (U2F, I4); nil draws no line.
+    let untilLine: String?
     var carryForwardAction: () -> Void = {}
 
     var body: some View {
@@ -277,6 +278,7 @@ struct EarnBackScreen: View {
 
                 VStack(alignment: .leading, spacing: Metrics.gap) {
                     TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+                        .accessibilityAddTraits(.isHeader)
                     if let figure {
                         TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
                     }
@@ -289,11 +291,13 @@ struct EarnBackScreen: View {
                         }
                         Track(fraction: goal.fraction)
                     }
-                    Text(untilLine)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheDark.ink75)
-                        .titheLineBox(.homeStatusBody)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let untilLine {
+                        Text(untilLine)
+                            .font(TitheTypography.bodyMedium)
+                            .foregroundStyle(TitheDark.ink75)
+                            .titheLineBox(.homeStatusBody)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Spacer(minLength: 0)
                     TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
                         .frame(maxWidth: .infinity)
@@ -334,6 +338,9 @@ struct EarnBackScreen: View {
         static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
         /// P-138 (FINAL).
         static let carryForwardInstead = "Carry it forward instead"
+        /// U2F, I4 (2026-10-01): E7 with no goal readable. Clarity's FINAL L3 line, the one Home's
+        /// H9 reuses ("so unreadable never reads as empty"); one source, not a second copy.
+        static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }
     }
 
     enum Metrics {

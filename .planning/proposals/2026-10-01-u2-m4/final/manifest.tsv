@@ -1,0 +1,11 @@
+name	device	ios	route
+U2	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	live cover
+U2 one app	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	live cover
+U2 no count	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	live cover
+B4 Philanthropy	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E7 no goal readable	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E7 restored	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	restore via reconcile
+E8 restored past end	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	restore via reconcile
+SE U2	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	live cover
+iOS18 U2	iPhone 16 Pro (D4183148-4DFF-4AD5-B3F9-64E237885AA0)	18.6	live cover
+iOS17 U2	iPhone 15 Pro (0208294E-762F-4B0B-A617-68D51DC2AA66)	17.5	live cover
