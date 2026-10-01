@@ -888,6 +888,23 @@ extension SessionLoopPinTests {
         XCTAssertTrue(app.contains("sessionService.reapplyShields()"))
     }
 
+    /// U2F, I3 (2026-10-01, U2 review): access coming back on resumes the shield only through
+    /// `ShieldPause.resumesShield` (a grant, during a running hour). The handler's own body is
+    /// read, so a `reapplyShields()` elsewhere in the file cannot satisfy it.
+    ///
+    /// *** NAMED MUTANT `u2-resume-unguarded` (the `if ShieldPause.resumesShield(...)` dropped, the
+    /// call made on every change): dies. ***
+    func test_accessBackOnResumesTheShieldOnlyThroughTheGuard() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let start = try XCTUnwrap(app.range(of: ".onChange(of: focusAuthService.isAuthorized) { wasAuthorized, isAuthorized in"))
+        let next = try XCTUnwrap(app.range(of: ".onChange(of:", range: start.upperBound..<app.endIndex))
+        let body = String(app[start.upperBound..<next.lowerBound])
+        let guardCall = try XCTUnwrap(body.range(of: "if ShieldPause.resumesShield(wasAuthorized:"), "the grant is guarded")
+        let resume = try XCTUnwrap(body.range(of: "reapplyShields()"))
+        XCTAssertLessThan(guardCall.lowerBound, resume.lowerBound, "the restore runs inside the guard")
+        XCTAssertEqual(body.components(separatedBy: "reapplyShields()").count - 1, 1)
+    }
+
     /// U2F, I1 (2026-10-01): End now's move to `.idle` refreshes the ledger widget from the app
     /// side, inside the phase handler, after the mirror.
     ///
