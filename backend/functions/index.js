@@ -81,6 +81,17 @@ function newestPlaidItem(snap) {
   });
 }
 
+// ENG-3 C-1 (register §T addendum 52): the witness watches the DESTINATION —
+// the account the member moves the money INTO. Newest-by-createdAt alone let a
+// later source link (or a Settings "Change" on checking) silently move the
+// witness onto checking. No fallback to any other Item: an empty result is
+// the truthful "noDestination". Legacy items without `purpose` are not
+// watched (her read-only production count precedes the deploy).
+function newestDestinationItem(snap) {
+  const docs = snap.docs.filter((d) => d.get("purpose") === "destination");
+  return newestPlaidItem({ empty: docs.length === 0, docs });
+}
+
 /**
  * getLaunchConfig — read by the iOS app at startup to decide whether the
  * savings path is offered in onboarding. A callable (not a client Firestore
@@ -254,7 +265,7 @@ exports.witnessCheck = onCall(
 
       const itemsSnap = await db
         .collection("users").doc(userId).collection("plaidItems").get();
-      const itemDoc = newestPlaidItem(itemsSnap);
+      const itemDoc = newestDestinationItem(itemsSnap);
       if (!itemDoc) {
         return { outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" };
       }

@@ -44,8 +44,11 @@ function call(data = {}, auth = { uid: UID }) {
   });
 }
 
+// Every seeded item carries purpose: "destination" — ENG-3 C-1 (addendum 52):
+// the witness watches only the newest destination item, so a seed without
+// purpose is a LEGACY item and is not watched (pinned in the C-1 describe).
 function seedConsentedItem() {
-  return db.doc(ITEM_PATH).set({
+  return db.doc(ITEM_PATH).set({ purpose: "destination",
     accessToken: "access-1",
     itemId: "item-1",
     accountId: DEST,
@@ -110,7 +113,7 @@ describe("the consent guard — reading without consent must be impossible", () 
   test("no consent flag and Plaid reports none: notConsented, and NEITHER refresh nor sync was called", async () => {
     // Mutant that must die: sync anyway. This is the one thing the product
     // must never do.
-    await db.doc(ITEM_PATH).set({ accessToken: "access-1", itemId: "item-1", accountId: DEST });
+    await db.doc(ITEM_PATH).set({ purpose: "destination", accessToken: "access-1", itemId: "item-1", accountId: DEST });
     const res = await call();
     expect(res.outcome).toBe("notConsented");
     expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
@@ -120,7 +123,7 @@ describe("the consent guard — reading without consent must be impossible", () 
   test("no flag, but Plaid says transactions IS consented: the fact is written back, then the check proceeds", async () => {
     // Spec 3.2: the flag is set ONLY from backend-reported item state — and
     // /item/get IS that report. One ask, then the doc carries the fact.
-    await db.doc(ITEM_PATH).set({ accessToken: "access-1", itemId: "item-1", accountId: DEST });
+    await db.doc(ITEM_PATH).set({ purpose: "destination", accessToken: "access-1", itemId: "item-1", accountId: DEST });
     plaidMocks.itemGet.mockResolvedValue({
       data: { item: { consented_products: ["auth", "transactions"] } },
     });
@@ -261,7 +264,7 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
   });
 
   test("no consent reports capability notConsented; no item reports noDestination", async () => {
-    await db.doc(ITEM_PATH).set({ accessToken: "access-1", itemId: "item-1", accountId: DEST });
+    await db.doc(ITEM_PATH).set({ purpose: "destination", accessToken: "access-1", itemId: "item-1", accountId: DEST });
     expect((await call()).capability).toBe("notConsented");
     db.__reset();
     db.doc(`users/${UID}`).set({ email: "wc@test" });
@@ -318,7 +321,7 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
     // as a capability the client can act on, never as a thrown callable error
     // the sheet can only render as "that didn't go through".
     // Mutant that must die: throw failed-precondition here.
-    await db.doc(ITEM_PATH).set({
+    await db.doc(ITEM_PATH).set({ purpose: "destination",
       accessToken: "access-1", itemId: "item-1", transactionsConsented: true,
       // accountId deliberately absent
     });
@@ -608,5 +611,69 @@ describe("FD-127(4) — the server-side refresh cooldown", () => {
     onePage();
     await call({ lastBilledRefreshAt: 0 });
     expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1); // ran anyway — the field was ignored, not honored
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ENG-3 C-1 (register §T addendum 52): the witness watches the newest
+// DESTINATION item and never falls back to the source. Before the fix the
+// newest item of ANY purpose was watched, so a later source link moved the
+// witness onto checking.
+// ---------------------------------------------------------------------------
+describe("ENG-3 C-1 — the witness watches the newest DESTINATION item", () => {
+  const { Timestamp } = admin.firestore;
+  const SOURCE_PATH = `users/${UID}/plaidItems/item-src`;
+  const NOT_WATCHED = { outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" };
+
+  function seedSource(createdAtMs, extra = {}) {
+    db.__setDoc(SOURCE_PATH, {
+      accessToken: "access-src", itemId: "item-src", accountId: "acct-checking",
+      purpose: "source", transactionsConsented: true, createdAt: Timestamp.fromMillis(createdAtMs), ...extra,
+    });
+  }
+  function seedDestination(createdAtMs) {
+    db.__setDoc(ITEM_PATH, {
+      accessToken: "access-1", itemId: "item-1", accountId: DEST,
+      purpose: "destination", transactionsConsented: true, createdAt: Timestamp.fromMillis(createdAtMs),
+    });
+  }
+
+  test("a NEWER source item does not displace the older destination", async () => {
+    // *** NAMED MUTANT M-C1a — the unfiltered selector newestPlaidItem(itemsSnap). Dies here.
+    seedDestination(1_000);
+    seedSource(2_000);
+    onePage({ added: [settlingTxn()] });
+    const res = await call();
+    expect(res.outcome).toBe("match");
+    expect(plaidMocks.transactionsSync).toHaveBeenCalledWith(
+      expect.objectContaining({ access_token: "access-1" }));
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalledWith(
+      expect.objectContaining({ access_token: "access-src" }));
+  });
+
+  test("only a source item: noDestination, never a fallback to the source, and Plaid untouched", async () => {
+    // *** NAMED MUTANT M-C1b — fall back to newestPlaidItem when no destination exists. Dies here.
+    seedSource(2_000);
+    expect(await call()).toEqual(NOT_WATCHED);
+    expect(plaidMocks.itemGet).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  test("a legacy item with no purpose is not watched (addendum 52; her production check counts these)", async () => {
+    db.__setDoc(ITEM_PATH, { accessToken: "access-1", itemId: "item-1", accountId: DEST,
+                             transactionsConsented: true });
+    expect(await call()).toEqual(NOT_WATCHED);
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  test("a relink flag on the SOURCE does not block the destination's check", async () => {
+    seedDestination(1_000);
+    seedSource(2_000);
+    await db.doc(`users/${UID}`).set({ email: "wc@test", plaidNeedsRelink: true, plaidRelinkItemId: "item-src" });
+    onePage({ added: [settlingTxn()] });
+    const res = await call();
+    expect(res.capability).toBe("available");
+    expect(res.outcome).toBe("match");
   });
 });
