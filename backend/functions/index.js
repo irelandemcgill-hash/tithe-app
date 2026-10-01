@@ -334,8 +334,11 @@ exports.witnessCheck = onCall(
         }
       }
 
-      const { candidates, nextCursor } = await syncCandidates(
+      const { candidates, nextCursor, removedIds } = await syncCandidates(
         plaidClient, item.accessToken, item.transactionsCursor ?? null, item.accountId);
+      // ENG-3 C-2: the destination-account transaction ids Plaid REMOVED in
+      // this drain (transactionsSync.js). Read only by the pending branch below.
+      const removedSet = new Set(removedIds ?? []);
 
       // One transfer settles one obligation — the spent-set is PERSISTED.
       // Read ONCE for the whole list, and kept current inside the loop so a
@@ -394,6 +397,18 @@ exports.witnessCheck = onCall(
             // `posted` was found by matching pendingTransactionID ===
             // existing.transactionID, which is the exact condition reconcile()
             // checks before ever returning it.
+          }
+          // ENG-3 C-2 (register §T addendum 52): no posted form in this drain,
+          // and Plaid REMOVED the pending row we matched — the transfer was
+          // cancelled or reversed before it posted. Checked only AFTER the
+          // posted-form lookup: Plaid also removes the pending id when it
+          // posts, so a removal alone is not a reversal. Same shape as the
+          // contradiction branch above; §3.3 holds (removes a document, never
+          // adds one).
+          if (removedSet.has(existing.transactionID)) {
+            await witnessCol.doc(ob.obligationID).delete();
+            results[ob.obligationID] = { outcome: "withdrawn" };
+            continue;
           }
           // No posted form in this drain: fall through to firstMatch, exactly
           // as the pre-patch code did. Deliberately NOT short-circuited to

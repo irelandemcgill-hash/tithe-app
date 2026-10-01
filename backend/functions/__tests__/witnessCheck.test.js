@@ -677,3 +677,70 @@ describe("ENG-3 C-1 — the witness watches the newest DESTINATION item", () => 
     expect(res.outcome).toBe("match");
   });
 });
+
+// ---------------------------------------------------------------------------
+// ENG-3 C-2 (register §T addendum 52): Plaid reports a pending transaction
+// that never posts (cancelled, reversed) in `removed`. transactionsSync.js
+// already returns removedIds; witnessCheck now consumes them — but only for a
+// stored PENDING match with NO posted form in the same drain, because Plaid
+// also removes the pending id when it posts.
+// ---------------------------------------------------------------------------
+describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
+  async function storePendingMatch() {
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
+    expect((await call()).outcome).toBe("match");
+  }
+  function drain({ added = [], removed = [], next = "c-after" } = {}) {
+    plaidMocks.transactionsSync.mockResolvedValueOnce({
+      data: { added, modified: [], removed, next_cursor: next, has_more: false },
+    });
+  }
+
+  test("pending match, its id in `removed`, no posted form: withdrawn, doc deleted, cursor advanced", async () => {
+    // *** NAMED MUTANT M-C2a — delete the removedIds branch. Dies here.
+    await storePendingMatch();
+    const before = new Set(db.docs.keys());
+    drain({ removed: [{ transaction_id: "pend-1", account_id: DEST }] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("withdrawn");
+    expect(res.results["ob-1"]).toEqual({ outcome: "withdrawn" });
+    expect(res.match).toBeUndefined();
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+    expect([...db.docs.keys()].filter((p) => !before.has(p))).toEqual([]);
+    expect(db.__getDoc(ITEM_PATH).transactionsCursor).toBe("c-after");
+  });
+
+  test("pending id in `removed` WITH its agreeing posted form in the same drain: updated, never withdrawn", async () => {
+    // Plaid removes the pending id when it posts. A removal alone is not a reversal.
+    // *** NAMED MUTANT M-C2b — the report's literal placement (removal check
+    // BEFORE the posted-form lookup). Dies here.
+    await storePendingMatch();
+    drain({
+      removed: [{ transaction_id: "pend-1", account_id: DEST }],
+      added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1", pending: false })],
+    });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("updated");
+    expect(db.__getDoc(`users/${UID}/witness/ob-1`).transactionID).toBe("post-1");
+  });
+
+  test("a POSTED match is not withdrawn by `removed` (the converted scope is pending only)", async () => {
+    // *** NAMED MUTANT M-C2c — apply the removal check to any stored match. Dies here.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "post-9" })] });
+    expect((await call()).outcome).toBe("match");
+    drain({ removed: [{ transaction_id: "post-9", account_id: DEST }] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("match");
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(true);
+  });
+
+  test("a removal of some OTHER transaction leaves the pending match standing", async () => {
+    await storePendingMatch();
+    drain({ removed: [{ transaction_id: "someone-else", account_id: DEST }] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).not.toBe("withdrawn");
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(true);
+  });
+});
