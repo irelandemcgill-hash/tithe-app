@@ -2161,7 +2161,6 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_stepThreeSentenceLinesDrawAtSixteen() throws {
         let redesign = "Tithe/Screens/Redesign/"
         let sites: [(file: String, screen: String, needle: String, lineBox: Bool)] = [
-            ("SessionSetupScreen.swift", "SetupTermsScreen", "Text(content.destinationLine)", false),        // S1
             ("CommitFlowSessionScreens.swift", "CommitReviewScreen", "Text(refusalNotice)", true),          // S3
             ("CommitFlowSessionScreens.swift", "ShieldScreen", "Text(line)", true),                         // S5 stake
             ("CommitFlowSessionScreens.swift", "ShieldScreen", "Text(notice)", true),                       // U3
@@ -2174,6 +2173,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             ("ObligationScreens.swift", "FulfillScreen", "Text(windowLabel)", true),                        // B4 days left
             ("ObligationScreens.swift", "FulfillScreen", "Text(footnoteOverride ?? Copy.footnote)", true),  // B4 footnote
         ]
+        // 2026-09-30 (fix-b, batch A review): S1's destination line is Medium 16, as the board draws
+        // it (`linkMedium16`), not Roman. It is a tappable line with a chevron and no line box.
+        //
+        // *** NAMED MUTANT `fixb-s1-roman`: S1's destination line back on `bodySmall`; dies. ***
+        let s1 = try Self.styling(of: "Text(content.destinationLine)",
+                                  in: try Self.screenSlice(redesign + "SessionSetupScreen.swift", "SetupTermsScreen"))
+        XCTAssertTrue(s1.contains(".font(TitheTypography.linkMedium16)"), "S1's destination line is Medium 16")
+        XCTAssertEqual(s1.components(separatedBy: ".font(TitheTypography.").count - 1, 1, "S1: one type token")
         for site in sites {
             let slice = try Self.screenSlice(redesign + site.file, site.screen)
             let style = try Self.styling(of: site.needle, in: slice)

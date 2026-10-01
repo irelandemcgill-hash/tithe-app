@@ -506,9 +506,10 @@ struct SetupTermsScreen: View {
         VStack(alignment: .leading, spacing: Metrics.headerGap) {
             Button(action: destinationAction) {
                 HStack(spacing: Metrics.destinationChevronGap) {
-                    // R1 (step 3 picture fixes, T4, 2026-09-30): the destination line at 16.
+                    // R1 (step 3 picture fixes, T4, 2026-09-30): the destination line at 16, Medium as
+                    // the board draws it (fix-b, batch A review: it was Roman `bodySmall`).
                     Text(content.destinationLine)
-                        .font(TitheTypography.bodySmall)
+                        .font(TitheTypography.linkMedium16)
                         .foregroundStyle(TitheDark.ink80)
                         .lineLimit(1)
                     Image(systemName: "chevron.right")
