@@ -2192,38 +2192,88 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
-    /// The other half of R1: on the step 3 screens, `subtitleSmall` (14), `subtitleSmall13` and
-    /// `Handoff.body` (15) are left only on LABELS at the board's scale: the S3 and S5 cell keys
-    /// (14) and the S1 slider range (13). Any new sentence line on them fails the count.
+    /// The other half of R1: on the step 3 screens, type under 16 is left only on LABELS at the
+    /// board's scale. 2026-09-30 (fix-b, batch A review): widened from three tokens to EVERY token
+    /// under 16 in `TitheTypography` (Handoff and Focus included) and `TitheType`, read from
+    /// `TitheDesignSystem.swift` itself so a new small token is covered without editing this
+    /// test; and over `CommitPathsScreen` and the shared `SessionLoopContentBlocks` components the
+    /// step 3 screens draw. Each slice names the labels it may carry and how many:
+    /// - the Futura eyebrows (`microValue` 12): S1's section eyebrows, S2's "Where it redirects",
+    ///   S5's session name;
+    /// - the cell keys (`subtitleSmall` 14): S3's and S5's terms cells, E1's stat tile label;
+    /// - the slider range (`subtitleSmall13`): S1;
+    /// - S2's panel destination (`Handoff.body` 15) in `TithePathPanel`, an allowed exception.
+    /// Anything else under 16 on these screens fails.
+    ///
+    /// *** NAMED MUTANT `fixb-small-type-sentence` (E4's P-98 notice on `TitheType.fineprint14`): dies. ***
     func test_stepThreeScreensKeepSmallTypeForLabelsOnly() throws {
-        let redesign = "Tithe/Screens/Redesign/"
-        let screens: [(file: String, screen: String, subtitleSmall: Int, subtitleSmall13: Int)] = [
-            ("SessionSetupScreen.swift", "SetupTermsScreen", 0, 1),        // the slider range
-            ("CommitFlowSessionScreens.swift", "CommitReviewScreen", 1, 0), // the cell key
-            ("CommitFlowSessionScreens.swift", "ShieldScreen", 1, 0),       // the cell key
-            ("CommitFlowSessionScreens.swift", "CommitUnlockScreen", 0, 0),
-            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", 0, 0),
-            ("ConsequenceScreens.swift", "ConsequenceCompletedScreen", 0, 0),
-            ("ConsequenceScreens.swift", "EarnBackScreen", 0, 0),
-            ("ConsequenceScreens.swift", "ShieldRestoreFailedSheet", 0, 0),
-            ("ConsequenceScreens.swift", "ConsequenceConfirmScreen", 0, 0),
-            ("ConsequenceScreens.swift", "GiftIncompleteScreen", 0, 0),
-            ("SessionExitScreens.swift", "ExitPendingScreen", 0, 0),
-            ("SessionExitScreens.swift", "ExitConfirmScreen", 0, 0),
-            ("SessionExitScreens.swift", "SessionCompleteScreen", 0, 0),
-            ("SessionExitScreens.swift", "FitnessExitScreen", 0, 0),
-            ("ObligationScreens.swift", "FulfillScreen", 0, 0),
-            ("ObligationScreens.swift", "LedgerScreen", 0, 0),
-        ]
-        func count(_ pattern: String, in text: String) throws -> Int {
-            let regex = try NSRegularExpression(pattern: pattern)
-            return regex.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
+        let design = try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift")
+        func smallTokens(_ owner: String, from: String, to: String) throws -> Set<String> {
+            let start = try XCTUnwrap(design.range(of: from)), rest = design[start.upperBound...]
+            let block = rest[..<(rest.range(of: to)?.lowerBound ?? rest.endIndex)]
+            let font = try NSRegularExpression(pattern: #"^\s*static (?:let|var) (\w+)\s*(?::\s*Font)?\s*=\s*Font\.\w+\(.*\bsize:\s*([\d.]+)"#)
+            let scope = try NSRegularExpression(pattern: #"^\s*enum (\w+)\b"#)
+            var tokens = Set<String>(), inner = ""
+            for line in block.components(separatedBy: "\n") {
+                let range = NSRange(line.startIndex..., in: line)
+                if let m = scope.firstMatch(in: line, range: range), let r = Range(m.range(at: 1), in: line) { inner = String(line[r]) }
+                guard let m = font.firstMatch(in: line, range: range),
+                      let name = Range(m.range(at: 1), in: line), let size = Range(m.range(at: 2), in: line),
+                      let points = Double(line[size]), points < 16 else { continue }
+                let scoped = ["Handoff", "Focus"].contains(inner) ? "\(inner).\(line[name])" : String(line[name])
+                tokens.insert("\(owner).\(scoped)")
+            }
+            return tokens
         }
+        let small = try smallTokens("TitheTypography", from: "struct TitheTypography {", to: "\nenum TitheDark {")
+            .union(try smallTokens("TitheType", from: "\nenum TitheType {", to: "\nextension View"))
+        // Sweep guard: the parse found the tokens the review named, in both systems.
+        for known in ["TitheTypography.subtitleSmall", "TitheTypography.subtitleSmall13", "TitheTypography.labelSmall",
+                      "TitheTypography.bodyXSmall", "TitheTypography.labelXSmall", "TitheTypography.noticeMedium15",
+                      "TitheTypography.microValue", "TitheTypography.Handoff.body", "TitheTypography.Handoff.bodySmall",
+                      "TitheType.fineprint14", "TitheType.small15"] {
+            XCTAssertTrue(small.contains(known), "the under-16 set holds \(known)")
+        }
+        XCTAssertFalse(small.contains("TitheTypography.bodySmall"), "16 is not under 16")
+        XCTAssertGreaterThan(small.count, 30)
+
+        let redesign = "Tithe/Screens/Redesign/", blocks = "Tithe/Components/Redesign/SessionLoopContentBlocks.swift"
+        let eyebrow = "TitheTypography.microValue", key = "TitheTypography.subtitleSmall"
+        let screens: [(file: String, screen: String, labels: [String: Int])] = [
+            (redesign + "SessionSetupScreen.swift", "SetupTermsScreen",            // S1
+             [eyebrow: 1, "TitheTypography.subtitleSmall13": 1]),                   // section eyebrow; slider range
+            (redesign + "CommitFlowSessionScreens.swift", "CommitPathsScreen", [eyebrow: 1]),   // S2 "Where it redirects"
+            (redesign + "CommitFlowSessionScreens.swift", "CommitReviewScreen", [key: 1]),      // S3 cell key
+            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 1, key: 1]), // S5 session name; cell key
+            (redesign + "CommitFlowSessionScreens.swift", "CommitUnlockScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "ConsequenceCarriedScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "ConsequenceCompletedScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "EarnBackScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "ShieldRestoreFailedSheet", [:]),
+            (redesign + "ConsequenceScreens.swift", "ConsequenceConfirmScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "GiftIncompleteScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "ExitPendingScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "ExitConfirmScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "SessionCompleteScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "FitnessExitScreen", [:]),
+            (redesign + "ObligationScreens.swift", "FulfillScreen", [:]),
+            (redesign + "ObligationScreens.swift", "LedgerScreen", [:]),
+            (blocks, "TitheStatTile", [key: 1]),                                    // E1's tile label
+            (blocks, "TitheExitGateFrame", [:]),
+            (blocks, "TitheExitGateFigure", [:]),
+            (blocks, "TitheCoverPhoto", [:]),
+            // S2 panel destination: a name, not a sentence; her word pending (R1 reach).
+            (blocks, "TithePathPanel", ["TitheTypography.Handoff.body": 1]),
+        ]
+        let reference = try NSRegularExpression(pattern: #"TitheTypography\.(?:Handoff\.|Focus\.)?\w+|TitheType\.\w+"#)
         for screen in screens {
-            let slice = try Self.screenSlice(redesign + screen.file, screen.screen)
-            XCTAssertEqual(try count("TitheTypography\\.subtitleSmall\\b", in: slice), screen.subtitleSmall, "\(screen.screen): subtitleSmall")
-            XCTAssertEqual(try count("TitheTypography\\.subtitleSmall13\\b", in: slice), screen.subtitleSmall13, "\(screen.screen): subtitleSmall13")
-            XCTAssertEqual(try count("TitheTypography\\.Handoff\\.body\\b", in: slice), 0, "\(screen.screen): Handoff.body")
+            let slice = try Self.screenSlice(screen.file, screen.screen)
+            var found: [String: Int] = [:]
+            for m in reference.matches(in: slice, range: NSRange(slice.startIndex..., in: slice)) {
+                guard let r = Range(m.range, in: slice), small.contains(String(slice[r])) else { continue }
+                found[String(slice[r]), default: 0] += 1
+            }
+            XCTAssertEqual(found, screen.labels, "\(screen.screen): type under 16 only on its named labels")
         }
     }
 }
