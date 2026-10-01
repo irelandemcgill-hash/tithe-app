@@ -717,10 +717,35 @@ final class AppleTokenRevocationTests: XCTestCase {
 
     /// *** NAMED MUTANT (revoke-logs-the-code) — add `\(authorizationCode, privacy: .public)` to
     ///     a log line: dies here. ***
+    /// Fix round 2026-09-30 (security review LOW 6): `\(error`, `\(identityData`, `\(user.email`
+    /// and `print(` joined the denylist, and the deletion screen joined the scan. A whole error
+    /// can carry an email or a token in its userInfo; the house form is domain and code.
+    /// *** NAMED MUTANT (revoke-logs-the-error) — log the revoke catch's whole `\(error)`:
+    ///     dies here. ***
+    ///
+    /// Five log lines predate this plan and interpolate a whole error with no privacy argument.
+    /// os.Logger's default for an error or a string is `.auto`, which redacts a dynamic value in
+    /// a release log, and none of the five runs on the Apple path. They are allowed by their EXACT
+    /// text, so any change to one (a `privacy: .public`, say) puts it back under the denylist.
+    /// The two SettingsView lines are the deletion and sign-out catches; the three AuthService
+    /// lines are the SwiftData cleanup and the profile writes.
+    private static let preExistingRedactedErrorLogs: Set<String> = [
+        #"TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")"#,
+        #"TitheLog.auth.error("Sign out failed: \(error.localizedDescription)")"#,
+        #"TitheLog.auth.error("AuthService: SwiftData cleanup failed — \(error)")"#,
+        #"TitheLog.auth.error("AuthService: SwiftData UserProfile upsert failed — \(error)")"#,
+        #"TitheLog.auth.error("AuthService: Firestore profile write failed — \(error)")"#,
+    ]
+
     func test_noAppleSecretOrPersonalValueIsEverLogged() throws {
-        let code = try authCode() + RedesignSourceScan.codeOnly(
+        let scanned = try authCode() + RedesignSourceScan.codeOnly(
             try RedesignSourceScan.sourceFile("Tithe/Services/AppleTokenRevocation.swift"))
-        for forbidden in ["\\(authorizationCode", "\\(idToken", "\\(nonce", "\\(credential", "\\(user.uid"] {
+            + RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        let code = scanned.components(separatedBy: "\n")
+            .filter { !Self.preExistingRedactedErrorLogs.contains($0.trimmingCharacters(in: .whitespaces)) }
+            .joined(separator: "\n")
+        for forbidden in ["\\(authorizationCode", "\\(idToken", "\\(nonce", "\\(credential", "\\(user.uid",
+                          "\\(error", "\\(identityData", "\\(user.email", "print("] {
             XCTAssertFalse(code.contains(forbidden), "\(forbidden) must never reach a log line")
         }
         XCTAssertTrue(code.contains("request.nonce = nonceHash"), "Apple receives the hash, never the raw nonce")
