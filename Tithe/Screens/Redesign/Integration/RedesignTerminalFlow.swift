@@ -118,14 +118,26 @@ struct RedesignTerminalFlow: View {
     /// the shield is cleared and nothing is minted) drew E8b's settled line, and was not drawn as
     /// E9 because E9's P-140 says the apps "could not be shielded again", untrue there. It now
     /// draws E9's card with its own words (P-163, P-164, PROPOSED): what happened is that Health
-    /// could not be read, the apps are open, nothing is carried. The flow reads the verdict as the
-    /// engine does, an explicit `false` only; an absent verdict the engine resolves through the
-    /// live service is not visible here and still draws E8b (known limit, reported).
+    /// could not be read, the apps are open, nothing is carried. The flow reads the verdict with
+    /// the engine's own expression (`healthReadsUnverified`, below). CORRECTED 2026-09-30 (fix-b,
+    /// T2b): it read only an explicit stored `false`, so an absent verdict the engine resolved
+    /// through the live service drew E8b; it now reads that service too.
     enum FitnessExitTerminal: Equatable {
         case shieldRestoreFailed
         case carried
         case healthUnverified
         case settled(showsFigure: Bool)
+    }
+
+    /// Fix-b, T2b (batch A review): the engine's own decision, mirrored. `SessionService.
+    /// chooseFitnessEarnBack` reads Health as `probed ?? (healthKitService?.hasVerifiedReadAccess
+    /// ?? true)` (read only, a gated file): the stored verdict, else the live service, else
+    /// readable. The flow passes the same two inputs: the App Group `healthReadsVerified`, and
+    /// `sessionService.healthKitService?.hasVerifiedReadAccess` (the service `TitheApp` wires into
+    /// the engine). The engine reads them at the tap; the flow reads them at render, after the
+    /// clear-out, so a verdict that changed between the two would be read at its newer value.
+    nonisolated static func healthReadsUnverified(stored: Bool?, serviceVerified: Bool?) -> Bool {
+        !(stored ?? (serviceVerified ?? true))
     }
 
     static func fitnessExitTerminal(shieldRestoreFailed: Bool, hasStoredDebt: Bool, healthUnverified: Bool,
@@ -142,7 +154,9 @@ struct RedesignTerminalFlow: View {
         let terminal = Self.fitnessExitTerminal(
             shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
             hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil,
-            healthUnverified: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool == false,
+            healthUnverified: Self.healthReadsUnverified(
+                    stored: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool,
+                    serviceVerified: sessionService.healthKitService?.hasVerifiedReadAccess),
             target: snapshot.target,
             isDischarged: SessionService.fitnessObligationIsDischarged(
                 target: snapshot.target, current: snapshot.current,

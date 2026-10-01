@@ -214,7 +214,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(flow.contains("let terminal = Self.fitnessExitTerminal("))
         XCTAssertTrue(flow.contains("hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil"))
         XCTAssertTrue(flow.contains("shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed)"))
-        XCTAssertTrue(flow.contains("healthUnverified: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool == false"))
+        // 2026-09-30 (fix-b, T2b, batch A review): the flow's input is the engine's own expression,
+        // the stored verdict, else the live service, else readable.
+        for needle in ["healthUnverified: Self.healthReadsUnverified(",
+                       "stored: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool,",
+                       "serviceVerified: sessionService.healthKitService?.hasVerifiedReadAccess)"] {
+            XCTAssertTrue(flow.contains(needle), "the flow reads the verdict as the engine does: \(needle)")
+        }
+        XCTAssertFalse(flow.contains("as? Bool == false"), "never only an explicit stored false")
         let health = try XCTUnwrap(flow.range(of: "case .healthUnverified:").map { String(flow[$0.upperBound...]) }?
             .components(separatedBy: "case .").first)
         XCTAssertTrue(health.contains("ShieldRestoreFailedSheet(onGround: true,"))
@@ -224,6 +231,26 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(health.contains("removeObject"), "the Health verdict is the member's, never cleared here")
         let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
         XCTAssertTrue(app.contains("!RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod)"))
+    }
+
+    /// Fix-b, T2b (batch A review). The flow decides "Health unverified" with the engine's own
+    /// expression, `!(probed ?? (healthKitService?.hasVerifiedReadAccess ?? true))`
+    /// (`SessionService.chooseFitnessEarnBack`, read only), so an absent stored verdict with a live
+    /// service that cannot read draws E9's Health form, as the engine cleared out. The engine reads
+    /// it at the tap; the flow reads it at render, after the clear-out.
+    ///
+    /// *** NAMED MUTANT `fixb-t2b-stored-only`: `!(stored ?? true)`; dies on (nil, false). ***
+    func test_theFlowReadsHealthAsTheEngineDoes() throws {
+        typealias F = RedesignTerminalFlow
+        XCTAssertTrue(F.healthReadsUnverified(stored: false, serviceVerified: true))
+        XCTAssertTrue(F.healthReadsUnverified(stored: false, serviceVerified: nil))
+        XCTAssertFalse(F.healthReadsUnverified(stored: true, serviceVerified: false), "a stored verdict wins")
+        XCTAssertTrue(F.healthReadsUnverified(stored: nil, serviceVerified: false), "absent: the live service decides")
+        XCTAssertFalse(F.healthReadsUnverified(stored: nil, serviceVerified: true))
+        XCTAssertFalse(F.healthReadsUnverified(stored: nil, serviceVerified: nil), "no service: readable, as the engine")
+        let engine = Self.codeOnly(try Self.repositoryFile("Tithe/Services/SessionService.swift"))
+        XCTAssertTrue(engine.contains("probed ?? (healthKitService?.hasVerifiedReadAccess ?? true)"),
+                      "the engine's expression this mirrors is unchanged; if it moves, move the mirror")
     }
 
     /// T2: E9's Health form (P-163, P-164, PROPOSED). The shield form keeps its FINAL words.
