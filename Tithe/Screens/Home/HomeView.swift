@@ -2070,7 +2070,11 @@ private extension HomeView {
     /// phase change out of `.active` resets the suppression.
     var activeCoverBinding: Binding<Bool> {
         Binding(
-            get: { sessionService.phase.isActive && !sessionCoverHidden },
+            // U2 (R-U2-2, step 3 2026-10-01): a paused hour brings the cover back even if it was
+            // stepped aside, because Home's H1 has no way back to it and "End now" lives there.
+            get: { sessionService.phase.isActive
+                   && (!sessionCoverHidden
+                       || ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: focusAuthService.isAuthorized)) },
             set: { shown in
                 if !shown && sessionService.phase.isActive { sessionCoverHidden = true }
             }
@@ -2148,6 +2152,7 @@ private extension HomeView {
                            shieldedCount: shieldCoverAppCount)
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
+            .environmentObject(focusAuthService)
             .interactiveDismissDisabled(true)
         #else
         ActiveSessionView()

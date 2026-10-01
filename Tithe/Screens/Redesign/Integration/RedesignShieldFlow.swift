@@ -24,11 +24,19 @@ import SwiftUI
 // escape gesture takes the same step. The stake names the destination through
 // `DestinationNaming.destination` over the member's CURRENT method, with the two names Home
 // already caches (`refresh()`), so no account store is read here on the minute tick.
+//
+// U2 (step 3, Task 19, 2026-10-01; register section T addenda 45, 47, 51): with Screen Time access
+// off while the hour runs (`ShieldPause.isPaused`, read from `FocusAuthorizationService`), S5
+// draws U2 in place: "Open Settings" and the quiet "End now", which ends the hour with nothing
+// charged (`SessionService.endHourAccessRevoked()`, M6), never E1. R-U2-1: no swipe aside and no
+// VoiceOver escape while paused, because Home's H1 has no way back to the cover. R-U2-4: U2 wins
+// over U3, so the offline line is not drawn while paused.
 
 struct RedesignShieldFlow: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @Environment(\.dismiss) private var dismiss
     /// U3 (step 3, Task 18): the one reachability reader, started at launch (`TitheApp`); the
     /// notice comes and goes with its `isOnline`. No polling here.
@@ -48,6 +56,7 @@ struct RedesignShieldFlow: View {
                 RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)
             }
         } else {
+            let paused = ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 let remaining = remainingSeconds(at: context.date)
                 ShieldScreen(
@@ -59,10 +68,31 @@ struct RedesignShieldFlow: View {
                     isOnline: reachability.isOnline,
                     // Q6: the screen decides when a drag is a swipe down from the top of its
                     // column (`ShieldScreen.stepsAside`); stepping aside is this cover's dismiss.
-                    stepAsideAction: { dismiss() }
+                    // U2 (R-U2-1): not while paused; Home's H1 has no way back to the cover.
+                    stepAsideAction: paused ? nil : { dismiss() },
+                    pause: paused ? ShieldScreen.Pause(openLine: ShieldScreen.pausedOpenLine(appCount: shieldedCount)) : nil,
+                    openSettingsAction: { Self.openSettings() },
+                    // M6 (addendum 45; outcome and strike by addendum 51): the hour ends, nothing charged.
+                    endNowAction: { sessionService.endHourAccessRevoked() }
                 )
             }
-            .accessibilityAction(.escape) { dismiss() }
+            .accessibilityAction(.escape) { if !paused { dismiss() } }
+        }
+    }
+
+    /// U2's input: the live access state; the DEBUG seed `-titheSeedShieldPaused` draws the paused
+    /// state over a seeded hour, whose launch otherwise forces access on.
+    private var isShieldAuthorized: Bool {
+        #if DEBUG
+        if SessionSeed.seedsShieldPaused(arguments: ProcessInfo.processInfo.arguments) { return false }
+        #endif
+        return focusAuthService.isAuthorized
+    }
+
+    /// "Open Settings", the gate's own route (`TitheApp`'s re-authorization cover).
+    static func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
         }
     }
 

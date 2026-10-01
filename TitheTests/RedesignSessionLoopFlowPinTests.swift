@@ -341,6 +341,105 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(ShieldPause.resumesShield(wasAuthorized: false, isAuthorized: true, phase: .fitnessConsequenceActive(scheduledEnd: end)))
     }
 
+    // MARK: - U2 (step 3, Task 19; register section T addenda 45, 47, 51)
+
+    /// *** NAMED MUTANTS `u2-any-active` (`isActive` for `isRunningFocusSession`) and
+    /// `u2-ignores-access` (drop `!isAuthorized`): each dies. ***
+    func test_u2PausesOnlyARunningHourWithAccessOff() {
+        let end = Date().addingTimeInterval(600)
+        XCTAssertTrue(ShieldPause.isPaused(phase: .active(scheduledEnd: end), isAuthorized: false))
+        XCTAssertFalse(ShieldPause.isPaused(phase: .active(scheduledEnd: end), isAuthorized: true))
+        XCTAssertFalse(ShieldPause.isPaused(phase: .earlyExitUnlock, isAuthorized: false), "E1 is its own cover")
+        XCTAssertFalse(ShieldPause.isPaused(phase: .fitnessConsequenceActive(scheduledEnd: end), isAuthorized: false), "earn back draws E7")
+        XCTAssertFalse(ShieldPause.isPaused(phase: .idle, isAuthorized: false))
+    }
+
+    /// P-150 with the count; PROPOSED P-171 for one app and P-172 when the count is unknown.
+    ///
+    /// *** NAMED MUTANTS `u2-one-app-plural` (P-150 for 1) and `u2-no-count-blank` (P-150 with "0"): each dies. ***
+    func test_u2OpenLineNamesTheAppCount() {
+        XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 14),
+                       "Screen Time access was turned off, so the 14 apps are open.")   // P-150
+        XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 1),
+                       "Screen Time access was turned off, so the app is open.")        // P-171 PROPOSED
+        XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: nil),
+                       "Screen Time access was turned off, so your apps are open.")     // P-172 PROPOSED
+        XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 0), ShieldScreen.pausedOpenLine(appCount: nil))
+        XCTAssertEqual(ShieldScreen.Copy.pausedEyebrow, "Shield paused")                // P-149
+        XCTAssertEqual(ShieldScreen.Copy.pausedResumeLine, "Turn access back on and the shield resumes.")   // P-151
+        XCTAssertEqual(ShieldScreen.Copy.openSettings, "Open Settings")
+        XCTAssertEqual(ShieldScreen.Copy.endNow, "End now")
+    }
+
+    /// The board's U2: S5 with the photo dropped and the cells replaced by the plain fact; the foot
+    /// is "Open Settings" and the quiet "End now"; no "End early", no U3 line (R-U2-4).
+    ///
+    /// *** NAMED MUTANTS `u2-photo` (the photograph drawn while paused), `u2-end-early` ("End early"
+    /// in the paused foot) and `u2-body-type` (the lines on `bodySmall`): each dies. ***
+    func test_u2DrawsTheBoardsFrame() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen: View {").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.upperBound..<$0.lowerBound]) }
+        })
+        let body = try XCTUnwrap(Self.balanced(shield, from: "var body: some View {"))
+        let s5 = try XCTUnwrap(Self.balanced(body, from: "if pause == nil {"))
+        XCTAssertTrue(s5.contains("HomeBoardPhoto("), "the photograph is S5's only")
+        XCTAssertTrue(body.contains("if let pause {"))
+        let layout = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLayout(_ pause: Pause) -> some View {"))
+        let column = try XCTUnwrap(Self.balanced(shield, from: "private func pausedColumn(_ pause: Pause) -> some View {"))
+        let foot = try XCTUnwrap(Self.balanced(shield, from: "private var pausedFoot: some View {"))
+        let line = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLine(_ text: String) -> some View {"))
+        for part in [layout, column, foot] {
+            XCTAssertFalse(part.contains("HomeBoardPhoto"))
+            XCTAssertFalse(part.contains("cell("))
+            XCTAssertFalse(part.contains("offlineNotice"))
+            XCTAssertFalse(part.contains("Copy.endEarly"))
+        }
+        XCTAssertTrue(column.contains("Text(Copy.pausedEyebrow)"))
+        XCTAssertTrue(column.contains("timeLeftGroup"))
+        XCTAssertTrue(column.contains("pausedLine(pause.openLine)"))
+        XCTAssertTrue(column.contains("pausedLine(Copy.pausedResumeLine)"))
+        XCTAssertTrue(line.contains(".font(TitheTypography.homeStatementBody)"))
+        XCTAssertTrue(line.contains(".titheLineBox(.homeStatementBody)"))
+        XCTAssertTrue(foot.contains("TithePillButton(Copy.openSettings, style: .glass, action: openSettingsAction)"))
+        XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endNow, action: endNowAction)"))
+        XCTAssertTrue(layout.contains(".safeAreaInset(edge: .bottom, spacing: 0) { pausedFoot }"), "ending is always on screen")
+        XCTAssertEqual(ShieldScreen.Metrics.pausedContentTop, 150)
+        XCTAssertEqual(ShieldScreen.Metrics.pausedLineGap, 12)
+        XCTAssertEqual(ShieldScreen.Metrics.pausedEndNowHeight, 44)
+    }
+
+    /// The container: U2 from the live access state, "End now" to the engine's M6 method (never
+    /// E1), no stepping aside while paused (R-U2-1); Home returns the cover while paused (R-U2-2).
+    ///
+    /// *** NAMED MUTANTS `u2-end-now-via-e1` (`requestUnlockOptions()` for "End now"),
+    /// `u2-swipe-while-paused` (`stepAsideAction: { dismiss() }` unconditionally) and
+    /// `u2-cover-stays-hidden` (Home's getter without `ShieldPause`): each dies. ***
+    func test_u2CoverEndsThroughM6AndHoldsTheCover() throws {
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("@EnvironmentObject var focusAuthService: FocusAuthorizationService"))
+        XCTAssertTrue(flow.contains("let paused = ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)"))
+        XCTAssertTrue(flow.contains("endNowAction: { sessionService.endHourAccessRevoked() }"))
+        XCTAssertTrue(flow.contains("stepAsideAction: paused ? nil : { dismiss() }"))
+        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { if !paused { dismiss() } }"))
+        XCTAssertTrue(flow.contains("pause: paused ? ShieldScreen.Pause(openLine: ShieldScreen.pausedOpenLine(appCount: shieldedCount)) : nil"))
+        let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains("ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: focusAuthService.isAuthorized)"))
+        let cover = try XCTUnwrap(Self.balanced(home, from: "var activeCover: some View {"))
+        XCTAssertTrue(cover.contains(".environmentObject(focusAuthService)"))
+    }
+
+    /// The capture aid is DEBUG only.
+    func test_u2SeedIsDebugOnly() throws {
+        XCTAssertTrue(SessionSeed.seedsShieldPaused(arguments: ["-titheSeedShieldPaused"]))
+        XCTAssertFalse(SessionSeed.seedsShieldPaused(arguments: []))
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        let seed = try XCTUnwrap(flow.range(of: "SessionSeed.seedsShieldPaused("))
+        let fence = try XCTUnwrap(flow.range(of: "#if DEBUG", options: .backwards, range: flow.startIndex..<seed.lowerBound))
+        let close = try XCTUnwrap(flow.range(of: "#endif", range: fence.upperBound..<flow.endIndex))
+        XCTAssertLessThan(seed.lowerBound, close.lowerBound, "the seed read sits inside its DEBUG fence")
+    }
+
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
     /// withdrawn match stays with Home's withdrawn notice; everything else closes and is stated by
     /// Home through the relay (`.needsRelink` as H2's link instruction, `.pendingWitness` as H6's
@@ -2338,7 +2437,8 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
              [eyebrow: 1, "TitheTypography.subtitleSmall13": 1]),                   // section eyebrow; slider range
             (redesign + "CommitFlowSessionScreens.swift", "CommitPathsScreen", [eyebrow: 1]),   // S2 "Where it redirects"
             (redesign + "CommitFlowSessionScreens.swift", "CommitReviewScreen", [key: 1]),      // S3 cell key
-            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 1, key: 1]), // S5 session name; cell key
+            // DATED CORRECTION 2026-10-01 (step 3, U2): a second eyebrow, U2's P-149 "Shield paused".
+            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 2, key: 1]), // S5 session name, U2 eyebrow; cell key
             (redesign + "CommitFlowSessionScreens.swift", "CommitUnlockScreen", [:]),
             (redesign + "ConsequenceScreens.swift", "ConsequenceCarriedScreen", [:]),
             (redesign + "ConsequenceScreens.swift", "ConsequenceCompletedScreen", [:]),

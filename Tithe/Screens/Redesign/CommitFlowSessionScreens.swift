@@ -383,6 +383,13 @@ struct CommitReviewScreen: View {
 /// a short phone (`Metrics.photoHeight(forScreenHeight:)`: 430 on the iPhone 17, 283 on the SE),
 /// and the foot (the U3 notice and "End early") is pinned to the bottom in
 /// `.safeAreaInset(edge: .bottom)`, outside the column's scroll fallback.
+///
+/// U2 (step 3, Task 19; `screenshots/universal/U2 Active Screen Time revoked.png`; P-149 to P-151
+/// FINAL by addendum 47): Screen Time access is off while the hour runs. The board's own words:
+/// "Same layout as S5 with the photo dropped and the terms cells replaced by the plain fact."
+/// The eyebrow is P-149, the time left keeps counting, the two lines are P-150 (P-171 / P-172
+/// PROPOSED for one app or no count) and P-151, then "Open Settings" and the quiet "End now".
+/// No "End early" and no U3 line while paused (R-U2-4).
 struct ShieldScreen: View {
     /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
     /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
@@ -404,6 +411,15 @@ struct ShieldScreen: View {
     var isOnline: Bool = true
     /// Q6: what a swipe down does (the container's `dismiss()`); nil draws no gesture.
     var stepAsideAction: (() -> Void)? = nil
+    /// U2: the paused state's open line (P-150 / P-171 / P-172); nil draws S5.
+    struct Pause: Equatable {
+        let openLine: String
+    }
+    var pause: Pause? = nil
+    /// U2's "Open Settings": the container opens the app's Settings page.
+    var openSettingsAction: () -> Void = {}
+    /// U2's "End now": the container's `SessionService.endHourAccessRevoked()` (M6).
+    var endNowAction: () -> Void = {}
 
     /// The column's top in `Metrics.space`: 0 unscrolled, negative once scrolled, positive while
     /// pulled down past the top.
@@ -421,22 +437,28 @@ struct ShieldScreen: View {
             ZStack(alignment: .topLeading) {
                 TitheDark.ground.ignoresSafeArea()
 
-                HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .allowsHitTesting(false)
+                if pause == nil {
+                    HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .allowsHitTesting(false)
 
-                // At 100% text the column fits and does not scroll (the container's swipe down
-                // reads the whole screen); at an accessibility size it scrolls. The foot (U3's
-                // notice and "End early") is pinned to the bottom OUTSIDE this fallback, so ending
-                // is always on screen (addendum 48: on the SE it had fallen below the fold).
-                ViewThatFits(in: .vertical) {
-                    column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
-                    ScrollView(.vertical, showsIndicators: false) {
+                    // At 100% text the column fits and does not scroll (the container's swipe down
+                    // reads the whole screen); at an accessibility size it scrolls. The foot (U3's
+                    // notice and "End early") is pinned to the bottom OUTSIDE this fallback, so ending
+                    // is always on screen (addendum 48: on the SE it had fallen below the fold).
+                    ViewThatFits(in: .vertical) {
                         column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                        ScrollView(.vertical, showsIndicators: false) {
+                            column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { foot }
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+
+                if let pause {
+                    pausedLayout(pause)
+                }
             }
             .coordinateSpace(name: Metrics.space)
             .onPreferenceChange(ShieldColumnTopKey.self) { columnTop = $0 }
@@ -498,20 +520,7 @@ struct ShieldScreen: View {
 
             Spacer().frame(height: Metrics.columnGap)
 
-            VStack(alignment: .leading, spacing: 0) {
-                Text(timeLeft)
-                    .font(TitheTypography.shieldTimeLeftFigure)
-                    .tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)
-                    .foregroundStyle(TitheDark.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(Metrics.figureMinimumScale)
-                Spacer().frame(height: Metrics.figureToCaption)
-                Text(Copy.timeLeftCaption)
-                    .font(TitheTypography.bodyLarge)
-                    .foregroundStyle(TitheDark.ink75)
-                    .titheLineBox(.homeFigureCaption)
-            }
-            .accessibilityElement(children: .combine)
+            timeLeftGroup
 
             if shieldedLabel != nil || stake != nil {
                 Spacer().frame(height: Metrics.columnGap)
@@ -547,6 +556,24 @@ struct ShieldScreen: View {
         }
     }
 
+    /// The time left and its caption, S5's and U2's alike.
+    private var timeLeftGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(timeLeft)
+                .font(TitheTypography.shieldTimeLeftFigure)
+                .tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)
+                .foregroundStyle(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.figureMinimumScale)
+            Spacer().frame(height: Metrics.figureToCaption)
+            Text(Copy.timeLeftCaption)
+                .font(TitheTypography.bodyLarge)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeFigureCaption)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     /// The foot, pinned to the bottom in `.safeAreaInset(edge: .bottom)` (T1, addendum 48): U3's
     /// notice where the board draws it, then "End early" the column's 22 under it, 28 above the
     /// screen's edge (`padding:0 28px 28px`). It sits on the ground so a scrolled column (an
@@ -565,6 +592,72 @@ struct ShieldScreen: View {
         .padding(.horizontal, Metrics.gutter)
         .padding(.bottom, Metrics.contentBottom)
         .background(TitheDark.ground)
+    }
+
+    /// U2: the board's frame (`Universal States Workbench.dc.html:40`, `padding:150px 28px 28px;
+    /// gap:22px`). The column scrolls only if it cannot fit; the foot is pinned, so ending is
+    /// always on screen.
+    private func pausedLayout(_ pause: Pause) -> some View {
+        ViewThatFits(in: .vertical) {
+            pausedColumn(pause)
+            ScrollView(.vertical, showsIndicators: false) {
+                pausedColumn(pause)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { pausedFoot }
+    }
+
+    private func pausedColumn(_ pause: Pause) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: Metrics.pausedContentTop)
+            Text(Copy.pausedEyebrow)
+                .font(TitheTypography.microValue)
+                .tracking(TitheTypography.RedesignTracking.microValue)
+                .textCase(.uppercase)
+                .foregroundStyle(TitheDark.ink85)
+                .titheLineBox(.microValue)
+                .accessibilityAddTraits(.isHeader)
+            Spacer().frame(height: Metrics.columnGap)
+            timeLeftGroup
+            Spacer().frame(height: Metrics.columnGap)
+            VStack(alignment: .leading, spacing: Metrics.pausedLineGap) {
+                pausedLine(pause.openLine)
+                pausedLine(Copy.pausedResumeLine)
+            }
+            Spacer(minLength: Metrics.columnGap)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The board's Roman 20 / 1.35 at 75% (H1's body token).
+    private func pausedLine(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.homeStatementBody)
+            .foregroundStyle(TitheDark.ink75)
+            .titheLineBox(.homeStatementBody)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// U2's foot: "Open Settings" (the glass pill) and the quiet "End now" in its 44pt row, the
+    /// column's 22 apart, 28 above the edge. "End now" stays quiet: ending is always available,
+    /// never pushed (the board's note).
+    private var pausedFoot: some View {
+        VStack(spacing: Metrics.columnGap) {
+            TithePillButton(Copy.openSettings, style: .glass, action: openSettingsAction)
+            HomeQuietLink(title: Copy.endNow, action: endNowAction)
+                .frame(maxWidth: .infinity, minHeight: Metrics.pausedEndNowHeight)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, Metrics.contentBottom)
+        .background(TitheDark.ground)
+    }
+
+    /// U2's first line: P-150 with the count; P-171 for one app and P-172 with no count (PROPOSED).
+    static func pausedOpenLine(appCount: Int?) -> String {
+        guard let appCount, appCount > 0 else { return Copy.pausedOpenNoCount }
+        return appCount == 1 ? Copy.pausedOpenOneApp : String(format: Copy.pausedOpenFormat, String(appCount))
     }
 
     /// U3: P-152 offline, nothing online.
@@ -642,6 +735,20 @@ struct ShieldScreen: View {
         static func destinationLine(_ destination: String) -> String {
             RedesignHomeScreen.destinationLine(destination)
         }
+        /// P-149 (FINAL, addendum 47): U2's eyebrow.
+        static let pausedEyebrow = "Shield paused"
+        /// P-150 (FINAL, addendum 47), filled with the shielded app count.
+        static let pausedOpenFormat = "Screen Time access was turned off, so the %@ apps are open."
+        /// P-171 (PROPOSED, her word before landing): P-150 for one app.
+        static let pausedOpenOneApp = "Screen Time access was turned off, so the app is open."
+        /// P-172 (PROPOSED, her word before landing): P-150 when the count is unknown.
+        static let pausedOpenNoCount = "Screen Time access was turned off, so your apps are open."
+        /// P-151 (FINAL, addendum 47).
+        static let pausedResumeLine = "Turn access back on and the shield resumes."
+        /// FINAL (copy register: `GateScreenTimeScreen.Copy.primaryCTA`, private to that file).
+        static let openSettings = "Open Settings"
+        /// FINAL (copy register: `CommitUnlockScreen.Copy.secondaryCTA`).
+        static var endNow: String { CommitUnlockScreen.Copy.secondaryCTA }
     }
 
     enum Metrics {
@@ -688,6 +795,12 @@ struct ShieldScreen: View {
         static let topTolerance: CGFloat = 1
         /// The screen's own coordinate space, where the column's top is measured.
         static let space = "ShieldScreen.space"
+        /// U2: the column's `padding-top:150px` (no photograph).
+        static let pausedContentTop: CGFloat = 150
+        /// U2: the two lines' `gap:12px`.
+        static let pausedLineGap: CGFloat = 12
+        /// U2: "End now"'s `height:44px` row.
+        static let pausedEndNowHeight: CGFloat = 44
     }
 }
 

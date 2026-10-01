@@ -339,7 +339,10 @@ final class SessionLoopPinTests: XCTestCase {
         let shield = String(code[start.lowerBound..<end.lowerBound])
         // Step 3, Task 3 (dated 2026-09-30): S5 has no pill at all ("Stay focused" removed by the
         // board), so the 272 exception still has no use here; the board's gutter is 28.
-        XCTAssertFalse(shield.contains("TithePillButton("))
+        // DATED CORRECTION 2026-10-01 (step 3, U2, the board's U2 frame): the one pill in
+        // `ShieldScreen` is U2's full-width glass "Open Settings"; S5 itself still draws none.
+        XCTAssertEqual(shield.components(separatedBy: "TithePillButton(").count - 1, 1, "U2's Open Settings only")
+        XCTAssertTrue(shield.contains("TithePillButton(Copy.openSettings, style: .glass, action: openSettingsAction)"))
         XCTAssertFalse(
             shield.contains("shieldCTAWidth"),
             "the Commit Flow panel's CTA is full width; using the 272 exception here would contradict the reference"
@@ -779,10 +782,13 @@ extension SessionLoopPinTests {
         let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen").flatMap { start in
             code.range(of: "struct CommitUnlockScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
         })
-        for retired in ["Stay focused", "Unlock options", "Redirecting", "TitheShieldDial", "Monogram(", "TithePillButton(",
+        for retired in ["Stay focused", "Unlock options", "Redirecting", "TitheShieldDial", "Monogram(",
                         "Future", "your savings"] {
             XCTAssertFalse(shield.contains(retired), "S5 draws no \(retired)")
         }
+        // DATED CORRECTION 2026-10-01 (step 3, U2): `TithePillButton(` left the retired list; the one
+        // pill in `ShieldScreen` is U2's "Open Settings", so a restored "Stay focused" pill still dies here.
+        XCTAssertEqual(shield.components(separatedBy: "TithePillButton(").count - 1, 1, "S5 draws no pill; U2 draws Open Settings")
         XCTAssertFalse(ShieldScreen.Copy.timeLeftCaption.contains(":"))
     }
 
@@ -907,8 +913,10 @@ extension SessionLoopPinTests {
         XCTAssertTrue(screen.contains("proxy.frame(in: .named(Metrics.space)).minY"), "the column's top is measured")
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("@Environment(\\.dismiss) private var dismiss"))
-        XCTAssertTrue(flow.contains("stepAsideAction: { dismiss() }"))
-        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { dismiss() }"))
+        // DATED CORRECTION 2026-10-01 (step 3, U2, R-U2-1): no stepping aside while the hour is
+        // paused, because Home's H1 has no way back to the cover; otherwise as before.
+        XCTAssertTrue(flow.contains("stepAsideAction: paused ? nil : { dismiss() }"))
+        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { if !paused { dismiss() } }"))
         let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("if !shown && sessionService.phase.isActive { sessionCoverHidden = true }"),
                       "the binding records the step aside; the session runs on")
