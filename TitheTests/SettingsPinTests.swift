@@ -630,6 +630,45 @@ final class AppleTokenRevocationTests: XCTestCase {
         XCTAssertLessThan(recheck.lowerBound, revoke.lowerBound)
     }
 
+    /// Fix round 2026-09-30 (security review HIGH 1). FirebaseAuth 11.0.0 `User.swift:369-376`
+    /// answers a uid mismatch with BOTH the result and `userMismatchError()`, and the async
+    /// wrapper (`:436-438`) resumes with the result first, so the error never throws. The
+    /// comparison is therefore the app's own, and this table holds it.
+    func test_theReauthorizedAccountMustBeThisAccount() {
+        let table: [(result: String, current: String, matches: Bool)] = [
+            ("uid-a", "uid-a", true),
+            ("uid-b", "uid-a", false),
+            ("", "uid-a", false),
+            ("uid-a", "", false),
+            ("", "", false),
+            ("UID-A", "uid-a", false),
+        ]
+        for row in table {
+            XCTAssertEqual(AppleRevocationRegister.reauthMatchesCurrentUser(resultUID: row.result, currentUID: row.current),
+                           row.matches, "\(row.result) against \(row.current)")
+        }
+    }
+
+    /// *** NAMED MUTANT (revoke-ignores-mismatch) — delete the `reauthMatchesCurrentUser` guard:
+    ///     dies here. ***
+    func test_aDifferentAppleIDIsRefusedBeforeTheRevoke() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let reauth = code.range(of: "reauthResult = try await user.reauthenticate(with:", range: fn.upperBound..<code.endIndex),
+              let check = code.range(of: "guard AppleRevocationRegister.reauthMatchesCurrentUser(resultUID: reauthResult.user.uid, currentUID: user.uid) else {",
+                                     range: reauth.upperBound..<code.endIndex),
+              let mismatch = code.range(of: "throw AppleRevocationFailure(step: .sameAccountCheck,\n                                         underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue))",
+                                        range: check.upperBound..<code.endIndex),
+              let revoke = code.range(of: "try await Auth.auth().revokeToken(withAuthorizationCode: authorizationCode)", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("the re-authenticated uid must be compared, and a mismatch thrown, before the revoke")
+        }
+        XCTAssertLessThan(check.lowerBound, mismatch.lowerBound)
+        XCTAssertLessThan(mismatch.lowerBound, revoke.lowerBound)
+        XCTAssertEqual(AppleRevocationRegister.response(to: AppleRevocationFailure(step: .sameAccountCheck,
+            underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue))), .offerDeleteWithoutApple,
+                       "a different Apple ID still maps to P-167, as the approved plan says")
+    }
+
     /// *** NAMED MUTANT (revoke-logs-the-code) — add `\(authorizationCode, privacy: .public)` to
     ///     a log line: dies here. ***
     func test_noAppleSecretOrPersonalValueIsEverLogged() throws {

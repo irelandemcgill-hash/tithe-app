@@ -47,6 +47,14 @@ enum AppleRevocationRegister {
         return code
     }
 
+    /// True only when the account Firebase re-authenticated is the signed-in account. FirebaseAuth
+    /// 11.0.0 cannot be trusted to throw on a mismatch: `User.swift:369-376` calls back with BOTH
+    /// the result and `userMismatchError()`, and the async wrapper (`:436-438`) resumes with the
+    /// result first, so the error is dropped. An empty uid never matches.
+    static func reauthMatchesCurrentUser(resultUID: String, currentUID: String) -> Bool {
+        !currentUID.isEmpty && resultUID == currentUID
+    }
+
     static func response(to error: Error) -> Response {
         guard let failure = error as? AppleRevocationFailure else { return .notDeleted }
         if let asError = failure.underlying as? ASAuthorizationError, asError.code == .canceled {

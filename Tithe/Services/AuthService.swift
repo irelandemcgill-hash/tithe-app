@@ -354,13 +354,21 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
             TitheLog.auth.error("apple revoke: the Apple credential was incomplete")
             throw AppleRevocationFailure(step: .incompleteCredential, underlying: ASAuthorizationError(.invalidResponse))
         }
+        let reauthResult: AuthDataResult
         do {
-            // Same account: Firebase answers userMismatch if this Apple ID is not the member's.
-            _ = try await user.reauthenticate(with: OAuthProvider.appleCredential(
+            reauthResult = try await user.reauthenticate(with: OAuthProvider.appleCredential(
                 withIDToken: idToken, rawNonce: nonce, fullName: nil))
         } catch {
             TitheLog.auth.error("apple revoke: same-account check failed, \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
             throw AppleRevocationFailure(step: .sameAccountCheck, underlying: error)
+        }
+        // Same account, compared here (security review HIGH 1, 2026-09-30): on a different Apple
+        // ID, FirebaseAuth 11.0.0 calls back with the result AND userMismatch (`User.swift:369-376`)
+        // and its async wrapper returns the result (`:436-438`), so nothing above throws.
+        guard AppleRevocationRegister.reauthMatchesCurrentUser(resultUID: reauthResult.user.uid, currentUID: user.uid) else {
+            TitheLog.auth.error("apple revoke: same-account check failed, the Apple ID belongs to another account")
+            throw AppleRevocationFailure(step: .sameAccountCheck,
+                                         underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue))
         }
         // Re-checked at the call (deviation from the plan, 2026-09-30): Apple's sheet was up
         // for as long as the member left it, and the same SDK hang applies if the session
