@@ -856,6 +856,19 @@ extension SessionLoopPinTests {
         XCTAssertTrue(app.contains(".onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in"))
     }
 
+    /// M6 and R-U2-3 wiring in `TitheApp`: the dual-write reads `SessionMirrorPolicy`, and a grant
+    /// during a running hour calls the engine's own restore (called, not edited).
+    ///
+    /// *** NAMED MUTANTS `m6-mirror-inline` (the old `if newPhase.isTerminal {` back) and
+    /// `u2-no-resume` (delete the `reapplyShields()` call): each dies. ***
+    func test_theAppMirrorsEndNowAndResumesTheShieldOnAGrant() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("if SessionMirrorPolicy.mirrorsLatestSession(from: oldPhase, to: newPhase) {"))
+        XCTAssertFalse(app.contains("if newPhase.isTerminal {"))
+        XCTAssertTrue(app.contains(".onChange(of: focusAuthService.isAuthorized) { wasAuthorized, isAuthorized in"))
+        XCTAssertTrue(app.contains("sessionService.reapplyShields()"))
+    }
+
     /// Q6, her ruling through the approved plan (review item 7): "only a swipe down steps the cover
     /// aside" to Home; covers have no tab bar. The mechanism is the staged FD-35 change's
     /// (`782ec43e`): an in-view `dismiss()`, which `HomeView.activeCoverBinding`'s setter records as

@@ -328,6 +328,19 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    /// U2 (R-U2-3; P-151): access coming back on while an hour runs resumes the shield; nothing
+    /// else does.
+    ///
+    /// *** NAMED MUTANT `u2-resume-any-phase` (drop the running-hour check): the `.idle` row dies. ***
+    func test_accessBackOnResumesTheShieldOnlyDuringARunningHour() {
+        let end = Date().addingTimeInterval(600)
+        XCTAssertTrue(ShieldPause.resumesShield(wasAuthorized: false, isAuthorized: true, phase: .active(scheduledEnd: end)))
+        XCTAssertFalse(ShieldPause.resumesShield(wasAuthorized: true, isAuthorized: true, phase: .active(scheduledEnd: end)))
+        XCTAssertFalse(ShieldPause.resumesShield(wasAuthorized: true, isAuthorized: false, phase: .active(scheduledEnd: end)))
+        XCTAssertFalse(ShieldPause.resumesShield(wasAuthorized: false, isAuthorized: true, phase: .idle))
+        XCTAssertFalse(ShieldPause.resumesShield(wasAuthorized: false, isAuthorized: true, phase: .fitnessConsequenceActive(scheduledEnd: end)))
+    }
+
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
     /// withdrawn match stays with Home's withdrawn notice; everything else closes and is stated by
     /// Home through the relay (`.needsRelink` as H2's link instruction, `.pendingWitness` as H6's

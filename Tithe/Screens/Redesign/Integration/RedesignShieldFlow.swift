@@ -118,3 +118,20 @@ struct RedesignShieldFlow: View {
         return max(0, sessionService.remainingSeconds)
     }
 }
+
+// MARK: - ShieldPause (U2; step 3 Task 19; register section T addenda 45, 47, 51)
+
+/// When S5 draws U2, and when access coming back on puts the shield back. Pure.
+enum ShieldPause {
+    /// A running hour with Screen Time access off. When access went off while the member was away
+    /// during the hour, the full-screen gate covers everything until it is back (addendum 43), so
+    /// this state is seen when an hour began while access was already off.
+    static func isPaused(phase: SessionPhase, isAuthorized: Bool) -> Bool {
+        phase.isRunningFocusSession && !isAuthorized
+    }
+
+    /// Access came back on while the hour runs (R-U2-3).
+    static func resumesShield(wasAuthorized: Bool, isAuthorized: Bool, phase: SessionPhase) -> Bool {
+        !wasAuthorized && isAuthorized && phase.isRunningFocusSession
+    }
+}

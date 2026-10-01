@@ -1322,6 +1322,16 @@ struct TitheApp: App {
                     break
                 }
             }
+            // U2 (step 3; P-151 "Turn access back on and the shield resumes."; R-U2-3): access back on
+            // while an hour runs puts the shield back through the engine's own restore
+            // (`reapplyShields()`, called, not edited). If it cannot, the engine ends the hour with
+            // nothing charged and E9 says so. Redundant, and harmless, if iOS kept the restrictions.
+            .onChange(of: focusAuthService.isAuthorized) { wasAuthorized, isAuthorized in
+                if ShieldPause.resumesShield(wasAuthorized: wasAuthorized, isAuthorized: isAuthorized,
+                                             phase: sessionService.phase) {
+                    sessionService.reapplyShields()
+                }
+            }
             // Dual-write: when a session completes or early-exits, mirror latest session to SwiftData
             .onChange(of: sessionService.phase) { oldPhase, newPhase in
                 // Per-session strike reset. Strike count tracks Family Controls
@@ -1338,7 +1348,8 @@ struct TitheApp: App {
                 // recorded to the App Group in chooseFitnessEarnBack — never reached
                 // SwiftData at all, and the member's history silently lost them.
                 // (audit P1)
-                if newPhase.isTerminal {
+                // Step 3, M6 (2026-10-01): and U2's "End now", which records .interrupted and goes straight to .idle.
+                if SessionMirrorPolicy.mirrorsLatestSession(from: oldPhase, to: newPhase) {
                     let store = SessionStore()
                     if let latestSession = store.sessions.last {
                         // Identity check. This inserted `store.sessions.last`
@@ -1421,6 +1432,17 @@ struct TitheApp: App {
             }
         }
         .modelContainer(container)
+    }
+}
+
+// MARK: - SessionMirrorPolicy
+
+/// Step 3, M6 (founder conversion, register section T addendum 45). Which phase changes mirror
+/// the latest recorded session to SwiftData: every terminal, and U2's "End now", the one
+/// transition from a running hour straight to `.idle` (`SessionService.endHourAccessRevoked`).
+enum SessionMirrorPolicy {
+    static func mirrorsLatestSession(from oldPhase: SessionPhase, to newPhase: SessionPhase) -> Bool {
+        newPhase.isTerminal || (oldPhase.isRunningFocusSession && newPhase == .idle)
     }
 }
 

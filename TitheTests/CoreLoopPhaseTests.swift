@@ -524,4 +524,19 @@ final class CoreLoopPhaseTests: XCTestCase {
             )
         }
     }
+
+    /// Step 3, M6 (addendum 45): the SwiftData mirror runs for every terminal and for U2's "End
+    /// now", the one transition from a running hour straight to `.idle`.
+    ///
+    /// *** NAMED MUTANT `m6-not-mirrored` (the spec's widening removed): the `.active` row dies. ***
+    func testTheSessionMirrorCoversTerminalsAndEndingAnHourToIdle() {
+        let end = Date().addingTimeInterval(600)
+        XCTAssertTrue(SessionMirrorPolicy.mirrorsLatestSession(from: .active(scheduledEnd: end), to: .idle))
+        for terminal in [SessionPhase.earlyExit, .completed, .fitnessConsequenceCompleted, .fitnessConsequenceExpired] {
+            XCTAssertTrue(SessionMirrorPolicy.mirrorsLatestSession(from: .active(scheduledEnd: end), to: terminal))
+        }
+        XCTAssertFalse(SessionMirrorPolicy.mirrorsLatestSession(from: .completed, to: .idle), "Done after a terminal mirrors nothing new")
+        XCTAssertFalse(SessionMirrorPolicy.mirrorsLatestSession(from: .setup, to: .idle))
+        XCTAssertFalse(SessionMirrorPolicy.mirrorsLatestSession(from: .earlyExitUnlock, to: .idle))
+    }
 }
