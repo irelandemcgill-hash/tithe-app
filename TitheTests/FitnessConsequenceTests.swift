@@ -101,6 +101,10 @@ final class MockHealthKitService: HealthKitServiceProtocol {
 
     private var refreshCount: Int = 0
 
+    /// Runs at the end of `refreshAll()`, while the caller is suspended on the read. Added
+    /// 2026-10-01 (T3b, review P3-1) so a test can stop polling during the resume tick's read.
+    var onRefresh: (() async -> Void)?
+
     func refreshAll() async {
         refreshCount += 1
         if refreshCount >= fulfillAfterRefreshCount {
@@ -108,6 +112,7 @@ final class MockHealthKitService: HealthKitServiceProtocol {
             exerciseMinutesToday = 30
             activeCaloriesToday = 500
         }
+        await onRefresh?()
     }
 
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool {
@@ -163,6 +168,10 @@ final class FitnessConsequenceTests: XCTestCase {
             consequenceStore: ConsequenceStore(defaults: defaults),
             defaults: defaults
         )
+        // 2026-10-01 (T3b, P1-B, register addendum 53): the resume now waits until Health is
+        // readable, which production reads from `UIApplication`. Injected so every test decides
+        // it, and a hosted test run's application state never does.
+        service.healthReadableNow = { true }
     }
 
     override func tearDown() async throws {
@@ -620,6 +629,85 @@ final class FitnessConsequenceTests: XCTestCase {
         let body = String(code[start.upperBound..<end.lowerBound])
         XCTAssertTrue(body.contains("Timer.publish(every: 30, on: .main, in: .common)"))
         XCTAssertFalse(body.contains("primaryCurrent: 0"), "a resume never zeroes the progress on record")
+    }
+
+    // MARK: - T3b, P1-B and P3-1 (register addendum 53)
+
+    /// A locked-phone background restore reads Health errors as 0 (`HealthKitService`'s `?? 0`).
+    /// The decision waits for a readable Health: no terminal, no record, no debt, and the resume
+    /// is held for the scene going active.
+    ///
+    /// *** NAMED MUTANT `m4-no-defer` (drop the guard in `resumeGoalPolling`): the unreadable 0 is
+    /// carried past the end at once; dies. ***
+    func testResumeWithHealthUnreadableDefersTheDecision() async throws {
+        service.healthReadableNow = { false }
+        healthKit.stepsToday = 0   // what an unreadable Health reports
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+        let end = Date().addingTimeInterval(-60)
+
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: end, method: .wellbeing)
+
+        XCTAssertEqual(service.fitnessState, .tracking(goal: goal, scheduledEnd: end), "undecided")
+        XCTAssertTrue(ConsequenceStore(defaults: defaults).loadAll().isEmpty, "nothing recorded")
+        XCTAssertNil(defaults.data(forKey: AppGroup.Keys.activeFitnessDebt), "nothing carried")
+        XCTAssertEqual(service.deferredResume?.0, goal)
+        XCTAssertEqual(service.deferredResume?.1, end)
+        XCTAssertEqual(service.deferredResume?.2, .wellbeing)
+    }
+
+    /// Once Health is readable (the scene went active), the held resume decides: a goal met past
+    /// the end counts as met (addendum 51), once.
+    func testResumeDeferredIfNeededDecidesOnceHealthIsReadable() async throws {
+        service.healthReadableNow = { false }
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(-60), method: .wellbeing)
+
+        service.healthReadableNow = { true }
+        healthKit.stepsToday = 10_000
+        await service.resumeDeferredIfNeeded()
+
+        XCTAssertEqual(service.fitnessState, .completed)
+        XCTAssertNil(service.deferredResume)
+        XCTAssertNil(defaults.data(forKey: AppGroup.Keys.activeFitnessDebt), "nothing is carried")
+        await service.resumeDeferredIfNeeded()
+        XCTAssertEqual(ConsequenceStore(defaults: defaults).loadAll().map(\.outcome), [.completed], "decided once")
+    }
+
+    /// A stop before the held resume runs (the member left earn back) drops it.
+    ///
+    /// *** NAMED MUTANT `m4-stop-keeps-deferred` (`stopPolling` does not nil it): the held resume
+    /// decides after the stop; dies. ***
+    func testStopPollingBeforeTheDeferredResumeDecidesNothing() async throws {
+        service.healthReadableNow = { false }
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(-60), method: .wellbeing)
+
+        service.stopPolling()
+        service.healthReadableNow = { true }
+        healthKit.stepsToday = 10_000
+        await service.resumeDeferredIfNeeded()
+
+        XCTAssertEqual(service.fitnessState, .idle)
+        XCTAssertNil(service.deferredResume)
+        XCTAssertTrue(ConsequenceStore(defaults: defaults).loadAll().isEmpty)
+    }
+
+    /// Review P3-1: a stop while the resume tick awaits Health writes no progress afterwards.
+    ///
+    /// *** NAMED MUTANT `m4-no-recheck-after-read` (drop the `isPollingActive` guard after
+    /// `refreshAll()` in `performResumeTick`): the stopped window's progress is written; dies. ***
+    func testAStopDuringTheResumeReadWritesNothing() async throws {
+        let svc: FitnessConsequenceService = service
+        healthKit.fulfillAfterRefreshCount = 1
+        healthKit.onRefresh = { await svc.stopPolling() }
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(1_800), method: .wellbeing)
+
+        XCTAssertEqual(service.fitnessState, .idle)
+        XCTAssertEqual(service.currentProgress, 0)
+        XCTAssertNil(defaults.object(forKey: AppGroup.Keys.fitnessGoalCurrent), "no progress written after the stop")
+        XCTAssertTrue(ConsequenceStore(defaults: defaults).loadAll().isEmpty)
     }
 
     // MARK: - Carry-Forward Debt Math

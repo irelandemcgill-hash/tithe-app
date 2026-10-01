@@ -1241,6 +1241,9 @@ struct TitheApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     sessionService.reconcile()
+                    // T3b, P1-B (register addendum 53): an earn-back restore that ran while Health
+                    // could not be read (a locked phone, a background launch) decides now.
+                    Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }
                     sessionService.checkEarlyExitFlag()
                     focusAuthService.checkAuthorization()
                     // Recover from a stuck .awaitingDonation phase. Two cases:

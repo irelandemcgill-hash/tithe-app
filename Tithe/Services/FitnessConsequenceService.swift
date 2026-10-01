@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import ManagedSettings
 import SwiftData
+import UIKit
 
 // MARK: - FitnessConsequenceService
 
@@ -77,6 +78,17 @@ final class FitnessConsequenceService: ObservableObject {
     /// began (the dual-write and the consequence trigger race on early exit).
     private var redirectStartSnapshot: Double?
 
+    /// T3b, P1-B (register addendum 53). A resume that arrived while Health could not be read
+    /// (a locked phone during a background launch, where `HealthKitService` reads errors as 0),
+    /// held until the scene goes active (`resumeDeferredIfNeeded`). Read-only outside for tests.
+    private(set) var deferredResume: (CompoundFitnessGoal, Date, TitheMethod)?
+
+    /// T3b, P1-B. Whether Health can be read now: protected data is available and the app is not
+    /// in the background. Injected in tests; production reads `UIApplication`.
+    var healthReadableNow: @MainActor () -> Bool = {
+        UIApplication.shared.isProtectedDataAvailable && UIApplication.shared.applicationState != .background
+    }
+
     // MARK: - Initializer
 
     init(
@@ -148,6 +160,7 @@ final class FitnessConsequenceService: ObservableObject {
         pollingCancellable = nil
         isPollingActive = false
         redirectStartSnapshot = nil
+        deferredResume = nil   // T3b, P1-B: a stop drops a held resume
         fitnessState = .idle
         currentProgress = 0
         currentSecondaryProgress = 0
@@ -171,6 +184,10 @@ final class FitnessConsequenceService: ObservableObject {
         fitnessState = .tracking(goal: goal, scheduledEnd: scheduledEnd)
         targetGoal = goal.primary.target
         targetSecondaryGoal = goal.secondary?.target ?? 0
+        // T3b, P1-B (addendum 53): Health unreadable reads as 0, so nothing is decided until it can
+        // be read; the scene going active runs it (`resumeDeferredIfNeeded`).
+        guard healthReadableNow() else { deferredResume = (goal, scheduledEnd, method); isPollingActive = false; return }
+        deferredResume = nil
         isPollingActive = true
 
         await performResumeTick(goal: goal, scheduledEnd: scheduledEnd)
@@ -186,6 +203,13 @@ final class FitnessConsequenceService: ObservableObject {
             }
     }
 
+    /// T3b, P1-B (register addendum 53). Runs the resume held by `resumeGoalPolling` while Health
+    /// was unreadable; called when the scene becomes active. Does nothing when none is held.
+    func resumeDeferredIfNeeded() async {
+        guard let deferred = deferredResume else { return }
+        await resumeGoalPolling(goal: deferred.0, scheduledEnd: deferred.1, method: deferred.2)
+    }
+
     /// M4's first tick: refresh, record the fresh progress, then goal met before expiry (addendum 51).
     ///
     /// C-4 (plan section 5, corrected 2026-10-01; controller decision under addendum 51): HealthKit
@@ -197,6 +221,7 @@ final class FitnessConsequenceService: ObservableObject {
     private func performResumeTick(goal: CompoundFitnessGoal, scheduledEnd: Date) async {
         guard isPollingActive else { return }
         await healthKitService.refreshAll()
+        guard isPollingActive else { return }   // T3b, review P3-1: stopped during the read
 
         let primaryProgress = max(progressValue(for: goal.primary),
                                   defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent))

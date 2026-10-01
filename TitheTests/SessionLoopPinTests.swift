@@ -862,6 +862,19 @@ extension SessionLoopPinTests {
         XCTAssertTrue(app.contains(".onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in"))
     }
 
+    /// T3b, P1-B (register addendum 53): the resume held while Health was unreadable runs when the
+    /// scene becomes active, inside the scene-phase handler's `.active` branch.
+    ///
+    /// *** NAMED MUTANT `m4-deferred-unwired` (delete the call): dies. ***
+    func test_m4DeferredResumeRunsWhenTheSceneBecomesActive() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let start = try XCTUnwrap(app.range(of: ".onChange(of: scenePhase) { _, newPhase in"))
+        let active = try XCTUnwrap(app.range(of: "if newPhase == .active {", range: start.upperBound..<app.endIndex))
+        let next = try XCTUnwrap(app.range(of: ".onChange(of:", range: active.upperBound..<app.endIndex))
+        let handler = String(app[active.upperBound..<next.lowerBound])
+        XCTAssertTrue(handler.contains("Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }"))
+    }
+
     /// M6 and R-U2-3 wiring in `TitheApp`: the dual-write reads `SessionMirrorPolicy`, and a grant
     /// during a running hour calls the engine's own restore (called, not edited).
     ///
