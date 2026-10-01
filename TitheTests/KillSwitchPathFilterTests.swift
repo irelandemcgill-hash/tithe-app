@@ -150,7 +150,8 @@ final class KillSwitchPathFilterTests: XCTestCase {
         let cell = try XCTUnwrap(blocks.range(of: "struct TithePathCell").map {
             String(blocks[$0.lowerBound...].prefix(upTo: blocks.range(of: "enum Metrics", range: $0.upperBound..<blocks.endIndex)!.lowerBound))
         })
-        XCTAssertTrue(cell.contains(".disabled(!isAvailable)"), "a coming-soon cell is not a button")
+        XCTAssertFalse(cell.contains(".disabled(!isAvailable)"),
+                       "FIX ROUND 1 (I1): `.disabled` makes the system dim the whole label; an unavailable cell is a non-button instead (`testUnavailableForkAndS2OptionsAreNotButtons`)")
         XCTAssertTrue(cell.contains("TitheOpacity.heavy"), "its name is dimmed")
         XCTAssertFalse(cell.contains("TitheOpacity.disabled"), "0.4 is below the 55% floor")
         XCTAssertTrue(cell.contains("TitheHaptics.selection(); action()"), "the live cell's haptic is unchanged (ruling A-3)")
@@ -175,7 +176,8 @@ final class KillSwitchPathFilterTests: XCTestCase {
         let panel = try XCTUnwrap(blocks.range(of: "struct TithePathPanel").map {
             String(blocks[$0.lowerBound...].prefix(upTo: blocks.range(of: "enum Metrics", range: $0.upperBound..<blocks.endIndex)!.lowerBound))
         })
-        XCTAssertTrue(panel.contains(".disabled(!isAvailable)"))
+        XCTAssertFalse(panel.contains(".disabled(!isAvailable)"),
+                       "FIX ROUND 1 (I1): see `testUnavailableForkAndS2OptionsAreNotButtons`")
         XCTAssertTrue(panel.contains(".opacity(isAvailable ? 1 : TitheOpacity.heavy)"), "the photograph dims")
         XCTAssertFalse(panel.contains("TitheOpacity.disabled"), "0.4 is below the 55% floor")
     }
@@ -290,6 +292,45 @@ final class KillSwitchPathFilterTests: XCTestCase {
         let sheet = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Screen6_Redirect.swift"))
         XCTAssertTrue(sheet.contains("isAvailable: isSelectable(m)"), "the sheet tells the card what it can do")
         XCTAssertFalse(sheet.contains("Not yet available"), "the unregistered hint is gone (c1-hint)")
+    }
+
+    /// FIX ROUND 1, I1 (accessibility review, 2026-10-01). `.buttonStyle(.plain)` plus `.disabled`
+    /// makes the system dim the whole label on top of our own opacity (the captures read about
+    /// 2.5:1). An unavailable fork cell or S2 panel is therefore not a button at all: a combined
+    /// element labelled "<name>, <line>" (P-183), no button trait, no system dim. On the fork only
+    /// the name is dimmed (`TitheOpacity.heavy`) and "Coming soon" keeps its authored ink; on S2
+    /// only the photograph is dimmed, the name, "Coming soon" and the scrim keep full strength.
+    ///
+    /// *** NAMED MUTANTS `i1-fork-button` (the unavailable cell is a Button with `.disabled` again),
+    /// `i1-fork-label` (the unavailable cell loses its combined label), `i1-s2-button`,
+    /// `i1-s2-label` and `i1-s2-dims-all` (the dim moves from the photograph to the whole panel):
+    /// each dies. ***
+    func testUnavailableForkAndS2OptionsAreNotButtons() throws {
+        func squash(_ s: String) -> String { s.filter { !$0.isWhitespace } }
+        let blocks = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/OnboardingContentBlocks.swift"))
+        let cell = squash(try XCTUnwrap(blocks.range(of: "struct TithePathCell").map {
+            String(blocks[$0.lowerBound...].prefix(upTo: blocks.range(of: "enum Metrics", range: $0.upperBound..<blocks.endIndex)!.lowerBound))
+        }))
+        XCTAssertTrue(cell.contains(squash("if isAvailable { Button(action: { TitheHaptics.selection(); action() }) { content }")),
+                      "the live cell is the same button, same haptic (ruling A-3)")
+        XCTAssertTrue(cell.contains(squash("} else { content .accessibilityElement(children: .combine) .accessibilityLabel(\"\\(name), \\(line)\") .accessibilityRemoveTraits(.isButton) }")),
+                      "an unavailable cell is a labelled non-button (i1-fork-button, i1-fork-label)")
+        XCTAssertFalse(cell.contains("disabled("), "no system disabled style anywhere on the cell")
+        XCTAssertTrue(cell.contains(squash(".opacity(isAvailable ? 1 : TitheOpacity.heavy)")), "only the name is dimmed")
+        XCTAssertEqual(cell.components(separatedBy: "TitheOpacity.heavy").count - 1, 1, "and nothing else on the cell")
+
+        let sl = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/SessionLoopContentBlocks.swift"))
+        let panel = squash(try XCTUnwrap(sl.range(of: "struct TithePathPanel").map {
+            String(sl[$0.lowerBound...].prefix(upTo: sl.range(of: "enum Metrics", range: $0.upperBound..<sl.endIndex)!.lowerBound))
+        }))
+        XCTAssertTrue(panel.contains(squash("if isAvailable { Button(action: action) { content } .buttonStyle(.plain) .accessibilityLabel(\"\\(name), \\(destination)\")")),
+                      "the live panel keeps its label and the selected trait (U-7)")
+        XCTAssertTrue(panel.contains(squash("} else { content .accessibilityElement(children: .combine) .accessibilityLabel(\"\\(name), \\(destination)\") .accessibilityRemoveTraits(.isButton) }")),
+                      "an unavailable panel is a labelled non-button (i1-s2-button, i1-s2-label)")
+        XCTAssertFalse(panel.contains("disabled("))
+        XCTAssertTrue(panel.contains(squash("TitheCoverPhoto(name: photo, anchor: photoAnchor) .opacity(isAvailable ? 1 : TitheOpacity.heavy)")),
+                      "the dim sits on the photograph only (i1-s2-dims-all)")
+        XCTAssertEqual(panel.components(separatedBy: "TitheOpacity.heavy").count - 1, 1, "and nothing else on the panel")
     }
 
     // MARK: - M4 — the suggested-redirect card
