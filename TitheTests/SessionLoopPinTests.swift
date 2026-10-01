@@ -888,6 +888,19 @@ extension SessionLoopPinTests {
         XCTAssertTrue(app.contains("sessionService.reapplyShields()"))
     }
 
+    /// U2F, I1 (2026-10-01): End now's move to `.idle` refreshes the ledger widget from the app
+    /// side, inside the phase handler, after the mirror.
+    ///
+    /// *** NAMED MUTANT `i1-no-refresh` (delete the call): dies. ***
+    func test_endNowRefreshesTheLedgerWidgetFromTheApp() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let mirror = try XCTUnwrap(app.range(of: "if SessionMirrorPolicy.mirrorsLatestSession(from: oldPhase, to: newPhase) {"))
+        let refresh = try XCTUnwrap(app.range(of: "if SessionMirrorPolicy.refreshesLedgerSnapshot(from: oldPhase, to: newPhase) {"))
+        XCTAssertLessThan(mirror.lowerBound, refresh.lowerBound, "the widget reads the record after the mirror")
+        let rest = String(app[refresh.upperBound...].prefix(160))
+        XCTAssertTrue(rest.contains("SessionLiveActivityController.refreshLedgerSnapshot(force: true)"))
+    }
+
     /// Q6, her ruling through the approved plan (review item 7): "only a swipe down steps the cover
     /// aside" to Home; covers have no tab bar. The mechanism is the staged FD-35 change's
     /// (`782ec43e`): an in-view `dismiss()`, which `HomeView.activeCoverBinding`'s setter records as

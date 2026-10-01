@@ -539,4 +539,31 @@ final class CoreLoopPhaseTests: XCTestCase {
         XCTAssertFalse(SessionMirrorPolicy.mirrorsLatestSession(from: .setup, to: .idle))
         XCTAssertFalse(SessionMirrorPolicy.mirrorsLatestSession(from: .earlyExitUnlock, to: .idle))
     }
+
+    /// U2F, I1 (2026-10-01, U2 review): the ledger widget's hours count only time spent focused,
+    /// as `LedgerNarrative` does, so U2's End now (`.interrupted`) adds none; and the snapshot is
+    /// refreshed when End now returns to `.idle` (the engine refreshes on `.completed` and
+    /// `.earlyExit` only, `SessionService.swift:2098`, which is gated and not edited).
+    ///
+    /// *** NAMED MUTANT `i1-unfiltered` (the filter dropped from `ledgerHours`): the End now
+    /// hour is counted; dies. ***
+    func testTheLedgerWidgetHoursDoNotCountAnEndNowInterruption() {
+        let now = Date()
+        func session(_ seconds: Int, _ outcome: SessionOutcome) -> FocusSession {
+            FocusSession(id: UUID(), startedAt: now.addingTimeInterval(-Double(seconds)), endedAt: now,
+                         durationSeconds: seconds, targetDurationSeconds: 3_600, selectedAppNames: [], outcome: outcome)
+        }
+        let hours = SessionLiveActivityController.ledgerHours([session(3_600, .completed), session(1_800, .earlyExit),
+                                                               session(3_600, .interrupted)])
+        XCTAssertEqual(hours, 1.5, accuracy: 0.000_1, "an End now hour adds no hours to the widget")
+        XCTAssertEqual(SessionLiveActivityController.ledgerHours([]), 0)
+
+        let end = now.addingTimeInterval(600)
+        XCTAssertTrue(SessionMirrorPolicy.refreshesLedgerSnapshot(from: .active(scheduledEnd: end), to: .idle))
+        XCTAssertFalse(SessionMirrorPolicy.refreshesLedgerSnapshot(from: .earlyExitUnlock, to: .idle), "E1 backed out records nothing")
+        XCTAssertFalse(SessionMirrorPolicy.refreshesLedgerSnapshot(from: .active(scheduledEnd: end), to: .completed),
+                       "the engine refreshes its own terminals")
+        XCTAssertFalse(SessionMirrorPolicy.refreshesLedgerSnapshot(from: .completed, to: .idle))
+        XCTAssertFalse(SessionMirrorPolicy.refreshesLedgerSnapshot(from: .setup, to: .idle))
+    }
 }

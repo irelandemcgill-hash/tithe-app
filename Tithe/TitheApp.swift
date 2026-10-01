@@ -1380,6 +1380,11 @@ struct TitheApp: App {
                         }
                     }
                 }
+                // U2F, I1 (2026-10-01): the ledger widget after End now (its hours do not count the
+                // `.interrupted` record; the snapshot's time and count move).
+                if SessionMirrorPolicy.refreshesLedgerSnapshot(from: oldPhase, to: newPhase) {
+                    SessionLiveActivityController.refreshLedgerSnapshot(force: true)
+                }
             }
             .preferredColorScheme(.dark)
             // Dynamic Type ceiling (founder ruling 2026-09-19: "i want to cap
@@ -1446,6 +1451,13 @@ struct TitheApp: App {
 enum SessionMirrorPolicy {
     static func mirrorsLatestSession(from oldPhase: SessionPhase, to newPhase: SessionPhase) -> Bool {
         newPhase.isTerminal || (oldPhase.isRunningFocusSession && newPhase == .idle)
+    }
+
+    /// U2F, I1 (2026-10-01): End now's move to `.idle` refreshes the ledger widget's snapshot.
+    /// The engine refreshes it on `.completed` and `.earlyExit` only (`SessionService
+    /// .syncPlatformSurfaces`, gated, not edited), so its own terminals are not repeated here.
+    static func refreshesLedgerSnapshot(from oldPhase: SessionPhase, to newPhase: SessionPhase) -> Bool {
+        oldPhase.isRunningFocusSession && newPhase == .idle
     }
 }
 

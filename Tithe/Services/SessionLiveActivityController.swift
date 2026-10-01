@@ -133,10 +133,17 @@ enum SessionLiveActivityController {
             if updatedAt > 0, Date().timeIntervalSince1970 - updatedAt < 6 * 3600 { return }
         }
         let sessions = SessionStore().sessions
-        let totalSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
-        AppGroup.defaults.set(Double(totalSeconds) / 3600.0, forKey: AppGroup.Keys.ledgerHoursTotal)
+        AppGroup.defaults.set(ledgerHours(sessions), forKey: AppGroup.Keys.ledgerHoursTotal)
         AppGroup.defaults.set(sessions.count, forKey: AppGroup.Keys.ledgerSessionsCount)
         AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.ledgerUpdatedAt)
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// The widget's hours reclaimed: time spent focused only (`SessionOutcome.countsAsFocusTime`,
+    /// the rule `LedgerNarrative` counts by), so U2's "End now" (`.interrupted`) adds none
+    /// (U2F, I1, 2026-10-01).
+    static func ledgerHours(_ sessions: [FocusSession]) -> Double {
+        let seconds = sessions.filter { $0.outcome.countsAsFocusTime }.reduce(0) { $0 + $1.durationSeconds }
+        return Double(seconds) / 3600.0
     }
 }
