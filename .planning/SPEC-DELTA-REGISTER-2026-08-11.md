@@ -938,3 +938,21 @@ Same-day, after the flip: FD-123 (a)/(b)/(c) converted (addendum 5, 8), P-48 (ad
 - The derived copy forms (README item 6) and the rulings to confirm (README item 7, as revised).
 
 Nothing is pushed: she pushes.
+
+**§T addendum 51, 2026-10-01. Instruction, verbatim:** "for open items 2-5, please decide the best approach". The agent reads "items 2-5" as items 2 to 5 of its list "Decisions waiting on you" (2026-09-30, night): 2 U2, 3 M4, 4 the new wordings, 5 the B4 gift line. It says this reading to her. If she meant the four-item list sent after "land step 3", the decisions on M4 are the same. That list's items 3 (the revocation console steps, which are hers) and 4 (ENG-3) are not decided here, because a money-path conversion needs her quotable words and a delegation does not convert one (CLAUDE.md, multi-session governance). **Decisions under her delegation (as addendum 41), each with its reason:**
+- **U2 (a), the record outcome:** `.interrupted`. Her ruling 1 (addendum 45) says the hour ends with nothing charged; time not shielded is not counted as reclaimed. Reason: the record must not overstate time that was not protected.
+- **U2 (b), the strike:** "End now" adds no strike and changes nothing about the Screen Time strike recorded today at the foreground check (`FocusAuthorizationService`, unchanged). Reason: the strike records the revocation, which happened either way. Ending the hour is not a second offence, and this keeps the change to the money rules smallest.
+- **M4, met after the end time:** a goal met after iOS ended the app counts as met, even when the end time has also passed. Reason: fail toward the member; the payments engineer recommended it (money-path spec, M4).
+- **The wordings:** FINAL as drafted.
+  - P-124a "Move your last Tithe first. Reclaiming starts again once it's moved."
+  - P-124b "You are already reclaiming. This can start once that time ends."
+  - P-124c "This could not start. Nothing is shielded and nothing moves."
+  - P-163 "Apple Health couldn't be read."
+  - P-164 "Tithe could not confirm your movement, so your apps are open again. Nothing is carried."
+  - P-167 "Apple did not confirm."
+  - P-168 "Your account can still be deleted. Afterwards, remove Tithe from Sign in with Apple in your Apple Account settings."
+  - P-169 "Delete anyway"
+  - P-170 "Apple will ask you to confirm it is you."
+- **The B4 gift line:** the sheet's Philanthropy headline drops the deadline the code never enforces (FD-129(c) open; `ObligationPolicy` never lapses a gift). It reads P-165 "Give $%@ to %@." (FINAL under this delegation). There is no days-left line for a gift. Home's `giveInstruction` (`HomeView.swift:~1433`) states the same unenforced deadline and is a follow-up proposal, not changed here.
+
+**Execution:** a written plan with a Gap Audit before any code (U2 + M6, M4, P-165), built on a fresh worktree from the lane head. The gated edits follow the payments engineer's money-path spec for the converted M4 and M6 (addendum 45). Each task gets a review and a payments-engineer read before landing. Nothing lands before her word.
