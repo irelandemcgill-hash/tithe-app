@@ -587,7 +587,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
         "Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift",   // T2
         "Tithe/Screens/Screen6_Redirect.swift",   // T5
         "Tithe/Services/RedirectRecommendationEngine.swift",   // T6
-        // T7: "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+        "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",   // T7
         // T8: "Tithe/TitheApp.swift", "Tithe/Services/CalendarService.swift", "Tithe/Services/WatchSessionBridge.swift",
     ]
 

@@ -1479,7 +1479,10 @@ extension SessionLoopPinTests {
         XCTAssertTrue(RedesignSetupFlow.mustChoosePathFirst(method: nil, savingsEnabled: false), "nil is drawn as Future")
         XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .future, savingsEnabled: true))
         XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .wellbeing, savingsEnabled: false))
-        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .cause, savingsEnabled: false))
+        // DATED CORRECTION 2026-10-01 (register section T addendum 55): `.cause` is exempt from the
+        // savings rule only while Philanthropy is on; `test_storedCauseRoutesThroughS2WhilePhilanthropyIsComingSoon`
+        // holds the coming-soon rule.
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .cause, savingsEnabled: false, philanthropyAvailable: true))
         XCTAssertFalse(RedesignPathMapping.offeredPaths(savingsEnabled: false).contains(.future),
                        "S2 draws no Future panel, so no panel is current")
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
@@ -1489,6 +1492,21 @@ extension SessionLoopPinTests {
         let pick = try XCTUnwrap(flow.range(of: "pickAction: { path in").map { String(flow[$0.upperBound...].prefix(900)) })
         XCTAssertTrue(pick.contains("if choosingPathBeforeReview {\n                            choosingPathBeforeReview = false\n                            flow.advance()"),
                       "reached from Start, a pick goes on to S3")
+    }
+
+    /// Register section T addendum 55. A member who still holds `.cause` goes through S2 before S3,
+    /// where Philanthropy is Coming soon and nothing is marked current; a pick writes a live path.
+    ///
+    /// *** NAMED MUTANT `s1-cause-skips-s2` (`mustChoosePathFirst` ignores Philanthropy): dies here. ***
+    @MainActor
+    func test_storedCauseRoutesThroughS2WhilePhilanthropyIsComingSoon() throws {
+        XCTAssertTrue(RedesignSetupFlow.mustChoosePathFirst(method: .cause, savingsEnabled: true))
+        XCTAssertTrue(RedesignSetupFlow.mustChoosePathFirst(method: .cause, savingsEnabled: false))
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .cause, savingsEnabled: true, philanthropyAvailable: true))
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .wellbeing, savingsEnabled: true))
+        XCTAssertFalse(RedesignSetupFlow.mustChoosePathFirst(method: .future, savingsEnabled: true))
+        let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
+        XCTAssertTrue(flow.contains("|| LaunchAvailability.isComingSoon(method, philanthropyAvailable: philanthropyAvailable)"))
     }
 
     /// Item 4: S2's Future line is the resolver's (the linked account, else the member's own name,

@@ -172,8 +172,12 @@ struct RedesignSetupFlow: View {
     }
 
     /// Item 3's rule. A nil method is drawn as Future (`?? .future`), so it counts as Future.
-    static func mustChoosePathFirst(method: TitheMethod?, savingsEnabled: Bool) -> Bool {
-        !savingsEnabled && (method ?? .future) == .future
+    /// DATED 2026-10-01 (register section T addendum 55): a stored `.cause` while Philanthropy is
+    /// coming soon also goes through S2 first, so no hour begins on it.
+    static func mustChoosePathFirst(method: TitheMethod?, savingsEnabled: Bool,
+                                    philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> Bool {
+        (!savingsEnabled && (method ?? .future) == .future)
+            || LaunchAvailability.isComingSoon(method, philanthropyAvailable: philanthropyAvailable)
     }
 
     /// F5 (fix round 2): resets the request-scoped fields on dismiss — see
