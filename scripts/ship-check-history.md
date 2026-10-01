@@ -2665,3 +2665,12 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | The days-left line on the H2 card too; H2b draws none (`11fe01c5`); a gift given at exit reads Verified (`504445e2`) | `1424afa8` | +1 | `HomeScreensPinTests` +1 (H2b draws no line); the card pin and `test_theWindowLineIsOnTheCardAndInTheSheet` inverted; the exit-gift pin renamed to Verified |
 
 2875 +1 = **2876**, the count the suite executed on the branch (`Executed 2876 tests, with 4 tests skipped and 0 failures`). Flag sites 32; no gated file touched.
+
+
+## 2026-09-30 — floor 2876 → 2903 (Apple token revocation; register T addendum 49)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Apple re-confirms at deletion, the same-account check, the token revoke before the `deleteAccount` callable, the pure alert seam, one deletion at a time, the DEBUG `SettingsSeed` (`17ae7de2..f09842d0` on `staged/apple-revoke`) | `f09842d0` | +27 | `AppleTokenRevocationTests` and additions in `SettingsPinTests` |
+
+2876 +27 = **2903**, the count the suite executed (`Executed 2903 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `f09842d0`: backend 153/153, Release build. No gated file, no `backend/` change, flag sites 32.
