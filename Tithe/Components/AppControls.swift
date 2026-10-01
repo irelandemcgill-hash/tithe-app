@@ -514,6 +514,10 @@ struct SilverCard: View {
 
     private let cardHeight: CGFloat = 156
 
+    /// Fix round 1 (I2): an unavailable card dims its fill and its name (>= 55%), never its
+    /// subtitle, so "Coming soon" keeps full ink on the dimmed fill.
+    private var dim: Double { isAvailable ? 1 : TitheOpacity.heavy }
+
     var body: some View {
         Button(action: action) {
             // Name + one-line descriptor, lower-left (Title Case, not UPPER).
@@ -525,7 +529,7 @@ struct SilverCard: View {
                 Text(name)
                     .font(.custom(AppFont.blackFace, size: 26))
                     .tracking(AppFont.Track.displaySection)
-                    .foregroundColor(AppColor.ink)        // card is now light → ink title
+                    .foregroundColor(AppColor.ink.opacity(dim))        // card is now light → ink title
                 Text(subtitle)
                     .font(AppFont.body)
                     // Fix round 1 (I2): an unavailable card is dimmed by its caller, and ink62 under
@@ -536,7 +540,7 @@ struct SilverCard: View {
             .padding(Space.md)
             .padding(.top, 34 + Space.md) // stay clear of the badge/affordance row
             .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .bottomLeading)
-            .background(AppGradient.silverCard)
+            .background(AppGradient.silverCard.opacity(dim))
             // Top row — CHOSEN badge (left) + glass affordance (right).
             .overlay(alignment: .top) {
                 HStack(alignment: .top) {

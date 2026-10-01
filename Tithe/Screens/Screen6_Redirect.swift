@@ -336,10 +336,11 @@ struct MethodSwitcherSheet: View {
                                 method = m
                             }
                             // Controller ruling 2026-10-01: the dim is `TitheOpacity.heavy` (0.6), not
-                            // the literal 0.45 (nothing below 55%). Fix round 1 (C1): an unavailable
-                            // card is a disabled control (the trait carries the state, so no hint);
-                            // the unregistered "Not yet available" hint is no longer used here.
-                            .opacity(isSelectable(m) ? 1 : TitheOpacity.heavy)
+                            // the literal 0.45 (nothing below 55%); fix round 1 (I2) moved it inside
+                            // `SilverCard` (fill and name only, so the subtitle keeps full ink).
+                            // Fix round 1 (C1): an unavailable card is a disabled control (the trait
+                            // carries the state, so no hint); the unregistered "Not yet available"
+                            // hint is no longer used here.
                             .accessibilityHint("")
                         }
 

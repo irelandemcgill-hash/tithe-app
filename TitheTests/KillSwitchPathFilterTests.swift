@@ -259,7 +259,8 @@ final class KillSwitchPathFilterTests: XCTestCase {
         XCTAssertFalse(code.contains("method = state.selectedMethod\n"), "a stored .cause is not preselected")
         XCTAssertTrue(code.contains("subtitle: LaunchAvailability.isComingSoon(m)"))
         XCTAssertTrue(code.contains("? CopyBank.Redesign.Onboarding.pathComingSoon"))
-        XCTAssertTrue(code.contains(".opacity(isSelectable(m) ? 1 : TitheOpacity.heavy)"), "the unavailable card dims to the 55% floor")
+        XCTAssertFalse(code.contains(".opacity(isSelectable(m) ? 1 : TitheOpacity.heavy)"),
+                       "FIX ROUND 1 (I2): the sheet no longer dims the whole card (that took the subtitle to 4.0:1); SilverCard dims its fill and name (`testUnavailableSettingsCardsGiveTheSubtitleFullInk`)")
         XCTAssertFalse(code.contains("0.45"), "0.45 is below the 55% floor")
         XCTAssertFalse(code.contains("Not yet available"),
                        "FIX ROUND 1 (C1): the unregistered hint is gone from every card; the disabled trait carries the state")
@@ -334,16 +335,26 @@ final class KillSwitchPathFilterTests: XCTestCase {
     }
 
     /// FIX ROUND 1, I2 (accessibility review, 2026-10-01). "Coming soon" on the dimmed light card
-    /// read 2.4:1 (ink62 under a 0.6 dim). An unavailable card's subtitle is full ink
-    /// (`AppColor.ink`), which reads about 4.7:1 after the dim; the available subtitle stays ink62.
+    /// read 2.4:1 (ink62 under a 0.6 dim). Full ink under the same whole-card dim still measured
+    /// 4.0:1 in the capture, so the dim moves off the subtitle: an unavailable card dims its FILL
+    /// and its NAME to `TitheOpacity.heavy` (>= 55%) and keeps the subtitle at full ink
+    /// (`AppColor.ink`, about 11:1 on the dimmed fill); the available subtitle stays ink62.
     ///
-    /// *** NAMED MUTANT `i2-subtitle` (the unavailable subtitle is ink62 again): dies. ***
+    /// *** NAMED MUTANTS `i2-subtitle` (the unavailable subtitle is ink62 again), `i2-dim-whole`
+    /// (the sheet dims the whole card again) and `i2-name-undimmed` (the name keeps full ink): each
+    /// dies. ***
     func testUnavailableSettingsCardsGiveTheSubtitleFullInk() throws {
         let controls = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/AppControls.swift"))
         let card = try XCTUnwrap(controls.range(of: "struct SilverCard").map {
             String(controls[$0.lowerBound...].prefix(upTo: controls.range(of: "\nstruct ", range: $0.upperBound..<controls.endIndex)?.lowerBound ?? controls.endIndex))
         })
         XCTAssertTrue(card.contains(".foregroundColor(isAvailable ? AppColor.ink62 : AppColor.ink)"))
+        XCTAssertTrue(card.contains(".foregroundColor(AppColor.ink.opacity(dim))"), "the name dims (i2-name-undimmed)")
+        XCTAssertTrue(card.contains(".background(AppGradient.silverCard.opacity(dim))"), "the fill dims")
+        XCTAssertTrue(card.contains("private var dim: Double { isAvailable ? 1 : TitheOpacity.heavy }"))
+        XCTAssertEqual(card.components(separatedBy: "opacity(dim)").count - 1, 2, "the fill and the name, nothing else (not the subtitle)")
+        let sheet = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Screen6_Redirect.swift"))
+        XCTAssertFalse(sheet.contains("TitheOpacity.heavy"), "no whole-card dim in the sheet (i2-dim-whole)")
     }
 
     // MARK: - M4 — the suggested-redirect card
