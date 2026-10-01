@@ -104,6 +104,9 @@ final class SessionServiceTests: XCTestCase {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveAppNames)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)
+        // 2026-10-01 (T3b, P1-A): the earn-back seed now writes the goal keys the restore reads;
+        // cleared here so no test inherits a window goal from its neighbour.
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
         // `reconcile()` refuses and purges when onboarding is incomplete (the
         // build-28 invariant — see ScenePhaseReconcileSeamTests). Every test in
         // this file describes a member past onboarding; without this they would
@@ -1743,13 +1746,18 @@ final class SessionServiceTests: XCTestCase {
 
     // MARK: - Step 3, M4 (founder conversion, register section T addendum 45; addendum 51)
 
+    /// Corrected 2026-10-01 (T3b, P1-A, register addendum 53): the restore now reads the window's
+    /// own goal from the App Group goal keys, which `startGoalPolling`'s persist writes and only a
+    /// terminal clears. A killed earn back leaves them in place, so the seed writes them too.
     @discardableResult
-    private func seedEarnBackAfterKill(endingIn seconds: TimeInterval) -> Date {
+    private func seedEarnBackAfterKill(endingIn seconds: TimeInterval,
+                                       goal: CompoundFitnessGoal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))) -> Date {
         let end = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + seconds).rounded())
         AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessEarnBackActive)
         AppGroup.defaults.set(end.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
         AppGroup.defaults.set(end.addingTimeInterval(-1_500).timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
         AppGroup.defaults.set(1_500, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        goal.persist(to: AppGroup.defaults, primaryCurrent: 3_000)
         return end
     }
 
@@ -1812,6 +1820,113 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(shield.clearCallCount, 1, "the shields come down")
         XCTAssertEqual(resumed, 0)
         XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// T3b, P1-A (register addendum 53). `handleGoalMet` / `handleExpired` append the record and
+    /// clear only the goal keys; the marker and the session keys go with `SessionService`'s phase
+    /// move. A process that dies between the two leaves the marker with no goal keys: the terminal
+    /// already ran, so the restore clears out and records nothing.
+    ///
+    /// *** NAMED MUTANTS `m4-goal-from-config` (restore from `CompoundFitnessGoal.fromOnboarding()`):
+    /// the window is resumed and decided a second time; dies. `m4-clearout-keeps-session` (drop
+    /// `clearActiveSession()` from the clear-out): the end stays on record; dies. ***
+    func testRestoreAfterATerminalAlreadyRanRecordsNothing() {
+        seedEarnBackAfterKill(endingIn: -600)
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)   // the terminal cleared them
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(resumed, 0, "the window is not decided a second time")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessEarnBackActive))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd), "the session keys go with it")
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// The clear-out with the end still ahead: the session keys go, so a later reconcile cannot
+    /// bring the hour back as `.active`.
+    ///
+    /// *** NAMED MUTANT `m4-clearout-keeps-session`: the second reconcile resumes the hour; dies. ***
+    func testRestoreClearOutWithTheEndAheadClearsTheSession() {
+        seedEarnBackAfterKill(endingIn: 1_200)
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(shield.clearCallCount, 1, "the shields come down")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionStartedAt))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionActiveTargetSeconds))
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle, "clearActiveSession ran, so nothing comes back")
+        XCTAssertEqual(resumed, 0)
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// The restore judges the window's goal, the one the poller persisted, never the member's
+    /// settings now (review R3).
+    ///
+    /// *** NAMED MUTANT `m4-goal-from-config`: the resumed goal is the calories config; dies. ***
+    func testRestoreResumesTheWindowsGoalNotTheCurrentConfig() {
+        let onboardingKeys = [AppGroup.Keys.fitnessPrimaryType, AppGroup.Keys.caloriesBenchmark,
+                              AppGroup.Keys.activeMinutesEnabled]
+        let saved = onboardingKeys.map { AppGroup.defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(onboardingKeys, saved) { AppGroup.defaults.set(value, forKey: key) }
+        }
+        let window = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 9_000),
+                                         secondary: FitnessGoal(type: .exerciseMinutes, target: 20))
+        let end = seedEarnBackAfterKill(endingIn: 1_200, goal: window)
+        AppGroup.defaults.set(FitnessGoalType.activeCalories.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
+        AppGroup.defaults.set(600, forKey: AppGroup.Keys.caloriesBenchmark)
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.activeMinutesEnabled)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        var resumed: [CompoundFitnessGoal] = []
+        svc.resumeFitnessEarnBack = { goal, _ in resumed.append(goal) }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .fitnessConsequenceActive(scheduledEnd: end))
+        XCTAssertEqual(resumed, [window])
+    }
+
+    /// The reader: a goal needs a known type and a target above 0; a secondary needs both too.
+    func testEarnBackGoalOnRecordReadsOnlyACompleteGoal() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "com.tithe.tests.earnBackGoal.\(UUID().uuidString)"))
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "no keys")
+
+        d.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "no type")
+        d.set("notAType", forKey: AppGroup.Keys.fitnessGoalType)
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "an unknown type")
+        d.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        d.set(0.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "a zero target")
+
+        d.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        d.set(FitnessGoalType.exerciseMinutes.rawValue, forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+        d.set(0.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        XCTAssertEqual(SessionService.earnBackGoalOnRecord(d),
+                       CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000)), "a zero secondary is dropped")
+
+        d.set(20.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        XCTAssertEqual(SessionService.earnBackGoalOnRecord(d),
+                       CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000),
+                                           secondary: FitnessGoal(type: .exerciseMinutes, target: 20)))
     }
 
     /// A live earn back (this process) is not restored again on a foreground.

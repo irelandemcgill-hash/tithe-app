@@ -1612,8 +1612,10 @@ final class SessionService: ObservableObject {
     /// on record it clears out and records nothing (fail toward the member). Otherwise the phase
     /// comes back first, the shields come back only while the end is ahead, and the poller resumes;
     /// `FitnessConsequenceService.resumeGoalPolling` checks the goal before the end time.
+    /// T3b, P1-A (addendum 53): the goal is the window's own (`earnBackGoalOnRecord`); its absence
+    /// means a terminal already recorded the window, so the clear-out records nothing again.
     private func restoreFitnessEarnBack() {
-        guard let scheduledEnd = loadScheduledEnd(), let goal = CompoundFitnessGoal.fromOnboarding() else {
+        guard let scheduledEnd = loadScheduledEnd(), let goal = Self.earnBackGoalOnRecord(AppGroup.defaults) else {
             TitheLog.session.error("restoreFitnessEarnBack: no end time or no goal on record, clearing out and recording nothing")
             shieldService.clearShields()
             clearActiveSession()
@@ -1625,6 +1627,20 @@ final class SessionService: ObservableObject {
             TitheLog.session.error("restoreFitnessEarnBack: shield restore failed, earn back resumes without app blocking")
         }
         resumeFitnessEarnBack?(goal, scheduledEnd)
+    }
+
+    /// T3b, P1-A (register addendum 53). The goal of the earn-back window on record: the App Group
+    /// goal keys `FitnessConsequenceService.startGoalPolling` persists and only a terminal
+    /// (`handleGoalMet` / `handleExpired`) clears. nil when they are absent, which means the
+    /// terminal already ran and recorded the window. Never the member's current settings.
+    static func earnBackGoalOnRecord(_ d: UserDefaults) -> CompoundFitnessGoal? {
+        let target = d.double(forKey: AppGroup.Keys.fitnessGoalTarget)
+        guard target > 0,
+              let type = d.string(forKey: AppGroup.Keys.fitnessGoalType).flatMap(FitnessGoalType.init(rawValue:)) else { return nil }
+        let secondary: FitnessGoal? = d.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+            .flatMap(FitnessGoalType.init(rawValue:))
+            .flatMap { t in let st = d.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget); return st > 0 ? FitnessGoal(type: t, target: st) : nil }
+        return CompoundFitnessGoal(primary: FitnessGoal(type: type, target: target), secondary: secondary)
     }
 
     /// Transitions to .fitnessConsequenceCompleted — called by TitheApp when FitnessConsequenceService
