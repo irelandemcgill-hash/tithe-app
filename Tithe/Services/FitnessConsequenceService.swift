@@ -155,6 +155,69 @@ final class FitnessConsequenceService: ObservableObject {
         targetSecondaryGoal = 0
     }
 
+    /// Step 3, M4 (founder conversion, register section T addendum 45). Resumes earn back after iOS
+    /// ended the app. Unlike `startGoalPolling` it does not zero the progress, and it runs one tick
+    /// at once that refreshes HealthKit and checks the goal BEFORE the end time: a goal met after
+    /// iOS ended the app counts as met, even when the end time has also passed (addendum 51). Only
+    /// an unmet goal past the end reaches the expiry path, which mints the debt from the fresh
+    /// progress. Before the end, the 30-second loop carries on as `startGoalPolling`'s does.
+    /// Reached through `SessionService.resumeFitnessEarnBack`, never through
+    /// `ConsequenceService.trigger`, whose dedup key would block it.
+    func resumeGoalPolling(goal: CompoundFitnessGoal, scheduledEnd: Date, method: TitheMethod) async {
+        pollingCancellable?.cancel()
+        pollingCancellable = nil
+
+        currentMethod = method
+        fitnessState = .tracking(goal: goal, scheduledEnd: scheduledEnd)
+        targetGoal = goal.primary.target
+        targetSecondaryGoal = goal.secondary?.target ?? 0
+        isPollingActive = true
+
+        await performResumeTick(goal: goal, scheduledEnd: scheduledEnd)
+        guard isPollingActive else { return }   // the tick reached met or carried
+
+        pollingCancellable = Timer.publish(every: 30, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in
+                guard let self, self.isPollingActive else { return }
+                Task { @MainActor in
+                    await self.performPollTick(goal: goal, scheduledEnd: scheduledEnd)
+                }
+            }
+    }
+
+    /// M4's first tick: refresh, record the fresh progress, then goal met before expiry (addendum 51).
+    ///
+    /// C-4 (plan section 5, corrected 2026-10-01; controller decision under addendum 51): HealthKit
+    /// can read 0 when it cannot read at all (a locked device during a background launch). The
+    /// progress on record when earn back began (M2's baseline) is the floor, read the way
+    /// `SessionService.chooseFitnessDebt` reads it from earn back, so an unreadable total never
+    /// carries more than the gap seen before iOS ended the app. The goal-met check still reads
+    /// HealthKit itself, so the floor never releases a goal.
+    private func performResumeTick(goal: CompoundFitnessGoal, scheduledEnd: Date) async {
+        guard isPollingActive else { return }
+        await healthKitService.refreshAll()
+
+        let primaryProgress = max(progressValue(for: goal.primary),
+                                  defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent))
+        currentProgress = primaryProgress
+        defaults.set(primaryProgress, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        if let secondary = goal.secondary {
+            let secondaryProgress = max(progressValue(for: secondary),
+                                        defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent))
+            currentSecondaryProgress = secondaryProgress
+            defaults.set(secondaryProgress, forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        }
+
+        if goal.goals.allSatisfy({ healthKitService.hasFulfilledFitnessGoal($0) }) {
+            await handleGoalMet(goal: goal, method: currentMethod)
+            return
+        }
+        if Date() >= scheduledEnd {
+            await handleExpired(goal: goal, method: currentMethod)
+        }
+    }
+
     /// Test hook: executes a single poll tick immediately (bypasses 30-second timer).
     /// Not part of public production API — used by unit tests only.
     func simulatePollTick() async {

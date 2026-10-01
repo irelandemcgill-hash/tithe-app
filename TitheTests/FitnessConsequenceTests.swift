@@ -529,6 +529,99 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertEqual(record?.goalType, .steps, "the completed record must still be the ORIGINAL steps goal")
     }
 
+    // MARK: - Step 3, M4 (founder conversion, register section T addendum 45; addendum 51)
+
+    /// A goal met after iOS ended the app counts as met, even with the end time passed (addendum 51).
+    ///
+    /// *** NAMED MUTANT `m4-expiry-first` (check the end before the goal in `performResumeTick`): dies. ***
+    func testResumePastTheEndWithTheGoalMetCountsAsMet() async throws {
+        healthKit.fulfillAfterRefreshCount = 1   // the resume tick's refresh brings 10,000 steps
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(-60), method: .wellbeing)
+
+        XCTAssertEqual(service.fitnessState, .completed)
+        XCTAssertNil(defaults.data(forKey: AppGroup.Keys.activeFitnessDebt), "nothing is carried")
+        XCTAssertEqual(ConsequenceStore(defaults: defaults).loadAll().map(\.outcome), [.completed])
+    }
+
+    /// Unmet past the end: the debt carries what Health reports now, not the 0 a relaunched
+    /// process holds in memory (F2).
+    ///
+    /// *** NAMED MUTANT `m4-no-fresh-progress` (skip the progress writes before the checks): the debt carries 0; dies. ***
+    func testResumeUnmetPastTheEndCarriesTheHealthValue() async throws {
+        healthKit.stepsToday = 3_000
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(-60), method: .wellbeing)
+
+        XCTAssertEqual(service.fitnessState, .expired)
+        guard let data = defaults.data(forKey: AppGroup.Keys.activeFitnessDebt),
+              let debt = try? JSONDecoder().decode(FitnessDebt.self, from: data) else {
+            return XCTFail("an unmet resume past the end carries a debt")
+        }
+        XCTAssertEqual(debt.completedProgress, 3_000, accuracy: 0.001)
+    }
+
+    /// C-4 (plan section 5, corrected 2026-10-01; controller decision under addendum 51): Health
+    /// can read 0 at restore (a locked device during a background launch). The resumed progress
+    /// is floored with the M2 baseline, so an unreadable total never carries more than the gap
+    /// seen before the kill, for either metric.
+    ///
+    /// *** NAMED MUTANT `t2-no-baseline-floor` (read Health alone in `performResumeTick`): the debt
+    /// carries 0 for both metrics; dies. ***
+    func testResumeWithHealthUnreadableFloorsAtTheEarnBackBaseline() async throws {
+        healthKit.stepsToday = 0
+        healthKit.exerciseMinutesToday = 0
+        defaults.set(5_000.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent)
+        defaults.set(12.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)
+        let goal = CompoundFitnessGoal(
+            primary: FitnessGoal(type: .steps, target: 8_000),
+            secondary: FitnessGoal(type: .exerciseMinutes, target: 30)
+        )
+
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(-60), method: .wellbeing)
+
+        XCTAssertEqual(service.fitnessState, .expired)
+        guard let data = defaults.data(forKey: AppGroup.Keys.activeFitnessDebt),
+              let debt = try? JSONDecoder().decode(FitnessDebt.self, from: data) else {
+            return XCTFail("an unmet resume past the end carries a debt")
+        }
+        XCTAssertEqual(debt.completedProgress, 5_000, accuracy: 0.001, "the progress seen before the kill is the floor")
+        XCTAssertEqual(debt.secondaryCompletedProgress ?? 0, 12, accuracy: 0.001, "the secondary is floored the same way")
+    }
+
+    /// Before the end, unmet: polling stays armed, the App Group holds the fresh value (not the
+    /// zero `startGoalPolling` writes), and a later met tick releases.
+    ///
+    /// *** NAMED MUTANT `m4-not-armed` (never set `isPollingActive = true` in `resumeGoalPolling`): dies. ***
+    func testResumeBeforeTheEndKeepsPollingWithTheFreshProgress() async throws {
+        healthKit.stepsToday = 4_000
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+        let end = Date().addingTimeInterval(1_800)
+
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: end, method: .wellbeing)
+
+        XCTAssertEqual(service.fitnessState, .tracking(goal: goal, scheduledEnd: end))
+        XCTAssertEqual(defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent), 4_000)
+        healthKit.forceGoalFulfilled = true
+        await service.simulatePollTick()
+        XCTAssertEqual(service.fitnessState, .completed)
+    }
+
+    /// The resumed window keeps its 30 s loop, and the resume never zeroes progress.
+    ///
+    /// *** NAMED MUTANTS `m4-no-loop` (delete the timer in `resumeGoalPolling`) and `m4-zeroes`
+    /// (`goal.persist(to: defaults, primaryCurrent: 0, secondaryCurrent: 0)` added to it): each dies. ***
+    func testResumeArmsTheLoopAndNeverZeroesProgress() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/FitnessConsequenceService.swift"))
+        let start = try XCTUnwrap(code.range(of: "func resumeGoalPolling("))
+        let end = try XCTUnwrap(code.range(of: "private func performResumeTick(", range: start.upperBound..<code.endIndex))
+        let body = String(code[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains("Timer.publish(every: 30, on: .main, in: .common)"))
+        XCTAssertFalse(body.contains("primaryCurrent: 0"), "a resume never zeroes the progress on record")
+    }
+
     // MARK: - Carry-Forward Debt Math
     //
     // This math was entirely uncovered until 2026-07-31 — no test constructed a
