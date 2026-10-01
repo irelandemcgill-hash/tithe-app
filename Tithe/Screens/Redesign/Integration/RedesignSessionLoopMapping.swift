@@ -468,10 +468,6 @@ enum RedesignSessionLoopMapping {
         let untilLine: String
     }
 
-    /// E7 over the goals still short (the E6 rule, B2 fix round). "4,800" / "steps to go" and
-    /// "Apps stay shielded until 8,000 steps, or until 5:30 PM." (P-136, P-137, FINAL) for one
-    /// steps goal; another unit or a compound goal takes the derived forms ("20 min to go",
-    /// "Apps stay shielded until 8,000 steps and 30 min, or until 5:30 PM."), reported for her word.
     /// One goal on E7: its line (nil for the hero, whose words are the figure's label) and its
     /// track, delivered / target to the hundredth as E8's rows draw it.
     struct EarnBackGoal: Equatable {
@@ -479,6 +475,10 @@ enum RedesignSessionLoopMapping {
         let fraction: Double
     }
 
+    /// E7 over the goals still short (the E6 rule, B2 fix round). "4,800" / "steps to go" and
+    /// "Apps stay shielded until 8,000 steps, or until 5:30 PM." (P-136, P-137, FINAL) for one
+    /// steps goal; another unit or a compound goal takes the derived forms ("20 min to go",
+    /// "Apps stay shielded until 8,000 steps and 30 min, or until 5:30 PM."), reported for her word.
     static func earnBackLabels(components: [FitnessComponent], scheduledEnd: Date,
                                timeZone: TimeZone = .current) -> EarnBackLabels {
         let short = shortComponents(components)
