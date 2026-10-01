@@ -308,7 +308,6 @@ struct EarnBackScreen: View {
 
                 VStack(alignment: .leading, spacing: Metrics.gap) {
                     TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
-                        .accessibilityAddTraits(.isHeader)
                     switch frame {
                     case .counting: countingColumn
                     case .reading: readingColumn
@@ -363,6 +362,7 @@ struct EarnBackScreen: View {
             .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
             .foregroundStyle(TitheDark.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($leadFocused)
         untilLineView
         Spacer(minLength: 0)
@@ -378,6 +378,7 @@ struct EarnBackScreen: View {
             .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
             .foregroundStyle(TitheDark.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
             .accessibilityFocused($leadFocused)
         Text(Copy.unreadableLine)
             .font(TitheTypography.subLarge)

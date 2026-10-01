@@ -569,8 +569,20 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// dissolve (opacity only, so it stays a cross-fade under Reduce Motion).
     func test_e7EyebrowIsAHeaderAndTheU2SwapDissolves() throws {
         let consequence = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        // DATED CORRECTION 2026-10-01 (fix round 1, I1, VoiceOver review): with E7's reading and no-goal
+        // frames the header is the frame's own headline ("Reading your steps.", "Nothing is lost."),
+        // not the time-of-day eyebrow, so the eyebrow is a plain label again.
+        //
+        // *** NAMED MUTANTS `i1-eyebrow-header` (the trait back on the eyebrow) and `i1-headline-plain`
+        // (the trait off a frame headline): each dies. ***
         let eyebrow = try XCTUnwrap(consequence.range(of: "TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)"))
-        XCTAssertTrue(consequence[eyebrow.upperBound...].hasPrefix("\n                        .accessibilityAddTraits(.isHeader)"))
+        XCTAssertFalse(consequence[eyebrow.upperBound...].hasPrefix("\n                        .accessibilityAddTraits(.isHeader)"))
+        let e7 = try XCTUnwrap(Self.balanced(consequence, from: "struct EarnBackScreen: View {"))
+        let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        XCTAssertEqual(reading.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "P-176 is the reading frame's header")
+        XCTAssertEqual(noGoal.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the headline is the no-goal frame's header")
+        XCTAssertEqual(e7.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 2, "no other header in E7")
         XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
         XCTAssertTrue(screens.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: pause == nil)"),
