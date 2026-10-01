@@ -56,7 +56,8 @@ struct RedesignShieldFlow: View {
                 RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)
             }
         } else {
-            let paused = ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)
+            // FR, M-1 (2026-10-01): `drawsPaused`, so the cover leaving after "End now" keeps U2.
+            let paused = ShieldPause.drawsPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 let remaining = remainingSeconds(at: context.date)
                 ShieldScreen(
@@ -160,6 +161,13 @@ enum ShieldPause {
     /// this state is seen when an hour began while access was already off.
     static func isPaused(phase: SessionPhase, isAuthorized: Bool) -> Bool {
         phase.isRunningFocusSession && !isAuthorized
+    }
+
+    /// What the cover draws. FR, M-1 (2026-10-01, whole-branch review): "End now" moves the phase
+    /// to `.idle` while the cover is still leaving; with access still off the cover keeps U2, so
+    /// S5 is not redrawn for a moment and no `ScreenChanged` lands on its eyebrow.
+    static func drawsPaused(phase: SessionPhase, isAuthorized: Bool) -> Bool {
+        isPaused(phase: phase, isAuthorized: isAuthorized) || (phase == .idle && !isAuthorized)
     }
 
     /// Access came back on while the hour runs (R-U2-3).

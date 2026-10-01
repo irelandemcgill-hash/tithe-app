@@ -354,6 +354,24 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(ShieldPause.isPaused(phase: .idle, isAuthorized: false))
     }
 
+    /// FR, M-1 (2026-10-01, whole-branch review). "End now" moves the phase to `.idle` while the
+    /// cover is still leaving; with `isPaused` alone the leaving cover redrew S5 for a moment and
+    /// `announcesSwitch` posted `ScreenChanged` onto S5's eyebrow. The cover draws `drawsPaused`,
+    /// which holds U2 at `.idle` while access is still off, so nothing switches. `isPaused` (Home's
+    /// cover getter) keeps `.idle` false.
+    ///
+    /// *** NAMED MUTANT `m1-flash` (drop the `.idle` clause from `drawsPaused`): the leaving row dies. ***
+    func test_u2HoldsWhileTheCoverLeavesAfterEndNow() {
+        let end = Date().addingTimeInterval(600)
+        XCTAssertTrue(ShieldPause.drawsPaused(phase: .idle, isAuthorized: false), "the cover leaving after End now keeps U2")
+        XCTAssertTrue(ShieldPause.drawsPaused(phase: .active(scheduledEnd: end), isAuthorized: false))
+        XCTAssertFalse(ShieldPause.drawsPaused(phase: .active(scheduledEnd: end), isAuthorized: true))
+        XCTAssertFalse(ShieldPause.drawsPaused(phase: .idle, isAuthorized: true), "access on: S5 as it was")
+        XCTAssertFalse(ShieldPause.drawsPaused(phase: .earlyExitUnlock, isAuthorized: false), "E1 is its own cover")
+        XCTAssertFalse(ShieldPause.drawsPaused(phase: .fitnessConsequenceActive(scheduledEnd: end), isAuthorized: false), "earn back draws E7")
+        XCTAssertFalse(ShieldPause.isPaused(phase: .idle, isAuthorized: false), "Home's getter is unchanged")
+    }
+
     /// P-150 with the count; PROPOSED P-171 for one app and P-172 when the count is unknown.
     ///
     /// *** NAMED MUTANTS `u2-one-app-plural` (P-150 for 1) and `u2-no-count-blank` (P-150 with "0"): each dies. ***
@@ -418,7 +436,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_u2CoverEndsThroughM6AndHoldsTheCover() throws {
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("@EnvironmentObject var focusAuthService: FocusAuthorizationService"))
-        XCTAssertTrue(flow.contains("let paused = ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)"))
+        // DATED CORRECTION 2026-10-01 (FR, M-1): the flow reads `drawsPaused`, which is `isPaused`
+        // plus the cover leaving after End now (`test_u2HoldsWhileTheCoverLeavesAfterEndNow`).
+        XCTAssertTrue(flow.contains("let paused = ShieldPause.drawsPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)"))
         XCTAssertTrue(flow.contains("endNowAction: { sessionService.endHourAccessRevoked() }"))
         XCTAssertTrue(flow.contains("stepAsideAction: paused ? nil : { dismiss() }"))
         // DATED CORRECTION 2026-10-01 (U2F, a11y d): the flow's always-registered escape (a no-op
