@@ -1012,6 +1012,27 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    /// Fix round 1, I2 (house law: screen changes dissolve): E7's frames cross-fade, opacity only,
+    /// and keep the cross-fade under Reduce Motion (a cross-fade is what Reduce Motion substitutes
+    /// for movement), by the U2 swap's own `reduceMotion ? dissolve : dissolve` form, which the
+    /// Reduce Motion sweep reads. `TitheAnimation.motion` would cut. `dissolve` is
+    /// `easeInOut(durationSlow)`, 0.4 s.
+    ///
+    /// *** NAMED MUTANTS `i2-no-transition` (a column's `.transition(.opacity)` deleted) and
+    /// `i2-cuts-under-reduce-motion` (`reduceMotion ? nil : dissolve`): each dies. ***
+    func test_e7FramesDissolve() throws {
+        XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        for column in ["countingColumn", "readingColumn", "noGoalColumn"] {
+            XCTAssertTrue(body.contains("\(column).transition(.opacity)"), "\(column) fades")
+        }
+        XCTAssertTrue(body.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: frame)"))
+        XCTAssertTrue(e7.contains("@Environment(\\.accessibilityReduceMotion) private var reduceMotion"))
+        XCTAssertFalse(e7.contains("TitheAnimation.motion("), "motion() cuts under Reduce Motion; E7 cross-fades")
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

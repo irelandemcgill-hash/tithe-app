@@ -277,6 +277,7 @@ struct EarnBackScreen: View {
     /// drawn (the figure group, P-176, the no-goal headline). One binding: only one
     /// frame's lead is in the tree at a time.
     @AccessibilityFocusState private var leadFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// C1: a cover that opens in the reading frame says so once, by announcement (no focus move,
     /// so the same words are not spoken twice); the other frames' arrival is the cover's own.
@@ -309,11 +310,14 @@ struct EarnBackScreen: View {
                 VStack(alignment: .leading, spacing: Metrics.gap) {
                     TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
                     switch frame {
-                    case .counting: countingColumn
-                    case .reading: readingColumn
-                    case .noGoal: noGoalColumn
+                    case .counting: countingColumn.transition(.opacity)
+                    case .reading: readingColumn.transition(.opacity)
+                    case .noGoal: noGoalColumn.transition(.opacity)
                     }
                 }
+                // I2: the frames dissolve; opacity only, so the cross-fade stays under Reduce Motion
+                // (the U2 swap's own form; `TitheAnimation.motion` would cut).
+                .animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: frame)
                 .padding(.horizontal, TitheExitGateMetrics.gutter)
                 .padding(.bottom, TitheExitGateMetrics.bottom)
                 .padding(.top, -Metrics.overlap)
