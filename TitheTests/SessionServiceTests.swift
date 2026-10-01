@@ -2066,6 +2066,29 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(shield.clearCallCount, 0)
     }
 
+    /// U2F, I2 (2026-10-01, U2 review): End now stops the hour's timer. A 0-minute hour's next
+    /// tick would otherwise complete it naturally after End now had recorded it: a second record,
+    /// `.completed`, counted as reclaimed, and the phase off `.idle`.
+    ///
+    /// *** NAMED MUTANT `m6-timer` (delete `stopTimer()` from `endHourAccessRevoked`, working tree
+    /// only, restored by edit): the tick records `.completed` and leaves `.idle`; dies here and on
+    /// the source scan below. ***
+    func testEndingWithAccessRevokedStopsTheHoursTimer() async {
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 0, selectedAppNames: ["Instagram"])
+        guard svc.phase.isRunningFocusSession else { return XCTFail("precondition: the hour runs (\(svc.phase))") }
+
+        svc.endHourAccessRevoked()
+        let tickWindow = expectation(description: "a tick has had time to fire")
+        tickWindow.isInverted = true
+        await fulfillment(of: [tickWindow], timeout: 1.5)
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(store.recordedSessions.map(\.outcome), [.interrupted], "exactly one record, and no natural completion")
+    }
+
     /// The belt to the behaviour above: the method names no money and no strike.
     ///
     /// *** NAMED MUTANT `m6-trigger` dies here too, without waiting. ***
@@ -2079,6 +2102,8 @@ final class SessionServiceTests: XCTestCase {
             XCTAssertFalse(fn.contains(forbidden), "endHourAccessRevoked names \(forbidden)")
         }
         XCTAssertTrue(fn.contains("outcome: .interrupted"))
+        // U2F, I2: `m6-timer` dies here too.
+        XCTAssertTrue(fn.contains("stopTimer()"), "End now stops the hour's timer")
     }
 
     /// B2 review tripwire (2026-09-30): E6's components agree with the debt the mint stores, for a
