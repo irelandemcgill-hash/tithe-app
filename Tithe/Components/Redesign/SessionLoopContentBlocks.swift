@@ -504,12 +504,17 @@ struct TithePathPanel: View {
     let photo: String
     var photoAnchor: UnitPoint = .center
     var isSelected: Bool = false
+    /// Register section T addendum 55. False: the photograph dims (`TitheOpacity.heavy`, controller
+    /// ruling: nothing below 55%), the caller passes P-183 as the destination line, no border,
+    /// not a button.
+    var isAvailable: Bool = true
     var action: () -> Void = {}
 
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .bottomLeading) {
                 TitheCoverPhoto(name: photo, anchor: photoAnchor)
+                    .opacity(isAvailable ? 1 : TitheOpacity.heavy)
                 LinearGradient(
                     stops: [
                         .init(color: TitheDark.ground.opacity(0), location: Metrics.scrimStart),
@@ -544,6 +549,7 @@ struct TithePathPanel: View {
             .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
         }
         .buttonStyle(.plain)
+        .disabled(!isAvailable)
         .accessibilityLabel("\(name), \(destination)")
         // U-7 (UX audit 2026-09-20): the label named the path and its destination but never
         // said which one is CURRENTLY selected. The visible micro-label the audit also floats

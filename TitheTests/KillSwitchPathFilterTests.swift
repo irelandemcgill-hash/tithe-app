@@ -156,6 +156,30 @@ final class KillSwitchPathFilterTests: XCTestCase {
         XCTAssertTrue(cell.contains("TitheHaptics.selection(); action()"), "the live cell's haptic is unchanged (ruling A-3)")
     }
 
+    /// One screen covers all three S2 mounts (`testBothChoosersAreTheOnlyTwoMountsOfTheChooserScreen`).
+    ///
+    /// *** NAMED MUTANTS `s2-panel-tappable` (drop `.disabled(!isAvailable)` from `TithePathPanel`),
+    /// `s2-no-option-state` (the chooser passes `destination(for: path)` and `path == selected` again),
+    /// `s2-pick-unguarded` (the action calls `pickAction(path)` unguarded) and `s2-photo-undimmed`
+    /// (the photograph keeps full opacity): each dies. Controller ruling: the photograph dims to
+    /// `TitheOpacity.heavy` (0.6), not `.disabled` (0.4); nothing below 55%. ***
+    func testS2DrawsPhilanthropyAsComingSoonAndNeverPicksIt() throws {
+        let screens = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        XCTAssertTrue(screens.contains(Self.filteredForEach), "the drawn list is unchanged")
+        XCTAssertTrue(screens.contains("RedesignPathMapping.optionState(path, availableLine: destination(for: path), selected: selected)"))
+        XCTAssertTrue(screens.contains("action: { if option.isAvailable { pickAction(path) } }"))
+        XCTAssertFalse(screens.contains("isSelected: path == selected,"), "a coming-soon panel is never current")
+        let blocks = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/SessionLoopContentBlocks.swift"))
+        let panel = try XCTUnwrap(blocks.range(of: "struct TithePathPanel").map {
+            String(blocks[$0.lowerBound...].prefix(upTo: blocks.range(of: "enum Metrics", range: $0.upperBound..<blocks.endIndex)!.lowerBound))
+        })
+        XCTAssertTrue(panel.contains(".disabled(!isAvailable)"))
+        XCTAssertTrue(panel.contains(".opacity(isAvailable ? 1 : TitheOpacity.heavy)"), "the photograph dims")
+        XCTAssertFalse(panel.contains("TitheOpacity.disabled"), "0.4 is below the 55% floor")
+    }
+
     // MARK: - M5 — the seed is false until the fetch returns
 
     /// MUTANT M5: replace the `@ObservedObject` with a direct
