@@ -750,10 +750,12 @@ struct DebugScreenRouter: View {
             )
         case .conseqActive:
             // Step 3, Task 13 capture aid: `-titheSeedEarnBack single|compound` draws E7 (the earn-
-            // back lock) at the board's figures, through the live mapping.
+            // back lock) at the board's figures, through the live mapping. U2F (2026-10-01): `none`
+            // draws it with no goal readable (no components), the I4 state the real restore no
+            // longer reaches since T3b P1-A (no goal keys clear out).
             if let earnBack = ProcessInfo.processInfo.arguments.value(after: "-titheSeedEarnBack") {
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
-                    components: ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
+                    components: earnBack == "none" ? [] : ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
                     scheduledEnd: ScreenFixtures.earnBackEnd)
                 EarnBackScreen(eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
                                goals: labels.goals, untilLine: labels.untilLine)
