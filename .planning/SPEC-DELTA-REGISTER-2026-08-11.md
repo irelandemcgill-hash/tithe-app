@@ -1038,3 +1038,14 @@ The Philanthropy plan's new strings therefore start at P-182.
 10. **E7 with no goal readable has no "Carry it forward instead":** the member's only way out until the end time is to wait. That is her design; it is noted, not changed.
 
 **Open rulings, unchanged:** C-2, C-3, C-7, OccurrenceEvaluator.
+
+**§T addendum 57, 2026-10-01. Instruction, verbatim:** "approve the handoff plan, approve the Philanthropy plan". **Rulings:** both plans are approved for execution, read as addendum 46 was, so their recommendations stand unless she names a number.
+- `.planning/plans/2026-10-01-u2m4-handoff.md` (`8ebdd856`) runs on `staged/u2m4-handoff`.
+- `.planning/plans/2026-10-01-philanthropy-coming-soon.md` (`fbc3c939`) runs on `staged/philanthropy-soon`. That branch was brought up to the lane by merge, because it was cut before U2/M4 landed.
+
+Strings, read narrowly:
+- **FINAL as her own words:** P-173, P-174, P-176, P-177, P-178 and P-179, from her handoff.
+- **Held:** P-175 (pending the spike's go/no-go on her phone), P-180 (R-H1, the private Screen Time URL) and P-181 (R-H3, until her phone shows Health on Tithe's Settings page).
+- **PROPOSED, built PROPOSED and not FINAL until her word:** P-182 and P-183.
+
+Nothing lands before her word on the pictures.
