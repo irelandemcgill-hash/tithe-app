@@ -865,12 +865,16 @@ extension SessionLoopPinTests {
     /// T3b, P1-B (register addendum 53): the resume held while Health was unreadable runs when the
     /// scene becomes active, inside the scene-phase handler's `.active` branch.
     ///
-    /// *** NAMED MUTANT `m4-deferred-unwired` (delete the call): dies. ***
+    /// 2026-10-01 (M4F-3, T3b re-read P3-1): the slice ends at the background branch, not the next
+    /// `.onChange(of:`, so a call moved into the background branch no longer passes.
+    ///
+    /// *** NAMED MUTANTS `m4-deferred-unwired` (delete the call) and `m4f-call-in-background` (the
+    /// call moved into the `if newPhase == .background {` branch): each dies. ***
     func test_m4DeferredResumeRunsWhenTheSceneBecomesActive() throws {
         let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
         let start = try XCTUnwrap(app.range(of: ".onChange(of: scenePhase) { _, newPhase in"))
         let active = try XCTUnwrap(app.range(of: "if newPhase == .active {", range: start.upperBound..<app.endIndex))
-        let next = try XCTUnwrap(app.range(of: ".onChange(of:", range: active.upperBound..<app.endIndex))
+        let next = try XCTUnwrap(app.range(of: "if newPhase == .background {", range: active.upperBound..<app.endIndex))
         let handler = String(app[active.upperBound..<next.lowerBound])
         XCTAssertTrue(handler.contains("Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }"))
     }
