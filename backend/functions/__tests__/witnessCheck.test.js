@@ -651,6 +651,20 @@ describe("ENG-3 C-1 — the witness watches the newest DESTINATION item", () => 
       expect.objectContaining({ access_token: "access-src" }));
   });
 
+  test("two destination items: the NEWER one is watched, the older never touched (P2-2)", async () => {
+    // *** NAMED MUTANT M-C1c — select the OLDEST destination item. Dies here.
+    db.__setDoc(`users/${UID}/plaidItems/item-old`, {
+      accessToken: "access-old", itemId: "item-old", accountId: DEST,
+      purpose: "destination", transactionsConsented: true, createdAt: Timestamp.fromMillis(1_000),
+    });
+    seedDestination(2_000);
+    onePage({ added: [settlingTxn()] });
+    const res = await call();
+    expect(res.outcome).toBe("match");
+    const tokens = plaidMocks.transactionsSync.mock.calls.map(([req]) => req.access_token);
+    expect(tokens).toEqual(["access-1"]);
+  });
+
   test("only a source item: noDestination, never a fallback to the source, and Plaid untouched", async () => {
     // *** NAMED MUTANT M-C1b — fall back to newestPlaidItem when no destination exists. Dies here.
     seedSource(2_000);
