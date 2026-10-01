@@ -253,7 +253,8 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
             isAuthorized = false
         } else if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
             || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
-            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
+            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil
+            || SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
             // Session-screen verification: a fresh sim has no Family Controls grant,
             // which would present the unauthorized gate cover over the session covers.
             // Force-authorize when driving a debug session phase — or a seeded
@@ -350,7 +351,8 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         // on scene-active.
         if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
             || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
-            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
+            || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil
+            || SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
             isAuthorized = true
             return
         }

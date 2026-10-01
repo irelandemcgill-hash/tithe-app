@@ -101,8 +101,35 @@ struct SettingsView: View {
         .task {
             // Hydrate Google Calendar connect state from the backend so the row
             // reflects reality after an app restart (the service is in-memory).
+            // A seeded capture (`SettingsSeed`) skips it: Functions is not emulator-routed,
+            // and the capture needs no network. Release compiles the call alone, as before.
+            #if DEBUG
+            if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil { return }
+            #endif
             await googleCalendar.refreshStatus()
         }
+        // Apple token revocation fix round (2026-09-30): `-titheSeedSettingsDelete <node>` opens
+        // the deletion dialog or P-167 for a capture. The directive wraps the MODIFIER, so
+        // Release compiles nothing here. Never tap a button in either seeded state: with no
+        // signed-in user, "Delete Account" or "Delete anyway" would still call the real callable.
+        #if DEBUG
+        .onAppear {
+            switch SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) {
+            case "deleteDialog"?: showDeleteConfirmation = true
+            case "deleteAppleAlert"?: showAppleNotConfirmedAlert = true
+            default: break
+            }
+        }
+        #endif
+    }
+
+    /// Whether the deletion dialog carries P-170. Release reads the account; a DEBUG capture
+    /// under `SettingsSeed` draws what an Apple member sees.
+    private var showsAppleConfirmationLine: Bool {
+        #if DEBUG
+        if SettingsSeed.forcesAppleMember(arguments: ProcessInfo.processInfo.arguments) { return true }
+        #endif
+        return authService.signedInWithApple
     }
 
     // MARK: - Member Header (designer boards: Profile main)
@@ -441,7 +468,7 @@ struct SettingsView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(Self.deletionConfirmationMessage(signedInWithApple: authService.signedInWithApple))
+                    Text(Self.deletionConfirmationMessage(signedInWithApple: showsAppleConfirmationLine))
                 }
                 // FD-132. A failed deletion used to only log — the sheet closed
                 // and the member assumed the account was gone. P-57, FINAL

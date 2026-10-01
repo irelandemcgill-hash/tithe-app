@@ -866,3 +866,125 @@ final class AppleTokenRevocationTests: XCTestCase {
         XCTAssertTrue(code.contains("Text(CopyBank.AccountDeletion.appleNotConfirmedMessage)"))
     }
 }
+
+// MARK: - SettingsSeedPinTests
+
+/// Apple token revocation fix round (2026-09-30). `-titheSeedSettingsDelete <node>` opens Settings
+/// with the deletion dialog or P-167 already up, so the two states can be captured with no
+/// signed-in user and no tap. Everything about it is DEBUG-only; these pins hold that, and hold
+/// that the Release deletion path reads exactly what it read before.
+final class SettingsSeedPinTests: XCTestCase {
+
+    private func code(_ path: String) throws -> String {
+        RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
+    }
+
+    func test_theSeedNamesOnlyItsTwoNodes() {
+        XCTAssertEqual(SettingsSeed.nodes, ["deleteDialog", "deleteAppleAlert"])
+        XCTAssertEqual(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete", "deleteDialog"]), "deleteDialog")
+        XCTAssertEqual(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete", "deleteAppleAlert"]), "deleteAppleAlert")
+        XCTAssertNil(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete", "nope"]))
+        XCTAssertNil(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete"]))
+        XCTAssertNil(SettingsSeed.node(arguments: []))
+        XCTAssertTrue(SettingsSeed.forcesAppleMember(arguments: ["-titheSeedSettingsDelete", "deleteDialog"]))
+        XCTAssertFalse(SettingsSeed.forcesAppleMember(arguments: []))
+        XCTAssertEqual(TabSeed.profileTabIndex, 4, "TitheTabShell's fifth position")
+    }
+
+    func test_theSeedFileIsEntirelyDebugFenced() throws {
+        let lines = try RedesignSourceScan.sourceFile("Tithe/Debug/SettingsSeed.swift")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("//") && !$0.hasPrefix("import ") }
+        XCTAssertEqual(lines.first, "#if DEBUG")
+        XCTAssertEqual(lines.last, "#endif")
+    }
+
+    /// The directive wraps the MODIFIER, never its body, so Release compiles no empty
+    /// `.onAppear { }` (the house rule from `RedesignTabsFlowPinTests.test_theSeedHookIsCompiledOnlyInDebug`).
+    /// *** NAMED MUTANT (settings-seed-in-release) — delete the `#if DEBUG` / `#endif` around the
+    ///     SettingsView hook: dies here. ***
+    func test_theSettingsHookIsADebugOnlyModifier() throws {
+        let settings = try code("Tithe/Screens/SettingsView.swift")
+        guard let body = settings.range(of: "switch SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) {") else {
+            return XCTFail("the Settings hook was not found")
+        }
+        let before = settings[..<body.lowerBound]
+        guard let hook = before.range(of: ".onAppear {", options: .backwards),
+              let open = before[..<hook.lowerBound].range(of: "#if DEBUG", options: .backwards) else {
+            return XCTFail("the Settings hook is not an onAppear under #if DEBUG")
+        }
+        XCTAssertFalse(before[open.upperBound..<hook.lowerBound].contains("#endif"),
+                       "the #if DEBUG above the hook is already closed; the modifier compiles in Release")
+        XCTAssertFalse(settings[hook.upperBound..<body.lowerBound].contains("#if"),
+                       "the directive wraps the modifier, not its body")
+        let tail = settings[body.upperBound...]
+        XCTAssertTrue(tail.contains("case \"deleteDialog\"?: showDeleteConfirmation = true"))
+        XCTAssertTrue(tail.contains("case \"deleteAppleAlert\"?: showAppleNotConfirmedAlert = true"))
+    }
+
+    /// Release reads `authService.signedInWithApple` for the dialog, exactly as before; the
+    /// forced Apple member exists only in DEBUG, and only under the seed.
+    func test_theReleaseDialogReadsTheRealAccount() throws {
+        let settings = try code("Tithe/Screens/SettingsView.swift")
+        XCTAssertTrue(settings.contains("Text(Self.deletionConfirmationMessage(signedInWithApple: showsAppleConfirmationLine))"))
+        XCTAssertTrue(settings.contains("""
+            private var showsAppleConfirmationLine: Bool {
+                    #if DEBUG
+                    if SettingsSeed.forcesAppleMember(arguments: ProcessInfo.processInfo.arguments) { return true }
+                    #endif
+                    return authService.signedInWithApple
+                }
+            """))
+    }
+
+    /// The seed never sends the Calendar status callable: Functions is not emulator-routed, and a
+    /// capture must touch no network it does not need.
+    func test_aSeededSettingsLaunchSkipsTheCalendarStatusCall() throws {
+        let settings = try code("Tithe/Screens/SettingsView.swift")
+        guard let task = settings.range(of: ".task {"),
+              let skip = settings.range(of: "#if DEBUG\n"
+                + "            if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil { return }\n"
+                + "            #endif\n"
+                + "            await googleCalendar.refreshStatus()", range: task.upperBound..<settings.endIndex) else {
+            return XCTFail("the Calendar status task skips the call under the seed, DEBUG only")
+        }
+        XCTAssertTrue(settings[task.upperBound..<skip.lowerBound].allSatisfy(\.isWhitespace),
+                      "the skip is the task's first statement")
+        XCTAssertEqual(settings.components(separatedBy: "googleCalendar.refreshStatus()").count - 1, 1)
+    }
+
+    /// The seed reaches Settings by the same three bypasses `-titheSeedObligation` uses (the
+    /// onboarding, sign-in and Screen Time gates) and selects the Profile tab. Every reference to
+    /// `SettingsSeed` anywhere in the app sits in a DEBUG-only arm.
+    func test_everySettingsSeedReferenceIsDebugOnly() throws {
+        let app = try code("Tithe/TitheApp.swift")
+        XCTAssertTrue(app.contains("|| SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil"),
+                      "the sign-in and paywall gates are bypassed under the seed")
+        XCTAssertTrue(app.contains("if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {\n                    selectedTab = TabSeed.profileTabIndex"))
+        let files = ["Tithe/TitheApp.swift", "Tithe/OnboardingState.swift",
+                     "Tithe/Services/FocusAuthorizationService.swift", "Tithe/Screens/SettingsView.swift"]
+        var offenders: [String] = []
+        for path in files {
+            let lines = try RedesignSourceScan.sourceFile(path).components(separatedBy: "\n")
+            var stack: [(isDebug: Bool, inDebugArm: Bool)] = []
+            var references = 0
+            for (i, raw) in lines.enumerated() {
+                let l = raw.trimmingCharacters(in: .whitespaces)
+                if l.hasPrefix("#if ") {
+                    let isDebug = l == "#if DEBUG"
+                    stack.append((isDebug, isDebug))
+                } else if l.hasPrefix("#else"), let top = stack.last {
+                    stack[stack.count - 1] = (top.isDebug, false)
+                } else if l.hasPrefix("#endif") {
+                    _ = stack.popLast()
+                } else if !l.hasPrefix("//"), l.contains("SettingsSeed") {
+                    references += 1
+                    if !stack.contains(where: { $0.inDebugArm }) { offenders.append("\(path):\(i + 1)") }
+                }
+            }
+            XCTAssertGreaterThan(references, 0, "sweep guard: \(path) reads the seed")
+        }
+        XCTAssertEqual(offenders, [], "SettingsSeed reached outside #if DEBUG")
+    }
+}

@@ -381,6 +381,11 @@ class OnboardingState: ObservableObject {
             isOnboardingComplete = true
             ObligationSeed.apply(to: self, node: node)
         }
+        // Apple token revocation fix round (2026-09-30): `-titheSeedSettingsDelete` opens on
+        // Settings, which sits past the onboarding gate. It seeds nothing.
+        if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
+            isOnboardingComplete = true
+        }
         // Slice 5 verification: seed ONE obligation record in the named
         // lifecycle state so each Home card can be captured without walking
         // a real session. Same convention as TITHE_START_SCREEN; DEBUG-only.

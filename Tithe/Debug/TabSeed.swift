@@ -52,6 +52,8 @@ enum TabSeed {
     static let scheduleTabIndex = 1
     static let clarityTabIndex = 2
     static let communityTabIndex = 3
+    /// Apple token revocation fix round (2026-09-30): `SettingsSeed` opens on Profile.
+    static let profileTabIndex = 4
 
     /// Every name `node(arguments:)` accepts maps to one of the three non-Home tabs this plan
     /// owns; the `default` arm is unreachable through that guard and returns Home's own index
