@@ -275,6 +275,31 @@ let perDayFigures: [String] = short.map { c in
 - [ ] Implement it: a `GiftWindowDisclosureCopy` beside `WindowDisclosureCopy`, with P-166a to c PROPOSED. `windowLabel` chooses by method, and reads `ObligationPolicy.windowCloses(for:)` (read only).
 - [ ] Mutant: pass `nil` for `.cause` again: the label test dies.
 
+### T11 (added 2026-09-30, from fix round C): covers and sheets obey the 100% text cap
+
+**Finding (verified):** the founder's cap (ruling 2026-09-19, "i want to cap text at 100%") is applied only at the root (`Tithe/TitheApp.swift:1354`, `.dynamicTypeSize(...DynamicTypeSize.large)`). The batch B capture `captures/fix-b/U3 S5 offline iPhone SE AX5.png` shows the S5 cover drawn at AX5, so presented content does not inherit the cap. `git grep -nE '\.(fullScreenCover|sheet)\(' -- Tithe` finds 56 presenters across 28 files.
+
+**Gap Audit row:** every presented surface (session covers S1 to S6, the exit chain E1 to E9, B4, B7, the onboarding and paywall sheets, Settings sheets) can render above 100% and break the layouts the boards draw at 100%. Error state: none new. Recovery: none needed. No new screen or state.
+
+**Files:** `Tithe/Design/TitheDesignSystem.swift` (one modifier), every file with a presenter, `Tithe/TitheApp.swift:1354`; tests in `TitheTests/RedesignSessionLoopFlowPinTests.swift`.
+
+- [ ] Test (source scan): for every file under `Tithe/` (excluding `Tithe/Debug/`), the number of `.titheTypeCeiling()` calls is at least the number of `.fullScreenCover(` plus `.sheet(` presenters. A second test checks that the root keeps the ceiling. Mutant: remove the modifier from the S5 cover's content, and the scan for `HomeView.swift` dies.
+- [ ] Implement it:
+
+```swift
+extension View {
+    /// The founder's text-size ceiling (ruling 2026-09-19: "i want to cap text at 100%").
+    /// Presented content (sheets, full-screen covers) does not inherit the root's
+    /// environment cap, so every presenter's content applies it too.
+    func titheTypeCeiling() -> some View { dynamicTypeSize(...DynamicTypeSize.large) }
+}
+```
+
+  - Replace the root `.dynamicTypeSize(...DynamicTypeSize.large)` with `.titheTypeCeiling()`.
+  - Append `.titheTypeCeiling()` to the content view of every `.fullScreenCover` and `.sheet` closure.
+  - Leave the four legacy `...accessibility2` caps in place. They narrow nothing under the root cap.
+- [ ] Captures: S5 offline on the iPhone SE at AX5, plus B4 linked and E4 at AX5, all drawn as at 100%. Then set the size back to `large`.
+
 ### T10: gate, pictures, ledger
 
 - [ ] Full suite on the branch, flags 32, no gated file in `git diff 792e5b4e..HEAD`.
