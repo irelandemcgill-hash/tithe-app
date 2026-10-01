@@ -710,6 +710,57 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertTrue(ConsequenceStore(defaults: defaults).loadAll().isEmpty)
     }
 
+    // MARK: - FR, M-7 (2026-10-01, whole-branch review)
+
+    /// Two `resumeDeferredIfNeeded()` at once (the root `.onAppear`, M4F-1, and the scene going
+    /// active). The first holds Health's read open until the second has returned. The second finds
+    /// nothing held, because `resumeGoalPolling` clears `deferredResume` before its first await, so
+    /// the window is read once and decided once.
+    ///
+    /// *** NAMED MUTANT `m4-nil-after-await` (`deferredResume = nil` moved after
+    /// `await performResumeTick`): the second call re-enters and reads Health a second time; dies
+    /// on the read count. The record and terminal counts stay 1 under it, because the
+    /// `isPollingActive` guards in the terminals absorb the second entry. ***
+    func testTwoConcurrentDeferredResumesDecideOnce() async throws {
+        service.healthReadableNow = { false }
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(-60), method: .wellbeing)
+        XCTAssertNotNil(service.deferredResume, "precondition: a resume is held")
+        service.healthReadableNow = { true }
+        healthKit.stepsToday = 10_000
+
+        let inRead = ResumeGate()
+        let secondReturned = ResumeGate()
+        let reads = ReadCounter()
+        healthKit.onRefresh = {
+            guard reads.next() == 1 else { return }
+            inRead.open()
+            await secondReturned.wait()   // the first read stays suspended until the second call is done
+        }
+        var terminals = 0
+        service.$fitnessState
+            .sink { state in if state == .completed || state == .expired { terminals += 1 } }
+            .store(in: &cancellables)
+
+        let svc: FitnessConsequenceService = service
+        async let first: Void = svc.resumeDeferredIfNeeded()
+        async let second: Void = Self.resumeOnceTheFirstIsReading(svc, inRead: inRead, then: secondReturned)
+        _ = await (first, second)
+
+        XCTAssertEqual(reads.count, 1, "Health is read once: the second call finds nothing held")
+        XCTAssertEqual(terminals, 1, "one terminal")
+        XCTAssertEqual(ConsequenceStore(defaults: defaults).loadAll().map(\.outcome), [.completed], "one record")
+        XCTAssertEqual(service.fitnessState, .completed)
+        XCTAssertNil(service.deferredResume)
+    }
+
+    private static func resumeOnceTheFirstIsReading(_ svc: FitnessConsequenceService,
+                                                    inRead: ResumeGate, then done: ResumeGate) async {
+        await inRead.wait()
+        await svc.resumeDeferredIfNeeded()
+        done.open()
+    }
+
     // MARK: - M4F-2 (2026-10-01, T3b re-read P2-2)
 
     /// The production rule behind `healthReadableNow`: Health is readable only when protected data
@@ -992,5 +1043,36 @@ final class FitnessDebtLifecycleTests: XCTestCase {
         XCTAssertEqual(FitnessExitDecisionView.breakOrdinal(5), "fifth")
         XCTAssertEqual(FitnessExitDecisionView.breakOrdinal(9), "9th",
                        "past fifth, a numeric ordinal beats a word that sounds like a milestone")
+    }
+}
+
+// MARK: - FR, M-7 helpers (2026-10-01)
+
+/// A one-shot gate on the main actor: `wait()` suspends until `open()`.
+@MainActor
+private final class ResumeGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters.removeAll()
+    }
+
+    func wait() async {
+        if isOpen { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+}
+
+/// Counts Health reads on the main actor, so concurrent reads cannot race the count.
+@MainActor
+private final class ReadCounter {
+    private(set) var count = 0
+
+    func next() -> Int {
+        count += 1
+        return count
     }
 }
