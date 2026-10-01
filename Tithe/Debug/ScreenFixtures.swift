@@ -539,7 +539,8 @@ enum ScreenFixtures {
     /// row against `RedesignSessionLoopMapping.fitnessExitLabels` in the mapping tests.
     static let fitnessExitDeliveredLine = "3,200 of 8,000 steps delivered."
     static let fitnessExitMoveNowLine = "Apps stay shielded until 8,000 steps."
-    static let fitnessExitCarryLine = "2,400 a day for the next 2 days."
+    /// Picture fixes T7 (her ruling 5, addendum 48): the per-day figure carries its unit.
+    static let fitnessExitCarryLine = "2,400 steps a day for the next 2 days."
 
     // MARK: - Phase 7 (obligation, 4 screens) — `screens/07-obligation.md`
     //

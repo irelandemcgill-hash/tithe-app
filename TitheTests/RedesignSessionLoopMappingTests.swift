@@ -309,7 +309,12 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(board.carry, ScreenFixtures.fitnessExitCarryLine)
         XCTAssertEqual(board.delivered, "3,200 of 8,000 steps delivered.")
         XCTAssertEqual(board.moveNow, "Apps stay shielded until 8,000 steps.")
-        XCTAssertEqual(board.carry, "2,400 a day for the next 2 days.")
+        // 2026-09-30 (picture fixes T7, her ruling 5 in addendum 48): the per-day figure carries its
+        // unit, so a single steps goal reads "2,400 steps a day", never a bare "2,400 a day".
+        //
+        // *** NAMED MUTANT `fixb-t7-bare-steps`: the single-steps special case back (bare figure); dies. ***
+        XCTAssertEqual(board.carry, "2,400 steps a day for the next 2 days.")
+        XCTAssertEqual(board.carry, String(format: FitnessExitScreen.Copy.carryLineFormat, "2,400 steps", "2"))
         // The FINAL strings verbatim for one steps goal.
         XCTAssertEqual(board.delivered, String(format: FitnessExitScreen.Copy.deliveredFormat, "3,200", "8,000"))
         XCTAssertEqual(board.moveNow, String(format: FitnessExitScreen.Copy.moveNowLineFormat, "8,000"))
@@ -369,14 +374,14 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     }
 
     /// B2 fix round (minor): the per-day steps figure is `movementPhrase`'s own figure (both are
-    /// `Int(amount)`), so E6's "2,400 a day" and the ledger's "2,400 steps" never differ.
+    /// `Int(amount)`), so E6's "2,400 steps a day" and the ledger's "2,400 steps" never differ.
     func test_thePerDayFigureMatchesMovementPhrase() {
         for amount in [2_400.0, 2_400.5, 2_400.99, 0.4] {
             XCTAssertEqual(RedesignSessionLoopMapping.movementFigure(amount) + " steps",
                            LedgerNarrative.movementPhrase(goalType: .steps, amount: amount))
         }
         XCTAssertEqual(RedesignSessionLoopMapping.fitnessExitLabels(target: 8_001, current: 3_200, goalType: .steps)?.carry,
-                       "2,400 a day for the next 2 days.")
+                       "2,400 steps a day for the next 2 days.")   // T7: the unit, her ruling 5
     }
 
     /// Step 3, Task 13 (E7): P-136 and P-137 verbatim for one steps goal; the derived "and" form

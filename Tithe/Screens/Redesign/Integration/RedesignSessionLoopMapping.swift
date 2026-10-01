@@ -394,7 +394,8 @@ enum RedesignSessionLoopMapping {
     ///
     /// The FINAL strings (P-132, P-134, P-135, addendum 47) name one steps goal and draw verbatim
     /// for one ("3,200 of 8,000 steps delivered.", "Apps stay shielded until 8,000 steps.",
-    /// "2,400 a day for the next 2 days."). Every other shape is a DERIVED form, reported for her
+    /// "2,400 steps a day for the next 2 days.", P-135 filled with the figure and its unit by her
+    /// ruling 5, addendum 48). Every other shape is a DERIVED form, reported for her
     /// word: another unit carries its own ("10 of 30 min delivered."), and a compound goal names
     /// each short goal joined with "and" ("3,200 of 8,000 steps and 10 of 30 min delivered.",
     /// "Apps stay shielded until 8,000 steps and 30 min.", "2,400 steps and 10 min a day for the
@@ -403,11 +404,10 @@ enum RedesignSessionLoopMapping {
         let short = shortComponents(components)
         guard !short.isEmpty else { return nil }
         let unitless: (String) -> String = { $0.replacingOccurrences(of: " steps", with: "") }
+        // 2026-09-30 (picture fixes T7, her ruling 5 in addendum 48): every per-day figure carries
+        // its unit, a single steps goal included ("2,400 steps a day", never a bare "2,400 a day").
         let perDayFigures: [String] = short.map { c in
-            let perDay = fitnessCarryPerDay(target: c.target, current: c.current)
-            return short.count == 1 && c.type == .steps
-                ? movementFigure(perDay)
-                : LedgerNarrative.movementPhrase(goalType: c.type, amount: perDay)
+            LedgerNarrative.movementPhrase(goalType: c.type, amount: fitnessCarryPerDay(target: c.target, current: c.current))
         }
         return FitnessExitLabels(
             delivered: short.map(deliveredClause).joined(separator: " and ") + " delivered.",
