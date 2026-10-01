@@ -2111,6 +2111,12 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let foot = try XCTUnwrap(Self.balanced(shield, from: "private var foot: some View {"))
         XCTAssertTrue(foot.contains("if let notice = Self.offlineNotice(isOnline: isOnline) {"))
         XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"))
+        // 2026-09-30 (fix-b, batch A review): the foot sits on the ground, so a column scrolled
+        // under it at an accessibility size never shows through "End early" or the U3 notice.
+        //
+        // *** NAMED MUTANT `fixb-foot-no-ground`: the foot's `.background(TitheDark.ground)` removed; dies. ***
+        XCTAssertTrue(foot.hasSuffix(".background(TitheDark.ground)\n    "), "the foot's last modifier is the ground")
+        XCTAssertEqual(foot.components(separatedBy: ".background(TitheDark.ground)").count - 1, 1)
     }
 
     // MARK: - Step 3 picture fixes, T2: the DEBUG seed that draws E9's Health form
