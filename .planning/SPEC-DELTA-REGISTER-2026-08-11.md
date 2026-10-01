@@ -976,3 +976,11 @@ Nothing is pushed: she pushes.
 - The functions deploy is hers. The agent stages and tests the change and never deploys. `DEPLOYED.md` is stamped after her deploy.
 
 **Execution:** a written plan first, on a fresh worktree from the lane head (`staged/eng3`). Jest tests and a mutant per fix. A payments-engineer review before her word to land.
+
+**§T addendum 53, 2026-10-01. Decisions under her delegation of M4 (addendum 51, "please decide the best approach"), from the payments engineer's review of M4 on `staged/u2-m4` (`04479c26..18767d70`). The controller checked both P1s in code.**
+- **P1-A, built.** The poller's terminals (`FitnessConsequenceService.handleGoalMet` / `handleExpired`) append the record but clear neither the restore marker nor the session keys. A process that dies between the terminal and the phase move therefore restores again on the next launch and records the window a second time. Decision: the restore reads the window's own goal from the App Group goal keys. Only session start and `startGoalPolling` write them; only the terminals clear them. Their absence means "a terminal already ran": clear out and record nothing. This also stops a restore from judging a goal the member changed later (an App Store update or a settings change).
+- **P1-B, built.** `HealthKitService` turns every query error into 0 (`:403`, `:427`, `:452`). A background restore while the phone is locked could therefore carry a member who met the goal, against her ruling that met-after-end counts as met. Decision: the resume decision waits until Health can be read (protected data available and the app not in the background), then runs. The shield and the restored phase stay in place meanwhile, so nothing is adopted or lost.
+- **Reason for both:** each makes the converted M4 do what her rulings say, and each fails toward the member.
+- **NOT decided here (proposals for her):**
+  - C-7: the live 30-second poller still checks expiry before the goal, so "met after the end counts" protects only a member whose app was killed and reopened, not one whose app was only suspended. Changing that alters the unchanged `performPollTick`.
+  - The P3 items: a midnight read, and later ticks reading 0 while locked.
