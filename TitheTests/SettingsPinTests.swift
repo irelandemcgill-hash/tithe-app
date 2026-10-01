@@ -687,6 +687,34 @@ final class AppleTokenRevocationTests: XCTestCase {
         XCTAssertFalse(code.contains("rawNonce: sha256("), "Firebase hashes the raw nonce itself")
     }
 
+    /// Security review MEDIUM 5 (fix round 2026-09-30): no Apple step can fall through to the
+    /// callable. Every refusal throws `AppleRevocationFailure`, so a swallowed error can never
+    /// delete the account with the Apple grant still live. Seven throw sites: no user, the sheet,
+    /// an incomplete credential, the same-account catch, the uid mismatch, no user at the revoke,
+    /// the revoke. Adding a step means moving this count on purpose.
+    /// *** NAMED MUTANT (revoke-catch-returns) — turn the revoke catch's throw into `return`:
+    ///     dies here. ***
+    func test_everyAppleStepFailureThrowsTheRevocationFailure() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let end = code.range(of: "func deleteAccount(revokingApple: Bool = true) async throws {", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("revokeAppleTokenForDeletion must sit directly above deleteAccount")
+        }
+        let body = String(code[fn.upperBound..<end.lowerBound])
+        XCTAssertEqual(body.components(separatedBy: "throw AppleRevocationFailure(step:").count - 1, 7,
+                       "every Apple-step failure throws AppleRevocationFailure")
+        XCTAssertFalse(body.contains("return"), "no Apple step returns early; the only way out is a throw or the revoke")
+        let catches = body.components(separatedBy: "} catch {").dropFirst()
+        XCTAssertEqual(catches.count, 3, "the sheet, the same-account check and the revoke each catch")
+        for (i, tail) in catches.enumerated() {
+            let block = tail.components(separatedBy: "\n        }").first ?? ""
+            XCTAssertTrue(block.contains("throw AppleRevocationFailure(step:"), "catch \(i) rethrows as AppleRevocationFailure")
+        }
+        XCTAssertTrue(body.contains("throw AppleRevocationFailure(step: .incompleteCredential, underlying: ASAuthorizationError(.invalidResponse))"),
+                      "an Apple credential without its token or code is refused")
+        XCTAssertTrue(body.contains("guard let identityData = credential.identityToken,"))
+    }
+
     /// *** NAMED MUTANT (revoke-logs-the-code) — add `\(authorizationCode, privacy: .public)` to
     ///     a log line: dies here. ***
     func test_noAppleSecretOrPersonalValueIsEverLogged() throws {
