@@ -820,8 +820,11 @@ extension SessionLoopPinTests {
         XCTAssertTrue(shield.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
         // Controller ruling 2026-09-30: the time left at the S5 frame's 112, -0.045em.
         // *** NAMED MUTANT `a2-figure-84` (the figure back on `homeActiveFigure`): dies here. ***
-        XCTAssertTrue(shield.contains(".font(TitheTypography.shieldTimeLeftFigure)"))
-        XCTAssertTrue(shield.contains(".tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)"))
+        // DATED CORRECTION 2026-10-01 (her U2 handoff, addendum 56): `timeLeftGroup` takes its figure,
+        // so S5's call passes the 112 and U2's passes `exitGateFigureLarge` (pinned in
+        // `RedesignSessionLoopFlowPinTests.test_u2FollowsHerHandoff`).
+        XCTAssertTrue(shield.contains("timeLeftGroup(caption: Copy.timeLeftCaption, figure: TitheTypography.shieldTimeLeftFigure,"))
+        XCTAssertTrue(shield.contains("tracking: TitheTypography.RedesignTracking.shieldTimeLeftFigure)"))
         XCTAssertEqual(TitheTypography.RedesignTracking.shieldTimeLeftFigure, 112 * -0.045, accuracy: 0.0001)
         XCTAssertEqual(TitheTypography.shieldTimeLeftFigure, Font.custom(TitheTypography.Face.bold, size: 112, relativeTo: .largeTitle))
         XCTAssertEqual(shield.components(separatedBy: "HomeShieldEdge()").count - 1, 1, "one red edge")
