@@ -324,6 +324,32 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "currentSignals() must read the live flag, or the pure guard above is gating a constant")
     }
 
+    /// Both doors (the fingerprint fallback and the mapped inspiration rule) run through `validated`.
+    ///
+    /// *** NAMED MUTANT `rec-cause-offered` (drop `candidate.method != .cause || signals.philanthropyAvailable`): dies. ***
+    @MainActor
+    func testTheSuggestedRedirectCardNeverProposesPhilanthropyWhileItIsComingSoon() {
+        XCTAssertNil(RedirectRecommendationEngine.decide(Self.signals(preferred: .cause, savingsEnabled: true,
+                                                                      philanthropyAvailable: false)))
+        typealias Response = AuditQuestionBank.UniversalQuestion.Response
+        var mapped = Self.signals(preferred: nil, savingsEnabled: true, philanthropyAvailable: false)
+        mapped.primaryUseIntent = Response.inspiration
+        mapped.emotionalPattern = Response.emptier
+        XCTAssertNil(RedirectRecommendationEngine.decide(mapped), "the mapped inspiration rule is the other door")
+        mapped.philanthropyAvailable = true
+        XCTAssertEqual(RedirectRecommendationEngine.decide(mapped)?.method, .cause)
+        XCTAssertEqual(RedirectRecommendationEngine.decide(Self.signals(preferred: .wellbeing, savingsEnabled: true,
+                                                                        philanthropyAvailable: false))?.method, .wellbeing)
+    }
+
+    /// *** NAMED MUTANT `rec-shell-literal` (the shell passes a literal, or omits the argument and a
+    /// literal default creeps in): dies. ***
+    func testTheEngineShellFeedsTheLaunchConstant() throws {
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Services/RedirectRecommendationEngine.swift"))
+        XCTAssertTrue(code.contains("philanthropyAvailable: LaunchAvailability.philanthropy"))
+    }
+
     // MARK: - Philanthropy coming soon (register section T addendum 55, 2026-10-01)
     //
     // Her words: "plan Philanthropy coming soon". Delegated (item 5): an in-app launch constant,
@@ -467,7 +493,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
     private static let availabilityReaders: [String] = [
         "Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift",   // T2
         "Tithe/Screens/Screen6_Redirect.swift",   // T5
-        // T6: "Tithe/Services/RedirectRecommendationEngine.swift",
+        "Tithe/Services/RedirectRecommendationEngine.swift",   // T6
         // T7: "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
         // T8: "Tithe/TitheApp.swift", "Tithe/Services/CalendarService.swift", "Tithe/Services/WatchSessionBridge.swift",
     ]
@@ -480,7 +506,12 @@ final class KillSwitchPathFilterTests: XCTestCase {
 
     /// A `Signals` that yields exactly one recommendation through the fingerprint fallback:
     /// every method configured, none currently selected, no audit answers.
-    private static func signals(preferred: TitheMethod?, savingsEnabled: Bool) -> RedirectRecommendationEngine.Signals {
+    ///
+    /// DATED 2026-10-01 (register section T addendum 55): `philanthropyAvailable` defaults to true
+    /// HERE (a test fixture, outside the app scan), so every existing test keeps reading "while
+    /// Philanthropy is live"; the coming-soon tests pass false.
+    private static func signals(preferred: TitheMethod?, savingsEnabled: Bool,
+                                philanthropyAvailable: Bool = true) -> RedirectRecommendationEngine.Signals {
         RedirectRecommendationEngine.Signals(
             primaryUseIntent: nil,
             emotionalPattern: nil,
@@ -490,7 +521,8 @@ final class KillSwitchPathFilterTests: XCTestCase {
             configuredMethods: Set(TitheMethod.allCases),
             calendarEventTitle: nil,
             hourOfDay: 9,
-            savingsEnabled: savingsEnabled
+            savingsEnabled: savingsEnabled,
+            philanthropyAvailable: philanthropyAvailable
         )
     }
 }
