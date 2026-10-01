@@ -81,7 +81,8 @@ enum SessionSeed {
 
     /// Per node, the engine values that make the live mapping reproduce the fixture strings
     /// (`ScreenFixtures.swift:279-341`): "1:12" on the dial at the markup's 0.42 progress, "38m" /
-    /// "2h 32m" / "32h 56m" on unlock (picture fixes T5), "3h" on the gates and completion, "20:00 to 22:00" on review.
+    /// "2h 32m" / "32h 56m" on unlock (picture fixes T5), "1h 22m" on E2 (T8), "3h" on E3 and
+    /// completion; the review's range starts now (T8).
     static func values(for node: String) -> Values {
         switch node {
         case "sessionSetup", "commitPaths", "commitReview", "commitReviewFitness", "sessionSetupFitness":
@@ -100,7 +101,10 @@ enum SessionSeed {
         case "commitUnlockFirstMinute":
             return Values(phase: "earlyExitUnlock", durationMinutes: 120, remainingSeconds: 120 * 60 - 40, elapsedSeconds: 40, lastSessionDurationSeconds: 0)
         case "exitPending":
-            return Values(phase: "earlyExitPending", durationMinutes: 180, remainingSeconds: 3 * 3_600, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
+            // Picture fixes T8 (addendum 48): 38 minutes into a 2-hour hour, as E1 before it, so
+            // E2's "still yours" is the 1h 22m a member would have left (it read the whole 3h of
+            // a seed with nothing elapsed). Elapsed plus remaining is the length.
+            return Values(phase: "earlyExitPending", durationMinutes: 120, remainingSeconds: 82 * 60, elapsedSeconds: 38 * 60, lastSessionDurationSeconds: 0)
         case "exitConfirm":
             return Values(phase: "earlyExitConfirm", durationMinutes: 180, remainingSeconds: 3 * 3_600, elapsedSeconds: 0, lastSessionDurationSeconds: 0)
         case "sessionComplete":
@@ -142,12 +146,27 @@ enum SessionSeed {
         calendar.date(bySettingHour: 19, minute: 0, second: 0, of: now) ?? now
     }
 
-    /// Today at 20:00 local — the review cells' "20:00 to 22:00".
-    static func reviewStart(now: Date = Date(), calendar: Calendar = .current) -> Date {
-        calendar.date(bySettingHour: 20, minute: 0, second: 0, of: now) ?? now
+    /// S3's start. Picture fixes T8 (R3, addendum 48): S1 states "Now" and its "Ends" is the clock
+    /// plus the length (`SessionSetupView.endsTimeText`), so S3's range starts on the same clock
+    /// and its end is S1's "Ends", as a member's would be. (It was a fixed 20:00, which drew S3's
+    /// times against S1's "Now".)
+    static func reviewStart(now: Date = Date()) -> Date {
+        now
     }
 
     static let charityName = "American Red Cross"
+
+    /// The member's cause for the seeds that draw it: S2's Philanthropy panel and S3's "To" cell
+    /// (`commitPaths`, `commitReview`; picture fixes T8, which read "your cause" without one) and
+    /// E4's Philanthropy (`conseqConfirm`). Every other node seeds none, as before.
+    static func charity(for node: String) -> Charity? {
+        switch node {
+        case "commitPaths", "commitReview", "conseqConfirm":
+            return Charity(name: charityName, category: "Humanitarian", everyOrgSlug: "american-red-cross")
+        default:
+            return nil
+        }
+    }
     static let stepTarget: Double = 1_500
 
     /// The store values behind the node, written through the same stores the app reads.
@@ -157,8 +176,8 @@ enum SessionSeed {
         state.isOnboardingComplete = true
         state.selectedMethod = method(for: node)
         state.titheAmount = 25
-        if node == "conseqConfirm" {
-            state.selectedCharity = Charity(name: charityName, category: "Humanitarian", everyOrgSlug: "american-red-cross")
+        if let charity = charity(for: node) {
+            state.selectedCharity = charity
         }
         let defaults = AppGroup.defaults
         defaults.set("steps", forKey: AppGroup.Keys.fitnessGoalType)

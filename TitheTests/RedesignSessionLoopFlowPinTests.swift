@@ -1282,6 +1282,29 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(SessionSeed.forcesConsequenceConfirm(arguments: ["-titheSeedSession", "exitConfirm"]))
     }
 
+    /// Step 3 picture fixes, T8 (her review, addendum 48): the seeds tell the truth a member would see.
+    /// - E2 at 38 minutes into a 2-hour hour: elapsed plus remaining is the length, so "still yours"
+    ///   is 1h 22m, never the whole 3h of a seed with nothing elapsed.
+    /// - S2's Philanthropy panel and S3's destination name the seed's charity, never "your cause".
+    /// - S3's time range starts on the clock S1's "Ends" reads (`SessionSetupView.endsTimeText`,
+    ///   `Date()` plus the length), so S3's end is S1's "Ends" (R3), not a fixed 20:00.
+    ///
+    /// *** NAMED MUTANT `fixb-t8-pending-unelapsed`: exitPending back to 0 elapsed / 3h remaining; dies. ***
+    /// *** NAMED MUTANT `fixb-t8-no-charity`: commitPaths seeds no charity; dies. ***
+    /// *** NAMED MUTANT `fixb-t8-fixed-anchor`: reviewStart back to today at 20:00; dies. ***
+    func test_theSeedsTellTheTruthAMemberWouldSee() {
+        let pending = SessionSeed.values(for: "exitPending")
+        XCTAssertEqual(pending.elapsedSeconds, 38 * 60)
+        XCTAssertEqual(pending.elapsedSeconds + pending.remainingSeconds, pending.durationMinutes * 60)
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: pending.remainingSeconds), "1h 22m")
+        for node in ["commitPaths", "commitReview", "conseqConfirm"] {
+            XCTAssertEqual(SessionSeed.charity(for: node)?.name, SessionSeed.charityName, node)
+        }
+        XCTAssertNil(SessionSeed.charity(for: "sessionActive"), "only the setup and Philanthropy seeds name a charity")
+        let now = Date(timeIntervalSince1970: 1_790_000_123)
+        XCTAssertEqual(SessionSeed.reviewStart(now: now), now, "S3 starts where S1 does: now")
+    }
+
     /// Final fix wave (2026-09-30): the markup-progress row went with `progress` (S5 draws no dial).
     func test_theSeededShieldValuesReproduceTheFixtureClock() {
         let v = SessionSeed.values(for: "sessionActive")
