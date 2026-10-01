@@ -256,7 +256,7 @@ struct EarnBackScreen: View {
     let figureLabel: String
     /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
-    /// P-137; nil (no goal readable, T7b) draws no line.
+    /// P-137, or with no goal readable the unreadable sub (U2F, I4); nil draws no line.
     let untilLine: String?
     var carryForwardAction: () -> Void = {}
 
@@ -337,6 +337,9 @@ struct EarnBackScreen: View {
         static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
         /// P-138 (FINAL).
         static let carryForwardInstead = "Carry it forward instead"
+        /// U2F, I4 (2026-10-01): E7 with no goal readable. Clarity's FINAL L3 line, the one Home's
+        /// H9 reuses ("so unreadable never reads as empty"); one source, not a second copy.
+        static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }
     }
 
     enum Metrics {

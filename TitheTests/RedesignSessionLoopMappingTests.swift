@@ -426,15 +426,28 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     /// App Group, so the one component has a zero target), E7 drew "Apps stay shielded until , or
     /// until 9:54 AM." The until-line is nil and E7 draws none; no new words.
     ///
-    /// *** NAMED MUTANT `t7b-always-format` (format the until-line whatever the goals): dies. ***
+    /// DATED CORRECTION 2026-10-01 (U2F, I4, U2 review): with no line E7 was the photograph, the
+    /// eyebrow and the link. The line's place now carries the existing FINAL unreadable sub
+    /// ("Nothing is lost. It just can't be shown yet."), referenced from
+    /// `RedesignClarityScreen.Copy.unreadableSub` through `EarnBackScreen.Copy.unreadableSub`, not
+    /// retyped. Still no new words, and still no broken P-137.
+    ///
+    /// *** NAMED MUTANTS `t7b-always-format` (format the until-line whatever the goals) and
+    /// `t7b-empty` (nil again with no goal readable): each dies. ***
     func test_earnBackWithNoGoalReadableDrawsNoUntilLine() throws {
         typealias C = RedesignSessionLoopMapping.FitnessComponent
         let end = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 9, minute: 54)))
         let unread = RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 0, current: 4_500)],
                                                                scheduledEnd: end, timeZone: utc)
-        XCTAssertNil(unread.untilLine, "no goal, no until-line")
+        XCTAssertEqual(unread.untilLine, RedesignClarityScreen.Copy.unreadableSub, "no goal: the unreadable sub, not P-137")
+        XCTAssertEqual(unread.untilLine, "Nothing is lost. It just can't be shown yet.")
         XCTAssertTrue(unread.goals.isEmpty)
-        XCTAssertNil(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine)
+        XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine,
+                       RedesignClarityScreen.Copy.unreadableSub)
+        // One source for the words: E7 names Clarity's constant and does not retype it.
+        let screensRaw = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
+        XCTAssertTrue(screensRaw.contains("static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }"))
+        XCTAssertFalse(screensRaw.contains("It just can't be shown yet."))
         XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 8_000, current: 3_200)],
                                                                  scheduledEnd: end, timeZone: utc).untilLine,
                        "Apps stay shielded until 8,000 steps, or until 9:54 AM.", "a goal on record keeps P-137")

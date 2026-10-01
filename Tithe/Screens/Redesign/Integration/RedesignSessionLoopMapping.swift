@@ -464,8 +464,10 @@ enum RedesignSessionLoopMapping {
         /// hero's line is nil (its line is the figure label); any further goal still short is a
         /// line ("20 min to go"): one display number per screen, so a second goal is not a figure.
         let goals: [EarnBackGoal]
-        /// P-137, or its derived "and" form for a compound goal. nil with no goal readable (T7b,
-        /// 2026-10-01): the line had drawn "Apps stay shielded until , or until 9:54 AM.".
+        /// P-137, or its derived "and" form for a compound goal. With no goal readable (T7b,
+        /// 2026-10-01) the line had drawn "Apps stay shielded until , or until 9:54 AM."; since
+        /// U2F, I4 (2026-10-01) it is the existing FINAL unreadable sub
+        /// (`EarnBackScreen.Copy.unreadableSub`). Optional so a fixture can draw no line.
         let untilLine: String?
     }
 
@@ -504,7 +506,7 @@ enum RedesignSessionLoopMapping {
                 return EarnBackGoal(line: line, fraction: fraction)
             },
             untilLine: drawn.isEmpty
-                ? nil
+                ? EarnBackScreen.Copy.unreadableSub
                 : String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
         )
     }
