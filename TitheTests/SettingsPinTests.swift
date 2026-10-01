@@ -669,6 +669,24 @@ final class AppleTokenRevocationTests: XCTestCase {
                        "a different Apple ID still maps to P-167, as the approved plan says")
     }
 
+    /// Security review MEDIUM 4 (fix round 2026-09-30): Apple receives the SHA-256 of the nonce
+    /// and Firebase receives the raw nonce it hashes to check Apple's token. Swapped, the
+    /// same-account check would fail for every member, or a replayed token would pass.
+    /// *** NAMED MUTANT (revoke-raw-nonce-to-apple) — pass `nonceHash: nonce`: dies here. ***
+    func test_appleGetsTheNonceHashAndFirebaseTheRawNonce() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let make = code.range(of: "let nonce = randomNonceString()", range: fn.upperBound..<code.endIndex),
+              let apple = code.range(of: "try await reauthorizer.authorize(nonceHash: sha256(nonce))", range: make.upperBound..<code.endIndex),
+              let firebase = code.range(of: "OAuthProvider.appleCredential(\n                withIDToken: idToken, rawNonce: nonce, fullName: nil)",
+                                        range: apple.upperBound..<code.endIndex) else {
+            return XCTFail("one nonce: its hash to Apple, the raw value to Firebase")
+        }
+        XCTAssertLessThan(apple.lowerBound, firebase.lowerBound)
+        XCTAssertFalse(code.contains("authorize(nonceHash: nonce)"), "Apple never receives the raw nonce")
+        XCTAssertFalse(code.contains("rawNonce: sha256("), "Firebase hashes the raw nonce itself")
+    }
+
     /// *** NAMED MUTANT (revoke-logs-the-code) — add `\(authorizationCode, privacy: .public)` to
     ///     a log line: dies here. ***
     func test_noAppleSecretOrPersonalValueIsEverLogged() throws {
