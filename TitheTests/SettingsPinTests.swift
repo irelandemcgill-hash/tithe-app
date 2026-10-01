@@ -793,6 +793,39 @@ final class AppleTokenRevocationTests: XCTestCase {
         XCTAssertTrue(code.contains("case nil: break"))
     }
 
+    /// Security review LOW 7 (fix round 2026-09-30): one deletion at a time. The screen marks
+    /// itself busy before the Task starts, so a second tap in the same frame is refused, and the
+    /// service refuses a second caller before any Apple sheet can open.
+    /// *** NAMED MUTANT (deletion-double-tap) — delete the screen's `guard !isDeletingAccount`:
+    ///     dies here. ***
+    /// *** NAMED MUTANT (deletion-second-sheet) — delete the service's in-flight guard: dies here. ***
+    func test_oneDeletionRunsAtATime() throws {
+        let settings = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(settings.contains("""
+            private func performAccountDeletion(revokingApple: Bool = true) {
+                    guard !isDeletingAccount else { return }
+                    isDeletingAccount = true
+                    Task {
+            """), "the screen is marked busy synchronously, before the Task, behind a guard")
+        guard let task = settings.range(of: "guard !isDeletingAccount else { return }\n        isDeletingAccount = true\n        Task {"),
+              let taskEnd = settings.range(of: "isDeletingAccount = false", range: task.upperBound..<settings.endIndex) else {
+            return XCTFail("the Task clears the busy flag when it ends")
+        }
+        XCTAssertFalse(settings[task.upperBound..<taskEnd.lowerBound].contains("isDeletingAccount = true"),
+                       "the busy flag is not set again inside the Task")
+
+        let auth = try authCode()
+        guard let fn = auth.range(of: "func deleteAccount(revokingApple: Bool = true) async throws {"),
+              let inFlight = auth.range(of: "guard !isDeletionInFlight else { throw DeletionInFlight() }\n        isDeletionInFlight = true\n        defer { isDeletionInFlight = false }",
+                                        range: fn.upperBound..<auth.endIndex),
+              let revoke = auth.range(of: "try await revokeAppleTokenForDeletion()", range: fn.upperBound..<auth.endIndex) else {
+            return XCTFail("deleteAccount refuses a second caller before Apple is asked")
+        }
+        XCTAssertLessThan(inFlight.lowerBound, revoke.lowerBound)
+        XCTAssertNil(SettingsView.alertAfterDeletionFailure(AuthService.DeletionInFlight()),
+                     "a refused second request never says the account was not deleted while the first may succeed")
+    }
+
     /// *** NAMED MUTANT (confirm-drops-apple-line) — return the base message for Apple members:
     ///     dies here. ***
     func test_theConfirmationTellsAnAppleMemberAppleWillAsk() {

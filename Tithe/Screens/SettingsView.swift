@@ -473,10 +473,12 @@ struct SettingsView: View {
 
     /// FD-132. Extracted so the confirmation dialog's "Delete Account" and the
     /// failure alert's "Try again" run the identical Task, never two copies
-    /// that could drift.
+    /// that could drift. Busy is set before the Task, behind a guard, so a second tap in the
+    /// same frame is refused (security review LOW 7, fix round 2026-09-30).
     private func performAccountDeletion(revokingApple: Bool = true) {
+        guard !isDeletingAccount else { return }
+        isDeletingAccount = true
         Task {
-            isDeletingAccount = true
             do {
                 try await authService.deleteAccount(revokingApple: revokingApple)
                 onboardingState.reset()
@@ -501,8 +503,10 @@ struct SettingsView: View {
     }
 
     /// Which alert follows a failed deletion, or nil for none: a cancelled Apple sheet is
-    /// silent (the member changed their mind).
+    /// silent (the member changed their mind), and so is a refused second request while the
+    /// first is still running, which may yet succeed.
     static func alertAfterDeletionFailure(_ error: Error) -> DeletionAlert? {
+        if error is AuthService.DeletionInFlight { return nil }
         let response = AppleRevocationRegister.response(to: error)
         if response == .notDeleted {
             return .notDeleted

@@ -416,8 +416,19 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     ///     for the account to be gone is the residue Guideline 5.1.1(v) is
     ///     about, and the cost is one directory removal.
     ///
+    /// A second `deleteAccount` while one is running. Security review LOW 7 (fix round
+    /// 2026-09-30): thrown before Apple is asked, so no second sheet opens.
+    struct DeletionInFlight: Error {}
+
+    /// True from the first line of `deleteAccount` until it returns or throws. Main-actor
+    /// isolated with the rest of this class, so the check and the set cannot interleave.
+    private var isDeletionInFlight = false
+
     /// Required by Apple App Store Review Guidelines (5.1.1) and Plaid production requirements.
     func deleteAccount(revokingApple: Bool = true) async throws {
+        guard !isDeletionInFlight else { throw DeletionInFlight() }
+        isDeletionInFlight = true
+        defer { isDeletionInFlight = false }
         isLoading = true
         defer { isLoading = false }
 
