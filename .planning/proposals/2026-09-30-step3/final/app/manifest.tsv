@@ -32,6 +32,7 @@ E8b	iPhone 17	26.2	live cover
 E8b no figure	iPhone 17	26.2	fixture route
 E8c	iPhone 17	26.2	live cover
 E9	iPhone 17	26.2	live cover
+E9 Health	iPhone 17	26.2	live cover
 B4 linked	iPhone 17	26.2	live cover
 B4 not linked	iPhone 17	26.2	live cover
 B4 Philanthropy	iPhone 17	26.2	fixture route
@@ -40,6 +41,7 @@ B7	iPhone 17	26.2	live cover
 B7 empty	iPhone 17	26.2	fixture route
 B7 unreadable	iPhone 17	26.2	fixture route
 S5 iPhone SE	iPhone SE	26.2	live cover
+S5 iPhone SE AX5	iPhone SE	26.2	live cover
 iOS18 S5	iPhone 16 Pro	18.6	live cover
 iOS18 E1	iPhone 16 Pro	18.6	live cover
 iOS18 E4	iPhone 16 Pro	18.6	live cover

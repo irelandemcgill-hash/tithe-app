@@ -1,9 +1,11 @@
 #!/bin/bash
-# Step 3 final captures (session loop). Debug build at HEAD 37857c73, dark, text size 100%
+# Step 3 final captures (session loop). Debug build at HEAD 582d3fe2 (retake; first set 37857c73), dark, text size 100%
 # (content_size large), status bar 9:41 / charged / 100.
 # Usage: capture.sh <DerivedData dir> <out dir> <set: iphone17|se|ios18|ios17> [only-name-regex]
 # Each shot: terminate, uninstall, reset the App Group prefs (they survive uninstall), optional
 # pre-seed of one App Group key, install, launch with args (env via SIMCTL_CHILD_*), sleep, screenshot.
+# The sleep is 7 s; a shot that renders slowly sets WAIT=<seconds> for its own line (S1 Fitness: 16).
+# sel.hex (the lastsel pre-seed) must sit beside this script.
 set -u
 DD="$1"; OUT="$2"; SET="$3"; ONLY="${4:-.}"
 mkdir -p "$OUT"
@@ -51,7 +53,7 @@ shot() {
     restorefail) xcrun simctl spawn $U defaults write "$gd" tithe.session.shieldRestoreFailed -bool true ;;
   esac
   xcrun simctl launch $U $BID "$@" >/dev/null
-  python3 -c "import time; time.sleep(7)"
+  python3 -c "import time; time.sleep(${WAIT:-7})"
   xcrun simctl io $U screenshot "$OUT/$PFX$name.png" >/dev/null 2>&1 && echo "ok $PFX$name" || echo "FAIL $PFX$name"
 }
 
@@ -61,7 +63,8 @@ shot() {
 if [ "$SET" = "iphone17" ]; then
   export SIMCTL_CHILD_TITHE_SESSION_PHASE=setup
   shot "S1 Future"         none    -titheSeedSession sessionSetup -titheSeedSessionShieldedCount 14
-  shot "S1 Fitness"        none    -titheSeedSession sessionSetupFitness -titheSeedSessionShieldedCount 14
+  # S1 Fitness renders blank at 7-8 s (slow first render, no crash); 16 s draws it.
+  WAIT=16 shot "S1 Fitness" none -titheSeedSession sessionSetupFitness -titheSeedSessionShieldedCount 14
   shot "S1 last selection" lastsel -titheSeedSession sessionSetup
   shot "S1h Health"        none    -titheSeedSession commitReviewFitness -titheSeedHealthGate -titheSeedSessionShieldedCount 14
   shot "S2"                none    -titheSeedSession commitPaths
@@ -88,6 +91,8 @@ if [ "$SET" = "iphone17" ]; then
   shot "E7"                keep
   export SIMCTL_CHILD_TITHE_SESSION_PHASE=earlyExit
   shot "E9"                restorefail -titheSeedSession conseqActive
+  # E9 Health (fix round A, T2): the Health-unverified arm over the same seed.
+  shot "E9 Health"         none    -titheSeedSession conseqActive -titheSeedTerminal healthUnverified
   shot "E8b"               none    -titheSeedSession conseqCompleted
   shot "E8c"               none    -titheSeedSession conseqExpired
   export SIMCTL_CHILD_TITHE_SESSION_PHASE=idle
@@ -114,6 +119,12 @@ if [ "$SET" = "iphone17" ]; then
 elif [ "$SET" = "se" ]; then
   export SIMCTL_CHILD_TITHE_SESSION_PHASE=active
   shot "S5 iPhone SE"      none    -titheSeedSession sessionActiveBoard -titheSeedSessionShieldedCount 14
+  # T11: the cover obeys the 100% cap, so AX5 should match the 100% picture. Back to large after.
+  if echo "S5 iPhone SE AX5" | grep -Eq "$ONLY"; then
+    xcrun simctl ui $U content_size accessibility-extra-extra-extra-large
+    shot "S5 iPhone SE AX5" none  -titheSeedSession sessionActiveBoard -titheSeedSessionShieldedCount 14
+    xcrun simctl ui $U content_size large
+  fi
   unset SIMCTL_CHILD_TITHE_SESSION_PHASE
 else
   export SIMCTL_CHILD_TITHE_SESSION_PHASE=active
