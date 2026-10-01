@@ -377,22 +377,28 @@ struct EarnBackScreen: View {
     /// Tithe's Settings (R-H3). No carry link: there is no readable gap to carry.
     @ViewBuilder
     private var noGoalColumn: some View {
-        Text(Copy.unreadableHeadline)
-            .font(TitheTypography.displayHeadline)
-            .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
-            .foregroundStyle(TitheDark.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityFocused($leadFocused)
-        Text(Copy.unreadableLine)
-            .font(TitheTypography.subLarge)
-            .foregroundStyle(TitheDark.ink75)
-            .titheLineBox(.labelLarge)
-            .fixedSize(horizontal: false, vertical: true)
+        // M1: two sentences for VoiceOver, not four fragments. The headline group keeps the
+        // column's own gap between the headline and its line.
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            Text(Copy.unreadableHeadline)
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Copy.unreadableLine)
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($leadFocused)
         VStack(alignment: .leading, spacing: Metrics.lineGap) {
             bodyLine(Copy.healthUnreadable)
             if let endTimeLine { bodyLine(endTimeLine) }
         }
+        .accessibilityElement(children: .combine)
         Spacer(minLength: 0)
         TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)
             .frame(maxWidth: .infinity)

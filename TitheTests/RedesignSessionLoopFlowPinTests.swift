@@ -1040,6 +1040,30 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(e7.contains("TitheAnimation.motion("), "motion() cuts under Reduce Motion; E7 cross-fades")
     }
 
+    /// Fix round 1, M1 (VoiceOver review): the no-goal frame is read as two sentences, not four
+    /// fragments: the headline with its line, and P-163 with P-182, each one combined element. The
+    /// headline and line keep the column's 22 between them.
+    ///
+    /// *** NAMED MUTANTS `m1-headline-ungrouped` and `m1-body-ungrouped` (a `.combine` deleted): each dies. ***
+    func test_e7NoGoalLinesAreGroupedForVoiceOver() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        XCTAssertEqual(noGoal.components(separatedBy: ".accessibilityElement(children: .combine)").count - 1, 2)
+        let head = try XCTUnwrap(Self.balanced(noGoal, from: "VStack(alignment: .leading, spacing: Metrics.gap) {"))
+        XCTAssertTrue(head.contains("Text(Copy.unreadableHeadline)"))
+        XCTAssertTrue(head.contains("Text(Copy.unreadableLine)"))
+        XCTAssertTrue(head.contains(".accessibilityAddTraits(.isHeader)"))
+        let afterHead = try XCTUnwrap(noGoal.range(of: "Text(Copy.unreadableLine)"))
+        XCTAssertTrue(noGoal[afterHead.upperBound...].contains(".accessibilityElement(children: .combine)\n        .accessibilityFocused($leadFocused)"),
+                      "the headline group is the lead")
+        let body = try XCTUnwrap(Self.balanced(noGoal, from: "VStack(alignment: .leading, spacing: Metrics.lineGap) {"))
+        XCTAssertTrue(body.contains("bodyLine(Copy.healthUnreadable)"))
+        XCTAssertTrue(body.contains("if let endTimeLine { bodyLine(endTimeLine) }"))
+        let afterBody = try XCTUnwrap(noGoal.range(of: "if let endTimeLine { bodyLine(endTimeLine) }"))
+        XCTAssertTrue(noGoal[afterBody.upperBound...].hasPrefix("\n        }\n        .accessibilityElement(children: .combine)"))
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame
