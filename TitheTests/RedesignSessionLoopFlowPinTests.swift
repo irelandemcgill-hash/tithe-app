@@ -372,20 +372,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(ShieldPause.isPaused(phase: .idle, isAuthorized: false), "Home's getter is unchanged")
     }
 
-    /// P-150 with the count; PROPOSED P-171 for one app and P-172 when the count is unknown.
+    /// DATED CORRECTION 2026-10-01 (her handoff, register addendum 56): P-171 is withdrawn (P-175
+    /// replaces it, built behind the R-H2 switch in T2); one app reads P-172 meanwhile. P-149 is
+    /// retired on U2, so its assertion goes; P-173 and P-174 are pinned in `test_u2FollowsHerHandoff`.
     ///
-    /// *** NAMED MUTANTS `u2-one-app-plural` (P-150 for 1) and `u2-no-count-blank` (P-150 with "0"): each dies. ***
+    /// *** NAMED MUTANTS `u2-one-app-plural` ("the 1 apps": the guard back to `> 0`) and
+    /// `u2-no-count-blank` (P-150 with "0"): each dies. ***
     func test_u2OpenLineNamesTheAppCount() {
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 14),
                        "Screen Time access was turned off, so the 14 apps are open.")   // P-150
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 1),
-                       "Screen Time access was turned off, so the app is open.")        // P-171 PROPOSED
+                       "Screen Time access was turned off, so your apps are open.")     // P-172 until R-H2's go
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: nil),
-                       "Screen Time access was turned off, so your apps are open.")     // P-172 PROPOSED
+                       "Screen Time access was turned off, so your apps are open.")     // P-172
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 0), ShieldScreen.pausedOpenLine(appCount: nil))
-        XCTAssertEqual(ShieldScreen.Copy.pausedEyebrow, "Shield paused")                // P-149
         XCTAssertEqual(ShieldScreen.Copy.pausedResumeLine, "Turn access back on and the shield resumes.")   // P-151
-        XCTAssertEqual(ShieldScreen.Copy.openSettings, "Open Settings")
+        XCTAssertEqual(ShieldScreen.Copy.openSettings, "Open Settings")                 // R-H1: not P-180
         XCTAssertEqual(ShieldScreen.Copy.endNow, "End now")
     }
 
@@ -406,24 +408,23 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let layout = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLayout(_ pause: Pause) -> some View {"))
         let column = try XCTUnwrap(Self.balanced(shield, from: "private func pausedColumn(_ pause: Pause) -> some View {"))
         let foot = try XCTUnwrap(Self.balanced(shield, from: "private var pausedFoot: some View {"))
-        let line = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLine(_ text: String) -> some View {"))
         for part in [layout, column, foot] {
             XCTAssertFalse(part.contains("HomeBoardPhoto"))
             XCTAssertFalse(part.contains("cell("))
             XCTAssertFalse(part.contains("offlineNotice"))
             XCTAssertFalse(part.contains("Copy.endEarly"))
         }
-        XCTAssertTrue(column.contains("Text(Copy.pausedEyebrow)"))
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): no eyebrow, three lines at her
+        // sizes, 8 apart; pinned in `test_u2FollowsHerHandoff`.
+        XCTAssertFalse(column.contains("Copy.pausedEyebrow"))
         XCTAssertTrue(column.contains("timeLeftGroup"))
-        XCTAssertTrue(column.contains("pausedLine(pause.openLine)"))
-        XCTAssertTrue(column.contains("pausedLine(Copy.pausedResumeLine)"))
-        XCTAssertTrue(line.contains(".font(TitheTypography.homeStatementBody)"))
-        XCTAssertTrue(line.contains(".titheLineBox(.homeStatementBody)"))
+        XCTAssertTrue(column.contains("pausedOpenLineView(pause)"))
+        XCTAssertTrue(column.contains("pausedInstruction(Copy.pausedResumeLine)"))
+        XCTAssertTrue(column.contains("pausedLine(Copy.pausedEndLine)"))
         XCTAssertTrue(foot.contains("TithePillButton(Copy.openSettings, style: .glass, action: openSettingsAction)"))
         XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endNow, action: endNowAction)"))
         XCTAssertTrue(layout.contains(".safeAreaInset(edge: .bottom, spacing: 0) { pausedFoot }"), "ending is always on screen")
         XCTAssertEqual(ShieldScreen.Metrics.pausedContentTop, 150)
-        XCTAssertEqual(ShieldScreen.Metrics.pausedLineGap, 12)
         XCTAssertEqual(ShieldScreen.Metrics.pausedEndNowHeight, 44)
     }
 
@@ -506,8 +507,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let end = try XCTUnwrap(screens.range(of: "struct CommitUnlockScreen: View {", range: start.upperBound..<screens.endIndex))
         let shield = String(screens[start.upperBound..<end.lowerBound])
         XCTAssertTrue(shield.contains("@AccessibilityFocusState private var eyebrowFocused: Bool"))
+        // DATED NOTE 2026-10-01 (her handoff, R-U2-5): U2's landing is its time group, not an eyebrow.
         XCTAssertEqual(shield.components(separatedBy: ".accessibilityFocused($eyebrowFocused)").count - 1, 2,
-                       "both eyebrows, S5's and U2's")
+                       "S5's eyebrow and U2's time group")
         XCTAssertTrue(shield.contains(".onChange(of: pause != nil) { wasPaused, isPaused in"))
         XCTAssertTrue(shield.contains("if Self.announcesSwitch(wasPaused: wasPaused, isPaused: isPaused) { announceSwitch() }"))
         XCTAssertTrue(shield.contains("if Self.announcesOnAppear(isPaused: pause != nil) { announceSwitch() }"))
@@ -521,12 +523,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     ///
     /// *** NAMED MUTANT `u2b-unlabelled` (the group's `.accessibilityLabel` deleted): dies. ***
     func test_u2TimeLeftIsSpokenInWords() throws {
-        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes"),
+        // DATED CORRECTION 2026-10-01 (her handoff): the group takes its caption, so U2 is spoken
+        // "1 hour, 27 minutes, paused" and S5 as before.
+        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes", caption: ShieldScreen.Copy.timeLeftCaption),
                        "1 hour, 27 minutes, left to reclaim")
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
-        let group = try XCTUnwrap(Self.balanced(screens, from: "private var timeLeftGroup: some View {"))
+        let group = try XCTUnwrap(Self.balanced(screens, from: "private func timeLeftGroup(caption: String, figure: Font, tracking: CGFloat) -> some View {"))
         XCTAssertTrue(group.contains(".accessibilityElement(children: .combine)"))
-        XCTAssertTrue(group.contains(".accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft))"))
+        XCTAssertTrue(group.contains(".accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft, caption: caption))"))
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("timeLeftSpoken: RedesignSessionLoopMapping.spokenDuration(seconds: remaining)"))
     }
@@ -579,6 +583,43 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let fence = try XCTUnwrap(flow.range(of: "#if DEBUG", options: .backwards, range: flow.startIndex..<seed.lowerBound))
         let close = try XCTUnwrap(flow.range(of: "#endif", range: fence.upperBound..<flow.endIndex))
         XCTAssertLessThan(seed.lowerBound, close.lowerBound, "the seed read sits inside its DEBUG fence")
+    }
+
+    // MARK: - Her U2 handoff (register section T addendum 56)
+
+    /// Her U2: no eyebrow; the time at 96 over P-173 "paused"; three lines, 8 apart: line 1 at 17
+    /// and 75%, the instruction at 19 in full cream, P-174 at 17 and 75%.
+    ///
+    /// *** NAMED MUTANTS `u2h-eyebrow-back` (a `Text(` before the time group in `pausedColumn`),
+    /// `u2h-112` (the paused figure on `shieldTimeLeftFigure`), `u2h-instruction-75` (P-151 at
+    /// `TitheDark.ink75`), `u2h-no-end-line` (P-174 not drawn) and `u2h-gap-12`: each dies. ***
+    func test_u2FollowsHerHandoff() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen: View {").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.upperBound..<$0.lowerBound]) }
+        })
+        let column = try XCTUnwrap(Self.balanced(shield, from: "private func pausedColumn(_ pause: Pause) -> some View {"))
+        let group = try XCTUnwrap(column.range(of: "timeLeftGroup(caption: Copy.pausedCaption, figure: TitheTypography.exitGateFigureLarge,"))
+        XCTAssertFalse(column[column.startIndex..<group.lowerBound].contains("Text("), "no eyebrow above the time")
+        let open = try XCTUnwrap(column.range(of: "pausedOpenLineView(pause)"))
+        let instruction = try XCTUnwrap(column.range(of: "pausedInstruction(Copy.pausedResumeLine)"))
+        let end = try XCTUnwrap(column.range(of: "pausedLine(Copy.pausedEndLine)"))
+        XCTAssertLessThan(group.lowerBound, open.lowerBound)
+        XCTAssertLessThan(open.lowerBound, instruction.lowerBound)
+        XCTAssertLessThan(instruction.lowerBound, end.lowerBound)
+        let line = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLine(_ text: String) -> some View {"))
+        XCTAssertTrue(line.contains(".font(TitheTypography.bodyMedium)"))
+        XCTAssertTrue(line.contains(".foregroundStyle(TitheDark.ink75)"))
+        let lead = try XCTUnwrap(Self.balanced(shield, from: "private func pausedInstruction(_ text: String) -> some View {"))
+        XCTAssertTrue(lead.contains(".font(TitheTypography.subLarge)"))
+        XCTAssertTrue(lead.contains(".foregroundStyle(TitheDark.ink)"))
+        XCTAssertFalse(lead.contains("TitheDark.ink75"), "the instruction is full cream")
+        XCTAssertEqual(ShieldScreen.Metrics.pausedLineGap, 8)
+        XCTAssertEqual(ShieldScreen.Copy.pausedCaption, "paused")                              // P-173, FINAL, her handoff, addendum 57
+        XCTAssertEqual(ShieldScreen.Copy.pausedEndLine, "If you end now, nothing moves.")      // P-174, FINAL, her handoff, addendum 57
+        XCTAssertFalse(code.contains("Shield paused"), "P-149 is retired on U2")
+        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes", caption: ShieldScreen.Copy.pausedCaption),
+                       "1 hour, 27 minutes, paused")
     }
 
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
@@ -2579,7 +2620,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             (redesign + "CommitFlowSessionScreens.swift", "CommitPathsScreen", [eyebrow: 1]),   // S2 "Where it redirects"
             (redesign + "CommitFlowSessionScreens.swift", "CommitReviewScreen", [key: 1]),      // S3 cell key
             // DATED CORRECTION 2026-10-01 (step 3, U2): a second eyebrow, U2's P-149 "Shield paused".
-            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 2, key: 1]), // S5 session name, U2 eyebrow; cell key
+            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 1, key: 1]), // S5 session name; cell key. DATED CORRECTION 2026-10-01 (her handoff): U2's P-149 eyebrow is retired
             (redesign + "CommitFlowSessionScreens.swift", "CommitUnlockScreen", [:]),
             (redesign + "ConsequenceScreens.swift", "ConsequenceCarriedScreen", [:]),
             (redesign + "ConsequenceScreens.swift", "ConsequenceCompletedScreen", [:]),

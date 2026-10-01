@@ -387,9 +387,15 @@ struct CommitReviewScreen: View {
 /// U2 (step 3, Task 19; `screenshots/universal/U2 Active Screen Time revoked.png`; P-149 to P-151
 /// FINAL by addendum 47): Screen Time access is off while the hour runs. The board's own words:
 /// "Same layout as S5 with the photo dropped and the terms cells replaced by the plain fact."
-/// The eyebrow is P-149, the time left keeps counting, the two lines are P-150 (P-171 / P-172
+/// As first built (superseded below by her handoff): the eyebrow is P-149, the time left keeps counting, the two lines are P-150 (P-171 / P-172
 /// PROPOSED for one app or no count) and P-151, then "Open Settings" and the quiet "End now".
 /// No "End early" and no U3 line while paused (R-U2-4).
+///
+/// Her U2 handoff (2026-10-01, register addendum 56): no eyebrow (P-149 retired on U2); the time
+/// at 96 (`exitGateFigureLarge`) over P-173 "paused"; line 1 (P-150 / P-172, 17 at 75%), the
+/// instruction P-151 (19, full cream) and P-174 (17 at 75%), 8 apart; then "Open Settings" (R-H1:
+/// the public URL opens Tithe's own page, so P-180 is held) and the quiet "End now". With no
+/// eyebrow the time group is the header and VoiceOver's landing (R-U2-5).
 struct ShieldScreen: View {
     /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
     /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
@@ -414,7 +420,7 @@ struct ShieldScreen: View {
     var isOnline: Bool = true
     /// Q6: what a swipe down does (the container's `dismiss()`); nil draws no gesture.
     var stepAsideAction: (() -> Void)? = nil
-    /// U2: the paused state's open line (P-150 / P-171 / P-172); nil draws S5.
+    /// U2: the paused state's open line (P-150 / P-172); nil draws S5.
     struct Pause: Equatable {
         let openLine: String
     }
@@ -520,9 +526,9 @@ struct ShieldScreen: View {
         pause == nil ? stepAside : nil
     }
 
-    /// U2F, a11y (b): the figure group's spoken label, the existing caption after the words.
-    static func timeLeftAccessibilityLabel(spoken: String) -> String {
-        "\(spoken), \(Copy.timeLeftCaption)"
+    /// U2F, a11y (b): the figure group's spoken label, its caption after the words.
+    static func timeLeftAccessibilityLabel(spoken: String, caption: String) -> String {
+        "\(spoken), \(caption)"
     }
 
     /// Q6's swipe. `minimumDistance: 0` so the first change arrives at touch-down, before the
@@ -576,7 +582,8 @@ struct ShieldScreen: View {
 
             Spacer().frame(height: Metrics.columnGap)
 
-            timeLeftGroup
+            timeLeftGroup(caption: Copy.timeLeftCaption, figure: TitheTypography.shieldTimeLeftFigure,
+                          tracking: TitheTypography.RedesignTracking.shieldTimeLeftFigure)
 
             if shieldedLabel != nil || stake != nil {
                 Spacer().frame(height: Metrics.columnGap)
@@ -612,23 +619,24 @@ struct ShieldScreen: View {
         }
     }
 
-    /// The time left and its caption, S5's and U2's alike.
-    private var timeLeftGroup: some View {
+    /// The time left and its caption: S5's "left to reclaim" at the S5 size; U2's P-173 "paused" at
+    /// her 96 (`exitGateFigureLarge`, the size E2 draws its time left at).
+    private func timeLeftGroup(caption: String, figure: Font, tracking: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(timeLeft)
-                .font(TitheTypography.shieldTimeLeftFigure)
-                .tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)
+                .font(figure)
+                .tracking(tracking)
                 .foregroundStyle(TitheDark.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(Metrics.figureMinimumScale)
             Spacer().frame(height: Metrics.figureToCaption)
-            Text(Copy.timeLeftCaption)
+            Text(caption)
                 .font(TitheTypography.bodyLarge)
                 .foregroundStyle(TitheDark.ink75)
                 .titheLineBox(.homeFigureCaption)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft))
+        .accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft, caption: caption))
     }
 
     /// The foot, pinned to the bottom in `.safeAreaInset(edge: .bottom)` (T1, addendum 48): U3's
@@ -668,20 +676,17 @@ struct ShieldScreen: View {
     private func pausedColumn(_ pause: Pause) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer().frame(height: Metrics.pausedContentTop)
-            Text(Copy.pausedEyebrow)
-                .font(TitheTypography.microValue)
-                .tracking(TitheTypography.RedesignTracking.microValue)
-                .textCase(.uppercase)
-                .foregroundStyle(TitheDark.ink85)
-                .titheLineBox(.microValue)
+            // Her handoff: no eyebrow. The time is read first, so it is the header and VoiceOver's
+            // landing after the S5/U2 switch (R-U2-5).
+            timeLeftGroup(caption: Copy.pausedCaption, figure: TitheTypography.exitGateFigureLarge,
+                          tracking: TitheTypography.RedesignTracking.exitGateFigureLarge)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($eyebrowFocused)
             Spacer().frame(height: Metrics.columnGap)
-            timeLeftGroup
-            Spacer().frame(height: Metrics.columnGap)
             VStack(alignment: .leading, spacing: Metrics.pausedLineGap) {
-                pausedLine(pause.openLine)
-                pausedLine(Copy.pausedResumeLine)
+                pausedOpenLineView(pause)
+                pausedInstruction(Copy.pausedResumeLine)
+                pausedLine(Copy.pausedEndLine)
             }
             Spacer(minLength: Metrics.columnGap)
         }
@@ -689,12 +694,27 @@ struct ShieldScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// The board's Roman 20 / 1.35 at 75% (H1's body token).
+    /// Line 1. T2 adds the inline app name (P-175) behind its switch; otherwise the string.
+    @ViewBuilder
+    private func pausedOpenLineView(_ pause: Pause) -> some View {
+        pausedLine(pause.openLine)
+    }
+
+    /// Her 17 at 75% (lines 1 and 3).
     private func pausedLine(_ text: String) -> some View {
         Text(text)
-            .font(TitheTypography.homeStatementBody)
+            .font(TitheTypography.bodyMedium)
             .foregroundStyle(TitheDark.ink75)
-            .titheLineBox(.homeStatementBody)
+            .titheLineBox(.homeStatusBody)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Her 19 in full cream: the instruction (P-151).
+    private func pausedInstruction(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.subLarge)
+            .foregroundStyle(TitheDark.ink)
+            .titheLineBox(.labelLarge)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -712,10 +732,11 @@ struct ShieldScreen: View {
         .background(TitheDark.ground)
     }
 
-    /// U2's first line: P-150 with the count; P-171 for one app and P-172 with no count (PROPOSED).
+    /// U2's line 1: P-150 for two or more; P-172 for none, and for one until R-H2's go (T2).
+    /// P-171 is withdrawn: her P-175 names the one app instead (addendum 56).
     static func pausedOpenLine(appCount: Int?) -> String {
-        guard let appCount, appCount > 0 else { return Copy.pausedOpenNoCount }
-        return appCount == 1 ? Copy.pausedOpenOneApp : String(format: Copy.pausedOpenFormat, String(appCount))
+        guard let appCount, appCount > 1 else { return Copy.pausedOpenNoCount }
+        return String(format: Copy.pausedOpenFormat, String(appCount))
     }
 
     /// U3: P-152 offline, nothing online.
@@ -793,14 +814,14 @@ struct ShieldScreen: View {
         static func destinationLine(_ destination: String) -> String {
             RedesignHomeScreen.destinationLine(destination)
         }
-        /// P-149 (FINAL, addendum 47): U2's eyebrow.
-        static let pausedEyebrow = "Shield paused"
-        /// P-150 (FINAL, addendum 47), filled with the shielded app count.
+        /// P-173 (FINAL, her handoff, addendum 57; register addendum 56): U2's caption under the time, every form.
+        static let pausedCaption = "paused"
+        /// P-150 (FINAL, addendum 47), filled with the shielded app count (two or more).
         static let pausedOpenFormat = "Screen Time access was turned off, so the %@ apps are open."
-        /// P-171 (PROPOSED, her word before landing): P-150 for one app.
-        static let pausedOpenOneApp = "Screen Time access was turned off, so the app is open."
-        /// P-172 (PROPOSED, her word before landing): P-150 when the count is unknown.
+        /// P-172 (named by her handoff as the count-unknown form; O-1): no count, and one app until R-H2's go.
         static let pausedOpenNoCount = "Screen Time access was turned off, so your apps are open."
+        /// P-174 (FINAL, her handoff, addendum 57; register addendum 56): U2's third line, every form.
+        static let pausedEndLine = "If you end now, nothing moves."
         /// P-151 (FINAL, addendum 47).
         static let pausedResumeLine = "Turn access back on and the shield resumes."
         /// FINAL (copy register: `GateScreenTimeScreen.Copy.primaryCTA`, private to that file).
@@ -855,8 +876,8 @@ struct ShieldScreen: View {
         static let space = "ShieldScreen.space"
         /// U2: the column's `padding-top:150px` (no photograph).
         static let pausedContentTop: CGFloat = 150
-        /// U2: the two lines' `gap:12px`.
-        static let pausedLineGap: CGFloat = 12
+        /// U2: her 8 between the three lines (addendum 56; the board's 12 is retired).
+        static let pausedLineGap: CGFloat = 8
         /// U2: "End now"'s `height:44px` row.
         static let pausedEndNowHeight: CGFloat = 44
     }
