@@ -743,4 +743,48 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
     expect(res.outcome).not.toBe("withdrawn");
     expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(true);
   });
+
+  // P1-1 (review of the C-2 commit): Plaid's docs say a posted row RARELY
+  // arrives without `pending_transaction_id`. The pending id is in `removed`,
+  // the posted row is in `added`, and nothing links them. Withdrawing before
+  // firstMatch would mark a member who paid as withdrawn.
+  test("pending id in `removed` with an UNLINKED posted row that settles: match on the posted row, never withdrawn", async () => {
+    // *** NAMED MUTANT M-P1a — an unconditional `continue` in the removal branch. Dies here.
+    await storePendingMatch();
+    drain({
+      removed: [{ transaction_id: "pend-1", account_id: DEST }],
+      added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: null, pending: false })],
+    });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("match");
+    expect(res.results["ob-1"].outcome).toBe("match");
+    expect(res.match).toEqual(expect.objectContaining({ transactionID: "post-1", wasPending: false }));
+    const doc = db.__getDoc(`users/${UID}/witness/ob-1`);
+    expect(doc.transactionID).toBe("post-1");
+    expect(doc.wasPending).toBe(false);
+  });
+
+  test("pending id in `removed` with an unlinked posted row of a DIFFERENT amount: withdrawn, doc deleted", async () => {
+    await storePendingMatch();
+    drain({
+      removed: [{ transaction_id: "pend-1", account_id: DEST }],
+      added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: null, pending: false, amount: -30 })],
+    });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("withdrawn");
+    expect(res.results["ob-1"]).toEqual({ outcome: "withdrawn" });
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+  });
+
+  test("a pending row added AND removed in the same drain, no stored match: noMatch, no doc", async () => {
+    // *** NAMED MUTANT M-P1b — the fresh match reads `candidates`, not `live`. Dies here.
+    await seedConsentedItem();
+    drain({
+      added: [settlingTxn({ transaction_id: "pend-x", pending: true })],
+      removed: [{ transaction_id: "pend-x", account_id: DEST }],
+    });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("noMatch");
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+  });
 });

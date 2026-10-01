@@ -339,6 +339,9 @@ exports.witnessCheck = onCall(
       // ENG-3 C-2: the destination-account transaction ids Plaid REMOVED in
       // this drain (transactionsSync.js). Read only by the pending branch below.
       const removedSet = new Set(removedIds ?? []);
+      // P1-1: a row Plaid removed in this same drain is not live money and
+      // must never be matched fresh (pending added then removed in one drain).
+      const live = candidates.filter((c) => !removedSet.has(c.transactionID));
 
       // One transfer settles one obligation — the spent-set is PERSISTED.
       // Read ONCE for the whole list, and kept current inside the loop so a
@@ -405,10 +408,20 @@ exports.witnessCheck = onCall(
           // posts, so a removal alone is not a reversal. Same shape as the
           // contradiction branch above; §3.3 holds (removes a document, never
           // adds one).
+          //
+          // P1-1: Plaid's docs say the posted row RARELY lacks
+          // pending_transaction_id. Then the pending id is in `removed`, the
+          // posted row is in `added`, and nothing links them. So the stale
+          // pending doc goes, but the obligation is withdrawn ONLY when no
+          // live row settles it; otherwise it falls through to the fresh
+          // match below, which records the posted row with outcome "match".
           if (removedSet.has(existing.transactionID)) {
             await witnessCol.doc(ob.obligationID).delete();
-            results[ob.obligationID] = { outcome: "withdrawn" };
-            continue;
+            if (!firstMatch(live, item.accountId, ob.obligationID, ob.amount,
+                            ob.incurredAt, alreadySpent)) {
+              results[ob.obligationID] = { outcome: "withdrawn" };
+              continue;
+            }
           }
           // No posted form in this drain: fall through to firstMatch, exactly
           // as the pre-patch code did. Deliberately NOT short-circuited to
@@ -429,13 +442,13 @@ exports.witnessCheck = onCall(
         }
 
         const match = firstMatch(
-          candidates, item.accountId, ob.obligationID, ob.amount, ob.incurredAt, alreadySpent);
+          live, item.accountId, ob.obligationID, ob.amount, ob.incurredAt, alreadySpent);
         if (!match) {
           results[ob.obligationID] = { outcome: "noMatch" };
           continue;
         }
 
-        const matched = candidates.find((c) => c.transactionID === match.transactionID);
+        const matched = live.find((c) => c.transactionID === match.transactionID);
         await witnessCol.doc(ob.obligationID).set({
           transactionID: match.transactionID,
           pendingTransactionID: matched?.pendingTransactionID ?? null,
