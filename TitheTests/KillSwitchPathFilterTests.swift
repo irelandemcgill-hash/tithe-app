@@ -113,15 +113,47 @@ final class KillSwitchPathFilterTests: XCTestCase {
                        "the pre-filter condition let an invisible Future seed commit itself")
     }
 
+    /// DATED CORRECTION 2026-10-01 (register section T addendum 55): Philanthropy is still DRAWN
+    /// whatever the savings switch says, but it commits only while Philanthropy is on. The savings
+    /// claim this test makes is unchanged; `testTheForkCannotCommitPhilanthropy` holds the new rule.
     func testTheCtaIsUnchangedForEveryPathTheListStillDraws() {
-        for path in [RedesignOnboardingPath.fitness, .philanthropy] {
-            XCTAssertTrue(ForkScreen.canContinue(selection: path, savingsEnabled: false),
-                          "\(path) is drawn whatever the switch says, so selecting it must still commit")
-            XCTAssertTrue(ForkScreen.canContinue(selection: path, savingsEnabled: true))
-        }
+        XCTAssertTrue(ForkScreen.canContinue(selection: .fitness, savingsEnabled: false))
+        XCTAssertTrue(ForkScreen.canContinue(selection: .fitness, savingsEnabled: true))
+        XCTAssertTrue(ForkScreen.canContinue(selection: .philanthropy, savingsEnabled: false, philanthropyAvailable: true))
+        XCTAssertTrue(ForkScreen.canContinue(selection: .philanthropy, savingsEnabled: true, philanthropyAvailable: true))
         XCTAssertFalse(ForkScreen.canContinue(selection: nil, savingsEnabled: true),
                        "nothing selected is still nothing selected — the shipped `selection != nil` behaviour")
         XCTAssertFalse(ForkScreen.canContinue(selection: nil, savingsEnabled: false))
+    }
+
+    /// *** NAMED MUTANT `fork-cause-continues` (`canContinue` reads `offeredPaths` again): dies. ***
+    func testTheForkCannotCommitPhilanthropy() {
+        XCTAssertFalse(ForkScreen.canContinue(selection: .philanthropy, savingsEnabled: true),
+                       "a resumed .cause seed is not a choice")
+        XCTAssertFalse(ForkScreen.canContinue(selection: .philanthropy, savingsEnabled: false))
+        XCTAssertTrue(ForkScreen.canContinue(selection: .philanthropy, savingsEnabled: true, philanthropyAvailable: true))
+        XCTAssertTrue(ForkScreen.canContinue(selection: .fitness, savingsEnabled: false))
+        XCTAssertTrue(ForkScreen.canContinue(selection: .future, savingsEnabled: true))
+    }
+
+    /// *** NAMED MUTANTS `fork-cell-tappable` (drop `.disabled(!isAvailable)` from `TithePathCell`),
+    /// `fork-name-undimmed` (drop the `TitheOpacity.heavy` on the name) and `fork-no-option-state`
+    /// (the fork passes `path.line` and `selection == path` again): each dies.
+    /// Controller ruling: the dim is `TitheOpacity.heavy` (0.6), not `.disabled` (0.4); nothing
+    /// below 55%. ***
+    func testTheForkDrawsPhilanthropyAsComingSoon() throws {
+        let fork = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ForkScreen.swift"))
+        XCTAssertTrue(fork.contains("RedesignPathMapping.optionState(path, availableLine: path.line, selected: selection)"))
+        XCTAssertTrue(fork.contains("isAvailable: option.isAvailable"))
+        XCTAssertFalse(fork.contains("isSelected: selection == path"), "a coming-soon seed must not be marked")
+        let blocks = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/Redesign/OnboardingContentBlocks.swift"))
+        let cell = try XCTUnwrap(blocks.range(of: "struct TithePathCell").map {
+            String(blocks[$0.lowerBound...].prefix(upTo: blocks.range(of: "enum Metrics", range: $0.upperBound..<blocks.endIndex)!.lowerBound))
+        })
+        XCTAssertTrue(cell.contains(".disabled(!isAvailable)"), "a coming-soon cell is not a button")
+        XCTAssertTrue(cell.contains("TitheOpacity.heavy"), "its name is dimmed")
+        XCTAssertFalse(cell.contains("TitheOpacity.disabled"), "0.4 is below the 55% floor")
+        XCTAssertTrue(cell.contains("TitheHaptics.selection(); action()"), "the live cell's haptic is unchanged (ruling A-3)")
     }
 
     // MARK: - M5 — the seed is false until the fetch returns

@@ -197,6 +197,10 @@ struct TithePathCell: View {
     let name: String
     let line: String
     let isSelected: Bool
+    /// Register section T addendum 55. False draws the "Coming soon" variant: the name dimmed to
+    /// `TitheOpacity.heavy` (controller ruling: nothing below 55%), the line as passed (P-183),
+    /// not a button, never selected.
+    var isAvailable: Bool = true
     let action: () -> Void
 
     var body: some View {
@@ -213,7 +217,8 @@ struct TithePathCell: View {
                 Text(name)
                     .font(TitheTypography.blockTitle)
                     .tracking(TitheTypography.RedesignTracking.blockTitle)
-                    .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.statementInk)
+                    .foregroundStyle((isSelected ? TitheColors.espressoDeep : TitheColors.statementInk)
+                        .opacity(isAvailable ? 1 : TitheOpacity.heavy))
                     .titheLineBox(.blockTitle)
                 Text(line)
                     .font(isSelected ? TitheTypography.subtitleSmall : TitheTypography.bodySmall)
@@ -231,6 +236,9 @@ struct TithePathCell: View {
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
         }
         .buttonStyle(.plain)
+        // Register section T addendum 55: a coming-soon option is not a button (no haptic, no
+        // selection); VoiceOver reads it dimmed.
+        .disabled(!isAvailable)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
