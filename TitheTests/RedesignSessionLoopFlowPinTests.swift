@@ -531,6 +531,13 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let group = try XCTUnwrap(Self.balanced(screens, from: "private func timeLeftGroup(caption: String, figure: Font, tracking: CGFloat) -> some View {"))
         XCTAssertTrue(group.contains(".accessibilityElement(children: .combine)"))
         XCTAssertTrue(group.contains(".accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft, caption: caption))"))
+        // T1 review follow-up (2026-10-01): the group draws the figure and tracking it is GIVEN, so S5
+        // and U2 keep their own sizes.
+        //
+        // *** NAMED MUTANT `u2-group-hardcodes-figure` (`.font(TitheTypography.shieldTimeLeftFigure)`
+        // inside the group): dies. ***
+        XCTAssertTrue(group.contains(".font(figure)"), "the group takes its figure")
+        XCTAssertTrue(group.contains(".tracking(tracking)"), "the group takes its tracking")
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("timeLeftSpoken: RedesignSessionLoopMapping.spokenDuration(seconds: remaining)"))
     }
