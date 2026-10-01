@@ -410,6 +410,9 @@ struct ShieldScreen: View {
     @State private var columnTop: CGFloat = 0
     /// Whether the drag in progress began with the column at its top; nil between drags.
     @State private var dragBeganAtTop: Bool?
+    /// Where U3's notice sits (`offlineNoticeInFoot`): the foot at 100% text, the column's end at
+    /// an accessibility size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         // Step 3 picture fixes, T1 (her review, addendum 48): the screen reads its own height so
@@ -526,6 +529,14 @@ struct ShieldScreen: View {
 
             // The board's `flex:1` before the foot; at least the column's gap above it.
             Spacer(minLength: Metrics.columnGap)
+
+            // 2026-09-30 (fix-c, batch B review): at an accessibility size U3's notice ends the
+            // column, so it scrolls, and the foot keeps only "End early" (on the SE at AX5 the
+            // notice in the foot took about 265pt and cut "left to reclaim" mid-glyph).
+            if !noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {
+                offlineNoticeLine(notice)
+                Spacer().frame(height: Metrics.columnGap)
+            }
         }
         .padding(.horizontal, Metrics.gutter)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -543,13 +554,9 @@ struct ShieldScreen: View {
     private var foot: some View {
         VStack(alignment: .leading, spacing: Metrics.columnGap) {
             // U3: the board's foot of the column, after its `flex:1`; "End early" stays under it.
-            if let notice = Self.offlineNotice(isOnline: isOnline) {
-                // R1 (T4, 2026-09-30): the notice at 16 (the board's Roman 15).
-                Text(notice)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheDark.ink70)
-                    .titheLineBox(.bodySmall)
-                    .fixedSize(horizontal: false, vertical: true)
+            // At an accessibility size the notice ends the column instead (`noticeInFoot`).
+            if noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {
+                offlineNoticeLine(notice)
             }
 
             HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)
@@ -563,6 +570,25 @@ struct ShieldScreen: View {
     /// U3: P-152 offline, nothing online.
     static func offlineNotice(isOnline: Bool) -> String? {
         isOnline ? nil : Copy.offlineNotice
+    }
+
+    /// U3's place (2026-09-30, fix-c): the pinned foot at every size but an accessibility one,
+    /// where the notice ends the scrolling column and the foot keeps only "End early".
+    static func offlineNoticeInFoot(isAccessibilitySize: Bool) -> Bool {
+        !isAccessibilitySize
+    }
+
+    private var noticeInFoot: Bool {
+        Self.offlineNoticeInFoot(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
+
+    /// U3's line, wherever it sits. R1 (T4, 2026-09-30): the notice at 16 (the board's Roman 15).
+    private func offlineNoticeLine(_ notice: String) -> some View {
+        Text(notice)
+            .font(TitheTypography.bodySmall)
+            .foregroundStyle(TitheDark.ink70)
+            .titheLineBox(.bodySmall)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// One of the two cells. Only the shielded cell carries the red edge (her red-edge rule).

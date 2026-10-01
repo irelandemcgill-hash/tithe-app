@@ -314,7 +314,8 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let cells = try XCTUnwrap(column.range(of: "cell(key: Copy.ifEndedEarlyKey"), "S5's stake cell")
         let flex = try XCTUnwrap(column.range(of: "Spacer(minLength: Metrics.columnGap)", range: cells.upperBound..<column.endIndex),
                                  "the column's flexible space after the cells")
-        let notice = try XCTUnwrap(column.range(of: "if let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        // 2026-09-30 (fix-c): at 100% text the notice is the foot's; the needle names the foot's arm.
+        let notice = try XCTUnwrap(column.range(of: "if noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {"))
         let endEarly = try XCTUnwrap(column.range(of: "HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"),
                                      "End early stays, drawn outside the offline gate")
         XCTAssertTrue(flex.upperBound <= notice.lowerBound, "the notice sits at the foot, after the flexible space")
@@ -2105,11 +2106,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(fits.contains("foot"), "the foot is outside the scroll fallback")
         let column = try XCTUnwrap(Self.balanced(shield, from: "private func column(contentTop: CGFloat) -> some View {"))
         XCTAssertFalse(column.contains("HomeQuietLink"), "End early is not in the column")
-        XCTAssertFalse(column.contains("offlineNotice"), "the U3 notice is not in the column")
+        // 2026-09-30 (fix-c, batch B review): the U3 notice may sit in the column ONLY under the
+        // accessibility branch (`!noticeInFoot`), at the column's end so it scrolls; at 100% text it
+        // stays in the foot. The column names it in that one guarded arm and nowhere else.
+        let columnArm = "if !noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {"
+        XCTAssertEqual(column.components(separatedBy: "Self.offlineNotice(").count - 1, 1, "the column reads the notice once")
+        XCTAssertTrue(column.contains(columnArm), "the U3 notice is in the column only under the accessibility branch")
+        let flex = try XCTUnwrap(column.range(of: "Spacer(minLength: Metrics.columnGap)"))
+        let arm = try XCTUnwrap(column.range(of: columnArm))
+        XCTAssertLessThan(flex.lowerBound, arm.lowerBound, "the column's notice is its last element, after the cells")
         XCTAssertTrue(column.contains("Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)"),
                       "Q6: the column's top is still measured")
         let foot = try XCTUnwrap(Self.balanced(shield, from: "private var foot: some View {"))
-        XCTAssertTrue(foot.contains("if let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        XCTAssertTrue(foot.contains("if noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        let inFootRule = try XCTUnwrap(Self.balanced(shield, from: "private var noticeInFoot: Bool {"))
+        XCTAssertTrue(inFootRule.contains("Self.offlineNoticeInFoot(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)"))
+        XCTAssertTrue(shield.contains("@Environment(\\.dynamicTypeSize) private var dynamicTypeSize"))
         XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"))
         // 2026-09-30 (fix-b, batch A review): the foot sits on the ground, so a column scrolled
         // under it at an accessibility size never shows through "End early" or the U3 notice.
@@ -2117,6 +2129,23 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         // *** NAMED MUTANT `fixb-foot-no-ground`: the foot's `.background(TitheDark.ground)` removed; dies. ***
         XCTAssertTrue(foot.hasSuffix(".background(TitheDark.ground)\n    "), "the foot's last modifier is the ground")
         XCTAssertEqual(foot.components(separatedBy: ".background(TitheDark.ground)").count - 1, 1)
+    }
+
+    /// 2026-09-30 (fix-c, batch B review): on an iPhone SE at AX5 the U3 notice in the pinned foot
+    /// took about 265pt and cut "left to reclaim" mid-glyph. At an accessibility size the notice
+    /// ends the scrolling column instead, and the foot keeps only "End early"; at every other size
+    /// it stays in the foot exactly as before.
+    ///
+    /// *** NAMED MUTANT `fixc-notice-always-in-foot` (`offlineNoticeInFoot` answers true): dies on
+    /// the accessibility rows. ***
+    func test_shieldOfflineNoticeLeavesTheFootAtAccessibilitySizes() {
+        let rows: [(size: DynamicTypeSize, inFoot: Bool)] = [
+            (.xSmall, true), (.large, true), (.xxxLarge, true),
+            (.accessibility1, false), (.accessibility3, false), (.accessibility5, false),
+        ]
+        for row in rows {
+            XCTAssertEqual(ShieldScreen.offlineNoticeInFoot(isAccessibilitySize: row.size.isAccessibilitySize), row.inFoot, "\(row.size)")
+        }
     }
 
     // MARK: - Step 3 picture fixes, T2: the DEBUG seed that draws E9's Health form
