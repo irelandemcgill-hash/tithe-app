@@ -183,8 +183,9 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertFalse(body.contains("Copy.headline"), "E1 has no headline")
         XCTAssertFalse(body.contains("This is what keeping"), "the retired headline is gone")
         XCTAssertTrue(body.contains("Copy.consistencyLine(hours: yearHoursLabel)"), "the line quotes the year tile in hours")
-        // 2026-09-30 (picture fixes T5, R2): under 70 s the projection rounds to 0 h, so the tiles
-        // and the P-157 line are drawn only when the mapping supplies them (no zero-value cell).
+        // 2026-09-30 (picture fixes T5, R2): under 2 whole minutes (1m × 52 = 52m rounds to 0 h)
+        // the projection rounds to 0 h, so the tiles and the P-157 line are drawn only when the
+        // mapping supplies them (no zero-value cell).
         XCTAssertTrue(body.contains("if let monthLabel, let yearLabel {"), "the tiles are optional")
         XCTAssertTrue(body.contains("if let yearHoursLabel {"), "the P-157 line is optional")
     }

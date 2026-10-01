@@ -702,8 +702,8 @@ private struct ShieldColumnTopKey: PreferenceKey {
 /// E1 as the board draws it (step 3, Task 9 and its fix; `Session Loop Workbench.dc.html`, E1):
 /// the flat ground, a left-aligned column at 110 (`gap:22px`), the reclaimed figure (Bold 80) over
 /// "reclaimed so far" (Roman 18 at 75%), the two tiles (label over value), the line quoting the
-/// year tile in whole hours (P-157, Roman 17 at 75%; the tiles and the line are absent under 70
-/// seconds reclaimed, picture fixes R2), and at the foot the glass "Keep reclaiming"
+/// year tile in whole hours (P-157, Roman 17 at 75%; the tiles and the line are absent under 2
+/// whole minutes (1m × 52 = 52m rounds to 0 h), picture fixes R2), and at the foot the glass "Keep reclaiming"
 /// over the quiet-tone "End now". No headline (Q10). The back chevron sits at the board's
 /// `left:22px;top:52px`, 40pt box, glyph 22 at stroke 1.5, cream at 80%.
 ///
@@ -712,8 +712,8 @@ private struct ShieldColumnTopKey: PreferenceKey {
 /// pinned as a source-level invariant, not left to review.
 struct CommitUnlockScreen: View {
     let reclaimedLabel: String
-    /// The two tiles. nil under 70 seconds reclaimed, when the year rounds to 0 h (picture fixes
-    /// R2): no tile is drawn at zero.
+    /// The two tiles. nil under 2 whole minutes (1m × 52 = 52m rounds to 0 h; picture fixes R2):
+    /// no tile is drawn at zero.
     let monthLabel: String?
     let yearLabel: String?
     /// The year tile in whole hours ("28"), `RedesignSessionLoopMapping.unlockLabels`'s; nil with
