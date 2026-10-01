@@ -422,6 +422,35 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(allMet.goals, [.init(line: nil, fraction: 1), .init(line: nil, fraction: 1)])
     }
 
+    /// T7b (2026-10-01, seen in the M4 restore pictures): with no goal readable (no goal keys in the
+    /// App Group, so the one component has a zero target), E7 drew "Apps stay shielded until , or
+    /// until 9:54 AM." The until-line is nil and E7 draws none; no new words.
+    ///
+    /// *** NAMED MUTANT `t7b-always-format` (format the until-line whatever the goals): dies. ***
+    func test_earnBackWithNoGoalReadableDrawsNoUntilLine() throws {
+        typealias C = RedesignSessionLoopMapping.FitnessComponent
+        let end = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 9, minute: 54)))
+        let unread = RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 0, current: 4_500)],
+                                                               scheduledEnd: end, timeZone: utc)
+        XCTAssertNil(unread.untilLine, "no goal, no until-line")
+        XCTAssertTrue(unread.goals.isEmpty)
+        XCTAssertNil(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine)
+        XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 8_000, current: 3_200)],
+                                                                 scheduledEnd: end, timeZone: utc).untilLine,
+                       "Apps stay shielded until 8,000 steps, or until 9:54 AM.", "a goal on record keeps P-137")
+        // The view: the line is optional and drawn only when present.
+        let screens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(screens.range(of: "struct EarnBackScreen: View {").flatMap { start in
+            screens.range(of: "private struct Track: View {", range: start.upperBound..<screens.endIndex)
+                .map { String(screens[start.upperBound..<$0.lowerBound]) }
+        })
+        XCTAssertTrue(e7.contains("let untilLine: String?"))
+        let guardLine = try XCTUnwrap(e7.range(of: "if let untilLine {"))
+        let text = try XCTUnwrap(e7.range(of: "Text(untilLine)"))
+        XCTAssertLessThan(guardLine.lowerBound, text.lowerBound, "the line is drawn inside its nil check")
+        XCTAssertEqual(e7.components(separatedBy: "Text(untilLine)").count - 1, 1)
+    }
+
     /// M1 test (c): each E6 choice makes its own engine call.
     ///
     /// *** NAMED MUTANT `m1-swap`: `.moveNow` and `.carryForward` swapped in `fitnessCall`; dies. ***

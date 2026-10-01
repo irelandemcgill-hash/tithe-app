@@ -256,7 +256,8 @@ struct EarnBackScreen: View {
     let figureLabel: String
     /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
-    let untilLine: String
+    /// P-137; nil (no goal readable, T7b) draws no line.
+    let untilLine: String?
     var carryForwardAction: () -> Void = {}
 
     var body: some View {
@@ -289,11 +290,13 @@ struct EarnBackScreen: View {
                         }
                         Track(fraction: goal.fraction)
                     }
-                    Text(untilLine)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheDark.ink75)
-                        .titheLineBox(.homeStatusBody)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let untilLine {
+                        Text(untilLine)
+                            .font(TitheTypography.bodyMedium)
+                            .foregroundStyle(TitheDark.ink75)
+                            .titheLineBox(.homeStatusBody)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Spacer(minLength: 0)
                     TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
                         .frame(maxWidth: .infinity)

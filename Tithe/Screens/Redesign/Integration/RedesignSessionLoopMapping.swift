@@ -464,8 +464,9 @@ enum RedesignSessionLoopMapping {
         /// hero's line is nil (its line is the figure label); any further goal still short is a
         /// line ("20 min to go"): one display number per screen, so a second goal is not a figure.
         let goals: [EarnBackGoal]
-        /// P-137, or its derived "and" form for a compound goal.
-        let untilLine: String
+        /// P-137, or its derived "and" form for a compound goal. nil with no goal readable (T7b,
+        /// 2026-10-01): the line had drawn "Apps stay shielded until , or until 9:54 AM.".
+        let untilLine: String?
     }
 
     /// One goal on E7: its line (nil for the hero, whose words are the figure's label) and its
@@ -502,7 +503,9 @@ enum RedesignSessionLoopMapping {
                 let fraction = c.target > 0 ? (min(1, max(0, c.current / c.target)) * 100).rounded() / 100 : 0
                 return EarnBackGoal(line: line, fraction: fraction)
             },
-            untilLine: String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
+            untilLine: drawn.isEmpty
+                ? nil
+                : String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
         )
     }
 
