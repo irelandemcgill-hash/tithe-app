@@ -984,3 +984,18 @@ Nothing is pushed: she pushes.
 - **NOT decided here (proposals for her):**
   - C-7: the live 30-second poller still checks expiry before the goal, so "met after the end counts" protects only a member whose app was killed and reopened, not one whose app was only suspended. Changing that alters the unchanged `performPollTick`.
   - The P3 items: a midnight read, and later ticks reading 0 while locked.
+
+**§T addendum 54, 2026-10-01. Recording decisions taken under her M4 delegation (addendum 51) that addendum 53 did not list, plus one more from the whole-branch review of `staged/u2-m4` (`02181ae6..fcbe2388`).** Each fails toward the member and stays inside the converted M4 (restore earn back after iOS ends the app). Each was or will be read by the payments engineer before landing.
+- **C-4 (built, `1c5e9db5`).** On restore, the Health total the resume decision reads is floored at the M2 baseline (`fitnessEarnBackBaselineCurrent` and its secondary key). An unreadable total never carries more than the gap seen before the kill.
+- **M4F-2 (built).** The "Health readable now" check is a pure function (`FitnessConsequenceService.healthReadable(protectedDataAvailable:state:)`), table-tested.
+- **M4F-4 (built, `chooseFitnessEarnBack`).** The window's goal is persisted before the restore marker is set, which closes the gap where a crash could leave a marker with no goal on record.
+- **I-1 (decided now, to be built with a pin and a payments read).** Starting a new hour clears a stale earn-back marker (`startSession`, beside the existing `consequenceTriggeredSessionId` clear). Without it, a window iOS already ended plus a watch start before any `reconcile()` lets a later ordinary hour be restored as earn back, and potentially carried, after a kill.
+
+**Still hers, not decided here:**
+- C-2: a paused hour that runs out.
+- C-3: strike accrual during a paused hour.
+- C-7: the live poller checks expiry first.
+- The `OccurrenceEvaluator` proposal.
+- P-171 and P-172.
+- The E7 placement of the FINAL unreadable sub.
+- Access re-granted during earn back does not re-shield (older than this branch).
