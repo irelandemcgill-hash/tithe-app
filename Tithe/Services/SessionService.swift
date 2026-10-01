@@ -1603,6 +1603,10 @@ final class SessionService: ObservableObject {
 
         // Step 3, M4 (addendum 45): the window is open, so a relaunch after iOS ends the app
         // restores earn back (`reconcile()`).
+        // M4F-4 (2026-10-01, T3b re-read P3-2 hardening): the window's goal goes on record before
+        // the marker, with the progress already on record (not zeroed), so a death before the
+        // trigger Task's `startGoalPolling` still restores rather than clearing out.
+        goal.persist(primaryCurrent: progress.current, secondaryCurrent: progress.secondaryCurrent ?? 0)
         AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessEarnBackActive)
         phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
     }

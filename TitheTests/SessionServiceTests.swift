@@ -1975,6 +1975,62 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessEarnBackActive))
     }
 
+    /// M4F-4 (2026-10-01, T3b re-read P3-2 hardening). The marker is set synchronously, but the goal
+    /// keys used to be written only by `startGoalPolling` inside the async trigger Task; a death
+    /// between the two cleared out on relaunch (P1-A reads absent goal keys as "already recorded").
+    /// So at the moment the marker is set the window's goal is already on record, before the trigger
+    /// Task runs, and the progress on record is rewritten as it was, never zeroed.
+    ///
+    /// *** NAMED MUTANT `m4f-marker-before-goal` (the marker write moved above the goal persist): dies. ***
+    func testTheWindowGoalIsOnRecordWhenTheMarkerIsSet() {
+        final class AtMarker { var seen = false; var goal: CompoundFitnessGoal?; var current: Double? }
+        let marker = AppGroup.Keys.fitnessEarnBackActive
+        func reset() {
+            resetFitnessBreakCountKeys()
+            resetEarnBackBaselineKeys()
+            CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
+            AppGroup.defaults.removeObject(forKey: marker)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.healthReadsVerified)
+        }
+        reset()
+        defer { reset() }
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        // No goal on record yet, only the progress the decision screen read.
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
+        AppGroup.defaults.set(4_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        let windowGoal = CompoundFitnessGoal.fromOnboarding()
+
+        let atMarker = AtMarker()
+        let token = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
+                                                           object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated {
+                guard !atMarker.seen, AppGroup.defaults.bool(forKey: marker) else { return }
+                atMarker.seen = true
+                atMarker.goal = SessionService.earnBackGoalOnRecord(AppGroup.defaults)
+                atMarker.current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        svc.chooseFitnessEarnBack()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            return XCTFail("precondition: earn back began (phase \(svc.phase))")
+        }
+        XCTAssertNotNil(windowGoal, "precondition: a goal is configured")
+        XCTAssertTrue(atMarker.seen, "the marker write was observed")
+        XCTAssertEqual(atMarker.goal, windowGoal, "the window's goal is on record when the marker is set")
+        XCTAssertEqual(atMarker.current, 4_000, "the progress on record is kept, not zeroed")
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent), 4_000,
+                       "before the trigger Task runs, nothing has zeroed the progress")
+    }
+
     /// *** NAMED MUTANTS `m4-completed-keeps`, `m4-expired-keeps`, `m4-carry-keeps`, `m4-idle-keeps`,
     /// `m4-purge-keeps` (delete the marker removal at that one site): each dies on its own assertion. ***
     func testEveryEarnBackExitClearsTheMarker() {
