@@ -374,7 +374,9 @@ struct EarnBackScreen: View {
     }
 
     /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182, and
-    /// Tithe's Settings (R-H3). No carry link: there is no readable gap to carry.
+    /// Tithe's Settings (R-H3). The carry link only when a goal is on record (the 60 s timeout while
+    /// earn back is still deciding; controller ruling, fix round 1): with no goal there is no
+    /// readable gap to carry.
     @ViewBuilder
     private var noGoalColumn: some View {
         // M1: two sentences for VoiceOver, not four fragments. The headline group keeps the
@@ -400,6 +402,7 @@ struct EarnBackScreen: View {
         }
         .accessibilityElement(children: .combine)
         Spacer(minLength: 0)
+        if !goals.isEmpty { carryForwardLink }
         TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)
             .frame(maxWidth: .infinity)
     }

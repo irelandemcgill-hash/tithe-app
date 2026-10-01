@@ -944,7 +944,13 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                        "TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)"] {
             XCTAssertTrue(noGoal.contains(needle), needle)
         }
-        XCTAssertFalse(noGoal.contains("carryForwardLink"), "no readable gap to carry")
+        // DATED CORRECTION 2026-10-01 (fix round 1, payments review; controller ruling): the no-goal
+        // frame also draws on the 60 s timeout while earn back is still deciding, when a goal IS on
+        // record and its gap is real, so the carry link is drawn whenever a goal is on record and
+        // omitted only when none is (her "no readable gap to carry").
+        //
+        // *** NAMED MUTANT `pay-no-carry-with-goal` (the link deleted from `noGoalColumn`): dies. ***
+        XCTAssertTrue(noGoal.contains("if !goals.isEmpty { carryForwardLink }"), "a goal on record: its gap can be carried")
         XCTAssertFalse(noGoal.contains("untilLineView"))
         XCTAssertEqual(EarnBackScreen.Metrics.lineGap, 8)
         let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
