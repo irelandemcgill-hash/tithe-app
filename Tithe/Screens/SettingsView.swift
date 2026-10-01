@@ -551,7 +551,7 @@ struct SettingsView: View {
         alertAfterDeletionFailure(error) == .notDeleted
     }
 
-    /// The confirmation's message; Apple members are told Apple will ask (P-170, PROPOSED).
+    /// The confirmation's message; Apple members are told Apple will ask (P-170, FINAL by addendum 51).
     static func deletionConfirmationMessage(signedInWithApple: Bool) -> String {
         let base = "This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone."
         return signedInWithApple ? base + " " + CopyBank.AccountDeletion.appleWillConfirm : base

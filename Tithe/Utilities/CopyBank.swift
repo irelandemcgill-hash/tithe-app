@@ -164,17 +164,17 @@ enum CopyBank {
     }
 
     // MARK: - Account deletion, Apple token revocation
-    // Plan 2026-09-30-apple-token-revocation (Guideline 5.1.1(v)). PROPOSED P-167 to P-170,
-    // 2026-09-30. The member is never blocked from deleting by Apple; when Apple cannot
+    // Plan 2026-09-30-apple-token-revocation (Guideline 5.1.1(v)). P-167 to P-170 FINAL
+    // 2026-10-01 (register addendum 51; drafted PROPOSED 2026-09-30). The member is never blocked from deleting by Apple; when Apple cannot
     // confirm, the manual path is named before the member commits (Apple TN3194).
     enum AccountDeletion {
-        /// Alert title when the Apple step could not complete. // PROPOSED P-167
+        /// Alert title when the Apple step could not complete. // FINAL P-167 (addendum 51)
         static let appleNotConfirmedTitle = "Apple did not confirm."
-        /// Alert message; names the manual removal path. // PROPOSED P-168
+        /// Alert message; names the manual removal path. // FINAL P-168 (addendum 51)
         static let appleNotConfirmedMessage = "Your account can still be deleted. Afterwards, remove Tithe from Sign in with Apple in your Apple Account settings."
-        /// Destructive button: delete without revoking. // PROPOSED P-169
+        /// Destructive button: delete without revoking. // FINAL P-169 (addendum 51)
         static let deleteWithoutApple = "Delete anyway"
-        /// Appended to the confirmation message for Apple members only. // PROPOSED P-170
+        /// Appended to the confirmation message for Apple members only. // FINAL P-170 (addendum 51)
         static let appleWillConfirm = "Apple will ask you to confirm it is you."
     }
 

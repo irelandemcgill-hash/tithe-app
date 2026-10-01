@@ -512,8 +512,8 @@ final class AccountDeletionFailureAlertTests: XCTestCase {
 
 /// Guideline 5.1.1(v): an Apple member's tokens are revoked before the account is deleted
 /// (plan 2026-09-30-apple-token-revocation). Pins the pure register that decides who carries
-/// Apple and what each Apple-step failure means to the member. P-167 to P-170 PROPOSED
-/// 2026-09-30.
+/// Apple and what each Apple-step failure means to the member. P-167 to P-170 FINAL
+/// 2026-10-01 (addendum 51).
 final class AppleTokenRevocationTests: XCTestCase {
 
     private struct StubError: Error {}
