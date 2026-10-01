@@ -2227,6 +2227,61 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
     }
 
+    /// Every fixed type token under 16 declared in `block` (`static let x = Font.…(size: N)`),
+    /// named as a call site names it: `owner`, then the enums it sits in (`TitheTypography.Handoff.body`).
+    private static func smallTypeTokens(owner: String, in block: String) throws -> Set<String> {
+        let font = try NSRegularExpression(pattern: #"^\s*static (?:let|var) (\w+)\s*(?::\s*Font)?\s*=\s*Font\.\w+\(.*\bsize:\s*([\d.]+)"#)
+        let scope = try NSRegularExpression(pattern: #"^\s*enum (\w+)\b"#)
+        // 2026-09-30 (fix-c, batch B review): scopes are a stack keyed by brace depth. An enum is
+        // pushed at the depth its brace opens from and popped when the depth falls back to it, so
+        // a scope ends on its own closing brace (it used to last until the next `enum` line).
+        var tokens = Set<String>(), scopes: [(name: String, depth: Int)] = [], depth = 0
+        for raw in block.components(separatedBy: "\n") {
+            let line = raw.components(separatedBy: "//")[0]   // braces in comments are not code
+            let range = NSRange(line.startIndex..., in: line)
+            if let m = font.firstMatch(in: line, range: range),
+               let name = Range(m.range(at: 1), in: line), let size = Range(m.range(at: 2), in: line),
+               let points = Double(line[size]), points < 16 {
+                tokens.insert((["\(owner)"] + scopes.map(\.name) + [String(line[name])]).joined(separator: "."))
+            }
+            if let m = scope.firstMatch(in: line, range: range), let r = Range(m.range(at: 1), in: line) {
+                scopes.append((String(line[r]), depth))
+            }
+            for character in line where character == "{" || character == "}" {
+                depth += character == "{" ? 1 : -1
+                while let last = scopes.last, depth <= last.depth { scopes.removeLast() }
+            }
+        }
+        return tokens
+    }
+
+    /// 2026-09-30 (fix-c, batch B review): the under-16 parse scopes a token by the enums it is
+    /// really inside. A scope ends on its own closing brace, so a token after a nested enum keeps
+    /// its outer enum, and a token after an enum closes is no longer qualified by it.
+    func test_smallTypeParseScopesTokensByBraceDepth() throws {
+        let block = """
+            static let a = Font.custom(face, size: 12)
+            enum Handoff {
+                static let b = Font.custom(face, size: 13) // a { brace in a comment is not code
+                enum Track {
+                    static let c: CGFloat = 1
+                }
+                enum Pair { static let e: CGFloat = 2 }
+                static let d = Font.custom(face, size: 14)
+                static let f = Font.custom(face, size: 18)
+            }
+            enum Focus {
+                static func body(_ size: CGFloat) -> Font {
+                    .custom(face, size: size)
+                }
+            }
+            static let g = Font.custom(face, size: 15)
+            static let h = Font.custom(face, size: 16)
+            """
+        XCTAssertEqual(try Self.smallTypeTokens(owner: "T", in: block),
+                       ["T.a", "T.Handoff.b", "T.Handoff.d", "T.g"])
+    }
+
     /// The other half of R1: on the step 3 screens, type under 16 is left only on LABELS at the
     /// board's scale. 2026-09-30 (fix-b, batch A review): widened from three tokens to EVERY token
     /// under 16 in `TitheTypography` (Handoff and Focus included) and `TitheType`, read from
@@ -2245,20 +2300,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let design = try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift")
         func smallTokens(_ owner: String, from: String, to: String) throws -> Set<String> {
             let start = try XCTUnwrap(design.range(of: from)), rest = design[start.upperBound...]
-            let block = rest[..<(rest.range(of: to)?.lowerBound ?? rest.endIndex)]
-            let font = try NSRegularExpression(pattern: #"^\s*static (?:let|var) (\w+)\s*(?::\s*Font)?\s*=\s*Font\.\w+\(.*\bsize:\s*([\d.]+)"#)
-            let scope = try NSRegularExpression(pattern: #"^\s*enum (\w+)\b"#)
-            var tokens = Set<String>(), inner = ""
-            for line in block.components(separatedBy: "\n") {
-                let range = NSRange(line.startIndex..., in: line)
-                if let m = scope.firstMatch(in: line, range: range), let r = Range(m.range(at: 1), in: line) { inner = String(line[r]) }
-                guard let m = font.firstMatch(in: line, range: range),
-                      let name = Range(m.range(at: 1), in: line), let size = Range(m.range(at: 2), in: line),
-                      let points = Double(line[size]), points < 16 else { continue }
-                let scoped = ["Handoff", "Focus"].contains(inner) ? "\(inner).\(line[name])" : String(line[name])
-                tokens.insert("\(owner).\(scoped)")
-            }
-            return tokens
+            return try Self.smallTypeTokens(owner: owner, in: String(rest[..<(rest.range(of: to)?.lowerBound ?? rest.endIndex)]))
         }
         let small = try smallTokens("TitheTypography", from: "struct TitheTypography {", to: "\nenum TitheDark {")
             .union(try smallTokens("TitheType", from: "\nenum TitheType {", to: "\nextension View"))
@@ -2300,13 +2342,24 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             // S2 panel destination: a name, not a sentence; her word pending (R1 reach).
             (blocks, "TithePathPanel", ["TitheTypography.Handoff.body": 1]),
         ]
-        let reference = try NSRegularExpression(pattern: #"TitheTypography\.(?:Handoff\.|Focus\.)?\w+|TitheType\.\w+"#)
+        let reference = try NSRegularExpression(pattern: #"TitheTypography\.(?:[A-Z]\w*\.)*\w+|TitheType\.(?:[A-Z]\w*\.)*\w+"#)
+        // 2026-09-30 (fix-c, batch B review): the parametric Focus ramp names its size at the call
+        // site, so a Focus call is read by its argument: under 16, or not a literal, it counts.
+        //
+        // *** NAMED MUTANT `fixc-focus-14` (E4's P-98 notice on `TitheTypography.Focus.body(14)`): dies. ***
+        let focus = try NSRegularExpression(pattern: #"TitheTypography\.Focus\.(\w+)\(([^)]*)\)"#)
         for screen in screens {
             let slice = try Self.screenSlice(screen.file, screen.screen)
+            let whole = NSRange(slice.startIndex..., in: slice)
             var found: [String: Int] = [:]
-            for m in reference.matches(in: slice, range: NSRange(slice.startIndex..., in: slice)) {
+            for m in reference.matches(in: slice, range: whole) {
                 guard let r = Range(m.range, in: slice), small.contains(String(slice[r])) else { continue }
                 found[String(slice[r]), default: 0] += 1
+            }
+            for m in focus.matches(in: slice, range: whole) {
+                guard let r = Range(m.range, in: slice), let arg = Range(m.range(at: 2), in: slice) else { continue }
+                let points = Double(slice[arg].trimmingCharacters(in: .whitespaces))
+                if (points ?? 0) < 16 { found[String(slice[r]), default: 0] += 1 }
             }
             XCTAssertEqual(found, screen.labels, "\(screen.screen): type under 16 only on its named labels")
         }
