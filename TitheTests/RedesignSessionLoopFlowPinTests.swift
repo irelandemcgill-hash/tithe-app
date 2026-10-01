@@ -533,6 +533,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let line = try XCTUnwrap(loop.range(of: "if let line = goal.line {"))
         let track = try XCTUnwrap(loop.range(of: "Track(fraction: goal.fraction)"))
         XCTAssertLessThan(line.lowerBound, track.lowerBound, "a goal's line, then its track")
+        // 2026-09-30 (fix-c, batch B review): the loop's track is the only one the body draws.
+        //
+        // *** NAMED MUTANT `fixc-extra-track` (a second `Track(fraction:)` after the loop): dies. ***
+        XCTAssertEqual(body.components(separatedBy: "Track(").count - 1, 1, "one track, inside the loop")
         let figure = try XCTUnwrap(body.range(of: "TitheExitGateFigure("))
         let loopStart = try XCTUnwrap(body.range(of: "ForEach("))
         let until = try XCTUnwrap(body.range(of: "Text(untilLine)"))
