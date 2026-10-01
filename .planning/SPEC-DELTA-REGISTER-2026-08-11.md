@@ -999,3 +999,5 @@ Nothing is pushed: she pushes.
 - P-171 and P-172.
 - The E7 placement of the FINAL unreadable sub.
 - Access re-granted during earn back does not re-shield (older than this branch).
+
+**§T addendum 54, CORRECTED 2026-10-01 (controller, from the payments engineer's read of `e442d0a7`).** Item I-1 says a new hour "replaces a window iOS already ended". It also drops an earn-back window that is still open, when the member starts a new hour from the watch before the app has reconciled after iOS ended it. That window is dropped with no debt and no final record. It still fails toward the member. The other start paths all run after `reconcile()`, so only the watch path reaches it. Carried, not built: the debug-only `startSessionWithoutShields` does not clear the marker (tests only; L-1).
