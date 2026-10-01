@@ -173,6 +173,7 @@ struct InviteLinkView: View {
                     "\(shareSenderName) thinks you belong here. \(url.absoluteString)" as Any,
                     url as Any
                 ])
+                .titheTypeCeiling()
             }
         }
     }

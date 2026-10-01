@@ -4,11 +4,15 @@ import FamilyControls
 // MARK: - RedesignSetupFlow
 //
 // Part 2 plan 5, Task 2 (G1, G2, G4, G5, G6; rulings L1, L3, L4). The content of Home's setup
-// cover under `REDESIGN_ENABLED`: the shipped `SessionSetupView` for the terms (it is
-// `SetTermsADark.dc.html` made functional: the picker, the CL-9 slider, the calendar card, the
-// authorization chain — the router-only `SessionSetupScreen` holds no state and draws no app
-// picker, FD-34), then the redesign `CommitPathsScreen` and `CommitReviewScreen`, on the shipped
-// `SetupFlowModel`'s linear step chain. Commit makes the one call `SetupFlowView` makes.
+// cover under `REDESIGN_ENABLED`: the shipped `SessionSetupView` for the terms, then the redesign
+// `CommitPathsScreen` and `CommitReviewScreen`, on the shipped `SetupFlowModel`'s linear step
+// chain. Commit makes the one call `SetupFlowView` makes.
+//
+// DATED CORRECTION 2026-09-30 (step 3 final fix wave): since step 3 Task 7 the terms step is
+// `SessionSetupView` in its board layout (`boardLayout: true`), which draws the board's S1
+// (`SetupTermsScreen`): the app picker, the stake slider, the length sheet and the Health gate
+// (S1h), with the shipped authorization chain underneath. It draws no calendar card (the shipped
+// layout's, which this header used to name).
 
 struct RedesignSetupFlow: View {
 
@@ -24,7 +28,7 @@ struct RedesignSetupFlow: View {
     /// C1 (controller ruling, fix round 1). The same shipped Health step `SessionSetupView`
     /// raises, reached from Review's own commit instead — see `attemptCommit()` for why this
     /// second gate exists.
-    @State private var healthGateShown = false
+    @State private var healthGateShown: Bool
     @State private var healthGateState = PermissionsScreenState(step: .health, includesHealth: true)
     /// G1/G2 (fix round 3) — see `SessionSetupView.healthGateEpoch` for the full reasoning.
     @State private var healthGateEpoch = 0
@@ -40,32 +44,69 @@ struct RedesignSetupFlow: View {
     /// is; the review's time range is anchored to the fixture's 20:00 start.
     private let shieldedCountOverride: Int?
     private let reviewStart: Date?
+    /// Step 3, Task 5: Home's cached destination names (`HomeView.refresh()`), so S3's "To" cell
+    /// states the same destination S5 and Home do, through `DestinationNaming.destination`.
+    private let linkedAccountName: String?
+    private let memberDestinationName: String?
 
-    init(initialStep: Int = 0, shieldedCountOverride: Int? = nil, reviewStart: Date? = nil) {
+    /// Q5: the refusal line S3 draws above the slider after the engine refused a start; nil
+    /// until then, and cleared by a start that goes ahead.
+    @State private var refusalNotice: String?
+    /// A2 fix round, item 3 (controller ruling): S2 was reached from "Start reclaiming" because
+    /// the member's path is Future while savings is off; a pick then goes on to S3.
+    @State private var choosingPathBeforeReview = false
+
+    init(initialStep: Int = 0, shieldedCountOverride: Int? = nil, reviewStart: Date? = nil,
+         linkedAccountName: String? = nil, memberDestinationName: String? = nil, seededRefusalNotice: String? = nil,
+         seededHealthGate: Bool = false) {
         let model = SetupFlowModel()
         for _ in 0..<max(0, min(2, initialStep)) { model.advance() }
         _flow = StateObject(wrappedValue: model)
         self.shieldedCountOverride = shieldedCountOverride
         self.reviewStart = reviewStart
+        self.linkedAccountName = linkedAccountName
+        self.memberDestinationName = memberDestinationName
+        _refusalNotice = State(initialValue: seededRefusalNotice)
+        // DEBUG capture seed (step 3, Task 8): S1h over the review, as a member reaching commit on
+        // Fitness without Health would see it.
+        _healthGateShown = State(initialValue: seededHealthGate)
     }
 
     var body: some View {
         ZStack {
             switch flow.step {
             case .setup:
-                SessionSetupView(onContinue: { flow.advance() },
-                                 onGoalChosen: { flow.chosenGoal = ($0, $1) })
+                // Q4 (step 3, Task 6): S3 follows S1 directly; S2 is S1's destination line.
+                SessionSetupView(onContinue: { continueFromTerms() },
+                                 onGoalChosen: { flow.chosenGoal = ($0, $1) },
+                                 // Step 3, Task 7: the board's S1 over the shipped screen's state.
+                                 boardLayout: true,
+                                 linkedAccountName: linkedAccountName,
+                                 memberDestinationName: memberDestinationName,
+                                 shieldedCountOverride: shieldedCountOverride)
                     .transition(stepTransition)
             case .paths:
                 CommitPathsScreen(
+                    // With savings off the Future panel is not drawn, so a member whose stored path
+                    // is Future sees no panel marked current until they pick one (item 3).
                     selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future),
                     destinations: pathDestinations,
-                    backAction: { flow.goBack() },
+                    backAction: {
+                        choosingPathBeforeReview = false
+                        flow.goBackSkippingPaths()
+                    },
                     pickAction: { path in
-                        // The shipped `CommitPathsView.select`: write the method, haptic, advance.
+                        // Q4: a tap selects and returns to S1 (the shipped `CommitPathsView.select`
+                        // wrote the method and advanced; the redesign returns). Reached from
+                        // "Start reclaiming" (item 3), the pick goes on to S3.
                         onboardingState.selectedMethod = RedesignPathMapping.method(for: path)
                         TitheHaptics.selection()
-                        flow.advance()
+                        if choosingPathBeforeReview {
+                            choosingPathBeforeReview = false
+                            flow.advance()
+                        } else {
+                            flow.goBackSkippingPaths()
+                        }
                     }
                 )
                 .transition(stepTransition)
@@ -73,7 +114,8 @@ struct RedesignSetupFlow: View {
                 CommitReviewScreen(
                     cells: reviewCells,
                     headline: RedesignSessionLoopMapping.reviewHeadline(durationMinutes: durationMinutes),
-                    backAction: { flow.goBack() },
+                    refusalNotice: refusalNotice,
+                    backAction: { flow.goBackSkippingPaths() },
                     commitAction: { attemptCommit() }
                 )
                 .transition(stepTransition)
@@ -92,22 +134,46 @@ struct RedesignSetupFlow: View {
         // `HealthKitService.applyReadVerification`, the single write point (`HealthKitService.
         // swift:215-221`) — harmless, not a race to guard against.
         .task(id: flow.step) { _ = await healthKitService.reverifyReadAccess() }
+        // A2 fix round, item 6: a refusal line belongs to the attempt it answers; going back to S1,
+        // or any other step change, clears it.
+        .onChange(of: flow.step) { _, _ in refusalNotice = nil }
         // C1, the whole of the fix's surface here. NOT a new screen: the same shipped Health
         // step `SessionSetupView` raises, presented from this container's own commit instead.
         .fullScreenCover(isPresented: $healthGateShown) {
             PermissionsScreen(state: healthGateState,
                 primaryAction: { Task { await requestHealthThenCommit() } },
                 secondaryAction: { dismissHealthGate() },
-                backAction: { dismissHealthGate() }
+                backAction: { dismissHealthGate() },
+                // Step 3, Task 8: S1h, the session's Health ask.
+                sessionVariant: true
             )
+            .titheTypeCeiling()
         }
         // U-6 (UX audit 2026-09-20). FD-103's picker, at the review step's own gate.
         .familyActivityPicker(isPresented: $isPickerPresented, selection: $activitySelection)
         .onChange(of: activitySelection) { _, newSelection in
-            if let encoded = try? JSONEncoder().encode(newSelection) {
-                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
-            }
+            // Q2 (step 3, Task 7): the same last-choice key the board's S1 keeps, through S1's one
+            // writer (final fix wave).
+            SessionSetupView.persist(newSelection, keepsLastSelection: true)
         }
+    }
+
+    /// "Start reclaiming" on S1. Q4: S3 follows directly. A2 fix round, item 3 (controller ruling):
+    /// a member whose path is Future while savings is off (`SavingsConsequenceService` assumes the
+    /// chooser hides Future) goes through S2 first, where Future is not offered.
+    private func continueFromTerms() {
+        if Self.mustChoosePathFirst(method: onboardingState.selectedMethod,
+                                    savingsEnabled: LaunchConfigService.shared.savingsEnabled) {
+            choosingPathBeforeReview = true
+            flow.advance()
+        } else {
+            flow.advanceSkippingPaths()
+        }
+    }
+
+    /// Item 3's rule. A nil method is drawn as Future (`?? .future`), so it counts as Future.
+    static func mustChoosePathFirst(method: TitheMethod?, savingsEnabled: Bool) -> Bool {
+        !savingsEnabled && (method ?? .future) == .future
     }
 
     /// F5 (fix round 2): resets the request-scoped fields on dismiss — see
@@ -133,8 +199,17 @@ struct RedesignSetupFlow: View {
             focusAuthService: focusAuthService, onboardingState: onboardingState, healthKitService: healthKitService
         ) {
         case .begin:
-            SetupFlowView.commitAndStartSession(sessionService: sessionService)
-            dismiss()
+            // Q5 (step 3, Task 5): the engine's own answer decides. A start that went ahead closes
+            // the cover as before; a refused one keeps it up and states why, read from the reason
+            // `SessionService` published (`lastStartRefusal`; read, the engine is not edited).
+            let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)
+            refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: sessionService.lastStartRefusal)
+            if started {
+                dismiss()
+            } else if let refusalNotice {
+                TitheLog.session.error("commit refused by the engine; S3 states the reason")
+                AccessibilityNotification.Announcement(refusalNotice).post()
+            }
         case .connectHealth:
             healthGateShown = true
         case .screenTimeGate:
@@ -207,19 +282,24 @@ struct RedesignSetupFlow: View {
     /// `reviewGoal`, it is not gated on the current method: a panel names its own path's
     /// destination whichever path is selected, which is the whole point of a chooser.
     private var pathDestinations: [RedesignOnboardingPath: String] {
-        Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal)
+        Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal,
+                              linkedAccountName: linkedAccountName, memberName: memberDestinationName)
     }
 
     /// Static, and taking its two sources as arguments, because F-16 gave the chooser a SECOND
     /// door: the terms screen's own path pill (`SessionSetupView.swift`) presents the same
     /// `CommitPathsScreen`, and the two doors must compose the panels identically or the member
     /// reads different destinations for the same paths depending on how they arrived.
+    /// A2 fix round, item 4: `linkedAccountName` and `memberName` are Home's cached names when the
+    /// mount has them; otherwise the member's linked account and their own stored name.
     static func pathDestinations(onboardingState: OnboardingState,
-                                 chosenGoal: (type: FitnessGoalType, target: Double)?) -> [RedesignOnboardingPath: String] {
+                                 chosenGoal: (type: FitnessGoalType, target: Double)?,
+                                 linkedAccountName: String? = nil,
+                                 memberName: String? = nil) -> [RedesignOnboardingPath: String] {
         let goal = chosenElseStoredGoal(chosenGoal)
         return RedesignSessionLoopMapping.pathDestinations(
-            linkedDestinationName: onboardingState.linkedDestinationAccount?.displayName,
-            destinationLabel: onboardingState.destinationType.accountLabel,
+            linkedDestinationName: linkedAccountName ?? onboardingState.linkedDestinationAccount?.displayName,
+            memberDestinationName: memberName ?? OnboardingStore().loadDestinationName(),
             goalType: goal.type,
             goalTarget: goal.target,
             charityName: onboardingState.selectedCharity?.name
@@ -243,7 +323,11 @@ struct RedesignSetupFlow: View {
             method: onboardingState.selectedMethod,
             amount: onboardingState.titheAmount,
             fitnessTarget: goal.target,
-            goalType: goal.type
+            goalType: goal.type,
+            destination: DestinationNaming.destination(method: onboardingState.selectedMethod,
+                                                       causeName: onboardingState.selectedCharity?.name,
+                                                       linkedAccountName: linkedAccountName,
+                                                       memberName: memberDestinationName)
         )
     }
 
@@ -297,6 +381,7 @@ struct RedesignSetupFlow: View {
     static func shieldedCount(defaults: UserDefaults = AppGroup.defaults) -> Int {
         guard let data = defaults.data(forKey: AppGroup.Keys.blockedAppsData),
               let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else { return 0 }
-        return saved.applicationTokens.count + saved.categoryTokens.count + saved.webDomainTokens.count
+        // Step 3, A2 fix round, item 7: the one count S1 states too (web domains are not shielded).
+        return BlockedApps.shieldedCount(saved)
     }
 }

@@ -39,6 +39,20 @@ final class SetupFlowModel: ObservableObject {
         }
     }
 
+    /// Step 3, Task 6 (Q4): the redesign flow reaches the paths chooser only from S1's destination
+    /// line, so its chain runs terms to review and back without `.paths`. The shipped
+    /// `SetupFlowView` keeps `advance()` / `goBack()`.
+    func advanceSkippingPaths() {
+        step = step == .setup ? .review : step
+    }
+
+    func goBackSkippingPaths() {
+        switch step {
+        case .review, .paths: step = .setup
+        case .setup: break
+        }
+    }
+
     /// Moves one step backward. A no-op at `.setup` — the first step carries
     /// no back affordance (spec §5's "quiet back chevron" applies to paths
     /// and review only).
@@ -124,6 +138,7 @@ struct SetupFlowView: View {
                 secondaryAction: { dismissHealthGate() },
                 backAction: { dismissHealthGate() }
             )
+            .titheTypeCeiling()
         }
         // U-6 (UX audit 2026-09-20). FD-103's picker, at the review step's own gate.
         .familyActivityPicker(isPresented: $isPickerPresented, selection: $activitySelection)
@@ -228,14 +243,19 @@ struct SetupFlowView: View {
 
     /// Part 2 plan 5 (G6): the same two reads and the same call, reachable by the redesign
     /// setup flow under `REDESIGN_ENABLED` without a second copy of the body.
-    static func commitAndStartSession(sessionService: SessionService) {
+    ///
+    /// Step 3, Task 5 (Q5): returns `startSession`'s own answer, which this body discarded, so the
+    /// redesign review can keep its cover up and say why a start was refused. Discardable, so the
+    /// shipped caller (`commitAndStartSession()` below) is unchanged.
+    @discardableResult
+    static func commitAndStartSession(sessionService: SessionService) -> Bool {
         let duration = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
         var activitySelection = FamilyActivitySelection()
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
            let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
             activitySelection = saved
         }
-        sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)
+        return sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)
     }
 }
 

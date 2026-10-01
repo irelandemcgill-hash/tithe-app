@@ -994,10 +994,39 @@ struct TitheTypography {
     /// draws it at the same scale). H11's one display number; the other record cards keep Bold 30.
     /// Natural 1.0 line, so no `LineBox`.
     static let homeRecordDisplayFigure = Font.custom(Face.bold, size: 52, relativeTo: .largeTitle)
+    /// Step 3, Task 9 fix (E1 to E3 laid out as the board draws them): the exit gates' figures,
+    /// "33m" (E1) and "$40" (E3) at `font-weight:700;font-size:80px;letter-spacing:-0.04em;
+    /// line-height:0.95`, and E2's time left at 96 (`Session Loop Workbench.dc.html`, E1 to E3).
+    /// Drawn at the natural 1.0 line (no `LineBox`: a compressed box is a fixed frame), 4pt per
+    /// line taller than the markup.
+    static let exitGateFigure = Font.custom(Face.bold, size: 80, relativeTo: .largeTitle)
+    static let exitGateFigureLarge = Font.custom(Face.bold, size: 96, relativeTo: .largeTitle)
+    /// E1's two tile values, "2h 12m" / "28h 36m" (`font-weight:700;font-size:24px;
+    /// letter-spacing:-0.02em;line-height:1`).
+    static let exitGateTileValue = Font.custom(Face.bold, size: 24, relativeTo: .title2)
     /// Step 2, Task 12 — H11's sub line, "And what it's worth." (`Home Workbench.dc.html`, H11:
     /// `font-size:22px;line-height:1.3;color:rgba(245,241,234,0.75)`), Roman 22. Its line box is
     /// `LineBox.homeSettledLine`'s Roman 22 at 1.20 (the board's 1.3 is a single line here).
     static var homeIdleSub: Font { homeSettledLine }
+    /// Step 3, Task 4 — S6's headline, "2h reclaimed." (`Session Loop Workbench.dc.html`, S6:
+    /// `font-weight:700;font-size:52px;letter-spacing:-0.03em`): the same face, size and tracking as
+    /// `homeRecordDisplayFigure`, named for its role.
+    static var sessionReclaimedHeadline: Font { homeRecordDisplayFigure }
+    /// Step 3, Task 5 — S3's headline, "2h 30m. Reclaim them." (`Session Loop Workbench.dc.html`,
+    /// S3: `font-weight:700;font-size:48px;line-height:0.98;letter-spacing:-0.03em`): `displaySmall`'s
+    /// face and size, named for its role, at its own tracking.
+    static var sessionReviewHeadline: Font { displaySmall }
+    /// Step 3, Task 3 (controller ruling, 2026-09-30) — S5's time left, "1h 27m" over "left to
+    /// reclaim", at the S5 frame's size (`Session Loop Workbench.dc.html`, S5:
+    /// `font-weight:700;font-size:112px;letter-spacing:-0.045em;line-height:0.92`). The board drew
+    /// the retired clock "1:27" at this size; the duration keeps the size and scales down to fit
+    /// the column (`ShieldScreen.Metrics.figureMinimumScale`) rather than wrap. Natural line, so
+    /// no `LineBox`.
+    static let shieldTimeLeftFigure = Font.custom(Face.bold, size: 112, relativeTo: .largeTitle)
+    /// Step 3, Task 7 — S1's stake, "$40" (`Session Loop Workbench.dc.html`, S1:
+    /// `font-weight:700;font-size:80px;letter-spacing:-0.04em;line-height:0.95`), and a Fitness
+    /// member's goal in its place (Q3). Natural line, so no `LineBox`.
+    static let setupStakeFigure = Font.custom(Face.bold, size: 80, relativeTo: .largeTitle)
     /// Step 2, Task 12 — H11's insight line, "Tuesdays are your most focused day."
     /// (`Home Workbench.dc.html`, H11: `font-weight:500;font-size:22px;line-height:1.3;
     /// letter-spacing:-0.01em`). Medium 22, `homeProtectedLine`'s face and size.
@@ -1095,8 +1124,20 @@ struct TitheTypography {
         static let homeStatusHeadline: CGFloat = -0.56   // 28 × -0.02
         /// Step 2, Task 12 — see `homeRecordDisplayFigure`'s own doc comment.
         static let homeRecordDisplayFigure: CGFloat = -1.56   // 52 × -0.03
+        /// Step 3, Task 4 — see `sessionReclaimedHeadline`'s own doc comment.
+        static var sessionReclaimedHeadline: CGFloat { homeRecordDisplayFigure }
+        /// Step 3, Task 5 — see `sessionReviewHeadline`'s own doc comment.
+        static let sessionReviewHeadline: CGFloat = -1.44   // 48 × -0.03
+        /// Step 3, Task 7 — see `setupStakeFigure`'s own doc comment.
+        static let setupStakeFigure: CGFloat = -3.2   // 80 × -0.04
+        /// Step 3, Task 3 — see `shieldTimeLeftFigure`'s own doc comment.
+        static let shieldTimeLeftFigure: CGFloat = -5.04   // 112 × -0.045
         /// Step 2, Task 12 — H11's insight line (`letter-spacing:-0.01em`).
         static let homeInsightLine: CGFloat = -0.22   // 22 × -0.01
+        /// Step 3, Task 9 fix — see `exitGateFigure`'s own doc comment.
+        static let exitGateFigure: CGFloat = -3.2        // 80 × -0.04
+        static let exitGateFigureLarge: CGFloat = -3.84  // 96 × -0.04
+        static let exitGateTileValue: CGFloat = -0.48    // 24 × -0.02
     }
 
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
@@ -1232,6 +1273,11 @@ struct TitheTypography {
         case homeStatusCellValue
         /// H7's line, P-106 / P-115 — Roman 22 / 1.20 (`font-size:22px`).
         case homeSettledLine
+
+        // --- Step 3, Task 18: U3 (`Universal States Workbench.dc.html`, U3 Active offline). ---
+
+        /// S5's offline notice, P-152 — Roman 15 / 1.40 (`font-size:15px;line-height:1.4`).
+        case shieldNotice
 
         // --- 2026-09-03 (Phase 7 Task 0d). The THREE roles
         // `lineheight-round-report.md` §Concerns 8 reported as 02-TOKENS §3
@@ -1377,7 +1423,7 @@ struct TitheTypography {
             case .labelMedium, .homeFigureCaption, .homeStatusCellValue: return 18
             case .bodyMedium, .ctaLabel, .homeRecordLabel, .homeStatusBody: return 17
             case .bodySmall, .homeLink: return 16
-            case .bodyMedium15, .homeCellLabel: return 15
+            case .bodyMedium15, .homeCellLabel, .shieldNotice: return 15
             case .subtitleSmall, .homeDateLabel, .dayLetter, .homeStatusCellLabel: return 14
             case .caption13: return 13
             case .microValue, .tabLabel: return 12
@@ -1400,7 +1446,7 @@ struct TitheTypography {
             case .homeStatusCellLabel, .homeStatusCellValue, .homeSettledLine: return 1.20
             case .homeStatusHeadline: return 1.15
             case .labelLarge, .labelMedium, .bodyMedium: return 1.32
-            case .subtitleSmall, .homeDateLabel, .caption13, .homeStatusBody: return 1.40
+            case .subtitleSmall, .homeDateLabel, .caption13, .homeStatusBody, .shieldNotice: return 1.40
             case .subLarge, .bodySmall, .bodyMedium15: return 1.45
             case .subLargeStatement: return 1.50
             }
@@ -1438,7 +1484,7 @@ struct TitheTypography {
             case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
                  .subtitleSmall, .dayLetter, .caption13, .homeStatementBody,
                  .homeFigureCaption, .homeRecordLabel, .homeCellLabel, .homeStatusBody,
-                 .homeStatusCellLabel, .homeSettledLine:
+                 .homeStatusCellLabel, .homeSettledLine, .shieldNotice:
                 return Face.roman
             }
         }
@@ -1572,6 +1618,13 @@ struct TitheTypography {
         ("homeSettledLine", homeSettledLine),
         // Step 2, Task 12 (H11) — the board's H11 markup.
         ("homeRecordDisplayFigure", homeRecordDisplayFigure),
+        // Step 3, Task 3 (S5's time left) — the board's S5 frame.
+        ("shieldTimeLeftFigure", shieldTimeLeftFigure),
+        // Step 3, Task 7 (S1's stake) — the board's S1 frame.
+        ("setupStakeFigure", setupStakeFigure),
+        // Step 3, Task 9 fix (E1 to E3) — the board's exit-gate markup.
+        ("exitGateFigure", exitGateFigure), ("exitGateFigureLarge", exitGateFigureLarge),
+        ("exitGateTileValue", exitGateTileValue),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
@@ -3010,6 +3063,15 @@ enum TitheAccessibility {
     /// spoken announcement finishes before its surface disappears out from
     /// under the member (2026-07-08 a11y batch, item 9).
     static let voiceOverDwellMultiplier: Double = 2
+}
+
+// MARK: - Text-size ceiling
+
+extension View {
+    /// The founder's text-size ceiling (ruling 2026-09-19: "i want to cap text at 100%").
+    /// Presented content (sheets, full-screen covers) does not inherit the root's
+    /// environment cap, so every presenter's content applies it too.
+    func titheTypeCeiling() -> some View { dynamicTypeSize(...DynamicTypeSize.large) }
 }
 
 // MARK: - Tithe Logo View

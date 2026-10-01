@@ -48,6 +48,7 @@ struct HabitsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showAddHabit) {
             AddHabitSheet()
+                .titheTypeCeiling()
         }
     }
 

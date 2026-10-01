@@ -49,8 +49,36 @@ final class RedesignObligationMappingTests: XCTestCase {
             record(aug(18), settled: aug(18), claimed: aug(18)),
             record(aug(20), claimed: aug(20)),                                            // pending, opened 2 h ago
         ]
-        let rows = RedesignObligationMapping.ledgerRows(.init(records: recs, now: now, destinationName: nil, charityName: "American Red Cross"))
+        // Step 3, Task 16 (DATED CORRECTION 2026-09-30): destinations through the resolver, the
+        // Fitness row reads P-113, and each row carries the board's ink tier.
+        let rows = RedesignObligationMapping.ledgerRows(.init(records: recs, now: now) { method in
+            DestinationNaming.destination(method: method, causeName: "American Red Cross",
+                                          linkedAccountName: "Chase Savings", memberName: nil)
+        })
         XCTAssertEqual(rows, RedesignLedgerRow.fixture)
+    }
+
+    /// Step 3, Task 16: every money row names the resolver's destination (never "savings" or a
+    /// hard-coded path), and the tiers are the board's.
+    ///
+    /// *** NAMED MUTANT `b7-flat-tier`: every status answers `.open`; dies. ***
+    func test_ledgerRowsNameTheResolversDestinationAndCarryTheBoardsTiers() {
+        let future = record(aug(20))
+        let named = RedesignObligationMapping.ledgerWords(record: future) { method in
+            DestinationNaming.destination(method: method, causeName: nil, linkedAccountName: nil, memberName: nil)
+        }
+        XCTAssertEqual(named.destination, "to your financial future")
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Outstanding"), .open)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Verified"), .open)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Carried"), .open)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Settled"), .settled)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "On your word"), .settled)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Pending"), .quiet)
+        XCTAssertEqual(RedesignObligationMapping.ledgerTier(status: "Lapsed"), .quiet)
+        // B4 review (2026-09-30): the tiers are the ink tokens, not raw opacities.
+        XCTAssertEqual(RedesignLedgerRow.Tier.open.ink, TitheDark.ink)
+        XCTAssertEqual(RedesignLedgerRow.Tier.settled.ink, TitheDark.ink85)
+        XCTAssertEqual(RedesignLedgerRow.Tier.quiet.ink, TitheDark.ink70)
     }
 
     func test_anUnclaimedMoneyRecordInsideItsWindowReadsOutstandingUntinted() {   // P-6
@@ -62,7 +90,9 @@ final class RedesignObligationMappingTests: XCTestCase {
     func test_fitnessRowsUseTheShippedWordsAndNativeUnits() {                       // P-7
         let open = record(aug(14), method: .wellbeing, amount: 1_500, goal: .steps)
         XCTAssertEqual(RedesignObligationMapping.ledgerStatus(record: open, now: aug(15)).word, "Carried")
-        XCTAssertEqual(RedesignObligationMapping.ledgerLabel(record: open, destinationName: nil, charityName: nil), "1,500 steps")
+        let words = RedesignObligationMapping.ledgerWords(record: open) { _ in "never read for Fitness" }
+        XCTAssertEqual(words.amount, "1,500 steps")
+        XCTAssertEqual(words.destination, "read from Apple Health")   // P-113
     }
 
     func test_theNoteIsRelativeUnderADayAndADateOtherwise() {                        // P-8
@@ -199,13 +229,19 @@ final class RedesignObligationMappingTests: XCTestCase {
         let cause = RedesignObligationMapping.fulfillCopy(method: .cause, amount: 25, destination: "American Red Cross")
         XCTAssertEqual(cause.cta, CopyBank.Obligation.giveCTA)
         XCTAssertEqual(cause.headline, CopyBank.Obligation.giveInstruction(amount: 25, cause: "American Red Cross"))
-        XCTAssertNil(cause.footnote, "Tithe does not watch a charity gift the way it watches a transfer")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 15, Q21): the gift says where it opens (P-142,
+        // not the transfer's watching footnote) and names its cause in a "To" row (P-143); still no
+        // From/Into account rows.
+        XCTAssertEqual(cause.footnote, "The gift opens on Every.org. Tithe never touches it.")
         XCTAssertNil(cause.sub, "the link sentence states a fact a gift does not have")
-        XCTAssertEqual(cause.rows.count, 1, "no From/Into account rows on a gift")
-        XCTAssertEqual(cause.rows.first?.key, "Amount")
+        XCTAssertEqual(cause.rows.map(\.key), ["Amount", "To"], "no From/Into account rows on a gift")
         XCTAssertEqual(cause.rows.first?.value, "$25")
-        let future = RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings")
-        XCTAssertEqual(future.cta, FulfillScreen.Copy.cta, "the Future screen is untouched")
+        XCTAssertEqual(cause.rows.last?.value, "American Red Cross")
+        // Q20: a Future sheet with nothing linked leads with "Link the account" (P-141).
+        let future = RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings", linkState: .linked)
+        XCTAssertEqual(future.cta, FulfillScreen.Copy.cta, "the linked Future screen is untouched")
+        XCTAssertEqual(RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings").cta,
+                       "Link the account")
         XCTAssertNotNil(future.footnote)
     }
 
@@ -233,7 +269,10 @@ final class RedesignObligationMappingTests: XCTestCase {
                 XCTAssertEqual(copy.sub, FulfillScreen.Copy.sub(for: state), "\(method) \(state) sub")
                 XCTAssertEqual(copy.rows, FulfillScreen.Copy.rows(for: state, amount: "$25"), "\(method) \(state) rows")
                 XCTAssertEqual(copy.footnote, FulfillScreen.Copy.footnote, "\(method) \(state) footnote")
-                XCTAssertEqual(copy.cta, FulfillScreen.Copy.cta, "\(method) \(state) cta")
+                // DATED CORRECTION 2026-09-30 (step 3, Task 15, Q20): a Future sheet with nothing
+                // linked leads with P-141 "Link the account"; Fitness never moves.
+                XCTAssertEqual(copy.cta, method == .future && state == .notLinked ? FulfillScreen.Copy.linkCTA : FulfillScreen.Copy.cta,
+                               "\(method) \(state) cta")
             }
             let cause = RedesignObligationMapping.fulfillCopy(
                 method: .cause, amount: 25, destination: "American Red Cross", linkState: state)

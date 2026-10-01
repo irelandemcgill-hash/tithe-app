@@ -132,6 +132,9 @@ struct TitheHoldButton: View {
     /// `03-PRIMITIVES.md`'s own guidance, not a hand-rolled second button.
     var labelInk: Color = TitheColors.creamInk
     var width: CGFloat? = nil
+    /// Step 3, Task 9 fix: the handoff's pills are 56 tall (`TithePillButton.Metrics
+    /// .handoffHeight`, E2's `height:56px`); every earlier call site keeps `Metrics.height`.
+    var height: CGFloat = Metrics.height
     let onComplete: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -146,6 +149,7 @@ struct TitheHoldButton: View {
         fillOpacity: Double = Metrics.defaultFillOpacity,
         labelInk: Color = TitheColors.creamInk,
         width: CGFloat? = nil,
+        height: CGFloat = Metrics.height,
         onComplete: @escaping () -> Void
     ) {
         self.title = title
@@ -154,6 +158,7 @@ struct TitheHoldButton: View {
         self.fillOpacity = fillOpacity
         self.labelInk = labelInk
         self.width = width
+        self.height = height
         self.onComplete = onComplete
     }
 
@@ -175,7 +180,7 @@ struct TitheHoldButton: View {
                 .titheLineBox(.ctaLabel)
         }
         .frame(maxWidth: width == nil ? .infinity : nil)
-        .frame(width: width, height: Metrics.height)
+        .frame(width: width, height: height)
         .clipShape(Capsule())
         .contentShape(Capsule())
         .gesture(

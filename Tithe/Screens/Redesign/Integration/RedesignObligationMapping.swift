@@ -17,11 +17,9 @@ enum RedesignObligationMapping {
     struct LedgerInputs {
         let records: [ConsequenceRecord]
         let now: Date
-        /// The member's own linked savings account name; `nil` reads "savings"
-        /// (`ledgerLabel`'s own fallback, the fixture's own noun).
-        let destinationName: String?
-        /// The member's own set cause; `nil` reads "charity".
-        let charityName: String?
+        /// Step 3, Task 16: each money row's destination, the ONE resolver's
+        /// (`DestinationNaming.destination`) for that record's method; the flow supplies it.
+        let destination: (TitheMethod) -> String
     }
 
     /// The shipped display order: `LedgerView.groupByDate` groups newest-day-first
@@ -30,24 +28,38 @@ enum RedesignObligationMapping {
     static func ledgerRows(_ i: LedgerInputs) -> [RedesignLedgerRow] {
         LedgerView.groupByDate(i.records).flatMap(\.1).map { record in
             let status = ledgerStatus(record: record, now: i.now)
+            let words = ledgerWords(record: record, destination: i.destination)
             return RedesignLedgerRow(
-                label: ledgerLabel(record: record, destinationName: i.destinationName, charityName: i.charityName),
+                amount: words.amount,
+                destination: words.destination,
                 status: status.word,
                 note: ledgerNote(record: record, now: i.now),
-                isPending: status.isPending
+                isPending: status.isPending,
+                tier: ledgerTier(status: status.word)
             )
         }
     }
 
-    /// Money records read "$25 to savings" / "$10 to American Red Cross";
-    /// fitness records read their own native-units movement phrase — never a
+    /// Money rows read "$25" / "to Chase Savings" (the resolver's destination, Home's own "to %@");
+    /// Fitness rows read their native-units figure and P-113 "read from Apple Health", never a
     /// dollar figure (Do-NOT #12).
-    static func ledgerLabel(record: ConsequenceRecord, destinationName: String?, charityName: String?) -> String {
+    static func ledgerWords(record: ConsequenceRecord, destination: (TitheMethod) -> String) -> (amount: String, destination: String) {
         if record.method == .wellbeing {
-            return LedgerNarrative.movementPhrase(goalType: record.goalType, amount: record.amountOrGoal)
+            return (LedgerNarrative.movementPhrase(goalType: record.goalType, amount: record.amountOrGoal),
+                    HomeRedirectsModule.Copy.stepsSource)
         }
-        let destination = record.method == .future ? (destinationName ?? "savings") : (charityName ?? "charity")
-        return LedgerNarrative.formatDollars(record.amountOrGoal) + " to " + destination
+        return (LedgerNarrative.formatDollars(record.amountOrGoal),
+                RedesignHomeScreen.destinationLine(destination: destination(record.method)))
+    }
+
+    /// The board's B7 opacity rule, read off its rows: open items at 100% (Outstanding, Verified,
+    /// Carried), settled at 85% (Settled, On your word, Completed, Closed), pending and lapsed at 70%.
+    static func ledgerTier(status: String) -> RedesignLedgerRow.Tier {
+        switch status {
+        case "Pending", "Lapsed": return .quiet
+        case "Settled", "On your word", "Completed", "Closed": return .settled
+        default: return .open
+        }
     }
 
     /// The status WORD and whether it is the one tinted status
@@ -139,16 +151,21 @@ enum RedesignObligationMapping {
                             transferDestination: String = DestinationNaming.noAccountFallback)
         -> (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
         guard method == .cause else {
+            // Step 3, Task 15 (Q20): not linked, the primary is P-141 "Link the account" and opens
+            // the link flow; the claim would only come back `.needsRelink`.
             return (headline: FulfillScreen.Copy.headline(for: linkState, destination: transferDestination),
                     sub: FulfillScreen.Copy.sub(for: linkState),
                     rows: rows ?? FulfillScreen.Copy.rows(for: linkState, amount: LedgerNarrative.formatDollars(Double(amount))),
                     footnote: FulfillScreen.Copy.footnote,
-                    cta: FulfillScreen.Copy.cta)
+                    cta: method == .future && linkState == .notLinked ? FulfillScreen.Copy.linkCTA : FulfillScreen.Copy.cta)
         }
+        // Step 3, Task 15 (Q21): the gift names its cause (P-143 "To") and says where it opens
+        // (P-142).
         return (headline: CopyBank.Obligation.giveInstruction(amount: amount, cause: destination),
                 sub: nil,
-                rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount)))],
-                footnote: nil,
+                rows: [.init(FulfillScreen.Copy.amountKey, LedgerNarrative.formatDollars(Double(amount))),
+                       .init(FulfillScreen.Copy.toKey, destination)],
+                footnote: FulfillScreen.Copy.giftFootnote,
                 cta: CopyBank.Obligation.giveCTA)
     }
 

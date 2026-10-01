@@ -268,6 +268,8 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeStatusCellLabel, 14, 1.20),  // H6 "Attested" / "Verified"
         (.homeStatusCellValue, 18, 1.20),  // H6 cell values
         (.homeSettledLine,    22, 1.20),   // H7 P-106 / P-115
+        // Step 3, Task 18: U3 (`Universal States Workbench.dc.html`, U3 Active offline).
+        (.shieldNotice,       15, 1.40),   // S5's P-152
         // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
         // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
         // below is transcribed from the markup declaration cited, not from §3,
@@ -535,8 +537,9 @@ final class RedesignTokenPinTests: XCTestCase {
         // the two screens.
         XCTAssertEqual(ForkScreen.Metrics.headGap, 16,
                        "headGap: stmt ? '16px' : '11px' (:870) — fork derives the statement branch")
-        XCTAssertEqual(FitnessExitScreen.Metrics.ctaBlockTopPadding, 0,
-                       "ctaPad: stmt ? '0px' : '20px' (:873) — fitnessExit derives the statement branch")
+        // RETIRED 2026-09-30 (step 3, M1): `fitnessExit` is the handoff board's E6 now
+        // (`Session Loop Workbench.dc.html`), not the prototype node, so its CTA block no longer
+        // reads `ctaPad`. The derivation above still holds for the prototype's own keys.
         XCTAssertEqual(TitheTypography.LineBox.subLargeStatement.lineHeight, 1.50,
                        "subLead: stmt ? '1.5' : '1.45' (:868) — fork's sub now takes the statement box")
         XCTAssertEqual(TitheSubMeasure.statement.characters, 30,

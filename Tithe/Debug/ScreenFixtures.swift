@@ -449,7 +449,8 @@ enum ScreenFixtures {
 
     static func exitConfirmHeadline(for path: RedesignOnboardingPath) -> String {
         switch path {
-        case .future: return "Into your savings, moved by you."
+        // Step 3, Task 2 (P-127): the resolver's destination, the fixture account Home draws.
+        case .future: return "Into \(homeDestination), moved by you."
         case .philanthropy: return "To American Red Cross, given by you."
         case .fitness: return "Carried until you deliver it."
         }
@@ -462,27 +463,59 @@ enum ScreenFixtures {
     static let carriedFraction: Double = 0.73
     /// `:1418` — `group(s.target - 1100) + ' ' + s.unit`.
     static let carriedShortfallLabel = "400 steps"
+    /// Step 3, Task 14: E8c's P-155 line at the same figures.
+    static let carriedPassedLine = "1,100 of 1,500 steps delivered. It stays on the record."
+    /// E8's bare target figure and its delivered line (as H11 Carried).
+    static let carriedTargetFigure = "1,500"
+    static let carriedDeliveredCaption = "steps delivered"
+    /// E8's one row at the fixture figures.
+    static let carriedRows = [ConsequenceCarriedScreen.Row(delivered: carriedDeliveredLabel, target: carriedTargetFigure,
+                                                           deliveredLabel: carriedDeliveredCaption, fraction: carriedFraction)]
+    /// Step 3, Task 13: E7 at the board's figures (8,000 steps, 3,200 delivered, "or until 5:30 PM"),
+    /// and a compound goal adding 30 min with 10 delivered.
+    static let earnBackEyebrow = "Afternoon"
+    static var earnBackEnd: Date {
+        Calendar.current.date(bySettingHour: 17, minute: 30, second: 0, of: Date()) ?? Date()
+    }
+    static func earnBackComponents(compound: Bool) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        let steps = RedesignSessionLoopMapping.FitnessComponent(type: .steps, target: 8_000, current: 3_200)
+        return compound ? [steps, .init(type: .exerciseMinutes, target: 30, current: 10)] : [steps]
+    }
 
-    /// `conseqConfirm` (`:1425`) — `'$' + s.stake + ' to ' + (s.cause ||
-    /// 'American Red Cross') + '.'`. `s.cause` is `''` in the default state,
-    /// so the fallback ships, and `reference/conseqConfirm.png` confirms it.
-    static let conseqConfirmHeadline = "\(futureAmountLabel) to American Red Cross."
+    /// B2 fix round: a compound goal (8,000 steps and 30 min). `stepsMet` has steps done and 10 of
+    /// 30 min; `bothShort` has 3,200 steps and 10 min. Drawn through the live mapping.
+    static func fitnessCompound(stepsMet: Bool) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        [.init(type: .steps, target: 8_000, current: stepsMet ? 8_000 : 3_200),
+         .init(type: .exerciseMinutes, target: 30, current: 10)]
+    }
 
-    /// `Tithe Commit Flow.dc.html:567-571`'s own `reviewCells`, with
-    /// `dur == 2` so `end == 22`. Order is the source's order.
+
+    /// S3 (step 3, Task 5): the board's cells over the fixture's values, 8:00 PM for two hours
+    /// (the live seed's `reviewStart`), 14 apps, $25 to the resolver's "Chase Savings".
     static let commitReviewCells: [TermsCell] = [
-        .init(key: "Time", value: "20:00 to 22:00"),
-        .init(key: "Shielded", value: "\(shieldedAppCount) apps"),
-        .init(key: "Tithe", value: futureAmountLabel),
-        .init(key: "Redirects to", value: "Future"),
+        .init(key: "Time", value: "8:00 PM to 10:00 PM"),
+        .init(key: "Shielded", value: "\(shieldedAppCount) apps", isFigure: true, marksShield: true),
+        .init(key: "Your Tithe", value: futureAmountLabel, isFigure: true),
+        .init(key: "To", value: homeDestination),
     ]
+    /// S2 (step 3, Task 6): the board's three lines through the live mapping ("Chase Savings",
+    /// P-121 "8,000 steps, Apple Health", "Feeding America").
+    static let commitPathsDestinations = RedesignSessionLoopMapping.pathDestinations(
+        linkedDestinationName: homeDestination, memberDestinationName: nil,
+        goalType: .steps, goalTarget: 8_000, charityName: "Feeding America")
+    /// P-158 over the fixture's two hours.
+    static let commitReviewHeadline = RedesignSessionLoopMapping.reviewHeadline(durationMinutes: 120)
 
     /// `shield`/`sessionActive` (`Tithe Commit Flow.dc.html:209-214`, `:580`).
     /// The session name is a literal in the markup, not a state value.
     static let shieldSessionName = "Evening"
-    static let shieldPathLine = "Redirecting to Future"
-    /// Step 2 (her durations rule): the dial's time left as a duration, never "1:12".
+    /// Step 2 (her durations rule): the time left as a duration, never "1:12".
     static let shieldClockLabel = "1h 12m"
+    /// Step 3, Task 3 (S5): the two cells, composed by the live mapping from the fixture's own
+    /// values (14 apps; $25 to "Chase Savings", the resolver's linked-account answer).
+    static let shieldShieldedLabel = RedesignSessionLoopMapping.shieldedCellValue(count: shieldedAppCount)
+    static let shieldStake = RedesignSessionLoopMapping.shieldStake(method: .future, amount: 25, fitnessTarget: 0,
+                                                                    goalType: nil, destination: homeDestination)
 
     /// `shieldConfirm` — `LINES.Future[0]` (`Tithe Shield.dc.html:139`). The
     /// prototype passes no `lineVariant`, so index 0 ships. See
@@ -492,12 +525,22 @@ enum ScreenFixtures {
     /// `shieldEnded` — `endedDest` for the Future path (`:216`).
     static let shieldEndedDestination = "to Future"
 
-    /// `commitUnlock` (`Tithe Commit Flow.dc.html:245`, `:582-583`) with
-    /// `dur == 2`: the figure is a literal `38m`; the tiles are
-    /// `fmtDur(2 * 60 * 4)` = "8h" and `fmtDur(2 * 60 * 52)` = "104h".
+    /// `commitUnlock` (`Tithe Commit Flow.dc.html:245`, `:582-583`): the figure is `38m`.
+    /// 2026-09-30 (picture fixes T5, addendum 48): the tiles project the reclaimed figure, not the
+    /// hour's length, so they are `fmtDur(38 * 60 * 4)` = "2h 32m" and `fmtDur(38 * 60 * 52)` =
+    /// "32h 56m" (they were the length's "8h" / "104h" under the reversed ruling L7).
     static let commitUnlockReclaimedLabel = "38m"
-    static let commitUnlockMonthLabel = "8h"
-    static let commitUnlockYearLabel = "104h"
+    static let commitUnlockMonthLabel = "2h 32m"
+    static let commitUnlockYearLabel = "32h 56m"
+    /// Step 3, Task 9 (P-157): the year tile in whole hours, for E1's line.
+    static let commitUnlockYearHoursLabel = "32"
+
+    /// Step 3, M1 / Task 12: E6 at the board's figures (8,000-step goal broken at 3,200), each a
+    /// row against `RedesignSessionLoopMapping.fitnessExitLabels` in the mapping tests.
+    static let fitnessExitDeliveredLine = "3,200 of 8,000 steps delivered."
+    static let fitnessExitMoveNowLine = "Apps stay shielded until 8,000 steps."
+    /// Picture fixes T7 (her ruling 5, addendum 48): the per-day figure carries its unit.
+    static let fitnessExitCarryLine = "2,400 steps a day for the next 2 days."
 
     // MARK: - Phase 7 (obligation, 4 screens) — `screens/07-obligation.md`
     //
@@ -535,11 +578,9 @@ enum ScreenFixtures {
     /// The method the capture is posing: the flag's whole meaning, in one place.
     static var captureMethod: TitheMethod { causeVariant ? .cause : .future }
 
-    /// A charity exit that reaches `conseqConfirm` is `.completed` (`RedesignExitChain
-    /// .consequenceNodeApplies`), a Future one `.owed` — each variant's own real pair.
-    static var conseqConfirmWords: (eyebrow: String?, sub: String) {
-        ConsequenceConfirmScreen.copy(for: causeVariant ? .completed : .owed, method: captureMethod)
-    }
+    /// Step 3, Tasks 10 and 11: E4 and E5's "to %@" lines, through Home's own format.
+    static let conseqConfirmDestinationLabel = RedesignHomeScreen.destinationLine(destination: homeDestination)
+    static let conseqConfirmCauseDestinationLabel = RedesignHomeScreen.destinationLine(destination: "American Red Cross")
 
     static var fulfillCaptureCopy: (headline: String, sub: String?, rows: [TitheMoveRows.Row], footnote: String?, cta: String) {
         RedesignObligationMapping.fulfillCopy(

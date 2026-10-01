@@ -54,6 +54,18 @@ struct SessionSetupView: View {
     /// and never draws a review, so its behaviour is unchanged.
     var onGoalChosen: ((FitnessGoalType, Double) -> Void)?
 
+    /// Step 3, Task 7: draw the board's S1 (`SetupTermsScreen`) over this screen's own state and
+    /// actions. Only the redesign setup flow passes true (`RedesignSetupFlow`), so the shipped
+    /// route draws exactly what it drew. The board layout also keeps the member's last app
+    /// selection between hours (Q2, `AppGroup.Keys.setupLastAppSelection`).
+    var boardLayout: Bool = false
+    /// Home's cached destination names, for the board's "To %@" line and P-118, through
+    /// `DestinationNaming.destination` (the same names S3 and S5 state).
+    var linkedAccountName: String? = nil
+    var memberDestinationName: String? = nil
+    /// DEBUG capture seed: the picker's tokens cannot be seeded, so the count is.
+    var shieldedCountOverride: Int? = nil
+
     // MARK: - Local State
 
     // NOTE on access: several properties below that would otherwise be
@@ -68,6 +80,11 @@ struct SessionSetupView: View {
 
     @State var durationMinutes: Int = 25
     @State var activitySelection = FamilyActivitySelection()
+    /// A2 fix round, item 1: the selection `loadStateOnAppear` restored. Its echo through
+    /// `onChange(of: activitySelection)` is not a choice, so it writes nothing; opening S1 and
+    /// closing it with the X leaves `blockedAppsData` (read by calendar auto-starts, the watch,
+    /// schedules and the DeviceActivity extension) exactly as it was.
+    @State private var restoredSelection: FamilyActivitySelection?
     @State var showPicker: Bool = false
     /// FD-108. The shipped Health permission step, reached from the start gate instead of from
     /// onboarding. `PermissionsScreenState` is not `Identifiable`, so presentation is a Bool and
@@ -98,6 +115,9 @@ struct SessionSetupView: View {
     @State private var showPathChooser: Bool = false
     #else
     #endif
+    /// The board layout's door onto S2 (Q4): its destination line. Unconditional because the board
+    /// layout compiles on both routes (only the redesign flow draws it).
+    @State private var boardPathChooserShown: Bool = false
 
     // Redirect recommendation card — computed once on appear, nil = no card.
     @State var recommendation: RedirectRecommendation? = nil
@@ -361,41 +381,25 @@ struct SessionSetupView: View {
     // MARK: - Body
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            TitheDark.ground.ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                headerBlock
-                // Section order (spec §4.1 / SetTermsADark node, fix wave
-                // 2026-08-30): hero -> "Time to reclaim" -> calendar
-                // suggestion -> "Shielded" (apps row + the calendar-shield
-                // toggle INSIDE it) -> "Recurring" -> consequence line -> CTA.
-                // The previous build sandwiched the consequence line and the
-                // toggle BETWEEN "Time to reclaim" and "Shielded", which is
-                // what the founder-gate screenshots flagged (F2c).
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        timeToReclaimSection
-                        if let recommendation {
-                            recommendationCard(recommendation)
-                                .padding(.top, 18)
-                                .transition(.opacity)
-                        }
-                        calendarSuggestionBlock
-                        shieldedSection
-                        recurringSection
-                        consequenceLine
-                        // Clearance so the last row isn't hidden under the
-                        // pinned CTA + its fade.
-                        Color.clear.frame(height: 116)
-                    }
-                    .padding(.horizontal, 24)
-                }
-            }
-
-            bottomCTAOverlay
-        }
+        termsLayout
         .showThirds()
+        .fullScreenCover(isPresented: $boardPathChooserShown) {
+            CommitPathsScreen(
+                selected: RedesignPathMapping.path(for: onboardingState.selectedMethod ?? .future),
+                destinations: RedesignSetupFlow.pathDestinations(
+                    onboardingState: onboardingState,
+                    chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil,
+                    linkedAccountName: linkedAccountName,
+                    memberName: memberDestinationName
+                ),
+                backAction: { boardPathChooserShown = false },
+                pickAction: { path in
+                    applyPathPick(path)
+                    boardPathChooserShown = false
+                }
+            )
+            .titheTypeCeiling()
+        }
         .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
         // FD-108, the whole of the fix's surface. NOT a new screen: this is the shipped
         // onboarding Health step (`PermissionsScreen`, `step: .health`), reached from the one
@@ -416,14 +420,21 @@ struct SessionSetupView: View {
                 // Health, or close the screen (the header X, `closeSetup()`) back to Home. No UI
                 // is added for this; it is stated in the fix-round report.
                 secondaryAction: { dismissHealthGate() },
-                backAction: { dismissHealthGate() }
+                backAction: { dismissHealthGate() },
+                // Step 3, Task 8: the board layout's gate draws S1h; the shipped route is unchanged.
+                sessionVariant: boardLayout
             )
+            .titheTypeCeiling()
         }
-        .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
+        .sheet(isPresented: $showWheelSheet) { durationWheelSheet.titheTypeCeiling() }
         .onChange(of: activitySelection) { _, newSelection in
-            if let encoded = try? JSONEncoder().encode(newSelection) {
-                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+            // A2 fix round, item 1: the restore's own echo persists nothing.
+            if Self.isRestoreEcho(newSelection, restored: restoredSelection) {
+                restoredSelection = nil
+                return
             }
+            restoredSelection = nil
+            persistSelection(newSelection)
         }
         .onAppear(perform: loadStateOnAppear)
         // The alert used to fire and forget: tapping Enable Access dismissed it,
@@ -464,14 +475,139 @@ struct SessionSetupView: View {
         }
     }
 
+    /// Step 3, Task 7: the board's S1 when `boardLayout`, else the shipped layout, unchanged. Both
+    /// sit under the same modifiers (the picker, the Health gate, the length sheet, the alert).
+    @ViewBuilder
+    private var termsLayout: some View {
+        if boardLayout {
+            SetupTermsScreen(
+                content: boardContent,
+                stakeFraction: $stakeFraction,
+                appTokens: Array(activitySelection.applicationTokens),
+                closeAction: { closeSetup() },
+                destinationAction: { boardPathChooserShown = true },
+                endsAction: { openLengthEditor() },
+                appsAction: { presentAppPicker() },
+                startAction: { beginSession() }
+            )
+        } else {
+            shippedLayout
+        }
+    }
+
+    private var shippedLayout: some View {
+        ZStack(alignment: .bottom) {
+            TitheDark.ground.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                headerBlock
+                // Section order (spec §4.1 / SetTermsADark node, fix wave
+                // 2026-08-30): hero -> "Time to reclaim" -> calendar
+                // suggestion -> "Shielded" (apps row + the calendar-shield
+                // toggle INSIDE it) -> "Recurring" -> consequence line -> CTA.
+                // The previous build sandwiched the consequence line and the
+                // toggle BETWEEN "Time to reclaim" and "Shielded", which is
+                // what the founder-gate screenshots flagged (F2c).
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        timeToReclaimSection
+                        if let recommendation {
+                            recommendationCard(recommendation)
+                                .padding(.top, 18)
+                                .transition(.opacity)
+                        }
+                        calendarSuggestionBlock
+                        shieldedSection
+                        recurringSection
+                        consequenceLine
+                        // Clearance so the last row isn't hidden under the
+                        // pinned CTA + its fade.
+                        Color.clear.frame(height: 116)
+                    }
+                    .padding(.horizontal, 24)
+                }
+            }
+
+            bottomCTAOverlay
+        }
+    }
+
+    /// The selection this screen opens on: the live one (`blockedAppsData`), else, on the board
+    /// layout, the member's last choice (Q2, `setupLastAppSelection`), which the end of an hour does
+    /// not clear. Restoring it only fills `activitySelection`; `blockedAppsData` is written when the
+    /// member starts (`beginSession`) or picks apps, never by opening S1 (A2 fix round, item 1).
+    /// `SessionService.clearActiveSession` is not touched.
+    /// A change that only repeats what `loadStateOnAppear` restored (A2 fix round, item 1).
+    static func isRestoreEcho(_ selection: FamilyActivitySelection, restored: FamilyActivitySelection?) -> Bool {
+        restored == selection
+    }
+
+    /// Writes the member's choice where the start reads it (`blockedAppsData`) and, on the board
+    /// layout, under Q2's last-choice key. Called for a real picker change and at `beginSession`,
+    /// never for a restore (A2 fix round, item 1).
+    private func persistSelection(_ selection: FamilyActivitySelection) {
+        Self.persist(selection, keepsLastSelection: boardLayout)
+    }
+
+    /// The ONE writer of the setup's selection (step 3 final fix wave): `blockedAppsData`, and, on
+    /// the board layout, the member's last choice under its own key, which the end of an hour does
+    /// not clear (Q2, Task 7). `selectionData(keepsLastSelection:)` below is its reader; S1 here and
+    /// the review's picker (`RedesignSetupFlow`) both write through it.
+    static func persist(_ selection: FamilyActivitySelection, keepsLastSelection: Bool,
+                        defaults: UserDefaults = AppGroup.defaults) {
+        guard let encoded = try? JSONEncoder().encode(selection) else { return }
+        defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+        if keepsLastSelection { defaults.set(encoded, forKey: AppGroup.Keys.setupLastAppSelection) }
+    }
+
+    static func selectionData(keepsLastSelection: Bool, defaults: UserDefaults = AppGroup.defaults) -> Data? {
+        if let live = defaults.data(forKey: AppGroup.Keys.blockedAppsData) { return live }
+        return keepsLastSelection ? defaults.data(forKey: AppGroup.Keys.setupLastAppSelection) : nil
+    }
+
+    // MARK: - The board layout's content (step 3, Task 7)
+
+    /// Every string `SetupTermsScreen` draws, from this screen's own state.
+    private var boardContent: SetupTermsScreen.Content {
+        let method = onboardingState.selectedMethod
+        let destination = isFitness
+            ? RedesignSessionLoopMapping.Copy.fitnessDestinationFallback
+            : DestinationNaming.destination(method: method, causeName: onboardingState.selectedCharity?.name,
+                                            linkedAccountName: linkedAccountName, memberName: memberDestinationName)
+        return SetupTermsScreen.Content(
+            destinationLine: RedesignSessionLoopMapping.setupDestinationLine(destination),
+            heroValue: heroBigValueText,
+            heroUnit: isFitness ? fitnessUnitNoun(fitnessUnit) : nil,
+            heroCaption: CopyBank.SetTerms.heroBodyLine,
+            showsSlider: !isFitness,
+            rangeLow: CopyBank.SetTerms.rangeLowMoney,
+            rangeHigh: CopyBank.SetTerms.rangeHighMoney,
+            timeEyebrow: CopyBank.SetTerms.timeToReclaimEyebrow,
+            startsLabel: CopyBank.SetTerms.startsRowLabel,
+            startsValue: RedesignSessionLoopMapping.Copy.setupStartsNow,
+            endsLabel: CopyBank.SetTerms.endsRowLabel,
+            endsValue: endsTimeText,
+            lengthLabel: CopyBank.SetTerms.lengthRowLabel,
+            lengthValue: TitheType.fmtDur(durationMinutes * 60),
+            shieldedEyebrow: CopyBank.SetTerms.shieldedEyebrow,
+            appsLabel: shieldedCountOverride.map(RedesignSessionLoopMapping.shieldedLabel(count:)) ?? shieldedCountText,
+            consequence: isFitness
+                ? RedesignSessionLoopMapping.setupFitnessConsequence(goalType: fitnessUnit, target: activeValue)
+                : RedesignSessionLoopMapping.setupMoneyConsequence(amount: heroBigValueText, destination: destination),
+            ctaLabel: CopyBank.SetTerms.ctaLabel
+        )
+    }
+
     private func loadStateOnAppear() {
         // The member's saved preference, not the service's last-known value —
         // sessionService.durationMinutes still holds its default (25) until a
         // session actually starts. Setup is the ONLY door into a session, so
         // it owns both reading and (on Begin) saving the preference.
         durationMinutes = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
-        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+        if let data = Self.selectionData(keepsLastSelection: boardLayout),
            let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+            // Restored, not chosen: marked so the `onChange` echo writes nothing (item 1).
+            restoredSelection = saved
             activitySelection = saved
         }
         loadRecommendationIfNeeded()
@@ -526,6 +662,26 @@ struct SessionSetupView: View {
     /// caller on the shipped route, where the pill is still static.
     static func shouldReSeedStake(from displayed: TitheMethod, to picked: TitheMethod) -> Bool {
         displayed != picked
+    }
+
+    /// A pick on the paths chooser, from either of this screen's doors onto it (the redesign path
+    /// pill, and since step 3 Task 7 the board layout's destination line, Q4). Extracted so the
+    /// two cannot drift.
+    ///
+    /// Ruling S-9: the re-seed answers a CHANGE of curve, so it runs only on one. Re-picking the
+    /// path the member is already on would otherwise throw away a stake they had dragged and not
+    /// yet committed — they opened the chooser to look, not to reset.
+    ///
+    /// `displayed` is the path the chooser DREW as current, which is the only thing the member can
+    /// have been answering: `selected:` defaults a nil method to `.future`, so comparing against
+    /// the raw optional counted "no method yet, picked Future" as a change and re-seeded over their
+    /// drag (fix wave, item 1).
+    private func applyPathPick(_ path: RedesignOnboardingPath) {
+        let displayed = onboardingState.selectedMethod ?? .future
+        let picked = RedesignPathMapping.method(for: path)
+        onboardingState.selectedMethod = picked
+        TitheHaptics.selection()
+        if Self.shouldReSeedStake(from: displayed, to: picked) { seedStakeForCurrentPath() }
     }
 
     // MARK: - Header (close + path pill + hero, spec §4.1)
@@ -583,28 +739,17 @@ struct SessionSetupView: View {
                             // one, so the Fitness panel and the hero above it can never state
                             // different figures. Off the Fitness path there is no goal to hand
                             // over and the chain falls back to their own store (ruling S-6).
-                            chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil
+                            chosenGoal: isFitness ? (type: fitnessUnit, target: activeValue) : nil,
+                            linkedAccountName: linkedAccountName,
+                            memberName: memberDestinationName
                         ),
                         backAction: { showPathChooser = false },
                         pickAction: { path in
-                            // Ruling S-9: the re-seed answers a CHANGE of curve, so it runs only
-                            // on one. Re-picking the path the member is already on would
-                            // otherwise throw away a stake they had dragged and not yet
-                            // committed — they opened the pill to look, not to reset.
-                            //
-                            // `displayed` is the path the chooser DREW as current, which is the
-                            // only thing the member can have been answering: `selected:` above
-                            // defaults a nil method to `.future`, so comparing against the raw
-                            // optional counted "no method yet, picked Future" as a change and
-                            // re-seeded over their drag (fix wave, item 1).
-                            let displayed = onboardingState.selectedMethod ?? .future
-                            let picked = RedesignPathMapping.method(for: path)
-                            onboardingState.selectedMethod = picked
-                            TitheHaptics.selection()
-                            if Self.shouldReSeedStake(from: displayed, to: picked) { seedStakeForCurrentPath() }
+                            applyPathPick(path)
                             showPathChooser = false
                         }
                     )
+                    .titheTypeCeiling()
                 }
                 Spacer()
                 pathDestinationLine
@@ -1020,6 +1165,7 @@ struct SessionSetupView: View {
         }
 
         if let onContinue {
+            if boardLayout { persistSelection(activitySelection) }
             onContinue()
         } else {
             sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)

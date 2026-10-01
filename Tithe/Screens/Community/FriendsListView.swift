@@ -100,6 +100,7 @@ struct FriendsListView: View {
         // Invite link sheet — branded generation + share flow
         .sheet(isPresented: $showInviteSheet) {
             InviteLinkView()
+                .titheTypeCeiling()
         }
     }
 

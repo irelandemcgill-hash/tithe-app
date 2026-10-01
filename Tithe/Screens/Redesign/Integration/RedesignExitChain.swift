@@ -21,12 +21,12 @@ enum RedesignExitChain {
     static func unlock(sessionService: SessionService) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let labels = RedesignSessionLoopMapping.unlockLabels(
-                elapsedSeconds: elapsedSeconds(sessionService: sessionService, at: context.date),
-                durationMinutes: sessionService.durationMinutes)
+                elapsedSeconds: elapsedSeconds(sessionService: sessionService, at: context.date))
             CommitUnlockScreen(
                 reclaimedLabel: labels.reclaimed,
                 monthLabel: labels.month,
                 yearLabel: labels.year,
+                yearHoursLabel: labels.yearHours,
                 keepAction: { sessionService.keepReclaiming() },
                 endNowAction: {
                     TitheHaptics.gateCross()
@@ -57,77 +57,217 @@ enum RedesignExitChain {
 
     // MARK: Gate 3 — exitConfirm, the money gate (ruling L2: pass-through)
 
-    static func confirm(sessionService: SessionService, onboardingState: OnboardingState) -> ExitConfirmScreen {
-        ExitConfirmScreen(
-            amountLabel: RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount),
-            headline: RedesignSessionLoopMapping.exitConfirmHeadline(method: onboardingState.selectedMethod,
-                                                                     charityName: onboardingState.selectedCharity?.name),
-            moveAction: {
-                TitheHaptics.moneyConfirm()
-                sessionService.confirmTitheAndExit()
-            },
-            goBackAction: { sessionService.reapplyShields() }
-        )
+    static func confirm(sessionService: SessionService, onboardingState: OnboardingState) -> ExitConfirmMount {
+        ExitConfirmMount(sessionService: sessionService, onboardingState: onboardingState)
     }
 
-    // MARK: fitnessExit (ruling L8)
+    /// Step 3, Task 2. E3 names the ONE resolved destination (`confirmDestination`, over
+    /// `DestinationNaming.destination`). The stored names are read ONCE, when the gate mounts (the
+    /// fulfil sheet's holder, the same names Home reads), never in this body, which the cover
+    /// re-evaluates on the session's per-second publish.
+    struct ExitConfirmMount: View {
+        let sessionService: SessionService
+        @ObservedObject var onboardingState: OnboardingState
+        @StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()
 
-    /// The node draws the first break of the week only: two cards, no charity, no earn-back, no
-    /// discharged state. Otherwise nil and the cover keeps `FitnessExitDecisionView` (FD-36).
-    nonisolated static func showsFitnessNode(isRepeatBreak: Bool, isDischarged: Bool) -> Bool {
-        !isRepeatBreak && !isDischarged
-    }
-
-    static func fitnessExit(sessionService: SessionService) -> FitnessExitScreen? {
-        let progress = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
-        let isRepeatBreak = sessionService.activeFitnessDebt != nil || FitnessDebtManager.currentWeeklyBreakCount() > 0
-        let isDischarged = SessionService.fitnessObligationIsDischarged(
-            target: progress.target, current: progress.current,
-            secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent)
-        guard showsFitnessNode(isRepeatBreak: isRepeatBreak, isDischarged: isDischarged) else { return nil }
-        let goalType = FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
-        return FitnessExitScreen(
-            carryValue: RedesignSessionLoopMapping.carryValue(target: progress.target, current: progress.current, goalType: goalType),
-            remainingLabel: remainingLabel(seconds: sessionService.remainingSeconds),
-            continueAction: { choice in
-                switch choice {
-                case .carryForward: sessionService.chooseFitnessDebt()
-                case .keepReclaiming: sessionService.reapplyShields()
-                }
-            }
-        )
-    }
-
-    // MARK: conseqConfirm (ruling L11)
-
-    /// The node ("$25 to <destination>." under TRANSFER PENDING, "Tithe is watching for it.")
-    /// fits a Future exit, which ends `.confirmed(.owed)` on the witness model (the member's
-    /// transfer is outstanding), and a cause whose donation completed. Everything else has no
-    /// draw and keeps the shipped view (FD-38).
-    nonisolated static func consequenceNodeApplies(method: TitheMethod?, outcome: ConsequenceOutcome) -> Bool {
-        switch (method, outcome) {
-        case (.future, .owed), (.cause, .completed): return true
-        default: return false
+        var body: some View {
+            let method = onboardingState.selectedMethod
+            let destination = RedesignSessionLoopMapping.confirmDestination(
+                method: method,
+                causeName: onboardingState.selectedCharity?.name,
+                linkedAccountName: storedNames.names.linkedDestinationLabel,
+                memberName: storedNames.names.memberDestinationName)
+            ExitConfirmScreen(
+                amountLabel: RedesignSessionLoopMapping.amountLabel(amount: onboardingState.titheAmount),
+                headline: RedesignSessionLoopMapping.exitConfirmHeadline(method: method, destination: destination),
+                act: RedesignSessionLoopMapping.exitConfirmAct(method: method),
+                moveAction: {
+                    TitheHaptics.moneyConfirm()
+                    sessionService.confirmTitheAndExit()
+                },
+                goBackAction: { sessionService.reapplyShields() }
+            )
         }
     }
 
+    // MARK: E7, earn back (step 3, Task 13; M2)
+
+    /// E7 for `.fitnessConsequenceActive`. Progress is what `FitnessConsequenceService` already
+    /// writes to the App Group goal keys on each poll; this re-reads them on the same 30-second
+    /// cadence (a `TimelineView`), never per second and never a store. Before the poller's first
+    /// tick the current reads zero (`startGoalPolling` zeroes it), so the earn-back baseline M2
+    /// captured is the floor, as the mint's own read is. "Carry it forward instead" is M2's
+    /// `chooseFitnessDebt()`.
+    struct EarnBackMount: View {
+        let sessionService: SessionService
+        let scheduledEnd: Date
+
+        var body: some View {
+            TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
+                let labels = RedesignSessionLoopMapping.earnBackLabels(
+                    components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
+                EarnBackScreen(
+                    eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
+                    figure: labels.figure,
+                    figureLabel: labels.figureLabel,
+                    goals: labels.goals,
+                    untilLine: labels.untilLine,
+                    carryForwardAction: { sessionService.chooseFitnessDebt() }
+                )
+            }
+        }
+    }
+
+    /// `FitnessConsequenceService`'s own poll interval (`Timer.publish(every: 30 …)`).
+    nonisolated static let earnBackRefreshSeconds: TimeInterval = 30
+
+    /// The App Group goal(s), each current floored at the earn-back baseline M2 captured.
+    static func earnBackComponents(defaults: UserDefaults = AppGroup.defaults) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        let baselines = [defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent),
+                         defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent)]
+        return fitnessComponents(SessionService.fitnessProgressSnapshot(defaults), defaults: defaults)
+            .enumerated()
+            .map { index, c in .init(type: c.type, target: c.target, current: max(c.current, baselines[min(index, 1)])) }
+    }
+
+    // MARK: fitnessExit, E6 (M1, founder conversion, register section T addendum 45)
+
+    /// What each E6 choice asks of the engine. Pure, so the mapping is pinned without a
+    /// `SessionService`; `fitnessExit`'s closure switches on it and makes exactly the named call.
+    enum FitnessExitCall: Equatable { case earnBack, carryForward, keepReclaiming }
+
+    nonisolated static func fitnessCall(for choice: FitnessExitScreen.Choice) -> FitnessExitCall {
+        switch choice {
+        case .moveNow: return .earnBack
+        case .carryForward: return .carryForward
+        case .keepReclaiming: return .keepReclaiming
+        }
+    }
+
+    /// The board's E6 for every fitness break (the first-break-only rule and its count read are
+    /// gone with M1). A discharged break (every goal already met) draws one action, which is
+    /// `chooseFitnessDebt()`: its only gate ahead of the discharge check is `target > 0`, which a
+    /// discharged member passes, so it clears out for the reason the member sees
+    /// (`FitnessExitDecisionView.continueButton`'s own reasoning, kept).
+    static func fitnessExit(sessionService: SessionService) -> FitnessExitScreen {
+        let progress = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+        let isDischarged = SessionService.fitnessObligationIsDischarged(
+            target: progress.target, current: progress.current,
+            secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent)
+        // B2 fix round (controller ruling): every goal still short, the secondary included (the
+        // mint and earn back honour both); nil when none is (no goal on record, or all met), which
+        // draws the one-action variant, never "0 of 0".
+        let labels = RedesignSessionLoopMapping.fitnessExitLabels(components: fitnessComponents(progress))
+        return FitnessExitScreen(
+            deliveredLine: isDischarged ? "" : labels?.delivered ?? "",
+            moveNowLine: labels?.moveNow ?? "",
+            carryLine: labels?.carry ?? "",
+            isDischarged: isDischarged || labels == nil,
+            continueAction: { choice in
+                switch fitnessCall(for: choice) {
+                case .earnBack: sessionService.chooseFitnessEarnBack()
+                case .carryForward: sessionService.chooseFitnessDebt()
+                case .keepReclaiming: sessionService.reapplyShields()
+                }
+            },
+            dischargedAction: { sessionService.chooseFitnessDebt() }
+        )
+    }
+
+    /// The App Group's goal(s) as components: the primary, and the secondary when its type is on
+    /// record (`fitnessProgressSnapshot` already drops a stale secondary target).
+    nonisolated static func fitnessComponents(
+        _ progress: (target: Double, current: Double, secondaryTarget: Double?, secondaryCurrent: Double?),
+        defaults: UserDefaults = AppGroup.defaults
+    ) -> [RedesignSessionLoopMapping.FitnessComponent] {
+        let primaryType = FitnessGoalType(rawValue: defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "") ?? .steps
+        var components = [RedesignSessionLoopMapping.FitnessComponent(type: primaryType, target: progress.target, current: progress.current)]
+        if let secondaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType).flatMap(FitnessGoalType.init(rawValue:)),
+           let target = progress.secondaryTarget {
+            components.append(.init(type: secondaryType, target: target, current: progress.secondaryCurrent ?? 0))
+        }
+        return components
+    }
+
+    // MARK: conseqConfirm: E4 and E5 (ruling L11; step 3, Tasks 10 and 11)
+
+    /// What the consequence cover draws for each `(method, outcome)` pair after an early exit.
+    /// A Future exit ends `.owed` (the member's transfer is outstanding): E4's claim surface. A
+    /// gift that completed: E4 Philanthropy. A gift that did not complete (`.owed` on a cause):
+    /// E5, which replaces the shipped lowercase confirmation (step 3, Task 11). Everything else
+    /// has no draw and keeps the shipped view (FD-38).
+    enum ConsequenceNode: Equatable { case claim, given, giftIncomplete }
+
+    nonisolated static func consequenceNode(method: TitheMethod?, outcome: ConsequenceOutcome) -> ConsequenceNode? {
+        switch (method, outcome) {
+        case (.future, .owed): return .claim
+        case (.cause, .completed): return .given
+        case (.cause, .owed): return .giftIncomplete
+        default: return nil
+        }
+    }
+
+    nonisolated static func consequenceNodeApplies(method: TitheMethod?, outcome: ConsequenceOutcome) -> Bool {
+        consequenceNode(method: method, outcome: outcome) != nil
+    }
+
     static func consequenceConfirm(outcome: ConsequenceOutcome, consequenceService: ConsequenceService,
-                                   sessionService: SessionService, onboardingState: OnboardingState) -> ConsequenceConfirmScreen? {
-        guard consequenceNodeApplies(method: onboardingState.selectedMethod, outcome: outcome) else { return nil }
-        let destination = RedesignSessionLoopMapping.confirmDestination(
-            method: onboardingState.selectedMethod,
-            charityName: onboardingState.selectedCharity?.name,
-            linkedAccountName: onboardingState.linkedDestinationAccount?.displayName)
-        // Hunt #17 (2026-09-20). The routing table above is unchanged; what the node SAYS is now
-        // resolved from the same pair it routes on. A completed charity donation stops reading
-        // "Transfer pending"/"Tithe is watching for it." of money already given.
-        let words = ConsequenceConfirmScreen.copy(for: outcome, method: onboardingState.selectedMethod)
-        return ConsequenceConfirmScreen(
-            headline: RedesignSessionLoopMapping.confirmHeadline(amount: onboardingState.titheAmount, destination: destination),
-            eyebrow: words.eyebrow,
-            sub: words.sub,
+                                   sessionService: SessionService, onboardingState: OnboardingState) -> ConsequenceConfirmMount? {
+        guard let node = consequenceNode(method: onboardingState.selectedMethod, outcome: outcome) else { return nil }
+        return ConsequenceConfirmMount(
+            node: node,
+            onboardingState: onboardingState,
             doneAction: { ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService) }
         )
+    }
+
+    /// The record each node draws: E4 Future and E5 the newest OPEN record of their method (the one
+    /// the claim and the gift act on), E4 Philanthropy the newest cause record. nil falls back to
+    /// the member's current amount (no record yet, which `.confirmed` rules out in practice).
+    static func drawnRecord(node: ConsequenceNode, records: [ConsequenceRecord], now: Date) -> ConsequenceRecord? {
+        switch node {
+        case .claim: return RedesignConsequenceClaimFlow.actionableRecord(records: records, method: .future, now: now)
+        case .giftIncomplete: return RedesignConsequenceClaimFlow.actionableRecord(records: records, method: .cause, now: now)
+        case .given: return RedesignConsequenceClaimFlow.newestRecord(records: records, method: .cause)
+        }
+    }
+
+    /// The destination is the same resolver E3 reads, over names read once at mount. "Later" and
+    /// "Done" are the shipped acknowledgement (the cover closes, Home states the record).
+    struct ConsequenceConfirmMount: View {
+        let node: ConsequenceNode
+        @ObservedObject var onboardingState: OnboardingState
+        let doneAction: () -> Void
+        @StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()
+        /// B3 fix round: the records read once at mount, so each screen draws the amount of the
+        /// record it acts on, not the member's current Tithe amount.
+        @StateObject private var records = RedesignConsequenceClaimFlow.RecordsHolder()
+
+        var body: some View {
+            let destination = RedesignSessionLoopMapping.confirmDestination(
+                method: onboardingState.selectedMethod,
+                causeName: onboardingState.selectedCharity?.name,
+                linkedAccountName: storedNames.names.linkedDestinationLabel,
+                memberName: storedNames.names.memberDestinationName)
+            let record = RedesignExitChain.drawnRecord(node: node, records: records.records, now: Date())
+            let amount = RedesignSessionLoopMapping.amountLabel(amount: record?.amountOrGoal ?? onboardingState.titheAmount)
+            let destinationLabel = RedesignHomeScreen.destinationLine(destination: destination)
+            Group {
+                switch node {
+                case .claim:
+                    RedesignConsequenceClaimFlow(kind: .futureClaim, amountLabel: amount,
+                                                 destinationLabel: destinationLabel, finish: doneAction)
+                case .given:
+                    ConsequenceConfirmScreen(amountLabel: amount, destinationLabel: destinationLabel,
+                                             variant: .given, laterAction: doneAction)
+                case .giftIncomplete:
+                    RedesignConsequenceClaimFlow(kind: .giftIncomplete, amountLabel: amount,
+                                                 destinationLabel: destinationLabel, finish: doneAction)
+                }
+            }
+            // B3 fix re-review: a new presentation starts with no gift queued.
+            .onAppear { RedesignConsequenceClaimFlow.Relay.shared.clearPendingGift() }
+        }
     }
 
     private static func elapsedSeconds(sessionService: SessionService, at date: Date) -> Int {

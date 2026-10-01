@@ -65,6 +65,7 @@ struct ScheduleDayView: View {
                 ScheduleEditorView(schedule: selectedSchedule)
                     .environmentObject(scheduleService)
             }
+            .titheTypeCeiling()
         }
     }
 

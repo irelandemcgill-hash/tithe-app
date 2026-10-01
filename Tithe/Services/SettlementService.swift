@@ -87,8 +87,11 @@ final class SettlementService: ObservableObject {
     ///     the real App Group; tests pass an isolated suite.
     ///   - now: clock injection for deterministic stamping.
     ///   - hasLinkedAccount: pre-flight check that short-circuits to
-    ///     `.needsRelink` when no bank account is on file. Default reads from
-    ///     `LinkedAccountStore`. Tests pass a closure to avoid Keychain access.
+    ///     `.needsRelink` when no DESTINATION account is on file (the account
+    ///     the witness matches credits into). Default reads
+    ///     `LinkedAccountStore().loadDestination()` (M8, founder conversion,
+    ///     register section T addendum 45; it read the source account).
+    ///     Tests pass a closure to avoid Keychain access.
     ///   - onWitnessCheck: the witness seam. `(record, refresh)`. Default is
     ///     the live `WitnessCheckService` callable; tests inject a closure so
     ///     no network is touched. `refresh == true` is the BILLED manual
@@ -101,7 +104,7 @@ final class SettlementService: ObservableObject {
         donationService: DonationService? = nil,
         appGroupDefaults: UserDefaults = AppGroup.defaults,
         now: @escaping () -> Date = Date.init,
-        hasLinkedAccount: @escaping () -> Bool = { LinkedAccountStore().load() != nil },
+        hasLinkedAccount: @escaping () -> Bool = { LinkedAccountStore().loadDestination() != nil },
         onWitnessCheck: ((ConsequenceRecord, Bool) async throws -> WitnessCheckResponse)? = nil,
         onOpenDonationFlow: ((Double) async -> Bool)? = nil
     ) {

@@ -90,6 +90,7 @@ struct SignInView: View {
         .sheet(isPresented: $showEmailSheet) {
             EmailAuthSheet(mode: .signIn)
                 .environmentObject(authService)
+                .titheTypeCeiling()
         }
         // Launch is dark-only (ruling 6, register §T addendum 29; Playbook). Until step 2 pins
         // the root, this gate pins itself: the quiet email pill is cream on the ground and is

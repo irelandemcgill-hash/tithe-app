@@ -694,14 +694,17 @@ struct DebugScreenRouter: View {
             SessionSetupScreen(variant: .standalone,
                                amountLabel: ScreenFixtures.futureAmountLabel)
         case .commitPaths:
-            CommitPathsScreen(selected: ScreenFixtures.redesignPath)
+            CommitPathsScreen(selected: ScreenFixtures.redesignPath, destinations: ScreenFixtures.commitPathsDestinations)
         case .commitReview:
-            CommitReviewScreen(cells: ScreenFixtures.commitReviewCells)
+            CommitReviewScreen(cells: ScreenFixtures.commitReviewCells, headline: ScreenFixtures.commitReviewHeadline)
         case .sessionActive, .shield:
             ShieldScreen(
                 sessionName: ScreenFixtures.shieldSessionName,
-                pathLine: ScreenFixtures.shieldPathLine,
-                clock: ScreenFixtures.shieldClockLabel
+                timeLeft: ScreenFixtures.shieldClockLabel,
+                shieldedLabel: ScreenFixtures.shieldShieldedLabel,
+                stake: ScreenFixtures.shieldStake,
+                // `-titheSeedReachability offline` is U3 (S5 offline).
+                isOnline: ReachabilityMonitor.debugOverride(arguments: ProcessInfo.processInfo.arguments) ?? true
             )
         case .shieldConfirm:
             ShieldConfirmScreen(consequenceLine: ScreenFixtures.shieldConfirmLine)
@@ -714,51 +717,86 @@ struct DebugScreenRouter: View {
             CommitUnlockScreen(
                 reclaimedLabel: ScreenFixtures.commitUnlockReclaimedLabel,
                 monthLabel: ScreenFixtures.commitUnlockMonthLabel,
-                yearLabel: ScreenFixtures.commitUnlockYearLabel
+                yearLabel: ScreenFixtures.commitUnlockYearLabel,
+                yearHoursLabel: ScreenFixtures.commitUnlockYearHoursLabel
             )
         case .exitPending:
             ExitPendingScreen(remainingLabel: ScreenFixtures.sessionRemainingLabel)
         case .exitConfirm:
+            // Step 3, Task 9 capture aid: `-titheSeedExitPath philanthropy` draws E3's
+            // Philanthropy arm (P-156's line, P-126's verb). Absent, the Future arm, as before.
+            let gift = ProcessInfo.processInfo.arguments.value(after: "-titheSeedExitPath") == "philanthropy"
             ExitConfirmScreen(
                 amountLabel: ScreenFixtures.futureAmountLabel,
-                headline: ScreenFixtures.exitConfirmHeadline
+                headline: ScreenFixtures.exitConfirmHeadline(for: gift ? .philanthropy : .future),
+                act: gift ? .give : .move
             )
         case .sessionComplete:
             SessionCompleteScreen(durationLabel: ScreenFixtures.sessionDurationLabel)
         case .fitnessExit:
+            // Step 3, M1 / Task 12: the board's E6 figures. `-titheSeedFitnessExit discharged`
+            // draws the discharged variant (every goal met, one action).
+            // B2 fix round: `compoundStepsMet` / `compoundBothShort` draw a compound goal (steps and
+            // minutes) through the live mapping.
+            let seed = ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit")
+            let compound = (seed == "compoundStepsMet" || seed == "compoundBothShort")
+                ? RedesignSessionLoopMapping.fitnessExitLabels(components: ScreenFixtures.fitnessCompound(stepsMet: seed == "compoundStepsMet"))
+                : nil
             FitnessExitScreen(
-                carryValue: ScreenFixtures.fitnessStepTargetLabel,
-                remainingLabel: ScreenFixtures.sessionRemainingLabel
+                deliveredLine: compound?.delivered ?? (seed == "discharged" ? "" : ScreenFixtures.fitnessExitDeliveredLine),
+                moveNowLine: compound?.moveNow ?? ScreenFixtures.fitnessExitMoveNowLine,
+                carryLine: compound?.carry ?? ScreenFixtures.fitnessExitCarryLine,
+                isDischarged: seed == "discharged"
             )
         case .conseqActive:
+            // Step 3, Task 13 capture aid: `-titheSeedEarnBack single|compound` draws E7 (the earn-
+            // back lock) at the board's figures, through the live mapping.
+            if let earnBack = ProcessInfo.processInfo.arguments.value(after: "-titheSeedEarnBack") {
+                let labels = RedesignSessionLoopMapping.earnBackLabels(
+                    components: ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
+                    scheduledEnd: ScreenFixtures.earnBackEnd)
+                EarnBackScreen(eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
+                               goals: labels.goals, untilLine: labels.untilLine)
+            } else {
+            // B2 fix round: `-titheSeedFitnessExit compoundBothShort` draws a compound E8 (a row per
+            // goal still short).
             ConsequenceCarriedScreen(
                 state: .open,
-                delivered: ScreenFixtures.carriedDeliveredLabel,
-                target: ScreenFixtures.fitnessStepTargetLabel,
-                fraction: ScreenFixtures.carriedFraction,
-                shortfall: ScreenFixtures.carriedShortfallLabel
+                rows: ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit") == "compoundBothShort"
+                    ? RedesignSessionLoopMapping.carriedRows(components: ScreenFixtures.fitnessCompound(stepsMet: false))
+                    : ScreenFixtures.carriedRows
             )
+            }
         case .conseqCompleted:
-            ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel)
+            // Step 3, Task 14 capture aids: `-titheSeedTerminal nofigure` draws E8b with no figure
+            // on record; `-titheSeedTerminal shieldRestoreFailed` presents E9's sheet over it.
+            let seed = ProcessInfo.processInfo.arguments.value(after: "-titheSeedTerminal")
+            ConsequenceCompletedScreen(target: seed == "nofigure" ? nil : ScreenFixtures.fitnessStepTargetLabel)
+                .titheShieldRestoreFailedSheet(isPresented: .constant(seed == "shieldRestoreFailed"), onContinue: {})
         case .conseqExpired:
-            ConsequenceCarriedScreen(
-                state: .expired,
-                delivered: ScreenFixtures.carriedDeliveredLabel,
-                target: ScreenFixtures.fitnessStepTargetLabel,
-                fraction: ScreenFixtures.carriedFraction,
-                shortfall: ScreenFixtures.carriedShortfallLabel
-            )
+            ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
         case .conseqConfirm:
             // Pre-release fixes Task 4 (hunt #17), 2026-09-20. `-titheCauseVariant` draws the
             // PHILANTHROPY state of this same node — a completed gift — through the live resolver,
             // so the proposal capture shows what a member sees rather than a hand-posed screen.
             // No new `ScreenNode` (the id universe stays 104, `DebugScreenRouterPinTests:105`);
             // without the flag this case is byte-identical to before.
-            ConsequenceConfirmScreen(
-                headline: ScreenFixtures.conseqConfirmHeadline,
-                eyebrow: ScreenFixtures.conseqConfirmWords.eyebrow,
-                sub: ScreenFixtures.conseqConfirmWords.sub
-            )
+            //
+            // Step 3, Tasks 10 and 11: the board's E4. `-titheCauseVariant` is E4 Philanthropy;
+            // `-titheSeedConsequence gift` is E5 (a gift that did not complete);
+            // `-titheSeedReachability offline` is U7 (E4 Future offline).
+            if ProcessInfo.processInfo.arguments.value(after: "-titheSeedConsequence") == "gift" {
+                GiftIncompleteScreen(amountLabel: ScreenFixtures.futureAmountLabel,
+                                     destinationLabel: ScreenFixtures.conseqConfirmCauseDestinationLabel)
+            } else {
+                ConsequenceConfirmScreen(
+                    amountLabel: ScreenFixtures.futureAmountLabel,
+                    destinationLabel: ScreenFixtures.causeVariant ? ScreenFixtures.conseqConfirmCauseDestinationLabel
+                                                                  : ScreenFixtures.conseqConfirmDestinationLabel,
+                    variant: ScreenFixtures.causeVariant ? .given : .claim,
+                    isOnline: ReachabilityMonitor.debugOverride(arguments: ProcessInfo.processInfo.arguments) ?? true
+                )
+            }
 
         // MARK: Phase 7 — obligation
         case .obLapsed:
@@ -786,15 +824,21 @@ struct DebugScreenRouter: View {
             // node's PHILANTHROPY state through the live resolver. Without the flag every value
             // below is what `FulfillScreen`'s own defaults already drew, so this route does not
             // move (`fulfillCaptureCopy`'s non-cause arm IS `FulfillScreen.Copy`).
+            // Step 3, Task 15 capture aid: `-titheSeedSheetChecking` draws the linked sheet mid-check
+            // (the visible P-144 line).
+            let checking = ProcessInfo.processInfo.arguments.contains("-titheSeedSheetChecking")
             FulfillScreen(
-                linkState: ScreenFixtures.fulfillLinkState,
+                linkState: checking ? .linked : ScreenFixtures.fulfillLinkState,
                 amount: ScreenFixtures.futureAmountLabel,
-                rows: ScreenFixtures.fulfillCaptureCopy.rows,
-                attestVisible: ScreenFixtures.fulfillCaptureAttestVisible,
+                rows: checking ? FulfillScreen.Copy.rows(for: .linked, amount: ScreenFixtures.futureAmountLabel)
+                               : ScreenFixtures.fulfillCaptureCopy.rows,
+                attestVisible: checking ? false : ScreenFixtures.fulfillCaptureAttestVisible,
+                working: checking,
                 headlineOverride: ScreenFixtures.fulfillCaptureCopy.headline,
-                subVisible: ScreenFixtures.fulfillCaptureCopy.sub != nil,
+                subVisible: checking ? false : ScreenFixtures.fulfillCaptureCopy.sub != nil,
                 footnoteVisible: ScreenFixtures.fulfillCaptureCopy.footnote != nil,
-                ctaOverride: ScreenFixtures.fulfillCaptureCopy.cta,
+                footnoteOverride: ScreenFixtures.fulfillCaptureCopy.footnote,
+                ctaOverride: checking ? FulfillScreen.Copy.cta : ScreenFixtures.fulfillCaptureCopy.cta,
                 // U-12 capture aid: `-titheWindowLabel <sixDays|oneDay|lastDay>`. Without it this
                 // node is byte-identical to before the item.
                 windowLabel: ScreenFixtures.windowLabelOverride()
@@ -803,9 +847,10 @@ struct DebugScreenRouter: View {
             // Fix plan A Task 2, fix round 1 (ruling R-AB): `-titheSeedLedgerEmpty` renders the
             // empty branch (a member's first week) on this route. Without the flag the five
             // fixture rows render exactly as before, so `ledger` does not move.
+            // Step 3, Task 16: `-titheSeedLedgerUnreadable` draws B7's unreadable arm.
             LedgerScreen(
                 rows: HomeSeed.emptyLedger(arguments: ProcessInfo.processInfo.arguments) ? [] : RedesignLedgerRow.fixture,
-                emptyLine: CopyBank.Ledger.empty
+                state: ProcessInfo.processInfo.arguments.contains("-titheSeedLedgerUnreadable") ? .unreadable : .rows
             )
 
         case .schedNormal:

@@ -145,7 +145,7 @@ final class RedesignHomeMappingTests: XCTestCase {
         XCTAssertTrue(actions.contains("selectTab(.schedule)"), "H4's View terms selects the Schedule tab")
         XCTAssertTrue(actions.contains("sessionCoverHidden = false"), "H3's View terms still lifts the shield cover")
         let shield = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
-        XCTAssertTrue(shield.contains("unlockAction: { sessionService.requestUnlockOptions() }"),
+        XCTAssertTrue(shield.contains("endEarlyAction: { sessionService.requestUnlockOptions() }"),
                       "the shield's own route is the one H3 now shares")
     }
 
@@ -744,7 +744,12 @@ final class RedesignHomeMappingTests: XCTestCase {
         // redirects" cell's own record's destination (`RedesignHomeMapping.redirects`).
         XCTAssertEqual(source.components(separatedBy: "DestinationNaming.destination(").count - 1, 3,
                        "HomeView resolves the record's destination, the stake's and the redirect cells', once each per render")
-        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 3,
+        // Step 3, Task 3 (DATED CORRECTION, 2026-09-30): four. The fourth hands the same cached
+        // name to the S5 shield cover (`RedesignShieldFlow`), whose stake resolves it itself.
+        // Step 3, Task 5 (DATED CORRECTION, 2026-09-30): seven. HomeView hands the same cached name
+        // to the setup cover's three constructions (`redesignSetupFlow`: the seed route, the
+        // DEBUG default and the Release one), whose S1 and S3 resolve it themselves.
+        XCTAssertEqual(source.components(separatedBy: "linkedAccountName: cachedLinkedDestinationLabel").count - 1, 7,
                        "both read the cached name, never the Keychain in the render path")
         XCTAssertTrue(source.contains("linkedAccountName: cachedLinkedDestinationLabel"))
         XCTAssertTrue(source.contains("memberName: cachedMemberDestinationName"))

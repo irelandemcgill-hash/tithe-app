@@ -147,6 +147,7 @@ struct RedesignOnboardingContainerView: View {
                 .sheet(isPresented: $showEmailSheet) {
                     EmailAuthSheet(mode: emailSheetMode)
                         .environmentObject(authService)
+                        .titheTypeCeiling()
                 }
             case .amount:
                 // Plan 2, Task 2 (G3, G4, ruling B1). `.amount` is reached only with

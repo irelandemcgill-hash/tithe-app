@@ -49,6 +49,7 @@ struct Screen7_FamilyControlsPriming: View {
                     "You can revoke it anytime in Settings."
                 ]
             )
+            .titheTypeCeiling()
         }
     }
 

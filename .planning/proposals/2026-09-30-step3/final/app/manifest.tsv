@@ -1,0 +1,54 @@
+name	device	ios	route
+S1 Future	iPhone 17	26.2	live cover
+S1 Fitness	iPhone 17	26.2	live cover
+S1 last selection	iPhone 17	26.2	live cover
+S1h Health	iPhone 17	26.2	live cover
+S2	iPhone 17	26.2	live cover
+S2 savings off	iPhone 17	26.2	live cover
+S3 Future	iPhone 17	26.2	live cover
+S3 Fitness	iPhone 17	26.2	live cover
+S3 refused	iPhone 17	26.2	live cover
+S5 Future	iPhone 17	26.2	live cover
+S5 Fitness	iPhone 17	26.2	live cover
+S5 12h 30m	iPhone 17	26.2	live cover
+U3 S5 offline	iPhone 17	26.2	live cover
+S6	iPhone 17	26.2	live cover
+E1	iPhone 17	26.2	live cover
+E2	iPhone 17	26.2	live cover
+E3 Future	iPhone 17	26.2	live cover
+E3 Philanthropy	iPhone 17	26.2	fixture route
+E4 Future	iPhone 17	26.2	fixture route
+E4 Philanthropy	iPhone 17	26.2	live cover
+U7 E4 offline	iPhone 17	26.2	fixture route
+E5	iPhone 17	26.2	fixture route
+E6	iPhone 17	26.2	live cover
+E6 compound	iPhone 17	26.2	fixture route
+E6 discharged	iPhone 17	26.2	fixture route
+E7	iPhone 17	26.2	live cover
+E7 compound	iPhone 17	26.2	fixture route
+E8	iPhone 17	26.2	live cover
+E8 compound	iPhone 17	26.2	fixture route
+E8b	iPhone 17	26.2	live cover
+E8b no figure	iPhone 17	26.2	fixture route
+E8c	iPhone 17	26.2	live cover
+E9	iPhone 17	26.2	live cover
+E9 Health	iPhone 17	26.2	live cover
+B4 linked	iPhone 17	26.2	live cover
+B4 not linked	iPhone 17	26.2	live cover
+B4 Philanthropy	iPhone 17	26.2	fixture route
+B4 Checking	iPhone 17	26.2	live cover
+B7	iPhone 17	26.2	live cover
+B7 empty	iPhone 17	26.2	fixture route
+B7 unreadable	iPhone 17	26.2	fixture route
+S5 iPhone SE	iPhone SE	26.2	live cover
+S5 iPhone SE AX5	iPhone SE	26.2	live cover
+iOS18 S5	iPhone 16 Pro	18.6	live cover
+iOS18 E1	iPhone 16 Pro	18.6	live cover
+iOS18 E4	iPhone 16 Pro	18.6	live cover
+iOS18 E7	iPhone 16 Pro	18.6	live cover
+iOS18 B4 (linked)	iPhone 16 Pro	18.6	live cover
+iOS17 S5	iPhone 15 Pro	17.5	live cover
+iOS17 E1	iPhone 15 Pro	17.5	live cover
+iOS17 E4	iPhone 15 Pro	17.5	live cover
+iOS17 E7	iPhone 15 Pro	17.5	live cover
+iOS17 B4 (linked)	iPhone 15 Pro	17.5	live cover

@@ -2665,3 +2665,21 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | The days-left line on the H2 card too; H2b draws none (`11fe01c5`); a gift given at exit reads Verified (`504445e2`) | `1424afa8` | +1 | `HomeScreensPinTests` +1 (H2b draws no line); the card pin and `test_theWindowLineIsOnTheCardAndInTheSheet` inverted; the exit-gift pin renamed to Verified |
 
 2875 +1 = **2876**, the count the suite executed on the branch (`Executed 2876 tests, with 4 tests skipped and 0 failures`). Flag sites 32; no gated file touched.
+
+
+## 2026-09-30 — floor 2876 → 2937 (step 3, the session loop; register T addenda 44 to 47)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Step 3 built on two branches and merged (`0d121e0f`): photos; S1, S1h, S2, S3, S5, S6; the exit chain's destination; E1 to E9; M1, M2, M8 (founder conversions); compound goals; B4 additions; B7; U3; U7; the result relay; the final review's fix wave. `ab5b7afd..7d5dc2a5` on `staged/step3-setup` | `7d5dc2a5` | +61 | new pins across SessionLoopPinTests, RedesignSessionLoopFlowPinTests, RedesignSessionLoopMappingTests, RedesignObligationFlowPinTests, RedesignObligationMappingTests, SessionServiceTests, LinkedAccountStoreTests, HomeCopyPinTests, BrandFontTests and others; tests of retired code (the shield dial's progress, carryValue, hidesUnlockOptions, redirectLabel, the shipped fitness node gate) replaced or retired with dated notes |
+
+2876 +61 = **2937**, the count the suite executed on the branch (`Executed 2937 tests, with 4 tests skipped and 0 failures`). Flag sites 32; the only gated changes are the converted M2 (SessionService) and M8 (SettlementService, digest moved in the same commit).
+
+
+## 2026-09-30, night — floor 2937 → 2951 (step 3 picture fixes; register T addendum 48)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Her picture review: S5 foot and photo on short phones, Health-unverified to E9, S3 refusal at 16, sentence lines at 16, E1 tiles from the hero, E7 tracks paired, E6 unit, seeds, the Health expression mirror, labels-only pin, and T11 (every sheet and cover obeys the 100% text cap). `b7db39e5..92bad0f7` on `staged/step3-setup` | `92bad0f7` | +14 | pins in RedesignSessionLoopFlowPinTests, RedesignSessionLoopMappingTests, SessionLoopPinTests and the type-ceiling scan |
+
+2937 +14 = **2951**, the count the suite executed (`Executed 2951 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `92bad0f7`: backend 153/153, Release build. Flag sites 32; no gated file.

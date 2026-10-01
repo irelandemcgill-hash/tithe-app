@@ -15,8 +15,9 @@ struct ConsequenceConfirmationView: View {
     /// it is — this view is the shipped consequence acknowledgement and 3.5 s of it is shipped
     /// behaviour, so the default is the shipped route's own answer and nothing on Release passes
     /// anything else. Under `REDESIGN_ENABLED` the SAME view is the FALLBACK cover for every
-    /// `(method, outcome)` pair `RedesignExitChain.consequenceNodeApplies` refuses — among them a
-    /// Philanthropy exit that lands `.owed`, the hardest exit the app has — and there it is the
+    /// `(method, outcome)` pair `RedesignExitChain.consequenceNodeApplies` refuses (DATED
+    /// CORRECTION 2026-09-30, step 3 Task 11: a Philanthropy exit that lands `.owed` is no longer
+    /// among them; it draws the redesign E5) — and there it is the
     /// last screen of the flow rather than a receipt after one. A last screen that vanishes
     /// mid-read is row A10, so the flag arm of `TitheApp`'s consequence cover passes false and the
     /// cover then holds until the member's own Continue.

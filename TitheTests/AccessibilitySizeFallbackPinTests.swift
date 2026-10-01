@@ -130,9 +130,21 @@ final class AccessibilitySizeFallbackPinTests: XCTestCase {
     /// system default size; smaller sizes still scale down. Supersedes the 2026-07-19 `.accessibility1`
     /// ruling. VoiceOver, contrast and motion accommodations are untouched.
     /// *** NAMED MUTANT (type-ceiling-135) — put `.accessibility1` back: dies here. ***
+    ///
+    /// 2026-09-30 (T11, fix round D): the ceiling's one literal moved into the shared
+    /// `titheTypeCeiling()` (`TitheDesignSystem.swift`), which the root and every presenter apply,
+    /// because presented content does not inherit the root's cap. The root carries no literal of
+    /// its own now; the presenter count is pinned in `RedesignSessionLoopFlowPinTests`.
     func testTheAppWideTextCeilingIsTheDefaultSize() throws {
-        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
-        let ceilings = code.components(separatedBy: ".dynamicTypeSize(...DynamicTypeSize.").dropFirst()
+        let app = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertFalse(app.contains("DynamicTypeSize."), "the root applies the shared ceiling, not a literal")
+        XCTAssertTrue(app.contains(".titheTypeCeiling()"), "the root applies the shared ceiling")
+        // Line comments only: the tokens file's prose names `Tithe/Fonts/*.ttf`, whose `/*` the
+        // block-comment strip would read as a comment running to the end of the file.
+        let code = try RedesignSourceScan.sourceFile("Tithe/Design/TitheDesignSystem.swift")
+            .split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        let ceilings = code.components(separatedBy: "dynamicTypeSize(...DynamicTypeSize.").dropFirst()
             .map { String($0.prefix { $0 != ")" }) }
         XCTAssertEqual(ceilings, ["large"], "exactly one app-wide ceiling, and it is the default size")
     }

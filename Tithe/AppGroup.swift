@@ -198,6 +198,13 @@ enum AppGroup {
         /// Data — JSON-encoded FamilyActivitySelection for blocked apps.
         static let blockedAppsData = "tithe.session.blockedAppsData"
 
+        /// Data — JSON-encoded FamilyActivitySelection: the last apps the member chose on the setup
+        /// screen (step 3, Task 7; plan Q2). `SessionService.clearActiveSession` removes
+        /// `blockedAppsData` after every hour; the redesign setup screen writes this key alongside it
+        /// and reads it back when `blockedAppsData` is gone, so the next setup opens on the member's
+        /// own apps. Only the setup screen reads or writes it; the shield never does.
+        static let setupLastAppSelection = "tithe.setup.lastAppSelection"
+
         /// Bool — whether a focus session is currently active (read by extensions).
         static let sessionIsActive = "tithe.session.isActive"
 
@@ -297,6 +304,14 @@ enum AppGroup {
 
         /// Double — target for the OPTIONAL secondary fitness metric. Absent for single-goal.
         static let fitnessGoalSecondaryTarget = "tithe.fitness.secondaryTargetGoal"
+
+        /// Step 3, M2 (founder conversion, register section T addendum 45): the progress on
+        /// record when earn back began. `startGoalPolling` zeroes `fitnessGoalCurrent` and its
+        /// first tick is 30 s out, so carrying forward from earn back inside that window would mint
+        /// the whole target; `chooseFitnessDebt` from earn back reads the larger of the two.
+        static let fitnessEarnBackBaselineCurrent = "tithe.fitness.earnBackBaselineCurrent"
+        /// The same baseline for the optional secondary metric.
+        static let fitnessEarnBackBaselineSecondaryCurrent = "tithe.fitness.earnBackBaselineSecondaryCurrent"
 
         /// String (FitnessGoalType rawValue) — the OPTIONAL secondary fitness metric type
         /// (e.g. exerciseMinutes). Absent for single-goal sessions.

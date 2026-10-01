@@ -1131,6 +1131,12 @@ struct HomeView: View {
             .onChange(of: consequenceService.consequencePhase) { _, newPhase in
                 if RedesignTerminalFlow.refreshesHome(consequencePhase: newPhase) { refresh() }
             }
+            // Step 3, B3 fix round (controller rulings): a result E4 or E5 reached with the rail
+            // is stated here through the SAME path B4's results reach, `applyObligationResult`
+            // (the link instruction on `.needsRelink`, the capability on `.pendingWitness`, the
+            // check-failed notice on a gift that did not open).
+            // B3 fix re-review: the DELIVERED value, applied once (the relay stores nothing).
+            .titheReceivesConsequenceResults { result in applyObligationResult(result) }
             #else
             #endif
             .task { evaluateUpsell() }
@@ -1139,11 +1145,13 @@ struct HomeView: View {
                 // the upsell once isInTrial updates (dashboard's own note).
                 if inTrial { evaluateUpsell() }
             }
-            .fullScreenCover(isPresented: $showingSetup) { setupCover }
-            .fullScreenCover(isPresented: activeCoverBinding) { activeCover }
-            .fullScreenCover(isPresented: terminalCoverBinding) { terminalCover }
-            .fullScreenCover(isPresented: $showUpsellModal) { upsellCover }
-            .sheet(isPresented: $showSavePresetSheet) { savePresetSheet }
+            // T11 (2026-09-30): presented content does not inherit the root's text-size cap, so
+            // each cover and sheet applies `titheTypeCeiling()` to its own content.
+            .fullScreenCover(isPresented: $showingSetup) { setupCover.titheTypeCeiling() }
+            .fullScreenCover(isPresented: activeCoverBinding) { activeCover.titheTypeCeiling() }
+            .fullScreenCover(isPresented: terminalCoverBinding) { terminalCover.titheTypeCeiling() }
+            .fullScreenCover(isPresented: $showUpsellModal) { upsellCover.titheTypeCeiling() }
+            .sheet(isPresented: $showSavePresetSheet) { savePresetSheet.titheTypeCeiling() }
             // Obligation plan Task 2, site (i): both ledger destinations render the redesign push
             // under the flag; Release keeps the shipped `LedgerView()` at both, unchanged.
             //
@@ -1152,18 +1160,10 @@ struct HomeView: View {
             // `onboardingState`-derived values) are resolved here, where `onboardingState` is
             // already available, and passed in as plain parameters.
             #if REDESIGN_ENABLED
-            .navigationDestination(isPresented: $showLedgerFromReceipt) {
-                RedesignLedgerFlow(
-                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
-                    charityName: onboardingState.selectedCharity?.name
-                )
-            }
-            .navigationDestination(isPresented: $showLedgerFromLine) {
-                RedesignLedgerFlow(
-                    destinationName: OnboardingStore().loadDestinationName() ?? onboardingState.destinationType.label,
-                    charityName: onboardingState.selectedCharity?.name
-                )
-            }
+            // Step 3, Task 16: B7 reads its own records and the stored names once, when created, and
+            // resolves every destination through `DestinationNaming.destination`.
+            .navigationDestination(isPresented: $showLedgerFromReceipt) { RedesignLedgerFlow() }
+            .navigationDestination(isPresented: $showLedgerFromLine) { RedesignLedgerFlow() }
             #else
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
@@ -1187,6 +1187,7 @@ struct HomeView: View {
                         .presentationBackground(TitheDark.tile)
                         .presentationCornerRadius(TitheDark.sheetTopRadius)
                         .presentationDragIndicator(.visible)
+                        .titheTypeCeiling()
                 }
             }
             #else
@@ -1572,10 +1573,23 @@ struct HomeView: View {
     /// Shielded-app count from the persisted selection — real tokens, the
     /// same source a session start requires (names are display strings and
     /// are never parsed back into counts; audit P0-1's lesson).
+    ///
+    /// Step 3 final fix wave (review, Important): `BlockedApps.shieldedCount`, apps + categories,
+    /// the ONE count S1 and S3 state. It read `applicationTokens` alone, so "5 apps" on S3 became
+    /// "3 apps" on S5 (and H3), and a categories-only pick drew no Shielded cell.
     private var activeAppCount: Int? {
         guard let selection = BlockedApps.persistedSelection else { return nil }
-        let count = selection.applicationTokens.count
+        let count = BlockedApps.shieldedCount(selection)
         return count > 0 ? count : nil
+    }
+
+    /// S5's shielded count (step 3, Task 3): `activeAppCount`, or the DEBUG session seed's count, the
+    /// one input a capture cannot reach (the picker's tokens are opaque), as the setup cover takes it.
+    private var shieldCoverAppCount: Int? {
+        #if DEBUG
+        if let seeded = SessionSeed.shieldedCount(arguments: ProcessInfo.processInfo.arguments) { return seeded }
+        #endif
+        return activeAppCount
     }
 
     /// "11:00 AM" — the active session's scheduled end, from the phase.
@@ -2108,11 +2122,17 @@ private extension HomeView {
         if let node = SessionSeed.node(arguments: arguments) {
             return RedesignSetupFlow(initialStep: SessionSeed.setupStep(for: node),
                                      shieldedCountOverride: SessionSeed.shieldedCount(arguments: arguments),
-                                     reviewStart: SessionSeed.reviewStart())
+                                     reviewStart: SessionSeed.reviewStart(),
+                                     linkedAccountName: cachedLinkedDestinationLabel,
+                                     memberDestinationName: cachedMemberDestinationName,
+                                     seededRefusalNotice: SessionSeed.refusalNotice(arguments: arguments),
+                                     seededHealthGate: SessionSeed.showsHealthGate(arguments: arguments))
         }
-        return RedesignSetupFlow()
+        return RedesignSetupFlow(linkedAccountName: cachedLinkedDestinationLabel,
+                                 memberDestinationName: cachedMemberDestinationName)
         #else
-        return RedesignSetupFlow()
+        return RedesignSetupFlow(linkedAccountName: cachedLinkedDestinationLabel,
+                                 memberDestinationName: cachedMemberDestinationName)
         #endif
     }
     #else
@@ -2121,7 +2141,11 @@ private extension HomeView {
     var activeCover: some View {
         #if REDESIGN_ENABLED
         // Plan 5 (rulings L1, L6): the shield screen over the same phase, same dismiss rule.
-        RedesignShieldFlow()
+        // Step 3, Task 3 (S5): the stake's destination names and the shielded count are the ones
+        // this view already holds (the cached names `refresh()` reads; `activeAppCount`).
+        RedesignShieldFlow(linkedAccountName: cachedLinkedDestinationLabel,
+                           memberDestinationName: cachedMemberDestinationName,
+                           shieldedCount: shieldCoverAppCount)
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .interactiveDismissDisabled(true)

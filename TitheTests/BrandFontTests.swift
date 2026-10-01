@@ -199,6 +199,14 @@ final class BrandFontTests: XCTestCase {
         (name: "homeSettledLine", font: TitheTypography.homeSettledLine, face: Face.roman, size: 22, style: .title3),
         // Step 2, Task 12 (H11) — the board's H11 markup.
         (name: "homeRecordDisplayFigure", font: TitheTypography.homeRecordDisplayFigure, face: Face.bold, size: 52, style: .largeTitle),
+        // Step 3, Task 3 (S5's time left) — the board's S5 frame, 112.
+        (name: "shieldTimeLeftFigure", font: TitheTypography.shieldTimeLeftFigure, face: Face.bold, size: 112, style: .largeTitle),
+        // Step 3, Task 7 (S1's stake) — the board's S1 frame, 80.
+        (name: "setupStakeFigure", font: TitheTypography.setupStakeFigure, face: Face.bold, size: 80, style: .largeTitle),
+        // Step 3, Task 9 fix (E1 to E3 laid out as the board draws them).
+        (name: "exitGateFigure", font: TitheTypography.exitGateFigure, face: Face.bold, size: 80, style: .largeTitle),
+        (name: "exitGateFigureLarge", font: TitheTypography.exitGateFigureLarge, face: Face.bold, size: 96, style: .largeTitle),
+        (name: "exitGateTileValue", font: TitheTypography.exitGateTileValue, face: Face.bold, size: 24, style: .title2),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

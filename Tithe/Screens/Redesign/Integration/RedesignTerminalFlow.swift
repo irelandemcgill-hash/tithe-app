@@ -27,8 +27,7 @@ struct RedesignTerminalFlow: View {
             .onAppear(perform: Self.playArrivalCue)
         case .earlyExit:
             if onboardingState.selectedMethod == .wellbeing {
-                carried(.open)
-                    .onAppear(perform: Self.playArrivalCue)
+                wellbeingEarlyExit
             } else {
                 // Unreachable under the flag: `RedesignTerminalFlow.autoReturnsToIdle` answers
                 // true for a non-wellbeing `.earlyExit`, so `presentsCover` is false and Home
@@ -100,6 +99,98 @@ struct RedesignTerminalFlow: View {
         return false
     }
 
+    // MARK: - A Fitness early exit (plan REVISION item 11; money-path spec F3)
+
+    /// What a Fitness `.earlyExit` draws. It used to be "Carried." for every one, debt or not
+    /// (spec F3). Read from facts the flow can already read, with no engine change:
+    /// - the shield-restore flag `SessionService.reapplyShields` sets (the one E9's sheet uses)
+    ///   → E9, the time ended because the shield did not come back;
+    /// - a stored debt → E8, the movement is open (checked before any "settled" arm, so
+    ///   "Settled. Nothing is carried." is never shown while a debt exists);
+    /// - a goal on record that was already met (the discharged clear-out) → E8b with the figure;
+    /// - Apple Health unverified with a goal on record → E9 in its Health form (below);
+    /// - anything else → E8b's settled line alone. That arm is the no-goal clear-out: nothing was
+    ///   carried and nothing moved, but nothing was delivered either, so no figure is claimed.
+    ///
+    /// CORRECTED 2026-09-30 (step 3 picture fixes, T2; her review of the pictures, register §T
+    /// addendum 48, "Health unverified shows E8b"). This comment used to say the Health-unverified
+    /// clear-out (`SessionService.chooseFitnessEarnBack`'s guard: `healthReadsVerified` false, so
+    /// the shield is cleared and nothing is minted) drew E8b's settled line, and was not drawn as
+    /// E9 because E9's P-140 says the apps "could not be shielded again", untrue there. It now
+    /// draws E9's card with its own words (P-163, P-164, PROPOSED): what happened is that Health
+    /// could not be read, the apps are open, nothing is carried. The flow reads the verdict with
+    /// the engine's own expression (`healthReadsUnverified`, below). CORRECTED 2026-09-30 (fix-b,
+    /// T2b): it read only an explicit stored `false`, so an absent verdict the engine resolved
+    /// through the live service drew E8b; it now reads that service too.
+    enum FitnessExitTerminal: Equatable {
+        case shieldRestoreFailed
+        case carried
+        case healthUnverified
+        case settled(showsFigure: Bool)
+    }
+
+    /// Fix-b, T2b (batch A review): the engine's own decision, mirrored. `SessionService.
+    /// chooseFitnessEarnBack` reads Health as `probed ?? (healthKitService?.hasVerifiedReadAccess
+    /// ?? true)` (read only, a gated file): the stored verdict, else the live service, else
+    /// readable. The flow passes the same two inputs: the App Group `healthReadsVerified`, and
+    /// `sessionService.healthKitService?.hasVerifiedReadAccess` (the service `TitheApp` wires into
+    /// the engine). The engine reads them at the tap; the flow reads them at render, after the
+    /// clear-out, so a verdict that changed between the two would be read at its newer value.
+    nonisolated static func healthReadsUnverified(stored: Bool?, serviceVerified: Bool?) -> Bool {
+        !(stored ?? (serviceVerified ?? true))
+    }
+
+    static func fitnessExitTerminal(shieldRestoreFailed: Bool, hasStoredDebt: Bool, healthUnverified: Bool,
+                                    target: Double, isDischarged: Bool) -> FitnessExitTerminal {
+        if shieldRestoreFailed { return .shieldRestoreFailed }
+        if hasStoredDebt { return .carried }
+        if healthUnverified && target > 0 { return .healthUnverified }
+        return .settled(showsFigure: target > 0 && isDischarged)
+    }
+
+    @ViewBuilder
+    private var wellbeingEarlyExit: some View {
+        let snapshot = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+        let terminal = Self.fitnessExitTerminal(
+            shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+            hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil,
+            healthUnverified: Self.healthReadsUnverified(
+                    stored: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool,
+                    serviceVerified: sessionService.healthKitService?.hasVerifiedReadAccess),
+            target: snapshot.target,
+            isDischarged: SessionService.fitnessObligationIsDischarged(
+                target: snapshot.target, current: snapshot.current,
+                secondaryTarget: snapshot.secondaryTarget, secondaryCurrent: snapshot.secondaryCurrent))
+        switch terminal {
+        case .shieldRestoreFailed:
+            // The flag is cleared BEFORE the phase leaves `.earlyExit`, so `TitheApp`'s phase
+            // observer never presents the same notice again as a sheet.
+            ShieldRestoreFailedSheet(onGround: true, continueAction: {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+                sessionService.returnToIdle()
+            })
+            .onAppear(perform: Self.playArrivalCue)
+        case .healthUnverified:
+            // T2 (addendum 48): E9's card in its Health form. The verdict is the member's; it is
+            // read, never cleared, here.
+            ShieldRestoreFailedSheet(onGround: true,
+                                     title: ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle,
+                                     message: ShieldRestoreFailedSheet.Copy.healthUnverifiedBody,
+                                     continueAction: { sessionService.returnToIdle() })
+            .onAppear(perform: Self.playArrivalCue)
+        case .carried:
+            carried(.open)
+                .onAppear(perform: Self.playArrivalCue)
+        case .settled(let showsFigure):
+            let goalType = FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
+            ConsequenceCompletedScreen(
+                target: showsFigure ? RedesignSessionLoopMapping.targetLabel(target: snapshot.target, goalType: goalType) : nil,
+                doneAction: { sessionService.returnToIdle() }
+            )
+            .onAppear(perform: Self.playArrivalCue)
+        }
+    }
+
     // MARK: - The carried block
 
     private struct Figures {
@@ -107,30 +198,39 @@ struct RedesignTerminalFlow: View {
         let current: Double
         let goalType: FitnessGoalType?
         let debtStart: Date?
+        /// B2 fix round: the primary and (when on record) the secondary goal, so E8 and E8c draw
+        /// every goal still short, never only the primary.
+        let components: [RedesignSessionLoopMapping.FitnessComponent]
     }
 
     private var figures: Figures {
         let debt = FitnessDebtManager.loadStoredDebt()
         let snapshot = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
         let goalType = debt?.goalType ?? FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "")
-        return Figures(target: debt?.originalGoal ?? snapshot.target,
-                       current: max(snapshot.current, debt?.completedProgress ?? 0),
-                       goalType: goalType,
-                       debtStart: debt?.startDate)
+        let target = debt?.originalGoal ?? snapshot.target
+        let current = max(snapshot.current, debt?.completedProgress ?? 0)
+        var components = [RedesignSessionLoopMapping.FitnessComponent(type: goalType ?? .steps, target: target, current: current)]
+        if let debt, let type = debt.secondaryGoalType, let secondaryTarget = debt.secondaryOriginalGoal {
+            components.append(.init(type: type, target: secondaryTarget,
+                                    current: max(snapshot.secondaryCurrent ?? 0, debt.secondaryCompletedProgress ?? 0)))
+        } else if debt == nil,
+                  let type = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType).flatMap(FitnessGoalType.init(rawValue:)),
+                  let secondaryTarget = snapshot.secondaryTarget {
+            components.append(.init(type: type, target: secondaryTarget, current: snapshot.secondaryCurrent ?? 0))
+        }
+        return Figures(target: target, current: current, goalType: goalType, debtStart: debt?.startDate,
+                       components: components)
     }
 
     private func carried(_ state: ConsequenceCarriedScreen.State) -> some View {
         let f = figures
         let daysLeft = f.debtStart.map { RedesignSessionLoopMapping.daysLeft(debtStart: $0, now: Date()) }
             ?? (state == .open ? FitnessDebt.carryForwardDays : 0)
-        let block = RedesignSessionLoopMapping.carriedBlock(target: f.target, current: f.current, goalType: f.goalType, daysLeft: daysLeft)
         return ConsequenceCarriedScreen(
             state: state,
-            delivered: block.delivered,
-            target: block.target,
-            fraction: block.fraction,
-            shortfall: block.shortfall,
-            windowLabel: block.window,
+            rows: RedesignSessionLoopMapping.carriedRows(components: f.components),
+            windowLabel: RedesignSessionLoopMapping.windowLine(daysLeft: daysLeft),
+            passedLine: RedesignSessionLoopMapping.passedLine(components: f.components),
             doneAction: { sessionService.returnToIdle() }
         )
     }

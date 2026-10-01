@@ -171,23 +171,21 @@ final class NavChromeGeometryPinTests: XCTestCase {
 
     /// `Tithe Commit Flow.dc.html:143`/`:144`/`:145` (in-flow, `commitPaths`) and
     /// `:171`/`:239` (absolute, `commitReview`/`commitUnlock`).
+    ///
+    /// DATED CORRECTION 2026-09-30 (step 3, Tasks 5 and 6): `commitPaths` (S2) and `commitReview`
+    /// (S3) draw the handoff's Session Loop board now, whose back control is `left:22px;top:52px;
+    /// width:40px;height:40px` on both.
+    /// DATED CORRECTION 2026-09-30 (step 3 merge): the exits branch's Task 9 fix moved E1
+    /// (`commitUnlock`) to the same board control (`Session Loop Workbench.dc.html`, E1), so none
+    /// of the three keeps the Commit Flow's `top:66px` / `left:16px`; the counts are the union.
     func testTheThreeCommitFlowBackControlsSitAtTheirMarkupsOwnTops() throws {
         let source = try code("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift")
-        for (constant, cite) in [
-            ("static let topInset: CGFloat = 56", "`:143` `height:56px;flex:none`"),
-            ("static let headerTopPadding: CGFloat = 6", "`:144` `padding:6px 24px 18px`"),
-            ("static let backTapTarget: CGFloat = 34", "`:145` `width:34px;height:34px`"),
-            ("static let backPull: CGFloat = -9", "`:145` `margin-left:-9px`"),
-            ("static let backLeading: CGFloat = 16", "`:171`/`:239` `left:16px`"),
-        ] {
-            XCTAssertTrue(source.contains(constant),
-                          "CommitFlowSessionScreens no longer carries `\(constant)` — \(cite)")
-        }
+        XCTAssertFalse(source.contains("static let backLeading: CGFloat = 16"), "no control keeps `:239`'s `left:16px`")
         let absoluteTops = source.components(separatedBy: "static let backTop: CGFloat = 66").count - 1
-        XCTAssertEqual(absoluteTops, 2,
-                       "`Tithe Commit Flow.dc.html:171` and `:239` are both `top:66px`, and this file "
-                       + "declares \(absoluteTops) `backTop = 66` rather than 2. The builds' chevron "
-                       + "ink centres measure 87.00 on both, which IS 66 + 21; the reference's 89.00 is "
-                       + "the reference frame's own 2pt offset.")
+        XCTAssertEqual(absoluteTops, 0,
+                       "S2, S3 and E1 all left the Commit Flow's `top:66px` for the board's 52")
+        XCTAssertEqual(source.components(separatedBy: "static let backTop: CGFloat = 52").count - 1, 3, "S2, S3 and E1, the board's `top:52px`")
+        XCTAssertEqual(source.components(separatedBy: "static let backLeading: CGFloat = 22").count - 1, 3, "S2, S3 and E1, `left:22px`")
+        XCTAssertEqual(source.components(separatedBy: "static let backTapTarget: CGFloat = 40").count - 1, 3, "S2, S3 and E1, 40pt")
     }
 }

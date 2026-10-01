@@ -35,19 +35,23 @@ import SwiftUI
 //
 // BOUNDARY: router-only visual, no engine, no money path.
 
-// MARK: - CommitPathsScreen (`commitPaths`)
+// MARK: - CommitPathsScreen (`commitPaths`): S2
 
-/// `Tithe Commit Flow.dc.html:140-164`. Full-bleed three-panel chooser on
-/// `#100B0A`, grain 150pt / multiply / 0.20, a 56pt lead-in, a header row
-/// (34pt back button pulled 9pt left, micro label "Where it redirects"), then
-/// three equal-height photographic panels in the fixed order
-/// FUTURE - FITNESS - PHILANTHROPY.
+/// S2 Where it redirects (step 3, Task 6; `screenshots/session/S2 Where it redirects.png` and the
+/// S2 frame of `boards/Session Loop Workbench.dc.html`). Replaces the Commit Flow chooser (the
+/// full-bleed side-scrimmed bands, the grain).
+///
+/// The board: a flat ground; the back chevron at `left:22px;top:52px` (40pt); a column with
+/// `padding:104px 28px 28px; gap:16px`: the eyebrow "Where it redirects" (Futura 12, 0.16em,
+/// uppercase, 85%), then three photographed panels (`gap:12px`, equal heights) in the fixed order
+/// Future, Fitness, Philanthropy, each naming the member's own destination (P-121 on Fitness).
+///
+/// Q4: reached only from S1's destination line; a tap selects and returns (the mounts decide
+/// where "returns" is: `SessionSetupView`'s pill closes its cover, `RedesignSetupFlow` steps back).
 struct CommitPathsScreen: View {
     let selected: RedesignOnboardingPath
     /// F-12: the member's OWN destinations, keyed by path, from the live mount
-    /// (`RedesignSetupFlow.swift`). nil — the debug router's fixture route and
-    /// the preview — keeps the node's own `pathData` lines, so the `commitPaths`
-    /// capture is byte-unchanged.
+    /// (`RedesignSetupFlow.swift`). nil keeps the node's own `pathData` lines.
     var destinations: [RedesignOnboardingPath: String]? = nil
     var backAction: () -> Void = {}
     var pickAction: (RedesignOnboardingPath) -> Void = { _ in }
@@ -67,73 +71,58 @@ struct CommitPathsScreen: View {
     }
 
     var body: some View {
-        ZStack {
-            TitheDark.sessionFrame.ignoresSafeArea()
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                Spacer().frame(height: Metrics.topInset)
+            VStack(alignment: .leading, spacing: Metrics.columnGap) {
+                Text(Copy.eyebrow)
+                    .font(TitheTypography.microValue)
+                    .tracking(TitheTypography.RedesignTracking.microValue)
+                    .textCase(.uppercase)
+                    .foregroundStyle(TitheDark.ink85)
+                    .titheLineBox(.microValue)
+                    .accessibilityAddTraits(.isHeader)
 
-                HStack(spacing: Metrics.headerGap) {
-                    Button(action: backAction) {
-                        // Glyph-metrics round, 2026-09-07 — SF `chevron.left`
-                        // replaced by the ported Lucide `chevron-left`.
-                        // `Tithe Commit Flow.dc.html:146`: `width="20" height="20"
-                        // viewBox="0 0 24 24" stroke-width="1.6"` round cap/join,
-                        // `d="M15 18l-6-6 6-6"`, in the `width:34px;height:34px;
-                        // margin-left:-9px` button at `:145`, `color:
-                        // rgba(245,241,234,0.82)`.
-                        TitheChevronBackGlyph(
-                            size: Metrics.backGlyphSize,
-                            strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
-                            ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                VStack(spacing: Metrics.panelGap) {
+                    // Kill-switch list, not `allCases`. With savings dark the chooser draws two
+                    // equal panels and, for a member whose stored method IS Future, nothing is
+                    // marked current (the shipped Settings switcher's posture,
+                    // `Screen6_Redirect.swift:279`). The onboarding fork filters by the same rule.
+                    ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
+                        TithePathPanel(
+                            name: path.name,
+                            destination: destination(for: path),
+                            photo: Metrics.photoAsset(for: path),
+                            isSelected: path == selected,
+                            action: { pickAction(path) }
                         )
-                        .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
-                        // D14 / B-23 (UX audit 2026-09-20): 34pt drawn frame doubled as the tap
-                        // target. The house's net-zero idiom (`AuditContentBlocks.ratingPill`):
-                        // padding grows the frame BEFORE `contentShape` captures it, then an
-                        // equal negative padding shrinks it back for layout — 34 + 2*5 = 44 of
-                        // tap/VoiceOver area, glyph unmoved.
-                        .padding(5)
-                        .contentShape(Rectangle())
-                        .contentShape(.accessibility, Rectangle())
-                        .padding(-5)
+                        .frame(maxHeight: .infinity)
                     }
-                    .padding(.leading, Metrics.backPull)
-                    .accessibilityLabel("Back")
-
-                    TitheMicroLabel(
-                        Copy.eyebrow,
-                        tone: .flat,
-                        ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
-                    )
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, Metrics.headerTopPadding)
-                .padding(.horizontal, Metrics.headerGutter)
-                .padding(.bottom, Metrics.headerBottomPadding)
-
-                // Kill-switch list, not `allCases`. With savings dark the chooser draws two
-                // equal panels (they divide the same height between them) and, for a member
-                // whose stored method IS Future, nothing is marked current — their stored
-                // method stands untouched, they simply cannot newly choose it here. That is
-                // the shipped Settings switcher's own posture (`Screen6_Redirect.swift:279`).
-                ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
-                    TithePathPanel(
-                        name: path.name,
-                        destination: destination(for: path),
-                        photo: Metrics.photoAsset(for: path),
-                        photoAnchor: Metrics.photoAnchor(for: path),
-                        isSelected: path == selected,
-                        action: { pickAction(path) }
-                    )
-                    .frame(maxHeight: .infinity)
                 }
             }
+            .padding(.top, Metrics.contentTop)
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, Metrics.contentBottom)
             .ignoresSafeArea()
 
-            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTile, blendMode: .multiply)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+            Button(action: backAction) {
+                TitheChevronBackGlyph(
+                    size: Metrics.backGlyphSize,
+                    strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
+                    ink: TitheDark.ink80
+                )
+                .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                // D14 / B-23 (UX audit 2026-09-20): the net-zero idiom
+                // (`AuditContentBlocks.ratingPill`): 40 + 2*2 = 44 of tap and VoiceOver area.
+                .padding(2)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(-2)
+            }
+            .padding(.leading, Metrics.backLeading)
+            .padding(.top, Metrics.backTop)
+            .ignoresSafeArea()
+            .accessibilityLabel("Back")
         }
         .preferredColorScheme(.dark)
     }
@@ -155,113 +144,112 @@ struct CommitPathsScreen: View {
     }
 
     enum Metrics {
-        static let topInset: CGFloat = 56
-        static let headerGutter: CGFloat = 24
-        static let headerTopPadding: CGFloat = 6
-        static let headerBottomPadding: CGFloat = 18
-        static let headerGap: CGFloat = 8
-        static let backTapTarget: CGFloat = 34
-        static let backGlyphSize: CGFloat = 20
-        /// `Tithe Commit Flow.dc.html:146` — `stroke-width="1.6"`.
-        static let backGlyphStrokeWidth: CGFloat = 1.6
-        /// The source's own `margin-left:-9px` on the back button.
-        static let backPull: CGFloat = -9
-        static let backInkOpacity: Double = 0.82
-        static let eyebrowOpacity: Double = 0.62
-        static let grainTile: CGFloat = 150
-        static let grainOpacity: Double = 0.20
+        /// `padding:104px 28px 28px; gap:16px`; the panels' `gap:12px`.
+        static let contentTop: CGFloat = 104
+        static let gutter: CGFloat = 28
+        static let contentBottom: CGFloat = 28
+        static let columnGap: CGFloat = 16
+        static let panelGap: CGFloat = 12
+        /// The back control: `left:22px;top:52px;width:40px;height:40px`, the glyph 22.
+        static let backLeading: CGFloat = 22
+        static let backTop: CGFloat = 52
+        static let backTapTarget: CGFloat = 40
+        static let backGlyphSize: CGFloat = 22
+        static let backGlyphStrokeWidth: CGFloat = 1.5
 
-        /// Already-registered slots, from an earlier drop of the same three
-        /// rasters (`whiskey-cash` 1538x1023, `tennis-court` 1024x1536,
-        /// `woman-lamb-ledge` 1206x798 — dimensions verified against the
-        /// handoff's own files, not assumed from the names).
+        /// `user-map.json` slots s2a, s2b, s2c (`scripts/import-handoff-photos.py`).
         static func photoAsset(for path: RedesignOnboardingPath) -> String {
             switch path {
-            case .future: return "commitPathFuture-default"
-            case .fitness: return "commitPathFitness-default"
-            case .philanthropy: return "commitPathPhilanthropy-default"
-            }
-        }
-
-        /// `Tithe Commit Flow.dc.html:393-395`'s own `background-position`
-        /// values. Philanthropy's `34%` is 16 percentage points off centre —
-        /// a real crop, not a rounding difference.
-        static func photoAnchor(for path: RedesignOnboardingPath) -> UnitPoint {
-            switch path {
-            case .future: return UnitPoint(x: 0.50, y: 0.46)
-            case .fitness: return UnitPoint(x: 0.50, y: 0.52)
-            case .philanthropy: return UnitPoint(x: 0.52, y: 0.34)
+            case .future: return "sessionPhoto-s2a"
+            case .fitness: return "sessionPhoto-s2b"
+            case .philanthropy: return "sessionPhoto-s2c"
             }
         }
     }
 }
 
-// MARK: - CommitReviewScreen (`commitReview`)
+// MARK: - CommitReviewScreen (`commitReview`): S3
 
-/// `Tithe Commit Flow.dc.html:166-198`. Radial ground with `poolside-towel`
-/// masked into the bottom 340 (`mask-image: linear-gradient(0deg, #000 0%,
-/// #000 44%, transparent 100%)`, opacity 0.85). Back button left 16 top 66
-/// (42pt). Content top 120, bottom 44, gutter 32, centred.
+/// S3 Review (step 3, Task 5; `design_handoff_tithe_launch/screenshots/session/S3 Review.png` and
+/// the S3 frame of `boards/Session Loop Workbench.dc.html`). Replaces the Commit Flow panel
+/// (centred uppercase headline, rows, the masked photograph, the grain).
+///
+/// The board: a flat ground, no photograph; the back chevron at `left:22px;top:52px` (40pt, the
+/// glyph 22 at 80%); a column with `padding:110px 28px 28px; gap:20px`: the headline, sentence
+/// case and left-aligned (Bold 48, -0.03em; P-158 "%@. Reclaim them." with the length from
+/// `fmtDur`), a 2x2 of cells (`grid 1fr 1fr; gap:12px`, `#2E1F13`, `border-radius:18px;
+/// padding:18px; gap:6px`: the key Roman 14 at 60%, a figure Bold 30 or a text value Bold 22 at
+/// -0.02em), the Shielded cell with the 3px red edge, the note (Roman 17 at 75%), flexible space,
+/// and the glass "Slide to commit".
+///
+/// Q5: when the engine refuses the start, the cover stays up and one line (P-124, PROPOSED)
+/// sits above the slider; the slider stays enabled.
 ///
 /// The slide is the point: `TitheSlideToCommit` has no tap path at all.
 struct CommitReviewScreen: View {
     let cells: [TermsCell]
-    /// Plan 5 (G5): the fixture route keeps the node's literal; the live route passes the
-    /// duration spelled out (`RedesignSessionLoopMapping.reviewHeadline`).
-    var headline: String = Copy.headline
+    /// P-158, composed by `RedesignSessionLoopMapping.reviewHeadline` ("2h 30m. Reclaim them.").
+    let headline: String
+    /// Q5's refusal line; nil draws nothing.
+    var refusalNotice: String? = nil
     var backAction: () -> Void = {}
     var commitAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheRadialGround().ignoresSafeArea()
-            maskedPhoto
-            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTile, blendMode: .multiply)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
 
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 Spacer().frame(height: Metrics.contentTop)
 
                 Text(headline)
-                    .font(TitheTypography.homeTitleHeadline)   // Bold 30 — exact
-                    .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
-                    .textCase(.uppercase)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.homeTitleHeadline)
-                    .frame(maxWidth: Metrics.headlineMeasure)
+                    .font(TitheTypography.sessionReviewHeadline)
+                    .tracking(TitheTypography.RedesignTracking.sessionReviewHeadline)
+                    .foregroundStyle(TitheDark.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
 
-                Spacer().frame(height: Metrics.headlineToCells)
+                Spacer().frame(height: Metrics.columnGap)
 
                 VStack(spacing: Metrics.cellGap) {
-                    ForEach(cells) { cell in
-                        TitheTermsRowCell(key: cell.key, value: cell.value)
+                    ForEach(Array(Self.rows(of: cells).enumerated()), id: \.offset) { _, row in
+                        HStack(alignment: .top, spacing: Metrics.cellGap) {
+                            ForEach(row) { cell in reviewCell(cell) }
+                            if row.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+                        }
+                        // The board's grid stretches each row's cells to the taller one.
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 
-                Spacer(minLength: 0)
+                Spacer().frame(height: Metrics.columnGap)
 
                 Text(Copy.note)
-                    .font(TitheTypography.subtitleSmall)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.noteOpacity))
-                    .titheLineBox(.subtitleSmall)
-                    .frame(maxWidth: Metrics.noteMeasure)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodyMedium)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Spacer().frame(height: Metrics.noteToSlide)
+                Spacer(minLength: Metrics.columnGap)
 
-                TitheSlideToCommit(onCompleted: commitAction)
+                if let refusalNotice {
+                    // R1 (step 3 picture fixes, T3): a sentence line, at 16.
+                    Text(refusalNotice)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundStyle(TitheDark.ink75)
+                        .titheLineBox(.bodySmall)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, Metrics.noticeToSlide)
+                }
+
+                TitheSlideToCommit(style: .glass, onCompleted: commitAction)
 
                 Spacer().frame(height: Metrics.contentBottom)
             }
             .padding(.horizontal, Metrics.gutter)
-            // H-3 residual (polish round, 2026-09-07). At AX5 the note and the
-            // slide control were pushed onto the frame's bottom edge. See
-            // `TitheAccessibilitySizeFallback` — a no-op at every standard
-            // size, so the reference rendering is unchanged by construction.
+            // H-3 residual (polish round, 2026-09-07): at AX5 the note and the slide control were
+            // pushed onto the frame's bottom edge; a no-op at every standard size.
             .titheAccessibilitySizeFallback()
             .ignoresSafeArea()
 
@@ -270,47 +258,56 @@ struct CommitReviewScreen: View {
         .preferredColorScheme(.dark)
     }
 
-    private var maskedPhoto: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-            TitheCoverPhoto(name: Metrics.photoAsset, anchor: Metrics.photoAnchor)
-                .frame(height: Metrics.photoHeight)
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black, location: 0.0),
-                            .init(color: .black, location: 0.44),
-                            .init(color: .clear, location: 1.0),
-                        ],
-                        startPoint: .bottom,
-                        endPoint: .top
-                    )
-                )
-                .opacity(Metrics.photoOpacity)
+    /// The cells two to a row, in order (the board's `grid-template-columns:1fr 1fr`).
+    static func rows(of cells: [TermsCell]) -> [[TermsCell]] {
+        stride(from: 0, to: cells.count, by: 2).map { Array(cells[$0..<min($0 + 2, cells.count)]) }
+    }
+
+    private func reviewCell(_ cell: TermsCell) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.cellLineGap) {
+            Text(cell.key)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.subtitleSmall)
+            if cell.isFigure {
+                Text(cell.value)
+                    .font(TitheTypography.homeTitleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeCellFigure)
+                    .foregroundStyle(TitheDark.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.figureMinimumScale)
+            } else {
+                Text(cell.value)
+                    .font(TitheTypography.blockTitle)
+                    .tracking(TitheTypography.RedesignTracking.blockTitle)
+                    .foregroundStyle(TitheDark.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        .padding(Metrics.cellPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Metrics.cellRadius).fill(TitheDark.tile))
+        .overlay(alignment: .leading) {
+            if cell.marksShield { HomeShieldEdge() }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.cellRadius))
+        .accessibilityElement(children: .combine)
     }
 
     private var backButton: some View {
         Button(action: backAction) {
-            // Glyph-metrics round, 2026-09-07 — SF `chevron.left` replaced by the
-            // ported Lucide `chevron-left`. `Tithe Commit Flow.dc.html:172`:
-            // `width="20" height="20" viewBox="0 0 24 24" stroke-width="1.6"`
-            // round cap/join, `d="M15 18l-6-6 6-6"`, in the `left:16px;top:66px;
-            // width:42px;height:42px` button at `:171`, `color:rgba(245,241,234,0.82)`.
             TitheChevronBackGlyph(
                 size: Metrics.backGlyphSize,
                 strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
-                ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                ink: TitheDark.ink80
             )
             .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
-            // D14 / B-23 (UX audit 2026-09-20): 42pt drawn frame doubled as the tap target.
-            // Net-zero idiom (see CommitPathsScreen's back button, above): 42 + 2*1 = 44.
-            .padding(1)
+            // D14 / B-23 (UX audit 2026-09-20): the drawn frame grows to a 44pt tap target by
+            // the net-zero idiom (see CommitPathsScreen's back button, above): 40 + 2*2 = 44.
+            .padding(2)
             .contentShape(Rectangle())
             .contentShape(.accessibility, Rectangle())
-            .padding(-1)
+            .padding(-2)
         }
         .padding(.leading, Metrics.backLeading)
         .padding(.top, Metrics.backTop)
@@ -320,335 +317,489 @@ struct CommitReviewScreen: View {
     }
 
     enum Copy {
-        static let headline = "Two hours. Reclaim them."
         static let note = "Nothing moves unless you end early."
     }
 
     enum Metrics {
-        /// `assets/img/poolside-towel.png`, already registered for this screen.
-        static let photoAsset = "commitReviewGround-default"
-        static let photoHeight: CGFloat = 340
-        static let photoOpacity: Double = 0.85
-        /// `background-position:50% 72%` (`Tithe Commit Flow.dc.html:168`).
-        static let photoAnchor = UnitPoint(x: 0.50, y: 0.72)
-        static let contentTop: CGFloat = 120
-        static let contentBottom: CGFloat = 44
-        static let gutter: CGFloat = 32
-        static let headlineMeasure: CGFloat = 310
-        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
-        // nudge(s) this Metrics block carried are superseded by the ONE house
-        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
-        // instead of a hand-tuned constant. Removed, not left as dead code.
-        static let headlineToCells: CGFloat = 28
-        static let cellGap: CGFloat = 8
-        static let noteOpacity: Double = 0.62
-        static let noteMeasure: CGFloat = 280
-        static let noteToSlide: CGFloat = 16
-        static let backLeading: CGFloat = 16
-        static let backTop: CGFloat = 66
-        static let backTapTarget: CGFloat = 42
-        static let backGlyphSize: CGFloat = 20
-        /// `Tithe Commit Flow.dc.html:172` — `stroke-width="1.6"`.
-        static let backGlyphStrokeWidth: CGFloat = 1.6
-        static let backInkOpacity: Double = 0.82
-        static let grainTile: CGFloat = 150
-        static let grainOpacity: Double = 0.20
+        /// `padding:110px 28px 28px`.
+        static let contentTop: CGFloat = 110
+        static let gutter: CGFloat = 28
+        static let contentBottom: CGFloat = 28
+        /// The column's `gap:20px`.
+        static let columnGap: CGFloat = 20
+        /// `grid gap:12px`; each cell `border-radius:18px;padding:18px;gap:6px`.
+        static let cellGap: CGFloat = 12
+        static let cellRadius: CGFloat = 18
+        static let cellPadding: CGFloat = 18
+        static let cellLineGap: CGFloat = 6
+        static let figureMinimumScale: CGFloat = 0.5
+        /// Q5's line sits one small gap above the slider.
+        static let noticeToSlide: CGFloat = 12
+        /// The back control: `left:22px;top:52px;width:40px;height:40px`, the glyph 22 at
+        /// `stroke-width:1.5`.
+        static let backLeading: CGFloat = 22
+        static let backTop: CGFloat = 52
+        static let backTapTarget: CGFloat = 40
+        static let backGlyphSize: CGFloat = 22
+        static let backGlyphStrokeWidth: CGFloat = 1.5
     }
 }
 
-// MARK: - ShieldScreen (`shield` AND `sessionActive`)
+// MARK: - ShieldScreen (`shield` AND `sessionActive`): S5
 
-/// `Tithe Commit Flow.dc.html:200-234`. The panel Screen Time renders over a
-/// shielded app. Radial ground (`sessionGround` defaults to `'espresso'`, so
-/// the photographic variant is NOT what the reference shows), grain 150 /
-/// multiply / 0.22.
+/// S5 Shield (step 3, Task 3; `design_handoff_tithe_launch/screenshots/session/S5 Shield.png` and
+/// the S5 frame of `boards/Session Loop Workbench.dc.html`). Replaces the Commit Flow panel (the
+/// dial, the monogram, "Redirecting to Future" and "Stay focused"; the board: ""Stay focused"
+/// removed: it changed nothing").
 ///
-/// Stack, centred, gutter 32: 126pt -> the 42x26 mark in `#A8C8E6` -> 64pt ->
-/// session name Bold 29 uppercase +0.01em -> 8pt -> path line 16 at 0.76 ->
-/// flexible space -> the 296pt dial -> flexible space -> CTA -> 24pt.
+/// The board, top to bottom: the member's photograph in a `height:430px` slot under the board's
+/// gradient (`HomeBoardPhoto`, the same four stops); a column with `margin-top:-56px;
+/// padding:0 28px 28px; gap:22px`: the time-of-day eyebrow (Futura 12, 0.16em, uppercase, 85%),
+/// the time left with "left to reclaim" 4pt under it, two cells (`grid 1fr 1fr; gap:12px`,
+/// `#2E1F13`, `border-radius:18px; padding:18px; gap:6px`: the key Roman 14 at 60%, the value
+/// Bold 30 at -0.02em, the line Roman 15 at 75%), flexible space, and the quiet "End early".
+///
+/// Her rulings over the board: the time left is a DURATION, "1h 27m", never the board's "1:27"
+/// (addendum 36; drawn at the board's Bold 112, controller ruling 2026-09-30); the stake cell
+/// names the member's destination through the resolver, never "your savings"; the 3px red edge
+/// marks the shielded cell only (the shield and its schedule). An empty value is an absent cell
+/// (no zero-value cells). A Fitness member's stake is the goal in its units, with no line.
+///
+/// No tab bar: this is a cover. Stepping aside to Home is a swipe down (Q6): the container
+/// (`RedesignShieldFlow`) supplies what stepping aside does; this screen decides when a drag is
+/// one. A1 review (Important, 2026-09-30): the drag counts only if it BEGAN with the column at
+/// its top. On a short phone (iPhone SE, 667pt) the column scrolls at default text, and a plain
+/// scroll back up must never close the cover mid-read. The column's top is read through a
+/// preference in the screen's own coordinate space (`onScrollGeometryChange` is iOS 18 only).
+///
+/// U3 (step 3, Task 18; `screenshots/universal/U3 Active offline.png`): offline, one notice line
+/// at the foot of the column where the board draws it (after the flexible space), P-152 (her
+/// ruling Q9 drops the board's second sentence), Roman 15 / 1.40 at 70%. "End early" stays under
+/// it, the column's 22 between (controller ruling 2026-09-30: ending is always available; the
+/// board's U3 frame omits it). Online the line is absent. Nothing else changes.
+///
+/// Step 3 picture fixes, T1 (2026-09-30, her review of the pictures, addendum 48): on the iPhone
+/// SE "End early" and the stake's destination sat below the fold. The photograph now gives way on
+/// a short phone (`Metrics.photoHeight(forScreenHeight:)`: 430 on the iPhone 17, 283 on the SE),
+/// and the foot (the U3 notice and "End early") is pinned to the bottom in
+/// `.safeAreaInset(edge: .bottom)`, outside the column's scroll fallback.
 struct ShieldScreen: View {
+    /// The stake cell's value ("$40", "8,000 steps") and its destination line ("to Chase
+    /// Savings"); nil `destinationLine` draws no line (the Fitness goal has no destination).
+    struct Stake: Equatable {
+        let value: String
+        let destinationLine: String?
+    }
+
+    /// The eyebrow: a schedule label, else the time of day (P-2, `RedesignSessionLoopMapping`).
     let sessionName: String
-    let pathLine: String
-    let clock: String
-    /// Plan 5 (G7): the dial's elapsed fraction; the fixture route keeps the markup's 0.42
-    /// (`TitheShieldDial.Metrics.defaultProgress`).
-    var progress: Double = TitheShieldDial<EmptyView>.Metrics.defaultProgress
-    var stayAction: () -> Void = {}
-    var unlockAction: () -> Void = {}
+    /// "1h 27m", rounded up to the minute by the container (`RedesignShieldFlow.dialLabel`).
+    let timeLeft: String
+    /// "14 apps"; nil draws no cell.
+    var shieldedLabel: String? = nil
+    var stake: Stake? = nil
+    var photoAssetName: String? = Metrics.photoAsset
+    var endEarlyAction: () -> Void = {}
+    /// U3: the container's `ReachabilityMonitor.shared.isOnline`; false draws P-152.
+    var isOnline: Bool = true
+    /// Q6: what a swipe down does (the container's `dismiss()`); nil draws no gesture.
+    var stepAsideAction: (() -> Void)? = nil
+
+    /// The column's top in `Metrics.space`: 0 unscrolled, negative once scrolled, positive while
+    /// pulled down past the top.
+    @State private var columnTop: CGFloat = 0
+    /// Whether the drag in progress began with the column at its top; nil between drags.
+    @State private var dragBeganAtTop: Bool?
+    /// Where U3's notice sits (`offlineNoticeInFoot`): the foot at 100% text, the column's end at
+    /// an accessibility size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ZStack {
-            TitheRadialGround().ignoresSafeArea()
-            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTile, blendMode: .multiply)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+        // Step 3 picture fixes, T1 (her review, addendum 48): the screen reads its own height so
+        // the photograph gives way on a short phone (`Metrics.photoHeight(forScreenHeight:)`).
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                TitheDark.ground.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                Spacer().frame(height: Metrics.markTop)
+                HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
 
-                // A11y-corpus round, 2026-09-07: was `.accessibilityHidden(true)`.
-                // `Tithe Commit Flow.dc.html:210` is `role="img" aria-label="Tithe"`.
-                Monogram(color: TitheColors.skye.opacity(Metrics.markOpacity), height: Metrics.markHeight)
-                    .titheMarkAccessibility()
-
-                Spacer().frame(height: Metrics.markToName)
-
-                Text(sessionName)
-                    .font(TitheTypography.homeTitleHeadline)   // Bold 30 for a 29pt role — REPORTED
-                    .tracking(Metrics.nameTracking)
-                    .textCase(.uppercase)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.homeTitleHeadline)
-
-                Spacer().frame(height: Metrics.nameToPath)
-
-                Text(pathLine)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.pathLineOpacity))
-                    .titheLineBox(.bodySmall)
-
-                Spacer(minLength: 0)
-
-                TitheShieldDial(progress: progress) {
-                    VStack(spacing: 0) {
-                        // Step 2: `clock` is a duration now ("1h 12m"), wider than "1:12"; at an
-                        // accessibility size it scales down inside the dial rather than wrap.
-                        Text(clock)
-                            .font(TitheTypography.recordFigure)   // Bold 54 for a 58pt role — REPORTED
-                            .tracking(TitheTypography.RedesignTracking.recordFigure)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(Metrics.clockMinimumScale)
-                            .foregroundStyle(TitheColors.statementInk)
-                            .titheLineBox(.recordFigure)
-                        Spacer().frame(height: Metrics.clockToCaption)
-                        Text(Copy.clockCaption)
-                            .font(TitheTypography.bodySmall)
-                            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.clockCaptionOpacity))
-                            .titheLineBox(.bodySmall)
+                // At 100% text the column fits and does not scroll (the container's swipe down
+                // reads the whole screen); at an accessibility size it scrolls. The foot (U3's
+                // notice and "End early") is pinned to the bottom OUTSIDE this fallback, so ending
+                // is always on screen (addendum 48: on the SE it had fallen below the fold).
+                ViewThatFits(in: .vertical) {
+                    column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                    ScrollView(.vertical, showsIndicators: false) {
+                        column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-
-                Spacer(minLength: 0)
-
-                VStack(spacing: Metrics.ctaGap) {
-                    // Ruling A-3's de-duplication (fix round 1, 2026-09-15). `stayAction` is
-                    // supplied by `RedesignShieldFlow.swift:31` as `{ TitheHaptics.tap() }` —
-                    // the shield's whole answer to "Stay focused" IS the haptic, since the
-                    // screen deliberately does not move (Do-NOT #6: the active session is
-                    // calm). The pill's `.action` on top would be two sensations for a tap
-                    // that changes nothing on screen. `unlockAction` rides a `TitheQuietLink`,
-                    // which plays nothing of its own.
-                    TithePillButton(Copy.primaryCTA, haptic: .none, action: stayAction)
-                    TitheQuietLink(Copy.secondaryCTA, font: TitheTypography.homeDateLabel, action: unlockAction)
-                }
-
-                Spacer().frame(height: Metrics.contentBottom)
+                .safeAreaInset(edge: .bottom, spacing: 0) { foot }
             }
-            .padding(.horizontal, Metrics.gutter)
-            .ignoresSafeArea()
+            .coordinateSpace(name: Metrics.space)
+            .onPreferenceChange(ShieldColumnTopKey.self) { columnTop = $0 }
+            // A2 fix round, item 5: with no step-aside action (the fixture route) the gesture is
+            // masked to `.subviews`, which leaves the column's scroll and "End early" working.
+            .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .subviews : .all)
         }
+        .ignoresSafeArea()
         .preferredColorScheme(.dark)
     }
 
+    /// Q6's swipe. `minimumDistance: 0` so the first change arrives at touch-down, before the
+    /// scroll view has moved, which is where "began at its top" is read.
+    private var stepAsideGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                dragBeganAtTop = Self.beganAtTop(previous: dragBeganAtTop, translation: value.translation,
+                                                 isAtTopNow: Self.isAtTop(columnTop: columnTop))
+            }
+            .onEnded { value in
+                let beganAtTop = dragBeganAtTop ?? false
+                dragBeganAtTop = nil
+                if Self.stepsAside(translation: value.translation, beganAtTop: beganAtTop) { stepAsideAction?() }
+            }
+    }
+
+    /// A2 fix round, item 2: whether the drag in progress began at the top. SwiftUI does not call
+    /// `onEnded` for a cancelled gesture (a system pull-down, a call, the scroll view taking the
+    /// pan), so a stored answer can outlive its drag; every gesture's first change arrives at
+    /// touch-down with no translation (`minimumDistance: 0`), and there the top is read afresh.
+    static func beganAtTop(previous: Bool?, translation: CGSize, isAtTopNow: Bool) -> Bool {
+        guard let previous, translation != .zero else { return isAtTopNow }
+        return previous
+    }
+
+    /// At its top: unscrolled, or pulled down past the top (within a point of rounding).
+    static func isAtTop(columnTop: CGFloat) -> Bool {
+        columnTop >= -Metrics.topTolerance
+    }
+
+    /// A swipe down: it began at the top, travelled `stepAsideDistance` down, and more down than
+    /// sideways. A short drag, an upward one, a sideways one, or one that began mid-column (a
+    /// scroll back up) does nothing.
+    static func stepsAside(translation: CGSize, beganAtTop: Bool) -> Bool {
+        beganAtTop && translation.height >= Metrics.stepAsideDistance && abs(translation.width) < translation.height
+    }
+
+    private func column(contentTop: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: contentTop)
+
+            Text(sessionName)
+                .font(TitheTypography.microValue)
+                .tracking(TitheTypography.RedesignTracking.microValue)
+                .textCase(.uppercase)
+                .foregroundStyle(TitheDark.ink85)
+                .titheLineBox(.microValue)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer().frame(height: Metrics.columnGap)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text(timeLeft)
+                    .font(TitheTypography.shieldTimeLeftFigure)
+                    .tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)
+                    .foregroundStyle(TitheDark.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.figureMinimumScale)
+                Spacer().frame(height: Metrics.figureToCaption)
+                Text(Copy.timeLeftCaption)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeFigureCaption)
+            }
+            .accessibilityElement(children: .combine)
+
+            if shieldedLabel != nil || stake != nil {
+                Spacer().frame(height: Metrics.columnGap)
+                HStack(alignment: .top, spacing: Metrics.cellGap) {
+                    if let shieldedLabel {
+                        cell(key: Copy.shieldedKey, value: shieldedLabel, line: nil, marksShield: true)
+                    }
+                    if let stake {
+                        cell(key: Copy.ifEndedEarlyKey, value: stake.value, line: stake.destinationLine, marksShield: false)
+                    }
+                }
+                // The board's grid stretches both cells to the taller one.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // The board's `flex:1` before the foot; at least the column's gap above it.
+            Spacer(minLength: Metrics.columnGap)
+
+            // 2026-09-30 (fix-c, batch B review): at an accessibility size U3's notice ends the
+            // column, so it scrolls, and the foot keeps only "End early" (on the SE at AX5 the
+            // notice in the foot took about 265pt and cut "left to reclaim" mid-glyph).
+            if !noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {
+                offlineNoticeLine(notice)
+                Spacer().frame(height: Metrics.columnGap)
+            }
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)
+            }
+        }
+    }
+
+    /// The foot, pinned to the bottom in `.safeAreaInset(edge: .bottom)` (T1, addendum 48): U3's
+    /// notice where the board draws it, then "End early" the column's 22 under it, 28 above the
+    /// screen's edge (`padding:0 28px 28px`). It sits on the ground so a scrolled column (an
+    /// accessibility size) passes under it rather than through its words.
+    private var foot: some View {
+        VStack(alignment: .leading, spacing: Metrics.columnGap) {
+            // U3: the board's foot of the column, after its `flex:1`; "End early" stays under it.
+            // At an accessibility size the notice ends the column instead (`noticeInFoot`).
+            if noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {
+                offlineNoticeLine(notice)
+            }
+
+            HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, Metrics.contentBottom)
+        .background(TitheDark.ground)
+    }
+
+    /// U3: P-152 offline, nothing online.
+    static func offlineNotice(isOnline: Bool) -> String? {
+        isOnline ? nil : Copy.offlineNotice
+    }
+
+    /// U3's place (2026-09-30, fix-c): the pinned foot at every size but an accessibility one,
+    /// where the notice ends the scrolling column and the foot keeps only "End early".
+    static func offlineNoticeInFoot(isAccessibilitySize: Bool) -> Bool {
+        !isAccessibilitySize
+    }
+
+    private var noticeInFoot: Bool {
+        Self.offlineNoticeInFoot(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
+
+    /// U3's line, wherever it sits. R1 (T4, 2026-09-30): the notice at 16 (the board's Roman 15).
+    private func offlineNoticeLine(_ notice: String) -> some View {
+        Text(notice)
+            .font(TitheTypography.bodySmall)
+            .foregroundStyle(TitheDark.ink70)
+            .titheLineBox(.bodySmall)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// One of the two cells. Only the shielded cell carries the red edge (her red-edge rule).
+    private func cell(key: String, value: String, line: String?, marksShield: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.cellLineGap) {
+            Text(key)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.subtitleSmall)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(value)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeCellFigure)
+                .foregroundStyle(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(Metrics.figureMinimumScale)
+            if let line {
+                // R1 (T4, 2026-09-30): the stake's destination at 16 (the board's Roman 15).
+                Text(line)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Metrics.cellPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Metrics.cellRadius).fill(TitheDark.tile))
+        .overlay(alignment: .leading) {
+            if marksShield { HomeShieldEdge() }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.cellRadius))
+        .accessibilityElement(children: .combine)
+    }
+
     enum Copy {
-        /// The Commit Flow variant's own caption (`:222`). The standalone
-        /// Shield component says "time left" instead — a reported divergence
-        /// `06-session-loop.md` §`shield` already names.
-        static let clockCaption = "left to reclaim"
-        static let primaryCTA = "Stay focused"
-        static let secondaryCTA = "Unlock options"
+        /// The shield's existing caption, the words of `CopyBank.Shield.dialSubtitle` and H3's
+        /// `remainingLabel` (this router-only file may not name the bank).
+        static let timeLeftCaption = "left to reclaim"
+        /// The board's S5 key; the same word as the review's `reviewKeyShielded`.
+        static let shieldedKey = "Shielded"
+        /// P-125 (step 3, FINAL, register addendum 47).
+        static let ifEndedEarlyKey = "If ended early"
+        /// P-152 (step 3, FINAL): U3, offline while an hour runs. Q9 drops the board's "Your
+        /// record updates when you're back." (true only of the Community presence write).
+        static let offlineNotice = "No connection. The shield holds on this phone."
+        /// P-79 (FINAL, addendum 32): the shield's secondary, replacing "Unlock options". Named from
+        /// H3's link, which reads the same words and takes the same route.
+        static var endEarly: String { RedesignHomeScreen.endEarlyTitle }
+        /// The P-97 form, "to %@" (addendum 36), filled by `DestinationNaming.destination`.
+        static func destinationLine(_ destination: String) -> String {
+            RedesignHomeScreen.destinationLine(destination)
+        }
     }
 
     enum Metrics {
-        static let gutter: CGFloat = 32
-        static let markTop: CGFloat = 126
-        static let markHeight: CGFloat = 26
-        static let markOpacity: Double = 0.92
-        static let markToName: CGFloat = 64
-        static let nameToPath: CGFloat = 8
-        /// +0.01em x 29pt.
-        static let nameTracking: CGFloat = 0.01 * 29
-        static let pathLineOpacity: Double = 0.76
-        static let clockToCaption: CGFloat = 8
-        /// The dial's figure may shrink to half before it would wrap (step 2, the duration form).
-        static let clockMinimumScale: CGFloat = 0.5
-        static let clockCaptionOpacity: Double = 0.72
-        static let ctaGap: CGFloat = 10
-        static let contentBottom: CGFloat = 24
-        static let grainTile: CGFloat = 150
-        static let grainOpacity: Double = 0.22
+        /// `user-map.json` slot s5, imported by `scripts/import-handoff-photos.py`.
+        static let photoAsset = "sessionPhoto-s5"
+        /// `position:relative;height:430px`: the board's slot, and the most the photograph takes.
+        static let photoHeight: CGFloat = 430
+        /// T1 (her review, addendum 48): the least the photograph takes on a very short screen.
+        static let photoMinimumHeight: CGFloat = 220
+        /// T1: what the rest of the screen needs under the photograph at 100% text (the figure,
+        /// the cells and the foot). 874 - 384 = 490 leaves the iPhone 17 at the board's 430.
+        static let belowPhoto: CGFloat = 384
+        /// The column's `margin-top:-56px`.
+        static let photoOverlap: CGFloat = 56
+
+        /// T1: the photograph gives way on a short phone, so "End early" and the stake's
+        /// destination stay above the fold: 430 on the iPhone 17 (874), 283 on the SE (667),
+        /// never under 220.
+        static func photoHeight(forScreenHeight height: CGFloat) -> CGFloat {
+            min(photoHeight, max(photoMinimumHeight, height - belowPhoto))
+        }
+
+        /// The column's top, 56 above the photograph's foot.
+        static func contentTop(forScreenHeight height: CGFloat) -> CGFloat {
+            photoHeight(forScreenHeight: height) - photoOverlap
+        }
+        /// `padding:0 28px 28px`.
+        static let gutter: CGFloat = 28
+        static let contentBottom: CGFloat = 28
+        /// The column's `gap:22px`.
+        static let columnGap: CGFloat = 22
+        /// The figure group's `gap:4px`.
+        static let figureToCaption: CGFloat = 4
+        /// `grid-template-columns:1fr 1fr;gap:12px`; each cell `border-radius:18px;padding:18px;gap:6px`.
+        static let cellGap: CGFloat = 12
+        static let cellRadius: CGFloat = 18
+        static let cellPadding: CGFloat = 18
+        static let cellLineGap: CGFloat = 6
+        /// A figure may shrink to half before it would wrap (Home's `heroMinimumScale` rule).
+        static let figureMinimumScale: CGFloat = 0.5
+        /// Q6: how far down a swipe travels before the cover steps aside.
+        static let stepAsideDistance: CGFloat = 96
+        /// A point of rounding in the column's measured top.
+        static let topTolerance: CGFloat = 1
+        /// The screen's own coordinate space, where the column's top is measured.
+        static let space = "ShieldScreen.space"
     }
+}
+
+/// The S5 column's top in `ShieldScreen.Metrics.space` (the A1 review's swipe fix).
+private struct ShieldColumnTopKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
 // MARK: - CommitUnlockScreen (`commitUnlock`)
 
-/// `Tithe Commit Flow.dc.html:236-268`. Radial ground with the lighter
-/// `#2E2220` top stop, content top 150, bottom 44, gutter 32, centred, with
-/// 88pt of lead-in above the figure.
+/// E1 as the board draws it (step 3, Task 9 and its fix; `Session Loop Workbench.dc.html`, E1):
+/// the flat ground, a left-aligned column at 110 (`gap:22px`), the reclaimed figure (Bold 80) over
+/// "reclaimed so far" (Roman 18 at 75%), the two tiles (label over value), the line quoting the
+/// year tile in whole hours (P-157, Roman 17 at 75%; the tiles and the line are absent under 2
+/// whole minutes (1m × 52 = 52m rounds to 0 h), picture fixes R2), and at the foot the glass "Keep reclaiming"
+/// over the quiet-tone "End now". No headline (Q10). The back chevron sits at the board's
+/// `left:22px;top:52px`, 40pt box, glyph 22 at stroke 1.5, cream at 80%.
 ///
 /// **NO AMOUNT APPEARS ON THIS SCREEN.** The cost is shown on the next one,
 /// after the decision. That is the second link in the exit chain and it is
 /// pinned as a source-level invariant, not left to review.
 struct CommitUnlockScreen: View {
     let reclaimedLabel: String
-    let monthLabel: String
-    let yearLabel: String
+    /// The two tiles. nil under 2 whole minutes (1m × 52 = 52m rounds to 0 h; picture fixes R2):
+    /// no tile is drawn at zero.
+    let monthLabel: String?
+    let yearLabel: String?
+    /// The year tile in whole hours ("28"), `RedesignSessionLoopMapping.unlockLabels`'s; nil with
+    /// the tiles, and then the P-157 line is not drawn.
+    let yearHoursLabel: String?
     var keepAction: () -> Void = {}
     var endNowAction: () -> Void = {}
     var backAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheRadialGround(topStop: TitheDark.radialTopUnlock).ignoresSafeArea()
-            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTile, blendMode: .multiply)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+        ZStack(alignment: .topLeading) {
+            TitheExitGateFrame(contentTop: TitheExitGateMetrics.unlockTop, gap: TitheExitGateMetrics.unlockGap) {
+                TitheExitGateFigure(value: reclaimedLabel, label: Copy.figureLabel)
 
-            VStack(spacing: 0) {
-                Spacer().frame(height: Metrics.contentTop + Metrics.figureLeadIn)
-
-                VStack(spacing: Metrics.figureGap) {
-                    Text(reclaimedLabel)
-                        .font(TitheTypography.heroFigure)
-                        .tracking(TitheTypography.RedesignTracking.heroFigure)
-                        .monospacedDigit()
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.heroFigure)
-                    TitheMicroLabel(
-                        Copy.figureLabel,
-                        tone: .flat,
-                        ink: TitheColors.statementInk.opacity(Metrics.figureLabelOpacity)
-                    )
+                if let monthLabel, let yearLabel {
+                    HStack(alignment: .top, spacing: Metrics.tileGap) {
+                        TitheStatTile(value: monthLabel, label: Copy.monthLabel)
+                        TitheStatTile(value: yearLabel, label: Copy.yearLabel)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer().frame(height: Metrics.figureToHeadline)
-
-                Text(Copy.headline)
-                    .font(TitheTypography.priceFigure)   // Bold 26 for a 27pt role — REPORTED
-                    .tracking(TitheTypography.RedesignTracking.priceFigure)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(TitheColors.statementInk)
-                    .titheLineBox(.priceFigure)
-                    .frame(maxWidth: Metrics.headlineMeasure)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer().frame(height: Metrics.headlineToTiles)
-
-                HStack(spacing: Metrics.tileGap) {
-                    TitheStatTile(value: monthLabel, label: Copy.monthLabel)
-                    TitheStatTile(value: yearLabel, label: Copy.yearLabel)
+                if let yearHoursLabel {
+                    Text(Copy.consistencyLine(hours: yearHoursLabel))
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheDark.ink75)
+                        .titheLineBox(.homeStatusBody)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Spacer().frame(height: Metrics.tilesToLine)
-
-                Text(Copy.consistencyLine(year: yearLabel))
-                    .font(TitheTypography.bodySmall)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(TitheColors.statementInk.opacity(Metrics.lineOpacity))
-                    .titheLineBox(.bodySmall)
-                    .frame(maxWidth: Metrics.lineMeasure)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 0)
-
-                TithePillButton(Copy.primaryCTA, action: keepAction)
-
-                Spacer().frame(height: Metrics.ctaGap)
-
+            } actions: {
+                TithePillButton(Copy.primaryCTA, style: .glass, action: keepAction)
                 // Fix plan A Task 2 (ruling R-A). `RedesignExitChain` plays its own `gateCross()`
-                // into this closure (`:32`), so the link defers rather than buzzing twice — the
-                // pill's own `.none` shape, and the call-graph pin names this site if either half
-                // ever moves.
-                TitheQuietLink(Copy.secondaryCTA, font: TitheTypography.homeDateLabel,
-                               haptic: .none, action: endNowAction)
-
-                Spacer().frame(height: Metrics.contentBottom)
+                // into this closure, so the pill defers rather than buzzing twice. Step 3, Task 9
+                // fix: the board draws "End now" as the quiet-tone pill, not a text link.
+                TithePillButton(Copy.secondaryCTA, style: .quietTone, haptic: .none, action: endNowAction)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .ignoresSafeArea()
 
             Button(action: backAction) {
-                // Glyph-metrics round, 2026-09-07 — SF `chevron.left` replaced by
-                // the ported Lucide `chevron-left`. `Tithe Commit Flow.dc.html:240`:
-                // `width="20" height="20" viewBox="0 0 24 24" stroke-width="1.6"`
-                // round cap/join, `d="M15 18l-6-6 6-6"`, in the `left:16px;top:66px;
-                // width:42px;height:42px` button at `:239`, `color:rgba(245,241,234,0.82)`.
                 TitheChevronBackGlyph(
                     size: Metrics.backGlyphSize,
                     strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
-                    ink: TitheColors.statementInk.opacity(Metrics.backInkOpacity)
+                    ink: TitheDark.ink80
                 )
                 .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
-                // D14 / B-23 (UX audit 2026-09-20): 42pt drawn frame doubled as the tap
-                // target. Net-zero idiom (see CommitPathsScreen's back button, above):
-                // 42 + 2*1 = 44.
-                .padding(1)
+                // 40pt drawn box, 44pt target: 40 + 2*2 = 44, the net-zero idiom the other back
+                // buttons in this file use.
+                .padding(2)
                 .contentShape(Rectangle())
                 .contentShape(.accessibility, Rectangle())
-                .padding(-1)
+                .padding(-2)
             }
             .padding(.leading, Metrics.backLeading)
             .padding(.top, Metrics.backTop)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
             .accessibilityLabel("Back")
         }
-        .preferredColorScheme(.dark)
     }
 
     enum Copy {
-        static let figureLabel = "Reclaimed so far"
-        /// Embedded break at the reference's own measured wrap point. The
-        /// source (`Tithe Commit Flow.dc.html:247`) sets `text-wrap:balance`
-        /// with `max-width:300px` at Bold 27, where Chromium breaks
-        /// "This is what keeping / it up looks like."; SwiftUI wraps greedily
-        /// and, at the ramp's nearest Bold rung (26pt), fits one more word,
-        /// giving "This is what keeping it up / looks like." — measured on
-        /// iteration 1's own capture, not predicted. Same embedded-break
-        /// mechanism as `AuditIntroScreen.Copy.headline`
-        /// (`batch1-residual-diagnosis.md` Part 2's precedent). The break is a
-        /// LAYOUT instruction, not a copy change: the words and their order
-        /// are byte-identical to the prototype.
-        static let headline = "This is what keeping\nit up looks like."
+        /// Sentence case as the board draws it (step 3, Task 9 fix); the retired micro label
+        /// uppercased it, so no member has read the capital.
+        static let figureLabel = "reclaimed so far"
         static let monthLabel = "A month of this"
         static let yearLabel = "A year of this"
         static let primaryCTA = "Keep reclaiming"
         static let secondaryCTA = "End now"
 
-        /// `Tithe Commit Flow.dc.html:583` — the line is built from the same
-        /// year figure the right-hand tile shows, so the two can never drift.
-        static func consistencyLine(year: String) -> String {
-            "\(year) a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+        /// P-157 (FINAL, addendum 47). Built from the same year figure the
+        /// right-hand tile shows, in whole hours, so the two can never drift.
+        static let consistencyLineFormat = "%@ hours a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+
+        static func consistencyLine(hours: String) -> String {
+            String(format: consistencyLineFormat, hours)
         }
     }
 
     enum Metrics {
-        static let contentTop: CGFloat = 150
-        static let figureLeadIn: CGFloat = 88
-        static let figureGap: CGFloat = 12
-        static let figureLabelOpacity: Double = 0.52
-        static let figureToHeadline: CGFloat = 44
-        static let headlineMeasure: CGFloat = 300
-        static let headlineToTiles: CGFloat = 26
-        static let tileGap: CGFloat = 8
-        static let tilesToLine: CGFloat = 16
-        static let lineMeasure: CGFloat = 290
-        static let lineSpacing: CGFloat = 5
-        static let lineOpacity: Double = 0.66
-        static let ctaGap: CGFloat = 10
-        static let contentBottom: CGFloat = 44
-        static let gutter: CGFloat = 32
-        static let backLeading: CGFloat = 16
-        static let backTop: CGFloat = 66
-        static let backTapTarget: CGFloat = 42
-        static let backGlyphSize: CGFloat = 20
-        /// `Tithe Commit Flow.dc.html:240` — `stroke-width="1.6"`.
-        static let backGlyphStrokeWidth: CGFloat = 1.6
-        static let backInkOpacity: Double = 0.82
-        static let grainTile: CGFloat = 150
-        static let grainOpacity: Double = 0.20
+        /// `grid-template-columns:1fr 1fr;gap:12px`.
+        static let tileGap: CGFloat = 12
+        /// `left:22px;top:52px;width:40px;height:40px`, the glyph `width="22" height="22"
+        /// stroke-width="1.5"` at `rgba(245,241,234,0.8)`.
+        static let backLeading: CGFloat = 22
+        static let backTop: CGFloat = 52
+        static let backTapTarget: CGFloat = 40
+        static let backGlyphSize: CGFloat = 22
+        static let backGlyphStrokeWidth: CGFloat = 1.5
     }
 }
 
@@ -658,15 +809,17 @@ struct CommitUnlockScreen: View {
 // them out of Release (integration plan Part 1, Task 1).
 #if DEBUG
 #Preview("commitPaths") { CommitPathsScreen(selected: ScreenFixtures.redesignPath) }
-#Preview("commitReview") { CommitReviewScreen(cells: ScreenFixtures.commitReviewCells) }
+#Preview("commitReview") { CommitReviewScreen(cells: ScreenFixtures.commitReviewCells, headline: ScreenFixtures.commitReviewHeadline) }
 #Preview("shield") {
     ShieldScreen(sessionName: ScreenFixtures.shieldSessionName,
-                 pathLine: ScreenFixtures.shieldPathLine,
-                 clock: ScreenFixtures.shieldClockLabel)
+                 timeLeft: ScreenFixtures.shieldClockLabel,
+                 shieldedLabel: ScreenFixtures.shieldShieldedLabel,
+                 stake: ScreenFixtures.shieldStake)
 }
 #Preview("commitUnlock") {
     CommitUnlockScreen(reclaimedLabel: ScreenFixtures.commitUnlockReclaimedLabel,
                        monthLabel: ScreenFixtures.commitUnlockMonthLabel,
-                       yearLabel: ScreenFixtures.commitUnlockYearLabel)
+                       yearLabel: ScreenFixtures.commitUnlockYearLabel,
+                       yearHoursLabel: ScreenFixtures.commitUnlockYearHoursLabel)
 }
 #endif

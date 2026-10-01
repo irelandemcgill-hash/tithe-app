@@ -1,4 +1,6 @@
 import SwiftUI
+import FamilyControls
+import ManagedSettings
 
 // MARK: - SessionSetupScreen (`sessionSetup` AND `sessionSetupDark`)
 //
@@ -417,6 +419,384 @@ struct SessionSetupScreen: View {
 // that names the `#if DEBUG` `ScreenFixtures` breaks the Release build exactly the way
 // a property default did. The previews stay fixture-driven; the fence is what keeps
 // them out of Release (integration plan Part 1, Task 1).
+// MARK: - SetupTermsScreen (S1 Terms, step 3, Task 7)
+
+/// S1 Terms (`design_handoff_tithe_launch/screenshots/session/S1 Terms.png` and the S1 frame of
+/// `boards/Session Loop Workbench.dc.html`). The live setup screen draws this under
+/// `REDESIGN_ENABLED` (`SessionSetupView(boardLayout: true)`, which owns every read and action:
+/// the picker, the stake, the length, the Health gate, the start); this view holds the drawing only.
+///
+/// The board: the X at `right:24px;top:52px` (40pt); a pinned header (`padding:100px 28px 22px;
+/// gap:16px`): the quiet destination line "To %@" with a chevron (Medium 15 at 80%; opens S2), the
+/// stake (Bold 80, -0.04em) over "What's your attention worth?" (Roman 17 at 75%, `gap:6px`), and
+/// the slider (`height:6px` track at 15%, the fill `#A8C8E6`, a 24pt cream knob; the end labels
+/// Roman 13 at 55%); the terms scrolling beneath (`padding:6px 28px 0; gap:24px`): "Time to
+/// reclaim" with Starts, Ends and Length as separate cells (`min-height:56px; padding:0 18px;
+/// border-radius:16px; gap:6px`; label Roman 16, value Medium 17), "Shielded" with the app row
+/// (the 3px red edge, the member's app icons at 26pt, "N apps" and a chevron), the consequence
+/// line (Roman 16 at 75%); and the glass "Start reclaiming" pinned at the foot over the board's
+/// fade (`padding:48px 28px 34px`, the ground from 45%).
+///
+/// Her rulings through the approved plan: Starts reads "Now" and takes no tap (Q1); Ends takes a
+/// tap (it sets the length); Length is derived and has no chevron; the calendar card and the
+/// calendar toggle are off S1 for launch (REVISION item 21); "Recurring" goes; a Fitness member's
+/// hero is the goal in its units and there is no slider (Q3).
+struct SetupTermsScreen: View {
+
+    /// Every string the screen draws, composed by the live screen (`SessionSetupView`).
+    struct Content: Equatable {
+        var destinationLine: String
+        var heroValue: String
+        /// A Fitness goal's unit ("steps"), drawn after the figure; nil on money.
+        var heroUnit: String?
+        var heroCaption: String
+        /// Q3: money draws the slider; a Fitness goal does not.
+        var showsSlider: Bool
+        var rangeLow: String
+        var rangeHigh: String
+        var timeEyebrow: String
+        var startsLabel: String
+        var startsValue: String
+        var endsLabel: String
+        var endsValue: String
+        var lengthLabel: String
+        var lengthValue: String
+        var shieldedEyebrow: String
+        var appsLabel: String
+        var consequence: String
+        var ctaLabel: String
+    }
+
+    let content: Content
+    @Binding var stakeFraction: Double
+    /// The member's chosen apps, drawn as icons in the Shielded row (at most `Metrics.maxTiles`).
+    var appTokens: [ApplicationToken] = []
+    var closeAction: () -> Void = {}
+    var destinationAction: () -> Void = {}
+    var endsAction: () -> Void = {}
+    var appsAction: () -> Void = {}
+    var startAction: () -> Void = {}
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            TitheDark.ground.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                header
+                ScrollView(showsIndicators: false) {
+                    terms
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+
+            ctaBar
+
+            closeButton
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+        // The board's coordinates are the screen's (the header at 100, the X at 52, the CTA 34
+        // above the bottom edge).
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: Header (pinned)
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Metrics.headerGap) {
+            Button(action: destinationAction) {
+                HStack(spacing: Metrics.destinationChevronGap) {
+                    // R1 (step 3 picture fixes, T4, 2026-09-30): the destination line at 16, Medium as
+                    // the board draws it (fix-b, batch A review: it was Roman `bodySmall`).
+                    Text(content.destinationLine)
+                        .font(TitheTypography.linkMedium16)
+                        .foregroundStyle(TitheDark.ink80)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: Metrics.chevronSize, weight: .medium))
+                        .foregroundStyle(TitheDark.ink60)
+                        .accessibilityHidden(true)
+                }
+                // Net-zero idiom: the line grows to a 44pt tap and VoiceOver area without moving.
+                .padding(.vertical, Metrics.destinationHitInset)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(.vertical, -Metrics.destinationHitInset)
+            }
+            .buttonStyle(.plain)
+
+            VStack(alignment: .leading, spacing: Metrics.heroGap) {
+                HStack(alignment: .lastTextBaseline, spacing: Metrics.heroUnitGap) {
+                    Text(content.heroValue)
+                        .font(TitheTypography.setupStakeFigure)
+                        .tracking(TitheTypography.RedesignTracking.setupStakeFigure)
+                        .monospacedDigit()
+                        .foregroundStyle(TitheDark.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(Metrics.figureMinimumScale)
+                    if let unit = content.heroUnit {
+                        Text(unit)
+                            .font(TitheTypography.bodyMedium)
+                            .foregroundStyle(TitheDark.ink75)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                Text(content.heroCaption)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheDark.ink75)
+            }
+
+            if content.showsSlider {
+                VStack(spacing: Metrics.sliderLabelGap - Metrics.knobOverhang) {
+                    slider
+                    HStack {
+                        Text(content.rangeLow)
+                        Spacer()
+                        Text(content.rangeHigh)
+                    }
+                    .font(TitheTypography.subtitleSmall13)
+                    .foregroundStyle(TitheDark.ink55)
+                    .accessibilityHidden(true)
+                }
+                // The knob overhangs the 6pt track by 9pt above; the board's `padding-top:6px`
+                // is measured to the track.
+                .padding(.top, Metrics.sliderTop - Metrics.knobOverhang)
+            }
+        }
+        .padding(.top, Metrics.headerTop)
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.bottom, Metrics.headerBottom)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TitheDark.ground)
+    }
+
+    private var slider: some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width, 1)
+            let knobCenter = min(width, max(0, width * stakeFraction))
+            ZStack(alignment: .leading) {
+                Capsule().fill(TitheDark.ink.opacity(Metrics.trackOpacity)).frame(height: Metrics.trackHeight)
+                Capsule().fill(TitheDark.blue).frame(width: knobCenter, height: Metrics.trackHeight)
+                Circle()
+                    .fill(TitheDark.ink)
+                    .frame(width: Metrics.knobSize, height: Metrics.knobSize)
+                    .offset(x: knobCenter - Metrics.knobSize / 2)
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+            .padding(.vertical, Metrics.sliderHitInset)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in stakeFraction = min(1, max(0, value.location.x / width)) }
+            )
+            .padding(.vertical, -Metrics.sliderHitInset)
+        }
+        .frame(height: Metrics.knobSize)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(content.heroCaption)
+        .accessibilityValue(content.heroValue)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: stakeFraction = min(1, stakeFraction + Metrics.adjustStep)
+            case .decrement: stakeFraction = max(0, stakeFraction - Metrics.adjustStep)
+            @unknown default: break
+            }
+        }
+    }
+
+    // MARK: Terms (scrolling)
+
+    private var terms: some View {
+        VStack(alignment: .leading, spacing: Metrics.sectionGap) {
+            section(content.timeEyebrow) {
+                row(label: content.startsLabel, value: content.startsValue, action: nil)
+                row(label: content.endsLabel, value: content.endsValue, action: endsAction)
+                row(label: content.lengthLabel, value: content.lengthValue, action: nil, isDerived: true)
+            }
+            section(content.shieldedEyebrow) {
+                appsRow
+            }
+            Text(content.consequence)
+                .font(TitheTypography.subtitleMedium)
+                .foregroundStyle(TitheDark.ink75)
+                .fixedSize(horizontal: false, vertical: true)
+            // Clearance so the line is never under the pinned CTA and its fade.
+            Color.clear.frame(height: Metrics.ctaClearance)
+        }
+        .padding(.top, Metrics.termsTop)
+        .padding(.horizontal, Metrics.gutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func section<Rows: View>(_ eyebrow: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.eyebrowToRows) {
+            Text(eyebrow)
+                .font(TitheTypography.microValue)
+                .tracking(TitheTypography.RedesignTracking.microValue)
+                .textCase(.uppercase)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.microValue)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: Metrics.rowGap) { rows() }
+        }
+    }
+
+    /// A terms cell. `action` nil draws no chevron and takes no tap (Starts, Q1; Length, derived).
+    @ViewBuilder
+    private func row(label: String, value: String, action: (() -> Void)?, isDerived: Bool = false) -> some View {
+        let cell = HStack(spacing: Metrics.rowInnerGap) {
+            Text(label)
+                .font(TitheTypography.subtitleMedium)
+                .foregroundStyle(isDerived ? TitheDark.ink70 : TitheDark.ink)
+            Spacer(minLength: Metrics.rowInnerGap)
+            Text(value)
+                .font(TitheTypography.ctaLabel)
+                .monospacedDigit()
+                .foregroundStyle(isDerived ? TitheDark.ink85 : TitheDark.ink)
+            if action != nil {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Metrics.chevronSize, weight: .medium))
+                    .foregroundStyle(TitheDark.ink60)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, Metrics.rowPadding)
+        .frame(minHeight: Metrics.rowMinHeight)
+        .background(RoundedRectangle(cornerRadius: Metrics.rowRadius).fill(TitheDark.tile))
+        .contentShape(RoundedRectangle(cornerRadius: Metrics.rowRadius))
+        if let action {
+            Button(action: action) { cell }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+        } else {
+            cell.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var appsRow: some View {
+        Button(action: appsAction) {
+            HStack(spacing: Metrics.rowInnerGap) {
+                HStack(spacing: Metrics.tileGap) {
+                    ForEach(Array(appTokens.prefix(Metrics.maxTiles)), id: \.self) { token in
+                        Label(token)
+                            .labelStyle(.iconOnly)
+                            .frame(width: Metrics.tileSize, height: Metrics.tileSize)
+                            .clipShape(RoundedRectangle(cornerRadius: Metrics.tileRadius))
+                    }
+                }
+                .accessibilityHidden(true)
+                Spacer(minLength: Metrics.rowInnerGap)
+                Text(content.appsLabel)
+                    .font(TitheTypography.ctaLabel)
+                    .foregroundStyle(TitheDark.ink)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: Metrics.chevronSize, weight: .medium))
+                    .foregroundStyle(TitheDark.ink60)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Metrics.rowPadding)
+            .frame(minHeight: Metrics.rowMinHeight)
+            .background(RoundedRectangle(cornerRadius: Metrics.rowRadius).fill(TitheDark.tile))
+            .overlay(alignment: .leading) { HomeShieldEdge() }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.rowRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.rowRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    // MARK: CTA (pinned) and close
+
+    private var ctaBar: some View {
+        TithePillButton(content.ctaLabel, style: .glass, action: startAction)
+            .padding(.top, Metrics.ctaFadeTop)
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, Metrics.ctaBottom)
+            .background(
+                LinearGradient(stops: [.init(color: TitheDark.ground.opacity(0), location: 0),
+                                       .init(color: TitheDark.ground, location: Metrics.ctaFadeSolidAt)],
+                               startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false)
+            )
+            .ignoresSafeArea(edges: .bottom)
+    }
+
+    private var closeButton: some View {
+        Button(action: closeAction) {
+            Image(systemName: "xmark")
+                .font(.system(size: Metrics.closeGlyphSize, weight: .regular))
+                .foregroundStyle(TitheDark.ink80)
+                .frame(width: Metrics.closeFrame, height: Metrics.closeFrame)
+                // Net-zero idiom: 40 + 2*2 = 44 of tap and VoiceOver area.
+                .padding(2)
+                .contentShape(Rectangle())
+                .contentShape(.accessibility, Rectangle())
+                .padding(-2)
+        }
+        .padding(.trailing, Metrics.closeTrailing)
+        .padding(.top, Metrics.closeTop)
+        .ignoresSafeArea()
+        .accessibilityLabel(Copy.close)
+    }
+
+    enum Copy {
+        /// The same label the node's own close control carries (`SessionSetupScreen`).
+        static let close = "Close"
+    }
+
+    enum Metrics {
+        static let gutter: CGFloat = 28
+        /// The header: `padding:100px 28px 22px; gap:16px`.
+        static let headerTop: CGFloat = 100
+        static let headerBottom: CGFloat = 22
+        static let headerGap: CGFloat = 16
+        static let destinationChevronGap: CGFloat = 6
+        static let chevronSize: CGFloat = 13
+        /// The destination line (Medium 15, 18pt tall) grows 13pt each way to a 44pt target.
+        static let destinationHitInset: CGFloat = 13
+        static let heroGap: CGFloat = 6
+        static let heroUnitGap: CGFloat = 9
+        static let figureMinimumScale: CGFloat = 0.5
+        /// The slider block: `gap:10px; padding-top:6px`; the track `height:6px` at 15%; the knob 24.
+        static let sliderTop: CGFloat = 6
+        static let sliderLabelGap: CGFloat = 10
+        static let trackHeight: CGFloat = 6
+        static let trackOpacity: Double = 0.15
+        static let knobSize: CGFloat = 24
+        /// `top:-9px`: the knob's overhang above (and below) the 6pt track.
+        static let knobOverhang: CGFloat = 9
+        /// The 24pt slider row grows 10pt each way to a 44pt drag target.
+        static let sliderHitInset: CGFloat = 10
+        static let adjustStep: Double = 0.02
+        /// The terms: `padding:6px 28px 0; gap:24px`; sections `gap:10px`; cells `gap:6px`.
+        static let termsTop: CGFloat = 6
+        static let sectionGap: CGFloat = 24
+        static let eyebrowToRows: CGFloat = 10
+        static let rowGap: CGFloat = 6
+        static let rowMinHeight: CGFloat = 56
+        static let rowPadding: CGFloat = 18
+        static let rowRadius: CGFloat = 16
+        static let rowInnerGap: CGFloat = 12
+        /// The app tiles: `26px`, `border-radius:7px`, `gap:5px`; the board draws five.
+        static let tileSize: CGFloat = 26
+        static let tileRadius: CGFloat = 7
+        static let tileGap: CGFloat = 5
+        static let maxTiles = 5
+        /// The CTA bar: `padding:48px 28px 34px`, the fade reaching the ground at 45%.
+        static let ctaFadeTop: CGFloat = 48
+        static let ctaBottom: CGFloat = 34
+        static let ctaFadeSolidAt: Double = 0.45
+        static let ctaClearance: CGFloat = 138
+        /// The X: `right:24px;top:52px;width:40px;height:40px`, the glyph 22.
+        static let closeTrailing: CGFloat = 24
+        static let closeTop: CGFloat = 52
+        static let closeFrame: CGFloat = 40
+        static let closeGlyphSize: CGFloat = 20
+    }
+}
+
 #if DEBUG
 #Preview("sessionSetup") {
     SessionSetupScreen(variant: .hostedInCommitFlow, amountLabel: ScreenFixtures.futureAmountLabel)

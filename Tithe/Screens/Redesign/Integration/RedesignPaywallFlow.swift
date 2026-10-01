@@ -83,9 +83,11 @@ struct RedesignPaywallFlow: View {
         }
         .sheet(isPresented: $showTerms) {
             NavigationStack { TermsOfServiceView() }
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showPrivacy) {
             NavigationStack { PrivacyPolicyView() }
+                .titheTypeCeiling()
         }
     }
 

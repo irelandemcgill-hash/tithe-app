@@ -178,6 +178,7 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showStartingSchedule) {
             StartingScheduleFlowView()
+                .titheTypeCeiling()
         }
     }
 
@@ -300,6 +301,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCalendarDeniedSheet) {
             calendarDeniedSheet
+                .titheTypeCeiling()
         }
     }
 
@@ -764,7 +766,9 @@ struct SettingsView: View {
 
                 sectionDivider
 
-                NavigationLink(destination: LedgerView()) {
+                // Step 3, Task 16 (Q23): one ledger. Settings' row opens the same redesign B7 Home
+                // opens (both build configurations define REDESIGN_ENABLED).
+                NavigationLink(destination: RedesignLedgerFlow()) {
                     settingsNavRow(label: "Tithe History")
                 }
             }
@@ -799,6 +803,7 @@ struct SettingsView: View {
                         showingPlaidLink = false
                     }
                 )
+                .titheTypeCeiling()
             }
         }
     }
@@ -1034,18 +1039,23 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showValuesQuiz) {
             ValuesQuizContainerView()
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showMethodSwitcher) {
             MethodSwitcherSheet()
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showCharityPicker) {
             Screen9C_CharityPicker(settingsMode: true)
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showFitnessEditor) {
             FitnessGoalEditorSheet()
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showMonthlyStandardEditor) {
             MonthlyStandardEditorSheet()
+                .titheTypeCeiling()
         }
     }
 
@@ -1098,6 +1108,7 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showRetakeAudit) {
             AuditRetakeView()
+                .titheTypeCeiling()
         }
     }
 

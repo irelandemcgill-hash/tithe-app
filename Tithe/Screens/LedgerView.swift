@@ -94,6 +94,7 @@ struct LedgerView: View {
             )
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
+            .titheTypeCeiling()
         }
     }
 

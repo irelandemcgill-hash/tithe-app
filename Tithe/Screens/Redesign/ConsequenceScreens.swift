@@ -7,112 +7,164 @@ import SwiftUI
 // `'NEW'`); node definitions at `:1396-1427`.
 //
 // VOICE: the record states what happened and never judges the member for it.
-// `conseqExpired`'s footnote reports the shortfall as a fact ("400 steps was
-// not delivered. It stays on the record.") — no red, no exclamation, no
-// re-prompt. `conseqCompleted` recedes: no celebration, no green.
+// E8c states what was delivered as a fact (P-155, "1,100 of 1,500 steps
+// delivered. It stays on the record.") — no red, no exclamation, no re-prompt.
+// E8b recedes: no celebration, no green. (DATED CORRECTION 2026-09-30: this
+// quoted the retired shortfall footnote.)
 //
-// BOUNDARY: router-only visual. Nothing here touches consequence execution,
-// `ConsequenceService`, or any money-path code — the "Done" CTAs take a
-// fixture callback.
+// BOUNDARY: no screen here touches consequence execution, `ConsequenceService`
+// or any money-path code; every action is a closure the Integration layer
+// supplies (`RedesignTerminalFlow`, `RedesignExitChain`, and for E4 and E5
+// `RedesignConsequenceClaimFlow`, the one seam that reaches the rail).
 
-// MARK: - ConsequenceCarriedScreen (`conseqActive` / `conseqExpired`)
+// MARK: - ConsequenceCarriedScreen (E8 Carried / E8c The time passed)
 
-/// One surface, two states — `Tithe Prototype.dc.html:1396-1419` differ only in
-/// headline, the `carried` block's window line, and the footnote. Built as a
-/// single view driven by state, per `06-SCREEN-INDEX.md`'s own "build the base
-/// surface once and drive the variant from state — do not fork the view."
+/// Step 3, Task 14: E8 and E8c as the board draws them (`Session Loop Workbench.dc.html`). Covers,
+/// so no back chevron and no tab bar.
 ///
-/// Both are in the shell's `centeredFlow` list (`:748`), so the head is
-/// centred; both set `gutter: '24px'`; both keep the shell's default back
-/// button (`showBack = d.back !== false`, and neither sets `back`).
+/// `.open` is E8: the left-aligned column at 110 (`gap:18px`), the "Carried" eyebrow (Futura 12
+/// caps at 85%), "The movement is open." (Bold 44), the block (`#2E1F13`, radius 22, padding
+/// 20 / 22, gap 12: per goal still short, the delivered figure Bold 30 with "of 8,000" Roman 20
+/// at 70%, "steps delivered" Roman 15 at 75% (as H11 Carried) and the 5pt track in skye over
+/// cream 15%; then the days line P-160 Roman 15 at 60%), the footnote P-159 (Roman 15 / 1.35 at
+/// 75%), and the quiet-tone "Done". A compound goal draws one row per goal still short (B2 fix
+/// round, controller ruling), never a met one.
+///
+/// `.expired` is E8c: the statement column at 150, P-139 "The time passed." (Bold 44) over P-155
+/// (Roman 19 at 75%), no block and no days-remaining line, and the quiet-tone "Done".
 struct ConsequenceCarriedScreen: View {
 
     enum State: Equatable {
-        /// "The movement is open." — the window is still running.
+        /// E8, "The movement is open.": the earn-back window is still running.
         case open
-        /// "The two days passed." — the window closed with a shortfall.
+        /// E8c, "The time passed.": the time ran out with a shortfall.
         case expired
     }
 
+    /// One goal's row in E8's block (`RedesignSessionLoopMapping.carriedRows`).
+    struct Row: Equatable, Hashable {
+        /// "3,200".
+        let delivered: String
+        /// The target figure, bare ("8,000"): the unit is on the delivered line beneath.
+        let target: String
+        /// "steps delivered", as H11 Carried builds it (the unit and
+        /// `CopyBank.Home.deliveredCaption`, composed by the mapping).
+        let deliveredLabel: String
+        let fraction: Double
+    }
+
     var state: State
-    let delivered: String
-    let target: String
-    let fraction: Double
-    let shortfall: String
-    /// Plan 5 (G15): the live window line ("1 day remaining"); nil keeps the node's literal by state.
+    /// E8's rows, one per goal still short. Empty on E8c, which draws no block.
+    var rows: [Row] = []
+    /// The live days line ("1 day remaining", P-160); nil keeps the fixture's by state.
     var windowLabel: String? = nil
+    /// E8c's P-155 sentence, composed by the mapping (`RedesignSessionLoopMapping.passedLine`).
+    var passedLine: String = ""
     var doneAction: () -> Void = {}
-    var backAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .centered,
-                gutter: .dense,
-                justify: .fill
-            ) {
-                VStack(spacing: 0) {
-                    VStack(spacing: Metrics.headGap) {
-                        TitheMicroLabel(Copy.eyebrow, tone: .faint)
-                        Text(Copy.headline(for: state))
-                            .font(TitheTypography.headlineBold)
-                            .tracking(TitheTypography.RedesignTracking.headlineBold)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(TitheColors.creamInk)
-                            .titheLineBox(.headlineBold)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TitheCarriedBlock(
-                        value: delivered,
-                        ofLine: Copy.ofLine(target: target),
-                        fraction: fraction,
-                        windowLine: windowLabel ?? Copy.windowLine(for: state)
-                    )
-
-                    // BOTH the footnote and the CTA block carry
-                    // `margin-top:auto` in the shell (`:408`, `:412`). CSS
-                    // splits the free space EQUALLY between two auto margins;
-                    // two SwiftUI `Spacer`s do the same, which is why the
-                    // footnote floats rather than sitting on the CTA.
-                    Spacer(minLength: Metrics.gap)
-
-                    Text(Copy.footnote(for: state, shortfall: shortfall))
-                        .font(TitheTypography.subtitleSmall)
-                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
-                        .titheLineBox(.subtitleSmall)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer(minLength: Metrics.gap)
-
-                    TithePillButton(Copy.cta, action: doneAction)
-                        .padding(.top, Metrics.ctaBlockTopPadding)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-            TitheSessionChrome(backAction: backAction)
+        switch state {
+        case .open: carried
+        case .expired: passed
         }
     }
 
-    /// Byte-identical to `:1396-1419`.
+    private var carried: some View {
+        TitheExitGateFrame(contentTop: Metrics.carriedTop, gap: Metrics.gap) {
+            TitheMicroLabel(Copy.eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+            Text(Copy.headline(for: .open))
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            block
+            // R1 (step 3 picture fixes, T4, 2026-09-30): E8's delivered, days and footnote lines
+            // at 16 (the board's Roman 15).
+            Text(Copy.footnote)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.bodySmall)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
+        }
+    }
+
+    private var block: some View {
+        VStack(alignment: .leading, spacing: Metrics.blockGap) {
+            ForEach(rows, id: \.self) { row in
+                (Text(row.delivered)
+                    .font(TitheTypography.homeTitleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeCellFigure)
+                    .foregroundColor(TitheDark.ink)
+                 + Text(" " + Copy.ofLine(target: row.target))
+                    .font(TitheTypography.homeStatementBody)
+                    .foregroundColor(TitheDark.ink70))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(row.deliveredLabel)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodySmall)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                        Capsule().fill(TitheColors.skye)
+                            .frame(width: geo.size.width * min(1, max(0, row.fraction)))
+                    }
+                }
+                .frame(height: Metrics.trackHeight)
+                .accessibilityHidden(true)
+            }
+            Text(windowLabel ?? Copy.windowLine(for: .open))
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink60)
+                .titheLineBox(.bodySmall)
+        }
+        .padding(.vertical, Metrics.blockVerticalPadding)
+        .padding(.horizontal, Metrics.blockHorizontalPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Metrics.blockRadius).fill(TitheDark.tile))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var passed: some View {
+        TitheExitGateFrame(contentTop: Metrics.statementTop, gap: Metrics.gap) {
+            Text(Copy.headline(for: .expired))
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if !passedLine.isEmpty {
+            Text(passedLine)
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                // The board's 19 / 1.35 line, full column width (no shell measure): the 19pt
+                // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        } actions: {
+            TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
+        }
+    }
+
     enum Copy {
         static let eyebrow = "Carried"
         static let cta = "Done"
 
+        /// `.open` FINAL; `.expired` P-139 (FINAL, addendum 47), replacing "The two days passed."
         static func headline(for state: State) -> String {
             switch state {
             case .open: return "The movement is open."
-            case .expired: return "The two days passed."
+            case .expired: return "The time passed."
             }
         }
 
         static func ofLine(target: String) -> String { "of \(target)" }
 
+        /// P-160 (FINAL) "%d days remaining" by the mapping's `windowLine`; these are the fixture's.
         static func windowLine(for state: State) -> String {
             switch state {
             case .open: return "2 days remaining"
@@ -120,87 +172,57 @@ struct ConsequenceCarriedScreen: View {
             }
         }
 
-        static func footnote(for state: State, shortfall: String) -> String {
-            switch state {
-            case .open:
-                return "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
-            case .expired:
-                // The record states what happened. It does not judge the
-                // member for it: a plain past-tense fact, no red, no
-                // exclamation, no re-prompt.
-                return "\(shortfall) was not delivered. It stays on the record."
-            }
-        }
+        /// P-159 (FINAL, addendum 47).
+        static let footnote = "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
+        /// P-155 (FINAL): E8c's line, replacing "N steps were not delivered."
+        static let passedFormat = "%@ of %@ steps delivered. It stays on the record."
     }
 
     enum Metrics {
-        /// Shell head gap, non-statement.
-        static let headGap: CGFloat = 11
-        /// Shell content gap, non-statement default.
-        static let gap: CGFloat = 28
-        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
-        // nudge(s) this Metrics block carried are superseded by the ONE house
-        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
-        // instead of a hand-tuned constant. Removed, not left as dead code.
-        static let ctaBlockTopPadding: CGFloat = 20
+        /// E8: `padding:110px 28px 28px;gap:18px`; E8c: `padding:150px …`.
+        static let carriedTop: CGFloat = 110
+        static let statementTop: CGFloat = 150
+        static let gap: CGFloat = 18
+        /// The block: `border-radius:22px;padding:20px 22px;gap:12px`, the track `height:5px`.
+        static let blockRadius: CGFloat = 22
+        static let blockVerticalPadding: CGFloat = 20
+        static let blockHorizontalPadding: CGFloat = 22
+        static let blockGap: CGFloat = 12
+        static let trackHeight: CGFloat = 5
     }
 }
 
-// MARK: - ConsequenceCompletedScreen (`conseqCompleted`)
+// MARK: - ConsequenceCompletedScreen (E8b Settled)
 
-/// `Tithe Prototype.dc.html:1405-1410`: `gutter: '24px'`, `low: true`
-/// (content top 583), `gap: '34px'`. It carries no content block, so the
-/// shell's own derived `stmt` flag is true (`:754`) — statement headline at 38,
-/// bottom-anchored, CTA flush under it with no padding-top. Settled recedes.
+/// Step 3, Task 14: E8b as the board draws it: the statement column at 150 (`gap:18px`), "8,000
+/// steps delivered." (Bold 44, receding to 85%), "Settled. Nothing is carried." (Roman 19 at 75%),
+/// the quiet-tone "Done". A cover, so no back chevron. With no figure on record (an exit with no
+/// goal, or one whose reason the flow cannot read) the settled line stands alone, in the
+/// headline's place: nothing claims a delivery that is not on record.
 struct ConsequenceCompletedScreen: View {
-    let target: String
+    /// The delivered figure ("8,000 steps"), or nil when none is on record.
+    let target: String?
     var doneAction: () -> Void = {}
-    var backAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheGroundScreen(
-                ground: .dark,
-                contentTop: .low,
-                gutter: .dense,
-                justify: .bottom
-            ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Copy.headline(target: target))
-                        .font(TitheTypography.statementHeadline)
-                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.headGap)
-
-                    Text(Copy.sub)
-                        .font(TitheTypography.subLarge)
-                        .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        // 2026-09-03 DATED CORRECTION (Phase 7 Task 0c). Was
-                        // `.subLarge` (1.45). `conseqCompleted` carries no
-                        // `:754` hasBlock block at all (headline + sub + CTA
-                        // only), so `stmt` DERIVES to true and the sub's lead
-                        // is `subLead: stmt ? '1.5' : '1.45'` = **1.50**. This
-                        // file already treated the node as a statement screen
-                        // everywhere else — `headGap` 16, `justify: .bottom`,
-                        // and the 30ch statement measure below — so the 1.45
-                        // box was the one place the screen disagreed with
-                        // itself. Ground truth settles it, not consistency for
-                        // its own sake.
-                        .titheLineBox(.subLargeStatement)
-                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TithePillButton(Copy.cta, action: doneAction)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        TitheExitGateFrame(contentTop: Metrics.top, gap: Metrics.gap) {
+            Text(target.map(Copy.headline(target:)) ?? Copy.sub)
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink85)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if target != nil {
+                Text(Copy.sub)
+                    .font(TitheTypography.subLarge)
+                    .foregroundStyle(TitheDark.ink75)
+                    // The board's 19 / 1.35 line, full column width (no shell measure): the 19pt
+                    // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
+                    .titheLineBox(.labelLarge)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            TitheSessionChrome(backAction: backAction)
+        } actions: {
+            TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
         }
     }
 
@@ -211,110 +233,355 @@ struct ConsequenceCompletedScreen: View {
     }
 
     enum Metrics {
-        /// Statement head gap.
-        static let headGap: CGFloat = 16
-        /// The node's own `gap: '34px'`.
-        static let gap: CGFloat = 34
-        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
-        // constant is superseded by `TitheSubMeasure`, which carries all
-        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
-        // one place instead of the statement branch being re-transcribed per
-        // screen. Same number, one source; the call site names the branch it
-        // derived.
+        /// `padding:150px 28px 28px;gap:18px`.
+        static let top: CGFloat = 150
+        static let gap: CGFloat = 18
     }
 }
 
-// MARK: - ConsequenceConfirmScreen (`conseqConfirm`)
+// MARK: - EarnBackScreen (E7)
 
-/// `Tithe Prototype.dc.html:1421-1427`: statement, photo `bedroom-tithe`,
-/// `gap: '30px'`, eyebrow "Transfer pending", headline "$25 to American Red
-/// Cross.", sub "Tithe is watching for it.", CTA "Done".
-///
-/// The eyebrow earns its place here (`03-PRIMITIVES.md` §4: "Eyebrows only
-/// when the state cannot be inferred from the screen") — nothing else on the
-/// screen says the transfer has not settled yet. Statement eyebrow ink is
-/// `rgba(245,241,234,0.62)` (`:860`), not `inkFaint`.
-struct ConsequenceConfirmScreen: View {
-    let headline: String
-    /// Hunt #17 (2026-09-20). Injected, defaulted to exactly what this screen drew before, so
-    /// every existing call site (the fixture route, the preview) is byte-identical. `nil` draws
-    /// no eyebrow at all — the `Text` and its `Spacer` both go; nothing is re-spaced.
-    var eyebrow: String? = Copy.eyebrow
-    var sub: String = Copy.sub
-    var doneAction: () -> Void = {}
-    var backAction: () -> Void = {}
+/// Step 3, Task 13: E7 as the board draws it (`Session Loop Workbench.dc.html`, E7), the earn-back
+/// lock, replacing the shipped `ActiveSessionView` for `.fitnessConsequenceActive`. The
+/// photograph (400pt, the board's scrim: ground at 60% to clear at 28%, clear to 55%, then the
+/// ground), then the column 56pt up into it (`padding:0 28px 28px;gap:22px`): the time-of-day
+/// eyebrow (Futura 12 caps at 85%), what the first goal still short needs (Bold 96) over P-136
+/// "steps to go" (Roman 18 at 75%), then for each goal its line (any goal after the hero) and its
+/// own 6pt track right under it (red: this is the shield's schedule, which the red rule allows;
+/// picture fixes T6 paired them), P-137 (Roman 17 / 1.35 at 75%), and the quiet
+/// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
+struct EarnBackScreen: View {
+    let eyebrow: String
+    let figure: String?
+    let figureLabel: String
+    /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
+    var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
+    let untilLine: String
+    var carryForwardAction: () -> Void = {}
 
     var body: some View {
-        ZStack {
-            TitheStatementScreen(photo: Metrics.photoAsset) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let eyebrow {
-                        TitheMicroLabel(
-                            eyebrow,
-                            tone: .flat,
-                            ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
-                        )
-
-                        Spacer().frame(height: Metrics.headGap)
-                    }
-
-                    Text(headline)
-                        .font(TitheTypography.statementHeadline)
-                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .foregroundStyle(TitheColors.statementInk)
-                        .titheLineBox(.statementHeadline)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.headGap)
-
-                    Text(sub)
-                        .font(TitheTypography.subLarge)
-                        .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        .titheLineBox(.subLargeStatement)
-                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Spacer().frame(height: Metrics.gap)
-
-                    TithePillButton(Copy.cta, action: doneAction)
+        ZStack(alignment: .top) {
+            TitheDark.ground.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ZStack {
+                    TitheCoverPhoto(name: Metrics.photo)
+                    LinearGradient(stops: [
+                        .init(color: TitheDark.ground.opacity(Metrics.scrimTop), location: 0),
+                        .init(color: TitheDark.ground.opacity(0), location: 0.28),
+                        .init(color: TitheDark.ground.opacity(0), location: 0.55),
+                        .init(color: TitheDark.ground, location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
                 }
+                .frame(height: Metrics.photoHeight)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: Metrics.gap) {
+                    TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+                    if let figure {
+                        TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+                    }
+                    ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
+                        if let line = goal.line {
+                            Text(line)
+                                .font(TitheTypography.bodyLarge)
+                                .foregroundStyle(TitheDark.ink75)
+                                .titheLineBox(.homeFigureCaption)
+                        }
+                        Track(fraction: goal.fraction)
+                    }
+                    Text(untilLine)
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheDark.ink75)
+                        .titheLineBox(.homeStatusBody)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, TitheExitGateMetrics.gutter)
+                .padding(.bottom, TitheExitGateMetrics.bottom)
+                .padding(.top, -Metrics.overlap)
             }
-            TitheSessionChrome(backAction: backAction)
         }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
     }
 
-    /// Hunt #17 (2026-09-20). A Future exit ends `.owed` and the eyebrow earns its place
-    /// (nothing else says the transfer has not settled). A charity exit that reaches this node is
-    /// `.completed` — the gift is made, so "Transfer pending"/"Tithe is watching for it." are both
-    /// false. The settled words already exist: `ConsequenceCompletedScreen.Copy.sub`, register row
-    /// 149, final. No string is written; the eyebrow is simply not drawn.
-    static func copy(for outcome: ConsequenceOutcome, method: TitheMethod?) -> (eyebrow: String?, sub: String) {
-        if method == .cause && outcome == .completed {
-            return (nil, ConsequenceCompletedScreen.Copy.sub)
+    /// One goal's 6pt track (red: the shield's schedule, which the red rule allows), drawn right
+    /// under the goal it measures.
+    private struct Track: View {
+        let fraction: Double
+
+        var body: some View {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                    Capsule().fill(TitheDark.red)
+                        .frame(width: geo.size.width * min(1, max(0, fraction)))
+                }
+            }
+            .frame(height: Metrics.trackHeight)
+            .accessibilityHidden(true)
         }
-        return (Copy.eyebrow, Copy.sub)
     }
 
     enum Copy {
-        static let eyebrow = "Transfer pending"
-        static let sub = "Tithe is watching for it."
-        static let cta = "Done"
+        /// P-136 (FINAL, addendum 47).
+        static let stepsToGo = "steps to go"
+        /// P-136's own words after the unit, for the derived form ("min to go").
+        static let toGoSuffix = "to go"
+        /// P-137 (FINAL): "Apps stay shielded until %@ steps, or until %@."
+        static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
+        /// P-138 (FINAL).
+        static let carryForwardInstead = "Carry it forward instead"
     }
 
     enum Metrics {
-        /// `assets/img/bedroom-tithe.png`.
-        static let photoAsset = "conseqConfirmGround-default"
-        static let headGap: CGFloat = 16
-        static let gap: CGFloat = 30
-        /// `Tithe Prototype.dc.html:860` — statement eyebrow ink.
-        static let eyebrowOpacity: Double = 0.62
-        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
-        // constant is superseded by `TitheSubMeasure`, which carries all
-        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
-        // one place instead of the statement branch being re-transcribed per
-        // screen. Same number, one source; the call site names the branch it
-        // derived.
+        static let photo = "sessionPhoto-e7"
+        /// `height:400px`, the column `margin-top:-56px`, `gap:22px`, the track `height:6px`.
+        static let photoHeight: CGFloat = 400
+        static let overlap: CGFloat = 56
+        static let gap: CGFloat = 22
+        static let trackHeight: CGFloat = 6
+        /// The scrim's top stop, `rgba(34,22,12,0.6)`.
+        static let scrimTop: Double = 0.6
+    }
+}
+
+// MARK: - E9's presentation (one place, so the app and the fixture route present it alike)
+
+extension View {
+    /// E9 as a sheet: large detent, `TitheDark.tile`, radius 28 (the G2e and B4 sheet grammar).
+    func titheShieldRestoreFailedSheet(isPresented: Binding<Bool>, onContinue: @escaping () -> Void) -> some View {
+        sheet(isPresented: isPresented) {
+            ShieldRestoreFailedSheet(continueAction: onContinue)
+                .presentationDetents([.large])
+                .presentationBackground(TitheDark.tile)
+                .presentationCornerRadius(ShieldRestoreFailedSheet.Metrics.radius)
+                .interactiveDismissDisabled()
+        }
+    }
+}
+
+// MARK: - ShieldRestoreFailedSheet (E9)
+
+/// Step 3, Task 14: E9 as the board draws it, an in-app sheet in place of the system alert (her
+/// ruling Q19; the alert could not be styled and said "session", "owed" and "charged"). The card
+/// (`#2E1F13`, radius 28, `padding:28px 24px;gap:14px`): "The shield didn't come back." (Bold 30),
+/// P-140 (Roman 16 / 1.35 at 75%), the quiet-tone "Continue" 8pt lower. `TitheApp` presents it as
+/// a sheet (large detent, `TitheDark.tile`, radius 28, as G2e and B4); inside a cover that is
+/// already up (Home's terminal cover on a Fitness exit) the flow draws the same card centred on
+/// the ground, as the board's frame does.
+///
+/// Step 3 picture fixes, T2 (2026-09-30, addendum 48): the same card carries E9's Health form
+/// (P-163, P-164, PROPOSED) when a Fitness early exit cleared out because Apple Health could not
+/// be read (`RedesignTerminalFlow.fitnessExitTerminal`); the title and the line are passed in.
+struct ShieldRestoreFailedSheet: View {
+    /// True inside a cover: the card sits centred on the ground.
+    var onGround: Bool = false
+    /// T2 (addendum 48): the Health form passes its own words; the default is the shield form.
+    /// (The plan's `body:` would collide with `View.body`, so the second line is `message`.)
+    var title: String = Copy.title
+    var message: String = Copy.body
+    var continueAction: () -> Void = {}
+
+    var body: some View {
+        if onGround {
+            ZStack {
+                TitheDark.ground.ignoresSafeArea()
+                card
+                    .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(TitheDark.tile))
+                    .padding(.horizontal, Metrics.gutter)
+            }
+            .preferredColorScheme(.dark)
+        } else {
+            ScrollView(.vertical, showsIndicators: false) { card }
+                .scrollBounceBehavior(.basedOnSize)
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            Text(title)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(message)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.bodySmall)
+                .fixedSize(horizontal: false, vertical: true)
+            TithePillButton(Copy.continueCTA, style: .quietTone, action: continueAction)
+                .padding(.top, Metrics.ctaTop)
+        }
+        .padding(.vertical, Metrics.verticalPadding)
+        .padding(.horizontal, Metrics.horizontalPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    enum Copy {
+        /// FINAL (`CopyBank.ShieldRestore.failedTitle`'s words).
+        static let title = "The shield didn't come back."
+        /// P-140 (FINAL, addendum 47): "nothing is owed" became "nothing is carried".
+        static let body = "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like."
+        /// FINAL.
+        static let continueCTA = "Continue"
+        /// P-163 (PROPOSED, step 3 picture fixes, addendum 48): E9's Health form, the title, when
+        /// the early exit cleared out because Apple Health could not be read.
+        static let healthUnverifiedTitle = "Apple Health couldn't be read."
+        /// P-164 (PROPOSED, step 3 picture fixes, addendum 48): E9's Health form, the body.
+        static let healthUnverifiedBody = "Tithe could not confirm your movement, so your apps are open again. Nothing is carried."
+    }
+
+    enum Metrics {
+        static let radius: CGFloat = 28
+        static let verticalPadding: CGFloat = 28
+        static let horizontalPadding: CGFloat = 24
+        static let gap: CGFloat = 14
+        static let ctaTop: CGFloat = 8
+        static let gutter: CGFloat = 28
+    }
+}
+
+// MARK: - ConsequenceConfirmScreen (E4, after an early exit)
+
+/// Step 3, Task 10: E4 as the board draws it (`Session Loop Workbench.dc.html`, E4 Future and E4
+/// Philanthropy; her rulings Q13, Q25 and addendum 45). A cover: no back chevron, no photo, no
+/// eyebrow. The left-aligned column at 130 (`gap:22px`): the amount (Bold 80) over "to %@" (the
+/// resolver's destination), then one line (Roman 19 / 1.35 at 75%).
+///
+/// `.claim` (Future) is a claim surface: P-128, the glass "I've made the transfer" and the
+/// quiet-tone P-129 "Later". Offline (U7) the line is P-153 and the claim is not drawn; "Later"
+/// stays. A failed check draws P-98 above the pills and the screen stays. `.given`
+/// (Philanthropy): the amount receding to 85%, the label at 70%, P-162 "Given, on your word." and
+/// the quiet-tone "Done". "Transfer pending" and "Tithe is watching for it." are retired here.
+struct ConsequenceConfirmScreen: View {
+    enum Variant: Equatable { case claim, given }
+
+    let amountLabel: String
+    let destinationLabel: String
+    var variant: Variant = .claim
+    var isOnline: Bool = true
+    /// P-98 after a failed check (the flow passes it; nil draws nothing).
+    var notice: String? = nil
+    /// The claim is in flight: the pill dims (its own disabled look) and speaks the shipped
+    /// "Checking for your transfer".
+    var working: Bool = false
+    var claimAction: () -> Void = {}
+    var laterAction: () -> Void = {}
+
+    var body: some View {
+        TitheExitGateFrame(contentTop: Metrics.top, gap: Metrics.gap) {
+            TitheExitGateFigure(value: amountLabel, label: destinationLabel,
+                                valueInk: variant == .given ? TitheDark.ink85 : TitheDark.ink,
+                                labelInk: variant == .given ? TitheDark.ink70 : TitheDark.ink75)
+            Text(Copy.line(variant: variant, isOnline: isOnline))
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                // The board's 19 / 1.35 line, full column width: the 19pt box at 1.32.
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            if let notice {
+                // R1 (T4, 2026-09-30): P-98 at 16.
+                Text(notice)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.bodySmall)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            switch variant {
+            case .claim:
+                if Self.drawsClaim(isOnline: isOnline) {
+                    TithePillButton(Copy.claimCTA, style: .glass, enabled: !working, action: claimAction)
+                        .accessibilityLabel(working ? Copy.workingLabel : Copy.claimCTA)
+                }
+                TithePillButton(Copy.later, style: .quietTone, action: laterAction)
+            case .given:
+                TithePillButton(Copy.done, style: .quietTone, action: laterAction)
+            }
+        }
+    }
+
+    /// U7 (her ruling 2): the claim is hidden while offline; nothing is queued.
+    static func drawsClaim(isOnline: Bool) -> Bool { isOnline }
+
+    enum Copy {
+        /// P-128 (FINAL, addendum 47).
+        static let claimLine = "Yours to move. Tithe checks once you say it's done, until seven days from now."
+        /// P-153 (FINAL, "Your Tithe" form, addendum 45): U7, offline.
+        static let offlineLine = "Your Tithe is set. Tithe checks for your transfer when you're back online."
+        /// P-162 (FINAL, her item 4).
+        static let givenLine = "Given, on your word."
+        /// FINAL (B4's pill).
+        static let claimCTA = "I've made the transfer"
+        /// P-129 (FINAL).
+        static let later = "Later"
+        static let done = "Done"
+        /// The shipped `FulfillSheet`'s own VoiceOver string for the same wait.
+        static let workingLabel = "Checking for your transfer"
+
+        static func line(variant: Variant, isOnline: Bool) -> String {
+            switch variant {
+            case .claim: return isOnline ? claimLine : offlineLine
+            case .given: return givenLine
+            }
+        }
+    }
+
+    enum Metrics {
+        /// `padding:130px 28px 28px;gap:22px`.
+        static let top: CGFloat = 130
+        static let gap: CGFloat = 22
+    }
+}
+
+// MARK: - GiftIncompleteScreen (E5)
+
+/// Step 3, Task 11: E5 as the board draws it (`Session Loop Workbench.dc.html`, E5), replacing the
+/// shipped lowercase confirmation for a gift that did not complete: the amount over "to %@",
+/// P-130 "The gift didn't complete." (Medium 28 / 1.15), P-131 (Roman 19 at 75%), the glass
+/// "Give now" and the quiet-tone P-129 "Later" (the Home card holds it open).
+struct GiftIncompleteScreen: View {
+    let amountLabel: String
+    let destinationLabel: String
+    var working: Bool = false
+    var giveAction: () -> Void = {}
+    var laterAction: () -> Void = {}
+
+    var body: some View {
+        TitheExitGateFrame(contentTop: ConsequenceConfirmScreen.Metrics.top, gap: ConsequenceConfirmScreen.Metrics.gap) {
+            TitheExitGateFigure(value: amountLabel, label: destinationLabel)
+            Text(Copy.headline)
+                .font(TitheTypography.headlineMedium)
+                .tracking(TitheTypography.RedesignTracking.homeStatusHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.homeStatusHeadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Copy.line)
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                // The board's 19 / 1.35 line, full column width: the 19pt box at 1.32.
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+        } actions: {
+            TithePillButton(Copy.giveCTA, style: .glass, enabled: !working, action: giveAction)
+            TithePillButton(ConsequenceConfirmScreen.Copy.later, style: .quietTone, action: laterAction)
+        }
+    }
+
+    enum Copy {
+        /// P-130 (FINAL).
+        static let headline = "The gift didn't complete."
+        /// P-131 (FINAL).
+        static let line = "It stays open in your record. Give when you're ready."
+        /// FINAL (the B4 gift arm's "Give now").
+        static let giveCTA = "Give now"
     }
 }
 
@@ -324,19 +591,14 @@ struct ConsequenceConfirmScreen: View {
 // them out of Release (integration plan Part 1, Task 1).
 #if DEBUG
 #Preview("conseqActive") {
-    ConsequenceCarriedScreen(state: .open,
-                             delivered: ScreenFixtures.carriedDeliveredLabel,
-                             target: ScreenFixtures.fitnessStepTargetLabel,
-                             fraction: ScreenFixtures.carriedFraction,
-                             shortfall: ScreenFixtures.carriedShortfallLabel)
+    ConsequenceCarriedScreen(state: .open, rows: ScreenFixtures.carriedRows)
 }
 #Preview("conseqExpired") {
-    ConsequenceCarriedScreen(state: .expired,
-                             delivered: ScreenFixtures.carriedDeliveredLabel,
-                             target: ScreenFixtures.fitnessStepTargetLabel,
-                             fraction: ScreenFixtures.carriedFraction,
-                             shortfall: ScreenFixtures.carriedShortfallLabel)
+    ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
 }
 #Preview("conseqCompleted") { ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel) }
-#Preview("conseqConfirm") { ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline) }
+#Preview("shieldRestoreFailed") { ShieldRestoreFailedSheet(onGround: true) }
+#Preview("conseqConfirm") {
+    ConsequenceConfirmScreen(amountLabel: ScreenFixtures.futureAmountLabel, destinationLabel: ScreenFixtures.conseqConfirmDestinationLabel)
+}
 #endif

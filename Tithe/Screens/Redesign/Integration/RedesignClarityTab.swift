@@ -68,6 +68,7 @@ struct RedesignClarityTab: View {
             AuditRetakeView()
                 .environmentObject(auditService)
                 .onDisappear { reload() }
+                .titheTypeCeiling()
         }
     }
 

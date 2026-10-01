@@ -19,7 +19,12 @@ final class MoneyPathDigestPinTests: XCTestCase {
     /// SHA-256 of each money-path file at the lane head that last changed it with the founder's
     /// word. Updated only in a commit whose message says why (the Engineering Method's tripwire).
     static let pinned: [String: String] = [
-        "Tithe/Services/SettlementService.swift": "d9b34e475f39e788b4d99567b91de680152a8c7b223aa8e0301bac423a7aa7e6",
+        // Moved 2026-09-30 on the founder's word (register section T addendum 45, "M8, the
+        // linked-account check: convert"): the `hasLinkedAccount` init parameter's default reads
+        // `LinkedAccountStore().loadDestination()` (`hasLinkedDestination` reads that closure), and
+        // its doc says so. Nothing else changed. (Comment corrected 2026-09-30, final fix wave: it
+        // named `hasLinkedDestination` as the default; the digest is unchanged.)
+        "Tithe/Services/SettlementService.swift": "caa4c9b261a45de16edc29ade68d877842436f7a639fb2f5d91df71b86438d26",
         "Tithe/Services/ConsequenceService.swift": "311c2befd1f9530441b4d6a5807bee1980106ebba9a606c246e84c112a4f72b3",
         "Tithe/Services/ConsequenceStore.swift": "d5c8898d48f9671e5d20f827543ccbc9779734dd242c5fba12a1cae052d8e8ec",
         "Tithe/Services/ObligationPolicy.swift": "813b5edae928fc2487874c9d60e95c0182a702acac7e34df10480d054a0a5ab0",

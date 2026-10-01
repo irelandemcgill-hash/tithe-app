@@ -214,6 +214,9 @@ struct TitheApp: App {
             donationService: donationSvc
         )
         _settlementService = StateObject(wrappedValue: settlementSvc)
+        // Step 3, B3 fix round (minor): start the reachability reader at launch, so its first path
+        // has arrived long before E4 first appears (it starts optimistic, online).
+        _ = ReachabilityMonitor.shared
 
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
@@ -347,6 +350,9 @@ struct TitheApp: App {
         // rather than from zero — the shield and the carry-forward deficit both read
         // that value (audit P1).
         sessionSvc.healthKitService = healthKitSvc
+        // Step 3, M2 (founder conversion, register section T addendum 45): carrying forward from
+        // earn back stops its polling loop first.
+        sessionSvc.stopFitnessEarnBack = { [weak fitnessConsequenceSvc] in fitnessConsequenceSvc?.stopPolling() }
         _communityService = StateObject(wrappedValue: communitySvc)
 
         let auditSvc = AuditService()
@@ -816,38 +822,41 @@ struct TitheApp: App {
                 get: { focusAuthService.showsFullScreenGate },
                 set: { _ in }
             )) {
-                #if REDESIGN_ENABLED
-                // Ruling R22 (final-review wave): a REVOKED member (3-strike membership
-                // suspension) has no redesign surface — `ReAuthorizationModalView`'s own
-                // `revokedNotice` and its re-request path (`focusAuthService.requestAuthorization()`
-                // on the button, `ReAuthorizationModalView.swift:47-53,59-66`) have no redesign
-                // equivalent. The flagged branch keeps the SHIPPED modal for that case and only
-                // swaps in `GateScreenTimeScreen` for the plain unauthorized case; both carry the
-                // same modifiers. Recorded in `.planning/redesign/must-fix-before-c7.md` — the
-                // designer needs to draw a revoked-member variant. The seeded gate capture
-                // (`gateScreenTime`, not-revoked) stays byte-identical: this branch only changes
-                // what renders when `isMembershipRevoked` is true, which that capture never sets.
-                if focusAuthService.isMembershipRevoked {
+                Group {
+                    #if REDESIGN_ENABLED
+                    // Ruling R22 (final-review wave): a REVOKED member (3-strike membership
+                    // suspension) has no redesign surface — `ReAuthorizationModalView`'s own
+                    // `revokedNotice` and its re-request path (`focusAuthService.requestAuthorization()`
+                    // on the button, `ReAuthorizationModalView.swift:47-53,59-66`) have no redesign
+                    // equivalent. The flagged branch keeps the SHIPPED modal for that case and only
+                    // swaps in `GateScreenTimeScreen` for the plain unauthorized case; both carry the
+                    // same modifiers. Recorded in `.planning/redesign/must-fix-before-c7.md` — the
+                    // designer needs to draw a revoked-member variant. The seeded gate capture
+                    // (`gateScreenTime`, not-revoked) stays byte-identical: this branch only changes
+                    // what renders when `isMembershipRevoked` is true, which that capture never sets.
+                    if focusAuthService.isMembershipRevoked {
+                        ReAuthorizationModalView()
+                            .environmentObject(focusAuthService)
+                            .interactiveDismissDisabled()
+                    } else {
+                        GateScreenTimeScreen(
+                            primaryAction: {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            },
+                            secondaryAction: {} // Ruling R15 — no-op; see the comment above.
+                        )
+                            .environmentObject(focusAuthService)
+                            .interactiveDismissDisabled()
+                    }
+                    #else
                     ReAuthorizationModalView()
                         .environmentObject(focusAuthService)
                         .interactiveDismissDisabled()
-                } else {
-                    GateScreenTimeScreen(
-                        primaryAction: {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                UIApplication.shared.open(url)
-                            }
-                        },
-                        secondaryAction: {} // Ruling R15 — no-op; see the comment above.
-                    )
-                        .environmentObject(focusAuthService)
-                        .interactiveDismissDisabled()
+                    #endif
                 }
-                #else
-                ReAuthorizationModalView()
-                    .environmentObject(focusAuthService)
-                    .interactiveDismissDisabled()
-                #endif
+                .titheTypeCeiling()
             }
             // The exit chain — commitUnlock (Gate 1, the new leading
             // gate) / earlyExitPending (Gate 2 — hold-to-confirm) /
@@ -884,31 +893,30 @@ struct TitheApp: App {
                     // gates swap in place in this one cover. Reads the phase, speaks nothing of its
                     // own, decides nothing.
                     .titheAnnouncesScreenChange(on: sessionService.phase) { sessionService.phase.isExitChainGate }
+                    .titheTypeCeiling()
             }
             // Fitness exit decision screen (charity or two-day carry-forward)
             .fullScreenCover(isPresented: Binding(
                 get: { sessionService.phase == .fitnessExitDecision },
                 set: { _ in }
             )) {
-                #if REDESIGN_ENABLED
-                // Plan 5, ruling L8: the two-card node for a first break; the shipped view keeps
-                // the repeat-break, discharged, charity and earn-back variants (FD-36).
-                if let node = RedesignExitChain.fitnessExit(sessionService: sessionService) {
-                    node.interactiveDismissDisabled()
-                } else {
+                Group {
+                    #if REDESIGN_ENABLED
+                    // Step 3, M1 (founder conversion, register section T addendum 45): the board's E6
+                    // for every fitness break, first or repeat, discharged or not. The `#else` arm keeps
+                    // the shipped `FitnessExitDecisionView`, but both build configurations define
+                    // REDESIGN_ENABLED (Debug and Release), so that arm is compiled into no build today.
+                    RedesignExitChain.fitnessExit(sessionService: sessionService)
+                        .interactiveDismissDisabled()
+                    #else
                     FitnessExitDecisionView()
                         .environmentObject(sessionService)
                         .environmentObject(consequenceService)
                         .environmentObject(onboardingState)
                         .interactiveDismissDisabled()
+                    #endif
                 }
-                #else
-                FitnessExitDecisionView()
-                    .environmentObject(sessionService)
-                    .environmentObject(consequenceService)
-                    .environmentObject(onboardingState)
-                    .interactiveDismissDisabled()
-                #endif
+                .titheTypeCeiling()
             }
             // Charity donation hand-off — presents Every.org in-app.
             // Fresh consequences AND ledger settlements both funnel
@@ -936,70 +944,87 @@ struct TitheApp: App {
                         get: { donationService.mode == .live && donationService.donationState == .donating },
                         set: { _ in }
                     )) {
-                        if let charity = donationService.selectedCharity,
-                           let url = donationService.donateURL(charity: charity, amount: donationService.pendingAmount) {
-                            SafariView(url: url, onFinished: {
-                                // Safari's Close button without completing =
-                                // exit_url semantics. ConsequenceService
-                                // branches internally: settle cleanup, fresh
-                                // consequence → .owed, otherwise no-op.
-                                consequenceService.handleDonationExit()
-                            })
-                            .ignoresSafeArea()
-                        } else {
-                            DonationOpenFailedView {
-                                consequenceService.handleDonationExit()
+                        Group {
+                            if let charity = donationService.selectedCharity,
+                               let url = donationService.donateURL(charity: charity, amount: donationService.pendingAmount) {
+                                SafariView(url: url, onFinished: {
+                                    // Safari's Close button without completing =
+                                    // exit_url semantics. ConsequenceService
+                                    // branches internally: settle cleanup, fresh
+                                    // consequence → .owed, otherwise no-op.
+                                    consequenceService.handleDonationExit()
+                                })
+                                .ignoresSafeArea()
+                            } else {
+                                DonationOpenFailedView {
+                                    consequenceService.handleDonationExit()
+                                }
                             }
                         }
+                        .titheTypeCeiling()
                     }
             )
             // Consequence confirmation — shown after consequence resolves
             .fullScreenCover(isPresented: Binding(
                 get: { isConsequenceConfirmed || seededConsequenceConfirm },
                 set: { _ in }
-            )) {
-                #if REDESIGN_ENABLED
-                // Plan 5, ruling L11: the node for a Future `.owed` (witness: the member's transfer is
-                // outstanding) and a cause `.completed`; the shipped view otherwise (FD-38).
-                if let node = RedesignExitChain.consequenceConfirm(outcome: confirmedOutcome, consequenceService: consequenceService,
-                                                                    sessionService: sessionService, onboardingState: onboardingState) {
-                    // Fix plan A Task 3, fix round 1 (ruling R-3-2, 2026-09-15). The redesign
-                    // `conseqConfirm` node is the FIFTH consequence terminal the flag route
-                    // renders, and R-I's four arms meant every terminal the flag route draws, not
-                    // four literals: under Do-NOT #7 as amended (FD-67) silence after an act is a
-                    // defect, and leaving this one quiet while its own fallback below plays the
-                    // cue was an asymmetry inside a single cover. Same call as the four arms
-                    // (`RedesignTerminalFlow.playArrivalCue`), attached at the MOUNT rather than
-                    // inside `RedesignExitChain.consequenceConfirm` so the appearance is owned
-                    // where the cover presents it, exactly as the fallback arm below owns its own.
-                    node.interactiveDismissDisabled()
-                        .onAppear(perform: RedesignTerminalFlow.playArrivalCue)
-                } else {
-                    // Fix plan A (2026-09-15), rows A10 and A11 (rulings A-4, A-5, R-H, R-T).
-                    // `autoDismisses: false`: on the flag route this cover is the LAST screen of
-                    // the exit, not a receipt after one, so it holds until the member's own
-                    // Continue (`ConsequenceConfirmationView.autoDismisses` carries the reasoning).
-                    // `.onAppear`: the arrival cue's HAPTIC half only — the view's own
-                    // `.onAppear` already plays `AudioService.playConsequenceAcknowledged()`, so
-                    // firing `RedesignTerminalFlow.playArrivalCue()` here would sound system 1033
-                    // twice on one appearance.
-                    ConsequenceConfirmationView(autoDismisses: false)
+            ), onDismiss: {
+                // Step 3, B3 fix round (controller ruling): E5's "Give now" is started here, once
+                // this cover is gone, so the donation cover (its own background host) is asked to
+                // present only then. A no-op unless E5 recorded a gift.
+                RedesignConsequenceClaimFlow.startPendingGift(service: settlementService,
+                                                              userId: authService.currentUser?.uid ?? "")
+            }) {
+                Group {
+                    #if REDESIGN_ENABLED
+                    // Plan 5, ruling L11: the node for a Future `.owed` (witness: the member's transfer is
+                    // outstanding) and a cause `.completed`; the shipped view otherwise (FD-38).
+                    if let node = RedesignExitChain.consequenceConfirm(outcome: confirmedOutcome, consequenceService: consequenceService,
+                                                                        sessionService: sessionService, onboardingState: onboardingState) {
+                        // Fix plan A Task 3, fix round 1 (ruling R-3-2, 2026-09-15). The redesign
+                        // `conseqConfirm` node is the FIFTH consequence terminal the flag route
+                        // renders, and R-I's four arms meant every terminal the flag route draws, not
+                        // four literals: under Do-NOT #7 as amended (FD-67) silence after an act is a
+                        // defect, and leaving this one quiet while its own fallback below plays the
+                        // cue was an asymmetry inside a single cover. Same call as the four arms
+                        // (`RedesignTerminalFlow.playArrivalCue`), attached at the MOUNT rather than
+                        // inside `RedesignExitChain.consequenceConfirm` so the appearance is owned
+                        // where the cover presents it, exactly as the fallback arm below owns its own.
+                        // Step 3, Tasks 10 and 11: E4's claim and E5's gift reach the rail through
+                        // `RedesignConsequenceClaimFlow`, which reads these two from the environment.
+                        node.interactiveDismissDisabled()
+                            .environmentObject(settlementService)
+                            .environmentObject(authService)
+                            .onAppear(perform: RedesignTerminalFlow.playArrivalCue)
+                    } else {
+                        // Fix plan A (2026-09-15), rows A10 and A11 (rulings A-4, A-5, R-H, R-T).
+                        // `autoDismisses: false`: on the flag route this cover is the LAST screen of
+                        // the exit, not a receipt after one, so it holds until the member's own
+                        // Continue (`ConsequenceConfirmationView.autoDismisses` carries the reasoning).
+                        // `.onAppear`: the arrival cue's HAPTIC half only — the view's own
+                        // `.onAppear` already plays `AudioService.playConsequenceAcknowledged()`, so
+                        // firing `RedesignTerminalFlow.playArrivalCue()` here would sound system 1033
+                        // twice on one appearance.
+                        ConsequenceConfirmationView(autoDismisses: false)
+                            .environmentObject(consequenceService)
+                            .environmentObject(sessionService)
+                            .onAppear { TitheHaptics.tap() }
+                            .interactiveDismissDisabled()
+                    }
+                    #else
+                    ConsequenceConfirmationView()
                         .environmentObject(consequenceService)
                         .environmentObject(sessionService)
-                        .onAppear { TitheHaptics.tap() }
                         .interactiveDismissDisabled()
+                    #endif
                 }
-                #else
-                ConsequenceConfirmationView()
-                    .environmentObject(consequenceService)
-                    .environmentObject(sessionService)
-                    .interactiveDismissDisabled()
-                #endif
+                .titheTypeCeiling()
             }
             // Periodic audit check-in — behaviour or 30-day trigger
             .sheet(isPresented: $showAuditCheckIn) {
                 AuditCheckInView(triggerReason: auditCheckInTrigger)
                     .environmentObject(auditService)
+                    .titheTypeCeiling()
             }
         }
     }
@@ -1146,22 +1171,22 @@ struct TitheApp: App {
             } message: {
                 Text(CopyBank.StoreRecovery.recoveredBody)
             }
-            // Same alert rationale as above. Armed when a "Stay focused" resume
-            // could not restore app blocking: SessionService ends the session and
-            // charges nothing, and this is what tells the member so — otherwise
-            // the session just disappears with no explanation.
-            .alert(
-                CopyBank.ShieldRestore.failedTitle,
-                isPresented: $showShieldRestoreFailedNotice
-            ) {
-                Button(CopyBank.ShieldRestore.failedDismiss) {
-                    AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
-                }
-            } message: {
-                Text(CopyBank.ShieldRestore.failedBody)
+            // Armed when a "Stay focused" resume could not restore app blocking:
+            // SessionService ends the session and charges nothing, and this is what
+            // tells the member so. Step 3, Task 14 (Q19): E9, an in-app sheet in the
+            // board's grammar (large detent, tile, radius 28) in place of the system
+            // alert, which could not be styled and said "session", "owed" and
+            // "charged". Same flag, same dismissal; no engine change.
+            .titheShieldRestoreFailedSheet(isPresented: $showShieldRestoreFailedNotice) {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+                showShieldRestoreFailedNotice = false
             }
-            .onChange(of: sessionService.phase) { _, _ in
-                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed) {
+            .onChange(of: sessionService.phase) { _, newPhase in
+                // Step 3 (plan REVISION item 11): when Home's terminal cover is up for this phase
+                // (a Fitness early exit), that cover draws E9 itself; a second presentation here
+                // would collide with it.
+                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+                   !RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod) {
                     showShieldRestoreFailedNotice = true
                 }
             }
@@ -1339,8 +1364,10 @@ struct TitheApp: App {
             // bar at that size, FD-124(b)). Text renders at the system default
             // size at most; smaller settings still scale down. System dialogs
             // are OS-rendered and unaffected. VoiceOver, contrast, and motion
-            // accommodations are untouched.
-            .dynamicTypeSize(...DynamicTypeSize.large)
+            // accommodations are untouched. T11 (2026-09-30): the same cap is the shared
+            // `titheTypeCeiling()`, which every sheet and cover applies to its own content too,
+            // because presented content does not inherit this one.
+            .titheTypeCeiling()
             // Splash (flow board "Tithe Splash", espresso instance): covers
             // the root Group from the first frame until the boot gates have
             // resolved, then crossfades out — a cut under Reduce Motion. An

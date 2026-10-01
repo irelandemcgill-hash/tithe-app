@@ -97,6 +97,456 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(chain.contains("ConsequenceConfirmationView.acknowledge(consequenceService: consequenceService, sessionService: sessionService)"))
     }
 
+    // MARK: - Step 3, Task 2: the exit chain names the destination (addendum 36)
+
+    /// Her rule: "Never hard-code 'Future' or 'your savings'." No string literal in the exit
+    /// chain's three Integration files carries either (word boundary, literals only; comments may
+    /// quote the board), the Future path's name is never a fallback there, and the chain reads
+    /// the stored names ONCE (a `@StateObject` holder), never a store in a body the per-second
+    /// session publish re-runs.
+    ///
+    /// *** NAMED MUTANT `s3t2-literal`: restore a "your savings" literal in the mapping; dies. ***
+    /// *** NAMED MUTANT `s3t2-body-read`: read `OnboardingStore().loadDestinationName()` in the E3 mount's body; dies. ***
+    func test_theExitChainFilesCarryNoFutureOrYourSavingsLiteral() throws {
+        let files = [
+            "Tithe/Screens/Redesign/Integration/RedesignExitChain.swift",
+            "Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift",
+            "Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift",
+        ]
+        let literal = try NSRegularExpression(pattern: #""(?:[^"\\\n]|\\.)*""#)
+        let banned = try NSRegularExpression(pattern: #"\bFuture\b|\b[Yy]our savings\b"#)
+        var scanned = 0
+        for file in files {
+            let code = Self.codeOnly(try Self.repositoryFile(file))
+            let ns = code as NSString
+            for match in literal.matches(in: code, range: NSRange(location: 0, length: ns.length)) {
+                let text = ns.substring(with: match.range)
+                scanned += 1
+                XCTAssertEqual(banned.numberOfMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length)), 0,
+                               "\(file) hard-codes \(text); destinations come from DestinationNaming.destination")
+            }
+            XCTAssertFalse(code.contains("RedesignOnboardingPath.future.name"), "\(file) falls back to the Future path's name")
+        }
+        XCTAssertGreaterThan(scanned, 20, "sweep guard: the literals were read")
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertEqual(chain.components(separatedBy: "RedesignSessionLoopMapping.confirmDestination(").count - 1, 2,
+                       "E3's line and E4's headline both resolve through the one resolver")
+        XCTAssertEqual(chain.components(separatedBy: "@StateObject private var storedNames = RedesignFulfillFlow.StoredNamesHolder()").count - 1, 2,
+                       "E3 and E4 each read the stored names once, when mounted")
+        for store in ["OnboardingStore()", "LinkedAccountStore()", "loadDestinationName", "loadDestination("] {
+            XCTAssertFalse(chain.contains(store), "the exit chain reads \(store) in a view body")
+        }
+    }
+
+    /// Step 3, Task 9. The live gates pass what the board draws: E1 the year tile in hours, E3
+    /// the path's verb. The engine calls are unchanged (the money-gate pin above holds E3's).
+    ///
+    /// *** NAMED MUTANT `s3t9-live-act`: the live E3 omits `act:` (every path reads "Move it"); dies. ***
+    func test_theLiveGatesPassTheHoursAndTheVerb() throws {
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(chain.contains("yearHoursLabel: labels.yearHours"))
+        XCTAssertTrue(chain.contains("act: RedesignSessionLoopMapping.exitConfirmAct(method: method)"))
+        for call in ["sessionService.keepReclaiming()", "sessionService.endNow()", "sessionService.reapplyShields()",
+                     "sessionService.confirmEarlyExit()", "sessionService.confirmTitheAndExit()"] {
+            XCTAssertTrue(chain.contains(call), "the exit chain still calls \(call)")
+        }
+    }
+
+    // MARK: - Step 3, plan REVISION item 11 (spec F3): what a Fitness early exit draws
+
+    /// One row per case. A debt is checked before any settled arm, so "Settled. Nothing is
+    /// carried." never shows while a debt exists.
+    ///
+    /// *** NAMED MUTANT `f3-settled-first`: the settled arm checked before the debt; dies. ***
+    /// *** NAMED MUTANT `f3-no-e9`: the restore flag ignored; dies. ***
+    /// *** NAMED MUTANT `f3-figure`: the figure shown whenever a goal exists; dies. ***
+    ///
+    /// 2026-09-30 (step 3 picture fixes, T2, her review, addendum 48): Health unverified with a
+    /// goal on record is E9 in its Health form, no longer E8b's settled line.
+    /// *** NAMED MUTANT `fixa-no-health-arm` (the Health arm deleted): dies on the first Health
+    /// row. `fixa-health-without-goal` (`target > 0` dropped from the Health arm): dies on the
+    /// no-goal Health row. ***
+    func test_aFitnessEarlyExitDrawsWhatActuallyHappened() {
+        typealias T = RedesignTerminalFlow
+        // The shield did not come back (reapplyShields' flag) → E9.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: true, hasStoredDebt: false, healthUnverified: false,
+                                             target: 8_000, isDischarged: false),
+                       .shieldRestoreFailed)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: true, hasStoredDebt: false, healthUnverified: true,
+                                             target: 8_000, isDischarged: false),
+                       .shieldRestoreFailed, "the shield's own failure outranks the Health form")
+        // A debt was minted (or stands) → E8, even when the goal also reads met.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, healthUnverified: false,
+                                             target: 8_000, isDischarged: false), .carried)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, healthUnverified: false,
+                                             target: 8_000, isDischarged: true), .carried)
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: true, healthUnverified: true,
+                                             target: 8_000, isDischarged: false), .carried, "a stored debt is still E8")
+        // Discharged (every goal met before the break) → E8b with the figure.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: false,
+                                             target: 8_000, isDischarged: true),
+                       .settled(showsFigure: true))
+        // No goal on record → E8b's settled line alone.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: false,
+                                             target: 0, isDischarged: false),
+                       .settled(showsFigure: false))
+        // Health unverified with a goal on record → E9's Health form (P-163, P-164).
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: true,
+                                             target: 8_000, isDischarged: false),
+                       .healthUnverified)
+        // Health unverified but no goal on record → not a Health matter: the settled line alone.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: true,
+                                             target: 0, isDischarged: false),
+                       .settled(showsFigure: false))
+        // A goal, not met, no debt, Health not flagged → the settled line alone, no delivery claimed.
+        XCTAssertEqual(T.fitnessExitTerminal(shieldRestoreFailed: false, hasStoredDebt: false, healthUnverified: false,
+                                             target: 8_000, isDischarged: false),
+                       .settled(showsFigure: false))
+    }
+
+    /// The seams: the flow switches on the predicate for a Fitness `.earlyExit`, and `TitheApp`
+    /// does not present E9's sheet while Home's terminal cover is up (that cover draws E9).
+    /// T2 (addendum 48): the flow reads the Health verdict as `SessionService` does (an explicit
+    /// `false` only), and the Health arm draws E9's card with P-163 / P-164 and returns to idle.
+    func test_theFitnessEarlyExitArmAndTheSheetGuardAreWired() throws {
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignTerminalFlow.swift"))
+        XCTAssertTrue(flow.contains("wellbeingEarlyExit"))
+        XCTAssertTrue(flow.contains("let terminal = Self.fitnessExitTerminal("))
+        XCTAssertTrue(flow.contains("hasStoredDebt: FitnessDebtManager.loadStoredDebt() != nil"))
+        XCTAssertTrue(flow.contains("shieldRestoreFailed: AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed)"))
+        // 2026-09-30 (fix-b, T2b, batch A review): the flow's input is the engine's own expression,
+        // the stored verdict, else the live service, else readable.
+        for needle in ["healthUnverified: Self.healthReadsUnverified(",
+                       "stored: AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool,",
+                       "serviceVerified: sessionService.healthKitService?.hasVerifiedReadAccess)"] {
+            XCTAssertTrue(flow.contains(needle), "the flow reads the verdict as the engine does: \(needle)")
+        }
+        XCTAssertFalse(flow.contains("as? Bool == false"), "never only an explicit stored false")
+        let health = try XCTUnwrap(flow.range(of: "case .healthUnverified:").map { String(flow[$0.upperBound...]) }?
+            .components(separatedBy: "case .").first)
+        XCTAssertTrue(health.contains("ShieldRestoreFailedSheet(onGround: true,"))
+        XCTAssertTrue(health.contains("title: ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle,"))
+        XCTAssertTrue(health.contains("message: ShieldRestoreFailedSheet.Copy.healthUnverifiedBody,"))
+        XCTAssertTrue(health.contains("continueAction: { sessionService.returnToIdle() }"))
+        XCTAssertFalse(health.contains("removeObject"), "the Health verdict is the member's, never cleared here")
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("!RedesignTerminalFlow.presentsCover(phase: newPhase, method: onboardingState.selectedMethod)"))
+    }
+
+    /// Fix-b, T2b (batch A review). The flow decides "Health unverified" with the engine's own
+    /// expression, `!(probed ?? (healthKitService?.hasVerifiedReadAccess ?? true))`
+    /// (`SessionService.chooseFitnessEarnBack`, read only), so an absent stored verdict with a live
+    /// service that cannot read draws E9's Health form, as the engine cleared out. The engine reads
+    /// it at the tap; the flow reads it at render, after the clear-out.
+    ///
+    /// *** NAMED MUTANT `fixb-t2b-stored-only`: `!(stored ?? true)`; dies on (nil, false). ***
+    func test_theFlowReadsHealthAsTheEngineDoes() throws {
+        typealias F = RedesignTerminalFlow
+        XCTAssertTrue(F.healthReadsUnverified(stored: false, serviceVerified: true))
+        XCTAssertTrue(F.healthReadsUnverified(stored: false, serviceVerified: nil))
+        XCTAssertFalse(F.healthReadsUnverified(stored: true, serviceVerified: false), "a stored verdict wins")
+        XCTAssertTrue(F.healthReadsUnverified(stored: nil, serviceVerified: false), "absent: the live service decides")
+        XCTAssertFalse(F.healthReadsUnverified(stored: nil, serviceVerified: true))
+        XCTAssertFalse(F.healthReadsUnverified(stored: nil, serviceVerified: nil), "no service: readable, as the engine")
+        let engine = Self.codeOnly(try Self.repositoryFile("Tithe/Services/SessionService.swift"))
+        XCTAssertTrue(engine.contains("probed ?? (healthKitService?.hasVerifiedReadAccess ?? true)"),
+                      "the engine's expression this mirrors is unchanged; if it moves, move the mirror")
+    }
+
+    /// T2: E9's Health form (P-163, P-164, PROPOSED). The shield form keeps its FINAL words.
+    func test_e9HealthFormSaysWhatHappenedAndNothingIsCarried() {
+        typealias C = ShieldRestoreFailedSheet.Copy
+        XCTAssertEqual(C.healthUnverifiedTitle, "Apple Health couldn't be read.")                               // P-163
+        XCTAssertEqual(C.healthUnverifiedBody,
+                       "Tithe could not confirm your movement, so your apps are open again. Nothing is carried.") // P-164
+        XCTAssertEqual(C.title, "The shield didn't come back.")
+        for line in [C.healthUnverifiedTitle, C.healthUnverifiedBody] {
+            for banned in ["session", "window", "owed", "unlock", "streak", "discipline", "failure", "punishment", "\u{2014}", "!"] {
+                XCTAssertFalse(line.lowercased().contains(banned), "\(line) carries \(banned)")
+            }
+        }
+    }
+
+    // MARK: - Step 3, Tasks 10 and 11: E4's claim, U7, E5's gift
+
+    /// U7 (her ruling 2): offline, E4 Future draws P-153 and no claim; "Later" stays. No queue.
+    ///
+    /// *** NAMED MUTANT `u7-claim-offline`: `drawsClaim` answers true offline; dies. ***
+    func test_offlineE4HidesTheClaimAndSaysTheOfflineLine() throws {
+        XCTAssertFalse(ConsequenceConfirmScreen.drawsClaim(isOnline: false))
+        XCTAssertTrue(ConsequenceConfirmScreen.drawsClaim(isOnline: true))
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.line(variant: .claim, isOnline: false),
+                       "Your Tithe is set. Tithe checks for your transfer when you're back online.")   // P-153
+        XCTAssertEqual(ConsequenceConfirmScreen.Copy.later, "Later")                                   // P-129
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        XCTAssertTrue(screens.contains("if Self.drawsClaim(isOnline: isOnline) {"))
+        XCTAssertTrue(screens.contains("TithePillButton(Copy.later, style: .quietTone, action: laterAction)"),
+                      "Later is drawn outside the online gate")
+        XCTAssertTrue(ReachabilityMonitor.isOnline(status: .satisfied))
+        XCTAssertFalse(ReachabilityMonitor.isOnline(status: .unsatisfied))
+        XCTAssertFalse(ReachabilityMonitor.isOnline(status: .requiresConnection))
+        XCTAssertEqual(ReachabilityMonitor.debugOverride(arguments: ["-titheSeedReachability", "offline"]), false)
+        XCTAssertNil(ReachabilityMonitor.debugOverride(arguments: []))
+        let monitor = Self.codeOnly(try Self.repositoryFile("Tithe/Services/ReachabilityMonitor.swift"))
+        for queued in ["settle(", "retry", "enqueue", "UserDefaults"] {
+            XCTAssertFalse(monitor.contains(queued), "the reader reads; nothing is queued (\(queued))")
+        }
+    }
+
+    /// U3 (step 3, Task 18; her ruling Q9): while an hour runs and the phone is offline, S5 draws
+    /// P-152 at the foot of the column, where the board draws it (after the flexible space, above
+    /// "End early"; controller ruling 2026-09-30), the board's second sentence dropped; online it
+    /// draws nothing. The
+    /// cover reads `ReachabilityMonitor.shared` (no polling of its own); nothing else on S5 changes,
+    /// and "End early" is drawn outside the gate.
+    ///
+    /// *** NAMED MUTANTS `u3-notice-online` (`offlineNotice` answers the line online),
+    /// `u3-flow-unwired` (the cover passes `isOnline: true`) and `u3-under-cells` (the notice
+    /// moved back above the flexible space): each dies on its own assertion. ***
+    func test_offlineS5SaysTheShieldHoldsAndOnlineSaysNothing() throws {
+        XCTAssertEqual(ShieldScreen.offlineNotice(isOnline: false),
+                       "No connection. The shield holds on this phone.")                              // P-152
+        XCTAssertNil(ShieldScreen.offlineNotice(isOnline: true))
+        XCTAssertEqual(ShieldScreen.Copy.offlineNotice, "No connection. The shield holds on this phone.")
+        XCTAssertFalse(ShieldScreen.Copy.offlineNotice.contains("record"), "Q9 drops the board's second sentence")
+        let screen = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let column = try XCTUnwrap(screen.range(of: "struct ShieldScreen: View {").map { String(screen[$0.upperBound...]) })
+        let cells = try XCTUnwrap(column.range(of: "cell(key: Copy.ifEndedEarlyKey"), "S5's stake cell")
+        let flex = try XCTUnwrap(column.range(of: "Spacer(minLength: Metrics.columnGap)", range: cells.upperBound..<column.endIndex),
+                                 "the column's flexible space after the cells")
+        // 2026-09-30 (fix-c): at 100% text the notice is the foot's; the needle names the foot's arm.
+        let notice = try XCTUnwrap(column.range(of: "if noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        let endEarly = try XCTUnwrap(column.range(of: "HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"),
+                                     "End early stays, drawn outside the offline gate")
+        XCTAssertTrue(flex.upperBound <= notice.lowerBound, "the notice sits at the foot, after the flexible space")
+        XCTAssertTrue(notice.upperBound <= endEarly.lowerBound, "End early stays under the notice")
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("@ObservedObject private var reachability = ReachabilityMonitor.shared"))
+        XCTAssertTrue(flow.contains("isOnline: reachability.isOnline,"))
+        for polled in ["NWPathMonitor", "Timer.", "by: 1)"] {
+            XCTAssertFalse(flow.contains(polled), "the cover reads the shared monitor; it polls nothing (\(polled))")
+        }
+    }
+
+    /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
+    /// withdrawn match stays with Home's withdrawn notice; everything else closes and is stated by
+    /// Home through the relay (`.needsRelink` as H2's link instruction, `.pendingWitness` as H6's
+    /// capability).
+    ///
+    /// *** NAMED MUTANT `e4-failed-closes`: `.failed` routes to `.close`; dies. ***
+    /// *** NAMED MUTANT `e4-relink-loops`: `.needsRelink` stays on E4; dies. ***
+    /// *** NAMED MUTANT `e4-withdrawn-closes`: `.withdrawn` routes to `.close`; dies. ***
+    func test_theE4ClaimRoutesItsResultAsB4Does() throws {
+        typealias F = RedesignConsequenceClaimFlow
+        XCTAssertEqual(F.route(after: .failed("x")), .stay(notice: CopyBank.Obligation.checkFailedNotice))
+        XCTAssertEqual(F.route(after: .withdrawn), .stay(notice: CopyBank.Obligation.withdrawnNotice))
+        for closes in [SettlementService.SettleResult.needsRelink, .pendingWitness, .awaitingDonation, .notEligible] {
+            XCTAssertEqual(F.route(after: closes), .close, "\(closes)")
+        }
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
+        let close = try XCTUnwrap(flow.range(of: "case .close:"))
+        let tail = String(flow[close.upperBound...].prefix(200))
+        XCTAssertTrue(tail.contains("Relay.shared.report(result)"), "a closing result is handed to Home")
+        let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains(".titheReceivesConsequenceResults { result in applyObligationResult(result) }"),
+                      "Home states the DELIVERED result through the path B4's results reach")
+    }
+
+    /// B3 fix re-review (Important): through REAL SwiftUI delivery. A hosted view with the
+    /// receiver Home uses gets the result it was given, once, at once; and because the relay stores
+    /// nothing, a view that subscribes later is never handed an old result.
+    ///
+    /// *** NAMED MUTANT `relay-reread`: the receiver ignores the delivered value and re-reads
+    /// stored state (the pre-fix shape; with nothing stored, it applies nothing); dies. ***
+    @MainActor
+    func test_theRelayDeliversTheValueItWasGivenOnceThroughSwiftUI() throws {
+        final class Box { var applied: [SettlementService.SettleResult] = [] }
+        let first = Box()
+        let window = try Self.hostingWindow(Color.clear.titheReceivesConsequenceResults { first.applied.append($0) })
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+
+        RedesignConsequenceClaimFlow.Relay.shared.report(.pendingWitness)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(first.applied, [.pendingWitness], "delivered at once, once")
+
+        let second = Box()
+        let later = try Self.hostingWindow(Color.clear.titheReceivesConsequenceResults { second.applied.append($0) })
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(second.applied, [], "nothing is left in the relay to surface on a later subscriber")
+        XCTAssertEqual(first.applied, [.pendingWitness], "and nothing is delivered twice")
+        window.isHidden = true
+        later.isHidden = true
+    }
+
+    /// A view hosted in a real window so SwiftUI installs its `.onReceive` subscription.
+    @MainActor
+    private static func hostingWindow<V: View>(_ view: V) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the test host has a window scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
+
+    /// A queued gift is dropped, never started, unless it is still the open gift in the store, and
+    /// a new cover presentation starts with none queued.
+    @MainActor
+    func test_aQueuedGiftStartsOnlyIfStillOpenAndANewCoverClearsIt() throws {
+        let now = Date()
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-60), method: .cause, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        let other = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-30), method: .cause, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        XCTAssertTrue(RedesignConsequenceClaimFlow.giftStillOpen(gift, records: [gift], now: now))
+        XCTAssertFalse(RedesignConsequenceClaimFlow.giftStillOpen(gift, records: [], now: now), "gone from the store")
+        XCTAssertFalse(RedesignConsequenceClaimFlow.giftStillOpen(gift, records: [gift, other], now: now), "not the open gift now")
+        let relay = RedesignConsequenceClaimFlow.Relay.shared
+        relay.requestGift(gift)
+        relay.clearPendingGift()
+        XCTAssertNil(relay.takePendingGift())
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(chain.contains(".onAppear { RedesignConsequenceClaimFlow.Relay.shared.clearPendingGift() }"))
+    }
+
+    /// B3 fix round (minor): each node draws the amount of the record it acts on.
+    @MainActor
+    func test_eachConsequenceNodeDrawsItsOwnRecordsAmount() {
+        let now = Date()
+        let open = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-60), method: .future, amountOrGoal: 40, goalType: nil, outcome: .owed)
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-30), method: .cause, amountOrGoal: 15, goalType: nil, outcome: .owed)
+        XCTAssertEqual(RedesignExitChain.drawnRecord(node: .claim, records: [open, gift], now: now)?.amountOrGoal, 40)
+        XCTAssertEqual(RedesignExitChain.drawnRecord(node: .giftIncomplete, records: [open, gift], now: now)?.amountOrGoal, 15)
+        XCTAssertEqual(RedesignExitChain.drawnRecord(node: .given, records: [open, gift], now: now)?.amountOrGoal, 15)
+        let chain = Self.codeOnly(try! Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(chain.contains("amountLabel(amount: record?.amountOrGoal ?? onboardingState.titheAmount)"))
+    }
+
+    /// The record acted on is the newest open one of the method.
+    ///
+    /// *** NAMED MUTANT `e4-oldest`: `.min` in place of `.max`; dies. ***
+    func test_theClaimActsOnTheNewestOpenRecordOfItsMethod() {
+        let now = Date()
+        let old = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-3_600), method: .future, amountOrGoal: 10, goalType: nil, outcome: .owed)
+        let new = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-60), method: .future, amountOrGoal: 40, goalType: nil, outcome: .owed)
+        let gift = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-30), method: .cause, amountOrGoal: 25, goalType: nil, outcome: .owed)
+        XCTAssertEqual(RedesignConsequenceClaimFlow.actionableRecord(records: [old, new, gift], method: .future, now: now)?.id, new.id)
+        XCTAssertEqual(RedesignConsequenceClaimFlow.actionableRecord(records: [old, new, gift], method: .cause, now: now)?.id, gift.id)
+        XCTAssertNil(RedesignConsequenceClaimFlow.actionableRecord(records: [gift], method: .future, now: now))
+    }
+
+    /// The claim flow reaches the rail through ONE call, B4's entry point, and nothing else; the
+    /// cover injects the two services it reads.
+    func test_theClaimFlowMakesExactlyTheShippedCall() throws {
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
+        XCTAssertEqual(flow.components(separatedBy: ".settle(record:").count - 1, 1)
+        for banned in ["Dwolla", "Plaid", "StoreKit", "consequenceService.trigger", "attestWithLiveCapability",
+                       "ObligationPolicy.claim", "ObligationPolicy.attest", ".append(", ".save(", "DonationService("] {
+            XCTAssertFalse(flow.contains(banned), banned)
+        }
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        guard let node = app.range(of: "if let node = RedesignExitChain.consequenceConfirm(") else { return XCTFail("node arm") }
+        let arm = String(app[node.lowerBound...].prefix(900))
+        XCTAssertTrue(arm.contains(".environmentObject(settlementService)"))
+        XCTAssertTrue(arm.contains(".environmentObject(authService)"))
+    }
+
+    /// Step 3, Task 11 and the B3 fix round (controller ruling): "Give now" records the gift and
+    /// closes the cover; the gift starts in the cover's `onDismiss`, once the cover is gone, and a
+    /// failed open reaches Home's notice. Ordered by independent offsets, not a literal pair.
+    ///
+    /// *** NAMED MUTANT `e5-settle-in-give`: `give()` calls `Self.settle(` itself; dies. ***
+    /// *** NAMED MUTANT `e5-no-ondismiss`: TitheApp's cover drops the `startPendingGift` call; dies. ***
+    func test_e5GivesThroughTheSameCallAfterTheCoverCloses() throws {
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed), .giftIncomplete)
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignConsequenceClaimFlow.swift"))
+        let give = try XCTUnwrap(Self.balanced(flow, from: "private func give() {"))
+        let request = try XCTUnwrap(give.range(of: "Relay.shared.requestGift(record)"))
+        let finish = try XCTUnwrap(give.range(of: "finish()", options: .backwards))
+        XCTAssertLessThan(request.lowerBound, finish.lowerBound, "the gift is recorded before the cover closes")
+        XCTAssertFalse(give.contains("settle("), "give() never opens the gift while its cover is up")
+        XCTAssertTrue(give.contains("RedesignFulfillFlow.needsCauseBeforeGiving("), "no cause set: the picker, as B4")
+        let start = try XCTUnwrap(Self.balanced(flow, from: "static func startPendingGift(service: SettlementService, userId: String) {"))
+        let take = try XCTUnwrap(start.range(of: "Relay.shared.takePendingGift()"))
+        let open = try XCTUnwrap(start.range(of: "settle(record"))
+        XCTAssertLessThan(take.lowerBound, open.lowerBound)
+        XCTAssertTrue(start.contains("if case .failed = result { Relay.shared.report(result) }"), "a failed open reaches Home")
+        XCTAssertEqual(flow.components(separatedBy: ".settle(record:").count - 1, 1, "one call into the rail")
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        let cover = try XCTUnwrap(app.range(of: "get: { isConsequenceConfirmed || seededConsequenceConfirm },"))
+        let onDismiss = try XCTUnwrap(app.range(of: "), onDismiss: {", range: cover.upperBound..<app.endIndex))
+        let startCall = try XCTUnwrap(app.range(of: "RedesignConsequenceClaimFlow.startPendingGift(service: settlementService,", range: onDismiss.upperBound..<app.endIndex))
+        let content = try XCTUnwrap(app.range(of: "RedesignExitChain.consequenceConfirm(", range: cover.upperBound..<app.endIndex))
+        XCTAssertLessThan(startCall.lowerBound, content.lowerBound, "the gift starts in this cover's onDismiss")
+        XCTAssertTrue(String(app[cover.upperBound..<onDismiss.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines) == "set: { _ in }", "onDismiss belongs to this cover")
+        let flagged = String(app[content.lowerBound...].prefix(1400))
+        XCTAssertTrue(flagged.contains("ConsequenceConfirmationView(autoDismisses: false)"),
+                      "the shipped view stays the fallback for every pair the redesign does not draw")
+    }
+
+    /// B1 review minor (2026-09-30, after M8): the DEBUG obligation seed writes the destination
+    /// role the linked check now reads, and "unlinked" clears both roles.
+    func test_theObligationSeedWritesAndClearsTheDestinationRole() throws {
+        let state = Self.codeOnly(try Self.repositoryFile("Tithe/OnboardingState.swift"))
+        XCTAssertTrue(state.contains("_ = LinkedAccountStore().save(seeded, role: .destination)"))
+        XCTAssertTrue(state.contains("LinkedAccountStore().clear(role: .destination)"))
+        XCTAssertTrue(state.contains("LinkedAccountStore().clear(role: .source)"))
+    }
+
+    /// Step 3, Task 13: the earn-back phase draws E7; it refreshes on the poller's 30-second cadence
+    /// from the App Group keys (never a store, never per second); its "Carry it forward instead"
+    /// is M2's `chooseFitnessDebt()`.
+    ///
+    /// *** NAMED MUTANT `e7-per-second`: the E7 timeline ticks every second; dies. ***
+    @MainActor
+    func test_theEarnBackPhaseDrawsE7OnThePollersCadence() throws {
+        XCTAssertEqual(RedesignExitChain.earnBackRefreshSeconds, 30)
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
+        XCTAssertTrue(mount.contains("TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds))"))
+        XCTAssertTrue(mount.contains("carryForwardAction: { sessionService.chooseFitnessDebt() }"))
+        for store in ["ConsequenceStore", "loadStoredDebt", "loadAll("] {
+            XCTAssertFalse(mount.contains(store), "E7 reads the App Group keys, not \(store)")
+        }
+        let shield = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(shield.contains("if case .fitnessConsequenceActive(let end) = sessionService.phase {\n                RedesignExitChain.EarnBackMount(sessionService: sessionService, scheduledEnd: end)"))
+        // The M2 baseline floors the current (F2), as the mint's own read does.
+        let defaults = UserDefaults(suiteName: "e7-baseline-\(UUID().uuidString)")!
+        defaults.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        defaults.set(3_200.0, forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent)
+        XCTAssertEqual(RedesignExitChain.earnBackComponents(defaults: defaults).first?.current, 3_200)
+    }
+
+    /// Step 3 picture fixes, T6 (her review, addendum 48): on a compound E7 each track sits under
+    /// its own goal. One `ForEach` over the goals draws a goal's line and then its track, so no
+    /// track can drift away from the goal it measures.
+    ///
+    /// *** NAMED MUTANT `fixb-t6-tracks-after-lines`: all lines, then all tracks (two loops); dies. ***
+    func test_e7PairsEachTrackWithItsGoal() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        XCTAssertEqual(body.components(separatedBy: "ForEach(").count - 1, 1, "one loop draws every goal")
+        let loop = try XCTUnwrap(Self.balanced(body, from: "ForEach(Array(goals.enumerated()), id: \\.offset) { _, goal in"))
+        let line = try XCTUnwrap(loop.range(of: "if let line = goal.line {"))
+        let track = try XCTUnwrap(loop.range(of: "Track(fraction: goal.fraction)"))
+        XCTAssertLessThan(line.lowerBound, track.lowerBound, "a goal's line, then its track")
+        // 2026-09-30 (fix-c, batch B review): the loop's track is the only one the body draws.
+        //
+        // *** NAMED MUTANT `fixc-extra-track` (a second `Track(fraction:)` after the loop): dies. ***
+        XCTAssertEqual(body.components(separatedBy: "Track(").count - 1, 1, "one track, inside the loop")
+        let figure = try XCTUnwrap(body.range(of: "TitheExitGateFigure("))
+        let loopStart = try XCTUnwrap(body.range(of: "ForEach("))
+        let until = try XCTUnwrap(body.range(of: "Text(untilLine)"))
+        XCTAssertLessThan(figure.lowerBound, loopStart.lowerBound, "the figure, then the goals")
+        XCTAssertLessThan(loopStart.lowerBound, until.lowerBound, "the goals, then the until-line")
+        for retired in ["otherGoals", "fractions"] {
+            XCTAssertFalse(e7.contains(retired), "E7 no longer splits lines from tracks (\(retired))")
+        }
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame
@@ -192,17 +642,46 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(RedesignShieldFlow.keepsShippedView(phase: .earlyExitUnlock))
     }
 
-    func test_theFitnessNodeShowsForAFirstBreakOnly() {
-        XCTAssertTrue(RedesignExitChain.showsFitnessNode(isRepeatBreak: false, isDischarged: false))
-        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: false))
-        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: false, isDischarged: true))
-        XCTAssertFalse(RedesignExitChain.showsFitnessNode(isRepeatBreak: true, isDischarged: true))
+    /// REWRITTEN 2026-09-30 (step 3, M1, founder conversion, register section T addendum 45). Was
+    /// `test_theFitnessNodeShowsForAFirstBreakOnly` over `showsFitnessNode`, which is gone: the
+    /// redesign E6 draws every fitness break, and `FitnessExitDecisionView` is built only on the
+    /// release route. M1 test (a).
+    ///
+    /// *** NAMED MUTANT `m1-if-let`: restore the `if let node … else FitnessExitDecisionView()`; dies. ***
+    func test_theFitnessCoverDrawsE6ForEveryBreakUnderTheFlag() throws {
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+        guard let cover = app.range(of: "get: { sessionService.phase == .fitnessExitDecision }"),
+              let flag = app.range(of: "#if REDESIGN_ENABLED", range: cover.upperBound..<app.endIndex),
+              let elseArm = app.range(of: "#else", range: flag.upperBound..<app.endIndex),
+              let end = app.range(of: "#endif", range: elseArm.upperBound..<app.endIndex) else {
+            return XCTFail("the fitness cover's flag arms were not found")
+        }
+        let flagged = String(app[flag.upperBound..<elseArm.lowerBound])
+        XCTAssertFalse(flagged.contains("FitnessExitDecisionView()"), "the shipped view is off the live route")
+        XCTAssertTrue(flagged.contains("RedesignExitChain.fitnessExit(sessionService: sessionService)"))
+        XCTAssertFalse(flagged.contains("if let"), "E6 is unconditional")
+        XCTAssertTrue(String(app[elseArm.upperBound..<end.lowerBound]).contains("FitnessExitDecisionView()"),
+                      "the release route keeps the shipped view")
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertFalse(chain.contains("showsFitnessNode"))
+        XCTAssertFalse(chain.contains("currentWeeklyBreakCount"), "no count read decides the screen")
+        for call in ["case .earnBack: sessionService.chooseFitnessEarnBack()",
+                     "case .carryForward: sessionService.chooseFitnessDebt()",
+                     "case .keepReclaiming: sessionService.reapplyShields()",
+                     "dischargedAction: { sessionService.chooseFitnessDebt() }"] {
+            XCTAssertTrue(chain.contains(call), call)
+        }
     }
 
+    /// DATED CORRECTION 2026-09-30 (step 3, Task 11): a gift that did not complete (`.cause`,
+    /// `.owed`) now draws E5 instead of the shipped fallback.
     func test_theConfirmationNodeAppliesToAFutureOwedAndACauseCompletedOnly() {
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .future, outcome: .owed), .claim)
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .completed), .given)
+        XCTAssertEqual(RedesignExitChain.consequenceNode(method: .cause, outcome: .owed), .giftIncomplete)
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .owed))
         XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .completed))
-        XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .owed))
+        XCTAssertTrue(RedesignExitChain.consequenceNodeApplies(method: .cause, outcome: .owed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .future, outcome: .completed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: .wellbeing, outcome: .completed))
         XCTAssertFalse(RedesignExitChain.consequenceNodeApplies(method: nil, outcome: .owed))
@@ -376,6 +855,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
 
         if let onContinue {
+            if boardLayout { persistSelection(activitySelection) }
             onContinue()
         } else {
             sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
@@ -392,14 +872,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_thePathPanelsNameTheMembersOwnDestinations() {
         let mine = RedesignSessionLoopMapping.pathDestinations(
             linkedDestinationName: "Ally savings 4021",
-            destinationLabel: "Savings account",
+            memberDestinationName: nil,
             goalType: .steps,
             goalTarget: 11_627,
             charityName: "American Red Cross"
         )
         XCTAssertEqual(mine[.future], "Ally savings 4021", "the linked account the member actually linked")
-        XCTAssertEqual(mine[.fitness], "11,627 steps", "the goal in native units, through the shipped phrase")
-        XCTAssertEqual(mine[.fitness], LedgerNarrative.movementPhrase(goalType: .steps, amount: 11_627))
+        // Step 3, Task 6 (DATED CORRECTION, 2026-09-30): P-121, "%@ steps, Apple Health".
+        XCTAssertEqual(mine[.fitness], "11,627 steps, Apple Health", "the goal in native units, then P-121's source")
+        XCTAssertEqual(mine[.fitness], LedgerNarrative.movementPhrase(goalType: .steps, amount: 11_627) + ", Apple Health")
         XCTAssertEqual(mine[.philanthropy], "American Red Cross", "the cause the member chose")
         XCTAssertEqual(Set(mine.keys), Set(RedesignOnboardingPath.allCases), "all three panels, no fourth")
         for path in RedesignOnboardingPath.allCases {
@@ -415,25 +896,33 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_thePathDestinationsFallBackOnlyToTheShippedFallbacks() {
         let empty = RedesignSessionLoopMapping.pathDestinations(
             linkedDestinationName: nil,
-            destinationLabel: "Savings account",
+            memberDestinationName: nil,
             goalType: nil,
             goalTarget: 0,
             charityName: nil
         )
-        XCTAssertEqual(empty[.future], "Savings account", "the shipped account label, not a new string")
+        // A2 fix round, item 4 (DATED CORRECTION 2026-09-30): Future's fallback is the resolver's
+        // "your financial future" (addendum 36, FINAL), not the destination type's account label.
+        XCTAssertEqual(empty[.future], DestinationNaming.noAccountFallback)
         XCTAssertEqual(empty[.fitness], "Apple Health", "the shipped fitness fallback")
         XCTAssertNotEqual(empty[.fitness], LedgerNarrative.movementPhrase(goalType: nil, amount: 0),
                           "no goal is not a zero goal (ruling S-6)")
-        XCTAssertEqual(empty[.philanthropy], "your chosen cause", "the shipped cause fallback")
-        // An investment member gets that label instead; both are `DestinationType.accountLabel`.
-        let investments = RedesignSessionLoopMapping.pathDestinations(
-            linkedDestinationName: nil, destinationLabel: DestinationType.investments.accountLabel,
+        // Final fix wave (DATED CORRECTION 2026-09-30): the resolver's one cause fallback, not
+        // "your chosen cause". *** NAMED MUTANT `ff3-own-fallback` (the panel back to its own
+        // literal): dies here. ***
+        XCTAssertEqual(empty[.philanthropy], DestinationNaming.noCauseFallback, "the resolver's cause fallback")
+        XCTAssertEqual(empty[.philanthropy], "your cause")
+        let blank = RedesignSessionLoopMapping.pathDestinations(linkedDestinationName: nil, memberDestinationName: nil,
+                                                                goalType: nil, goalTarget: 0, charityName: "  ")
+        XCTAssertEqual(blank[.philanthropy], "your cause", "a blank name is no name (the resolver's sanitize)")
+        // The member's own name for the destination comes before the fallback (the resolver's order).
+        let named = RedesignSessionLoopMapping.pathDestinations(
+            linkedDestinationName: nil, memberDestinationName: "My brokerage",
             goalType: nil, goalTarget: 0, charityName: nil
         )
-        XCTAssertEqual(investments[.future], "Investment account")
-        // The two fallbacks are the terms screen's own literals, not a second copy of them.
+        XCTAssertEqual(named[.future], "My brokerage")
+        // The fitness fallback is the terms screen's own literal, not a second copy of it.
         XCTAssertEqual(RedesignSessionLoopMapping.Copy.fitnessDestinationFallback, "Apple Health")
-        XCTAssertEqual(RedesignSessionLoopMapping.Copy.causeDestinationFallback, "your chosen cause")
     }
 
     /// Call site (R-3-F3): the LIVE `.paths` mount passes the mapping; the fixture route does not,
@@ -443,14 +932,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
         XCTAssertTrue(flow.contains("destinations: pathDestinations"), "the live mount passes the member's own destinations")
         XCTAssertTrue(flow.contains("RedesignSessionLoopMapping.pathDestinations("), "through the mapping, not an inline switch")
-        XCTAssertTrue(flow.contains("linkedDestinationName: onboardingState.linkedDestinationAccount?.displayName"))
-        XCTAssertTrue(flow.contains("destinationLabel: onboardingState.destinationType.accountLabel"))
+        XCTAssertTrue(flow.contains("linkedDestinationName: linkedAccountName ?? onboardingState.linkedDestinationAccount?.displayName"))
+        XCTAssertTrue(flow.contains("memberDestinationName: memberName ?? OnboardingStore().loadDestinationName()"))
         XCTAssertTrue(flow.contains("charityName: onboardingState.selectedCharity?.name"))
         // Ruling S-6, the one goal chain: chosen on the terms step, else the member's own store.
         // AMENDED BY TASK 3 (F-16). Task 2 wrote that chain inline here and a second time in
         // `reviewGoal`; F-16 needed it from the terms screen too, so rather than a third copy
         // both fold onto `chosenElseStoredGoal`. Same rule, one expression of it.
-        XCTAssertTrue(flow.contains("Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal)"),
+        XCTAssertTrue(flow.contains("Self.pathDestinations(onboardingState: onboardingState, chosenGoal: flow.chosenGoal,"),
                       "the panels read the review's own source chain")
         XCTAssertTrue(flow.contains("if let chosen { return (chosen.type, chosen.target) }\n        return Self.storedGoal()"),
                       "the chain itself: the chosen goal, else the member's own store")
@@ -459,15 +948,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(flow.contains("return Self.chosenElseStoredGoal(chosenGoal)"), "the review composes through it too")
         XCTAssertEqual(RedesignSetupFlow.chosenElseStoredGoal((.steps, 11_627)).target, 11_627)
         XCTAssertEqual(RedesignSetupFlow.chosenElseStoredGoal((.steps, 11_627)).type, .steps)
-        // The debug router's fixture route passes nothing: the node keeps `pathData`.
+        // DATED CORRECTION 2026-09-30 (step 3, Task 6): the fixture route draws the board's S2, so
+        // it passes the board's three lines through the live mapping
+        // (`ScreenFixtures.commitPathsDestinations`), not the Commit Flow node's `pathData`.
         let router = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/DebugScreenRouter.swift"))
-        XCTAssertTrue(router.contains("CommitPathsScreen(selected: ScreenFixtures.redesignPath)"), "the fixture mount is unchanged")
-        // Fix wave, item 2 (whole-plan review, minor): the assertion scanned the WHOLE router for
-        // the word, so any other node gaining a `destinations:` parameter would have failed this
-        // pin for nothing. It is the fixture's own construction that must pass none.
         let fixtureMount = try XCTUnwrap(Self.balanced(router, from: "CommitPathsScreen(", open: "(", close: ")"),
                                          "no CommitPathsScreen construction in the router")
-        XCTAssertFalse(fixtureMount.contains("destinations:"), "the fixture mount passes no destinations")
+        XCTAssertTrue(fixtureMount.contains("destinations: ScreenFixtures.commitPathsDestinations"),
+                      "the fixture mount passes the board's lines through the mapping")
     }
 
     /// The screen never draws a `Copy.destination` literal for a path the live mount named.
@@ -560,14 +1048,20 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// *** NAMED MUTANT (t3-pick-no-write) — drop the method write from the pick: dies here. ***
     func test_thePathPickWritesTheMembersMethodAndReSeedsTheStake() throws {
         let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
-        let body = try XCTUnwrap(Self.balanced(setup, from: "pickAction: { path in"), "no pickAction")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 7): the pick's body is `applyPathPick`, shared
+        // by the two doors onto the chooser (the path pill and the board layout's destination
+        // line, Q4); each door calls it and closes its own cover.
+        let body = try XCTUnwrap(Self.balanced(setup, from: "private func applyPathPick(_ path: RedesignOnboardingPath) {"),
+                                 "no applyPathPick")
+        XCTAssertEqual(setup.components(separatedBy: "applyPathPick(path)").count - 1, 2, "both doors pick through it")
+        XCTAssertTrue(setup.contains("applyPathPick(path)\n                            showPathChooser = false"))
+        XCTAssertTrue(setup.contains("applyPathPick(path)\n                    boardPathChooserShown = false"))
 
         XCTAssertTrue(body.contains("let picked = RedesignPathMapping.method(for: path)"))
         XCTAssertTrue(body.contains("onboardingState.selectedMethod = picked"),
                       "the pick writes the member's method, the same write the `.paths` step makes")
         XCTAssertTrue(body.contains("TitheHaptics.selection()"), "the act is acknowledged, quietly")
         XCTAssertTrue(body.contains("seedStakeForCurrentPath()"), "and the stake is re-seeded onto the new path's curve")
-        XCTAssertTrue(body.contains("showPathChooser = false"), "the cover closes on the pick")
         XCTAssertFalse(body.contains("sessionService."), "a path change starts nothing and settles nothing")
 
         // The re-seed is the SAME two lines `loadStateOnAppear` already ran, folded onto one
@@ -619,7 +1113,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// current, which is the same defect the raw optional had: dies here. ***
     func test_thePathPickComparesAgainstThePathTheChooserDisplayed() throws {
         let setup = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/SessionSetupView.swift"))
-        let body = try XCTUnwrap(Self.balanced(setup, from: "pickAction: { path in"), "no pickAction")
+        // DATED CORRECTION 2026-09-30 (step 3, Task 7): the pick's body is `applyPathPick`.
+        let body = try XCTUnwrap(Self.balanced(setup, from: "private func applyPathPick(_ path: RedesignOnboardingPath) {"),
+                                 "no applyPathPick")
 
         XCTAssertTrue(body.contains("let displayed = onboardingState.selectedMethod ?? .future"),
                       "captured BEFORE the write, and defaulted the way the chooser's `selected:` defaults")
@@ -729,7 +1225,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let frameNeedle = ".frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)"
 
         // The three `CommitFlowSessionScreens.swift` sites, in source order: CommitPathsScreen
-        // (base 34), CommitReviewScreen (base 42), CommitUnlockScreen (base 42).
+        // (base 40), CommitReviewScreen (base 40), CommitUnlockScreen (base 40).
         var commitFlowGrowths: [Double] = []
         var searchFrom = commitFlow.startIndex
         while let frameRange = commitFlow.range(of: frameNeedle, range: searchFrom..<commitFlow.endIndex) {
@@ -739,7 +1235,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         }
         XCTAssertEqual(commitFlowGrowths.count, 3,
                        "expected all 3 CommitFlowSessionScreens.swift back-button sites to carry the enlargement idiom, found \(commitFlowGrowths.count)")
-        let commitFlowBases: [Double] = [34, 42, 42]
+        // Step 3, Task 5 (DATED CORRECTION, 2026-09-30): S3's back control is the board's 40pt.
+        // Step 3, Task 6: S2's back control is the board's 40pt too. Step 3, Task 9 fix (exits
+        // branch, merged 2026-09-30): E1's back box is the board's 40pt (`width:40px`) as well.
+        let commitFlowBases: [Double] = [40, 40, 40]
         for (i, g) in commitFlowGrowths.enumerated() {
             XCTAssertGreaterThanOrEqual(commitFlowBases[i] + 2 * g, 44, "site \(i) does not reach 44pt")
         }
@@ -774,7 +1273,30 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_everySeedNodeResolvesToAPhaseTheSeamKnowsAndTheThreeSetupSteps() throws {
         let known = ["setup", "active", "earlyExitUnlock", "earlyExitPending", "earlyExitConfirm", "earlyExit", "sessionComplete",
                      "fitnessExitDecision", "fitnessConsequenceActive", "fitnessConsequenceCompleted", "fitnessConsequenceExpired", "idle"]
-        XCTAssertEqual(SessionSeed.nodes.count, 13, "the fourteen in-app nodes less sessionSetupDark, which has no route")
+        // Step 3, Task 3 (DATED CORRECTION, 2026-09-30): fourteen. `sessionActiveFitness` is S5 for a
+        // Fitness member, a capture route with no fixture twin.
+        // A1 review (2026-09-30): sixteen, with S5's two duration captures; seventeen with S3's
+        // Fitness capture (step 3, Task 5).
+        // Eighteen with S1's Fitness capture (step 3, Task 7).
+        // Nineteen with E1's first-minute capture (2026-09-30, picture fixes T5, R2).
+        XCTAssertEqual(SessionSeed.nodes.count, 19,
+                       "the fourteen in-app nodes less sessionSetupDark, plus sessionActiveFitness, sessionActiveBoard, sessionActiveLong, commitReviewFitness, sessionSetupFitness, commitUnlockFirstMinute")
+        let firstMinute = SessionSeed.values(for: "commitUnlockFirstMinute")
+        XCTAssertEqual(firstMinute.phase, "earlyExitUnlock")
+        XCTAssertNil(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: firstMinute.elapsedSeconds).yearHours,
+                     "the first-minute seed draws E1 without tiles or line")
+        XCTAssertEqual(firstMinute.elapsedSeconds + firstMinute.remainingSeconds, firstMinute.durationMinutes * 60)
+        XCTAssertEqual(SessionSeed.setupStep(for: "sessionSetupFitness"), 0)
+        XCTAssertEqual(SessionSeed.setupStep(for: "commitReviewFitness"), 2)
+        XCTAssertEqual(SessionSeed.method(for: "commitReviewFitness"), .wellbeing)
+        // 2026-09-30 (step 3 picture fixes, T3, addendum 48): S3's own P-124a, not Home's "due" line.
+        XCTAssertEqual(SessionSeed.refusalNotice(arguments: ["-titheSeedStartRefusal", "obligationOutstanding"]),
+                       RedesignSessionLoopMapping.Copy.startRefusalOutstanding)
+        XCTAssertNil(SessionSeed.refusalNotice(arguments: []))
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveBoard").remainingSeconds), "1h 27m")
+        XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: SessionSeed.values(for: "sessionActiveLong").remainingSeconds), "12h 30m")
+        XCTAssertEqual(SessionSeed.values(for: "sessionActiveFitness"), SessionSeed.values(for: "sessionActive"))
+        XCTAssertEqual(SessionSeed.method(for: "sessionActiveFitness"), .wellbeing)
         let seam = Self.codeOnly(try Self.repositoryFile("Tithe/Services/SessionService.swift"))
         for node in SessionSeed.nodes {
             let values = SessionSeed.values(for: node)
@@ -792,15 +1314,40 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(SessionSeed.forcesConsequenceConfirm(arguments: ["-titheSeedSession", "exitConfirm"]))
     }
 
-    func test_theSeededShieldValuesReproduceTheFixtureClockAndTheMarkupProgress() {
+    /// Step 3 picture fixes, T8 (her review, addendum 48): the seeds tell the truth a member would see.
+    /// - E2 at 38 minutes into a 2-hour hour: elapsed plus remaining is the length, so "still yours"
+    ///   is 1h 22m, never the whole 3h of a seed with nothing elapsed.
+    /// - S2's Philanthropy panel and S3's destination name the seed's charity, never "your cause".
+    /// - S3's time range starts on the clock S1's "Ends" reads (`SessionSetupView.endsTimeText`,
+    ///   `Date()` plus the length), so S3's end is S1's "Ends" (R3), not a fixed 20:00.
+    ///
+    /// *** NAMED MUTANT `fixb-t8-pending-unelapsed`: exitPending back to 0 elapsed / 3h remaining; dies. ***
+    /// *** NAMED MUTANT `fixb-t8-no-charity`: commitPaths seeds no charity; dies. ***
+    /// *** NAMED MUTANT `fixb-t8-fixed-anchor`: reviewStart back to today at 20:00; dies. ***
+    func test_theSeedsTellTheTruthAMemberWouldSee() {
+        let pending = SessionSeed.values(for: "exitPending")
+        XCTAssertEqual(pending.elapsedSeconds, 38 * 60)
+        XCTAssertEqual(pending.elapsedSeconds + pending.remainingSeconds, pending.durationMinutes * 60)
+        XCTAssertEqual(RedesignExitChain.remainingLabel(seconds: pending.remainingSeconds), "1h 22m")
+        for node in ["commitPaths", "commitReview", "conseqConfirm"] {
+            XCTAssertEqual(SessionSeed.charity(for: node)?.name, SessionSeed.charityName, node)
+        }
+        XCTAssertNil(SessionSeed.charity(for: "sessionActive"), "only the setup and Philanthropy seeds name a charity")
+        let now = Date(timeIntervalSince1970: 1_790_000_123)
+        XCTAssertEqual(SessionSeed.reviewStart(now: now), now, "S3 starts where S1 does: now")
+    }
+
+    /// Final fix wave (2026-09-30): the markup-progress row went with `progress` (S5 draws no dial).
+    func test_theSeededShieldValuesReproduceTheFixtureClock() {
         let v = SessionSeed.values(for: "sessionActive")
         XCTAssertEqual(RedesignShieldFlow.dialLabel(remainingSeconds: v.remainingSeconds), ScreenFixtures.shieldClockLabel)
-        XCTAssertEqual(RedesignSessionLoopMapping.progress(elapsedSeconds: v.elapsedSeconds, totalSeconds: v.durationMinutes * 60),
-                       TitheShieldDial<EmptyView>.Metrics.defaultProgress, accuracy: 0.0001)
         let u = SessionSeed.values(for: "commitUnlock")
-        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds, durationMinutes: u.durationMinutes),
-                       .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel))
-        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), CommitReviewScreen.Copy.headline)
+        // 2026-09-30 (picture fixes T5, addendum 48): the tiles project the elapsed figure, so the
+        // seed's 38 minutes reproduce "38m" / "2h 32m" / "32h 56m" / "32".
+        XCTAssertEqual(RedesignSessionLoopMapping.unlockLabels(elapsedSeconds: u.elapsedSeconds),
+                       .init(reclaimed: ScreenFixtures.commitUnlockReclaimedLabel, month: ScreenFixtures.commitUnlockMonthLabel, year: ScreenFixtures.commitUnlockYearLabel,
+                             yearHours: ScreenFixtures.commitUnlockYearHoursLabel))
+        XCTAssertEqual(RedesignSessionLoopMapping.reviewHeadline(durationMinutes: SessionSeed.values(for: "commitReview").durationMinutes), ScreenFixtures.commitReviewHeadline)
     }
 
     // MARK: - FD-103 / FD-108 — what a "Start reclaiming" tap resolves to
@@ -961,17 +1508,23 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// a re-tap of the slide gesture reads the same stale (empty) selection and refuses again.
     /// *** NAMED MUTANT (u6-picker-choice-not-persisted) — drop either file's
     ///     `.onChange(of: activitySelection)` write: dies here. ***
+    ///
+    /// DATED CORRECTION 2026-09-30 (step 3 final fix wave): the redesign flow writes through S1's
+    /// one writer, `SessionSetupView.persist`, whose `blockedAppsData` write
+    /// `SessionLoopPinTests.test_finalFix_oneWriterForTheKeptSelection` pins by behaviour.
     func testAPickedSelectionPersistsToTheSameKeyTheGateReadsInBothFlows() throws {
-        for path in [
-            "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
-            "Tithe/Screens/SetupFlowView.swift",
+        for (path, write) in [
+            ("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+             "SessionSetupView.persist(newSelection, keepsLastSelection: true)"),
+            ("Tithe/Screens/SetupFlowView.swift",
+             "AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)"),
         ] {
             let source = try Self.codeOnlySource(path)
             guard let onChange = source.range(of: ".onChange(of: activitySelection)") else {
                 return XCTFail("\(path): .onChange(of: activitySelection) not found")
             }
             let after = String(source[onChange.upperBound...].prefix(220))
-            XCTAssertTrue(after.contains("AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)"),
+            XCTAssertTrue(after.contains(write),
                           "\(path): a picked selection must persist to the same key hasPersistedApps(defaults:) reads")
         }
     }
@@ -1516,5 +2069,362 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                        "the secondary control must reset through dismissHealthGate()")
         XCTAssertEqual(source.components(separatedBy: "backAction: { dismissHealthGate() }").count - 1, 1,
                        "the back action must reset through dismissHealthGate()")
+    }
+
+    // MARK: - Step 3 picture fixes, T1 (her review, addendum 48): S5 keeps "End early" on every phone
+
+    /// Her review of the S5 pictures: on the iPhone SE (667pt) "End early" and the stake's
+    /// destination sat below the fold, because the photograph's slot was the board's fixed 430 and
+    /// the column fell back to scrolling. The photograph now gives way on a short phone,
+    /// `min(430, max(220, H - 384))`, and the column's top follows it (56 above the photograph's
+    /// foot, the board's `margin-top:-56px`).
+    ///
+    /// *** NAMED MUTANT `fixa-photo-fixed` (`photoHeight(forScreenHeight:)` answers the board's
+    /// 430 for every height): dies on the SE row. ***
+    func test_shieldPhotoGivesWayOnShortPhones() {
+        XCTAssertEqual(ShieldScreen.Metrics.photoHeight(forScreenHeight: 874), 430)   // iPhone 17
+        XCTAssertEqual(ShieldScreen.Metrics.photoHeight(forScreenHeight: 667), 283)   // iPhone SE
+        XCTAssertEqual(ShieldScreen.Metrics.photoHeight(forScreenHeight: 500), 220)   // floor
+        XCTAssertEqual(ShieldScreen.Metrics.contentTop(forScreenHeight: 874), 430 - 56)
+        XCTAssertEqual(ShieldScreen.Metrics.contentTop(forScreenHeight: 667), 283 - 56)
+    }
+
+    /// The foot (U3's offline notice and "End early") is drawn in `.safeAreaInset(edge: .bottom)`,
+    /// outside the `ViewThatFits` and so outside its `ScrollView` fallback: ending is on screen
+    /// whatever the column does. The column still carries the Q6 swipe's top measurement
+    /// (`ShieldColumnTopKey`), so the swipe reads the column's top as before.
+    ///
+    /// *** NAMED MUTANT `fixa-end-early-in-column` ("End early" drawn back inside the column):
+    /// dies on the column and foot assertions. ***
+    func test_shieldFootIsPinnedOutsideTheScrollFallback() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen: View {").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.upperBound..<$0.lowerBound]) }
+        })
+        let body = try XCTUnwrap(Self.balanced(shield, from: "var body: some View {"))
+        XCTAssertTrue(body.contains("GeometryReader { proxy in"), "the screen reads its own height")
+        XCTAssertTrue(body.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
+        XCTAssertTrue(body.contains(".safeAreaInset(edge: .bottom, spacing: 0) { foot }"), "the foot is pinned to the bottom")
+        let fits = try XCTUnwrap(Self.balanced(body, from: "ViewThatFits(in: .vertical) {"))
+        XCTAssertTrue(fits.contains("ScrollView(.vertical, showsIndicators: false)"), "the column keeps its scroll fallback")
+        XCTAssertFalse(fits.contains("foot"), "the foot is outside the scroll fallback")
+        let column = try XCTUnwrap(Self.balanced(shield, from: "private func column(contentTop: CGFloat) -> some View {"))
+        XCTAssertFalse(column.contains("HomeQuietLink"), "End early is not in the column")
+        // 2026-09-30 (fix-c, batch B review): the U3 notice may sit in the column ONLY under the
+        // accessibility branch (`!noticeInFoot`), at the column's end so it scrolls; at 100% text it
+        // stays in the foot. The column names it in that one guarded arm and nowhere else.
+        let columnArm = "if !noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {"
+        XCTAssertEqual(column.components(separatedBy: "Self.offlineNotice(").count - 1, 1, "the column reads the notice once")
+        XCTAssertTrue(column.contains(columnArm), "the U3 notice is in the column only under the accessibility branch")
+        let flex = try XCTUnwrap(column.range(of: "Spacer(minLength: Metrics.columnGap)"))
+        let arm = try XCTUnwrap(column.range(of: columnArm))
+        XCTAssertLessThan(flex.lowerBound, arm.lowerBound, "the column's notice is its last element, after the cells")
+        XCTAssertTrue(column.contains("Color.clear.preference(key: ShieldColumnTopKey.self, value: proxy.frame(in: .named(Metrics.space)).minY)"),
+                      "Q6: the column's top is still measured")
+        let foot = try XCTUnwrap(Self.balanced(shield, from: "private var foot: some View {"))
+        XCTAssertTrue(foot.contains("if noticeInFoot, let notice = Self.offlineNotice(isOnline: isOnline) {"))
+        let inFootRule = try XCTUnwrap(Self.balanced(shield, from: "private var noticeInFoot: Bool {"))
+        XCTAssertTrue(inFootRule.contains("Self.offlineNoticeInFoot(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)"))
+        XCTAssertTrue(shield.contains("@Environment(\\.dynamicTypeSize) private var dynamicTypeSize"))
+        XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"))
+        // 2026-09-30 (fix-b, batch A review): the foot sits on the ground, so a column scrolled
+        // under it at an accessibility size never shows through "End early" or the U3 notice.
+        //
+        // *** NAMED MUTANT `fixb-foot-no-ground`: the foot's `.background(TitheDark.ground)` removed; dies. ***
+        XCTAssertTrue(foot.hasSuffix(".background(TitheDark.ground)\n    "), "the foot's last modifier is the ground")
+        XCTAssertEqual(foot.components(separatedBy: ".background(TitheDark.ground)").count - 1, 1)
+    }
+
+    /// 2026-09-30 (fix-c, batch B review): on an iPhone SE at AX5 the U3 notice in the pinned foot
+    /// took about 265pt and cut "left to reclaim" mid-glyph. At an accessibility size the notice
+    /// ends the scrolling column instead, and the foot keeps only "End early"; at every other size
+    /// it stays in the foot exactly as before.
+    ///
+    /// *** NAMED MUTANT `fixc-notice-always-in-foot` (`offlineNoticeInFoot` answers true): dies on
+    /// the accessibility rows. ***
+    func test_shieldOfflineNoticeLeavesTheFootAtAccessibilitySizes() {
+        let rows: [(size: DynamicTypeSize, inFoot: Bool)] = [
+            (.xSmall, true), (.large, true), (.xxxLarge, true),
+            (.accessibility1, false), (.accessibility3, false), (.accessibility5, false),
+        ]
+        for row in rows {
+            XCTAssertEqual(ShieldScreen.offlineNoticeInFoot(isAccessibilitySize: row.size.isAccessibilitySize), row.inFoot, "\(row.size)")
+        }
+    }
+
+    // MARK: - Step 3 picture fixes, T2: the DEBUG seed that draws E9's Health form
+
+    /// `-titheSeedTerminal healthUnverified` answers only on the `conseqActive` node, and writes the
+    /// engine's Health clear-out: the verdict `false`, nothing delivered, no debt, and nothing else.
+    func test_theHealthUnverifiedSeedWritesTheEnginesClearOut() throws {
+        XCTAssertTrue(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedSession", "conseqActive", "-titheSeedTerminal", "healthUnverified"]))
+        XCTAssertFalse(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedSession", "conseqActive"]))
+        XCTAssertFalse(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedSession", "conseqCompleted", "-titheSeedTerminal", "healthUnverified"]))
+        XCTAssertFalse(SessionSeed.seedsHealthUnverified(arguments: ["-titheSeedTerminal", "healthUnverified"]))
+        let seed = Self.codeOnly(try Self.repositoryFile("Tithe/Debug/SessionSeed.swift"))
+        XCTAssertTrue(seed.hasPrefix("#if DEBUG"), "the seed never compiles into Release")
+        let arm = try XCTUnwrap(Self.balanced(seed, from: "if seedsHealthUnverified(arguments: arguments) {"))
+        XCTAssertTrue(arm.contains("defaults.set(false, forKey: AppGroup.Keys.healthReadsVerified)"))
+        XCTAssertTrue(arm.contains("FitnessDebtManager.clearDebt()"))
+        XCTAssertFalse(arm.contains("saveDebt"), "the Health clear-out mints nothing")
+    }
+
+    // MARK: - Step 3 picture fixes, T4 (R1, her ruling 4): sentence lines at 16
+
+    /// One step 3 screen's code, from its `struct` line to the next top-level `struct` (or the
+    /// file's end), comments stripped.
+    private static func screenSlice(_ file: String, _ name: String) throws -> String {
+        let code = codeOnly(try repositoryFile(file))
+        let start = try XCTUnwrap(code.range(of: "struct \(name)"), "\(name) in \(file)")
+        let rest = code[start.upperBound...]
+        let end = rest.range(of: "\nstruct ")?.lowerBound ?? rest.endIndex
+        return String(code[start.lowerBound..<end])
+    }
+
+    /// The modifiers a `Text` carries: from its needle to the next `Text(` (or 400 characters).
+    private static func styling(of needle: String, in slice: String) throws -> String {
+        let start = try XCTUnwrap(slice.range(of: needle), "the line \(needle)")
+        let rest = slice[start.upperBound...]
+        let end = rest.range(of: "Text(")?.lowerBound ?? rest.endIndex
+        return String(rest[rest.startIndex..<end].prefix(400))
+    }
+
+    /// R1 (rulings taken on her behalf, reversible): every sentence-length line on the step 3
+    /// screens draws at `bodySmall` 16 in the `.bodySmall` line box: the S1 destination line
+    /// (a one-line button label, no line box), the S5 stake destination and U3 notice, the E4
+    /// P-98 notice, the E6 card line, the E8 delivered, days and footnote lines, the B7 note, the
+    /// S3 refusal, and B4's days-left and footnote.
+    ///
+    /// *** NAMED MUTANT `fixa-b4-footnote-14` (B4's footnote back on `subtitleSmall`): dies on the
+    /// B4 footnote row here and on the label allowlist below. ***
+    func test_stepThreeSentenceLinesDrawAtSixteen() throws {
+        let redesign = "Tithe/Screens/Redesign/"
+        let sites: [(file: String, screen: String, needle: String, lineBox: Bool)] = [
+            ("CommitFlowSessionScreens.swift", "CommitReviewScreen", "Text(refusalNotice)", true),          // S3
+            ("CommitFlowSessionScreens.swift", "ShieldScreen", "Text(line)", true),                         // S5 stake
+            ("CommitFlowSessionScreens.swift", "ShieldScreen", "Text(notice)", true),                       // U3
+            ("ConsequenceScreens.swift", "ConsequenceConfirmScreen", "Text(notice)", true),                 // E4 P-98
+            ("SessionExitScreens.swift", "FitnessExitScreen", "Text(card == .moveNow ? moveNowLine : carryLine)", true), // E6
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", "Text(row.deliveredLabel)", true),     // E8 delivered
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", "Text(windowLabel ?? Copy.windowLine(for: .open))", true), // E8 days
+            ("ConsequenceScreens.swift", "ConsequenceCarriedScreen", "Text(Copy.footnote)", true),          // E8 footnote
+            ("ObligationScreens.swift", "LedgerScreen", "Text(row.note)", true),                            // B7 note
+            ("ObligationScreens.swift", "FulfillScreen", "Text(windowLabel)", true),                        // B4 days left
+            ("ObligationScreens.swift", "FulfillScreen", "Text(footnoteOverride ?? Copy.footnote)", true),  // B4 footnote
+        ]
+        // 2026-09-30 (fix-b, batch A review): S1's destination line is Medium 16, as the board draws
+        // it (`linkMedium16`), not Roman. It is a tappable line with a chevron and no line box.
+        //
+        // *** NAMED MUTANT `fixb-s1-roman`: S1's destination line back on `bodySmall`; dies. ***
+        let s1 = try Self.styling(of: "Text(content.destinationLine)",
+                                  in: try Self.screenSlice(redesign + "SessionSetupScreen.swift", "SetupTermsScreen"))
+        XCTAssertTrue(s1.contains(".font(TitheTypography.linkMedium16)"), "S1's destination line is Medium 16")
+        XCTAssertEqual(s1.components(separatedBy: ".font(TitheTypography.").count - 1, 1, "S1: one type token")
+        for site in sites {
+            let slice = try Self.screenSlice(redesign + site.file, site.screen)
+            let style = try Self.styling(of: site.needle, in: slice)
+            XCTAssertTrue(style.contains(".font(TitheTypography.bodySmall)"), "\(site.screen) \(site.needle) draws at 16")
+            XCTAssertEqual(style.components(separatedBy: ".font(TitheTypography.").count - 1, 1, "\(site.screen) \(site.needle): one type token")
+            if site.lineBox {
+                XCTAssertTrue(style.contains(".titheLineBox(.bodySmall)"), "\(site.screen) \(site.needle): the line box matches")
+            }
+        }
+    }
+
+    /// Every fixed type token under 16 declared in `block` (`static let x = Font.…(size: N)`),
+    /// named as a call site names it: `owner`, then the enums it sits in (`TitheTypography.Handoff.body`).
+    private static func smallTypeTokens(owner: String, in block: String) throws -> Set<String> {
+        let font = try NSRegularExpression(pattern: #"^\s*static (?:let|var) (\w+)\s*(?::\s*Font)?\s*=\s*Font\.\w+\(.*\bsize:\s*([\d.]+)"#)
+        let scope = try NSRegularExpression(pattern: #"^\s*enum (\w+)\b"#)
+        // 2026-09-30 (fix-c, batch B review): scopes are a stack keyed by brace depth. An enum is
+        // pushed at the depth its brace opens from and popped when the depth falls back to it, so
+        // a scope ends on its own closing brace (it used to last until the next `enum` line).
+        var tokens = Set<String>(), scopes: [(name: String, depth: Int)] = [], depth = 0
+        for raw in block.components(separatedBy: "\n") {
+            let line = raw.components(separatedBy: "//")[0]   // braces in comments are not code
+            let range = NSRange(line.startIndex..., in: line)
+            if let m = font.firstMatch(in: line, range: range),
+               let name = Range(m.range(at: 1), in: line), let size = Range(m.range(at: 2), in: line),
+               let points = Double(line[size]), points < 16 {
+                tokens.insert((["\(owner)"] + scopes.map(\.name) + [String(line[name])]).joined(separator: "."))
+            }
+            if let m = scope.firstMatch(in: line, range: range), let r = Range(m.range(at: 1), in: line) {
+                scopes.append((String(line[r]), depth))
+            }
+            for character in line where character == "{" || character == "}" {
+                depth += character == "{" ? 1 : -1
+                while let last = scopes.last, depth <= last.depth { scopes.removeLast() }
+            }
+        }
+        return tokens
+    }
+
+    /// 2026-09-30 (fix-c, batch B review): the under-16 parse scopes a token by the enums it is
+    /// really inside. A scope ends on its own closing brace, so a token after a nested enum keeps
+    /// its outer enum, and a token after an enum closes is no longer qualified by it.
+    func test_smallTypeParseScopesTokensByBraceDepth() throws {
+        let block = """
+            static let a = Font.custom(face, size: 12)
+            enum Handoff {
+                static let b = Font.custom(face, size: 13) // a { brace in a comment is not code
+                enum Track {
+                    static let c: CGFloat = 1
+                }
+                enum Pair { static let e: CGFloat = 2 }
+                static let d = Font.custom(face, size: 14)
+                static let f = Font.custom(face, size: 18)
+            }
+            enum Focus {
+                static func body(_ size: CGFloat) -> Font {
+                    .custom(face, size: size)
+                }
+            }
+            static let g = Font.custom(face, size: 15)
+            static let h = Font.custom(face, size: 16)
+            """
+        XCTAssertEqual(try Self.smallTypeTokens(owner: "T", in: block),
+                       ["T.a", "T.Handoff.b", "T.Handoff.d", "T.g"])
+    }
+
+    /// The other half of R1: on the step 3 screens, type under 16 is left only on LABELS at the
+    /// board's scale. 2026-09-30 (fix-b, batch A review): widened from three tokens to EVERY token
+    /// under 16 in `TitheTypography` (Handoff and Focus included) and `TitheType`, read from
+    /// `TitheDesignSystem.swift` itself so a new small token is covered without editing this
+    /// test; and over `CommitPathsScreen` and the shared `SessionLoopContentBlocks` components the
+    /// step 3 screens draw. Each slice names the labels it may carry and how many:
+    /// - the Futura eyebrows (`microValue` 12): S1's section eyebrows, S2's "Where it redirects",
+    ///   S5's session name;
+    /// - the cell keys (`subtitleSmall` 14): S3's and S5's terms cells, E1's stat tile label;
+    /// - the slider range (`subtitleSmall13`): S1;
+    /// - S2's panel destination (`Handoff.body` 15) in `TithePathPanel`, an allowed exception.
+    /// Anything else under 16 on these screens fails.
+    ///
+    /// *** NAMED MUTANT `fixb-small-type-sentence` (E4's P-98 notice on `TitheType.fineprint14`): dies. ***
+    func test_stepThreeScreensKeepSmallTypeForLabelsOnly() throws {
+        let design = try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift")
+        func smallTokens(_ owner: String, from: String, to: String) throws -> Set<String> {
+            let start = try XCTUnwrap(design.range(of: from)), rest = design[start.upperBound...]
+            return try Self.smallTypeTokens(owner: owner, in: String(rest[..<(rest.range(of: to)?.lowerBound ?? rest.endIndex)]))
+        }
+        let small = try smallTokens("TitheTypography", from: "struct TitheTypography {", to: "\nenum TitheDark {")
+            .union(try smallTokens("TitheType", from: "\nenum TitheType {", to: "\nextension View"))
+        // Sweep guard: the parse found the tokens the review named, in both systems.
+        for known in ["TitheTypography.subtitleSmall", "TitheTypography.subtitleSmall13", "TitheTypography.labelSmall",
+                      "TitheTypography.bodyXSmall", "TitheTypography.labelXSmall", "TitheTypography.noticeMedium15",
+                      "TitheTypography.microValue", "TitheTypography.Handoff.body", "TitheTypography.Handoff.bodySmall",
+                      "TitheType.fineprint14", "TitheType.small15"] {
+            XCTAssertTrue(small.contains(known), "the under-16 set holds \(known)")
+        }
+        XCTAssertFalse(small.contains("TitheTypography.bodySmall"), "16 is not under 16")
+        XCTAssertGreaterThan(small.count, 30)
+
+        let redesign = "Tithe/Screens/Redesign/", blocks = "Tithe/Components/Redesign/SessionLoopContentBlocks.swift"
+        let eyebrow = "TitheTypography.microValue", key = "TitheTypography.subtitleSmall"
+        let screens: [(file: String, screen: String, labels: [String: Int])] = [
+            (redesign + "SessionSetupScreen.swift", "SetupTermsScreen",            // S1
+             [eyebrow: 1, "TitheTypography.subtitleSmall13": 1]),                   // section eyebrow; slider range
+            (redesign + "CommitFlowSessionScreens.swift", "CommitPathsScreen", [eyebrow: 1]),   // S2 "Where it redirects"
+            (redesign + "CommitFlowSessionScreens.swift", "CommitReviewScreen", [key: 1]),      // S3 cell key
+            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 1, key: 1]), // S5 session name; cell key
+            (redesign + "CommitFlowSessionScreens.swift", "CommitUnlockScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "ConsequenceCarriedScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "ConsequenceCompletedScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "EarnBackScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "ShieldRestoreFailedSheet", [:]),
+            (redesign + "ConsequenceScreens.swift", "ConsequenceConfirmScreen", [:]),
+            (redesign + "ConsequenceScreens.swift", "GiftIncompleteScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "ExitPendingScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "ExitConfirmScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "SessionCompleteScreen", [:]),
+            (redesign + "SessionExitScreens.swift", "FitnessExitScreen", [:]),
+            (redesign + "ObligationScreens.swift", "FulfillScreen", [:]),
+            (redesign + "ObligationScreens.swift", "LedgerScreen", [:]),
+            (blocks, "TitheStatTile", [key: 1]),                                    // E1's tile label
+            (blocks, "TitheExitGateFrame", [:]),
+            (blocks, "TitheExitGateFigure", [:]),
+            (blocks, "TitheCoverPhoto", [:]),
+            // S2 panel destination: a name, not a sentence; her word pending (R1 reach).
+            (blocks, "TithePathPanel", ["TitheTypography.Handoff.body": 1]),
+        ]
+        let reference = try NSRegularExpression(pattern: #"TitheTypography\.(?:[A-Z]\w*\.)*\w+|TitheType\.(?:[A-Z]\w*\.)*\w+"#)
+        // 2026-09-30 (fix-c, batch B review): the parametric Focus ramp names its size at the call
+        // site, so a Focus call is read by its argument: under 16, or not a literal, it counts.
+        //
+        // *** NAMED MUTANT `fixc-focus-14` (E4's P-98 notice on `TitheTypography.Focus.body(14)`): dies. ***
+        let focus = try NSRegularExpression(pattern: #"TitheTypography\.Focus\.(\w+)\(([^)]*)\)"#)
+        for screen in screens {
+            let slice = try Self.screenSlice(screen.file, screen.screen)
+            let whole = NSRange(slice.startIndex..., in: slice)
+            var found: [String: Int] = [:]
+            for m in reference.matches(in: slice, range: whole) {
+                guard let r = Range(m.range, in: slice), small.contains(String(slice[r])) else { continue }
+                found[String(slice[r]), default: 0] += 1
+            }
+            for m in focus.matches(in: slice, range: whole) {
+                guard let r = Range(m.range, in: slice), let arg = Range(m.range(at: 2), in: slice) else { continue }
+                let points = Double(slice[arg].trimmingCharacters(in: .whitespaces))
+                if (points ?? 0) < 16 { found[String(slice[r]), default: 0] += 1 }
+            }
+            XCTAssertEqual(found, screen.labels, "\(screen.screen): type under 16 only on its named labels")
+        }
+    }
+
+    // MARK: - T11 (2026-09-30, fix round C): covers and sheets obey the 100% text cap
+
+    /// Every Swift file under `Tithe/` except `Tithe/Debug/`, as (repository-relative path, code
+    /// with `//` comments stripped).
+    private static func appSourceFiles(from filePath: String = #filePath) throws -> [(path: String, code: String)] {
+        var root = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: root.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = root.deletingLastPathComponent()
+            guard parent.path != root.path else { throw NSError(domain: "pin", code: 1) }
+            root = parent
+        }
+        let app = root.appendingPathComponent("Tithe")
+        guard let walker = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) else {
+            throw NSError(domain: "pin", code: 2)
+        }
+        var files: [(path: String, code: String)] = []
+        for case let url as URL in walker where url.pathExtension == "swift" {
+            let relative = String(url.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
+            if relative.hasPrefix("Tithe/Debug/") { continue }
+            files.append((relative, codeOnly(try String(contentsOf: url, encoding: .utf8))))
+        }
+        return files.sorted { $0.path < $1.path }
+    }
+
+    private static func occurrences(of needle: String, in code: String) -> Int {
+        code.components(separatedBy: needle).count - 1
+    }
+
+    /// The founder's cap ("i want to cap text at 100%", 2026-09-19) is set at the root, and
+    /// presented content does not inherit it: the fix-b capture drew the S5 cover at AX5. So every
+    /// `.fullScreenCover(` and `.sheet(` presenter applies `.titheTypeCeiling()` to its content.
+    ///
+    /// *** NAMED MUTANT `fixd-s5-uncapped` (the ceiling removed from HomeView's `activeCover`): dies. ***
+    func test_everyPresenterAppliesTheTypeCeiling() throws {
+        let files = try Self.appSourceFiles()
+        var short: [String: String] = [:]
+        var presenters = 0
+        for file in files {
+            let count = Self.occurrences(of: ".fullScreenCover(", in: file.code)
+                + Self.occurrences(of: ".sheet(", in: file.code)
+            presenters += count
+            let ceilings = Self.occurrences(of: ".titheTypeCeiling()", in: file.code)
+            if ceilings < count { short[file.path] = "\(ceilings) ceilings for \(count) presenters" }
+        }
+        XCTAssertGreaterThanOrEqual(presenters, 54, "the scan reads the app's presenters")
+        XCTAssertEqual(short, [:], "every presenter caps its content's text size")
+    }
+
+    /// The root keeps the ceiling, through the one modifier, and the modifier caps at `.large`.
+    func test_rootKeepsTheTypeCeiling() throws {
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+            .split(separator: "\n").filter { !$0.allSatisfy(\.isWhitespace) }.joined(separator: "\n")
+        XCTAssertTrue(app.contains(".preferredColorScheme(.dark)\n            .titheTypeCeiling()"),
+                      "the WindowGroup's root content applies the ceiling")
+        XCTAssertFalse(app.contains("DynamicTypeSize.large"), "the root cap is the shared modifier, not its own literal")
+        let tokens = Self.codeOnly(try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift"))
+        XCTAssertTrue(tokens.contains("func titheTypeCeiling() -> some View { dynamicTypeSize(...DynamicTypeSize.large) }"))
     }
 }
