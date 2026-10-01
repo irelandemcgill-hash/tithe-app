@@ -959,7 +959,10 @@ extension SessionLoopPinTests {
         // DATED CORRECTION 2026-10-01 (step 3, U2, R-U2-1): no stepping aside while the hour is
         // paused, because Home's H1 has no way back to the cover; otherwise as before.
         XCTAssertTrue(flow.contains("stepAsideAction: paused ? nil : { dismiss() }"))
-        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { if !paused { dismiss() } }"))
+        // DATED CORRECTION 2026-10-01 (U2F, a11y d): the escape moved into ShieldScreen, registered
+        // by a conditional modifier only while S5 is drawn; it takes the same `stepAsideAction`.
+        XCTAssertFalse(flow.contains(".accessibilityAction(.escape)"))
+        XCTAssertTrue(screen.contains(".modifier(OptionalEscapeAction(action: Self.escapeAction(pause: pause, stepAside: stepAsideAction)))"))
         let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("if !shown && sessionService.phase.isActive { sessionCoverHidden = true }"),
                       "the binding records the step aside; the session runs on")

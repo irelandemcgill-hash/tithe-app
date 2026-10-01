@@ -278,6 +278,7 @@ struct EarnBackScreen: View {
 
                 VStack(alignment: .leading, spacing: Metrics.gap) {
                     TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+                        .accessibilityAddTraits(.isHeader)
                     if let figure {
                         TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
                     }

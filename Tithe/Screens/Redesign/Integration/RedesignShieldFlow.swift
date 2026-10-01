@@ -62,6 +62,7 @@ struct RedesignShieldFlow: View {
                 ShieldScreen(
                     sessionName: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: nameClock(context.date)),
                     timeLeft: Self.dialLabel(remainingSeconds: remaining),
+                    timeLeftSpoken: RedesignSessionLoopMapping.spokenDuration(seconds: remaining),
                     shieldedLabel: RedesignSessionLoopMapping.shieldedCellValue(count: shieldedCount),
                     stake: stake,
                     endEarlyAction: { sessionService.requestUnlockOptions() },
@@ -76,7 +77,8 @@ struct RedesignShieldFlow: View {
                     endNowAction: { sessionService.endHourAccessRevoked() }
                 )
             }
-            .accessibilityAction(.escape) { if !paused { dismiss() } }
+            // U2F, a11y (d) (2026-10-01): VoiceOver's escape is ShieldScreen's, registered only while
+            // S5 is drawn (it takes `stepAsideAction`, nil while paused); no escape that does nothing.
         }
     }
 

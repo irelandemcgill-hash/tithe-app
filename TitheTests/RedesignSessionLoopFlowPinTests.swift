@@ -421,7 +421,10 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(flow.contains("let paused = ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: isShieldAuthorized)"))
         XCTAssertTrue(flow.contains("endNowAction: { sessionService.endHourAccessRevoked() }"))
         XCTAssertTrue(flow.contains("stepAsideAction: paused ? nil : { dismiss() }"))
-        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { if !paused { dismiss() } }"))
+        // DATED CORRECTION 2026-10-01 (U2F, a11y d): the flow's always-registered escape (a no-op
+        // while paused) is gone; ShieldScreen registers it only when not paused
+        // (`test_u2EscapeIsRegisteredOnlyWhenNotPaused`).
+        XCTAssertFalse(flow.contains(".accessibilityAction(.escape)"))
         XCTAssertTrue(flow.contains("pause: paused ? ShieldScreen.Pause(openLine: ShieldScreen.pausedOpenLine(appCount: shieldedCount)) : nil"))
         let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: focusAuthService.isAuthorized)"))
@@ -461,6 +464,90 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
         let binding = try XCTUnwrap(Self.balanced(home, from: "var activeCoverBinding: Binding<Bool> {"))
         XCTAssertTrue(binding.contains("get: { Self.activeCoverShown(isActive: sessionService.phase.isActive,"), "the getter reads the table")
+    }
+
+    /// U2F, a11y (a) (2026-10-01, accessibility review): the switch between S5 and U2 is
+    /// announced both ways, and on first appear when already paused: VoiceOver lands on the
+    /// eyebrow ("Shield paused", or S5's name) after a screen change.
+    ///
+    /// *** NAMED MUTANTS `u2a-one-way` (`announcesSwitch` only on the way into U2) and
+    /// `u2a-no-post` (the `ScreenChanged` post deleted): each dies. ***
+    func test_u2PausedSwitchIsAnnouncedBothWays() throws {
+        typealias S = ShieldScreen
+        XCTAssertTrue(S.announcesSwitch(wasPaused: false, isPaused: true), "into U2")
+        XCTAssertTrue(S.announcesSwitch(wasPaused: true, isPaused: false), "back to S5")
+        XCTAssertFalse(S.announcesSwitch(wasPaused: false, isPaused: false))
+        XCTAssertFalse(S.announcesSwitch(wasPaused: true, isPaused: true))
+        XCTAssertTrue(S.announcesOnAppear(isPaused: true), "a cover that opens paused says so")
+        XCTAssertFalse(S.announcesOnAppear(isPaused: false), "S5's own presentation is the cover's")
+
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let start = try XCTUnwrap(screens.range(of: "struct ShieldScreen: View {"))
+        let end = try XCTUnwrap(screens.range(of: "struct CommitUnlockScreen: View {", range: start.upperBound..<screens.endIndex))
+        let shield = String(screens[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(shield.contains("@AccessibilityFocusState private var eyebrowFocused: Bool"))
+        XCTAssertEqual(shield.components(separatedBy: ".accessibilityFocused($eyebrowFocused)").count - 1, 2,
+                       "both eyebrows, S5's and U2's")
+        XCTAssertTrue(shield.contains(".onChange(of: pause != nil) { wasPaused, isPaused in"))
+        XCTAssertTrue(shield.contains("if Self.announcesSwitch(wasPaused: wasPaused, isPaused: isPaused) { announceSwitch() }"))
+        XCTAssertTrue(shield.contains("if Self.announcesOnAppear(isPaused: pause != nil) { announceSwitch() }"))
+        let announce = try XCTUnwrap(Self.balanced(shield, from: "private func announceSwitch() {"))
+        XCTAssertTrue(announce.contains("AccessibilityNotification.ScreenChanged().post()"))
+        XCTAssertTrue(announce.contains("eyebrowFocused = true"))
+    }
+
+    /// U2F, a11y (b) (2026-10-01): the figure group speaks its duration in words, with the
+    /// existing caption ("1 hour, 27 minutes, left to reclaim"), not "1h 27m".
+    ///
+    /// *** NAMED MUTANT `u2b-unlabelled` (the group's `.accessibilityLabel` deleted): dies. ***
+    func test_u2TimeLeftIsSpokenInWords() throws {
+        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes"),
+                       "1 hour, 27 minutes, left to reclaim")
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let group = try XCTUnwrap(Self.balanced(screens, from: "private var timeLeftGroup: some View {"))
+        XCTAssertTrue(group.contains(".accessibilityElement(children: .combine)"))
+        XCTAssertTrue(group.contains(".accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft))"))
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("timeLeftSpoken: RedesignSessionLoopMapping.spokenDuration(seconds: remaining)"))
+    }
+
+    /// U2F, a11y (d) (2026-10-01): VoiceOver's escape (the swipe aside's twin) is registered only
+    /// when S5 is drawn and a step aside exists, by a conditional modifier, so U2 offers none
+    /// (R-U2-1) rather than one that does nothing.
+    ///
+    /// *** NAMED MUTANT `u2d-escape-while-paused` (`escapeAction` returns the step aside whatever
+    /// the pause): dies. ***
+    func test_u2EscapeIsRegisteredOnlyWhenNotPaused() throws {
+        var stepped = 0
+        let stepAside = { stepped += 1 }
+        let paused = ShieldScreen.Pause(openLine: ShieldScreen.pausedOpenLine(appCount: 14))
+        XCTAssertNil(ShieldScreen.escapeAction(pause: paused, stepAside: stepAside), "no escape while paused")
+        XCTAssertNil(ShieldScreen.escapeAction(pause: nil, stepAside: nil), "no escape without a step aside")
+        let escape = try XCTUnwrap(ShieldScreen.escapeAction(pause: nil, stepAside: stepAside))
+        escape()
+        XCTAssertEqual(stepped, 1, "S5's escape is the step aside")
+
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        XCTAssertTrue(screens.contains(".modifier(OptionalEscapeAction(action: Self.escapeAction(pause: pause, stepAside: stepAsideAction)))"))
+        let modifier = try XCTUnwrap(Self.balanced(screens, from: "private struct OptionalEscapeAction: ViewModifier {"))
+        XCTAssertTrue(modifier.contains("if let action {"))
+        XCTAssertTrue(modifier.contains("content.accessibilityAction(.escape, action)"))
+    }
+
+    /// U2F, a11y (c) and (e) (2026-10-01): E7's eyebrow is a header; S5 and U2 swap by the house
+    /// dissolve (opacity only, so it stays a cross-fade under Reduce Motion).
+    func test_e7EyebrowIsAHeaderAndTheU2SwapDissolves() throws {
+        let consequence = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let eyebrow = try XCTUnwrap(consequence.range(of: "TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)"))
+        XCTAssertTrue(consequence[eyebrow.upperBound...].hasPrefix("\n                        .accessibilityAddTraits(.isHeader)"))
+        XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        XCTAssertTrue(screens.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: pause == nil)"),
+                      "a cross-fade with or without Reduce Motion")
+        let start = try XCTUnwrap(screens.range(of: "struct ShieldScreen: View {"))
+        let end = try XCTUnwrap(screens.range(of: "struct CommitUnlockScreen: View {", range: start.upperBound..<screens.endIndex))
+        XCTAssertEqual(String(screens[start.upperBound..<end.lowerBound]).components(separatedBy: ".transition(.opacity)").count - 1, 2,
+                       "S5 and U2 each fade")
     }
 
     /// The capture aid is DEBUG only.

@@ -422,6 +422,20 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(allMet.goals, [.init(line: nil, fraction: 1), .init(line: nil, fraction: 1)])
     }
 
+    /// U2F, a11y (b) (2026-10-01): the time left as VoiceOver says it, rounded up to the minute
+    /// as the figure is (`timeLeftLabel`). Formatter output, not register copy.
+    ///
+    /// *** NAMED MUTANT `u2b-abbreviated` (`.abbreviated` units): "1h 27m" again; dies. ***
+    func test_spokenDurationIsFullWordsRoundedUp() {
+        let us = Locale(identifier: "en_US")
+        XCTAssertEqual(RedesignSessionLoopMapping.spokenDuration(seconds: 5_220, locale: us), "1 hour, 27 minutes")
+        XCTAssertEqual(RedesignSessionLoopMapping.spokenDuration(seconds: 5_161, locale: us), "1 hour, 27 minutes", "rounded up, as the figure")
+        XCTAssertEqual(RedesignSessionLoopMapping.timeLeftLabel(seconds: 5_161), "1h 27m", "the figure it speaks")
+        XCTAssertEqual(RedesignSessionLoopMapping.spokenDuration(seconds: 2_520, locale: us), "42 minutes")
+        XCTAssertEqual(RedesignSessionLoopMapping.spokenDuration(seconds: 3_600, locale: us), "1 hour")
+        XCTAssertEqual(RedesignSessionLoopMapping.spokenDuration(seconds: 59, locale: us), "1 minute")
+    }
+
     /// T7b (2026-10-01, seen in the M4 restore pictures): with no goal readable (no goal keys in the
     /// App Group, so the one component has a zero target), E7 drew "Apps stay shielded until , or
     /// until 9:54 AM." The until-line is nil and E7 draws none; no new words.

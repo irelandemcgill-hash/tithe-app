@@ -310,6 +310,22 @@ enum RedesignSessionLoopMapping {
 
     private static let secondsPerMinute = 60
 
+    /// U2F, a11y (b) (2026-10-01): the time left as VoiceOver says it, "1 hour, 27 minutes" for the
+    /// figure "1h 27m", rounded up to the minute exactly as `timeLeftLabel` is. This is the
+    /// system formatter's output in the member's locale (`DateComponentsFormatter`, `.full`, hours
+    /// and minutes), not register copy: no member-facing words are written here.
+    static func spokenDuration(seconds: Int, locale: Locale = .current) -> String {
+        let wholeMinutes = (max(0, seconds) + secondsPerMinute - 1) / secondsPerMinute
+        var calendar = Calendar.current
+        calendar.locale = locale
+        let formatter = DateComponentsFormatter()
+        formatter.calendar = calendar
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.zeroFormattingBehavior = .dropAll
+        return formatter.string(from: TimeInterval(wholeMinutes * secondsPerMinute)) ?? timeLeftLabel(seconds: seconds)
+    }
+
     static func amountLabel(amount: Double) -> String {
         LedgerNarrative.formatDollars(amount)
     }

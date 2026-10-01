@@ -402,6 +402,9 @@ struct ShieldScreen: View {
     let sessionName: String
     /// "1h 27m", rounded up to the minute by the container (`RedesignShieldFlow.dialLabel`).
     let timeLeft: String
+    /// U2F, a11y (b): the same time in words for VoiceOver ("1 hour, 27 minutes",
+    /// `RedesignSessionLoopMapping.spokenDuration`); nil (the fixture route) reads `timeLeft`.
+    var timeLeftSpoken: String? = nil
     /// "14 apps"; nil draws no cell.
     var shieldedLabel: String? = nil
     var stake: Stake? = nil
@@ -429,6 +432,10 @@ struct ShieldScreen: View {
     /// Where U3's notice sits (`offlineNoticeInFoot`): the foot at 100% text, the column's end at
     /// an accessibility size.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// U2F, a11y (a): VoiceOver's place after S5 and U2 swap, the eyebrow of whichever is drawn.
+    @AccessibilityFocusState private var eyebrowFocused: Bool
+    /// U2F, a11y (e): asked by the swap's animation.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // Step 3 picture fixes, T1 (her review, addendum 48): the screen reads its own height so
@@ -438,26 +445,32 @@ struct ShieldScreen: View {
                 TitheDark.ground.ignoresSafeArea()
 
                 if pause == nil {
-                    HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .allowsHitTesting(false)
+                    // U2F, a11y (e): S5 and U2 swap by the house dissolve (opacity only).
+                    Group {
+                        HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
+                            .frame(maxHeight: .infinity, alignment: .top)
+                            .allowsHitTesting(false)
 
-                    // At 100% text the column fits and does not scroll (the container's swipe down
-                    // reads the whole screen); at an accessibility size it scrolls. The foot (U3's
-                    // notice and "End early") is pinned to the bottom OUTSIDE this fallback, so ending
-                    // is always on screen (addendum 48: on the SE it had fallen below the fold).
-                    ViewThatFits(in: .vertical) {
-                        column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
-                        ScrollView(.vertical, showsIndicators: false) {
+                        // At 100% text the column fits and does not scroll (the container's swipe
+                        // down reads the whole screen); at an accessibility size it scrolls. The foot
+                        // (U3's notice and "End early") is pinned to the bottom OUTSIDE this fallback,
+                        // so ending is always on screen (addendum 48: on the SE it had fallen below
+                        // the fold).
+                        ViewThatFits(in: .vertical) {
                             column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                            ScrollView(.vertical, showsIndicators: false) {
+                                column(contentTop: Metrics.contentTop(forScreenHeight: proxy.size.height))
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
                         }
-                        .scrollBounceBehavior(.basedOnSize)
+                        .safeAreaInset(edge: .bottom, spacing: 0) { foot }
                     }
-                    .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+                    .transition(.opacity)
                 }
 
                 if let pause {
                     pausedLayout(pause)
+                        .transition(.opacity)
                 }
             }
             .coordinateSpace(name: Metrics.space)
@@ -466,8 +479,50 @@ struct ShieldScreen: View {
             // masked to `.subviews`, which leaves the column's scroll and "End early" working.
             .simultaneousGesture(stepAsideGesture, including: stepAsideAction == nil ? .subviews : .all)
         }
+        // U2F, a11y (d): VoiceOver's escape takes the swipe's step aside, registered only while S5
+        // is drawn (R-U2-1: U2 has none, rather than one that does nothing).
+        .modifier(OptionalEscapeAction(action: Self.escapeAction(pause: pause, stepAside: stepAsideAction)))
+        // Outside the conditional modifier, so its swap is inside the same animated change. Reduce
+        // Motion is asked, and the answer is the same dissolve: the swap is opacity only, and a
+        // cross-fade is what Reduce Motion substitutes for movement, so there is nothing to remove.
+        .animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: pause == nil)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        // U2F, a11y (a): the swap is a screen change for VoiceOver, both ways, and a cover that
+        // opens already paused says so.
+        .onAppear {
+            if Self.announcesOnAppear(isPaused: pause != nil) { announceSwitch() }
+        }
+        .onChange(of: pause != nil) { wasPaused, isPaused in
+            if Self.announcesSwitch(wasPaused: wasPaused, isPaused: isPaused) { announceSwitch() }
+        }
+    }
+
+    /// U2F, a11y (a): S5 to U2 and back are each announced.
+    static func announcesSwitch(wasPaused: Bool, isPaused: Bool) -> Bool {
+        wasPaused != isPaused
+    }
+
+    /// U2F, a11y (a): on first appear only U2 is announced; S5's arrival is the cover's own.
+    static func announcesOnAppear(isPaused: Bool) -> Bool {
+        isPaused
+    }
+
+    /// A screen change, then VoiceOver to the eyebrow drawn now. The focus is set on the next
+    /// turn of the main queue, once the swapped-in eyebrow is in the tree.
+    private func announceSwitch() {
+        AccessibilityNotification.ScreenChanged().post()
+        DispatchQueue.main.async { eyebrowFocused = true }
+    }
+
+    /// U2F, a11y (d): the escape action, S5's step aside, and none while paused.
+    static func escapeAction(pause: Pause?, stepAside: (() -> Void)?) -> (() -> Void)? {
+        pause == nil ? stepAside : nil
+    }
+
+    /// U2F, a11y (b): the figure group's spoken label, the existing caption after the words.
+    static func timeLeftAccessibilityLabel(spoken: String) -> String {
+        "\(spoken), \(Copy.timeLeftCaption)"
     }
 
     /// Q6's swipe. `minimumDistance: 0` so the first change arrives at touch-down, before the
@@ -517,6 +572,7 @@ struct ShieldScreen: View {
                 .foregroundStyle(TitheDark.ink85)
                 .titheLineBox(.microValue)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($eyebrowFocused)
 
             Spacer().frame(height: Metrics.columnGap)
 
@@ -572,6 +628,7 @@ struct ShieldScreen: View {
                 .titheLineBox(.homeFigureCaption)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft))
     }
 
     /// The foot, pinned to the bottom in `.safeAreaInset(edge: .bottom)` (T1, addendum 48): U3's
@@ -618,6 +675,7 @@ struct ShieldScreen: View {
                 .foregroundStyle(TitheDark.ink85)
                 .titheLineBox(.microValue)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($eyebrowFocused)
             Spacer().frame(height: Metrics.columnGap)
             timeLeftGroup
             Spacer().frame(height: Metrics.columnGap)
@@ -808,6 +866,20 @@ struct ShieldScreen: View {
 private struct ShieldColumnTopKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// U2F, a11y (d) (2026-10-01): VoiceOver's escape, registered only when there is an action to
+/// take. A conditional modifier rather than an escape that does nothing.
+private struct OptionalEscapeAction: ViewModifier {
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.accessibilityAction(.escape, action)
+        } else {
+            content
+        }
+    }
 }
 
 // MARK: - CommitUnlockScreen (`commitUnlock`)
