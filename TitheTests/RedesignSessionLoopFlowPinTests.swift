@@ -950,9 +950,16 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
         let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
         XCTAssertTrue(mount.contains("@ObservedObject private var firstRead = EarnBackFirstRead.shared"))
+        // DATED CORRECTION 2026-10-01 (fix round 1, I4): the mount's frame is drawn by one helper,
+        // and the wait restarts on `.active` only if the frame as left was still reading (R-E7-2 kept
+        // for the wait; once the no-goal frame has been reached it is not wound back).
+        //
+        // *** NAMED MUTANT `i4-reset-always` (`restartsReadingWait` ignores the frame): dies. ***
         XCTAssertTrue(mount.contains("isAwaitingFirstRead: firstRead.isAwaitingFirstRead"))
-        XCTAssertTrue(mount.contains("readingSince: readingSince, now: context.date"))
-        XCTAssertTrue(mount.contains("if phase == .active { readingSince = Date() }"), "R-E7-2")
+        XCTAssertTrue(mount.contains("readingSince: readingSince, now: now"))
+        XCTAssertTrue(mount.contains("frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date)"))
+        XCTAssertTrue(mount.contains("if phase != .active { frameWhenLeft = frame(hasGoal: hasGoalNow, now: Date()) }"))
+        XCTAssertTrue(mount.contains("if RedesignSessionLoopMapping.restartsReadingWait(isActive: phase == .active, frameWhenLeft: frameWhenLeft) { readingSince = Date() }"), "R-E7-2")
         XCTAssertTrue(mount.contains("openSettingsAction: { RedesignShieldFlow.openSettings() }"))
     }
 

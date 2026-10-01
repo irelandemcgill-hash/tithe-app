@@ -543,6 +543,12 @@ enum RedesignSessionLoopMapping {
         return now.timeIntervalSince(readingSince) >= earnBackFirstReadTimeout ? .noGoal : .reading
     }
 
+    /// Fix round 1, I4: coming back to the front restarts the reading wait (R-E7-2) only if E7 was
+    /// still reading when the app left. Once the no-goal frame has been reached it is not wound back.
+    static func restartsReadingWait(isActive: Bool, frameWhenLeft: EarnBackScreen.Frame) -> Bool {
+        isActive && frameWhenLeft == .reading
+    }
+
     /// A FINAL string's sentences, each with its full stop, split only where a sentence ends
     /// (". "), so "Every.org" stays whole. Her handoff draws two FINAL strings one sentence per line.
     static func sentences(of text: String) -> [String] {

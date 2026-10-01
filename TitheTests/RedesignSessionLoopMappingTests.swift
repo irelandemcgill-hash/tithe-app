@@ -504,6 +504,19 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: false, readingSince: since, now: since), .noGoal)
     }
 
+    /// Fix round 1, I4: coming back to the front restarts the wait only if E7 was still reading when
+    /// the app left; the no-goal frame, once reached, is not wound back, and a counting frame has no
+    /// wait to restart.
+    ///
+    /// *** NAMED MUTANT `i4-reset-always` (the frame is ignored): dies. ***
+    func test_theReadingWaitRestartsOnlyWhileStillReading() {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertTrue(M.restartsReadingWait(isActive: true, frameWhenLeft: .reading))
+        XCTAssertFalse(M.restartsReadingWait(isActive: true, frameWhenLeft: .noGoal), "once reached, not wound back")
+        XCTAssertFalse(M.restartsReadingWait(isActive: true, frameWhenLeft: .counting))
+        XCTAssertFalse(M.restartsReadingWait(isActive: false, frameWhenLeft: .reading), "only on becoming active")
+    }
+
     /// P-142 and the unreadable sub split at their sentence ends, never inside "Every.org".
     ///
     /// *** NAMED MUTANT `split-on-dot` (split on "." alone): "Every" and "org." come apart; dies. ***

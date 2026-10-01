@@ -108,16 +108,28 @@ enum RedesignExitChain {
         /// When the wait began on screen; the timeline ticks from here, so its second tick is the
         /// 60 s her rule names (R-E7-2: it starts again when the app comes back to the front).
         @State private var readingSince = Date()
+        /// Fix round 1, I4: the frame as the app left the front, so coming back restarts the wait
+        /// only if it was still reading (`restartsReadingWait`).
+        @State private var frameWhenLeft: EarnBackScreen.Frame = .reading
+
+        private var hasGoalNow: Bool {
+            !RedesignSessionLoopMapping.earnBackLabels(
+                components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd).goals.isEmpty
+        }
+
+        private func frame(hasGoal: Bool, now: Date) -> EarnBackScreen.Frame {
+            RedesignSessionLoopMapping.earnBackFrame(
+                hasGoal: hasGoal,
+                isAwaitingFirstRead: firstRead.isAwaitingFirstRead,
+                readingSince: readingSince, now: now)
+        }
 
         var body: some View {
             TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
                     components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
                 EarnBackScreen(
-                    frame: RedesignSessionLoopMapping.earnBackFrame(
-                        hasGoal: !labels.goals.isEmpty,
-                        isAwaitingFirstRead: firstRead.isAwaitingFirstRead,
-                        readingSince: readingSince, now: context.date),
+                    frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date),
                     eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
                     figure: labels.figure,
                     figureLabel: labels.figureLabel,
@@ -130,7 +142,8 @@ enum RedesignExitChain {
                 )
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { readingSince = Date() }
+                if phase != .active { frameWhenLeft = frame(hasGoal: hasGoalNow, now: Date()) }
+                if RedesignSessionLoopMapping.restartsReadingWait(isActive: phase == .active, frameWhenLeft: frameWhenLeft) { readingSince = Date() }
             }
         }
     }
