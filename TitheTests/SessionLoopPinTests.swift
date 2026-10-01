@@ -339,7 +339,10 @@ final class SessionLoopPinTests: XCTestCase {
         let shield = String(code[start.lowerBound..<end.lowerBound])
         // Step 3, Task 3 (dated 2026-09-30): S5 has no pill at all ("Stay focused" removed by the
         // board), so the 272 exception still has no use here; the board's gutter is 28.
-        XCTAssertFalse(shield.contains("TithePillButton("))
+        // DATED CORRECTION 2026-10-01 (step 3, U2, the board's U2 frame): the one pill in
+        // `ShieldScreen` is U2's full-width glass "Open Settings"; S5 itself still draws none.
+        XCTAssertEqual(shield.components(separatedBy: "TithePillButton(").count - 1, 1, "U2's Open Settings only")
+        XCTAssertTrue(shield.contains("TithePillButton(Copy.openSettings, style: .glass, action: openSettingsAction)"))
         XCTAssertFalse(
             shield.contains("shieldCTAWidth"),
             "the Commit Flow panel's CTA is full width; using the 272 exception here would contradict the reference"
@@ -779,10 +782,13 @@ extension SessionLoopPinTests {
         let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen").flatMap { start in
             code.range(of: "struct CommitUnlockScreen").map { String(code[start.lowerBound..<$0.lowerBound]) }
         })
-        for retired in ["Stay focused", "Unlock options", "Redirecting", "TitheShieldDial", "Monogram(", "TithePillButton(",
+        for retired in ["Stay focused", "Unlock options", "Redirecting", "TitheShieldDial", "Monogram(",
                         "Future", "your savings"] {
             XCTAssertFalse(shield.contains(retired), "S5 draws no \(retired)")
         }
+        // DATED CORRECTION 2026-10-01 (step 3, U2): `TithePillButton(` left the retired list; the one
+        // pill in `ShieldScreen` is U2's "Open Settings", so a restored "Stay focused" pill still dies here.
+        XCTAssertEqual(shield.components(separatedBy: "TithePillButton(").count - 1, 1, "S5 draws no pill; U2 draws Open Settings")
         XCTAssertFalse(ShieldScreen.Copy.timeLeftCaption.contains(":"))
     }
 
@@ -844,6 +850,96 @@ extension SessionLoopPinTests {
                       "the cover takes Home's cached destination names, read by refresh()")
     }
 
+    /// M4 wiring (register section T addendum 45): the restore resumes the poller through
+    /// `resumeGoalPolling`, not `trigger`; the fitness observer reads its initial value, so a restore
+    /// that ended before the first view (the BG refresh task reconciles first) still moves the phase.
+    ///
+    /// *** NAMED MUTANTS `m4-unwired` (delete the closure) and `m4-no-initial` (drop `initial: true`): each dies. ***
+    func test_m4ResumeIsWiredAndTheFitnessObserverReadsItsInitialValue() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in"))
+        XCTAssertTrue(app.contains("await fitnessConsequenceSvc?.resumeGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)"))
+        XCTAssertTrue(app.contains(".onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in"))
+    }
+
+    /// T3b, P1-B (register addendum 53): the resume held while Health was unreadable runs when the
+    /// scene becomes active, inside the scene-phase handler's `.active` branch.
+    ///
+    /// 2026-10-01 (M4F-3, T3b re-read P3-1): the slice ends at the background branch, not the next
+    /// `.onChange(of:`, so a call moved into the background branch no longer passes.
+    ///
+    /// *** NAMED MUTANTS `m4-deferred-unwired` (delete the call) and `m4f-call-in-background` (the
+    /// call moved into the `if newPhase == .background {` branch): each dies. ***
+    func test_m4DeferredResumeRunsWhenTheSceneBecomesActive() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let start = try XCTUnwrap(app.range(of: ".onChange(of: scenePhase) { _, newPhase in"))
+        let active = try XCTUnwrap(app.range(of: "if newPhase == .active {", range: start.upperBound..<app.endIndex))
+        let next = try XCTUnwrap(app.range(of: "if newPhase == .background {", range: active.upperBound..<app.endIndex))
+        let handler = String(app[active.upperBound..<next.lowerBound])
+        XCTAssertTrue(handler.contains("Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }"))
+    }
+
+    /// M4F-1 (2026-10-01, P2-1 of the T3b re-read): a background-launched process's first
+    /// foreground may deliver no scene-phase change, so the root `.onAppear` also runs the held
+    /// resume, straight after its `sessionService.reconcile()`. Single-mint safe:
+    /// `resumeGoalPolling` clears `deferredResume` before its first await.
+    ///
+    /// *** NAMED MUTANT `m4f-no-onappear` (delete the call from `.onAppear`): dies. ***
+    func test_m4DeferredResumeRunsOnTheRootAppear() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let anchor = try XCTUnwrap(app.range(of: "await subscriptionService.setup()"))
+        let appear = try XCTUnwrap(app.range(of: ".onAppear {", range: anchor.upperBound..<app.endIndex))
+        let end = try XCTUnwrap(app.range(of: ".alert(", range: appear.upperBound..<app.endIndex))
+        let body = String(app[appear.upperBound..<end.lowerBound])
+        let reconcile = try XCTUnwrap(body.range(of: "sessionService.reconcile()"))
+        let resume = try XCTUnwrap(body.range(of: "Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }"),
+                                   "the root .onAppear runs the held resume")
+        XCTAssertLessThan(reconcile.lowerBound, resume.lowerBound, "the held resume runs after reconcile()")
+    }
+
+    /// M6 and R-U2-3 wiring in `TitheApp`: the dual-write reads `SessionMirrorPolicy`, and a grant
+    /// during a running hour calls the engine's own restore (called, not edited).
+    ///
+    /// *** NAMED MUTANTS `m6-mirror-inline` (the old `if newPhase.isTerminal {` back) and
+    /// `u2-no-resume` (delete the `reapplyShields()` call): each dies. ***
+    func test_theAppMirrorsEndNowAndResumesTheShieldOnAGrant() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("if SessionMirrorPolicy.mirrorsLatestSession(from: oldPhase, to: newPhase) {"))
+        XCTAssertFalse(app.contains("if newPhase.isTerminal {"))
+        XCTAssertTrue(app.contains(".onChange(of: focusAuthService.isAuthorized) { wasAuthorized, isAuthorized in"))
+        XCTAssertTrue(app.contains("sessionService.reapplyShields()"))
+    }
+
+    /// U2F, I3 (2026-10-01, U2 review): access coming back on resumes the shield only through
+    /// `ShieldPause.resumesShield` (a grant, during a running hour). The handler's own body is
+    /// read, so a `reapplyShields()` elsewhere in the file cannot satisfy it.
+    ///
+    /// *** NAMED MUTANT `u2-resume-unguarded` (the `if ShieldPause.resumesShield(...)` dropped, the
+    /// call made on every change): dies. ***
+    func test_accessBackOnResumesTheShieldOnlyThroughTheGuard() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let start = try XCTUnwrap(app.range(of: ".onChange(of: focusAuthService.isAuthorized) { wasAuthorized, isAuthorized in"))
+        let next = try XCTUnwrap(app.range(of: ".onChange(of:", range: start.upperBound..<app.endIndex))
+        let body = String(app[start.upperBound..<next.lowerBound])
+        let guardCall = try XCTUnwrap(body.range(of: "if ShieldPause.resumesShield(wasAuthorized:"), "the grant is guarded")
+        let resume = try XCTUnwrap(body.range(of: "reapplyShields()"))
+        XCTAssertLessThan(guardCall.lowerBound, resume.lowerBound, "the restore runs inside the guard")
+        XCTAssertEqual(body.components(separatedBy: "reapplyShields()").count - 1, 1)
+    }
+
+    /// U2F, I1 (2026-10-01): End now's move to `.idle` refreshes the ledger widget from the app
+    /// side, inside the phase handler, after the mirror.
+    ///
+    /// *** NAMED MUTANT `i1-no-refresh` (delete the call): dies. ***
+    func test_endNowRefreshesTheLedgerWidgetFromTheApp() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let mirror = try XCTUnwrap(app.range(of: "if SessionMirrorPolicy.mirrorsLatestSession(from: oldPhase, to: newPhase) {"))
+        let refresh = try XCTUnwrap(app.range(of: "if SessionMirrorPolicy.refreshesLedgerSnapshot(from: oldPhase, to: newPhase) {"))
+        XCTAssertLessThan(mirror.lowerBound, refresh.lowerBound, "the widget reads the record after the mirror")
+        let rest = String(app[refresh.upperBound...].prefix(160))
+        XCTAssertTrue(rest.contains("SessionLiveActivityController.refreshLedgerSnapshot(force: true)"))
+    }
+
     /// Q6, her ruling through the approved plan (review item 7): "only a swipe down steps the cover
     /// aside" to Home; covers have no tab bar. The mechanism is the staged FD-35 change's
     /// (`782ec43e`): an in-view `dismiss()`, which `HomeView.activeCoverBinding`'s setter records as
@@ -882,8 +978,13 @@ extension SessionLoopPinTests {
         XCTAssertTrue(screen.contains("proxy.frame(in: .named(Metrics.space)).minY"), "the column's top is measured")
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("@Environment(\\.dismiss) private var dismiss"))
-        XCTAssertTrue(flow.contains("stepAsideAction: { dismiss() }"))
-        XCTAssertTrue(flow.contains(".accessibilityAction(.escape) { dismiss() }"))
+        // DATED CORRECTION 2026-10-01 (step 3, U2, R-U2-1): no stepping aside while the hour is
+        // paused, because Home's H1 has no way back to the cover; otherwise as before.
+        XCTAssertTrue(flow.contains("stepAsideAction: paused ? nil : { dismiss() }"))
+        // DATED CORRECTION 2026-10-01 (U2F, a11y d): the escape moved into ShieldScreen, registered
+        // by a conditional modifier only while S5 is drawn; it takes the same `stepAsideAction`.
+        XCTAssertFalse(flow.contains(".accessibilityAction(.escape)"))
+        XCTAssertTrue(screen.contains(".modifier(OptionalEscapeAction(action: Self.escapeAction(pause: pause, stepAside: stepAsideAction)))"))
         let home = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("if !shown && sessionService.phase.isActive { sessionCoverHidden = true }"),
                       "the binding records the step aside; the session runs on")

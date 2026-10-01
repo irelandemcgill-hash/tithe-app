@@ -371,6 +371,13 @@ struct FulfillScreen: View {
         static let giftFootnote = "The gift opens on Every.org. Tithe never touches it."
         /// P-143 (FINAL): the gift's cause row.
         static let toKey = "To"
+        /// P-165 (FINAL under her delegation, register section T addendum 51): the gift sheet's
+        /// headline. No deadline: the code never lapses a gift (FD-129(c); `ObligationPolicy`), so
+        /// the sheet states none and draws no days-left line. Home's `giveInstruction` is unchanged.
+        static let giftHeadlineFormat = "Give $%@ to %@."
+        static func giftHeadline(amount: Int, cause: String) -> String {
+            String(format: giftHeadlineFormat, String(amount), cause)
+        }
         /// P-144 (FINAL): the check in flight, drawn (it was VoiceOver only).
         static let checkingLine = "Checking for your transfer"
         static let secondary = "Confirm on my word"

@@ -80,3 +80,16 @@ enum SessionOutcome: String, Codable {
     case earlyExit    // user tapped End Session before zero
     case interrupted  // system interruption (crash, call, restart)
 }
+
+extension SessionOutcome {
+    /// Time spent focused: `.completed` and `.earlyExit` (time spent is real either way);
+    /// `.interrupted` is a system artifact, and U2's "End now" (M6), not attention directed.
+    /// The one rule `LedgerNarrative`, Clarity and the ledger widget count by (U2F, I1,
+    /// 2026-10-01; before this each site spelled it out, and two did not filter at all).
+    var countsAsFocusTime: Bool {
+        switch self {
+        case .completed, .earlyExit: return true
+        case .interrupted: return false
+        }
+    }
+}

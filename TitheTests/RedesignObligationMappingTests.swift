@@ -225,10 +225,16 @@ final class RedesignObligationMappingTests: XCTestCase {
     /// never did.
     /// *** NAMED MUTANT (fulfil-says-transfer-for-a-gift) — return the transfer CTA for `.cause`:
     ///     dies on the CTA assertion. ***
+    /// *** NAMED MUTANT `p165-home-words` (the headline back on `giveInstruction`): dies on the
+    ///     headline assertions. ***
     func test_aCharityObligationIsDescribedInGivingWords() {
         let cause = RedesignObligationMapping.fulfillCopy(method: .cause, amount: 25, destination: "American Red Cross")
         XCTAssertEqual(cause.cta, CopyBank.Obligation.giveCTA)
-        XCTAssertEqual(cause.headline, CopyBank.Obligation.giveInstruction(amount: 25, cause: "American Red Cross"))
+        // DATED CORRECTION 2026-10-01 (register section T addendum 51, P-165): the sheet states no
+        // deadline the code never enforces (FD-129(c)); Home keeps `giveInstruction`
+        // (CommitmentCopyTests pins it).
+        XCTAssertEqual(cause.headline, "Give $25 to American Red Cross.")
+        XCTAssertNotEqual(cause.headline, CopyBank.Obligation.giveInstruction(amount: 25, cause: "American Red Cross"))
         // DATED CORRECTION 2026-09-30 (step 3, Task 15, Q21): the gift says where it opens (P-142,
         // not the transfer's watching footnote) and names its cause in a "To" row (P-143); still no
         // From/Into account rows.
@@ -243,6 +249,18 @@ final class RedesignObligationMappingTests: XCTestCase {
         XCTAssertEqual(RedesignObligationMapping.fulfillCopy(method: .future, amount: 25, destination: "Savings").cta,
                        "Link the account")
         XCTAssertNotNil(future.footnote)
+    }
+
+    /// P-165 (addendum 51): a gift has no days-left line on the sheet, and Home's note is unchanged.
+    ///
+    /// *** NAMED MUTANTS `p165-gift-days-left` (`windowLabel` for every money method) and
+    /// `p165-home-moved` (Home's note on the sheet's words): each dies. ***
+    func test_theGiftSheetStatesNoDeadlineAndHomeKeepsItsNote() throws {
+        let flow = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignFulfillFlow.swift"))
+        XCTAssertTrue(flow.contains("windowLabel: record.method == .future"), "a gift draws no days-left line")
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains("note = CopyBank.Obligation.giveInstruction("), "Home is a follow-up, unchanged here")
+        XCTAssertEqual(FulfillScreen.Copy.giftHeadlineFormat, "Give $%@ to %@.")   // P-165
     }
 
     /// Task 4's own scope guard (2026-09-20). Fitness is NOT in scope and the Future path is

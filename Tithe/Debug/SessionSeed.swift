@@ -66,6 +66,11 @@ enum SessionSeed {
         node(arguments: arguments) == "conseqActive" && arguments.value(after: "-titheSeedTerminal") == "healthUnverified"
     }
 
+    /// U2 (step 3, Task 19): `-titheSeedShieldPaused` draws S5's paused state on the live cover.
+    static func seedsShieldPaused(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedShieldPaused")
+    }
+
     static func forcesConsequenceConfirm(arguments: [String]) -> Bool {
         node(arguments: arguments) == "conseqConfirm"
     }

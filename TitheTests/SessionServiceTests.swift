@@ -51,6 +51,20 @@ final class MockShieldEnforcement: ShieldEnforcementProtocol {
     }
 }
 
+// MARK: - Spy ConsequenceService (step 3, M6)
+
+/// Counts `trigger` calls and runs `onTrigger`, so a test can prove an ending charged nothing.
+final class SpyConsequenceService: ConsequenceServiceProtocol {
+    private(set) var triggerCount = 0
+    var onTrigger: (() -> Void)?
+
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: CompoundFitnessGoal?,
+                 sessionScheduledEnd: Date, userId: String) async {
+        triggerCount += 1
+        onTrigger?()
+    }
+}
+
 // MARK: - SessionServiceTests
 
 @MainActor
@@ -89,6 +103,10 @@ final class SessionServiceTests: XCTestCase {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionStartedAt)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveAppNames)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)
+        // 2026-10-01 (T3b, P1-A): the earn-back seed now writes the goal keys the restore reads;
+        // cleared here so no test inherits a window goal from its neighbour.
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
         // `reconcile()` refuses and purges when onboarding is incomplete (the
         // build-28 invariant — see ScenePhaseReconcileSeamTests). Every test in
         // this file describes a member past onboarding; without this they would
@@ -1724,6 +1742,456 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineCurrent), 7_000)
         XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessEarnBackBaselineSecondaryCurrent), 0,
                        "a single-goal session records a zero secondary baseline")
+    }
+
+    // MARK: - Step 3, M4 (founder conversion, register section T addendum 45; addendum 51)
+
+    /// Corrected 2026-10-01 (T3b, P1-A, register addendum 53): the restore now reads the window's
+    /// own goal from the App Group goal keys, which `startGoalPolling`'s persist writes and only a
+    /// terminal clears. A killed earn back leaves them in place, so the seed writes them too.
+    @discardableResult
+    private func seedEarnBackAfterKill(endingIn seconds: TimeInterval,
+                                       goal: CompoundFitnessGoal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))) -> Date {
+        let end = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + seconds).rounded())
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessEarnBackActive)
+        AppGroup.defaults.set(end.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(end.addingTimeInterval(-1_500).timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(1_500, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        goal.persist(to: AppGroup.defaults, primaryCurrent: 3_000)
+        return end
+    }
+
+    /// After iOS ends the app during earn back, a relaunch before the end restores earn back,
+    /// re-shields, resumes the poller once, and records nothing (F1).
+    ///
+    /// *** NAMED MUTANT `m4-no-branch` (delete the reconcile branch): the hour comes back `.active`; dies. ***
+    func testReconcileAfterAKillRestoresEarnBackWithTheEndAhead() {
+        let end = seedEarnBackAfterKill(endingIn: 1_200)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed: [Date] = []
+        svc.resumeFitnessEarnBack = { _, scheduledEnd in resumed.append(scheduledEnd) }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .fitnessConsequenceActive(scheduledEnd: end))
+        XCTAssertEqual(resumed, [end], "the poller resumes once, against the original end")
+        XCTAssertEqual(shield.reapplyCallCount, 1, "the end is ahead, so the shields come back")
+        XCTAssertTrue(store.recordedSessions.isEmpty, "a restore records nothing")
+    }
+
+    /// Past the end, the restore still hands the decision to the poller; no `.completed` is recorded
+    /// over the `.earlyExit` earn back already recorded (F1), and nothing is re-shielded.
+    ///
+    /// *** NAMED MUTANTS `m4-no-branch` (dies: `autoComplete` records `.completed`) and
+    /// `m4-reapply-past-end` (re-shield without the end check; dies on the reapply count). ***
+    func testReconcileAfterAKillPastTheEndRecordsNoCompletion() {
+        let end = seedEarnBackAfterKill(endingIn: -600)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed: [Date] = []
+        svc.resumeFitnessEarnBack = { _, scheduledEnd in resumed.append(scheduledEnd) }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .fitnessConsequenceActive(scheduledEnd: end))
+        XCTAssertEqual(resumed, [end], "the poller decides met or carried")
+        XCTAssertEqual(shield.reapplyCallCount, 0, "nothing to shield past the end")
+        XCTAssertTrue(store.recordedSessions.isEmpty, "no .completed on top of the earn-back exit")
+    }
+
+    /// No end time on record: clear out, record nothing, resume nothing (fail toward the member).
+    ///
+    /// *** NAMED MUTANT `m4-guard-keeps-marker` (drop the marker removal in the clear-out): dies. ***
+    func testRestoreWithNoEndOnRecordClearsOutAndRecordsNothing() {
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessEarnBackActive)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessEarnBackActive))
+        XCTAssertEqual(shield.clearCallCount, 1, "the shields come down")
+        XCTAssertEqual(resumed, 0)
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// T3b, P1-A (register addendum 53). `handleGoalMet` / `handleExpired` append the record and
+    /// clear only the goal keys; the marker and the session keys go with `SessionService`'s phase
+    /// move. A process that dies between the two leaves the marker with no goal keys: the terminal
+    /// already ran, so the restore clears out and records nothing.
+    ///
+    /// *** NAMED MUTANTS `m4-goal-from-config` (restore from `CompoundFitnessGoal.fromOnboarding()`):
+    /// the window is resumed and decided a second time; dies. `m4-clearout-keeps-session` (drop
+    /// `clearActiveSession()` from the clear-out): the end stays on record; dies. ***
+    func testRestoreAfterATerminalAlreadyRanRecordsNothing() {
+        seedEarnBackAfterKill(endingIn: -600)
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)   // the terminal cleared them
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(resumed, 0, "the window is not decided a second time")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessEarnBackActive))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd), "the session keys go with it")
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// The clear-out with the end still ahead: the session keys go, so a later reconcile cannot
+    /// bring the hour back as `.active`.
+    ///
+    /// *** NAMED MUTANT `m4-clearout-keeps-session`: the second reconcile resumes the hour; dies. ***
+    func testRestoreClearOutWithTheEndAheadClearsTheSession() {
+        seedEarnBackAfterKill(endingIn: 1_200)
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(shield.clearCallCount, 1, "the shields come down")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionStartedAt))
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionActiveTargetSeconds))
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .idle, "clearActiveSession ran, so nothing comes back")
+        XCTAssertEqual(resumed, 0)
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// FR, I-1 (2026-10-01, whole-branch review; register addendum 54). A window iOS already ended
+    /// leaves the marker set; a start before any `reconcile()` (the watch) begins an ordinary hour
+    /// over it. Starting the hour clears the marker, so a kill during that hour comes back as the
+    /// hour, never as earn back.
+    ///
+    /// *** NAMED MUTANT `m4-start-keeps-marker` (drop the marker removal in `startSession`): the
+    /// fresh reconcile restores the hour as earn back and resumes the poller; dies. ***
+    func testStartingAnHourClearsAStaleEarnBackMarker() {
+        BlockedApps.requiresSomethingToShield = false
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
+        }
+        seedEarnBackAfterKill(endingIn: -600)   // the stale marker, with a goal still on record
+        let first = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                   shieldService: MockShieldEnforcement())
+        XCTAssertTrue(first.startSession(durationMinutes: 25, activitySelection: FamilyActivitySelection()), "precondition: the hour starts")
+
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: MockShieldEnforcement())
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        guard case .active = svc.phase else {
+            return XCTFail("the hour comes back as the hour (phase \(svc.phase))")
+        }
+        XCTAssertEqual(resumed, 0, "no earn back is resumed over an ordinary hour")
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
+    /// The restore judges the window's goal, the one the poller persisted, never the member's
+    /// settings now (review R3).
+    ///
+    /// *** NAMED MUTANT `m4-goal-from-config`: the resumed goal is the calories config; dies. ***
+    func testRestoreResumesTheWindowsGoalNotTheCurrentConfig() {
+        let onboardingKeys = [AppGroup.Keys.fitnessPrimaryType, AppGroup.Keys.caloriesBenchmark,
+                              AppGroup.Keys.activeMinutesEnabled]
+        let saved = onboardingKeys.map { AppGroup.defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(onboardingKeys, saved) { AppGroup.defaults.set(value, forKey: key) }
+        }
+        let window = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 9_000),
+                                         secondary: FitnessGoal(type: .exerciseMinutes, target: 20))
+        let end = seedEarnBackAfterKill(endingIn: 1_200, goal: window)
+        AppGroup.defaults.set(FitnessGoalType.activeCalories.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
+        AppGroup.defaults.set(600, forKey: AppGroup.Keys.caloriesBenchmark)
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.activeMinutesEnabled)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        var resumed: [CompoundFitnessGoal] = []
+        svc.resumeFitnessEarnBack = { goal, _ in resumed.append(goal) }
+
+        svc.reconcile()
+
+        XCTAssertEqual(svc.phase, .fitnessConsequenceActive(scheduledEnd: end))
+        XCTAssertEqual(resumed, [window])
+    }
+
+    /// The reader: a goal needs a known type and a target above 0; a secondary needs both too.
+    func testEarnBackGoalOnRecordReadsOnlyACompleteGoal() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "com.tithe.tests.earnBackGoal.\(UUID().uuidString)"))
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "no keys")
+
+        d.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "no type")
+        d.set("notAType", forKey: AppGroup.Keys.fitnessGoalType)
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "an unknown type")
+        d.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        d.set(0.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        XCTAssertNil(SessionService.earnBackGoalOnRecord(d), "a zero target")
+
+        d.set(8_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        d.set(FitnessGoalType.exerciseMinutes.rawValue, forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+        d.set(0.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        XCTAssertEqual(SessionService.earnBackGoalOnRecord(d),
+                       CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000)), "a zero secondary is dropped")
+
+        d.set(20.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        XCTAssertEqual(SessionService.earnBackGoalOnRecord(d),
+                       CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000),
+                                           secondary: FitnessGoal(type: .exerciseMinutes, target: 20)))
+    }
+
+    /// A live earn back (this process) is not restored again on a foreground.
+    ///
+    /// *** NAMED MUTANT `m4-any-phase` (drop `phase == .idle`): the poller is resumed again; dies. ***
+    func testReconcileLeavesALiveEarnBackAlone() {
+        let end = seedEarnBackAfterKill(endingIn: 1_200)
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(), shieldService: shield)
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: end)
+
+        svc.reconcile()
+
+        XCTAssertEqual(resumed, 0)
+        XCTAssertEqual(shield.reapplyCallCount, 0)
+        XCTAssertEqual(svc.phase, .fitnessConsequenceActive(scheduledEnd: end))
+    }
+
+    /// *** NAMED MUTANT `m4-no-set` (delete the marker write in `chooseFitnessEarnBack`): dies. ***
+    func testEnteringEarnBackSetsTheMarker() {
+        resetFitnessBreakCountKeys()
+        resetEarnBackBaselineKeys()
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+        defer {
+            resetFitnessBreakCountKeys()
+            resetEarnBackBaselineKeys()
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.healthReadsVerified)
+        }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+
+        svc.chooseFitnessEarnBack()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            return XCTFail("precondition: earn back began (phase \(svc.phase))")
+        }
+        XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessEarnBackActive))
+    }
+
+    /// M4F-4 (2026-10-01, T3b re-read P3-2 hardening). The marker is set synchronously, but the goal
+    /// keys used to be written only by `startGoalPolling` inside the async trigger Task; a death
+    /// between the two cleared out on relaunch (P1-A reads absent goal keys as "already recorded").
+    /// So at the moment the marker is set the window's goal is already on record, before the trigger
+    /// Task runs, and the progress on record is rewritten as it was, never zeroed.
+    ///
+    /// *** NAMED MUTANT `m4f-marker-before-goal` (the marker write moved above the goal persist): dies. ***
+    func testTheWindowGoalIsOnRecordWhenTheMarkerIsSet() {
+        final class AtMarker { var seen = false; var goal: CompoundFitnessGoal?; var current: Double? }
+        let marker = AppGroup.Keys.fitnessEarnBackActive
+        func reset() {
+            resetFitnessBreakCountKeys()
+            resetEarnBackBaselineKeys()
+            CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
+            AppGroup.defaults.removeObject(forKey: marker)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.healthReadsVerified)
+        }
+        reset()
+        defer { reset() }
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        // No goal on record yet, only the progress the decision screen read.
+        CompoundFitnessGoal.clearKeys(from: AppGroup.defaults)
+        AppGroup.defaults.set(4_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        let windowGoal = CompoundFitnessGoal.fromOnboarding()
+
+        let atMarker = AtMarker()
+        let token = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
+                                                           object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated {
+                guard !atMarker.seen, AppGroup.defaults.bool(forKey: marker) else { return }
+                atMarker.seen = true
+                atMarker.goal = SessionService.earnBackGoalOnRecord(AppGroup.defaults)
+                atMarker.current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+
+        svc.chooseFitnessEarnBack()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            return XCTFail("precondition: earn back began (phase \(svc.phase))")
+        }
+        XCTAssertNotNil(windowGoal, "precondition: a goal is configured")
+        XCTAssertTrue(atMarker.seen, "the marker write was observed")
+        XCTAssertEqual(atMarker.goal, windowGoal, "the window's goal is on record when the marker is set")
+        XCTAssertEqual(atMarker.current, 4_000, "the progress on record is kept, not zeroed")
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent), 4_000,
+                       "before the trigger Task runs, nothing has zeroed the progress")
+    }
+
+    /// *** NAMED MUTANTS `m4-completed-keeps`, `m4-expired-keeps`, `m4-carry-keeps`, `m4-idle-keeps`,
+    /// `m4-purge-keeps` (delete the marker removal at that one site): each dies on its own assertion. ***
+    func testEveryEarnBackExitClearsTheMarker() {
+        resetFitnessBreakCountKeys()
+        resetEarnBackBaselineKeys()
+        defer { resetFitnessBreakCountKeys(); resetEarnBackBaselineKeys() }
+        let marker = AppGroup.Keys.fitnessEarnBackActive
+        let svc = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        let end = Date().addingTimeInterval(1_800)
+
+        AppGroup.defaults.set(true, forKey: marker)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: end)
+        svc.enterFitnessConsequenceCompleted()
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: marker), "goal met")
+
+        AppGroup.defaults.set(true, forKey: marker)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: end)
+        svc.enterFitnessConsequenceExpired()
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: marker), "time ran out")
+
+        AppGroup.defaults.set(true, forKey: marker)
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: end)
+        svc.chooseFitnessDebt()
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: marker), "carried forward from earn back (M2)")
+
+        AppGroup.defaults.set(true, forKey: marker)
+        svc.returnToIdle()
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: marker), "back to idle")
+
+        AppGroup.defaults.set(true, forKey: marker)
+        AppGroup.defaults.set(end.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        SessionService.purgeStaleSessionState(reason: "test")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: marker), "purged with the session keys")
+    }
+
+    // MARK: - Step 3, M6 (founder conversion, register section T addendum 45; addendum 51)
+
+    /// U2 "End now": the hour ends with nothing charged. `.interrupted`, no trigger, no fitness
+    /// break, the shields down once, the session keys gone, `.idle`.
+    ///
+    /// *** NAMED MUTANTS `m6-via-confirm` (route through `requestEarlyExit` + `confirmEarlyExit`),
+    /// `m6-outcome` (`.earlyExit`), `m6-trigger` (add a `consequenceService.trigger` call in a
+    /// `Task`), `m6-break` (add `FitnessDebtManager.incrementBreakCount()`), `m6-keys` (delete
+    /// `clearActiveSession()`): each dies on its own assertion. ***
+    func testEndingAnHourWithAccessRevokedChargesNothingAndRecordsAnInterruption() async {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let spy = SpyConsequenceService()
+        let noCharge = expectation(description: "no consequence is triggered")
+        noCharge.isInverted = true
+        spy.onTrigger = { noCharge.fulfill() }
+        let svc = SessionService(store: store, notificationService: MockNotificationService(),
+                                 consequenceService: spy, shieldService: shield)
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        let breaksBefore = FitnessDebtManager.currentWeeklyBreakCount()
+        let clearsBefore = shield.clearCallCount
+
+        svc.endHourAccessRevoked()
+        await fulfillment(of: [noCharge], timeout: 0.5)
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(store.recordedSessions.map(\.outcome), [.interrupted], "the time is not counted as reclaimed")
+        XCTAssertEqual(spy.triggerCount, 0, "nothing is charged")
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), breaksBefore, "no fitness break is counted")
+        XCTAssertEqual(shield.clearCallCount - clearsBefore, 1)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive))
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd), 0,
+                       "the hour cannot come back on a relaunch")
+    }
+
+    /// *** NAMED MUTANT `m6-no-guard` (delete the phase guard): ending outside an hour records one; dies. ***
+    func testEndingWithAccessRevokedOutsideARunningHourDoesNothing() {
+        let store = MockSessionStore()
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+
+        svc.endHourAccessRevoked()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+        XCTAssertEqual(shield.clearCallCount, 0)
+    }
+
+    /// U2F, I2 (2026-10-01, U2 review): End now stops the hour's timer. A 0-minute hour's next
+    /// tick would otherwise complete it naturally after End now had recorded it: a second record,
+    /// `.completed`, counted as reclaimed, and the phase off `.idle`.
+    ///
+    /// *** NAMED MUTANT `m6-timer` (delete `stopTimer()` from `endHourAccessRevoked`, working tree
+    /// only, restored by edit): the tick records `.completed` and leaves `.idle`; dies here and on
+    /// the source scan below. ***
+    func testEndingWithAccessRevokedStopsTheHoursTimer() async {
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+        svc.startSessionWithoutShields(durationMinutes: 0, selectedAppNames: ["Instagram"])
+        guard svc.phase.isRunningFocusSession else { return XCTFail("precondition: the hour runs (\(svc.phase))") }
+
+        svc.endHourAccessRevoked()
+        let tickWindow = expectation(description: "a tick has had time to fire")
+        tickWindow.isInverted = true
+        await fulfillment(of: [tickWindow], timeout: 1.5)
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(store.recordedSessions.map(\.outcome), [.interrupted], "exactly one record, and no natural completion")
+    }
+
+    /// The belt to the behaviour above: the method names no money and no strike.
+    ///
+    /// *** NAMED MUTANT `m6-trigger` dies here too, without waiting. ***
+    func testEndHourAccessRevokedNamesNoConsequenceBreakOrStrike() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/SessionService.swift"))
+        let start = try XCTUnwrap(code.range(of: "func endHourAccessRevoked() {"))
+        // The method's own closing brace sits at four spaces; every inner brace is deeper.
+        let end = try XCTUnwrap(code.range(of: "\n    }\n", range: start.upperBound..<code.endIndex))
+        let fn = String(code[start.upperBound..<end.lowerBound])
+        for forbidden in ["trigger(", "incrementBreakCount", "confirmEarlyExit", "confirmTitheAndExit", "Strike"] {
+            XCTAssertFalse(fn.contains(forbidden), "endHourAccessRevoked names \(forbidden)")
+        }
+        XCTAssertTrue(fn.contains("outcome: .interrupted"))
+        // U2F, I2: `m6-timer` dies here too.
+        XCTAssertTrue(fn.contains("stopTimer()"), "End now stops the hour's timer")
     }
 
     /// B2 review tripwire (2026-09-30): E6's components agree with the debt the mint stores, for a

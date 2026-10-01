@@ -2683,3 +2683,12 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Her picture review: S5 foot and photo on short phones, Health-unverified to E9, S3 refusal at 16, sentence lines at 16, E1 tiles from the hero, E7 tracks paired, E6 unit, seeds, the Health expression mirror, labels-only pin, and T11 (every sheet and cover obeys the 100% text cap). `b7db39e5..92bad0f7` on `staged/step3-setup` | `92bad0f7` | +14 | pins in RedesignSessionLoopFlowPinTests, RedesignSessionLoopMappingTests, SessionLoopPinTests and the type-ceiling scan |
 
 2937 +14 = **2951**, the count the suite executed (`Executed 2951 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `92bad0f7`: backend 153/153, Release build. Flag sites 32; no gated file.
+
+
+## 2026-10-01 — floor 2951 → 3004 (U2, M4, P-165; register T addenda 45, 51, 53, 54)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| M4 earn-back restore (T1 to T3, T3b, M4F); U2 paused shield and End now (T4 to T6, U2F); the P-165 gift headline (T7); E7 unreadable (T7b, U2F); the whole-branch review fixes (FR). `02181ae6..465bb5ed` on `staged/u2-m4` | `465bb5ed` | +53 | SessionServiceTests, FitnessConsequenceTests, SessionLoopPinTests, RedesignSessionLoopFlowPinTests, RedesignSessionLoopMappingTests and others |
+
+2951 +53 = **3004**, the count the suite executed (`Executed 3004 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `465bb5ed`: backend 153/153, Release build. Flag sites 32. Gated edits only in `SessionService` and `FitnessConsequenceService`, each named by the plan and covered by addenda 45, 51, 53 and 54.

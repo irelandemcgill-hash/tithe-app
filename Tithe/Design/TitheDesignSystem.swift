@@ -2568,6 +2568,11 @@ enum TitheAnimation {
     /// Content reveal, card expansion.
     static let slow = Animation.easeOut(duration: durationSlow)
 
+    /// The house screen dissolve (about 400 ms ease-in-out; screen changes dissolve, never slide).
+    /// Pair it with `.transition(.opacity)`: opacity only, so it is kept under Reduce Motion, where
+    /// a cross-fade is the recommended substitute for movement. U2F (2026-10-01): S5 and U2 swap by it.
+    static let dissolve = Animation.easeInOut(duration: durationSlow)
+
     /// Screen entrance, first appearance.
     static let entrance = Animation.easeOut(duration: durationEntrance)
 
