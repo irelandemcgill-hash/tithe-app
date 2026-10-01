@@ -826,6 +826,27 @@ final class AppleTokenRevocationTests: XCTestCase {
                      "a refused second request never says the account was not deleted while the first may succeed")
     }
 
+    /// Security review LOW 10 (fix round 2026-09-30): a second `authorize` on the same instance
+    /// is refused before it touches the request, the controller or the first call's
+    /// continuation, which would otherwise be overwritten and never resumed. A source scan,
+    /// because calling `authorize` in a test would present Apple's real sheet.
+    /// *** NAMED MUTANT (reauthorizer-overwrites) — delete the `continuation == nil` guard:
+    ///     dies here. ***
+    func test_aSecondAuthorizeNeverOverwritesTheFirst() throws {
+        let raw = try RedesignSourceScan.sourceFile("Tithe/Services/AppleTokenRevocation.swift")
+        let code = RedesignSourceScan.codeOnly(raw)
+        guard let fn = code.range(of: "func authorize(nonceHash: String) async throws -> ASAuthorizationAppleIDCredential {"),
+              let refuse = code.range(of: "guard continuation == nil else { throw AlreadyAuthorizing() }", range: fn.upperBound..<code.endIndex),
+              let request = code.range(of: "ASAuthorizationAppleIDProvider().createRequest()", range: fn.upperBound..<code.endIndex),
+              let store = code.range(of: "self.continuation = continuation", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("authorize refuses a second call before building a request")
+        }
+        XCTAssertLessThan(refuse.lowerBound, request.lowerBound)
+        XCTAssertLessThan(refuse.lowerBound, store.lowerBound)
+        XCTAssertFalse(raw.contains("holds itself"),
+                       "the caller's local keeps the reauthorizer alive; the controller's delegate is weak")
+    }
+
     /// *** NAMED MUTANT (confirm-drops-apple-line) — return the base message for Apple members:
     ///     dies here. ***
     func test_theConfirmationTellsAnAppleMemberAppleWillAsk() {

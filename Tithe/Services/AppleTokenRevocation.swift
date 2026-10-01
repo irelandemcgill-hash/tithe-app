@@ -70,16 +70,23 @@ enum AppleRevocationRegister {
 
 /// One Apple re-authorization, awaited. Used only at account deletion, so the sign-in
 /// delegate on `AuthService` (`:108-150`) and its pins stay untouched. Single use: make one
-/// per attempt; the instance holds itself and its controller until Apple answers.
+/// per attempt. The caller's local reference keeps the instance alive across the await (the
+/// controller holds its delegate weakly); the instance holds its controller until Apple answers.
 @MainActor
 final class AppleReauthorizer: NSObject, ASAuthorizationControllerDelegate,
                                ASAuthorizationControllerPresentationContextProviding {
+
+    /// A second `authorize` while the first is waiting for Apple. Security review LOW 10.
+    struct AlreadyAuthorizing: Error {}
 
     private var continuation: CheckedContinuation<ASAuthorizationAppleIDCredential, Error>?
     private var controller: ASAuthorizationController?
 
     /// Presents Apple's sheet. No scopes: a re-authorization needs no name or email.
+    /// A second call while one is waiting throws, and never replaces the first call's
+    /// continuation (which would then never be resumed).
     func authorize(nonceHash: String) async throws -> ASAuthorizationAppleIDCredential {
+        guard continuation == nil else { throw AlreadyAuthorizing() }
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = []
         request.nonce = nonceHash
