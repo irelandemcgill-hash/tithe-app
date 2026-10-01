@@ -75,6 +75,7 @@ struct Screen12_NotificationsPriming: View {
                     "One trial reminder before your trial ends. That is all."
                 ]
             )
+            .titheTypeCeiling()
         }
     }
 }

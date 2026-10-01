@@ -92,6 +92,7 @@ struct AuditCheckInView: View {
         }
         .fullScreenCover(isPresented: $showRetakeAudit) {
             AuditRetakeView()
+                .titheTypeCeiling()
         }
         .presentationDetents([.medium, .large])
     }

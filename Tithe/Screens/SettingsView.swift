@@ -178,6 +178,7 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showStartingSchedule) {
             StartingScheduleFlowView()
+                .titheTypeCeiling()
         }
     }
 
@@ -300,6 +301,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCalendarDeniedSheet) {
             calendarDeniedSheet
+                .titheTypeCeiling()
         }
     }
 
@@ -801,6 +803,7 @@ struct SettingsView: View {
                         showingPlaidLink = false
                     }
                 )
+                .titheTypeCeiling()
             }
         }
     }
@@ -1036,18 +1039,23 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showValuesQuiz) {
             ValuesQuizContainerView()
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showMethodSwitcher) {
             MethodSwitcherSheet()
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showCharityPicker) {
             Screen9C_CharityPicker(settingsMode: true)
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showFitnessEditor) {
             FitnessGoalEditorSheet()
+                .titheTypeCeiling()
         }
         .sheet(isPresented: $showMonthlyStandardEditor) {
             MonthlyStandardEditorSheet()
+                .titheTypeCeiling()
         }
     }
 
@@ -1100,6 +1108,7 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showRetakeAudit) {
             AuditRetakeView()
+                .titheTypeCeiling()
         }
     }
 

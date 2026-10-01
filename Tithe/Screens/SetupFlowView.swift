@@ -138,6 +138,7 @@ struct SetupFlowView: View {
                 secondaryAction: { dismissHealthGate() },
                 backAction: { dismissHealthGate() }
             )
+            .titheTypeCeiling()
         }
         // U-6 (UX audit 2026-09-20). FD-103's picker, at the review step's own gate.
         .familyActivityPicker(isPresented: $isPickerPresented, selection: $activitySelection)

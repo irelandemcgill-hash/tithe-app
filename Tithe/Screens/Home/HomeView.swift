@@ -1145,11 +1145,13 @@ struct HomeView: View {
                 // the upsell once isInTrial updates (dashboard's own note).
                 if inTrial { evaluateUpsell() }
             }
-            .fullScreenCover(isPresented: $showingSetup) { setupCover }
-            .fullScreenCover(isPresented: activeCoverBinding) { activeCover }
-            .fullScreenCover(isPresented: terminalCoverBinding) { terminalCover }
-            .fullScreenCover(isPresented: $showUpsellModal) { upsellCover }
-            .sheet(isPresented: $showSavePresetSheet) { savePresetSheet }
+            // T11 (2026-09-30): presented content does not inherit the root's text-size cap, so
+            // each cover and sheet applies `titheTypeCeiling()` to its own content.
+            .fullScreenCover(isPresented: $showingSetup) { setupCover.titheTypeCeiling() }
+            .fullScreenCover(isPresented: activeCoverBinding) { activeCover.titheTypeCeiling() }
+            .fullScreenCover(isPresented: terminalCoverBinding) { terminalCover.titheTypeCeiling() }
+            .fullScreenCover(isPresented: $showUpsellModal) { upsellCover.titheTypeCeiling() }
+            .sheet(isPresented: $showSavePresetSheet) { savePresetSheet.titheTypeCeiling() }
             // Obligation plan Task 2, site (i): both ledger destinations render the redesign push
             // under the flag; Release keeps the shipped `LedgerView()` at both, unchanged.
             //
@@ -1185,6 +1187,7 @@ struct HomeView: View {
                         .presentationBackground(TitheDark.tile)
                         .presentationCornerRadius(TitheDark.sheetTopRadius)
                         .presentationDragIndicator(.visible)
+                        .titheTypeCeiling()
                 }
             }
             #else

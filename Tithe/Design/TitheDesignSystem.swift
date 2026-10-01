@@ -3065,6 +3065,15 @@ enum TitheAccessibility {
     static let voiceOverDwellMultiplier: Double = 2
 }
 
+// MARK: - Text-size ceiling
+
+extension View {
+    /// The founder's text-size ceiling (ruling 2026-09-19: "i want to cap text at 100%").
+    /// Presented content (sheets, full-screen covers) does not inherit the root's
+    /// environment cap, so every presenter's content applies it too.
+    func titheTypeCeiling() -> some View { dynamicTypeSize(...DynamicTypeSize.large) }
+}
+
 // MARK: - Tithe Logo View
 
 /// Displays the Tithe logo — uses the asset catalog image if available,

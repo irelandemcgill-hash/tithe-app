@@ -326,6 +326,7 @@ struct Screen3_SignIn: View {
                     "Built into every Apple device you own."
                 ]
             )
+            .titheTypeCeiling()
         }
     }
 
@@ -478,6 +479,7 @@ struct Screen3_SignIn: View {
         .sheet(isPresented: $showEmailSheet) {
             EmailAuthSheet(mode: pane == .create ? .create : .signIn)
                 .environmentObject(authService)
+                .titheTypeCeiling()
         }
     }
 

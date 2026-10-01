@@ -61,6 +61,7 @@ struct RedesignConsequenceClaimFlow: View {
             // Hunt #18's picker, as B4 presents it: a gift with no cause set goes to the picker.
             .sheet(isPresented: $isPresentingCausePicker) {
                 Screen9C_CharityPicker(settingsMode: true)
+                    .titheTypeCeiling()
             }
         }
     }

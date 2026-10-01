@@ -398,6 +398,7 @@ struct SessionSetupView: View {
                     boardPathChooserShown = false
                 }
             )
+            .titheTypeCeiling()
         }
         .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
         // FD-108, the whole of the fix's surface. NOT a new screen: this is the shipped
@@ -423,8 +424,9 @@ struct SessionSetupView: View {
                 // Step 3, Task 8: the board layout's gate draws S1h; the shipped route is unchanged.
                 sessionVariant: boardLayout
             )
+            .titheTypeCeiling()
         }
-        .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
+        .sheet(isPresented: $showWheelSheet) { durationWheelSheet.titheTypeCeiling() }
         .onChange(of: activitySelection) { _, newSelection in
             // A2 fix round, item 1: the restore's own echo persists nothing.
             if Self.isRestoreEcho(newSelection, restored: restoredSelection) {
@@ -747,6 +749,7 @@ struct SessionSetupView: View {
                             showPathChooser = false
                         }
                     )
+                    .titheTypeCeiling()
                 }
                 Spacer()
                 pathDestinationLine

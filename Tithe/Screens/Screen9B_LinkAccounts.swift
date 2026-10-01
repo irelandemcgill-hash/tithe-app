@@ -113,6 +113,7 @@ struct Screen9B_LinkAccounts: View {
                         showingPlaidLink = false
                     }
                 )
+                .titheTypeCeiling()
             }
         }
         // Redact in the App Switcher snapshot — institution names, account

@@ -437,6 +437,7 @@ struct RedesignCommunityPlaceholder: View {
         }
         .sheet(isPresented: $isSharing) {
             RedesignShareSheet(activityItems: [Copy.shareText])
+                .titheTypeCeiling()
         }
     }
 }

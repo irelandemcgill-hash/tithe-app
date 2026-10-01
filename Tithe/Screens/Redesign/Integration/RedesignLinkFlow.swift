@@ -190,6 +190,7 @@ private struct LinkAccountsPlaidSheetModifier: ViewModifier {
                         },
                         onExit: { bridge.resolvePresentation(.exited) }
                     )
+                    .titheTypeCeiling()
                 }
             }
             .onDisappear { bridge.abandonPresentation() }

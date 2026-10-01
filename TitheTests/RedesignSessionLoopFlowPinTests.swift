@@ -2368,4 +2368,63 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             XCTAssertEqual(found, screen.labels, "\(screen.screen): type under 16 only on its named labels")
         }
     }
+
+    // MARK: - T11 (2026-09-30, fix round C): covers and sheets obey the 100% text cap
+
+    /// Every Swift file under `Tithe/` except `Tithe/Debug/`, as (repository-relative path, code
+    /// with `//` comments stripped).
+    private static func appSourceFiles(from filePath: String = #filePath) throws -> [(path: String, code: String)] {
+        var root = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: root.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = root.deletingLastPathComponent()
+            guard parent.path != root.path else { throw NSError(domain: "pin", code: 1) }
+            root = parent
+        }
+        let app = root.appendingPathComponent("Tithe")
+        guard let walker = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) else {
+            throw NSError(domain: "pin", code: 2)
+        }
+        var files: [(path: String, code: String)] = []
+        for case let url as URL in walker where url.pathExtension == "swift" {
+            let relative = String(url.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
+            if relative.hasPrefix("Tithe/Debug/") { continue }
+            files.append((relative, codeOnly(try String(contentsOf: url, encoding: .utf8))))
+        }
+        return files.sorted { $0.path < $1.path }
+    }
+
+    private static func occurrences(of needle: String, in code: String) -> Int {
+        code.components(separatedBy: needle).count - 1
+    }
+
+    /// The founder's cap ("i want to cap text at 100%", 2026-09-19) is set at the root, and
+    /// presented content does not inherit it: the fix-b capture drew the S5 cover at AX5. So every
+    /// `.fullScreenCover(` and `.sheet(` presenter applies `.titheTypeCeiling()` to its content.
+    ///
+    /// *** NAMED MUTANT `fixd-s5-uncapped` (the ceiling removed from HomeView's `activeCover`): dies. ***
+    func test_everyPresenterAppliesTheTypeCeiling() throws {
+        let files = try Self.appSourceFiles()
+        var short: [String: String] = [:]
+        var presenters = 0
+        for file in files {
+            let count = Self.occurrences(of: ".fullScreenCover(", in: file.code)
+                + Self.occurrences(of: ".sheet(", in: file.code)
+            presenters += count
+            let ceilings = Self.occurrences(of: ".titheTypeCeiling()", in: file.code)
+            if ceilings < count { short[file.path] = "\(ceilings) ceilings for \(count) presenters" }
+        }
+        XCTAssertGreaterThanOrEqual(presenters, 54, "the scan reads the app's presenters")
+        XCTAssertEqual(short, [:], "every presenter caps its content's text size")
+    }
+
+    /// The root keeps the ceiling, through the one modifier, and the modifier caps at `.large`.
+    func test_rootKeepsTheTypeCeiling() throws {
+        let app = Self.codeOnly(try Self.repositoryFile("Tithe/TitheApp.swift"))
+            .split(separator: "\n").filter { !$0.allSatisfy(\.isWhitespace) }.joined(separator: "\n")
+        XCTAssertTrue(app.contains(".preferredColorScheme(.dark)\n            .titheTypeCeiling()"),
+                      "the WindowGroup's root content applies the ceiling")
+        XCTAssertFalse(app.contains("DynamicTypeSize.large"), "the root cap is the shared modifier, not its own literal")
+        let tokens = Self.codeOnly(try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift"))
+        XCTAssertTrue(tokens.contains("func titheTypeCeiling() -> some View { dynamicTypeSize(...DynamicTypeSize.large) }"))
+    }
 }

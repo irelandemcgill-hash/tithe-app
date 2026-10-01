@@ -40,6 +40,7 @@ struct ScheduleListView: View {
                 ScheduleEditorView(schedule: selectedSchedule)
                     .environmentObject(scheduleService)
             }
+            .titheTypeCeiling()
         }
     }
 

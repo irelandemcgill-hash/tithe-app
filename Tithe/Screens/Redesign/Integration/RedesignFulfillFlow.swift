@@ -177,12 +177,14 @@ struct RedesignFulfillFlow: View {
         // here because this is where the member asked to give and the cause is missing.
         .sheet(isPresented: $isPresentingCausePicker) {
             Screen9C_CharityPicker(settingsMode: true)
+                .titheTypeCeiling()
         }
         // Step 3, Task 15 (Q20). Closing the link sheet re-renders this one, which re-reads the
         // link state (`settlementService.hasLinkedDestination`), so a completed link turns the
         // sheet into the linked B4.
         .sheet(isPresented: $isPresentingLink, onDismiss: { storedNames.reload() }) {
             B4LinkSheet(bankService: bankService, state: onboardingState) { isPresentingLink = false }
+                .titheTypeCeiling()
         }
         // Step 2, Task 8b: B4 is a SHEET now (`HomeView`, `.sheet(isPresented: $isPresentingFulfill)`),
         // not a push, so the push chrome (`titheRedesignPush()`: hide the shell's bar and the nav

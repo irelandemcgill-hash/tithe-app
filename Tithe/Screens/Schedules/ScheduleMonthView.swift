@@ -99,6 +99,7 @@ struct ScheduleMonthView: View {
                 ScheduleEditorView(schedule: selectedSchedule)
                     .environmentObject(scheduleService)
             }
+            .titheTypeCeiling()
         }
         .navigationDestination(item: $pushedDay) { day in
             ScheduleDayView(date: day.date)

@@ -217,6 +217,7 @@ struct ClarityHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showAudit) {
             AuditRetakeView()
+                .titheTypeCeiling()
         }
     }
 }
