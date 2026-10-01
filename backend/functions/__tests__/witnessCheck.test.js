@@ -801,4 +801,24 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
     expect(res.outcome).toBe("noMatch");
     expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
   });
+
+  // ENG-3 review X1: the withdraw guard must read the LIVE list. A pending row
+  // added AND removed in this drain is not live money; if the guard read
+  // `candidates` it would count pend-z as settling ob-1 and fall through to a
+  // fresh match instead of withdrawing.
+  test("pending match removed, and a NEW same-amount pending added AND removed in the same drain: withdrawn, doc deleted", async () => {
+    // *** NAMED MUTANT M-X1 — the withdraw guard's firstMatch reads `candidates`, not `live`. Dies here.
+    await storePendingMatch();
+    drain({
+      added: [settlingTxn({ transaction_id: "pend-z", pending: true })],
+      removed: [
+        { transaction_id: "pend-1", account_id: DEST },
+        { transaction_id: "pend-z", account_id: DEST },
+      ],
+    });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("withdrawn");
+    expect(res.results["ob-1"]).toEqual({ outcome: "withdrawn" });
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+  });
 });
