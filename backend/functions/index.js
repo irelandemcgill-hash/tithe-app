@@ -1256,12 +1256,17 @@ exports.recordConsent = onCall(
 );
 
 /**
- * revokeBankAuthorization — full ACH revocation (Nacha: the user can stop debits).
+ * revokeBankAuthorization — "Remove linked accounts" (SettingsView), server half.
  *
- * Removes the user's Dwolla funding sources (POST removed:true) so no further debit
- * can resolve, clears the stored funding URLs, and writes an auditable revocation
- * record. The verified Customer is left intact so the user can re-link later. Does
- * NOT touch already-owed obligations — revocation stops FUTURE debits only.
+ * ENG-3 C-3 (register §T addendum 52): ends Tithe's Plaid access. Calls Plaid
+ * itemRemove for every users/{uid}/plaidItems doc (best-effort, per Item),
+ * deletes every Item doc, clears the plaidNeedsRelink* flags (they name an Item
+ * that no longer exists) and the legacy Dwolla funding URLs, and keeps the
+ * auditable `ach_revocation` record. Does NOT touch already-owed obligations.
+ * The member can re-link at any time; that creates a fresh Item.
+ *
+ * Response: { success: true, removedItems: number } — the client reads
+ * `success` only (BankConnectionService.revokeBankAuthorization).
  */
 exports.revokeBankAuthorization = onCall(
   { region: "us-central1" },
@@ -1272,21 +1277,41 @@ exports.revokeBankAuthorization = onCall(
 
     const uid = request.auth.uid;
     const userRef = db.collection("users").doc(uid);
-    const userDoc = await userRef.get();
-    const data = userDoc.exists ? userDoc.data() : {};
+
+    // ENG-3 C-3: itemRemove per Item is BEST-EFFORT — one Plaid failure is
+    // logged (doc id only, never the token) and blocks neither the other Items
+    // nor the response; the doc is deleted regardless, because the member asked
+    // for the link to be gone and the witness must stop reading it. Same
+    // posture as deleteAccount's step 1. A Firestore failure still fails the
+    // call: the client then keeps its local state and the member can retry (a
+    // second itemRemove on an already-removed Item is caught here).
+    const itemsSnap = await userRef.collection("plaidItems").get();
+    let removedItems = 0;
+    for (const doc of itemsSnap.docs) {
+      const accessToken = doc.get("accessToken");
+      if (accessToken) {
+        try {
+          await plaidClient.itemRemove({ access_token: accessToken });
+        } catch (plaidErr) {
+          console.warn(`[revokeBankAuthorization] itemRemove failed for ${doc.id}:`, plaidErr.message);
+        }
+      }
+      await doc.ref.delete();
+      removedItems += 1;
+    }
 
     // The Dwolla remove-funding-source calls that lived here are gone with the
-    // rest of the integration (founder ruling 2026-08-06 — Dwolla priced out
-    // Jul 21; direction is verified self-transfer, Decisions #23-#27). No funding
-    // source can be created any more, so there is nothing to remove upstream.
-    // The Firestore cleanup below stays: it costs nothing and clears any legacy
-    // document that still carries these fields.
-
-    // Clear the stored funding URLs so no transfer path can resolve them.
+    // rest of the integration (founder ruling 2026-08-06). Clearing the legacy
+    // funding URLs costs nothing and cleans any document that still carries
+    // them. The relink flags go too: they name an Item that no longer exists.
     await userRef.set(
       {
         dwollaSourceFundingUrl: admin.firestore.FieldValue.delete(),
         dwollaDestFundingUrl: admin.firestore.FieldValue.delete(),
+        plaidNeedsRelink: admin.firestore.FieldValue.delete(),
+        plaidRelinkItemId: admin.firestore.FieldValue.delete(),
+        plaidRelinkReason: admin.firestore.FieldValue.delete(),
+        plaidRelinkAt: admin.firestore.FieldValue.delete(),
       },
       { merge: true }
     );
@@ -1302,7 +1327,7 @@ exports.revokeBankAuthorization = onCall(
       acceptedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    return { success: true };
+    return { success: true, removedItems };
   }
 );
 
