@@ -244,7 +244,97 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "currentSignals() must read the live flag, or the pure guard above is gating a constant")
     }
 
+    // MARK: - Philanthropy coming soon (register section T addendum 55, 2026-10-01)
+    //
+    // Her words: "plan Philanthropy coming soon". Delegated (item 5): an in-app launch constant,
+    // not a server switch. Philanthropy is DRAWN on every chooser and SELECTABLE on none, and a
+    // device that already holds `.cause` fails safe without its stored value being rewritten.
+
+    /// *** NAMED MUTANT `lp-true` (`static let philanthropy = true`): dies. ***
+    func testPhilanthropyIsComingSoonAtLaunch() {
+        XCTAssertFalse(LaunchAvailability.philanthropy, "addendum 55: Philanthropy is Coming soon at launch")
+        XCTAssertTrue(LaunchAvailability.isComingSoon(.cause))
+        XCTAssertFalse(LaunchAvailability.isComingSoon(.future))
+        XCTAssertFalse(LaunchAvailability.isComingSoon(.wellbeing))
+        XCTAssertFalse(LaunchAvailability.isComingSoon(nil), "no method is not a coming-soon method")
+        XCTAssertFalse(LaunchAvailability.isComingSoon(.cause, philanthropyAvailable: true),
+                       "turning Philanthropy on is this one constant")
+    }
+
+    /// One definition, no literal second source, and every consumer reads it.
+    ///
+    /// *** NAMED MUTANT `lp-second-source` (a second `static let philanthropy`, or a literal Bool
+    /// default for `philanthropyAvailable`, anywhere in the app, every directory under `Tithe/`
+    /// except `Debug`): dies. The per-consumer read is pinned at the real call sites (see
+    /// `availabilityReaders` and `testTheResolverReadsTheLaunchConstantAtItsCallSite`). ***
+    func testOneConstantAndTheWholeAppReadsIt() throws {
+        let literalDefault = try NSRegularExpression(pattern: #"philanthropyAvailable:\s*Bool\s*=\s*(true|false)"#)
+        var definitions = 0
+        for directory in Self.appDirectories {
+            for path in try RedesignSourceScan.swiftFiles(in: directory) {
+                let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
+                definitions += code.components(separatedBy: "static let philanthropy = ").count - 1
+                XCTAssertEqual(literalDefault.numberOfMatches(in: code, range: NSRange(code.startIndex..., in: code)), 0,
+                               "\(path): a literal default is a second source of truth; default to LaunchAvailability.philanthropy")
+            }
+        }
+        XCTAssertEqual(definitions, 1, "exactly one launch constant")
+        let home = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/OnboardingState.swift"))
+        XCTAssertTrue(home.contains("static let philanthropy = false"), "it lives beside TitheMethod")
+        for reader in Self.availabilityReaders {
+            let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(reader))
+            XCTAssertTrue(code.contains("LaunchAvailability."), "\(reader) must read the launch constant")
+        }
+    }
+
+    /// Fail safe for a device that already holds `.cause`: never preselected, never started on,
+    /// never rewritten. A stored Future keeps the savings precedent (it stands).
+    ///
+    /// *** NAMED MUTANTS `lp-preselect-cause` (`preselection` returns the stored value) and
+    /// `lp-guard-inverted` (`storedMethodMayStartAnHour` returns `isComingSoon`): each dies. ***
+    func testAStoredCauseIsNeitherPreselectedNorStartable() throws {
+        XCTAssertNil(LaunchAvailability.preselection(.cause))
+        XCTAssertEqual(LaunchAvailability.preselection(.future), .future, "the savings precedent: a stored Future stands")
+        XCTAssertEqual(LaunchAvailability.preselection(.wellbeing), .wellbeing)
+        XCTAssertNil(LaunchAvailability.preselection(nil))
+        XCTAssertEqual(LaunchAvailability.preselection(.cause, philanthropyAvailable: true), .cause)
+
+        let suite = "KillSwitchPathFilterTests.LaunchAvailability"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(LaunchAvailability.storedMethodMayStartAnHour(defaults: defaults), "nothing stored: the engine's own rules decide")
+        defaults.set(TitheMethod.cause.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        XCTAssertFalse(LaunchAvailability.storedMethodMayStartAnHour(defaults: defaults))
+        XCTAssertTrue(LaunchAvailability.storedMethodMayStartAnHour(defaults: defaults, philanthropyAvailable: true))
+        defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        XCTAssertTrue(LaunchAvailability.storedMethodMayStartAnHour(defaults: defaults))
+        defaults.set("not a method", forKey: AppGroup.Keys.selectedMethod)
+        XCTAssertTrue(LaunchAvailability.storedMethodMayStartAnHour(defaults: defaults),
+                      "an unreadable value is not a coming-soon path; the engine's nil handling applies, unchanged")
+    }
+
     // MARK: - Fixtures
+
+    /// Every app Swift directory (`swiftFiles(in:)` is not recursive): all of `Tithe/` except
+    /// `Tithe/Debug`, so a second source in `Components`, `Auth`, `Community`, `Habits`, `Paywall`
+    /// or `Quiz` is caught too.
+    private static let appDirectories = [
+        "Tithe", "Tithe/Components", "Tithe/Components/Redesign", "Tithe/Design", "Tithe/Models",
+        "Tithe/Screens", "Tithe/Screens/Auth", "Tithe/Screens/Community", "Tithe/Screens/Habits",
+        "Tithe/Screens/Home", "Tithe/Screens/Paywall", "Tithe/Screens/Quiz", "Tithe/Screens/Redesign",
+        "Tithe/Screens/Redesign/Integration", "Tithe/Screens/Schedules", "Tithe/Services",
+        "Tithe/Utilities", "Tithe/Views",
+    ]
+
+    /// Every consumer of the launch constant. Each later task appends its file in its own commit;
+    /// T10 checks the final list is exactly these seven.
+    private static let availabilityReaders: [String] = [
+        // T5: "Tithe/Screens/Screen6_Redirect.swift",
+        // T6: "Tithe/Services/RedirectRecommendationEngine.swift",
+        // T7: "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
+        // T8: "Tithe/TitheApp.swift", "Tithe/Services/CalendarService.swift", "Tithe/Services/WatchSessionBridge.swift",
+    ]
 
     private static let filteredForEach =
         "ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \\.self)"
