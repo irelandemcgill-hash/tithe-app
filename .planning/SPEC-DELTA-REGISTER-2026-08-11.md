@@ -956,3 +956,23 @@ Nothing is pushed: she pushes.
 - **The B4 gift line:** the sheet's Philanthropy headline drops the deadline the code never enforces (FD-129(c) open; `ObligationPolicy` never lapses a gift). It reads P-165 "Give $%@ to %@." (FINAL under this delegation). There is no days-left line for a gift. Home's `giveInstruction` (`HomeView.swift:~1433`) states the same unenforced deadline and is a follow-up proposal, not changed here.
 
 **Execution:** a written plan with a Gap Audit before any code (U2 + M6, M4, P-165), built on a fresh worktree from the lane head. The gated edits follow the payments engineer's money-path spec for the converted M4 and M6 (addendum 45). Each task gets a review and a payments-engineer read before landing. Nothing lands before her word.
+
+**§T addendum 52, 2026-10-01. Instruction, verbatim:** "convert ENG-3". This answers the launch board item "Four backend fixes, ENG-3", whose grant phrase reads "convert ENG-3 C-1, C-2, C-3, C-4". **Ruling: ENG-3 C-1 to C-4 are CONVERTED** as `.planning/audits/2026-09-22-holistic/ENG-3-money-storekit-backend-security.md` proposes them.
+- C-1, the server half: the witness selects the newest Item with `purpose === "destination"` and no longer falls back to the source. The client half already landed as M8.
+- C-2: `witnessCheck` consumes `removedIds`, so a removed pending match is withdrawn.
+- C-3: "Remove linked accounts" calls `itemRemove` per Item, deletes the Item docs and clears the relink fields.
+- C-4: `witness` is added to `deleteAccount`'s list, with an enumeration test.
+
+**Re-verified in the lane's code at `82cf7ff1`, before any edit:**
+- C-1: `index.js:257` calls `newestPlaidItem(itemsSnap)` unfiltered. The relink webhook does the same at `:587`; the plan rules on it.
+- C-2: `removedIds` is built at `transactionsSync.js:80,104,112` and nothing in `index.js` reads it.
+- C-3: `revokeBankAuthorization` has no `itemRemove` and no `plaidItems` access.
+- C-4: the deletion list ends at `"presence"` (`:1327`) and has no `witness`, while `:332` writes `witness`.
+
+**Read narrowly:**
+- C-3's dialog copy hold (`SettingsView.swift`, the "debit authorization" sentence) is NOT converted. It stays with her and counsel.
+- C-5 to C-14 are not converted.
+- The production checks the report names are hers to run, read-only, with the Admin SDK: the absence of legacy Items without `purpose`, and the orphaned `witness` sweep.
+- The functions deploy is hers. The agent stages and tests the change and never deploys. `DEPLOYED.md` is stamped after her deploy.
+
+**Execution:** a written plan first, on a fresh worktree from the lane head (`staged/eng3`). Jest tests and a mutant per fix. A payments-engineer review before her word to land.
