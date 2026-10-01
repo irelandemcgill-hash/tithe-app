@@ -353,6 +353,14 @@ struct TitheApp: App {
         // Step 3, M2 (founder conversion, register section T addendum 45): carrying forward from
         // earn back stops its polling loop first.
         sessionSvc.stopFitnessEarnBack = { [weak fitnessConsequenceSvc] in fitnessConsequenceSvc?.stopPolling() }
+        // Step 3, M4 (founder conversion, register section T addendum 45): after iOS ends the app,
+        // `reconcile()` restores earn back and resumes its poller here, not through
+        // `ConsequenceService.trigger` (its dedup key would block it).
+        sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in
+            Task { @MainActor in
+                await fitnessConsequenceSvc?.resumeGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+            }
+        }
         _communityService = StateObject(wrappedValue: communitySvc)
 
         let auditSvc = AuditService()
@@ -1302,7 +1310,9 @@ struct TitheApp: App {
                 }
             }
             // Observe fitness consequence state — update SessionService phase on terminal states
-            .onChange(of: fitnessConsequenceService.fitnessState) { _, newState in
+            // R-M4-1 (step 3, M4): `initial: true`, so a restore that ended before this view existed
+            // (the BG refresh task reconciles at launch) still moves the phase on first appearance.
+            .onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in
                 switch newState {
                 case .completed:
                     sessionService.enterFitnessConsequenceCompleted()
