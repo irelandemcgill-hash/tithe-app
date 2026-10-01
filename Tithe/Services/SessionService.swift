@@ -174,6 +174,11 @@ final class SessionService: ObservableObject {
     /// to `FitnessConsequenceService.stopPolling()`; nil-safe (tests inject a spy).
     var stopFitnessEarnBack: (@MainActor () -> Void)?
 
+    /// Step 3, M4 (founder conversion, register section T addendum 45): resumes the earn-back
+    /// poller after iOS ended the app. Wired in `TitheApp.init()` to
+    /// `FitnessConsequenceService.resumeGoalPolling`; nil-safe (tests inject a spy).
+    var resumeFitnessEarnBack: (@MainActor (CompoundFitnessGoal, Date) -> Void)?
+
     /// Active fitness debt from a previous broken wellbeing session (two-day carry-forward).
     /// Loaded from App Group on access; nil if no debt or debt period expired.
     var activeFitnessDebt: FitnessDebt? {
@@ -703,6 +708,13 @@ final class SessionService: ObservableObject {
                 await self?.settleDeliveredFitnessDebtIfNeeded()
                 self?.settleDeliveredTask = nil
             }
+        }
+        // Step 3, M4 (addendum 45): an earn-back window open when iOS ended the app comes back as
+        // earn back, never as the broken hour (F1). Only from `.idle`: a live earn back is already
+        // `.fitnessConsequenceActive` and the guard below leaves it alone.
+        if phase == .idle, AppGroup.defaults.bool(forKey: AppGroup.Keys.fitnessEarnBackActive) {
+            restoreFitnessEarnBack()
+            return
         }
         guard phase == .idle || phase.isRunningFocusSession else { return }
 
@@ -1279,6 +1291,7 @@ final class SessionService: ObservableObject {
             fromEarnBack = false
         }
         if fromEarnBack {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)   // M4
             // Stop the poller before the mint, so no tick lands on a debt already chosen, and
             // lift the shields earn back re-applied.
             stopFitnessEarnBack?()
@@ -1548,13 +1561,37 @@ final class SessionService: ObservableObject {
             )
         }
 
+        // Step 3, M4 (addendum 45): the window is open, so a relaunch after iOS ends the app
+        // restores earn back (`reconcile()`).
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.fitnessEarnBackActive)
         phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
+    }
+
+    /// Step 3, M4 (founder conversion, register section T addendum 45; met after the end counts as
+    /// met, addendum 51). Restores earn back after iOS ended the app. With no end time or no goal
+    /// on record it clears out and records nothing (fail toward the member). Otherwise the phase
+    /// comes back first, the shields come back only while the end is ahead, and the poller resumes;
+    /// `FitnessConsequenceService.resumeGoalPolling` checks the goal before the end time.
+    private func restoreFitnessEarnBack() {
+        guard let scheduledEnd = loadScheduledEnd(), let goal = CompoundFitnessGoal.fromOnboarding() else {
+            TitheLog.session.error("restoreFitnessEarnBack: no end time or no goal on record, clearing out and recording nothing")
+            shieldService.clearShields()
+            clearActiveSession()
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)
+            return
+        }
+        phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
+        if scheduledEnd > Date(), !shieldService.reapplyShields() {
+            TitheLog.session.error("restoreFitnessEarnBack: shield restore failed, earn back resumes without app blocking")
+        }
+        resumeFitnessEarnBack?(goal, scheduledEnd)
     }
 
     /// Transitions to .fitnessConsequenceCompleted — called by TitheApp when FitnessConsequenceService
     /// reports goal met. Shields were already cleared by FitnessConsequenceService.
     func enterFitnessConsequenceCompleted() {
         guard case .fitnessConsequenceActive = phase else { return }
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)   // Step 3, M4 (addendum 45)
         clearActiveSession()
         phase = .fitnessConsequenceCompleted
     }
@@ -1563,6 +1600,7 @@ final class SessionService: ObservableObject {
     /// reports timer expired. Shields cleared by DeviceActivityMonitorExtension.intervalDidEnd.
     func enterFitnessConsequenceExpired() {
         guard case .fitnessConsequenceActive = phase else { return }
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)   // Step 3, M4 (addendum 45)
         clearActiveSession()
         phase = .fitnessConsequenceExpired
     }
@@ -1581,6 +1619,7 @@ final class SessionService: ObservableObject {
         // calls returnToIdle), not ConsequenceConfirmationView, so this is where its
         // guard gets cleared — without it, the next session's trigger() would no-op.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)   // Step 3, M4 (addendum 45)
         phase = .idle
     }
 
@@ -1718,6 +1757,7 @@ final class SessionService: ObservableObject {
             AppGroup.Keys.sessionActiveSource,
             AppGroup.Keys.sessionIsActive,
             AppGroup.Keys.earlyExitRequested,
+            AppGroup.Keys.fitnessEarnBackActive,   // Step 3, M4 (addendum 45)
         ] {
             defaults.removeObject(forKey: key)
         }
