@@ -565,3 +565,55 @@ struct TithePathPanel: View {
         static let borderOpacity: Double = 0.7
     }
 }
+
+// MARK: - TitheSentenceFlow (R-H2 spike, register addendum 56)
+
+/// A sentence laid out word by word, so one word can be a system view (`Label(applicationToken)`,
+/// whose name the app never sees as text) and the sentence still wraps like text. Each subview is
+/// one word carrying its own trailing space; a line breaks before a word that would pass the
+/// width; a word wider than the line takes a line alone. Words share their line's bottom edge.
+struct TitheSentenceFlow: Layout {
+    var lineSpacing: CGFloat = 0
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let lines = Self.lines(widths: sizes.map(\.width), maxWidth: proposal.width ?? .infinity)
+        let height = lines.map { $0.map { sizes[$0].height }.max() ?? 0 }.reduce(0, +)
+            + lineSpacing * CGFloat(max(0, lines.count - 1))
+        let width = lines.map { $0.map { sizes[$0].width }.reduce(0, +) }.max() ?? 0
+        return CGSize(width: min(proposal.width ?? width, width), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        var y = bounds.minY
+        for line in Self.lines(widths: sizes.map(\.width), maxWidth: bounds.width) {
+            let lineHeight = line.map { sizes[$0].height }.max() ?? 0
+            var x = bounds.minX
+            for index in line {
+                subviews[index].place(at: CGPoint(x: x, y: y + lineHeight - sizes[index].height),
+                                      anchor: .topLeading, proposal: ProposedViewSize(sizes[index]))
+                x += sizes[index].width
+            }
+            y += lineHeight + lineSpacing
+        }
+    }
+
+    /// Greedy line breaking over the words' widths: the indices on each line.
+    static func lines(widths: [CGFloat], maxWidth: CGFloat) -> [[Int]] {
+        var lines: [[Int]] = []
+        var current: [Int] = []
+        var x: CGFloat = 0
+        for (index, width) in widths.enumerated() {
+            if !current.isEmpty && x + width > maxWidth {
+                lines.append(current)
+                current = []
+                x = 0
+            }
+            current.append(index)
+            x += width
+        }
+        if !current.isEmpty { lines.append(current) }
+        return lines
+    }
+}

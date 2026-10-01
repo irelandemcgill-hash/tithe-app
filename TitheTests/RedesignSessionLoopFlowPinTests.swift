@@ -622,6 +622,57 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                        "1 hour, 27 minutes, paused")
     }
 
+    // MARK: - R-H2 spike, the inline app name (P-175; register addendum 56)
+
+    /// The sentence wraps like text: greedy lines, a word wider than the line alone on its line.
+    ///
+    /// *** NAMED MUTANTS `rh2-no-wrap` (every word on one line) and `rh2-break-late` (`>` to `>=`
+    /// reversed, a word that exactly fits pushed down): each dies. ***
+    func test_sentenceFlowBreaksLikeText() {
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [40, 40, 40], maxWidth: 100), [[0, 1], [2]])
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [50, 50], maxWidth: 100), [[0, 1]], "an exact fit stays")
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [150, 20], maxWidth: 100), [[0], [1]], "too wide: alone")
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [], maxWidth: 100), [])
+    }
+
+    /// P-175's words around the name, each carrying its trailing space but the last.
+    ///
+    /// *** NAMED MUTANT `rh2-no-space` (words without their trailing space): dies. ***
+    func test_namedLineSplitsP175AroundTheName() {
+        let words = ShieldScreen.namedLineWords()
+        XCTAssertEqual(words.lead, ["Screen ", "Time ", "access ", "was ", "turned ", "off, ", "so "])
+        XCTAssertEqual(words.tail, ["is ", "open."])
+        XCTAssertEqual(ShieldScreen.Copy.pausedOpenNamedFormat, "Screen Time access was turned off, so %@ is open.")   // P-175
+    }
+
+    /// The one app: exactly one app token and no category; a category is never named as an app.
+    /// The switch is off until her phone's GO (G1 to G4).
+    ///
+    /// *** NAMED MUTANTS `rh2-category-named` (drop `categoryCount == 0`), `rh2-ignores-switch`
+    /// (`usesNamedLine` without `enabled`) and `rh2-on-early` (`namesTheOneApp = true`): each dies. ***
+    func test_onlyOneAppIsNamedAndOnlyAfterTheGo() throws {
+        XCTAssertEqual(ShieldScreen.soleApp(applications: Set([7]), categoryCount: 0), 7)
+        XCTAssertNil(ShieldScreen.soleApp(applications: Set([7]), categoryCount: 1))
+        XCTAssertNil(ShieldScreen.soleApp(applications: Set([7, 8]), categoryCount: 0))
+        XCTAssertNil(ShieldScreen.soleApp(applications: Set<Int>(), categoryCount: 1))
+        XCTAssertTrue(ShieldScreen.usesNamedLine(hasSoleApp: true, enabled: true))
+        XCTAssertFalse(ShieldScreen.usesNamedLine(hasSoleApp: true, enabled: false))
+        XCTAssertFalse(ShieldScreen.usesNamedLine(hasSoleApp: false, enabled: true))
+        XCTAssertFalse(ShieldScreen.namesTheOneApp, "off until her phone says go (R-H2)")
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("pausedNamedLine: Self.namedLine(token: soleAppToken, enabled: namesTheOneApp)"))
+        let named = try XCTUnwrap(Self.balanced(flow, from: "struct ShieldPausedNamedLine: View {"))
+        XCTAssertTrue(named.contains("Label(token)"))
+        XCTAssertTrue(named.contains(".labelStyle(.titleOnly)"))
+        XCTAssertTrue(named.contains(".font(TitheTypography.bodyMedium)"))
+        let seed = try XCTUnwrap(flow.range(of: "SessionSeed.seedsInlineAppName("))
+        let fence = try XCTUnwrap(flow.range(of: "#if DEBUG", options: .backwards, range: flow.startIndex..<seed.lowerBound))
+        let close = try XCTUnwrap(flow.range(of: "#endif", range: fence.upperBound..<flow.endIndex))
+        XCTAssertLessThan(seed.lowerBound, close.lowerBound, "the spike's capture aid is DEBUG only")
+        let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains("soleAppToken: activeSoleAppToken"))
+    }
+
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
     /// withdrawn match stays with Home's withdrawn notice; everything else closes and is stated by
     /// Home through the relay (`.needsRelink` as H2's link instruction, `.pendingWitness` as H6's

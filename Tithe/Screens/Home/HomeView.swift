@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import FamilyControls
+import ManagedSettings
 
 // MARK: - HomeView — the Home tab root (UI spec §8, Slice B Task B3)
 //
@@ -1583,6 +1584,13 @@ struct HomeView: View {
         return count > 0 ? count : nil
     }
 
+    /// R-H2 (spike, register addendum 56): the one app this hour shields, when the persisted
+    /// selection is exactly one app and no category. A token, never a name.
+    private var activeSoleAppToken: ApplicationToken? {
+        guard let selection = BlockedApps.persistedSelection else { return nil }
+        return ShieldScreen.soleApp(applications: selection.applicationTokens, categoryCount: selection.categoryTokens.count)
+    }
+
     /// S5's shielded count (step 3, Task 3): `activeAppCount`, or the DEBUG session seed's count, the
     /// one input a capture cannot reach (the picker's tokens are opaque), as the setup cover takes it.
     private var shieldCoverAppCount: Int? {
@@ -2158,7 +2166,8 @@ private extension HomeView {
         // this view already holds (the cached names `refresh()` reads; `activeAppCount`).
         RedesignShieldFlow(linkedAccountName: cachedLinkedDestinationLabel,
                            memberDestinationName: cachedMemberDestinationName,
-                           shieldedCount: shieldCoverAppCount)
+                           shieldedCount: shieldCoverAppCount,
+                           soleAppToken: activeSoleAppToken)
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)

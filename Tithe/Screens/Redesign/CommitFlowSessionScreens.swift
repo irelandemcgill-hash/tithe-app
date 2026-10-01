@@ -429,6 +429,8 @@ struct ShieldScreen: View {
     var openSettingsAction: () -> Void = {}
     /// U2's "End now": the container's `SessionService.endHourAccessRevoked()` (M6).
     var endNowAction: () -> Void = {}
+    /// R-H2 (spike): line 1 drawn by the container (P-175's inline name); nil draws `pause.openLine`.
+    var pausedNamedLine: AnyView? = nil
 
     /// The column's top in `Metrics.space`: 0 unscrolled, negative once scrolled, positive while
     /// pulled down past the top.
@@ -697,7 +699,11 @@ struct ShieldScreen: View {
     /// Line 1. T2 adds the inline app name (P-175) behind its switch; otherwise the string.
     @ViewBuilder
     private func pausedOpenLineView(_ pause: Pause) -> some View {
-        pausedLine(pause.openLine)
+        if let pausedNamedLine {
+            pausedNamedLine
+        } else {
+            pausedLine(pause.openLine)
+        }
     }
 
     /// Her 17 at 75% (lines 1 and 3).
@@ -737,6 +743,31 @@ struct ShieldScreen: View {
     static func pausedOpenLine(appCount: Int?) -> String {
         guard let appCount, appCount > 1 else { return Copy.pausedOpenNoCount }
         return String(format: Copy.pausedOpenFormat, String(appCount))
+    }
+
+    /// R-H2: whether U2 names its one app inline (P-175). Off until her phone's GO (G1 to G4 in the
+    /// plan); off, one app reads P-172.
+    static let namesTheOneApp = false
+
+    static func usesNamedLine(hasSoleApp: Bool, enabled: Bool) -> Bool {
+        hasSoleApp && enabled
+    }
+
+    /// The one app an hour shields: exactly one app and no category (a category is never named as
+    /// an app). Generic so it is tested without Screen Time tokens, which a test cannot make.
+    static func soleApp<Token: Hashable>(applications: Set<Token>, categoryCount: Int) -> Token? {
+        guard applications.count == 1, categoryCount == 0 else { return nil }
+        return applications.first
+    }
+
+    /// P-175's words around the name, each with its trailing space but the sentence's last.
+    static func namedLineWords(format: String = Copy.pausedOpenNamedFormat) -> (lead: [String], tail: [String]) {
+        let halves = format.components(separatedBy: "%@")
+        let words: (String) -> [String] = { $0.split(separator: " ").map(String.init) }
+        let lead = words(halves.first ?? "").map { $0 + " " }
+        let tailWords = words(halves.count > 1 ? halves[1] : "")
+        let tail = tailWords.enumerated().map { $0.offset == tailWords.count - 1 ? $0.element : $0.element + " " }
+        return (lead, tail)
     }
 
     /// U3: P-152 offline, nothing online.
@@ -820,6 +851,9 @@ struct ShieldScreen: View {
         static let pausedOpenFormat = "Screen Time access was turned off, so the %@ apps are open."
         /// P-172 (named by her handoff as the count-unknown form; O-1): no count, and one app until R-H2's go.
         static let pausedOpenNoCount = "Screen Time access was turned off, so your apps are open."
+        /// P-175 (her words, addendum 56; HELD, behind `namesTheOneApp`, the founder's on-device go/no-go):
+        /// one app, named. The name is a system view, never text.
+        static let pausedOpenNamedFormat = "Screen Time access was turned off, so %@ is open."
         /// P-174 (FINAL, her handoff, addendum 57; register addendum 56): U2's third line, every form.
         static let pausedEndLine = "If you end now, nothing moves."
         /// P-151 (FINAL, addendum 47).
