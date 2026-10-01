@@ -482,14 +482,34 @@ struct SettingsView: View {
                 onboardingState.reset()
             } catch {
                 TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")
-                if Self.shouldShowDeletionFailedAlert(afterCatching: error) {
-                    showDeletionFailedAlert = true
-                } else if AppleRevocationRegister.response(to: error) == .offerDeleteWithoutApple {
-                    showAppleNotConfirmedAlert = true
+                switch Self.alertAfterDeletionFailure(error) {
+                case .notDeleted: showDeletionFailedAlert = true
+                case .appleNotConfirmed: showAppleNotConfirmedAlert = true
+                case nil: break
                 }
             }
             isDeletingAccount = false
         }
+    }
+
+    /// The alert a failed deletion shows. Security review MEDIUM 3 (fix round 2026-09-30).
+    enum DeletionAlert: Equatable {
+        /// P-57 "Your account was not deleted." with Try again.
+        case notDeleted
+        /// P-167 "Apple did not confirm." with Delete anyway.
+        case appleNotConfirmed
+    }
+
+    /// Which alert follows a failed deletion, or nil for none: a cancelled Apple sheet is
+    /// silent (the member changed their mind).
+    static func alertAfterDeletionFailure(_ error: Error) -> DeletionAlert? {
+        let response = AppleRevocationRegister.response(to: error)
+        if response == .notDeleted {
+            return .notDeleted
+        } else if response == .offerDeleteWithoutApple {
+            return .appleNotConfirmed
+        }
+        return nil
     }
 
     /// FD-132, amended by plan 2026-09-30-apple-token-revocation. The not-deleted alert shows
@@ -497,7 +517,7 @@ struct SettingsView: View {
     /// callable's failures and network failures, exactly as before. A cancelled Apple sheet
     /// is silent (the member changed their mind); an Apple refusal gets its own alert.
     static func shouldShowDeletionFailedAlert(afterCatching error: Error) -> Bool {
-        AppleRevocationRegister.response(to: error) == .notDeleted
+        alertAfterDeletionFailure(error) == .notDeleted
     }
 
     /// The confirmation's message; Apple members are told Apple will ask (P-170, PROPOSED).

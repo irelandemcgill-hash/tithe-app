@@ -690,6 +690,38 @@ final class AppleTokenRevocationTests: XCTestCase {
             AppleRevocationFailure(step: .revoke, underlying: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))))
     }
 
+    /// Security review MEDIUM 3 (fix round 2026-09-30): the catch's choice of alert is one pure
+    /// seam, so each failure class is held by value, not by reading the catch.
+    /// *** NAMED MUTANT (deletion-alert-bare-else) — turn the `else if` into a bare `else`:
+    ///     dies here (a cancel would show P-167). ***
+    func test_eachDeletionFailureChoosesItsOwnAlert() {
+        XCTAssertNil(SettingsView.alertAfterDeletionFailure(
+            AppleRevocationFailure(step: .reauthorization, underlying: ASAuthorizationError(.canceled))),
+                     "a cancelled Apple sheet shows nothing")
+        XCTAssertEqual(SettingsView.alertAfterDeletionFailure(
+            AppleRevocationFailure(step: .revoke, underlying: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))),
+                       .notDeleted)
+        XCTAssertEqual(SettingsView.alertAfterDeletionFailure(
+            AppleRevocationFailure(step: .sameAccountCheck, underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.networkError.rawValue))),
+                       .notDeleted)
+        for f in [AppleRevocationFailure(step: .reauthorization, underlying: ASAuthorizationError(.failed)),
+                  AppleRevocationFailure(step: .incompleteCredential, underlying: ASAuthorizationError(.invalidResponse)),
+                  AppleRevocationFailure(step: .sameAccountCheck, underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue)),
+                  AppleRevocationFailure(step: .revoke, underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.invalidCredential.rawValue))] {
+            XCTAssertEqual(SettingsView.alertAfterDeletionFailure(f), .appleNotConfirmed, "\(f.step)")
+        }
+        XCTAssertEqual(SettingsView.alertAfterDeletionFailure(StubError()), .notDeleted,
+                       "the callable's own failure still reads P-57")
+    }
+
+    func test_theDeletionCatchShowsTheAlertTheSeamChose() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(code.contains("switch Self.alertAfterDeletionFailure(error) {"))
+        XCTAssertTrue(code.contains("case .notDeleted: showDeletionFailedAlert = true"))
+        XCTAssertTrue(code.contains("case .appleNotConfirmed: showAppleNotConfirmedAlert = true"))
+        XCTAssertTrue(code.contains("case nil: break"))
+    }
+
     /// *** NAMED MUTANT (confirm-drops-apple-line) — return the base message for Apple members:
     ///     dies here. ***
     func test_theConfirmationTellsAnAppleMemberAppleWillAsk() {
