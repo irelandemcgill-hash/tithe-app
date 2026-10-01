@@ -240,6 +240,30 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "the switcher shows all three paths whatever the switch says; only selectability moves")
     }
 
+    /// The sheet keeps all three visible (`MethodSwitcherSheet.methods`, R3) and makes Philanthropy
+    /// unselectable, unpreselected and labelled P-183. `canSave` is unchanged, so with nothing
+    /// preselected Save stays disabled until a live path is tapped, and closing writes nothing.
+    ///
+    /// *** NAMED MUTANTS `set-cause-selectable` (drop `&& !LaunchAvailability.isComingSoon(m)`),
+    /// `set-cause-preselected` (`method = state.selectedMethod` again), `set-subtitle-kept`
+    /// (the Philanthropy card keeps its sublabel) and `set-dim-literal` (the card dims to a
+    /// literal 0.45 again): each dies. Controller ruling: the dim is `TitheOpacity.heavy` (0.6),
+    /// never 0.4 or 0.45, and the unregistered hint "Not yet available" is not added to the
+    /// Philanthropy card (its sublabel already reads P-183 to VoiceOver). ***
+    func testTheSettingsSwitcherShowsPhilanthropyAsComingSoon() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Screen6_Redirect.swift"))
+        XCTAssertTrue(code.contains("(m != .future || LaunchConfigService.shared.savingsEnabled) && !LaunchAvailability.isComingSoon(m)"))
+        XCTAssertTrue(code.contains("method = LaunchAvailability.preselection(state.selectedMethod)"))
+        XCTAssertFalse(code.contains("method = state.selectedMethod\n"), "a stored .cause is not preselected")
+        XCTAssertTrue(code.contains("subtitle: LaunchAvailability.isComingSoon(m)"))
+        XCTAssertTrue(code.contains("? CopyBank.Redesign.Onboarding.pathComingSoon"))
+        XCTAssertTrue(code.contains(".opacity(isSelectable(m) ? 1 : TitheOpacity.heavy)"), "the unavailable card dims to the 55% floor")
+        XCTAssertFalse(code.contains("0.45"), "0.45 is below the 55% floor")
+        XCTAssertTrue(code.contains(".accessibilityHint(isSelectable(m) || LaunchAvailability.isComingSoon(m) ? \"\" : \"Not yet available\")"),
+                      "no new use of the unregistered hint on the Philanthropy card")
+        XCTAssertEqual(MethodSwitcherSheet.methods, TitheMethod.allCases, "Philanthropy stays visible, in R3 order")
+    }
+
     // MARK: - M4 — the suggested-redirect card
 
     /// MUTANT M4: drop `|| signals.savingsEnabled` from
@@ -442,7 +466,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
     /// T10 checks the final list is exactly these seven.
     private static let availabilityReaders: [String] = [
         "Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift",   // T2
-        // T5: "Tithe/Screens/Screen6_Redirect.swift",
+        "Tithe/Screens/Screen6_Redirect.swift",   // T5
         // T6: "Tithe/Services/RedirectRecommendationEngine.swift",
         // T7: "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
         // T8: "Tithe/TitheApp.swift", "Tithe/Services/CalendarService.swift", "Tithe/Services/WatchSessionBridge.swift",
