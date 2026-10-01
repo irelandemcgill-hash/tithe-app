@@ -39,4 +39,32 @@ enum RedesignPathMapping {
     static func offeredPaths(savingsEnabled: Bool) -> [RedesignOnboardingPath] {
         RedesignOnboardingPath.allCases.filter { $0 != .future || savingsEnabled }
     }
+
+    /// Register section T addendum 55. The paths a member may CHOOSE: what is drawn
+    /// (`offeredPaths`), less what is coming soon. Order survives the filter.
+    static func selectablePaths(savingsEnabled: Bool,
+                                philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> [RedesignOnboardingPath] {
+        offeredPaths(savingsEnabled: savingsEnabled).filter { !isComingSoon($0, philanthropyAvailable: philanthropyAvailable) }
+    }
+
+    static func isComingSoon(_ path: RedesignOnboardingPath,
+                             philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> Bool {
+        LaunchAvailability.isComingSoon(method(for: path), philanthropyAvailable: philanthropyAvailable)
+    }
+
+    /// One drawn option, as every chooser draws it: a coming-soon option reads P-183 in place of
+    /// its line, is never marked current, and is not a button.
+    struct OptionState: Equatable {
+        let line: String
+        let isSelected: Bool
+        let isAvailable: Bool
+    }
+
+    static func optionState(_ path: RedesignOnboardingPath, availableLine: String, selected: RedesignOnboardingPath?,
+                            philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> OptionState {
+        let comingSoon = isComingSoon(path, philanthropyAvailable: philanthropyAvailable)
+        return OptionState(line: comingSoon ? CopyBank.Redesign.Onboarding.pathComingSoon : availableLine,
+                           isSelected: !comingSoon && path == selected,
+                           isAvailable: !comingSoon)
+    }
 }

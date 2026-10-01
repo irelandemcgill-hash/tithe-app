@@ -314,6 +314,61 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "an unreadable value is not a coming-soon path; the engine's nil handling applies, unchanged")
     }
 
+    /// Drawn is `offeredPaths` (unchanged, savings only); chosen is `selectablePaths`.
+    ///
+    /// *** NAMED MUTANTS `lp-offered-drops-cause` (`offeredPaths` also filters Philanthropy, so it
+    /// is hidden instead of shown) and `lp-selectable-keeps-cause` (`selectablePaths` ignores
+    /// `philanthropyAvailable`): each dies. ***
+    func testPhilanthropyIsDrawnButNotSelectable() {
+        XCTAssertEqual(RedesignPathMapping.offeredPaths(savingsEnabled: true), [.future, .fitness, .philanthropy],
+                       "Philanthropy is drawn, in R3 order")
+        XCTAssertEqual(RedesignPathMapping.selectablePaths(savingsEnabled: true), [.future, .fitness])
+        XCTAssertEqual(RedesignPathMapping.selectablePaths(savingsEnabled: false), [.fitness],
+                       "savings dark and Philanthropy coming soon: Fitness alone")
+        XCTAssertEqual(RedesignPathMapping.selectablePaths(savingsEnabled: true, philanthropyAvailable: true),
+                       [.future, .fitness, .philanthropy])
+        XCTAssertTrue(RedesignPathMapping.isComingSoon(.philanthropy))
+        XCTAssertFalse(RedesignPathMapping.isComingSoon(.fitness))
+        XCTAssertFalse(RedesignPathMapping.isComingSoon(.future))
+    }
+
+    /// The one resolver every chooser draws an option through.
+    ///
+    /// *** NAMED MUTANTS `opt-line-kept` (the coming-soon option keeps its own line), `opt-marked`
+    /// (a coming-soon option can be marked current) and `opt-live` (`isAvailable` true): each dies. ***
+    func testTheOptionStateTable() {
+        typealias O = RedesignPathMapping.OptionState
+        XCTAssertEqual(CopyBank.Redesign.Onboarding.pathComingSoon, "Coming soon")   // P-183, PROPOSED
+        XCTAssertEqual(RedesignPathMapping.optionState(.philanthropy, availableLine: "Feeding America", selected: .philanthropy),
+                       O(line: "Coming soon", isSelected: false, isAvailable: false))
+        XCTAssertEqual(RedesignPathMapping.optionState(.philanthropy, availableLine: "Feeding America", selected: nil),
+                       O(line: "Coming soon", isSelected: false, isAvailable: false))
+        XCTAssertEqual(RedesignPathMapping.optionState(.fitness, availableLine: "8,000 steps", selected: .fitness),
+                       O(line: "8,000 steps", isSelected: true, isAvailable: true))
+        XCTAssertEqual(RedesignPathMapping.optionState(.future, availableLine: "Chase Savings", selected: .fitness),
+                       O(line: "Chase Savings", isSelected: false, isAvailable: true))
+        XCTAssertEqual(RedesignPathMapping.optionState(.philanthropy, availableLine: "Feeding America", selected: .philanthropy,
+                                                       philanthropyAvailable: true),
+                       O(line: "Feeding America", isSelected: true, isAvailable: true))
+    }
+
+    /// The resolver's own call sites read the launch constant: the defaulted parameters carry
+    /// `LaunchAvailability.philanthropy` (never a literal), and `isComingSoon` delegates to
+    /// `LaunchAvailability.isComingSoon` rather than restating the rule.
+    ///
+    /// *** NAMED MUTANT `lp-restated` (`isComingSoon` becomes `path == .philanthropy &&
+    /// !philanthropyAvailable`, so the rule lives in two places): dies. (`lp-unread` as first
+    /// drafted, dropping the read, cannot die on a bare `contains`, because every defaulted
+    /// parameter carries the token; this pins the delegation itself.) ***
+    func testTheResolverReadsTheLaunchConstantAtItsCallSite() throws {
+        let code = RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift"))
+        XCTAssertEqual(code.components(separatedBy: "philanthropyAvailable: Bool = LaunchAvailability.philanthropy").count - 1, 3,
+                       "selectablePaths, isComingSoon and optionState each default to the launch constant")
+        XCTAssertTrue(code.contains("LaunchAvailability.isComingSoon(method(for: path), philanthropyAvailable: philanthropyAvailable)"),
+                      "the coming-soon rule is LaunchAvailability's; the path mapping only translates")
+    }
+
     // MARK: - Fixtures
 
     /// Every app Swift directory (`swiftFiles(in:)` is not recursive): all of `Tithe/` except
@@ -330,6 +385,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
     /// Every consumer of the launch constant. Each later task appends its file in its own commit;
     /// T10 checks the final list is exactly these seven.
     private static let availabilityReaders: [String] = [
+        "Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift",   // T2
         // T5: "Tithe/Screens/Screen6_Redirect.swift",
         // T6: "Tithe/Services/RedirectRecommendationEngine.swift",
         // T7: "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",
