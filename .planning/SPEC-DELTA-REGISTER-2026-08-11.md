@@ -1001,3 +1001,9 @@ Nothing is pushed: she pushes.
 - Access re-granted during earn back does not re-shield (older than this branch).
 
 **§T addendum 54, CORRECTED 2026-10-01 (controller, from the payments engineer's read of `e442d0a7`).** Item I-1 says a new hour "replaces a window iOS already ended". It also drops an earn-back window that is still open, when the member starts a new hour from the watch before the app has reconciled after iOS ended it. That window is dropped with no debt and no final record. It still fails toward the member. The other start paths all run after `reconcile()`, so only the watch path reaches it. Carried, not built: the debug-only `startSessionWithoutShields` does not clear the marker (tests only; L-1).
+
+**§T addendum 55, 2026-10-01. Instruction, verbatim:** "plan Philanthropy coming soon. 4. im the only one on testflight so its fine 5. whichever you recommend". She answers the agent's list.
+- (4) Existing Philanthropy members: she is the only TestFlight member, so no migration or grandfathering is needed.
+- (5) Delegated, and the agent's decision is an in-app launch constant, not a server switch. Reasons: no edit to the gated `LaunchConfigService`; no dependence on the network; it cannot be flipped by accident; and turning Philanthropy on later warrants its own App Review look (Guideline 3.2.1(vi), nonprofit donations), so pairing it with an app update costs nothing.
+
+**Ruling:** a plan is written, with the Gap Audit, for showing Philanthropy as "Coming soon" and not selectable everywhere a member chooses where the Tithe goes, at launch. The downstream gift surfaces (E4 and E5 Philanthropy, B4 gift, the cause picker, the Every.org hand-off) stay in code, unreached. New words and the design change come to her by number before any code. Nothing is built before her word on the plan.
