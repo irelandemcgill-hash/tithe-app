@@ -967,6 +967,39 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(19.2 + 2 * HomeQuietLink.Metrics.hitInset, 44)
     }
 
+    /// Fix round 1, C1 (VoiceOver review): a frame change is heard. A frame change posts a screen
+    /// change and moves focus to the new lead; a cover that opens reading announces P-176 once, by
+    /// announcement and not by a focus move too.
+    ///
+    /// *** NAMED MUTANT `c1-silent` (the frame change handler deleted, or the helpers returning
+    /// false): dies. ***
+    func test_e7FrameChangesAreAnnouncedToVoiceOver() throws {
+        typealias E = EarnBackScreen
+        XCTAssertTrue(E.announcesOnAppear(frame: .reading))
+        XCTAssertFalse(E.announcesOnAppear(frame: .counting))
+        XCTAssertFalse(E.announcesOnAppear(frame: .noGoal))
+        XCTAssertTrue(E.movesFocus(from: .reading, to: .noGoal))
+        XCTAssertTrue(E.movesFocus(from: .reading, to: .counting))
+        XCTAssertFalse(E.movesFocus(from: .counting, to: .counting))
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        XCTAssertTrue(e7.contains("@AccessibilityFocusState private var leadFocused: Bool"))
+        let appear = try XCTUnwrap(Self.balanced(e7, from: ".onAppear {"))
+        XCTAssertTrue(appear.contains("if Self.announcesOnAppear(frame: frame) { AccessibilityNotification.Announcement(Copy.readingSteps).post() }"))
+        XCTAssertFalse(appear.contains("leadFocused"), "an announcement and a focus move never speak the same words")
+        let change = try XCTUnwrap(Self.balanced(e7, from: ".onChange(of: frame) { old, new in"))
+        XCTAssertTrue(change.contains("if Self.movesFocus(from: old, to: new) {"))
+        XCTAssertTrue(change.contains("AccessibilityNotification.ScreenChanged().post()"))
+        XCTAssertTrue(change.contains("DispatchQueue.main.async { leadFocused = true }"))
+        XCTAssertFalse(change.contains("Announcement"), "the focus move speaks the lead")
+        let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
+        let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        for (name, column) in [("counting", counting), ("reading", reading), ("noGoal", noGoal)] {
+            XCTAssertEqual(column.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, 1, "\(name) has one lead")
+        }
+    }
+
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
         let lines = try Self.repositoryFile("Tithe/Services/SessionService.swift").components(separatedBy: "\n")
         var depth: [Bool] = []   // true = a `#if DEBUG` frame

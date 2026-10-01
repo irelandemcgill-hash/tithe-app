@@ -273,6 +273,23 @@ struct EarnBackScreen: View {
     /// R-H3: the no-goal frame's quiet action, Tithe's page in Settings.
     var openSettingsAction: () -> Void = {}
 
+    /// Fix round 1, C1: VoiceOver's place after the frame changes, the lead of whichever frame is
+    /// drawn (the figure group, P-176, the no-goal headline). One binding: only one
+    /// frame's lead is in the tree at a time.
+    @AccessibilityFocusState private var leadFocused: Bool
+
+    /// C1: a cover that opens in the reading frame says so once, by announcement (no focus move,
+    /// so the same words are not spoken twice); the other frames' arrival is the cover's own.
+    static func announcesOnAppear(frame: Frame) -> Bool {
+        frame == .reading
+    }
+
+    /// C1: a frame change is a screen change, with focus moved to the new lead (no announcement:
+    /// the focus move speaks the lead).
+    static func movesFocus(from old: Frame, to new: Frame) -> Bool {
+        old != new
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             TitheDark.ground.ignoresSafeArea()
@@ -305,6 +322,15 @@ struct EarnBackScreen: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .onAppear {
+            if Self.announcesOnAppear(frame: frame) { AccessibilityNotification.Announcement(Copy.readingSteps).post() }
+        }
+        .onChange(of: frame) { old, new in
+            if Self.movesFocus(from: old, to: new) {
+                AccessibilityNotification.ScreenChanged().post()
+                DispatchQueue.main.async { leadFocused = true }
+            }
+        }
     }
 
     /// The board's E7.
@@ -312,6 +338,7 @@ struct EarnBackScreen: View {
     private var countingColumn: some View {
         if let figure {
             TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+                .accessibilityFocused($leadFocused)
         }
         ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
             if let line = goal.line {
@@ -336,6 +363,7 @@ struct EarnBackScreen: View {
             .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
             .foregroundStyle(TitheDark.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityFocused($leadFocused)
         untilLineView
         Spacer(minLength: 0)
         carryForwardLink
@@ -350,6 +378,7 @@ struct EarnBackScreen: View {
             .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
             .foregroundStyle(TitheDark.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityFocused($leadFocused)
         Text(Copy.unreadableLine)
             .font(TitheTypography.subLarge)
             .foregroundStyle(TitheDark.ink75)
