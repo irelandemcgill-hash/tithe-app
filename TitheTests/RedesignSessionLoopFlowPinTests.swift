@@ -429,6 +429,40 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(cover.contains(".environmentObject(focusAuthService)"))
     }
 
+    /// U2F, M1 (2026-10-01, U2 review): S5's own foot has no pill. U2's "Open Settings" is the one
+    /// `TithePillButton(` in the file, and the count pins elsewhere would not notice it moving
+    /// into S5's foot; this reads the foot itself.
+    ///
+    /// *** NAMED MUTANT `m1-pill-in-foot` (a `TithePillButton(` added to `foot`): dies. ***
+    func test_s5FootHasNoPill() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let start = try XCTUnwrap(screens.range(of: "private var foot: some View {"))
+        let end = try XCTUnwrap(screens.range(of: "private func pausedLayout(", range: start.upperBound..<screens.endIndex))
+        let foot = String(screens[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endEarly, action: endEarlyAction)"), "the foot was found")
+        XCTAssertFalse(foot.contains("TithePillButton("), "S5's foot keeps only the quiet End early")
+    }
+
+    /// U2F, M2 (2026-10-01, U2 review): Home's active cover shows during an active phase unless it
+    /// was stepped aside, and a paused hour brings it back (R-U2-2). The getter reads this.
+    ///
+    /// *** NAMED MUTANT `m2-and` (`||` changed to `&&`): the unhidden, unpaused row dies. ***
+    func test_activeCoverShownTable() throws {
+        typealias H = HomeView
+        XCTAssertTrue(H.activeCoverShown(isActive: true, hidden: false, paused: false), "a running hour shows its cover")
+        XCTAssertTrue(H.activeCoverShown(isActive: true, hidden: false, paused: true))
+        XCTAssertFalse(H.activeCoverShown(isActive: true, hidden: true, paused: false), "stepped aside stays aside")
+        XCTAssertTrue(H.activeCoverShown(isActive: true, hidden: true, paused: true), "a paused hour brings it back")
+        for hidden in [false, true] {
+            for paused in [false, true] {
+                XCTAssertFalse(H.activeCoverShown(isActive: false, hidden: hidden, paused: paused), "no cover outside an active phase")
+            }
+        }
+        let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
+        let binding = try XCTUnwrap(Self.balanced(home, from: "var activeCoverBinding: Binding<Bool> {"))
+        XCTAssertTrue(binding.contains("get: { Self.activeCoverShown(isActive: sessionService.phase.isActive,"), "the getter reads the table")
+    }
+
     /// The capture aid is DEBUG only.
     func test_u2SeedIsDebugOnly() throws {
         XCTAssertTrue(SessionSeed.seedsShieldPaused(arguments: ["-titheSeedShieldPaused"]))

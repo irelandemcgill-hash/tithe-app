@@ -2061,6 +2061,15 @@ struct HomeView: View {
 // These are FLOWS the member is owed as the tab-0 root, not dashboard body:
 // the plan's retirement keeps the plumbing, deletes the modules.
 
+extension HomeView {
+    /// The active cover's getter (U2F, M2, 2026-10-01): shown during an active phase unless the
+    /// member stepped it aside, and a paused hour brings it back even then (R-U2-2), because H1
+    /// has no way back to it and "End now" lives there.
+    static func activeCoverShown(isActive: Bool, hidden: Bool, paused: Bool) -> Bool {
+        isActive && (!hidden || paused)
+    }
+}
+
 private extension HomeView {
 
     /// Build 24 (founder ruling): the session cover is DISMISSIBLE — a
@@ -2072,9 +2081,9 @@ private extension HomeView {
         Binding(
             // U2 (R-U2-2, step 3 2026-10-01): a paused hour brings the cover back even if it was
             // stepped aside, because Home's H1 has no way back to it and "End now" lives there.
-            get: { sessionService.phase.isActive
-                   && (!sessionCoverHidden
-                       || ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: focusAuthService.isAuthorized)) },
+            get: { Self.activeCoverShown(isActive: sessionService.phase.isActive,
+                                         hidden: sessionCoverHidden,
+                                         paused: ShieldPause.isPaused(phase: sessionService.phase, isAuthorized: focusAuthService.isAuthorized)) },
             set: { shown in
                 if !shown && sessionService.phase.isActive { sessionCoverHidden = true }
             }
