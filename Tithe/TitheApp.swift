@@ -1091,6 +1091,11 @@ struct TitheApp: App {
                 // beside the `startScheduledSession` wiring it now shares a rationale with: a
                 // process iOS launches in the background never reaches this modifier at all.
                 sessionService.reconcile()
+                // M4F-1 (2026-10-01, T3b re-read P2-1): a background-launched process's first
+                // foreground may deliver no scene-phase change, so a resume held while Health was
+                // unreadable runs here too. Single-mint safe: `resumeGoalPolling` clears
+                // `deferredResume` before its first await.
+                Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }
                 // COLD LAUNCH (Gap Audit S6). Until this, `reRegisterAll` and the calendar rescan
                 // ran ONLY from `.onChange(of: scenePhase)`, which has no `initial:` — so a launch
                 // that was never backgrounded and brought forward again re-registered no schedule

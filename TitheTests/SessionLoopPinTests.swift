@@ -875,6 +875,24 @@ extension SessionLoopPinTests {
         XCTAssertTrue(handler.contains("Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }"))
     }
 
+    /// M4F-1 (2026-10-01, P2-1 of the T3b re-read): a background-launched process's first
+    /// foreground may deliver no scene-phase change, so the root `.onAppear` also runs the held
+    /// resume, straight after its `sessionService.reconcile()`. Single-mint safe:
+    /// `resumeGoalPolling` clears `deferredResume` before its first await.
+    ///
+    /// *** NAMED MUTANT `m4f-no-onappear` (delete the call from `.onAppear`): dies. ***
+    func test_m4DeferredResumeRunsOnTheRootAppear() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        let anchor = try XCTUnwrap(app.range(of: "await subscriptionService.setup()"))
+        let appear = try XCTUnwrap(app.range(of: ".onAppear {", range: anchor.upperBound..<app.endIndex))
+        let end = try XCTUnwrap(app.range(of: ".alert(", range: appear.upperBound..<app.endIndex))
+        let body = String(app[appear.upperBound..<end.lowerBound])
+        let reconcile = try XCTUnwrap(body.range(of: "sessionService.reconcile()"))
+        let resume = try XCTUnwrap(body.range(of: "Task { await fitnessConsequenceService.resumeDeferredIfNeeded() }"),
+                                   "the root .onAppear runs the held resume")
+        XCTAssertLessThan(reconcile.lowerBound, resume.lowerBound, "the held resume runs after reconcile()")
+    }
+
     /// M6 and R-U2-3 wiring in `TitheApp`: the dual-write reads `SessionMirrorPolicy`, and a grant
     /// during a running hour calls the engine's own restore (called, not edited).
     ///
