@@ -51,6 +51,20 @@ final class MockShieldEnforcement: ShieldEnforcementProtocol {
     }
 }
 
+// MARK: - Spy ConsequenceService (step 3, M6)
+
+/// Counts `trigger` calls and runs `onTrigger`, so a test can prove an ending charged nothing.
+final class SpyConsequenceService: ConsequenceServiceProtocol {
+    private(set) var triggerCount = 0
+    var onTrigger: (() -> Void)?
+
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: CompoundFitnessGoal?,
+                 sessionScheduledEnd: Date, userId: String) async {
+        triggerCount += 1
+        onTrigger?()
+    }
+}
+
 // MARK: - SessionServiceTests
 
 @MainActor
@@ -1884,6 +1898,72 @@ final class SessionServiceTests: XCTestCase {
         AppGroup.defaults.set(end.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
         SessionService.purgeStaleSessionState(reason: "test")
         XCTAssertFalse(AppGroup.defaults.bool(forKey: marker), "purged with the session keys")
+    }
+
+    // MARK: - Step 3, M6 (founder conversion, register section T addendum 45; addendum 51)
+
+    /// U2 "End now": the hour ends with nothing charged. `.interrupted`, no trigger, no fitness
+    /// break, the shields down once, the session keys gone, `.idle`.
+    ///
+    /// *** NAMED MUTANTS `m6-via-confirm` (route through `requestEarlyExit` + `confirmEarlyExit`),
+    /// `m6-outcome` (`.earlyExit`), `m6-trigger` (add a `consequenceService.trigger` call in a
+    /// `Task`), `m6-break` (add `FitnessDebtManager.incrementBreakCount()`), `m6-keys` (delete
+    /// `clearActiveSession()`): each dies on its own assertion. ***
+    func testEndingAnHourWithAccessRevokedChargesNothingAndRecordsAnInterruption() async {
+        resetFitnessBreakCountKeys()
+        defer { resetFitnessBreakCountKeys() }
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let spy = SpyConsequenceService()
+        let noCharge = expectation(description: "no consequence is triggered")
+        noCharge.isInverted = true
+        spy.onTrigger = { noCharge.fulfill() }
+        let svc = SessionService(store: store, notificationService: MockNotificationService(),
+                                 consequenceService: spy, shieldService: shield)
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        let breaksBefore = FitnessDebtManager.currentWeeklyBreakCount()
+        let clearsBefore = shield.clearCallCount
+
+        svc.endHourAccessRevoked()
+        await fulfillment(of: [noCharge], timeout: 0.5)
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertEqual(store.recordedSessions.map(\.outcome), [.interrupted], "the time is not counted as reclaimed")
+        XCTAssertEqual(spy.triggerCount, 0, "nothing is charged")
+        XCTAssertEqual(FitnessDebtManager.currentWeeklyBreakCount(), breaksBefore, "no fitness break is counted")
+        XCTAssertEqual(shield.clearCallCount - clearsBefore, 1)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive))
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd), 0,
+                       "the hour cannot come back on a relaunch")
+    }
+
+    /// *** NAMED MUTANT `m6-no-guard` (delete the phase guard): ending outside an hour records one; dies. ***
+    func testEndingWithAccessRevokedOutsideARunningHourDoesNothing() {
+        let store = MockSessionStore()
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: shield)
+
+        svc.endHourAccessRevoked()
+
+        XCTAssertEqual(svc.phase, .idle)
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+        XCTAssertEqual(shield.clearCallCount, 0)
+    }
+
+    /// The belt to the behaviour above: the method names no money and no strike.
+    ///
+    /// *** NAMED MUTANT `m6-trigger` dies here too, without waiting. ***
+    func testEndHourAccessRevokedNamesNoConsequenceBreakOrStrike() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/SessionService.swift"))
+        let start = try XCTUnwrap(code.range(of: "func endHourAccessRevoked() {"))
+        // The method's own closing brace sits at four spaces; every inner brace is deeper.
+        let end = try XCTUnwrap(code.range(of: "\n    }\n", range: start.upperBound..<code.endIndex))
+        let fn = String(code[start.upperBound..<end.lowerBound])
+        for forbidden in ["trigger(", "incrementBreakCount", "confirmEarlyExit", "confirmTitheAndExit", "Strike"] {
+            XCTAssertFalse(fn.contains(forbidden), "endHourAccessRevoked names \(forbidden)")
+        }
+        XCTAssertTrue(fn.contains("outcome: .interrupted"))
     }
 
     /// B2 review tripwire (2026-09-30): E6's components agree with the debt the mint stores, for a

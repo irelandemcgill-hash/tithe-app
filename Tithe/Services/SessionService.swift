@@ -806,6 +806,46 @@ final class SessionService: ObservableObject {
         phase = .earlyExitPending
     }
 
+    /// Step 3, M6 (founder conversion, register section T addendum 45; outcome and strike by her
+    /// delegated decisions, addendum 51). U2's "End now": Screen Time access is off while the hour
+    /// runs, so the apps are open and the hour ends with nothing charged. Records `.interrupted`
+    /// (time not shielded is not counted as reclaimed), lifts the shields, clears the session, and
+    /// returns to `.idle`. Never triggers a consequence and never counts a fitness break; the
+    /// Screen Time strike recorded at the foreground check (`FocusAuthorizationService`) is unchanged.
+    func endHourAccessRevoked() {
+        guard phase.isRunningFocusSession else { return }
+        stopTimer()
+
+        let startedAt = activeStartedAt ?? Date()
+        let endedAt = Date()
+        let source = activeSource.rawValue
+        store.record(FocusSession(
+            id: UUID(),
+            startedAt: startedAt,
+            endedAt: endedAt,
+            durationSeconds: Int(endedAt.timeIntervalSince(startedAt)),
+            targetDurationSeconds: activeTargetSeconds ?? 0,
+            selectedAppNames: selectedAppNames,
+            outcome: .interrupted,
+            source: source
+        ))
+
+        shieldService.clearShields()
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+        clearActiveSession()
+
+        // The community "end" event, as `completeNaturally` sends it. `startedAt` and `source` were
+        // read above, before `clearActiveSession()` reset them.
+        if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+            Task { @MainActor in
+                communityService.writeSessionEvent(uid: uid, type: "end", sessionStartedAt: startedAt)
+                communityService.writePresence(uid: uid, isActive: false, sessionStartedAt: nil, sessionSource: source)
+            }
+        }
+
+        phase = .idle
+    }
+
     /// The wall-clock moment the current (or most recently active) session
     /// began — a read-only window onto `activeStartedAt` (private) for
     /// commitUnlock's own "Reclaimed so far" hero figure (spec §4.5).
