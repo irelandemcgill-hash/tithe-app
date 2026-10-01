@@ -922,3 +922,19 @@ Same-day, after the flip: FD-123 (a)/(b)/(c) converted (addendum 5, 8), P-48 (ad
 - The rest are findings to be traced in code before any change. **Light mode:** the handoff and her ruling 6 (addendum 29) make launch dark-only (`Findings.md:15`, `Playbook.md:19`), so no light-mode pictures can exist. The agent answers this rather than acting on it. Step 3 is not landed. The fixes get a short plan first.
 
 **§T addendum 49, 2026-09-30, evening. Instruction, verbatim:** "approve the token revocation plan". **Ruling: `.planning/plans/2026-09-30-apple-token-revocation.md` (lane `3a24f3a7`) is approved for execution** on `staged/apple-revoke` in worktree `~/Tithe-staged-revoke`, from the lane head. Read the way addendum 46 was read: the plan's recommendations stand, so cancelling Apple's sheet is silent and "Delete anyway" is offered when Apple cannot confirm. P-167 to P-170 are built PROPOSED; they are not FINAL until her word. Her console steps (Services ID, key, the Firebase Apple provider) are hers. No deploy is needed. Nothing lands before her word.
+
+**§T addendum 50, 2026-10-01. Instruction, verbatim:** "land step 3". **Ruling: `staged/step3-setup` @ `0caa6b79` is landed on the lane by merge `8f9b985d`.** It carries the session loop and the picture fixes of addendum 48, including T11 (every sheet and cover obeys her 100% text cap). Read narrowly, in the way addendum 38 was read:
+- The strings P-118 to P-162 enter the copy register as FINAL (addendum 47); P-117 is withdrawn.
+- Strings still PROPOSED are landed in code with their PROPOSED doc comments and stay out of the register as FINAL until her word: P-124a, P-124b, P-124c, P-163 and P-164.
+- Rulings R1 to R3 stand unless she reverses them.
+
+**Still open and NOT covered by this landing:**
+- U2 "End now", (a) the record outcome and (b) the strike. U2 is not built.
+- M4, met-after-end. M4 must land before build 31.
+- F6, the digest tripwires.
+- The B4 gift "within 7 days" line (FD-129(c)).
+- The S2 card names at 16.
+- E1 "0m" in the first minute.
+- The derived copy forms (README item 6) and the rulings to confirm (README item 7, as revised).
+
+Nothing is pushed: she pushes.
