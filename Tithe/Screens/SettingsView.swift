@@ -19,6 +19,9 @@ struct SettingsView: View {
     /// FD-132, staged 2026-09-20. Shown when `deleteAccount()` throws — see
     /// `shouldShowDeletionFailedAlert(afterCatching:)`.
     @State private var showDeletionFailedAlert = false
+    /// Plan 2026-09-30-apple-token-revocation. Shown when Apple could not confirm at
+    /// deletion; offers deletion without revoking and names the manual path (P-167 to P-169).
+    @State private var showAppleNotConfirmedAlert = false
     @State private var showSignOutConfirmation = false
     // Method switcher + charity picker (build 23) — see the structs' header
     // comments in Screen6_Redirect.swift. Both need DonationService, which is
@@ -438,7 +441,7 @@ struct SettingsView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone.")
+                    Text(Self.deletionConfirmationMessage(signedInWithApple: authService.signedInWithApple))
                 }
                 // FD-132. A failed deletion used to only log — the sheet closed
                 // and the member assumed the account was gone. P-57, FINAL
@@ -453,6 +456,17 @@ struct SettingsView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 }
+                .alert(
+                    CopyBank.AccountDeletion.appleNotConfirmedTitle,
+                    isPresented: $showAppleNotConfirmedAlert
+                ) {
+                    Button(CopyBank.AccountDeletion.deleteWithoutApple, role: .destructive) {
+                        performAccountDeletion(revokingApple: false)
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(CopyBank.AccountDeletion.appleNotConfirmedMessage)
+                }
             }
         }
     }
@@ -460,29 +474,36 @@ struct SettingsView: View {
     /// FD-132. Extracted so the confirmation dialog's "Delete Account" and the
     /// failure alert's "Try again" run the identical Task, never two copies
     /// that could drift.
-    private func performAccountDeletion() {
+    private func performAccountDeletion(revokingApple: Bool = true) {
         Task {
             isDeletingAccount = true
             do {
-                try await authService.deleteAccount()
+                try await authService.deleteAccount(revokingApple: revokingApple)
                 onboardingState.reset()
             } catch {
                 TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")
                 if Self.shouldShowDeletionFailedAlert(afterCatching: error) {
                     showDeletionFailedAlert = true
+                } else if AppleRevocationRegister.response(to: error) == .offerDeleteWithoutApple {
+                    showAppleNotConfirmedAlert = true
                 }
             }
             isDeletingAccount = false
         }
     }
 
-    /// FD-132. Pure seam so the catch branch's decision is testable without
-    /// driving SwiftUI. Every deletion failure shows the alert — the
-    /// three-question test only requires the member's current state ("not
-    /// deleted"), never the error's cause, so there is no error-type
-    /// branching here.
+    /// FD-132, amended by plan 2026-09-30-apple-token-revocation. The not-deleted alert shows
+    /// for every failure the member did not choose and that Apple did not refuse: the
+    /// callable's failures and network failures, exactly as before. A cancelled Apple sheet
+    /// is silent (the member changed their mind); an Apple refusal gets its own alert.
     static func shouldShowDeletionFailedAlert(afterCatching error: Error) -> Bool {
-        true
+        AppleRevocationRegister.response(to: error) == .notDeleted
+    }
+
+    /// The confirmation's message; Apple members are told Apple will ask (P-170, PROPOSED).
+    static func deletionConfirmationMessage(signedInWithApple: Bool) -> String {
+        let base = "This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone."
+        return signedInWithApple ? base + " " + CopyBank.AccountDeletion.appleWillConfirm : base
     }
 
     // MARK: - Subscription

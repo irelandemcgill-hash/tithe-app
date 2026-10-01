@@ -495,6 +495,10 @@ final class AccountDeletionFailureAlertTests: XCTestCase {
     /// THE pin: every deletion failure shows the alert. The three-question
     /// test only requires the member's current state ("not deleted"), never
     /// the error's cause, so there is no error-type branching to test around.
+    /// Amended by plan 2026-09-30-apple-token-revocation: the one exception is an
+    /// Apple-step failure (a cancelled Apple sheet is silent; an Apple refusal gets
+    /// P-167), pinned in `AppleTokenRevocationTests`. A non-Apple error, like this
+    /// stub, still shows P-57.
     /// *** NAMED MUTANT (deletion-failure-alert-suppressed) — make
     ///     `shouldShowDeletionFailedAlert` return `false` unconditionally:
     ///     dies here. ***
@@ -635,5 +639,34 @@ final class AppleTokenRevocationTests: XCTestCase {
             XCTAssertFalse(code.contains(forbidden), "\(forbidden) must never reach a log line")
         }
         XCTAssertTrue(code.contains("request.nonce = nonceHash"), "Apple receives the hash, never the raw nonce")
+    }
+
+    /// The member who cancels Apple's sheet changed their mind: no "not deleted" alert.
+    /// *** NAMED MUTANT (deletion-cancel-alerts) — make `shouldShowDeletionFailedAlert` return
+    ///     `true` unconditionally again: dies here. ***
+    func test_aCancelledAppleSheetDoesNotShowTheNotDeletedAlert() {
+        XCTAssertFalse(SettingsView.shouldShowDeletionFailedAlert(afterCatching:
+            AppleRevocationFailure(step: .reauthorization, underlying: ASAuthorizationError(.canceled))))
+        XCTAssertTrue(SettingsView.shouldShowDeletionFailedAlert(afterCatching:
+            AppleRevocationFailure(step: .revoke, underlying: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))))
+    }
+
+    /// *** NAMED MUTANT (confirm-drops-apple-line) — return the base message for Apple members:
+    ///     dies here. ***
+    func test_theConfirmationTellsAnAppleMemberAppleWillAsk() {
+        let base = "This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone."
+        XCTAssertEqual(SettingsView.deletionConfirmationMessage(signedInWithApple: false), base,
+                       "the existing FINAL message is unchanged for an email-only member")
+        XCTAssertEqual(SettingsView.deletionConfirmationMessage(signedInWithApple: true),
+                       base + " " + CopyBank.AccountDeletion.appleWillConfirm)
+    }
+
+    /// *** NAMED MUTANT (delete-anyway-reprompts) — make Delete anyway call
+    ///     `performAccountDeletion()` with no argument: dies here. ***
+    func test_deleteAnywayDeletesWithoutAskingAppleAgain() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(code.contains("Button(CopyBank.AccountDeletion.deleteWithoutApple, role: .destructive) {\n                        performAccountDeletion(revokingApple: false)"))
+        XCTAssertTrue(code.contains(".alert(\n                    CopyBank.AccountDeletion.appleNotConfirmedTitle,"))
+        XCTAssertTrue(code.contains("Text(CopyBank.AccountDeletion.appleNotConfirmedMessage)"))
     }
 }
