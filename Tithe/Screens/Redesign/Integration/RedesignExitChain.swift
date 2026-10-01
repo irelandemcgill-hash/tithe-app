@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - RedesignExitChain
@@ -273,5 +274,42 @@ enum RedesignExitChain {
     private static func elapsedSeconds(sessionService: SessionService, at date: Date) -> Int {
         guard let startedAt = sessionService.activeSessionStartedAt else { return 0 }
         return max(0, Int(date.timeIntervalSince(startedAt)))
+    }
+}
+
+// MARK: - EarnBackFirstRead (her handoff, register addendum 56; P-176)
+
+/// Whether a restored earn back has had its first Health read. Set by the M4 restore's resume
+/// (`TitheApp`, the `resumeFitnessEarnBack` closure); cleared by the first progress the poller
+/// publishes (`FitnessConsequenceService.currentProgress`, which only a tick or a stop assigns);
+/// cleared when the phase leaves earn back, so a later earn back never waits. Non-gated: it reads
+/// the gated service's published value and changes nothing in it.
+@MainActor
+final class EarnBackFirstRead: ObservableObject {
+    static let shared = EarnBackFirstRead()
+
+    @Published private(set) var isAwaitingFirstRead = false
+    private var reads: AnyCancellable?
+
+    func restoreBegan() { isAwaitingFirstRead = true }
+
+    func noteRead() { isAwaitingFirstRead = false }
+
+    func phaseChanged(to phase: SessionPhase) {
+        if !Self.keepsAwaiting(phase: phase) { isAwaitingFirstRead = false }
+    }
+
+    static func keepsAwaiting(phase: SessionPhase) -> Bool {
+        if case .fitnessConsequenceActive = phase { return true }
+        return false
+    }
+
+    /// Every assignment of the poller's progress after this call. `@Published` emits on each
+    /// assignment, equal value or not, so a read of the same figure still counts; the value the
+    /// publisher replays on subscription is not a read (`dropFirst`).
+    func observe<P: Publisher>(reads publisher: P) where P.Output == Double, P.Failure == Never {
+        reads = publisher.dropFirst().sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteRead() }
+        }
     }
 }

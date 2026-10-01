@@ -251,6 +251,11 @@ struct ConsequenceCompletedScreen: View {
 /// picture fixes T6 paired them), P-137 (Roman 17 / 1.35 at 75%), and the quiet
 /// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
 struct EarnBackScreen: View {
+    /// Her handoff (addendum 56): what E7's column draws. `.counting` is the board's E7; `.reading`
+    /// is a restore before its first Health read (P-176); `.noGoal` is no goal readable, or two
+    /// ticks (60 s) of reading with no read.
+    enum Frame: Equatable { case counting, reading, noGoal }
+
     let eyebrow: String
     let figure: String?
     let figureLabel: String

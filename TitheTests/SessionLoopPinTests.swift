@@ -865,6 +865,22 @@ extension SessionLoopPinTests {
         XCTAssertTrue(app.contains(".onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in"))
     }
 
+    /// Her handoff (addendum 56, P-176): the restore's resume sets the wait before it starts the
+    /// resume; the poller's published progress clears it; the phase leaving earn back clears it.
+    /// The gated service is read, never edited.
+    ///
+    /// *** NAMED MUTANTS `efr-not-begun` (delete `restoreBegan()`), `efr-unobserved` (delete the
+    /// observe line) and `efr-unreset` (delete the phase line): each dies. ***
+    func test_e7FirstReadIsWiredInTheApp() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("EarnBackFirstRead.shared.observe(reads: fitnessConsequenceSvc.$currentProgress)"))
+        let closure = try XCTUnwrap(app.range(of: "sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in"))
+        let begun = try XCTUnwrap(app.range(of: "EarnBackFirstRead.shared.restoreBegan()", range: closure.upperBound..<app.endIndex))
+        let task = try XCTUnwrap(app.range(of: "Task { @MainActor in", range: closure.upperBound..<app.endIndex))
+        XCTAssertLessThan(begun.lowerBound, task.lowerBound, "the wait is set before the resume starts")
+        XCTAssertTrue(app.contains(".onChange(of: sessionService.phase) { _, newPhase in EarnBackFirstRead.shared.phaseChanged(to: newPhase) }"))
+    }
+
     /// T3b, P1-B (register addendum 53): the resume held while Health was unreadable runs when the
     /// scene becomes active, inside the scene-phase handler's `.active` branch.
     ///

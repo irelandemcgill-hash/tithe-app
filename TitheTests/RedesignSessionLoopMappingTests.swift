@@ -487,6 +487,25 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.fitnessCall(for: .keepReclaiming), .keepReclaiming)
     }
 
+    /// Her rule (addendum 56): before the first read E7 says "Reading your steps."; two ticks (60 s)
+    /// with no read fall to the no-goal frame; a read at any time brings the figure (R-E7-1); no
+    /// goal on record is the no-goal frame at once.
+    ///
+    /// *** NAMED MUTANTS `e7r-no-timeout` (never `.noGoal` while waiting), `e7r-one-tick` (timeout
+    /// 30) and `e7r-wait-beats-no-goal` (`.reading` with no goal): each dies. ***
+    func test_earnBackFrameReadsThenFallsThroughAfterTwoTicks() {
+        typealias M = RedesignSessionLoopMapping
+        let since = Date(timeIntervalSince1970: 1_000)
+        XCTAssertEqual(M.earnBackFirstReadTimeout, 60)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: false, readingSince: since, now: since), .counting)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: true, readingSince: since, now: since), .reading)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: true, readingSince: since, now: since + 30), .reading, "one tick")
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: true, readingSince: since, now: since + 60), .noGoal, "two ticks")
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: false, readingSince: since, now: since + 600), .counting, "a late read")
+        XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: true, readingSince: since, now: since), .noGoal)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: false, readingSince: since, now: since), .noGoal)
+    }
+
     // MARK: - Step 3 picture fixes, T3 (her review, addendum 48): S3's refusal without "due", at 16
 
     /// Her review withdrew "due" from S3's refusal. The `.obligationOutstanding` line is S3's own

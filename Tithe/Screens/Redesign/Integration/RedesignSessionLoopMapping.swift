@@ -527,6 +527,17 @@ enum RedesignSessionLoopMapping {
         )
     }
 
+    /// Her rule (addendum 56): two of E7's ticks with no read fall through to the no-goal frame.
+    static let earnBackFirstReadTimeout: TimeInterval = 2 * RedesignExitChain.earnBackRefreshSeconds
+
+    /// E7's frame. No drawable goal is the no-goal frame; a read (or no wait) counts; a wait shows
+    /// "Reading your steps." until the timeout. R-E7-1: a late read brings the figure back.
+    static func earnBackFrame(hasGoal: Bool, isAwaitingFirstRead: Bool, readingSince: Date, now: Date) -> EarnBackScreen.Frame {
+        guard hasGoal else { return .noGoal }
+        guard isAwaitingFirstRead else { return .counting }
+        return now.timeIntervalSince(readingSince) >= earnBackFirstReadTimeout ? .noGoal : .reading
+    }
+
     /// "steps to go" (P-136) for steps; the unit's own word otherwise ("min to go").
     static func toGoLabel(type: FitnessGoalType) -> String {
         type == .steps ? EarnBackScreen.Copy.stepsToGo
