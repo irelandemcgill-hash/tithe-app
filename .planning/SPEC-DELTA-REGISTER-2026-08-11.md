@@ -1007,3 +1007,34 @@ Nothing is pushed: she pushes.
 - (5) Delegated, and the agent's decision is an in-app launch constant, not a server switch. Reasons: no edit to the gated `LaunchConfigService`; no dependence on the network; it cannot be flipped by accident; and turning Philanthropy on later warrants its own App Review look (Guideline 3.2.1(vi), nonprofit donations), so pairing it with an app update costs nothing.
 
 **Ruling:** a plan is written, with the Gap Audit, for showing Philanthropy as "Coming soon" and not selectable everywhere a member chooses where the Tithe goes, at launch. The downstream gift surfaces (E4 and E5 Philanthropy, B4 gift, the cause picker, the Every.org hand-off) stay in code, unreached. New words and the design change come to her by number before any code. Nothing is built before her word on the plan.
+
+**§T addendum 56, 2026-10-01. Instruction, verbatim:** "land u2 and m4 after you've reviewed the attached doc". The attachment is her handoff "Handoff 2026-10-01: U2, M4 and the gift sheet", whose source board is `boards/U2 M4 Workbench.dc.html`, reviewed against `u2-m4-pictures.pdf`.
+
+**Ruling: `staged/u2-m4` @ `f53d3c60` is landed on the lane by merge `08e08fb9`**, after the agent reviewed the doc. Read narrowly: the branch lands as built and as pictured. The handoff's screen edits are NEW screen changes. They are taken as the next change, with a plan first and pictures before landing (her standing rule). The landing does not build them.
+
+**The handoff's strings are her own words.** They take P-numbers P-173 to P-181, held until the plan confirms each one is buildable:
+- P-173: "paused"
+- P-174: "If you end now, nothing moves."
+- P-175: "Screen Time access was turned off, so %@ is open." (it replaces the proposed P-171)
+- P-176: "Reading your steps."
+- P-177: "Your apps are open."
+- P-178: "to give"
+- P-179: "I already gave it"
+- P-180: "Open Screen Time settings"
+- P-181: "Open Health settings"
+
+The Philanthropy plan's new strings therefore start at P-182.
+
+**The agent's review of the doc** (verified-in-code unless marked):
+1. **The board file is not on disk.** `boards/U2 M4 Workbench.dc.html` is in neither `~/Tithe-lane/design_handoff_tithe_launch/boards/` nor `~/Tithe/`. The plan works from the doc's text until she adds the board.
+2. **"One sentence per line in body copy (now in CLAUDE.md)" is not in `CLAUDE.md`,** at the lane or at `~/Tithe`. The agent asks before adding it, since `CLAUDE.md` is hers.
+3. **"Open Screen Time settings" via `App-Prefs:root=SCREEN_TIME`** is a non-public URL scheme. App Review rejects apps that use it (Guideline 2.5.1, non-public API; asserted from App Review practice, not re-fetched). The app uses only `UIApplication.openSettingsURLString` today, which opens Tithe's own page in Settings, not Screen Time. There is no public link to the Screen Time page. A decision for her.
+4. **"so Instagram is open." with the app name interpolated:** Family Controls never gives the app an app's name as text. The name can only be drawn by the system's `Label(applicationToken)` view (asserted from Apple's FamilyControls docs, not re-fetched). It can be shown, but as a view inside the sentence, not as a string. That is feasible with a layout cost; the plan will prototype it.
+5. **E7 "Open Health settings", only when the read failed for permission:** HealthKit does not reveal whether read access was denied (by design; asserted from Apple's HealthKit docs). The app cannot tell a permission failure from a transient one. A decision for her: always show the action on the no-goal frame, or never.
+6. **E7 "Apps stay shielded until 5:30 PM." (time only) is not in the doc's P-list.** It is a new form of P-137. Its number is held for her word.
+7. **E8c "Your apps are open." is true.** On expiry the fitness service clears the shields itself (`FitnessConsequenceService.handleExpired`, "Safety-critical: clear shields ourselves").
+8. **B4 "I already gave it" records attested at once.** `ObligationPolicy.attest` (gated) allows attestation for a gift only after its window (`canAttest || windowHasPassed`). `RedesignObligationMapping.attestVisible` keeps same-day gift attestation closed on purpose ("Hunt #1"). Same-day self-settle on Philanthropy is a money-path change for her to convert. Also, if Philanthropy is "coming soon" at launch (addendum 55), B4 Philanthropy is unreachable at launch.
+9. **"Light-mode captures still owed for all five screens":** launch is dark-only by her ruling 6 (addendum 29; `Findings.md:15`). This was answered the same way in addendum 48.
+10. **E7 with no goal readable has no "Carry it forward instead":** the member's only way out until the end time is to wait. That is her design; it is noted, not changed.
+
+**Open rulings, unchanged:** C-2, C-3, C-7, OccurrenceEvaluator.
