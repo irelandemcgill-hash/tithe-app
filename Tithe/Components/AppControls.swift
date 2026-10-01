@@ -21,9 +21,11 @@ import SwiftUI
 /// already-shipped pills until they migrate to `AppPressStyle`.
 struct PressOpacityStyle: ButtonStyle {
     var pressedOpacity: Double = 0.85
+    /// Fix round 1 (C1, 2026-10-01): a disabled control draws no pressed state.
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? pressedOpacity : 1)
+            .opacity(configuration.isPressed && isEnabled ? pressedOpacity : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
@@ -505,6 +507,9 @@ struct SilverCard: View {
     let name: String
     let subtitle: String
     let isSelected: Bool
+    /// Fix round 1 (C1/M1, 2026-10-01). False: a disabled control (VoiceOver hears it as dimmed),
+    /// no arrow glyph, no hint. The default leaves every other card unchanged.
+    var isAvailable: Bool = true
     let action: () -> Void
 
     private let cardHeight: CGFloat = 156
@@ -544,7 +549,7 @@ struct SilverCard: View {
                             .clipShape(Capsule())
                     }
                     Spacer(minLength: 0)
-                    affordance
+                    if isAvailable { affordance }
                 }
                 .padding(Space.md)
             }
@@ -557,10 +562,11 @@ struct SilverCard: View {
             .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         }
         .buttonStyle(PressOpacityStyle(pressedOpacity: 0.92))
+        .disabled(!isAvailable)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name). \(subtitle)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("Double tap to choose")
+        .accessibilityHint(isAvailable ? "Double tap to choose" : "")
     }
 
     private var affordance: some View {

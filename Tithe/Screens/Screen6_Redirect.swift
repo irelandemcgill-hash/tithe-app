@@ -328,17 +328,19 @@ struct MethodSwitcherSheet: View {
                                         ? CopyBank.Redesign.Onboarding.redirectSublabel(for: m)
                                         // CMO-flagged inline copy (dual-track policy).
                                         : "Opens when savings activates.",
-                                isSelected: method == m
+                                isSelected: method == m,
+                                isAvailable: isSelectable(m)
                             ) {
                                 guard !sessionActive, isSelectable(m) else { return }
                                 TitheHaptics.selection()
                                 method = m
                             }
                             // Controller ruling 2026-10-01: the dim is `TitheOpacity.heavy` (0.6), not
-                            // the literal 0.45 (nothing below 55%). Philanthropy takes no hint: its
-                            // sublabel already reads P-183 to VoiceOver.
+                            // the literal 0.45 (nothing below 55%). Fix round 1 (C1): an unavailable
+                            // card is a disabled control (the trait carries the state, so no hint);
+                            // the unregistered "Not yet available" hint is no longer used here.
                             .opacity(isSelectable(m) ? 1 : TitheOpacity.heavy)
-                            .accessibilityHint(isSelectable(m) || LaunchAvailability.isComingSoon(m) ? "" : "Not yet available")
+                            .accessibilityHint("")
                         }
 
                         if method == .cause {

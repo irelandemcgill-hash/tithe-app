@@ -259,9 +259,37 @@ final class KillSwitchPathFilterTests: XCTestCase {
         XCTAssertTrue(code.contains("? CopyBank.Redesign.Onboarding.pathComingSoon"))
         XCTAssertTrue(code.contains(".opacity(isSelectable(m) ? 1 : TitheOpacity.heavy)"), "the unavailable card dims to the 55% floor")
         XCTAssertFalse(code.contains("0.45"), "0.45 is below the 55% floor")
-        XCTAssertTrue(code.contains(".accessibilityHint(isSelectable(m) || LaunchAvailability.isComingSoon(m) ? \"\" : \"Not yet available\")"),
-                      "no new use of the unregistered hint on the Philanthropy card")
+        XCTAssertFalse(code.contains("Not yet available"),
+                       "FIX ROUND 1 (C1): the unregistered hint is gone from every card; the disabled trait carries the state")
         XCTAssertEqual(MethodSwitcherSheet.methods, TitheMethod.allCases, "Philanthropy stays visible, in R3 order")
+    }
+
+    /// FIX ROUND 1, C1 + M1 (accessibility review, 2026-10-01). An unavailable card (Philanthropy,
+    /// and Future while savings is dark) is a disabled control, so VoiceOver hears it as dimmed,
+    /// not as an actionable button; it shows no arrow glyph; it carries no hint (the trait says
+    /// it); and the press style draws no pressed state on it.
+    ///
+    /// *** NAMED MUTANTS `c1-enabled` (drop `.disabled(!isAvailable)` from `SilverCard`),
+    /// `m1-glyph` (the arrow glyph is drawn on an unavailable card again) and `c1-hint`
+    /// (the sheet gives an unavailable card the "Not yet available" hint again): each dies. ***
+    func testUnavailableSettingsCardsAreDisabledAndShowNoGlyph() throws {
+        let controls = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/AppControls.swift"))
+        let card = try XCTUnwrap(controls.range(of: "struct SilverCard").map {
+            String(controls[$0.lowerBound...].prefix(upTo: controls.range(of: "\nstruct ", range: $0.upperBound..<controls.endIndex)?.lowerBound ?? controls.endIndex))
+        })
+        XCTAssertTrue(card.contains("var isAvailable: Bool = true"), "the default leaves every other SilverCard unchanged")
+        XCTAssertTrue(card.contains(".disabled(!isAvailable)"), "an unavailable card is not enabled (c1-enabled)")
+        XCTAssertTrue(card.contains("if isAvailable { affordance }"), "no arrow glyph on an unavailable card (m1-glyph)")
+        XCTAssertFalse(card.contains("affordance\n"), "the glyph is only ever drawn through the guard")
+        XCTAssertTrue(card.contains(".accessibilityHint(isAvailable ? \"Double tap to choose\" : \"\")"))
+        let press = try XCTUnwrap(controls.range(of: "struct PressOpacityStyle").map {
+            String(controls[$0.lowerBound...].prefix(600))
+        })
+        XCTAssertTrue(press.contains("@Environment(\\.isEnabled)"), "no pressed state on a disabled control")
+        XCTAssertTrue(press.contains("configuration.isPressed && isEnabled"))
+        let sheet = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Screen6_Redirect.swift"))
+        XCTAssertTrue(sheet.contains("isAvailable: isSelectable(m)"), "the sheet tells the card what it can do")
+        XCTAssertFalse(sheet.contains("Not yet available"), "the unregistered hint is gone (c1-hint)")
     }
 
     // MARK: - M4 — the suggested-redirect card
