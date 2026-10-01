@@ -1876,6 +1876,38 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertTrue(store.recordedSessions.isEmpty)
     }
 
+    /// FR, I-1 (2026-10-01, whole-branch review; register addendum 54). A window iOS already ended
+    /// leaves the marker set; a start before any `reconcile()` (the watch) begins an ordinary hour
+    /// over it. Starting the hour clears the marker, so a kill during that hour comes back as the
+    /// hour, never as earn back.
+    ///
+    /// *** NAMED MUTANT `m4-start-keeps-marker` (drop the marker removal in `startSession`): the
+    /// fresh reconcile restores the hour as earn back and resumes the poller; dies. ***
+    func testStartingAnHourClearsAStaleEarnBackMarker() {
+        BlockedApps.requiresSomethingToShield = false
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
+        }
+        seedEarnBackAfterKill(endingIn: -600)   // the stale marker, with a goal still on record
+        let first = SessionService(store: MockSessionStore(), notificationService: MockNotificationService(),
+                                   shieldService: MockShieldEnforcement())
+        XCTAssertTrue(first.startSession(durationMinutes: 25, activitySelection: FamilyActivitySelection()), "precondition: the hour starts")
+
+        let store = MockSessionStore()
+        let svc = SessionService(store: store, notificationService: MockNotificationService(), shieldService: MockShieldEnforcement())
+        var resumed = 0
+        svc.resumeFitnessEarnBack = { _, _ in resumed += 1 }
+
+        svc.reconcile()
+
+        guard case .active = svc.phase else {
+            return XCTFail("the hour comes back as the hour (phase \(svc.phase))")
+        }
+        XCTAssertEqual(resumed, 0, "no earn back is resumed over an ordinary hour")
+        XCTAssertTrue(store.recordedSessions.isEmpty)
+    }
+
     /// The restore judges the window's goal, the one the poller persisted, never the member's
     /// settings now (review R3).
     ///

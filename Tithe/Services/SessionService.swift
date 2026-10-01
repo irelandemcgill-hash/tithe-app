@@ -383,6 +383,8 @@ final class SessionService: ObservableObject {
         // record, no debit, while the receipt still said money moved. A new session
         // is the honest place to clear it. (audit P1)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+        // FR, I-1 (addendum 54, converted M4): a new hour replaces a window iOS already ended.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessEarnBackActive)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
 
         // 3b. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
