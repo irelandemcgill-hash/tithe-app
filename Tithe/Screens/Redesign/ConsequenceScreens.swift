@@ -250,20 +250,28 @@ struct ConsequenceCompletedScreen: View {
 /// own 6pt track right under it (red: this is the shield's schedule, which the red rule allows;
 /// picture fixes T6 paired them), P-137 (Roman 17 / 1.35 at 75%), and the quiet
 /// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
+///
+/// Her handoff (2026-10-01, addendum 56): three frames (`Frame`). Restored before the first read:
+/// P-176 in the hero's place. No goal readable, or two ticks with no read: her no-goal frame.
 struct EarnBackScreen: View {
     /// Her handoff (addendum 56): what E7's column draws. `.counting` is the board's E7; `.reading`
     /// is a restore before its first Health read (P-176); `.noGoal` is no goal readable, or two
     /// ticks (60 s) of reading with no read.
     enum Frame: Equatable { case counting, reading, noGoal }
 
+    var frame: Frame = .counting
     let eyebrow: String
     let figure: String?
     let figureLabel: String
     /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
-    /// P-137, or with no goal readable the unreadable sub (U2F, I4); nil draws no line.
+    /// P-137 on `.counting` and `.reading`; nil draws no line.
     let untilLine: String?
+    /// P-182 (PROPOSED, R-H4) on `.noGoal`; nil draws no line.
+    var endTimeLine: String? = nil
     var carryForwardAction: () -> Void = {}
+    /// R-H3: the no-goal frame's quiet action, Tithe's page in Settings.
+    var openSettingsAction: () -> Void = {}
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -284,28 +292,11 @@ struct EarnBackScreen: View {
                 VStack(alignment: .leading, spacing: Metrics.gap) {
                     TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
                         .accessibilityAddTraits(.isHeader)
-                    if let figure {
-                        TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+                    switch frame {
+                    case .counting: countingColumn
+                    case .reading: readingColumn
+                    case .noGoal: noGoalColumn
                     }
-                    ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
-                        if let line = goal.line {
-                            Text(line)
-                                .font(TitheTypography.bodyLarge)
-                                .foregroundStyle(TitheDark.ink75)
-                                .titheLineBox(.homeFigureCaption)
-                        }
-                        Track(fraction: goal.fraction)
-                    }
-                    if let untilLine {
-                        Text(untilLine)
-                            .font(TitheTypography.bodyMedium)
-                            .foregroundStyle(TitheDark.ink75)
-                            .titheLineBox(.homeStatusBody)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
-                        .frame(maxWidth: .infinity)
                 }
                 .padding(.horizontal, TitheExitGateMetrics.gutter)
                 .padding(.bottom, TitheExitGateMetrics.bottom)
@@ -314,6 +305,89 @@ struct EarnBackScreen: View {
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+    }
+
+    /// The board's E7.
+    @ViewBuilder
+    private var countingColumn: some View {
+        if let figure {
+            TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+        }
+        ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
+            if let line = goal.line {
+                Text(line)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeFigureCaption)
+            }
+            Track(fraction: goal.fraction)
+        }
+        untilLineView
+        Spacer(minLength: 0)
+        carryForwardLink
+    }
+
+    /// Her restored E7 (P-176): the words in the hero's place, no figure and no track until Health
+    /// has been read once. P-137 and the carry link stay.
+    @ViewBuilder
+    private var readingColumn: some View {
+        Text(Copy.readingSteps)
+            .font(TitheTypography.displayHeadline)
+            .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+            .foregroundStyle(TitheDark.ink)
+            .fixedSize(horizontal: false, vertical: true)
+        untilLineView
+        Spacer(minLength: 0)
+        carryForwardLink
+    }
+
+    /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182, and
+    /// Tithe's Settings (R-H3). No carry link: there is no readable gap to carry.
+    @ViewBuilder
+    private var noGoalColumn: some View {
+        Text(Copy.unreadableHeadline)
+            .font(TitheTypography.displayHeadline)
+            .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+            .foregroundStyle(TitheDark.ink)
+            .fixedSize(horizontal: false, vertical: true)
+        Text(Copy.unreadableLine)
+            .font(TitheTypography.subLarge)
+            .foregroundStyle(TitheDark.ink75)
+            .titheLineBox(.labelLarge)
+            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Metrics.lineGap) {
+            bodyLine(Copy.healthUnreadable)
+            if let endTimeLine { bodyLine(endTimeLine) }
+        }
+        Spacer(minLength: 0)
+        TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// P-137, drawn in one place for the counting and reading frames.
+    @ViewBuilder
+    private var untilLineView: some View {
+        if let untilLine {
+            Text(untilLine)
+                .font(TitheTypography.bodyMedium)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeStatusBody)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var carryForwardLink: some View {
+        TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// Her 17 at 75% (P-163, P-182).
+    private func bodyLine(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.bodyMedium)
+            .foregroundStyle(TitheDark.ink75)
+            .titheLineBox(.homeStatusBody)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// One goal's 6pt track (red: the shield's schedule, which the red rule allows), drawn right
@@ -343,9 +417,21 @@ struct EarnBackScreen: View {
         static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
         /// P-138 (FINAL).
         static let carryForwardInstead = "Carry it forward instead"
-        /// U2F, I4 (2026-10-01): E7 with no goal readable. Clarity's FINAL L3 line, the one Home's
-        /// H9 reuses ("so unreadable never reads as empty"); one source, not a second copy.
-        static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }
+        /// P-176 (her words, addendum 56): E7 restored, before the first Health read.
+        static let readingSteps = "Reading your steps."
+        /// Her no-goal headline and line: the FINAL unreadable sub (Clarity's L3, the one H9 and
+        /// U2F I4 reuse), split one sentence per line as her frame draws it. One source, not retyped.
+        static var unreadableHeadline: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[0] }
+        static var unreadableLine: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[1] }
+        /// P-163 (FINAL, addendum 51), E9's Health title.
+        static var healthUnreadable: String { ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle }
+        /// PROPOSED, addendum 57 (R-H4; her word before landing): P-182, the time-only form of P-137.
+        static let untilTimeFormat = "Apps stay shielded until %@."
+        /// P-181 (her words, addendum 56). Drawn only once her phone shows Health on Tithe's own
+        /// page in Settings (R-H3); until then the FINAL "Open Settings".
+        static let openHealthSettings = "Open Health settings"
+        static let tithePageListsHealth = false
+        static var settingsAction: String { tithePageListsHealth ? openHealthSettings : ShieldScreen.Copy.openSettings }
     }
 
     enum Metrics {
@@ -355,6 +441,8 @@ struct EarnBackScreen: View {
         static let overlap: CGFloat = 56
         static let gap: CGFloat = 22
         static let trackHeight: CGFloat = 6
+        /// Her 8 between the no-goal frame's body lines (addendum 56).
+        static let lineGap: CGFloat = 8
         /// The scrim's top stop, `rgba(34,22,12,0.6)`.
         static let scrimTop: Double = 0.6
     }

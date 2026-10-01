@@ -102,19 +102,35 @@ enum RedesignExitChain {
     struct EarnBackMount: View {
         let sessionService: SessionService
         let scheduledEnd: Date
+        /// Her handoff (addendum 56): whether a restored earn back has had its first read.
+        @ObservedObject private var firstRead = EarnBackFirstRead.shared
+        @Environment(\.scenePhase) private var scenePhase
+        /// When the wait began on screen; the timeline ticks from here, so its second tick is the
+        /// 60 s her rule names (R-E7-2: it starts again when the app comes back to the front).
+        @State private var readingSince = Date()
 
         var body: some View {
-            TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
+            TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
                     components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
                 EarnBackScreen(
+                    frame: RedesignSessionLoopMapping.earnBackFrame(
+                        hasGoal: !labels.goals.isEmpty,
+                        isAwaitingFirstRead: firstRead.isAwaitingFirstRead,
+                        readingSince: readingSince, now: context.date),
                     eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
                     figure: labels.figure,
                     figureLabel: labels.figureLabel,
                     goals: labels.goals,
                     untilLine: labels.untilLine,
-                    carryForwardAction: { sessionService.chooseFitnessDebt() }
+                    // R-H4: P-182 is PROPOSED; if she strikes it this becomes `nil` and the frame draws nothing there.
+                    endTimeLine: labels.endTimeLine,
+                    carryForwardAction: { sessionService.chooseFitnessDebt() },
+                    openSettingsAction: { RedesignShieldFlow.openSettings() }
                 )
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { readingSince = Date() }
             }
         }
     }

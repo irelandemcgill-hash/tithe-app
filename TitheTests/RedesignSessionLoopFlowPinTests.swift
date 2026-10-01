@@ -848,7 +848,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.earnBackRefreshSeconds, 30)
         let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
         let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
-        XCTAssertTrue(mount.contains("TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds))"))
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): the timeline starts where the wait
+        // began, so its second tick is 60 s.
+        XCTAssertTrue(mount.contains("TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds))"))
         XCTAssertTrue(mount.contains("carryForwardAction: { sessionService.chooseFitnessDebt() }"))
         for store in ["ConsequenceStore", "loadStoredDebt", "loadAll("] {
             XCTAssertFalse(mount.contains(store), "E7 reads the App Group keys, not \(store)")
@@ -872,7 +874,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_e7PairsEachTrackWithItsGoal() throws {
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
         let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
-        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): the board's E7 is the `.counting`
+        // frame's column; the until-line is drawn once, by `untilLineView`, for counting and reading.
+        let body = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
         XCTAssertEqual(body.components(separatedBy: "ForEach(").count - 1, 1, "one loop draws every goal")
         let loop = try XCTUnwrap(Self.balanced(body, from: "ForEach(Array(goals.enumerated()), id: \\.offset) { _, goal in"))
         let line = try XCTUnwrap(loop.range(of: "if let line = goal.line {"))
@@ -884,12 +888,76 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(body.components(separatedBy: "Track(").count - 1, 1, "one track, inside the loop")
         let figure = try XCTUnwrap(body.range(of: "TitheExitGateFigure("))
         let loopStart = try XCTUnwrap(body.range(of: "ForEach("))
-        let until = try XCTUnwrap(body.range(of: "Text(untilLine)"))
+        let until = try XCTUnwrap(body.range(of: "untilLineView"))
         XCTAssertLessThan(figure.lowerBound, loopStart.lowerBound, "the figure, then the goals")
         XCTAssertLessThan(loopStart.lowerBound, until.lowerBound, "the goals, then the until-line")
         for retired in ["otherGoals", "fractions"] {
             XCTAssertFalse(e7.contains(retired), "E7 no longer splits lines from tracks (\(retired))")
         }
+    }
+
+    /// Her E7 frames (addendum 56). Reading: P-176 in the hero's place, no figure and no track,
+    /// P-137 and "Carry it forward instead" kept. No goal: her headline and line (the FINAL
+    /// unreadable sub, split), P-163, P-182, the settings action; no carry link. The mount reads
+    /// the first-read signal and its own clock.
+    ///
+    /// *** NAMED MUTANTS `e7r-figure-while-reading` (`TitheExitGateFigure(` in `readingColumn`),
+    /// `e7r-track-while-reading` (`Track(` in `readingColumn`), `e7n-carry` (the carry link in
+    /// `noGoalColumn`), `e7n-no-settings` (the settings link deleted) and `e7m-unread` (the mount
+    /// passes `isAwaitingFirstRead: false`): each dies. ***
+    func test_e7FramesFollowHerHandoff() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        XCTAssertTrue(body.contains("case .counting: countingColumn"))
+        XCTAssertTrue(body.contains("case .reading: readingColumn"))
+        XCTAssertTrue(body.contains("case .noGoal: noGoalColumn"))
+        let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
+        XCTAssertTrue(reading.contains("Text(Copy.readingSteps)"))
+        XCTAssertTrue(reading.contains(".font(TitheTypography.displayHeadline)"))
+        XCTAssertFalse(reading.contains("TitheExitGateFigure("))
+        XCTAssertFalse(reading.contains("Track("))
+        XCTAssertTrue(reading.contains("untilLineView"))
+        XCTAssertTrue(reading.contains("carryForwardLink"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        for needle in ["Text(Copy.unreadableHeadline)", "Text(Copy.unreadableLine)", "bodyLine(Copy.healthUnreadable)",
+                       "if let endTimeLine { bodyLine(endTimeLine) }",
+                       "TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)"] {
+            XCTAssertTrue(noGoal.contains(needle), needle)
+        }
+        XCTAssertFalse(noGoal.contains("carryForwardLink"), "no readable gap to carry")
+        XCTAssertFalse(noGoal.contains("untilLineView"))
+        XCTAssertEqual(EarnBackScreen.Metrics.lineGap, 8)
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
+        XCTAssertTrue(mount.contains("@ObservedObject private var firstRead = EarnBackFirstRead.shared"))
+        XCTAssertTrue(mount.contains("isAwaitingFirstRead: firstRead.isAwaitingFirstRead"))
+        XCTAssertTrue(mount.contains("readingSince: readingSince, now: context.date"))
+        XCTAssertTrue(mount.contains("if phase == .active { readingSince = Date() }"), "R-E7-2")
+        XCTAssertTrue(mount.contains("openSettingsAction: { RedesignShieldFlow.openSettings() }"))
+    }
+
+    /// Her E7 words, each from its one source: P-176; the FINAL unreadable sub split in her two
+    /// places; P-163 by reference; P-182 PROPOSED; R-H3's label "Open Settings" until her phone
+    /// finds Health on Tithe's page, then P-181.
+    ///
+    /// *** NAMED MUTANTS `e7c-retyped` (the halves typed out in `ConsequenceScreens.swift`) and
+    /// `e7c-p181-early` (`tithePageListsHealth = true`): each dies. ***
+    func test_e7WordsComeFromTheirSources() throws {
+        XCTAssertEqual(EarnBackScreen.Copy.readingSteps, "Reading your steps.")              // P-176
+        XCTAssertEqual(EarnBackScreen.Copy.unreadableHeadline, "Nothing is lost.")
+        XCTAssertEqual(EarnBackScreen.Copy.unreadableLine, "It just can't be shown yet.")
+        XCTAssertEqual(EarnBackScreen.Copy.healthUnreadable, "Apple Health couldn't be read.")  // P-163
+        XCTAssertEqual(EarnBackScreen.Copy.untilTimeFormat, "Apps stay shielded until %@.")   // P-182 PROPOSED
+        XCTAssertEqual(EarnBackScreen.Copy.openHealthSettings, "Open Health settings")        // P-181
+        XCTAssertFalse(EarnBackScreen.Copy.tithePageListsHealth, "off until her phone check (R-H3)")
+        XCTAssertEqual(EarnBackScreen.Copy.settingsAction, "Open Settings")
+        let raw = try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
+        XCTAssertFalse(raw.contains("\"Nothing is lost.\""))
+        XCTAssertFalse(raw.contains("It just can't be shown yet."))
+        XCTAssertEqual(raw.components(separatedBy: "Apple Health couldn't be read.").count - 1, 1, "P-163 typed once, in E9's sheet")
+        XCTAssertEqual(TitheQuietLink.Metrics.height, 44, "every quiet action has a 44 pt hit area")
+        XCTAssertGreaterThanOrEqual(19.2 + 2 * HomeQuietLink.Metrics.hitInset, 44)
     }
 
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {

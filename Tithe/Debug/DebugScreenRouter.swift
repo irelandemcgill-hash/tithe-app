@@ -754,11 +754,14 @@ struct DebugScreenRouter: View {
             // draws it with no goal readable (no components), the I4 state the real restore no
             // longer reaches since T3b P1-A (no goal keys clear out).
             if let earnBack = ProcessInfo.processInfo.arguments.value(after: "-titheSeedEarnBack") {
+                // Her handoff (addendum 56): `reading` draws the restored frame before its first read
+                // (P-176); `none` draws the no-goal frame.
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
                     components: earnBack == "none" ? [] : ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
                     scheduledEnd: ScreenFixtures.earnBackEnd)
-                EarnBackScreen(eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
-                               goals: labels.goals, untilLine: labels.untilLine)
+                EarnBackScreen(frame: earnBack == "reading" ? .reading : (earnBack == "none" ? .noGoal : .counting),
+                               eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
+                               goals: labels.goals, untilLine: labels.untilLine, endTimeLine: labels.endTimeLine)
             } else {
             // B2 fix round: `-titheSeedFitnessExit compoundBothShort` draws a compound E8 (a row per
             // goal still short).

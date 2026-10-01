@@ -446,36 +446,34 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     /// `RedesignClarityScreen.Copy.unreadableSub` through `EarnBackScreen.Copy.unreadableSub`, not
     /// retyped. Still no new words, and still no broken P-137.
     ///
+    /// DATED CORRECTION 2026-10-01 (her handoff, addendum 56): with no goal readable E7 draws
+    /// her no-goal frame (`EarnBackScreen.noGoalColumn`), so the until-line is nil again and the
+    /// unreadable sub is drawn there as her headline and line. The time-only end line is P-182
+    /// (PROPOSED).
+    ///
     /// *** NAMED MUTANTS `t7b-always-format` (format the until-line whatever the goals) and
-    /// `t7b-empty` (nil again with no goal readable): each dies. ***
+    /// `t7b-end-missing` (`endTimeLine` empty): each dies. ***
     func test_earnBackWithNoGoalReadableDrawsNoUntilLine() throws {
         typealias C = RedesignSessionLoopMapping.FitnessComponent
         let end = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 9, minute: 54)))
         let unread = RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 0, current: 4_500)],
                                                                scheduledEnd: end, timeZone: utc)
-        XCTAssertEqual(unread.untilLine, RedesignClarityScreen.Copy.unreadableSub, "no goal: the unreadable sub, not P-137")
-        XCTAssertEqual(unread.untilLine, "Nothing is lost. It just can't be shown yet.")
+        XCTAssertNil(unread.untilLine, "no goal: no P-137")
+        XCTAssertEqual(unread.endTimeLine, "Apps stay shielded until 9:54 AM.")
         XCTAssertTrue(unread.goals.isEmpty)
-        XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine,
-                       RedesignClarityScreen.Copy.unreadableSub)
-        // One source for the words: E7 names Clarity's constant and does not retype it.
-        let screensRaw = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
-        XCTAssertTrue(screensRaw.contains("static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }"))
-        XCTAssertFalse(screensRaw.contains("It just can't be shown yet."))
+        XCTAssertNil(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine)
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): the pin on
+        // `static var unreadableSub` is retired. T4 removes that property by design; the words now
+        // reach E7 through `unreadableHeadline` and `unreadableLine`, split from Clarity's FINAL
+        // constant (pinned in `test_e7WordsComeFromTheirSources`).
         XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 8_000, current: 3_200)],
                                                                  scheduledEnd: end, timeZone: utc).untilLine,
                        "Apps stay shielded until 8,000 steps, or until 9:54 AM.", "a goal on record keeps P-137")
         // The view: the line is optional and drawn only when present.
         let screens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
-        let e7 = try XCTUnwrap(screens.range(of: "struct EarnBackScreen: View {").flatMap { start in
-            screens.range(of: "private struct Track: View {", range: start.upperBound..<screens.endIndex)
-                .map { String(screens[start.upperBound..<$0.lowerBound]) }
-        })
-        XCTAssertTrue(e7.contains("let untilLine: String?"))
-        let guardLine = try XCTUnwrap(e7.range(of: "if let untilLine {"))
-        let text = try XCTUnwrap(e7.range(of: "Text(untilLine)"))
-        XCTAssertLessThan(guardLine.lowerBound, text.lowerBound, "the line is drawn inside its nil check")
-        XCTAssertEqual(e7.components(separatedBy: "Text(untilLine)").count - 1, 1)
+        let view = try XCTUnwrap(screens.range(of: "private var untilLineView: some View {").map { String(screens[$0.upperBound...].prefix(400)) })
+        XCTAssertTrue(view.contains("if let untilLine {\n            Text(untilLine)"))
+        XCTAssertEqual(screens.components(separatedBy: "Text(untilLine)").count - 1, 1, "one place draws it")
     }
 
     /// M1 test (c): each E6 choice makes its own engine call.
@@ -504,6 +502,17 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: false, readingSince: since, now: since + 600), .counting, "a late read")
         XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: true, readingSince: since, now: since), .noGoal)
         XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: false, readingSince: since, now: since), .noGoal)
+    }
+
+    /// P-142 and the unreadable sub split at their sentence ends, never inside "Every.org".
+    ///
+    /// *** NAMED MUTANT `split-on-dot` (split on "." alone): "Every" and "org." come apart; dies. ***
+    func test_sentencesSplitAtSentenceEndsOnly() {
+        XCTAssertEqual(RedesignSessionLoopMapping.sentences(of: "Nothing is lost. It just can't be shown yet."),
+                       ["Nothing is lost.", "It just can't be shown yet."])
+        XCTAssertEqual(RedesignSessionLoopMapping.sentences(of: "The gift opens on Every.org. Tithe never touches it."),
+                       ["The gift opens on Every.org.", "Tithe never touches it."])
+        XCTAssertEqual(RedesignSessionLoopMapping.sentences(of: "One line."), ["One line."])
     }
 
     // MARK: - Step 3 picture fixes, T3 (her review, addendum 48): S3's refusal without "due", at 16

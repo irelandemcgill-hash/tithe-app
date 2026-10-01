@@ -482,9 +482,13 @@ enum RedesignSessionLoopMapping {
         let goals: [EarnBackGoal]
         /// P-137, or its derived "and" form for a compound goal. With no goal readable (T7b,
         /// 2026-10-01) the line had drawn "Apps stay shielded until , or until 9:54 AM."; since
-        /// U2F, I4 (2026-10-01) it is the existing FINAL unreadable sub
-        /// (`EarnBackScreen.Copy.unreadableSub`). Optional so a fixture can draw no line.
+        /// U2F, I4 (2026-10-01) it was the existing FINAL unreadable sub.
+        /// DATED CORRECTION 2026-10-01 (her handoff): nil with no goal; the no-goal frame draws her
+        /// words. Optional so a fixture can draw no line.
         let untilLine: String?
+        /// P-182 (PROPOSED, R-H4): the time-only form of P-137, for the no-goal frame. The end is
+        /// always known, so it is always composed.
+        let endTimeLine: String
     }
 
     /// One goal on E7: its line (nil for the hero, whose words are the figure's label) and its
@@ -522,8 +526,9 @@ enum RedesignSessionLoopMapping {
                 return EarnBackGoal(line: line, fraction: fraction)
             },
             untilLine: drawn.isEmpty
-                ? EarnBackScreen.Copy.unreadableSub
-                : String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
+                ? nil
+                : String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd)),
+            endTimeLine: String(format: EarnBackScreen.Copy.untilTimeFormat, formatter.string(from: scheduledEnd))
         )
     }
 
@@ -536,6 +541,13 @@ enum RedesignSessionLoopMapping {
         guard hasGoal else { return .noGoal }
         guard isAwaitingFirstRead else { return .counting }
         return now.timeIntervalSince(readingSince) >= earnBackFirstReadTimeout ? .noGoal : .reading
+    }
+
+    /// A FINAL string's sentences, each with its full stop, split only where a sentence ends
+    /// (". "), so "Every.org" stays whole. Her handoff draws two FINAL strings one sentence per line.
+    static func sentences(of text: String) -> [String] {
+        let parts = text.components(separatedBy: ". ")
+        return parts.enumerated().map { index, part in index == parts.count - 1 ? part : part + "." }
     }
 
     /// "steps to go" (P-136) for steps; the unit's own word otherwise ("min to go").
