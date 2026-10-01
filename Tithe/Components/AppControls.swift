@@ -528,7 +528,9 @@ struct SilverCard: View {
                     .foregroundColor(AppColor.ink)        // card is now light → ink title
                 Text(subtitle)
                     .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)      // light card → ink body
+                    // Fix round 1 (I2): an unavailable card is dimmed by its caller, and ink62 under
+                    // that dim read 2.4:1; its subtitle is full ink so it clears 4.5:1 after the dim.
+                    .foregroundColor(isAvailable ? AppColor.ink62 : AppColor.ink)      // light card → ink body
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(Space.md)

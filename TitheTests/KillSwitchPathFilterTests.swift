@@ -333,6 +333,19 @@ final class KillSwitchPathFilterTests: XCTestCase {
         XCTAssertEqual(panel.components(separatedBy: "TitheOpacity.heavy").count - 1, 1, "and nothing else on the panel")
     }
 
+    /// FIX ROUND 1, I2 (accessibility review, 2026-10-01). "Coming soon" on the dimmed light card
+    /// read 2.4:1 (ink62 under a 0.6 dim). An unavailable card's subtitle is full ink
+    /// (`AppColor.ink`), which reads about 4.7:1 after the dim; the available subtitle stays ink62.
+    ///
+    /// *** NAMED MUTANT `i2-subtitle` (the unavailable subtitle is ink62 again): dies. ***
+    func testUnavailableSettingsCardsGiveTheSubtitleFullInk() throws {
+        let controls = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Components/AppControls.swift"))
+        let card = try XCTUnwrap(controls.range(of: "struct SilverCard").map {
+            String(controls[$0.lowerBound...].prefix(upTo: controls.range(of: "\nstruct ", range: $0.upperBound..<controls.endIndex)?.lowerBound ?? controls.endIndex))
+        })
+        XCTAssertTrue(card.contains(".foregroundColor(isAvailable ? AppColor.ink62 : AppColor.ink)"))
+    }
+
     // MARK: - M4 — the suggested-redirect card
 
     /// MUTANT M4: drop `|| signals.savingsEnabled` from
