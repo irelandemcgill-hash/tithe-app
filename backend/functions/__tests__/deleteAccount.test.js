@@ -64,3 +64,57 @@ describe("deleteAccount — sharedMoments cascade", () => {
     await expect(call(null)).rejects.toMatchObject({ code: "unauthenticated" });
   });
 });
+
+// ---------------------------------------------------------------------------
+// ENG-3 C-4 (register §T addendum 52): `witness` (bank transaction ids) was
+// written by witnessCheck but missing from deleteAccount's subcollection list.
+// The enumeration test ties the list to every users/{uid} subcollection
+// index.js names, so the next new write site cannot repeat the gap.
+// ---------------------------------------------------------------------------
+const fs = require("fs");
+const path = require("path");
+
+describe("ENG-3 C-4 — every users/{uid} subcollection index.js touches is deleted", () => {
+  const SRC = fs.readFileSync(path.join(__dirname, "..", "index.js"), "utf8");
+
+  function deletionList() {
+    const m = SRC.match(/const subcollections = \[([\s\S]*?)\];/);
+    if (!m) throw new Error("deleteAccount's subcollections list not found in index.js");
+    return [...m[1].matchAll(/"([A-Za-z0-9_]+)"/g)].map((x) => x[1]);
+  }
+
+  // Every way index.js names a users/{uid} subcollection: the chained
+  // db.collection("users").doc(…).collection("<name>") form (whitespace and
+  // line breaks collapsed), userRef.collection("<name>"), template paths
+  // `users/${…}/<name>`, and trigger paths "users/{uid}/<name>/…".
+  function namesTouchedInIndex() {
+    const flat = SRC.replace(/\s+/g, "");
+    const names = new Set();
+    for (const m of flat.matchAll(/\.collection\("users"\)\.doc\([^()]*\)\.collection\("([A-Za-z0-9_]+)"\)/g)) names.add(m[1]);
+    for (const m of flat.matchAll(/userRef\.collection\("([A-Za-z0-9_]+)"\)/g)) names.add(m[1]);
+    for (const m of SRC.matchAll(/users\/\$\{[^}]+\}\/([A-Za-z0-9_]+)/g)) names.add(m[1]);
+    for (const m of SRC.matchAll(/users\/\{[A-Za-z]+\}\/([A-Za-z0-9_]+)/g)) names.add(m[1]);
+    return names;
+  }
+
+  test("the scanner is not vacuous: it finds the subcollections known to be written", () => {
+    const found = namesTouchedInIndex();
+    for (const known of ["plaidItems", "witness", "consents", "connections", "sessionEvents", "integrations"]) {
+      expect(found).toContain(known);
+    }
+  });
+
+  test("no users/{uid} subcollection named in index.js is missing from deleteAccount's list", () => {
+    // *** NAMED MUTANT M-C4 — remove "witness" from the list. Dies here and below.
+    const list = new Set(deletionList());
+    const missing = [...namesTouchedInIndex()].filter((n) => !list.has(n));
+    expect(missing).toEqual([]);
+  });
+
+  test("witness docs (bank transaction ids) do not survive account deletion", async () => {
+    db.__setDoc(`users/${UID}/witness/ob-1`, { transactionID: "txn-1", amount: 25, wasPending: false });
+    db.__setDoc(`users/${UID}/witness/ob-2`, { transactionID: "txn-2", amount: 10, wasPending: true });
+    await call();
+    expect(db.__listDocs(`users/${UID}/witness`)).toEqual([]);
+  });
+});

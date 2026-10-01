@@ -1372,10 +1372,13 @@ exports.deleteAccount = onCall(
     // member's data, not most of it. `presence` was defined in firestore.rules
     // under users/{uid} but never listed here, and deleting a parent document does
     // NOT delete its subcollections — so presence data outlived the account. (audit P1)
+    // `witness` holds bank transaction ids (ENG-3 C-4, register §T addendum 52);
+    // the enumeration test in deleteAccount.test.js fails if a new index.js
+    // write site names a users/{uid} subcollection that is not listed here.
     const subcollections = [
       "plaidItems", "transfers", "sessionEvents", "connections",
       "consequences", "consents", "integrations", "counters",
-      "presence",
+      "presence", "witness",
     ];
 
     // ── ACH records retention hold (counsel Q2, Nacha half — eng-ready seam) ──
