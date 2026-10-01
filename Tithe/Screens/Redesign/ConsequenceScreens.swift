@@ -374,7 +374,7 @@ extension View {
 /// the ground, as the board's frame does.
 ///
 /// Step 3 picture fixes, T2 (2026-09-30, addendum 48): the same card carries E9's Health form
-/// (P-163, P-164, PROPOSED) when a Fitness early exit cleared out because Apple Health could not
+/// (P-163, P-164, FINAL by addendum 51) when a Fitness early exit cleared out because Apple Health could not
 /// be read (`RedesignTerminalFlow.fitnessExitTerminal`); the title and the line are passed in.
 struct ShieldRestoreFailedSheet: View {
     /// True inside a cover: the card sits centred on the ground.
@@ -429,10 +429,10 @@ struct ShieldRestoreFailedSheet: View {
         static let body = "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like."
         /// FINAL.
         static let continueCTA = "Continue"
-        /// P-163 (PROPOSED, step 3 picture fixes, addendum 48): E9's Health form, the title, when
+        /// P-163 (FINAL, addendum 51; drafted under addendum 48): E9's Health form, the title, when
         /// the early exit cleared out because Apple Health could not be read.
         static let healthUnverifiedTitle = "Apple Health couldn't be read."
-        /// P-164 (PROPOSED, step 3 picture fixes, addendum 48): E9's Health form, the body.
+        /// P-164 (FINAL, addendum 51; drafted under addendum 48): E9's Health form, the body.
         static let healthUnverifiedBody = "Tithe could not confirm your movement, so your apps are open again. Nothing is carried."
     }
 

@@ -253,7 +253,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                       "the engine's expression this mirrors is unchanged; if it moves, move the mirror")
     }
 
-    /// T2: E9's Health form (P-163, P-164, PROPOSED). The shield form keeps its FINAL words.
+    /// T2: E9's Health form (P-163, P-164, FINAL by addendum 51). The shield form keeps its FINAL words.
     func test_e9HealthFormSaysWhatHappenedAndNothingIsCarried() {
         typealias C = ShieldRestoreFailedSheet.Copy
         XCTAssertEqual(C.healthUnverifiedTitle, "Apple Health couldn't be read.")                               // P-163

@@ -1004,7 +1004,7 @@ extension SessionLoopPinTests {
     }
 
     /// Q5: the engine's answer decides. A refused start keeps the cover up and draws one line above
-    /// the slider, per `lastStartRefusal` reason (P-124, PROPOSED; a–c).
+    /// the slider, per `lastStartRefusal` reason (P-124 a–c, FINAL by addendum 51).
     ///
     /// *** NAMED MUTANTS `t5-dismiss-anyway` (`dismiss()` called whatever `started` says) dies on
     /// the flow assertion; `t5-notice-on-success` (`startRefusalNotice` answers for a start that

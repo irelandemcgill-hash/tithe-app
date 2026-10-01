@@ -33,15 +33,15 @@ enum RedesignSessionLoopMapping {
         /// P-123 (step 3, FINAL): "To", replacing "Redirects to". Its value is the resolver's
         /// destination (`DestinationNaming.destination`), never the path name.
         static let reviewKeyRedirects = "To"
-        /// P-124, PROPOSED, drafted 2026-09-30 (plan Q5; S3's notice when the engine refuses the
+        /// P-124, FINAL 2026-10-01 (register addendum 51; was PROPOSED, drafted 2026-09-30) (plan Q5; S3's notice when the engine refuses the
         /// start). One line per reason `SessionService` publishes in `lastStartRefusal`, and one for
         /// a refusal that publishes none (onboarding incomplete, nothing to shield, the selection
-        /// not saved). Not FINAL: they go to the founder before landing.
+        /// not saved).
         /// P-124a, `.obligationOutstanding`. CORRECTED 2026-09-30 (step 3 picture fixes, T3): it
         /// used to reuse Home's FINAL `CopyBank.Obligation.refusalNotice` ("Your Tithe is due.");
         /// her review (addendum 48) withdrew "due" here, so S3 has its own line. Home's notice is a
         /// separate surface and keeps its words.
-        /// P-124a (PROPOSED, step 3 picture fixes, addendum 48).
+        /// P-124a (FINAL, addendum 51; drafted in the step 3 picture fixes, addendum 48).
         static let startRefusalOutstanding = "Move your last Tithe first. Reclaiming starts again once it's moved."
         /// P-124b, `.lifecycleInProgress`.
         static let refusalLifecycleInProgress = "You are already reclaiming. This can start once that time ends."

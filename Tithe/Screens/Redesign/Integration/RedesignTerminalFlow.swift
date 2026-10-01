@@ -117,7 +117,7 @@ struct RedesignTerminalFlow: View {
     /// clear-out (`SessionService.chooseFitnessEarnBack`'s guard: `healthReadsVerified` false, so
     /// the shield is cleared and nothing is minted) drew E8b's settled line, and was not drawn as
     /// E9 because E9's P-140 says the apps "could not be shielded again", untrue there. It now
-    /// draws E9's card with its own words (P-163, P-164, PROPOSED): what happened is that Health
+    /// draws E9's card with its own words (P-163, P-164, FINAL by addendum 51): what happened is that Health
     /// could not be read, the apps are open, nothing is carried. The flow reads the verdict with
     /// the engine's own expression (`healthReadsUnverified`, below). CORRECTED 2026-09-30 (fix-b,
     /// T2b): it read only an explicit stored `false`, so an absent verdict the engine resolved

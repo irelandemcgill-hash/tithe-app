@@ -434,7 +434,7 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     // MARK: - Step 3 picture fixes, T3 (her review, addendum 48): S3's refusal without "due", at 16
 
     /// Her review withdrew "due" from S3's refusal. The `.obligationOutstanding` line is S3's own
-    /// P-124a redraft (PROPOSED); Home's `CopyBank.Obligation.refusalNotice` is a separate surface
+    /// P-124a redraft (FINAL by addendum 51); Home's `CopyBank.Obligation.refusalNotice` is a separate surface
     /// and keeps its words. The line is drawn at `bodySmall` 16 in its own line box (R1).
     ///
     /// *** NAMED MUTANTS `fixa-refusal-bank` (the mapping names `CopyBank.Obligation.refusalNotice`

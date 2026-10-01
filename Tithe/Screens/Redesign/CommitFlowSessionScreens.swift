@@ -182,7 +182,7 @@ struct CommitPathsScreen: View {
 /// -0.02em), the Shielded cell with the 3px red edge, the note (Roman 17 at 75%), flexible space,
 /// and the glass "Slide to commit".
 ///
-/// Q5: when the engine refuses the start, the cover stays up and one line (P-124, PROPOSED)
+/// Q5: when the engine refuses the start, the cover stays up and one line (P-124, FINAL by addendum 51)
 /// sits above the slider; the slider stays enabled.
 ///
 /// The slide is the point: `TitheSlideToCommit` has no tap path at all.
