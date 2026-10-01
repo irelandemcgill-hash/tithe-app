@@ -710,6 +710,34 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertTrue(ConsequenceStore(defaults: defaults).loadAll().isEmpty)
     }
 
+    // MARK: - M4F-2 (2026-10-01, T3b re-read P2-2)
+
+    /// The production rule behind `healthReadableNow`: Health is readable only when protected data
+    /// is available and the app is not in the background.
+    ///
+    /// *** NAMED MUTANT `m4f-no-background-clause` (drop `&& state != .background`): dies. ***
+    func testHealthReadableTruthTable() {
+        XCTAssertFalse(FitnessConsequenceService.healthReadable(protectedDataAvailable: false, state: .background))
+        XCTAssertFalse(FitnessConsequenceService.healthReadable(protectedDataAvailable: true, state: .background))
+        XCTAssertFalse(FitnessConsequenceService.healthReadable(protectedDataAvailable: false, state: .active))
+        XCTAssertTrue(FitnessConsequenceService.healthReadable(protectedDataAvailable: true, state: .active))
+        XCTAssertTrue(FitnessConsequenceService.healthReadable(protectedDataAvailable: true, state: .inactive))
+    }
+
+    /// Every other test injects `healthReadableNow`, so the default closure is pinned at the source:
+    /// it calls `healthReadable(` with the live `UIApplication` values.
+    ///
+    /// *** NAMED MUTANT `m4f-default-true` (the default becomes `{ true }`): dies. ***
+    func testHealthReadableNowDefaultsToTheProductionRule() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/FitnessConsequenceService.swift"))
+        let start = try XCTUnwrap(code.range(of: "var healthReadableNow: @MainActor () -> Bool = {"))
+        let end = try XCTUnwrap(code.range(of: "static func healthReadable(", range: start.upperBound..<code.endIndex))
+        let body = String(code[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains("FitnessConsequenceService.healthReadable("))
+        XCTAssertTrue(body.contains("UIApplication.shared.isProtectedDataAvailable"))
+        XCTAssertTrue(body.contains("UIApplication.shared.applicationState"))
+    }
+
     // MARK: - Carry-Forward Debt Math
     //
     // This math was entirely uncovered until 2026-07-31 — no test constructed a

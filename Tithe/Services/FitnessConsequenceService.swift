@@ -84,9 +84,17 @@ final class FitnessConsequenceService: ObservableObject {
     private(set) var deferredResume: (CompoundFitnessGoal, Date, TitheMethod)?
 
     /// T3b, P1-B. Whether Health can be read now: protected data is available and the app is not
-    /// in the background. Injected in tests; production reads `UIApplication`.
+    /// in the background. Injected in tests; production reads `UIApplication` through
+    /// `healthReadable(protectedDataAvailable:state:)` (M4F-2, 2026-10-01, T3b re-read P2-2).
     var healthReadableNow: @MainActor () -> Bool = {
-        UIApplication.shared.isProtectedDataAvailable && UIApplication.shared.applicationState != .background
+        FitnessConsequenceService.healthReadable(protectedDataAvailable: UIApplication.shared.isProtectedDataAvailable,
+                                                 state: UIApplication.shared.applicationState)
+    }
+
+    /// M4F-2 (2026-10-01, T3b re-read P2-2). The rule behind `healthReadableNow`, pure so it is
+    /// tested: protected data is available and the app is not in the background.
+    static func healthReadable(protectedDataAvailable: Bool, state: UIApplication.State) -> Bool {
+        protectedDataAvailable && state != .background
     }
 
     // MARK: - Initializer
