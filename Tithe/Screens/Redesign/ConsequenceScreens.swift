@@ -249,7 +249,7 @@ struct ConsequenceCompletedScreen: View {
 /// "steps to go" (Roman 18 at 75%), then for each goal its line (any goal after the hero) and its
 /// own 6pt track right under it (red: this is the shield's schedule, which the red rule allows;
 /// picture fixes T6 paired them), P-137 (Roman 17 / 1.35 at 75%), and the quiet
-/// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
+/// P-138 "Carry it forward instead" (Medium 16 at 66%, `TitheOpacity.soft`, centred). A cover: no chevron, no tab bar.
 ///
 /// Her handoff (2026-10-01, addendum 56): three frames (`Frame`). Restored before the first read:
 /// P-176 in the hero's place. No goal readable, or two ticks with no read: her no-goal frame.
@@ -267,7 +267,7 @@ struct EarnBackScreen: View {
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
     /// P-137 on `.counting` and `.reading`; nil draws no line.
     let untilLine: String?
-    /// P-182 (PROPOSED, R-H4) on `.noGoal`; nil draws no line.
+    /// P-182 (PROPOSED, addendum 57; R-H4) on `.noGoal`; nil draws no line.
     var endTimeLine: String? = nil
     var carryForwardAction: () -> Void = {}
     /// R-H3: the no-goal frame's quiet action, Tithe's page in Settings.
@@ -373,7 +373,7 @@ struct EarnBackScreen: View {
         carryForwardLink
     }
 
-    /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182, and
+    /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182 (PROPOSED, addendum 57), and
     /// Tithe's Settings (R-H3). The carry link only when a goal is on record (the 60 s timeout while
     /// earn back is still deciding; controller ruling, fix round 1): with no goal there is no
     /// readable gap to carry.
@@ -424,7 +424,7 @@ struct EarnBackScreen: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// Her 17 at 75% (P-163, P-182).
+    /// Her 17 at 75% (P-163; P-182, PROPOSED, addendum 57).
     private func bodyLine(_ text: String) -> some View {
         Text(text)
             .font(TitheTypography.bodyMedium)

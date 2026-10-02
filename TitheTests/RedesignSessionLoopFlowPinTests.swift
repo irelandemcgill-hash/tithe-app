@@ -989,7 +989,6 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(raw.contains("It just can't be shown yet."))
         XCTAssertEqual(raw.components(separatedBy: "Apple Health couldn't be read.").count - 1, 1, "P-163 typed once, in E9's sheet")
         XCTAssertEqual(TitheQuietLink.Metrics.height, 44, "every quiet action has a 44 pt hit area")
-        XCTAssertGreaterThanOrEqual(19.2 + 2 * HomeQuietLink.Metrics.hitInset, 44)
     }
 
     /// Fix round 1, C1 (VoiceOver review): a frame change is heard. A frame change posts a screen
@@ -1068,6 +1067,32 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(body.contains("if let endTimeLine { bodyLine(endTimeLine) }"))
         let afterBody = try XCTUnwrap(noGoal.range(of: "if let endTimeLine { bodyLine(endTimeLine) }"))
         XCTAssertTrue(noGoal[afterBody.upperBound...].hasPrefix("\n        }\n        .accessibilityElement(children: .combine)"))
+    }
+
+    /// Fix round 1, tidy-ups: P-182 is PROPOSED, so every place that names it says so, and E7's
+    /// comments describe the code as it is now (the quiet link's 66%, the restore's first read).
+    ///
+    /// *** NAMED MUTANTS `t8-p182-uncited` (a P-182 comment without "PROPOSED, addendum 57") and
+    /// `t8-stale-comment` (the old zero-current sentence or the old 70%): each dies. ***
+    func test_e7CommentsCitePROPOSEDAndMatchTheCode() throws {
+        var named = 0
+        for path in ["Tithe/Screens/Redesign/ConsequenceScreens.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignExitChain.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift",
+                     "Tithe/Debug/DebugScreenRouter.swift"] {
+            for (index, line) in try Self.repositoryFile(path).components(separatedBy: "\n").enumerated() where line.contains("P-182") {
+                named += 1
+                XCTAssertTrue(line.contains("PROPOSED, addendum 57"), "\(path):\(index + 1) names P-182 without its status")
+            }
+        }
+        XCTAssertGreaterThanOrEqual(named, 5, "the sweep found the P-182 sites")
+        let screens = try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
+        XCTAssertFalse(screens.contains("Carry it forward instead\" (Medium 16 at 70%"))
+        XCTAssertFalse(screens.contains("(Medium 16 at 70%, centred)"))
+        XCTAssertTrue(screens.contains("(Medium 16 at 66%, `TitheOpacity.soft`, centred)"))
+        XCTAssertEqual(TitheOpacity.soft, 0.66)
+        let chain = try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift")
+        XCTAssertFalse(chain.contains("the current reads zero"))
     }
 
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {

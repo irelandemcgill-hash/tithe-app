@@ -486,7 +486,7 @@ enum RedesignSessionLoopMapping {
         /// DATED CORRECTION 2026-10-01 (her handoff): nil with no goal; the no-goal frame draws her
         /// words. Optional so a fixture can draw no line.
         let untilLine: String?
-        /// P-182 (PROPOSED, R-H4): the time-only form of P-137, for the no-goal frame. The end is
+        /// P-182 (PROPOSED, addendum 57; R-H4): the time-only form of P-137, for the no-goal frame. The end is
         /// always known, so it is always composed.
         let endTimeLine: String
     }

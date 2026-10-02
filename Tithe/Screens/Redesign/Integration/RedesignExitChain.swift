@@ -95,9 +95,10 @@ enum RedesignExitChain {
 
     /// E7 for `.fitnessConsequenceActive`. Progress is what `FitnessConsequenceService` already
     /// writes to the App Group goal keys on each poll; this re-reads them on the same 30-second
-    /// cadence (a `TimelineView`), never per second and never a store. Before the poller's first
-    /// tick the current reads zero (`startGoalPolling` zeroes it), so the earn-back baseline M2
-    /// captured is the floor, as the mint's own read is. "Carry it forward instead" is M2's
+    /// cadence (a `TimelineView`), never per second and never a store. After a restore, E7 draws
+    /// P-176 until the poller's first read (`EarnBackFirstRead`) rather than a figure from the keys,
+    /// and falls to the no-goal frame after two ticks with none; the earn-back baseline M2 captured
+    /// stays the floor of every read, as the mint's own read is. "Carry it forward instead" is M2's
     /// `chooseFitnessDebt()`.
     struct EarnBackMount: View {
         let sessionService: SessionService
@@ -135,7 +136,7 @@ enum RedesignExitChain {
                     figureLabel: labels.figureLabel,
                     goals: labels.goals,
                     untilLine: labels.untilLine,
-                    // R-H4: P-182 is PROPOSED; if she strikes it this becomes `nil` and the frame draws nothing there.
+                    // R-H4: P-182 is PROPOSED, addendum 57; if she strikes it this becomes `nil` and the frame draws nothing there.
                     endTimeLine: labels.endTimeLine,
                     carryForwardAction: { sessionService.chooseFitnessDebt() },
                     openSettingsAction: { RedesignShieldFlow.openSettings() }
