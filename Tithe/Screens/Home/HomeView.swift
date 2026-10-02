@@ -1585,9 +1585,14 @@ struct HomeView: View {
     }
 
     /// R-H2 (spike, register addendum 56): the one app this hour shields, when the persisted
-    /// selection is exactly one app and no category. A token, never a name.
+    /// selection is exactly one app and no category. A token, never a name. Fix round 3: read the
+    /// persisted selection only when the switch (or the DEBUG spike aid) is on, not on every render.
     private var activeSoleAppToken: ApplicationToken? {
-        guard let selection = BlockedApps.persistedSelection else { return nil }
+        var namesTheApp = ShieldScreen.namesTheOneApp
+        #if DEBUG
+        if SessionSeed.seedsInlineAppName(arguments: ProcessInfo.processInfo.arguments) { namesTheApp = true }
+        #endif
+        guard namesTheApp, let selection = BlockedApps.persistedSelection else { return nil }
         return ShieldScreen.soleApp(applications: selection.applicationTokens, categoryCount: selection.categoryTokens.count)
     }
 

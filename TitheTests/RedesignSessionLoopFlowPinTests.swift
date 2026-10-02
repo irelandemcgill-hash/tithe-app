@@ -705,6 +705,17 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertLessThan(seed.lowerBound, close.lowerBound, "the spike's capture aid is DEBUG only")
         let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
         XCTAssertTrue(home.contains("soleAppToken: activeSoleAppToken"))
+        // 2026-10-02 (fix round 3): Home reads the persisted selection for the sole app only when the
+        // switch or the DEBUG aid is on; with the switch off the cover's token costs nothing per render.
+        //
+        // *** NAMED MUTANT `h7-always-reads` (the switch dropped from the guard): dies. ***
+        let sole = try XCTUnwrap(Self.balanced(home, from: "private var activeSoleAppToken: ApplicationToken? {"))
+        XCTAssertTrue(sole.contains("var namesTheApp = ShieldScreen.namesTheOneApp"))
+        XCTAssertTrue(sole.contains("guard namesTheApp, let selection = BlockedApps.persistedSelection else { return nil }"))
+        let soleSeed = try XCTUnwrap(sole.range(of: "SessionSeed.seedsInlineAppName("))
+        let soleFence = try XCTUnwrap(sole.range(of: "#if DEBUG", options: .backwards, range: sole.startIndex..<soleSeed.lowerBound))
+        XCTAssertLessThan(soleSeed.lowerBound, try XCTUnwrap(sole.range(of: "#endif", range: soleFence.upperBound..<sole.endIndex)).lowerBound,
+                          "the seed read is DEBUG only")
     }
 
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
