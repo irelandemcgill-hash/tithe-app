@@ -2761,6 +2761,26 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(ShieldScreen.Metrics.contentTop(forScreenHeight: 667), 283 - 56)
     }
 
+    /// 2026-10-02 (fix round 3, the SE capture): E7's 60 s timeout frame, with a goal on record, draws
+    /// the headline, two lines, P-137, the carry link and "Open Settings"; on the iPhone SE (667pt)
+    /// with the board's fixed 400 photograph "Open Settings" fell below the fold. E7's photograph now
+    /// gives way as S5's does, and the iPhone 17 keeps the board's 400.
+    ///
+    /// *** NAMED MUTANT `e7-photo-fixed` (`photoHeight(forScreenHeight:)` answers 400 for every
+    /// height): dies on the SE row. ***
+    func test_e7PhotoGivesWayOnShortPhones() throws {
+        typealias M = EarnBackScreen.Metrics
+        XCTAssertEqual(M.photoHeight(forScreenHeight: 874), 400)   // iPhone 17: the board's
+        XCTAssertEqual(M.photoHeight(forScreenHeight: 667), 667 - M.belowPhoto)   // iPhone SE
+        XCTAssertLessThan(M.photoHeight(forScreenHeight: 667), 400)
+        XCTAssertEqual(M.photoHeight(forScreenHeight: 500), 220)   // floor
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        XCTAssertTrue(body.contains("GeometryReader { proxy in"))
+        XCTAssertTrue(body.contains(".frame(height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
+    }
+
     /// The foot (U3's offline notice and "End early") is drawn in `.safeAreaInset(edge: .bottom)`,
     /// outside the `ViewThatFits` and so outside its `ScrollView` fallback: ending is on screen
     /// whatever the column does. The column still carries the Q6 swipe's top measurement

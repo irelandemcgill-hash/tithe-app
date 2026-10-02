@@ -338,35 +338,40 @@ struct EarnBackScreen: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            TitheDark.ground.ignoresSafeArea()
-            VStack(spacing: 0) {
-                ZStack {
-                    TitheCoverPhoto(name: Metrics.photo)
-                    LinearGradient(stops: [
-                        .init(color: TitheDark.ground.opacity(Metrics.scrimTop), location: 0),
-                        .init(color: TitheDark.ground.opacity(0), location: 0.28),
-                        .init(color: TitheDark.ground.opacity(0), location: 0.55),
-                        .init(color: TitheDark.ground, location: 1),
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                .frame(height: Metrics.photoHeight)
-                .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: Metrics.gap) {
-                    TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
-                    switch frame {
-                    case .counting: countingColumn.transition(.opacity)
-                    case .reading: readingColumn.transition(.opacity)
-                    case .noGoal: noGoalColumn.transition(.opacity)
+        // Fix round 3: the screen reads its own height so the photograph gives way on a short phone
+        // (`Metrics.photoHeight(forScreenHeight:)`), as S5's does; on the SE the timeout frame's
+        // "Open Settings" had fallen below the fold.
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                TitheDark.ground.ignoresSafeArea()
+                VStack(spacing: 0) {
+                    ZStack {
+                        TitheCoverPhoto(name: Metrics.photo)
+                        LinearGradient(stops: [
+                            .init(color: TitheDark.ground.opacity(Metrics.scrimTop), location: 0),
+                            .init(color: TitheDark.ground.opacity(0), location: 0.28),
+                            .init(color: TitheDark.ground.opacity(0), location: 0.55),
+                            .init(color: TitheDark.ground, location: 1),
+                        ], startPoint: .top, endPoint: .bottom)
                     }
+                    .frame(height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
+                    .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: Metrics.gap) {
+                        TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+                        switch frame {
+                        case .counting: countingColumn.transition(.opacity)
+                        case .reading: readingColumn.transition(.opacity)
+                        case .noGoal: noGoalColumn.transition(.opacity)
+                        }
+                    }
+                    // I2: the frames dissolve; opacity only, so the cross-fade stays under Reduce Motion
+                    // (the U2 swap's own form; `TitheAnimation.motion` would cut).
+                    .animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: frame)
+                    .padding(.horizontal, TitheExitGateMetrics.gutter)
+                    .padding(.bottom, TitheExitGateMetrics.bottom)
+                    .padding(.top, -Metrics.overlap)
                 }
-                // I2: the frames dissolve; opacity only, so the cross-fade stays under Reduce Motion
-                // (the U2 swap's own form; `TitheAnimation.motion` would cut).
-                .animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: frame)
-                .padding(.horizontal, TitheExitGateMetrics.gutter)
-                .padding(.bottom, TitheExitGateMetrics.bottom)
-                .padding(.top, -Metrics.overlap)
             }
         }
         .ignoresSafeArea()
@@ -545,6 +550,14 @@ struct EarnBackScreen: View {
         static let photo = "sessionPhoto-e7"
         /// `height:400px`, the column `margin-top:-56px`, `gap:22px`, the track `height:6px`.
         static let photoHeight: CGFloat = 400
+        /// Fix round 3: the photograph gives way on a short phone, so the lowest frame (the 60 s timeout:
+        /// headline, two lines, P-137, the carry link and "Open Settings") stays above the fold:
+        /// 400 on the iPhone 17 (874), `667 - belowPhoto` on the SE, never under 220.
+        static let photoMinimumHeight: CGFloat = 220
+        static let belowPhoto: CGFloat = 350
+        static func photoHeight(forScreenHeight height: CGFloat) -> CGFloat {
+            min(photoHeight, max(photoMinimumHeight, height - belowPhoto))
+        }
         static let overlap: CGFloat = 56
         static let gap: CGFloat = 22
         static let trackHeight: CGFloat = 6
