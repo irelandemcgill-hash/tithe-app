@@ -30,8 +30,8 @@ import SwiftUI
 /// 75%), and the quiet-tone "Done". A compound goal draws one row per goal still short (B2 fix
 /// round, controller ruling), never a met one.
 ///
-/// `.expired` is E8c: `DATED CORRECTION 2026-10-01 (her handoff): the delivered figure over its
-/// caption, a 6pt bar, P-139, P-155's second sentence and P-177, then the quiet-tone "Done"; see passed.`
+/// `.expired` is E8c. DATED CORRECTION 2026-10-01 (her handoff): the delivered figure over its
+/// caption, a 6pt bar, P-139, P-155's second sentence and P-177, then the quiet-tone "Done"; see passed.
 struct ConsequenceCarriedScreen: View {
 
     enum State: Equatable {
