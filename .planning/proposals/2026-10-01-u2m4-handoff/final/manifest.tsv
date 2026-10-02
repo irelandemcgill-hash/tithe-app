@@ -1,0 +1,19 @@
+name	device	ios	route
+U2 14 apps	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	live cover
+U2 one app	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	live cover
+U2 no count	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	live cover
+E7 reading	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E7 counting	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E7 no goal	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E7 timeout with a goal on record	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E8c single goal	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+E8c compound	iPhone 17 (3B1D3859-0777-4F3F-AFF6-BEE14DA67F54)	26.2	fixture route
+SE U2 14 apps	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	live cover
+SE U2 one app	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	live cover
+SE U2 no count	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	live cover
+SE E7 reading	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	fixture route
+SE E7 counting	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	fixture route
+SE E7 no goal	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	fixture route
+SE E7 timeout with a goal on record	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	fixture route
+SE E8c single goal	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	fixture route
+SE E8c compound	iPhone SE (1C27CF0D-9EDC-41FC-9BEF-9F1E630AF277)	26.2	fixture route
