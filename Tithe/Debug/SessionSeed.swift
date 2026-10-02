@@ -71,6 +71,12 @@ enum SessionSeed {
         arguments.contains("-titheSeedShieldPaused")
     }
 
+    /// R-H2 spike aid: draw U2's line 1 with the inline name whatever the switch (her phone only;
+    /// the simulator has no app tokens).
+    static func seedsInlineAppName(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedInlineAppName")
+    }
+
     static func forcesConsequenceConfirm(arguments: [String]) -> Bool {
         node(arguments: arguments) == "conseqConfirm"
     }

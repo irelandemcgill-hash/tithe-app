@@ -372,20 +372,22 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(ShieldPause.isPaused(phase: .idle, isAuthorized: false), "Home's getter is unchanged")
     }
 
-    /// P-150 with the count; PROPOSED P-171 for one app and P-172 when the count is unknown.
+    /// DATED CORRECTION 2026-10-01 (her handoff, register addendum 56): P-171 is withdrawn (P-175
+    /// replaces it, built behind the R-H2 switch in T2); one app reads P-172 meanwhile. P-149 is
+    /// retired on U2, so its assertion goes; P-173 and P-174 are pinned in `test_u2FollowsHerHandoff`.
     ///
-    /// *** NAMED MUTANTS `u2-one-app-plural` (P-150 for 1) and `u2-no-count-blank` (P-150 with "0"): each dies. ***
+    /// *** NAMED MUTANTS `u2-one-app-plural` ("the 1 apps": the guard back to `> 0`) and
+    /// `u2-no-count-blank` (P-150 with "0"): each dies. ***
     func test_u2OpenLineNamesTheAppCount() {
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 14),
                        "Screen Time access was turned off, so the 14 apps are open.")   // P-150
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 1),
-                       "Screen Time access was turned off, so the app is open.")        // P-171 PROPOSED
+                       "Screen Time access was turned off, so your apps are open.")     // P-172 until R-H2's go
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: nil),
-                       "Screen Time access was turned off, so your apps are open.")     // P-172 PROPOSED
+                       "Screen Time access was turned off, so your apps are open.")     // P-172
         XCTAssertEqual(ShieldScreen.pausedOpenLine(appCount: 0), ShieldScreen.pausedOpenLine(appCount: nil))
-        XCTAssertEqual(ShieldScreen.Copy.pausedEyebrow, "Shield paused")                // P-149
         XCTAssertEqual(ShieldScreen.Copy.pausedResumeLine, "Turn access back on and the shield resumes.")   // P-151
-        XCTAssertEqual(ShieldScreen.Copy.openSettings, "Open Settings")
+        XCTAssertEqual(ShieldScreen.Copy.openSettings, "Open Settings")                 // R-H1: not P-180
         XCTAssertEqual(ShieldScreen.Copy.endNow, "End now")
     }
 
@@ -406,24 +408,23 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let layout = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLayout(_ pause: Pause) -> some View {"))
         let column = try XCTUnwrap(Self.balanced(shield, from: "private func pausedColumn(_ pause: Pause) -> some View {"))
         let foot = try XCTUnwrap(Self.balanced(shield, from: "private var pausedFoot: some View {"))
-        let line = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLine(_ text: String) -> some View {"))
         for part in [layout, column, foot] {
             XCTAssertFalse(part.contains("HomeBoardPhoto"))
             XCTAssertFalse(part.contains("cell("))
             XCTAssertFalse(part.contains("offlineNotice"))
             XCTAssertFalse(part.contains("Copy.endEarly"))
         }
-        XCTAssertTrue(column.contains("Text(Copy.pausedEyebrow)"))
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): no eyebrow, three lines at her
+        // sizes, 8 apart; pinned in `test_u2FollowsHerHandoff`.
+        XCTAssertFalse(column.contains("Copy.pausedEyebrow"))
         XCTAssertTrue(column.contains("timeLeftGroup"))
-        XCTAssertTrue(column.contains("pausedLine(pause.openLine)"))
-        XCTAssertTrue(column.contains("pausedLine(Copy.pausedResumeLine)"))
-        XCTAssertTrue(line.contains(".font(TitheTypography.homeStatementBody)"))
-        XCTAssertTrue(line.contains(".titheLineBox(.homeStatementBody)"))
+        XCTAssertTrue(column.contains("pausedOpenLineView(pause)"))
+        XCTAssertTrue(column.contains("pausedInstruction(Copy.pausedResumeLine)"))
+        XCTAssertTrue(column.contains("pausedLine(Copy.pausedEndLine)"))
         XCTAssertTrue(foot.contains("TithePillButton(Copy.openSettings, style: .glass, action: openSettingsAction)"))
         XCTAssertTrue(foot.contains("HomeQuietLink(title: Copy.endNow, action: endNowAction)"))
         XCTAssertTrue(layout.contains(".safeAreaInset(edge: .bottom, spacing: 0) { pausedFoot }"), "ending is always on screen")
         XCTAssertEqual(ShieldScreen.Metrics.pausedContentTop, 150)
-        XCTAssertEqual(ShieldScreen.Metrics.pausedLineGap, 12)
         XCTAssertEqual(ShieldScreen.Metrics.pausedEndNowHeight, 44)
     }
 
@@ -505,15 +506,18 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let start = try XCTUnwrap(screens.range(of: "struct ShieldScreen: View {"))
         let end = try XCTUnwrap(screens.range(of: "struct CommitUnlockScreen: View {", range: start.upperBound..<screens.endIndex))
         let shield = String(screens[start.upperBound..<end.lowerBound])
-        XCTAssertTrue(shield.contains("@AccessibilityFocusState private var eyebrowFocused: Bool"))
-        XCTAssertEqual(shield.components(separatedBy: ".accessibilityFocused($eyebrowFocused)").count - 1, 2,
-                       "both eyebrows, S5's and U2's")
+        XCTAssertTrue(shield.contains("@AccessibilityFocusState private var leadFocused: Bool"))
+        // DATED NOTE 2026-10-01 (her handoff, R-U2-5): U2's landing is its time group, not an eyebrow.
+        // DATED NOTE 2026-10-02 (fix round 3): `eyebrowFocused` is renamed `leadFocused` (S5's eyebrow
+        // and U2's time group are each the lead of their own frame); the pins below read the new name.
+        XCTAssertEqual(shield.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, 2,
+                       "S5's eyebrow and U2's time group")
         XCTAssertTrue(shield.contains(".onChange(of: pause != nil) { wasPaused, isPaused in"))
         XCTAssertTrue(shield.contains("if Self.announcesSwitch(wasPaused: wasPaused, isPaused: isPaused) { announceSwitch() }"))
         XCTAssertTrue(shield.contains("if Self.announcesOnAppear(isPaused: pause != nil) { announceSwitch() }"))
         let announce = try XCTUnwrap(Self.balanced(shield, from: "private func announceSwitch() {"))
         XCTAssertTrue(announce.contains("AccessibilityNotification.ScreenChanged().post()"))
-        XCTAssertTrue(announce.contains("eyebrowFocused = true"))
+        XCTAssertTrue(announce.contains("leadFocused = true"))
     }
 
     /// U2F, a11y (b) (2026-10-01): the figure group speaks its duration in words, with the
@@ -521,12 +525,21 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     ///
     /// *** NAMED MUTANT `u2b-unlabelled` (the group's `.accessibilityLabel` deleted): dies. ***
     func test_u2TimeLeftIsSpokenInWords() throws {
-        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes"),
+        // DATED CORRECTION 2026-10-01 (her handoff): the group takes its caption, so U2 is spoken
+        // "1 hour, 27 minutes, paused" and S5 as before.
+        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes", caption: ShieldScreen.Copy.timeLeftCaption),
                        "1 hour, 27 minutes, left to reclaim")
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
-        let group = try XCTUnwrap(Self.balanced(screens, from: "private var timeLeftGroup: some View {"))
+        let group = try XCTUnwrap(Self.balanced(screens, from: "private func timeLeftGroup(caption: String, figure: Font, tracking: CGFloat) -> some View {"))
         XCTAssertTrue(group.contains(".accessibilityElement(children: .combine)"))
-        XCTAssertTrue(group.contains(".accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft))"))
+        XCTAssertTrue(group.contains(".accessibilityLabel(Self.timeLeftAccessibilityLabel(spoken: timeLeftSpoken ?? timeLeft, caption: caption))"))
+        // T1 review follow-up (2026-10-01): the group draws the figure and tracking it is GIVEN, so S5
+        // and U2 keep their own sizes.
+        //
+        // *** NAMED MUTANT `u2-group-hardcodes-figure` (`.font(TitheTypography.shieldTimeLeftFigure)`
+        // inside the group): dies. ***
+        XCTAssertTrue(group.contains(".font(figure)"), "the group takes its figure")
+        XCTAssertTrue(group.contains(".tracking(tracking)"), "the group takes its tracking")
         let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
         XCTAssertTrue(flow.contains("timeLeftSpoken: RedesignSessionLoopMapping.spokenDuration(seconds: remaining)"))
     }
@@ -558,8 +571,35 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     /// dissolve (opacity only, so it stays a cross-fade under Reduce Motion).
     func test_e7EyebrowIsAHeaderAndTheU2SwapDissolves() throws {
         let consequence = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        // DATED CORRECTION 2026-10-01 (fix round 1, I1, VoiceOver review): with E7's reading and no-goal
+        // frames the header is the frame's own headline ("Reading your steps.", "Nothing is lost."),
+        // not the time-of-day eyebrow, so the eyebrow is a plain label again.
+        //
+        // *** NAMED MUTANTS `i1-eyebrow-header` (the trait back on the eyebrow) and `i1-headline-plain`
+        // (the trait off a frame headline): each dies. ***
         let eyebrow = try XCTUnwrap(consequence.range(of: "TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)"))
-        XCTAssertTrue(consequence[eyebrow.upperBound...].hasPrefix("\n                        .accessibilityAddTraits(.isHeader)"))
+        XCTAssertFalse(consequence[eyebrow.upperBound...].hasPrefix("\n                        .accessibilityAddTraits(.isHeader)"))
+        let e7 = try XCTUnwrap(Self.balanced(consequence, from: "struct EarnBackScreen: View {"))
+        let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        XCTAssertEqual(reading.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "P-176 is the reading frame's header")
+        XCTAssertEqual(noGoal.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the headline is the no-goal frame's header")
+        // DATED CORRECTION 2026-10-01 (fix round 2, N1): the counting frame's lead (the figure group) is
+        // its header too, so each of the three frames has exactly one and E7 has three.
+        // DATED CORRECTION 2026-10-02 (fix round 3): with every goal met the figure group is absent and the
+        // counting lead is the until-line, a header by `.accessibilityAddTraits(figure == nil ? .isHeader : [])`,
+        // so the counting frame has one header whichever lead is drawn (the two are exclusive) and E7 has
+        // three unconditional headers plus that one conditional.
+        //
+        // *** NAMED MUTANT `n3-no-figureless-header` (the conditional trait deleted): dies. ***
+        // *** NAMED MUTANT `n1-no-count-header` (the trait off the figure group): dies. ***
+        let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
+        XCTAssertEqual(counting.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the figure group is the counting frame's header")
+        XCTAssertTrue(counting.contains("TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)\n                .accessibilityAddTraits(.isHeader)"))
+        XCTAssertEqual(e7.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 3, "one header per frame, no other")
+        XCTAssertEqual(counting.components(separatedBy: ".accessibilityAddTraits(figure == nil ? .isHeader : [])").count - 1, 1,
+                       "with every goal met the until-line is the counting frame's header")
+        XCTAssertEqual(e7.components(separatedBy: "isHeader").count - 1, 4, "three frame headers and the one conditional, no other")
         XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
         XCTAssertTrue(screens.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: pause == nil)"),
@@ -579,6 +619,105 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let fence = try XCTUnwrap(flow.range(of: "#if DEBUG", options: .backwards, range: flow.startIndex..<seed.lowerBound))
         let close = try XCTUnwrap(flow.range(of: "#endif", range: fence.upperBound..<flow.endIndex))
         XCTAssertLessThan(seed.lowerBound, close.lowerBound, "the seed read sits inside its DEBUG fence")
+    }
+
+    // MARK: - Her U2 handoff (register section T addendum 56)
+
+    /// Her U2: no eyebrow; the time at 96 over P-173 "paused"; three lines, 8 apart: line 1 at 17
+    /// and 75%, the instruction at 19 in full cream, P-174 at 17 and 75%.
+    ///
+    /// *** NAMED MUTANTS `u2h-eyebrow-back` (a `Text(` before the time group in `pausedColumn`),
+    /// `u2h-112` (the paused figure on `shieldTimeLeftFigure`), `u2h-instruction-75` (P-151 at
+    /// `TitheDark.ink75`), `u2h-no-end-line` (P-174 not drawn) and `u2h-gap-12`: each dies. ***
+    func test_u2FollowsHerHandoff() throws {
+        let code = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
+        let shield = try XCTUnwrap(code.range(of: "struct ShieldScreen: View {").flatMap { start in
+            code.range(of: "struct CommitUnlockScreen").map { String(code[start.upperBound..<$0.lowerBound]) }
+        })
+        let column = try XCTUnwrap(Self.balanced(shield, from: "private func pausedColumn(_ pause: Pause) -> some View {"))
+        let group = try XCTUnwrap(column.range(of: "timeLeftGroup(caption: Copy.pausedCaption, figure: TitheTypography.exitGateFigureLarge,"))
+        XCTAssertFalse(column[column.startIndex..<group.lowerBound].contains("Text("), "no eyebrow above the time")
+        let open = try XCTUnwrap(column.range(of: "pausedOpenLineView(pause)"))
+        let instruction = try XCTUnwrap(column.range(of: "pausedInstruction(Copy.pausedResumeLine)"))
+        let end = try XCTUnwrap(column.range(of: "pausedLine(Copy.pausedEndLine)"))
+        XCTAssertLessThan(group.lowerBound, open.lowerBound)
+        XCTAssertLessThan(open.lowerBound, instruction.lowerBound)
+        XCTAssertLessThan(instruction.lowerBound, end.lowerBound)
+        let line = try XCTUnwrap(Self.balanced(shield, from: "private func pausedLine(_ text: String) -> some View {"))
+        XCTAssertTrue(line.contains(".font(TitheTypography.bodyMedium)"))
+        XCTAssertTrue(line.contains(".foregroundStyle(TitheDark.ink75)"))
+        let lead = try XCTUnwrap(Self.balanced(shield, from: "private func pausedInstruction(_ text: String) -> some View {"))
+        XCTAssertTrue(lead.contains(".font(TitheTypography.subLarge)"))
+        XCTAssertTrue(lead.contains(".foregroundStyle(TitheDark.ink)"))
+        XCTAssertFalse(lead.contains("TitheDark.ink75"), "the instruction is full cream")
+        XCTAssertEqual(ShieldScreen.Metrics.pausedLineGap, 8)
+        XCTAssertEqual(ShieldScreen.Copy.pausedCaption, "paused")                              // P-173, FINAL, her handoff, addendum 57
+        XCTAssertEqual(ShieldScreen.Copy.pausedEndLine, "If you end now, nothing moves.")      // P-174, FINAL, her handoff, addendum 57
+        XCTAssertFalse(code.contains("Shield paused"), "P-149 is retired on U2")
+        XCTAssertEqual(ShieldScreen.timeLeftAccessibilityLabel(spoken: "1 hour, 27 minutes", caption: ShieldScreen.Copy.pausedCaption),
+                       "1 hour, 27 minutes, paused")
+    }
+
+    // MARK: - R-H2 spike, the inline app name (P-175; register addendum 56)
+
+    /// The sentence wraps like text: greedy lines, a word wider than the line alone on its line.
+    ///
+    /// *** NAMED MUTANTS `rh2-no-wrap` (every word on one line) and `rh2-break-late` (`>` to `>=`
+    /// reversed, a word that exactly fits pushed down): each dies. ***
+    func test_sentenceFlowBreaksLikeText() {
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [40, 40, 40], maxWidth: 100), [[0, 1], [2]])
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [50, 50], maxWidth: 100), [[0, 1]], "an exact fit stays")
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [150, 20], maxWidth: 100), [[0], [1]], "too wide: alone")
+        XCTAssertEqual(TitheSentenceFlow.lines(widths: [], maxWidth: 100), [])
+    }
+
+    /// P-175's words around the name, each carrying its trailing space but the last.
+    ///
+    /// *** NAMED MUTANT `rh2-no-space` (words without their trailing space): dies. ***
+    func test_namedLineSplitsP175AroundTheName() {
+        let words = ShieldScreen.namedLineWords()
+        XCTAssertEqual(words.lead, ["Screen ", "Time ", "access ", "was ", "turned ", "off, ", "so "])
+        XCTAssertEqual(words.tail, ["is ", "open."])
+        XCTAssertEqual(ShieldScreen.Copy.pausedOpenNamedFormat, "Screen Time access was turned off, so %@ is open.")   // P-175
+    }
+
+    /// The one app: exactly one app token and no category; a category is never named as an app.
+    /// The switch is off until her phone's GO (G1 to G4).
+    ///
+    /// *** NAMED MUTANTS `rh2-category-named` (drop `categoryCount == 0`), `rh2-ignores-switch`
+    /// (`usesNamedLine` without `enabled`) and `rh2-on-early` (`namesTheOneApp = true`): each dies. ***
+    func test_onlyOneAppIsNamedAndOnlyAfterTheGo() throws {
+        XCTAssertEqual(ShieldScreen.soleApp(applications: Set([7]), categoryCount: 0), 7)
+        XCTAssertNil(ShieldScreen.soleApp(applications: Set([7]), categoryCount: 1))
+        XCTAssertNil(ShieldScreen.soleApp(applications: Set([7, 8]), categoryCount: 0))
+        XCTAssertNil(ShieldScreen.soleApp(applications: Set<Int>(), categoryCount: 1))
+        XCTAssertTrue(ShieldScreen.usesNamedLine(hasSoleApp: true, enabled: true))
+        XCTAssertFalse(ShieldScreen.usesNamedLine(hasSoleApp: true, enabled: false))
+        XCTAssertFalse(ShieldScreen.usesNamedLine(hasSoleApp: false, enabled: true))
+        XCTAssertFalse(ShieldScreen.namesTheOneApp, "off until her phone says go (R-H2)")
+        let flow = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignShieldFlow.swift"))
+        XCTAssertTrue(flow.contains("pausedNamedLine: Self.namedLine(token: soleAppToken, enabled: namesTheOneApp)"))
+        let named = try XCTUnwrap(Self.balanced(flow, from: "struct ShieldPausedNamedLine: View {"))
+        XCTAssertTrue(named.contains("Label(token)"))
+        XCTAssertTrue(named.contains(".labelStyle(.titleOnly)"))
+        XCTAssertTrue(named.contains(".font(TitheTypography.bodyMedium)"))
+        let seed = try XCTUnwrap(flow.range(of: "SessionSeed.seedsInlineAppName("))
+        let fence = try XCTUnwrap(flow.range(of: "#if DEBUG", options: .backwards, range: flow.startIndex..<seed.lowerBound))
+        let close = try XCTUnwrap(flow.range(of: "#endif", range: fence.upperBound..<flow.endIndex))
+        XCTAssertLessThan(seed.lowerBound, close.lowerBound, "the spike's capture aid is DEBUG only")
+        let home = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Home/HomeView.swift"))
+        XCTAssertTrue(home.contains("soleAppToken: activeSoleAppToken"))
+        // 2026-10-02 (fix round 3): Home reads the persisted selection for the sole app only when the
+        // switch or the DEBUG aid is on; with the switch off the cover's token costs nothing per render.
+        //
+        // *** NAMED MUTANT `h7-always-reads` (the switch dropped from the guard): dies. ***
+        let sole = try XCTUnwrap(Self.balanced(home, from: "private var activeSoleAppToken: ApplicationToken? {"))
+        XCTAssertTrue(sole.contains("var namesTheApp = ShieldScreen.namesTheOneApp"))
+        XCTAssertTrue(sole.contains("guard namesTheApp, let selection = BlockedApps.persistedSelection else { return nil }"))
+        let soleSeed = try XCTUnwrap(sole.range(of: "SessionSeed.seedsInlineAppName("))
+        let soleFence = try XCTUnwrap(sole.range(of: "#if DEBUG", options: .backwards, range: sole.startIndex..<soleSeed.lowerBound))
+        XCTAssertLessThan(soleSeed.lowerBound, try XCTUnwrap(sole.range(of: "#endif", range: soleFence.upperBound..<sole.endIndex)).lowerBound,
+                          "the seed read is DEBUG only")
     }
 
     /// B4's routing on E4 (B3 fix round, controller rulings): a failed check stays with P-98; a
@@ -756,7 +895,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.earnBackRefreshSeconds, 30)
         let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
         let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
-        XCTAssertTrue(mount.contains("TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds))"))
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): the timeline starts where the wait
+        // began, so its second tick is 60 s.
+        XCTAssertTrue(mount.contains("TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds))"))
         XCTAssertTrue(mount.contains("carryForwardAction: { sessionService.chooseFitnessDebt() }"))
         for store in ["ConsequenceStore", "loadStoredDebt", "loadAll("] {
             XCTAssertFalse(mount.contains(store), "E7 reads the App Group keys, not \(store)")
@@ -780,7 +921,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     func test_e7PairsEachTrackWithItsGoal() throws {
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
         let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
-        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): the board's E7 is the `.counting`
+        // frame's column; the until-line is drawn once, by `untilLineView`, for counting and reading.
+        let body = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
         XCTAssertEqual(body.components(separatedBy: "ForEach(").count - 1, 1, "one loop draws every goal")
         let loop = try XCTUnwrap(Self.balanced(body, from: "ForEach(Array(goals.enumerated()), id: \\.offset) { _, goal in"))
         let line = try XCTUnwrap(loop.range(of: "if let line = goal.line {"))
@@ -792,12 +935,288 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(body.components(separatedBy: "Track(").count - 1, 1, "one track, inside the loop")
         let figure = try XCTUnwrap(body.range(of: "TitheExitGateFigure("))
         let loopStart = try XCTUnwrap(body.range(of: "ForEach("))
-        let until = try XCTUnwrap(body.range(of: "Text(untilLine)"))
+        let until = try XCTUnwrap(body.range(of: "untilLineView"))
         XCTAssertLessThan(figure.lowerBound, loopStart.lowerBound, "the figure, then the goals")
         XCTAssertLessThan(loopStart.lowerBound, until.lowerBound, "the goals, then the until-line")
         for retired in ["otherGoals", "fractions"] {
             XCTAssertFalse(e7.contains(retired), "E7 no longer splits lines from tracks (\(retired))")
         }
+    }
+
+    /// Her E7 frames (addendum 56). Reading: P-176 in the hero's place, no figure and no track,
+    /// P-137 and "Carry it forward instead" kept. No goal: her headline and line (the FINAL
+    /// unreadable sub, split), P-163, P-182, the settings action; no carry link. The mount reads
+    /// the first-read signal and its own clock.
+    ///
+    /// *** NAMED MUTANTS `e7r-figure-while-reading` (`TitheExitGateFigure(` in `readingColumn`),
+    /// `e7r-track-while-reading` (`Track(` in `readingColumn`), `e7n-carry` (the carry link in
+    /// `noGoalColumn`), `e7n-no-settings` (the settings link deleted) and `e7m-unread` (the mount
+    /// passes `isAwaitingFirstRead: false`): each dies. ***
+    func test_e7FramesFollowHerHandoff() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        XCTAssertTrue(body.contains("case .counting: countingColumn"))
+        XCTAssertTrue(body.contains("case .reading: readingColumn"))
+        XCTAssertTrue(body.contains("case .noGoal: noGoalColumn"))
+        let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
+        XCTAssertTrue(reading.contains("Text(Copy.readingSteps)"))
+        XCTAssertTrue(reading.contains(".font(TitheTypography.displayHeadline)"))
+        XCTAssertFalse(reading.contains("TitheExitGateFigure("))
+        XCTAssertFalse(reading.contains("Track("))
+        XCTAssertTrue(reading.contains("untilLineView"))
+        XCTAssertTrue(reading.contains("carryForwardLink"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        for needle in ["Text(Copy.unreadableHeadline)", "Text(Copy.unreadableLine)", "bodyLine(Copy.healthUnreadable)",
+                       "if let endTimeLine { bodyLine(endTimeLine) }",
+                       "TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)"] {
+            XCTAssertTrue(noGoal.contains(needle), needle)
+        }
+        // DATED CORRECTION 2026-10-01 (fix round 1, payments review; controller ruling): the no-goal
+        // frame also draws on the 60 s timeout while earn back is still deciding, when a goal IS on
+        // record and its gap is real, so the carry link is drawn whenever a goal is on record and
+        // omitted only when none is (her "no readable gap to carry").
+        //
+        // *** NAMED MUTANT `pay-no-carry-with-goal` (the link deleted from `noGoalColumn`): dies. ***
+        XCTAssertTrue(noGoal.contains("if !goals.isEmpty { carryForwardLink }"), "a goal on record: its gap can be carried")
+        // DATED CORRECTION 2026-10-02 (fix round 3, controller ruling): the old pin that the no-goal
+        // frame never draws `untilLineView` is retired. On the 60 s timeout a goal IS on record, and the
+        // true line is P-137 (the goal and the end), not P-182 (PROPOSED, addendum 57), which names no
+        // goal and so would drop it. P-182 is drawn only with no goal on record.
+        //
+        // *** NAMED MUTANT `p182-with-goal` (P-182 drawn whatever is on record): dies. ***
+        XCTAssertTrue(noGoal.contains("if goals.isEmpty {\n                if let endTimeLine { bodyLine(endTimeLine) }\n            } else {\n                untilLineView\n            }"),
+                      "P-182 only with no goal on record; with one, P-137")
+        XCTAssertEqual(noGoal.components(separatedBy: "untilLineView").count - 1, 1, "P-137 drawn once, in the goal-on-record branch")
+        XCTAssertEqual(EarnBackScreen.Metrics.lineGap, 8)
+        let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
+        XCTAssertTrue(mount.contains("@ObservedObject private var firstRead = EarnBackFirstRead.shared"))
+        // DATED CORRECTION 2026-10-01 (fix round 1, I4): the mount's frame is drawn by one helper,
+        // and the wait restarts on `.active` only if the frame as left was still reading (R-E7-2 kept
+        // for the wait; once the no-goal frame has been reached it is not wound back).
+        //
+        // *** NAMED MUTANT `i4-reset-always` (`restartsReadingWait` ignores the frame): dies. ***
+        XCTAssertTrue(mount.contains("isAwaitingFirstRead: firstRead.isAwaitingFirstRead"))
+        XCTAssertTrue(mount.contains("readingSince: readingSince, now: now"))
+        XCTAssertTrue(mount.contains("frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date)"))
+        // DATED CORRECTION 2026-10-01 (fix round 2, N2): the transition rule is the pure
+        // `readingWaitStep`, so the inactive step back cannot overwrite the frame as left.
+        //
+        // *** NAMED MUTANT `n2-record-on-inactive` (see `test_theReadingWaitSurvivesTheInactiveStepBackAfterALongAbsence`). ***
+        XCTAssertTrue(mount.contains(".onChange(of: scenePhase) { old, new in"))
+        XCTAssertTrue(mount.contains("wasActive: old == .active, isActive: new == .active, frameWhenLeft: frameWhenLeft,"))
+        XCTAssertTrue(mount.contains("frameNow: frame(hasGoal: hasGoalNow, now: Date()))"))
+        XCTAssertTrue(mount.contains("if step.restartsWait { readingSince = Date() }"), "R-E7-2")
+        XCTAssertTrue(mount.contains("openSettingsAction: { RedesignShieldFlow.openSettings() }"))
+    }
+
+    /// Her E7 words, each from its one source: P-176; the FINAL unreadable sub split in her two
+    /// places; P-163 by reference; P-182 PROPOSED; R-H3's label "Open Settings" until her phone
+    /// finds Health on Tithe's page, then P-181.
+    ///
+    /// *** NAMED MUTANTS `e7c-retyped` (the halves typed out in `ConsequenceScreens.swift`) and
+    /// `e7c-p181-early` (`tithePageListsHealth = true`): each dies. ***
+    func test_e7WordsComeFromTheirSources() throws {
+        XCTAssertEqual(EarnBackScreen.Copy.readingSteps, "Reading your steps.")              // P-176
+        XCTAssertEqual(EarnBackScreen.Copy.unreadableHeadline, "Nothing is lost.")
+        XCTAssertEqual(EarnBackScreen.Copy.unreadableLine, "It just can't be shown yet.")
+        XCTAssertEqual(EarnBackScreen.Copy.healthUnreadable, "Apple Health couldn't be read.")  // P-163
+        XCTAssertEqual(EarnBackScreen.Copy.untilTimeFormat, "Apps stay shielded until %@.")   // P-182 PROPOSED
+        XCTAssertEqual(EarnBackScreen.Copy.openHealthSettings, "Open Health settings")        // P-181
+        XCTAssertFalse(EarnBackScreen.Copy.tithePageListsHealth, "off until her phone check (R-H3)")
+        XCTAssertEqual(EarnBackScreen.Copy.settingsAction, "Open Settings")
+        let raw = try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
+        // 2026-10-02 (fix round 3): the line is everything after the first sentence, not `[1]` (which
+        // traps on a one-sentence source).
+        //
+        // *** NAMED MUTANT `e7c-index-1` (`[1]` back): dies. ***
+        XCTAssertTrue(raw.contains(".dropFirst().joined(separator: \" \")"))
+        XCTAssertFalse(raw.contains("unreadableSub)[1]"))
+        XCTAssertFalse(raw.contains("\"Nothing is lost.\""))
+        XCTAssertFalse(raw.contains("It just can't be shown yet."))
+        XCTAssertEqual(raw.components(separatedBy: "Apple Health couldn't be read.").count - 1, 1, "P-163 typed once, in E9's sheet")
+        XCTAssertEqual(TitheQuietLink.Metrics.height, 44, "every quiet action has a 44 pt hit area")
+    }
+
+    /// Her E8c (addendum 56): the delivered figure at 96 over "of 8,000 steps delivered", a 6pt bar
+    /// at cream 45% on cream 15% (never red or green), then P-139, P-155's second sentence and P-177
+    /// at 19, 8 apart, and "Done". R-E8c-1: a further goal still short is a line over its own bar.
+    /// The bar's 45% fill is her explicit cream (the 55% floor governs text, not this bar).
+    ///
+    /// *** NAMED MUTANTS `e8c-red-bar` (the fill on `TitheDark.red`), `e8c-headline-44` (P-139 on
+    /// `displayHeadline`), `e8c-no-apps-open` (P-177 not drawn) and `e8c-no-hero` (the hero on
+    /// `.standard`): each dies. ***
+    func test_e8cFollowsHerHandoff() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let carried = try XCTUnwrap(Self.balanced(screens, from: "struct ConsequenceCarriedScreen: View {"))
+        let passed = try XCTUnwrap(Self.balanced(carried, from: "private var passed: some View {"))
+        XCTAssertTrue(passed.contains("TitheExitGateFigure(value: row.delivered, label: Copy.passedCaption(row), scale: .large)"))
+        XCTAssertTrue(passed.contains("PassedBar(fraction: row.fraction)"))
+        let lines = try XCTUnwrap(Self.balanced(passed, from: "VStack(alignment: .leading, spacing: Metrics.passedLineGap) {"))
+        let p139 = try XCTUnwrap(lines.range(of: "passedSentence(Copy.headline(for: .expired))"))
+        let record = try XCTUnwrap(lines.range(of: "passedSentence(Copy.onRecordLine)"))
+        let open = try XCTUnwrap(lines.range(of: "passedSentence(Copy.appsOpenLine)"))
+        XCTAssertLessThan(p139.lowerBound, record.lowerBound)
+        XCTAssertLessThan(record.lowerBound, open.lowerBound)
+        XCTAssertFalse(passed.contains("displayHeadline"), "P-139 is a body line now")
+        let bar = try XCTUnwrap(Self.balanced(carried, from: "private struct PassedBar: View {"))
+        XCTAssertTrue(bar.contains("Capsule().fill(TitheDark.passedFill)"))
+        XCTAssertTrue(bar.contains("Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))"))
+        XCTAssertFalse(bar.contains(".red") || bar.contains("green") || bar.contains("skye"))
+        let sentence = try XCTUnwrap(Self.balanced(carried, from: "private func passedSentence(_ text: String) -> some View {"))
+        XCTAssertTrue(sentence.contains(".font(TitheTypography.subLarge)"))
+        XCTAssertTrue(sentence.contains(".titheLineBox(.labelLarge)"))
+        XCTAssertEqual(ConsequenceCarriedScreen.Metrics.passedLineGap, 8)
+        XCTAssertEqual(ConsequenceCarriedScreen.Metrics.passedTrackHeight, 6)
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.appsOpenLine, "Your apps are open.")          // P-177
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.onRecordLine, "It stays on the record.")      // P-155, second sentence
+        let row = ConsequenceCarriedScreen.Row(delivered: "4,500", target: "8,000", deliveredLabel: "steps delivered", fraction: 0.56)
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedCaption(row), "of 8,000 steps delivered")
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedFurtherLine(row), "4,500 of 8,000 steps delivered")
+        let design = Self.codeOnly(try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift"))
+        XCTAssertTrue(design.contains("static let passedFill = ink.opacity(0.45)"))
+    }
+
+    /// E8c's VoiceOver shape (carried from E7's review): the hero group is the screen's one header
+    /// and the focus lead on appear (with no figure, the three-line group is the lead and header);
+    /// the three body lines are one group; P-139 is not a second header; "Done" is the quiet-tone
+    /// pill (E8's own, 44 pt or more).
+    ///
+    /// *** NAMED MUTANTS `e8c-no-header` (the hero's header trait removed), `e8c-no-focus` (the
+    /// lead never focused) and `e8c-lines-apart` (the three lines not combined): each dies. ***
+    func test_e8cReadsAsOneHeaderAndOneBodyGroup() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let carried = try XCTUnwrap(Self.balanced(screens, from: "struct ConsequenceCarriedScreen: View {"))
+        let passed = try XCTUnwrap(Self.balanced(carried, from: "private var passed: some View {"))
+        let hero = try XCTUnwrap(Self.balanced(passed, from: "if index == 0 {"))
+        XCTAssertTrue(hero.contains(".accessibilityAddTraits(.isHeader)"), "the hero group is the header")
+        XCTAssertTrue(hero.contains(".accessibilityFocused($lead, equals: .hero)"), "and the focus lead")
+        let lines = try XCTUnwrap(Self.balanced(passed, from: "VStack(alignment: .leading, spacing: Metrics.passedLineGap) {"))
+        XCTAssertFalse(lines.contains(".accessibilityAddTraits"), "P-139 is not a second header")
+        XCTAssertTrue(passed.contains(".accessibilityElement(children: .combine)"), "the three lines read as one group")
+        XCTAssertTrue(passed.contains(".accessibilityAddTraits(rows.isEmpty ? .isHeader : [])"), "with no figure the group is the header")
+        XCTAssertTrue(passed.contains(".accessibilityFocused($lead, equals: .lines)"), "and the lead")
+        XCTAssertTrue(carried.contains("lead = rows.isEmpty ? .lines : .hero"), "focus lands on appear")
+        XCTAssertTrue(passed.contains("TithePillButton(Copy.cta, style: .quietTone, action: doneAction)"))
+        XCTAssertGreaterThanOrEqual(TithePillButton.Metrics.height(for: .quietTone), 44, "Done keeps a 44 pt target")
+    }
+
+    /// Fix round 1, C1 (VoiceOver review): a frame change is heard. A frame change posts a screen
+    /// change and moves focus to the new lead.
+    ///
+    /// DATED CORRECTION 2026-10-02 (fix round 3): a cover that opens now focuses its lead in every
+    /// frame, the way U2 and E8c do, and the reading-only `Announcement` is gone (focus on the P-176
+    /// header speaks it), so `announcesOnAppear` is retired.
+    ///
+    /// *** NAMED MUTANTS `c1-silent` (the frame change handler deleted, or `movesFocus` returning
+    /// false) and `e7-no-appear-focus` (the appear focus deleted): each dies. ***
+    func test_e7FrameChangesAreAnnouncedToVoiceOver() throws {
+        typealias E = EarnBackScreen
+        XCTAssertTrue(E.movesFocus(from: .reading, to: .noGoal))
+        XCTAssertTrue(E.movesFocus(from: .reading, to: .counting))
+        XCTAssertFalse(E.movesFocus(from: .counting, to: .counting))
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        XCTAssertTrue(e7.contains("@AccessibilityFocusState private var leadFocused: Bool"))
+        let appear = try XCTUnwrap(Self.balanced(e7, from: ".onAppear {"))
+        XCTAssertTrue(appear.contains("DispatchQueue.main.async { leadFocused = true }"), "every frame's lead is focused on appear")
+        XCTAssertFalse(appear.contains("Announcement"), "the focus move speaks the lead; an announcement would say it twice")
+        XCTAssertFalse(e7.contains("announcesOnAppear"))
+        let change = try XCTUnwrap(Self.balanced(e7, from: ".onChange(of: frame) { old, new in"))
+        XCTAssertTrue(change.contains("if Self.movesFocus(from: old, to: new) {"))
+        XCTAssertTrue(change.contains("AccessibilityNotification.ScreenChanged().post()"))
+        XCTAssertTrue(change.contains("DispatchQueue.main.async { leadFocused = true }"))
+        XCTAssertFalse(change.contains("Announcement"), "the focus move speaks the lead")
+        let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
+        let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        // DATED CORRECTION 2026-10-02 (fix round 3): the figureless counting lead is ONE `untilLineView`
+        // (a single identity) whose header trait and focus binding follow `figure == nil`, not an
+        // if/else of two copies. The binding is `leadFocused` only when it leads.
+        //
+        // *** NAMED MUTANT `n3-no-figureless-lead` (the until-line's `leadFocused` binding deleted):
+        // dies; `n3-two-identities` (the if/else of two untilLineView copies back): dies. ***
+        XCTAssertTrue(counting.contains("untilLineView\n            .accessibilityAddTraits(figure == nil ? .isHeader : [])\n            .accessibilityFocused(figure == nil ? $leadFocused : $notLeadFocused)"))
+        XCTAssertEqual(counting.components(separatedBy: "untilLineView").count - 1, 1, "one until-line, one identity")
+        XCTAssertFalse(counting.contains("if figure == nil { untilLineView"))
+        for (name, column) in [("counting", counting), ("reading", reading), ("noGoal", noGoal)] {
+            XCTAssertEqual(column.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, 1, "\(name) has one lead")
+        }
+        XCTAssertEqual(counting.components(separatedBy: "$leadFocused").count - 1, 2, "the figure's, and the figureless until-line's")
+    }
+
+    /// Fix round 1, I2 (house law: screen changes dissolve): E7's frames cross-fade, opacity only,
+    /// and keep the cross-fade under Reduce Motion (a cross-fade is what Reduce Motion substitutes
+    /// for movement), by the U2 swap's own `reduceMotion ? dissolve : dissolve` form, which the
+    /// Reduce Motion sweep reads. `TitheAnimation.motion` would cut. `dissolve` is
+    /// `easeInOut(durationSlow)`, 0.4 s.
+    ///
+    /// *** NAMED MUTANTS `i2-no-transition` (a column's `.transition(.opacity)` deleted) and
+    /// `i2-cuts-under-reduce-motion` (`reduceMotion ? nil : dissolve`): each dies. ***
+    func test_e7FramesDissolve() throws {
+        XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        for column in ["countingColumn", "readingColumn", "noGoalColumn"] {
+            XCTAssertTrue(body.contains("\(column).transition(.opacity)"), "\(column) fades")
+        }
+        XCTAssertTrue(body.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: frame)"))
+        XCTAssertTrue(e7.contains("@Environment(\\.accessibilityReduceMotion) private var reduceMotion"))
+        XCTAssertFalse(e7.contains("TitheAnimation.motion("), "motion() cuts under Reduce Motion; E7 cross-fades")
+    }
+
+    /// Fix round 1, M1 (VoiceOver review): the no-goal frame is read as two sentences, not four
+    /// fragments: the headline with its line, and P-163 with P-182, each one combined element. The
+    /// headline and line keep the column's 22 between them.
+    ///
+    /// *** NAMED MUTANTS `m1-headline-ungrouped` and `m1-body-ungrouped` (a `.combine` deleted): each dies. ***
+    func test_e7NoGoalLinesAreGroupedForVoiceOver() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        XCTAssertEqual(noGoal.components(separatedBy: ".accessibilityElement(children: .combine)").count - 1, 2)
+        let head = try XCTUnwrap(Self.balanced(noGoal, from: "VStack(alignment: .leading, spacing: Metrics.gap) {"))
+        XCTAssertTrue(head.contains("Text(Copy.unreadableHeadline)"))
+        XCTAssertTrue(head.contains("Text(Copy.unreadableLine)"))
+        XCTAssertTrue(head.contains(".accessibilityAddTraits(.isHeader)"))
+        let afterHead = try XCTUnwrap(noGoal.range(of: "Text(Copy.unreadableLine)"))
+        XCTAssertTrue(noGoal[afterHead.upperBound...].contains(".accessibilityElement(children: .combine)\n        .accessibilityFocused($leadFocused)"),
+                      "the headline group is the lead")
+        let body = try XCTUnwrap(Self.balanced(noGoal, from: "VStack(alignment: .leading, spacing: Metrics.lineGap) {"))
+        XCTAssertTrue(body.contains("bodyLine(Copy.healthUnreadable)"))
+        XCTAssertTrue(body.contains("if let endTimeLine { bodyLine(endTimeLine) }"))
+        // DATED CORRECTION 2026-10-02 (fix round 3): the group now ends with the `else { untilLineView }`
+        // branch (P-137 with a goal on record), so the combined element closes after it.
+        let afterBody = try XCTUnwrap(noGoal.range(of: "untilLineView\n            }"))
+        XCTAssertTrue(noGoal[afterBody.upperBound...].hasPrefix("\n        }\n        .accessibilityElement(children: .combine)"))
+    }
+
+    /// Fix round 1, tidy-ups: P-182 is PROPOSED, so every place that names it says so, and E7's
+    /// comments describe the code as it is now (the quiet link's 66%, the restore's first read).
+    ///
+    /// *** NAMED MUTANTS `t8-p182-uncited` (a P-182 comment without "PROPOSED, addendum 57") and
+    /// `t8-stale-comment` (the old zero-current sentence or the old 70%): each dies. ***
+    func test_e7CommentsCitePROPOSEDAndMatchTheCode() throws {
+        var named = 0
+        for path in ["Tithe/Screens/Redesign/ConsequenceScreens.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignExitChain.swift",
+                     "Tithe/Screens/Redesign/Integration/RedesignSessionLoopMapping.swift",
+                     "Tithe/Debug/DebugScreenRouter.swift"] {
+            for (index, line) in try Self.repositoryFile(path).components(separatedBy: "\n").enumerated() where line.contains("P-182") {
+                named += 1
+                XCTAssertTrue(line.contains("PROPOSED, addendum 57"), "\(path):\(index + 1) names P-182 without its status")
+            }
+        }
+        XCTAssertGreaterThanOrEqual(named, 5, "the sweep found the P-182 sites")
+        let screens = try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
+        XCTAssertFalse(screens.contains("Carry it forward instead\" (Medium 16 at 70%"))
+        XCTAssertFalse(screens.contains("(Medium 16 at 70%, centred)"))
+        XCTAssertTrue(screens.contains("(Medium 16 at 66%, `TitheOpacity.soft`, centred)"))
+        XCTAssertEqual(TitheOpacity.soft, 0.66)
+        let chain = try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift")
+        XCTAssertFalse(chain.contains("the current reads zero"))
     }
 
     func test_sessionServiceMentionsTheSeedOnlyInsideItsDebugBlock() throws {
@@ -2342,6 +2761,26 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(ShieldScreen.Metrics.contentTop(forScreenHeight: 667), 283 - 56)
     }
 
+    /// 2026-10-02 (fix round 3, the SE capture): E7's 60 s timeout frame, with a goal on record, draws
+    /// the headline, two lines, P-137, the carry link and "Open Settings"; on the iPhone SE (667pt)
+    /// with the board's fixed 400 photograph "Open Settings" fell below the fold. E7's photograph now
+    /// gives way as S5's does, and the iPhone 17 keeps the board's 400.
+    ///
+    /// *** NAMED MUTANT `e7-photo-fixed` (`photoHeight(forScreenHeight:)` answers 400 for every
+    /// height): dies on the SE row. ***
+    func test_e7PhotoGivesWayOnShortPhones() throws {
+        typealias M = EarnBackScreen.Metrics
+        XCTAssertEqual(M.photoHeight(forScreenHeight: 874), 400)   // iPhone 17: the board's
+        XCTAssertEqual(M.photoHeight(forScreenHeight: 667), 667 - M.belowPhoto)   // iPhone SE
+        XCTAssertLessThan(M.photoHeight(forScreenHeight: 667), 400)
+        XCTAssertEqual(M.photoHeight(forScreenHeight: 500), 220)   // floor
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
+        let body = try XCTUnwrap(Self.balanced(e7, from: "var body: some View {"))
+        XCTAssertTrue(body.contains("GeometryReader { proxy in"))
+        XCTAssertTrue(body.contains(".frame(height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
+    }
+
     /// The foot (U3's offline notice and "End early") is drawn in `.safeAreaInset(edge: .bottom)`,
     /// outside the `ViewThatFits` and so outside its `ScrollView` fallback: ending is on screen
     /// whatever the column does. The column still carries the Q6 swipe's top measurement
@@ -2579,7 +3018,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
             (redesign + "CommitFlowSessionScreens.swift", "CommitPathsScreen", [eyebrow: 1]),   // S2 "Where it redirects"
             (redesign + "CommitFlowSessionScreens.swift", "CommitReviewScreen", [key: 1]),      // S3 cell key
             // DATED CORRECTION 2026-10-01 (step 3, U2): a second eyebrow, U2's P-149 "Shield paused".
-            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 2, key: 1]), // S5 session name, U2 eyebrow; cell key
+            (redesign + "CommitFlowSessionScreens.swift", "ShieldScreen", [eyebrow: 1, key: 1]), // S5 session name; cell key. DATED CORRECTION 2026-10-01 (her handoff): U2's P-149 eyebrow is retired
             (redesign + "CommitFlowSessionScreens.swift", "CommitUnlockScreen", [:]),
             (redesign + "ConsequenceScreens.swift", "ConsequenceCarriedScreen", [:]),
             (redesign + "ConsequenceScreens.swift", "ConsequenceCompletedScreen", [:]),

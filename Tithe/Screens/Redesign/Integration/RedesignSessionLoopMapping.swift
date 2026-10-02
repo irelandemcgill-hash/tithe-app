@@ -440,22 +440,9 @@ enum RedesignSessionLoopMapping {
         fitnessExitLabels(components: [FitnessComponent(type: goalType ?? .steps, target: target, current: current)])
     }
 
-    /// E8c's P-155 line over the goals still short: "1,100 of 1,500 steps delivered. It stays on
-    /// the record."; a compound or non-steps goal takes the derived form E6 takes. With no short
-    /// goal (nothing should reach E8c then) it states the goals on record, never "0 of 0".
-    static func passedLine(components: [FitnessComponent]) -> String {
-        // B2 review minor: no goal short draws NOTHING, never a met goal (E8c then has no line).
-        let short = shortComponents(components)
-        guard !short.isEmpty else { return "" }
-        let suffix = ConsequenceCarriedScreen.Copy.passedFormat.components(separatedBy: " delivered.").last ?? ""
-        return short.map(deliveredClause).joined(separator: " and ") + " delivered." + suffix
-    }
+    // RETIRED 2026-10-01 (her handoff, addendum 56): E8c's figure is its hero (carriedRows).
 
-    static func passedLine(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
-        passedLine(components: [FitnessComponent(type: goalType ?? .steps, target: target, current: current)])
-    }
-
-    /// E8's block rows: one per goal still short (else every goal on record), each "3,200" /
+    /// E8's block rows: one per goal still short (none when every goal is met; never a met goal), each "3,200" /
     /// "of 8,000" / "steps delivered" / its own track, as H11 Carried draws one.
     static func carriedRows(components: [FitnessComponent]) -> [ConsequenceCarriedScreen.Row] {
         // B2 review minor: no goal short draws no row, never a met goal.
@@ -482,9 +469,13 @@ enum RedesignSessionLoopMapping {
         let goals: [EarnBackGoal]
         /// P-137, or its derived "and" form for a compound goal. With no goal readable (T7b,
         /// 2026-10-01) the line had drawn "Apps stay shielded until , or until 9:54 AM."; since
-        /// U2F, I4 (2026-10-01) it is the existing FINAL unreadable sub
-        /// (`EarnBackScreen.Copy.unreadableSub`). Optional so a fixture can draw no line.
+        /// U2F, I4 (2026-10-01) it was the existing FINAL unreadable sub.
+        /// DATED CORRECTION 2026-10-01 (her handoff): nil with no goal; the no-goal frame draws her
+        /// words. Optional so a fixture can draw no line.
         let untilLine: String?
+        /// P-182 (PROPOSED, addendum 57; R-H4): the time-only form of P-137, for the no-goal frame. The end is
+        /// always known, so it is always composed.
+        let endTimeLine: String
     }
 
     /// One goal on E7: its line (nil for the hero, whose words are the figure's label) and its
@@ -522,9 +513,44 @@ enum RedesignSessionLoopMapping {
                 return EarnBackGoal(line: line, fraction: fraction)
             },
             untilLine: drawn.isEmpty
-                ? EarnBackScreen.Copy.unreadableSub
-                : String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd))
+                ? nil
+                : String(format: unitless(EarnBackScreen.Copy.untilFormat), goals, formatter.string(from: scheduledEnd)),
+            endTimeLine: String(format: EarnBackScreen.Copy.untilTimeFormat, formatter.string(from: scheduledEnd))
         )
+    }
+
+    /// Her rule (addendum 56): two of E7's ticks with no read fall through to the no-goal frame.
+    static let earnBackFirstReadTimeout: TimeInterval = 2 * RedesignExitChain.earnBackRefreshSeconds
+
+    /// E7's frame. No drawable goal is the no-goal frame; a read (or no wait) counts; a wait shows
+    /// "Reading your steps." until the timeout. R-E7-1: a late read brings the figure back.
+    static func earnBackFrame(hasGoal: Bool, isAwaitingFirstRead: Bool, readingSince: Date, now: Date) -> EarnBackScreen.Frame {
+        guard hasGoal else { return .noGoal }
+        guard isAwaitingFirstRead else { return .counting }
+        return now.timeIntervalSince(readingSince) >= earnBackFirstReadTimeout ? .noGoal : .reading
+    }
+
+    /// Fix round 1, I4: coming back to the front restarts the reading wait (R-E7-2) only if E7 was
+    /// still reading when the app left. Once the no-goal frame has been reached it is not wound back.
+    static func restartsReadingWait(isActive: Bool, frameWhenLeft: EarnBackScreen.Frame) -> Bool {
+        isActive && frameWhenLeft == .reading
+    }
+
+    /// Fix round 2, N2: one scene-phase step of the reading wait. The frame as left is recorded only
+    /// when the app LEAVES the front (it was active), never on the inactive step back, which after a
+    /// long absence would overwrite it with a frame the clock has already run past. Returns the
+    /// frame to keep and whether the wait restarts now.
+    static func readingWaitStep(wasActive: Bool, isActive: Bool, frameWhenLeft: EarnBackScreen.Frame,
+                                frameNow: EarnBackScreen.Frame) -> (frameWhenLeft: EarnBackScreen.Frame, restartsWait: Bool) {
+        let kept = wasActive ? frameNow : frameWhenLeft
+        return (kept, restartsReadingWait(isActive: isActive, frameWhenLeft: kept))
+    }
+
+    /// A FINAL string's sentences, each with its full stop, split only where a sentence ends
+    /// (". "), so "Every.org" stays whole. Her handoff draws two FINAL strings one sentence per line.
+    static func sentences(of text: String) -> [String] {
+        let parts = text.components(separatedBy: ". ")
+        return parts.enumerated().map { index, part in index == parts.count - 1 ? part : part + "." }
     }
 
     /// "steps to go" (P-136) for steps; the unit's own word otherwise ("min to go").

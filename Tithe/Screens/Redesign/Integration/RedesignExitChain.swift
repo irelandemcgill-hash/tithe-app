@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 // MARK: - RedesignExitChain
@@ -94,26 +95,59 @@ enum RedesignExitChain {
 
     /// E7 for `.fitnessConsequenceActive`. Progress is what `FitnessConsequenceService` already
     /// writes to the App Group goal keys on each poll; this re-reads them on the same 30-second
-    /// cadence (a `TimelineView`), never per second and never a store. Before the poller's first
-    /// tick the current reads zero (`startGoalPolling` zeroes it), so the earn-back baseline M2
-    /// captured is the floor, as the mint's own read is. "Carry it forward instead" is M2's
+    /// cadence (a `TimelineView`), never per second and never a store. After a restore, E7 draws
+    /// P-176 until the poller's first read (`EarnBackFirstRead`) rather than a figure from the keys,
+    /// and falls to the no-goal frame after two ticks with none; the earn-back baseline M2 captured
+    /// stays the floor of every read, as the mint's own read is. "Carry it forward instead" is M2's
     /// `chooseFitnessDebt()`.
     struct EarnBackMount: View {
         let sessionService: SessionService
         let scheduledEnd: Date
+        /// Her handoff (addendum 56): whether a restored earn back has had its first read.
+        @ObservedObject private var firstRead = EarnBackFirstRead.shared
+        @Environment(\.scenePhase) private var scenePhase
+        /// When the wait began on screen; the timeline ticks from here, so its second tick is the
+        /// 60 s her rule names (R-E7-2: it starts again when the app comes back to the front).
+        @State private var readingSince = Date()
+        /// Fix round 1, I4: the frame as the app left the front, so coming back restarts the wait
+        /// only if it was still reading (`restartsReadingWait`).
+        @State private var frameWhenLeft: EarnBackScreen.Frame = .reading
+
+        private var hasGoalNow: Bool {
+            !RedesignSessionLoopMapping.earnBackLabels(
+                components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd).goals.isEmpty
+        }
+
+        private func frame(hasGoal: Bool, now: Date) -> EarnBackScreen.Frame {
+            RedesignSessionLoopMapping.earnBackFrame(
+                hasGoal: hasGoal,
+                isAwaitingFirstRead: firstRead.isAwaitingFirstRead,
+                readingSince: readingSince, now: now)
+        }
 
         var body: some View {
-            TimelineView(.periodic(from: .now, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
+            TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
                     components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
                 EarnBackScreen(
+                    frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date),
                     eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
                     figure: labels.figure,
                     figureLabel: labels.figureLabel,
                     goals: labels.goals,
                     untilLine: labels.untilLine,
-                    carryForwardAction: { sessionService.chooseFitnessDebt() }
+                    // R-H4: P-182 is PROPOSED, addendum 57; if she strikes it this becomes `nil` and the frame draws nothing there.
+                    endTimeLine: labels.endTimeLine,
+                    carryForwardAction: { sessionService.chooseFitnessDebt() },
+                    openSettingsAction: { RedesignShieldFlow.openSettings() }
                 )
+            }
+            .onChange(of: scenePhase) { old, new in
+                let step = RedesignSessionLoopMapping.readingWaitStep(
+                    wasActive: old == .active, isActive: new == .active, frameWhenLeft: frameWhenLeft,
+                    frameNow: frame(hasGoal: hasGoalNow, now: Date()))
+                frameWhenLeft = step.frameWhenLeft
+                if step.restartsWait { readingSince = Date() }
             }
         }
     }
@@ -273,5 +307,44 @@ enum RedesignExitChain {
     private static func elapsedSeconds(sessionService: SessionService, at date: Date) -> Int {
         guard let startedAt = sessionService.activeSessionStartedAt else { return 0 }
         return max(0, Int(date.timeIntervalSince(startedAt)))
+    }
+}
+
+// MARK: - EarnBackFirstRead (her handoff, register addendum 56; P-176)
+
+/// Whether a restored earn back has had its first Health read. Set by the M4 restore's resume
+/// (`TitheApp`, the `resumeFitnessEarnBack` closure); cleared by the first progress the poller
+/// publishes (`FitnessConsequenceService.currentProgress`, which only a tick or a stop assigns);
+/// cleared when the phase leaves earn back, so a later earn back never waits. Non-gated: it reads
+/// the gated service's published value and changes nothing in it.
+@MainActor
+final class EarnBackFirstRead: ObservableObject {
+    static let shared = EarnBackFirstRead()
+
+    @Published private(set) var isAwaitingFirstRead = false
+    private var reads: AnyCancellable?
+
+    func restoreBegan() { isAwaitingFirstRead = true }
+
+    /// Only assigns when a wait is set: `@Published` publishes on every assignment, so an unguarded
+    /// write would invalidate E7's mount on every poll tick for a flag that is already false.
+    func noteRead() { if isAwaitingFirstRead { isAwaitingFirstRead = false } }
+
+    func phaseChanged(to phase: SessionPhase) {
+        if !Self.keepsAwaiting(phase: phase) { isAwaitingFirstRead = false }
+    }
+
+    static func keepsAwaiting(phase: SessionPhase) -> Bool {
+        if case .fitnessConsequenceActive = phase { return true }
+        return false
+    }
+
+    /// Every assignment of the poller's progress after this call. `@Published` emits on each
+    /// assignment, equal value or not, so a read of the same figure still counts; the value the
+    /// publisher replays on subscription is not a read (`dropFirst`).
+    func observe<P: Publisher>(reads publisher: P) where P.Output == Double, P.Failure == Never {
+        reads = publisher.dropFirst().sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteRead() }
+        }
     }
 }

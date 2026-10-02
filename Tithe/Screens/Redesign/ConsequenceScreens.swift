@@ -30,8 +30,8 @@ import SwiftUI
 /// 75%), and the quiet-tone "Done". A compound goal draws one row per goal still short (B2 fix
 /// round, controller ruling), never a met one.
 ///
-/// `.expired` is E8c: the statement column at 150, P-139 "The time passed." (Bold 44) over P-155
-/// (Roman 19 at 75%), no block and no days-remaining line, and the quiet-tone "Done".
+/// `.expired` is E8c. DATED CORRECTION 2026-10-01 (her handoff): the delivered figure over its
+/// caption, a 6pt bar, P-139, P-155's second sentence and P-177, then the quiet-tone "Done"; see passed.
 struct ConsequenceCarriedScreen: View {
 
     enum State: Equatable {
@@ -58,9 +58,12 @@ struct ConsequenceCarriedScreen: View {
     var rows: [Row] = []
     /// The live days line ("1 day remaining", P-160); nil keeps the fixture's by state.
     var windowLabel: String? = nil
-    /// E8c's P-155 sentence, composed by the mapping (`RedesignSessionLoopMapping.passedLine`).
-    var passedLine: String = ""
     var doneAction: () -> Void = {}
+
+    /// E8c's VoiceOver lead (carried from E7's review): the hero group, or with no figure the
+    /// three-line group. One binding, one lead in the tree at a time.
+    private enum Lead { case hero, lines }
+    @AccessibilityFocusState private var lead: Lead?
 
     var body: some View {
         switch state {
@@ -128,25 +131,62 @@ struct ConsequenceCarriedScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Her E8c (2026-10-01, register addendum 56): the delivered figure (Bold 96) over "of 8,000
+    /// steps delivered", a 6pt bar (cream 45% on cream 15%), then her three lines (Roman 19 at 75%,
+    /// 8 apart): P-139, P-155's second sentence, P-177. R-E8c-1: a further goal still short is its
+    /// delivered line over its own bar (derived, for her word). No goal short draws no figure.
     private var passed: some View {
         TitheExitGateFrame(contentTop: Metrics.statementTop, gap: Metrics.gap) {
-            Text(Copy.headline(for: .expired))
-                .font(TitheTypography.displayHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
-                .foregroundStyle(TitheDark.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if !passedLine.isEmpty {
-            Text(passedLine)
-                .font(TitheTypography.subLarge)
-                .foregroundStyle(TitheDark.ink75)
-                // The board's 19 / 1.35 line, full column width (no shell measure): the 19pt
-                // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
-                .titheLineBox(.labelLarge)
-                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                if index == 0 {
+                    TitheExitGateFigure(value: row.delivered, label: Copy.passedCaption(row), scale: .large)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($lead, equals: .hero)
+                } else {
+                    Text(Copy.passedFurtherLine(row))
+                        .font(TitheTypography.bodyLarge)
+                        .foregroundStyle(TitheDark.ink75)
+                        .titheLineBox(.homeFigureCaption)
+                }
+                PassedBar(fraction: row.fraction)
             }
+            VStack(alignment: .leading, spacing: Metrics.passedLineGap) {
+                passedSentence(Copy.headline(for: .expired))
+                passedSentence(Copy.onRecordLine)
+                passedSentence(Copy.appsOpenLine)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(rows.isEmpty ? .isHeader : [])
+            .accessibilityFocused($lead, equals: .lines)
         } actions: {
             TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
+        }
+        .onAppear { DispatchQueue.main.async { lead = rows.isEmpty ? .lines : .hero } }
+    }
+
+    /// Her 19 line, full column width: the 19pt box at 1.32 (`labelLarge`), as E8b's.
+    private func passedSentence(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.subLarge)
+            .foregroundStyle(TitheDark.ink75)
+            .titheLineBox(.labelLarge)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Her 6pt bar: cream 45% on cream 15%, never red or green.
+    private struct PassedBar: View {
+        let fraction: Double
+
+        var body: some View {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                    Capsule().fill(TitheDark.passedFill)
+                        .frame(width: geo.size.width * min(1, max(0, fraction)))
+                }
+            }
+            .frame(height: Metrics.passedTrackHeight)
+            .accessibilityHidden(true)
         }
     }
 
@@ -174,8 +214,14 @@ struct ConsequenceCarriedScreen: View {
 
         /// P-159 (FINAL, addendum 47).
         static let footnote = "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
-        /// P-155 (FINAL): E8c's line, replacing "N steps were not delivered."
-        static let passedFormat = "%@ of %@ steps delivered. It stays on the record."
+        /// Her E8c caption under the figure: "of 8,000 steps delivered" (E8's own pieces).
+        static func passedCaption(_ row: Row) -> String { ofLine(target: row.target) + " " + row.deliveredLabel }
+        /// R-E8c-1 (derived): a further goal still short, "10 of 30 min delivered".
+        static func passedFurtherLine(_ row: Row) -> String { row.delivered + " " + passedCaption(row) }
+        /// P-155's second sentence (FINAL), standing alone as her E8c draws it.
+        static let onRecordLine = "It stays on the record."
+        /// P-177 (FINAL, her handoff, addendum 57; true: `FitnessConsequenceService.handleExpired` clears the shields).
+        static let appsOpenLine = "Your apps are open."
     }
 
     enum Metrics {
@@ -189,6 +235,9 @@ struct ConsequenceCarriedScreen: View {
         static let blockHorizontalPadding: CGFloat = 22
         static let blockGap: CGFloat = 12
         static let trackHeight: CGFloat = 5
+        /// Her E8c: 8 between the three lines, the bar 6 tall.
+        static let passedLineGap: CGFloat = 8
+        static let passedTrackHeight: CGFloat = 6
     }
 }
 
@@ -249,66 +298,205 @@ struct ConsequenceCompletedScreen: View {
 /// "steps to go" (Roman 18 at 75%), then for each goal its line (any goal after the hero) and its
 /// own 6pt track right under it (red: this is the shield's schedule, which the red rule allows;
 /// picture fixes T6 paired them), P-137 (Roman 17 / 1.35 at 75%), and the quiet
-/// P-138 "Carry it forward instead" (Medium 16 at 70%, centred). A cover: no chevron, no tab bar.
+/// P-138 "Carry it forward instead" (Medium 16 at 66%, `TitheOpacity.soft`, centred). A cover: no chevron, no tab bar.
+///
+/// Her handoff (2026-10-01, addendum 56): three frames (`Frame`). Restored before the first read:
+/// P-176 in the hero's place. No goal readable, or two ticks with no read: her no-goal frame.
 struct EarnBackScreen: View {
+    /// Her handoff (addendum 56): what E7's column draws. `.counting` is the board's E7; `.reading`
+    /// is a restore before its first Health read (P-176); `.noGoal` is no goal readable, or two
+    /// ticks (60 s) of reading with no read.
+    enum Frame: Equatable { case counting, reading, noGoal }
+
+    var frame: Frame = .counting
     let eyebrow: String
     let figure: String?
     let figureLabel: String
     /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
-    /// P-137, or with no goal readable the unreadable sub (U2F, I4); nil draws no line.
+    /// P-137 on `.counting` and `.reading`, and on `.noGoal` when a goal is on record (the 60 s
+    /// timeout); nil draws no line.
     let untilLine: String?
+    /// P-182 (PROPOSED, addendum 57; R-H4) on `.noGoal` with no goal on record; nil draws no line.
+    var endTimeLine: String? = nil
     var carryForwardAction: () -> Void = {}
+    /// R-H3: the no-goal frame's quiet action, Tithe's page in Settings.
+    var openSettingsAction: () -> Void = {}
+
+    /// Fix round 1, C1: VoiceOver's place after the frame changes, the lead of whichever frame is
+    /// drawn (the figure group, P-176, the no-goal headline). One binding: only one
+    /// frame's lead is in the tree at a time.
+    @AccessibilityFocusState private var leadFocused: Bool
+    /// The counting frame's until-line when it is not the lead (a figure is): a binding nobody sets.
+    @AccessibilityFocusState private var notLeadFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// C1: a frame change is a screen change, with focus moved to the new lead (no announcement:
+    /// the focus move speaks the lead).
+    static func movesFocus(from old: Frame, to new: Frame) -> Bool {
+        old != new
+    }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            TitheDark.ground.ignoresSafeArea()
-            VStack(spacing: 0) {
-                ZStack {
-                    TitheCoverPhoto(name: Metrics.photo)
-                    LinearGradient(stops: [
-                        .init(color: TitheDark.ground.opacity(Metrics.scrimTop), location: 0),
-                        .init(color: TitheDark.ground.opacity(0), location: 0.28),
-                        .init(color: TitheDark.ground.opacity(0), location: 0.55),
-                        .init(color: TitheDark.ground, location: 1),
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                .frame(height: Metrics.photoHeight)
-                .accessibilityHidden(true)
+        // Fix round 3: the screen reads its own height so the photograph gives way on a short phone
+        // (`Metrics.photoHeight(forScreenHeight:)`), as S5's does; on the SE the timeout frame's
+        // "Open Settings" had fallen below the fold.
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                TitheDark.ground.ignoresSafeArea()
+                VStack(spacing: 0) {
+                    ZStack {
+                        TitheCoverPhoto(name: Metrics.photo)
+                        LinearGradient(stops: [
+                            .init(color: TitheDark.ground.opacity(Metrics.scrimTop), location: 0),
+                            .init(color: TitheDark.ground.opacity(0), location: 0.28),
+                            .init(color: TitheDark.ground.opacity(0), location: 0.55),
+                            .init(color: TitheDark.ground, location: 1),
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
+                    .frame(height: Metrics.photoHeight(forScreenHeight: proxy.size.height))
+                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: Metrics.gap) {
-                    TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
-                        .accessibilityAddTraits(.isHeader)
-                    if let figure {
-                        TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
-                    }
-                    ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
-                        if let line = goal.line {
-                            Text(line)
-                                .font(TitheTypography.bodyLarge)
-                                .foregroundStyle(TitheDark.ink75)
-                                .titheLineBox(.homeFigureCaption)
+                    VStack(alignment: .leading, spacing: Metrics.gap) {
+                        TitheMicroLabel(eyebrow, variant: .value, tone: .flat, ink: TitheDark.ink85)
+                        switch frame {
+                        case .counting: countingColumn.transition(.opacity)
+                        case .reading: readingColumn.transition(.opacity)
+                        case .noGoal: noGoalColumn.transition(.opacity)
                         }
-                        Track(fraction: goal.fraction)
                     }
-                    if let untilLine {
-                        Text(untilLine)
-                            .font(TitheTypography.bodyMedium)
-                            .foregroundStyle(TitheDark.ink75)
-                            .titheLineBox(.homeStatusBody)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
-                        .frame(maxWidth: .infinity)
+                    // I2: the frames dissolve; opacity only, so the cross-fade stays under Reduce Motion
+                    // (the U2 swap's own form; `TitheAnimation.motion` would cut).
+                    .animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: frame)
+                    .padding(.horizontal, TitheExitGateMetrics.gutter)
+                    .padding(.bottom, TitheExitGateMetrics.bottom)
+                    .padding(.top, -Metrics.overlap)
                 }
-                .padding(.horizontal, TitheExitGateMetrics.gutter)
-                .padding(.bottom, TitheExitGateMetrics.bottom)
-                .padding(.top, -Metrics.overlap)
             }
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .onAppear {
+            // Fix round 3: every frame's lead is focused when the cover opens (U2 and E8c do the same);
+            // focus on the lead speaks it, so no announcement.
+            DispatchQueue.main.async { leadFocused = true }
+        }
+        .onChange(of: frame) { old, new in
+            if Self.movesFocus(from: old, to: new) {
+                AccessibilityNotification.ScreenChanged().post()
+                DispatchQueue.main.async { leadFocused = true }
+            }
+        }
+    }
+
+    /// The board's E7.
+    @ViewBuilder
+    private var countingColumn: some View {
+        if let figure {
+            TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($leadFocused)
+        }
+        ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in
+            if let line = goal.line {
+                Text(line)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundStyle(TitheDark.ink75)
+                    .titheLineBox(.homeFigureCaption)
+            }
+            Track(fraction: goal.fraction)
+        }
+        // With every goal met there is no figure, so the lead (and VoiceOver's focus) is the until-line,
+        // its header too. One until-line (one identity, so the frame does not re-mount it when the
+        // figure goes); the focus binding is `leadFocused` only when it leads, `notLeadFocused` otherwise.
+        untilLineView
+            .accessibilityAddTraits(figure == nil ? .isHeader : [])
+            .accessibilityFocused(figure == nil ? $leadFocused : $notLeadFocused)
+        Spacer(minLength: 0)
+        carryForwardLink
+    }
+
+    /// Her restored E7 (P-176): the words in the hero's place, no figure and no track until Health
+    /// has been read once. P-137 and the carry link stay.
+    @ViewBuilder
+    private var readingColumn: some View {
+        Text(Copy.readingSteps)
+            .font(TitheTypography.displayHeadline)
+            .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+            .foregroundStyle(TitheDark.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused($leadFocused)
+        untilLineView
+        Spacer(minLength: 0)
+        carryForwardLink
+    }
+
+    /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182 (PROPOSED, addendum 57), and
+    /// Tithe's Settings (R-H3). The carry link only when a goal is on record (the 60 s timeout while
+    /// earn back is still deciding; controller ruling, fix round 1): with no goal there is no
+    /// readable gap to carry.
+    @ViewBuilder
+    private var noGoalColumn: some View {
+        // M1: two sentences for VoiceOver, not four fragments. The headline group keeps the
+        // column's own gap between the headline and its line.
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            Text(Copy.unreadableHeadline)
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
+                .foregroundStyle(TitheDark.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(Copy.unreadableLine)
+                .font(TitheTypography.subLarge)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.labelLarge)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityFocused($leadFocused)
+        VStack(alignment: .leading, spacing: Metrics.lineGap) {
+            bodyLine(Copy.healthUnreadable)
+            // Fix round 3 (controller ruling): with a goal on record (the 60 s timeout) the true line is
+            // P-137, which names the goal and the end; P-182 (PROPOSED, addendum 57) names no goal, so it
+            // is drawn only when none is on record.
+            if goals.isEmpty {
+                if let endTimeLine { bodyLine(endTimeLine) }
+            } else {
+                untilLineView
+            }
+        }
+        .accessibilityElement(children: .combine)
+        Spacer(minLength: 0)
+        if !goals.isEmpty { carryForwardLink }
+        TitheQuietLink(Copy.settingsAction, font: TitheTypography.linkMedium16, action: openSettingsAction)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// P-137, drawn in one place for the counting and reading frames.
+    @ViewBuilder
+    private var untilLineView: some View {
+        if let untilLine {
+            Text(untilLine)
+                .font(TitheTypography.bodyMedium)
+                .foregroundStyle(TitheDark.ink75)
+                .titheLineBox(.homeStatusBody)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var carryForwardLink: some View {
+        TitheQuietLink(Copy.carryForwardInstead, font: TitheTypography.linkMedium16, action: carryForwardAction)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// Her 17 at 75% (P-163; P-182, PROPOSED, addendum 57).
+    private func bodyLine(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.bodyMedium)
+            .foregroundStyle(TitheDark.ink75)
+            .titheLineBox(.homeStatusBody)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// One goal's 6pt track (red: the shield's schedule, which the red rule allows), drawn right
@@ -338,18 +526,43 @@ struct EarnBackScreen: View {
         static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
         /// P-138 (FINAL).
         static let carryForwardInstead = "Carry it forward instead"
-        /// U2F, I4 (2026-10-01): E7 with no goal readable. Clarity's FINAL L3 line, the one Home's
-        /// H9 reuses ("so unreadable never reads as empty"); one source, not a second copy.
-        static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }
+        /// P-176 (FINAL, her handoff, addendum 57): E7 restored, before the first Health read.
+        static let readingSteps = "Reading your steps."
+        /// Her no-goal headline and line: the FINAL unreadable sub (Clarity's L3, the one H9 and
+        /// U2F I4 reuse), split one sentence per line as her frame draws it. One source, not retyped.
+        static var unreadableHeadline: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[0] }
+        /// Everything after the first sentence, so a one-sentence source cannot trap on `[1]` (fix round 3).
+        static var unreadableLine: String {
+            RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub).dropFirst().joined(separator: " ")
+        }
+        /// P-163 (FINAL, addendum 51), E9's Health title.
+        static var healthUnreadable: String { ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle }
+        /// PROPOSED, addendum 57 (R-H4; her word before landing): P-182, the time-only form of P-137.
+        static let untilTimeFormat = "Apps stay shielded until %@."
+        /// P-181 (her words, addendum 56). Drawn only once her phone shows Health on Tithe's own
+        /// page in Settings (R-H3); until then the FINAL "Open Settings".
+        static let openHealthSettings = "Open Health settings"
+        static let tithePageListsHealth = false
+        static var settingsAction: String { tithePageListsHealth ? openHealthSettings : ShieldScreen.Copy.openSettings }
     }
 
     enum Metrics {
         static let photo = "sessionPhoto-e7"
         /// `height:400px`, the column `margin-top:-56px`, `gap:22px`, the track `height:6px`.
         static let photoHeight: CGFloat = 400
+        /// Fix round 3: the photograph gives way on a short phone, so the lowest frame (the 60 s timeout:
+        /// headline, two lines, P-137, the carry link and "Open Settings") stays above the fold:
+        /// 400 on the iPhone 17 (874), `667 - belowPhoto` on the SE, never under 220.
+        static let photoMinimumHeight: CGFloat = 220
+        static let belowPhoto: CGFloat = 350
+        static func photoHeight(forScreenHeight height: CGFloat) -> CGFloat {
+            min(photoHeight, max(photoMinimumHeight, height - belowPhoto))
+        }
         static let overlap: CGFloat = 56
         static let gap: CGFloat = 22
         static let trackHeight: CGFloat = 6
+        /// Her 8 between the no-goal frame's body lines (addendum 56).
+        static let lineGap: CGFloat = 8
         /// The scrim's top stop, `rgba(34,22,12,0.6)`.
         static let scrimTop: Double = 0.6
     }
@@ -601,7 +814,7 @@ struct GiftIncompleteScreen: View {
     ConsequenceCarriedScreen(state: .open, rows: ScreenFixtures.carriedRows)
 }
 #Preview("conseqExpired") {
-    ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
+    ConsequenceCarriedScreen(state: .expired, rows: ScreenFixtures.carriedRows)
 }
 #Preview("conseqCompleted") { ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel) }
 #Preview("shieldRestoreFailed") { ShieldRestoreFailedSheet(onGround: true) }

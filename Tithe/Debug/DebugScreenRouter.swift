@@ -754,11 +754,15 @@ struct DebugScreenRouter: View {
             // draws it with no goal readable (no components), the I4 state the real restore no
             // longer reaches since T3b P1-A (no goal keys clear out).
             if let earnBack = ProcessInfo.processInfo.arguments.value(after: "-titheSeedEarnBack") {
+                // Her handoff (addendum 56): `reading` draws the restored frame before its first read
+                // (P-176); `none` draws the no-goal frame with no goal on record; `timeout` draws it with a
+                // goal on record (the 60 s fall-through, fix round 1).
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
                     components: earnBack == "none" ? [] : ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
                     scheduledEnd: ScreenFixtures.earnBackEnd)
-                EarnBackScreen(eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
-                               goals: labels.goals, untilLine: labels.untilLine)
+                EarnBackScreen(frame: earnBack == "reading" ? .reading : (["none", "timeout"].contains(earnBack) ? .noGoal : .counting),
+                               eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
+                               goals: labels.goals, untilLine: labels.untilLine, endTimeLine: labels.endTimeLine)
             } else {
             // B2 fix round: `-titheSeedFitnessExit compoundBothShort` draws a compound E8 (a row per
             // goal still short).
@@ -776,7 +780,13 @@ struct DebugScreenRouter: View {
             ConsequenceCompletedScreen(target: seed == "nofigure" ? nil : ScreenFixtures.fitnessStepTargetLabel)
                 .titheShieldRestoreFailedSheet(isPresented: .constant(seed == "shieldRestoreFailed"), onContinue: {})
         case .conseqExpired:
-            ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
+            // Her E8c (addendum 56): `-titheSeedFitnessExit compoundBothShort` draws R-E8c-1's derived form.
+            ConsequenceCarriedScreen(
+                state: .expired,
+                rows: ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit") == "compoundBothShort"
+                    ? RedesignSessionLoopMapping.carriedRows(components: ScreenFixtures.fitnessCompound(stepsMet: false))
+                    : ScreenFixtures.carriedRows
+            )
         case .conseqConfirm:
             // Pre-release fixes Task 4 (hunt #17), 2026-09-20. `-titheCauseVariant` draws the
             // PHILANTHROPY state of this same node — a completed gift — through the live resolver,

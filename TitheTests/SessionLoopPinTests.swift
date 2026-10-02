@@ -420,7 +420,8 @@ final class SessionLoopPinTests: XCTestCase {
         let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
         XCTAssertTrue(exits.contains("if !deliveredLine.isEmpty {\n                Text(deliveredLine)"))
         let consequences = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
-        XCTAssertTrue(consequences.contains("if !passedLine.isEmpty {"), "E8c draws no empty line either")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c draws one figure per goal still short.
+        XCTAssertTrue(consequences.contains("ForEach(Array(rows.enumerated()), id: \\.offset) { index, row in"), "E8c draws only goals still short, never an empty line")
     }
 
     // MARK: - Acceptance 8 — no red in the session loop
@@ -585,11 +586,11 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .expired), "The time passed.")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .open), "2 days remaining")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .expired), "Closed")
-        // 2026-09-30 (step 3, Task 14): P-159 is E8's footnote; E8c's line is P-155 (the shortfall
-        // sentence retired).
+        // 2026-09-30 (step 3, Task 14): P-159 is E8's footnote.
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.footnote,
                        "Tithe reads this from Apple Health. Nothing is settled until the target is reached.")
-        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedFormat, "%@ of %@ steps delivered. It stays on the record.")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c's P-155 first sentence moved into the hero; its second sentence stands alone.
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.onRecordLine, "It stays on the record.")
         XCTAssertEqual(ShieldRestoreFailedSheet.Copy.title, "The shield didn't come back.")
         XCTAssertEqual(ShieldRestoreFailedSheet.Copy.body,
                        "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like.")   // P-140
@@ -820,8 +821,11 @@ extension SessionLoopPinTests {
         XCTAssertTrue(shield.contains("HomeBoardPhoto(assetName: photoAssetName, height: Metrics.photoHeight(forScreenHeight: proxy.size.height))"))
         // Controller ruling 2026-09-30: the time left at the S5 frame's 112, -0.045em.
         // *** NAMED MUTANT `a2-figure-84` (the figure back on `homeActiveFigure`): dies here. ***
-        XCTAssertTrue(shield.contains(".font(TitheTypography.shieldTimeLeftFigure)"))
-        XCTAssertTrue(shield.contains(".tracking(TitheTypography.RedesignTracking.shieldTimeLeftFigure)"))
+        // DATED CORRECTION 2026-10-01 (her U2 handoff, addendum 56): `timeLeftGroup` takes its figure,
+        // so S5's call passes the 112 and U2's passes `exitGateFigureLarge` (pinned in
+        // `RedesignSessionLoopFlowPinTests.test_u2FollowsHerHandoff`).
+        XCTAssertTrue(shield.contains("timeLeftGroup(caption: Copy.timeLeftCaption, figure: TitheTypography.shieldTimeLeftFigure,"))
+        XCTAssertTrue(shield.contains("tracking: TitheTypography.RedesignTracking.shieldTimeLeftFigure)"))
         XCTAssertEqual(TitheTypography.RedesignTracking.shieldTimeLeftFigure, 112 * -0.045, accuracy: 0.0001)
         XCTAssertEqual(TitheTypography.shieldTimeLeftFigure, Font.custom(TitheTypography.Face.bold, size: 112, relativeTo: .largeTitle))
         XCTAssertEqual(shield.components(separatedBy: "HomeShieldEdge()").count - 1, 1, "one red edge")
@@ -860,6 +864,22 @@ extension SessionLoopPinTests {
         XCTAssertTrue(app.contains("sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in"))
         XCTAssertTrue(app.contains("await fitnessConsequenceSvc?.resumeGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)"))
         XCTAssertTrue(app.contains(".onChange(of: fitnessConsequenceService.fitnessState, initial: true) { _, newState in"))
+    }
+
+    /// Her handoff (addendum 56, P-176): the restore's resume sets the wait before it starts the
+    /// resume; the poller's published progress clears it; the phase leaving earn back clears it.
+    /// The gated service is read, never edited.
+    ///
+    /// *** NAMED MUTANTS `efr-not-begun` (delete `restoreBegan()`), `efr-unobserved` (delete the
+    /// observe line) and `efr-unreset` (delete the phase line): each dies. ***
+    func test_e7FirstReadIsWiredInTheApp() throws {
+        let app = Self.codeOnly(try Self.sourceFile("Tithe/TitheApp.swift"))
+        XCTAssertTrue(app.contains("EarnBackFirstRead.shared.observe(reads: fitnessConsequenceSvc.$currentProgress)"))
+        let closure = try XCTUnwrap(app.range(of: "sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in"))
+        let begun = try XCTUnwrap(app.range(of: "EarnBackFirstRead.shared.restoreBegan()", range: closure.upperBound..<app.endIndex))
+        let task = try XCTUnwrap(app.range(of: "Task { @MainActor in", range: closure.upperBound..<app.endIndex))
+        XCTAssertLessThan(begun.lowerBound, task.lowerBound, "the wait is set before the resume starts")
+        XCTAssertTrue(app.contains(".onChange(of: sessionService.phase) { _, newPhase in EarnBackFirstRead.shared.phaseChanged(to: newPhase) }"))
     }
 
     /// T3b, P1-B (register addendum 53): the resume held while Health was unreadable runs when the

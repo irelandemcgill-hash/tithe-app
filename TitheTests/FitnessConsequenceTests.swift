@@ -789,6 +789,63 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertTrue(body.contains("UIApplication.shared.applicationState"))
     }
 
+    // MARK: - Her handoff, E7 before the first read (register addendum 56, P-176)
+
+    /// A restored earn back waits for the poller's first read. Subscribing reads nothing (the
+    /// publisher's current value is not a read); a held resume reads nothing; the first tick is
+    /// the first read.
+    ///
+    /// *** NAMED MUTANTS `efr-never-clears` (`noteRead()` empty) and `efr-initial-counts` (drop
+    /// `.dropFirst()` in `observe`): each dies. ***
+    func testTheFirstReadAfterARestoreEndsTheWait() async throws {
+        let watch = EarnBackFirstRead()
+        watch.restoreBegan()
+        watch.observe(reads: service.$currentProgress)
+        XCTAssertTrue(watch.isAwaitingFirstRead, "subscribing is not a read")
+        service.healthReadableNow = { false }
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8_000))
+        await service.resumeGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(1_800), method: .wellbeing)
+        XCTAssertNotNil(service.deferredResume)
+        XCTAssertTrue(watch.isAwaitingFirstRead, "a held resume has read nothing")
+        service.healthReadableNow = { true }
+        healthKit.stepsToday = 4_000
+        await service.resumeDeferredIfNeeded()
+        XCTAssertFalse(watch.isAwaitingFirstRead, "the first tick is the first read")
+    }
+
+    /// The wait belongs to one earn back: any phase but earn back clears it.
+    ///
+    /// *** NAMED MUTANT `efr-stale` (`phaseChanged` keeps the flag whatever the phase): dies. ***
+    func testTheWaitEndsWhenThePhaseLeavesEarnBack() {
+        let watch = EarnBackFirstRead()
+        watch.restoreBegan()
+        watch.phaseChanged(to: .fitnessConsequenceActive(scheduledEnd: Date().addingTimeInterval(600)))
+        XCTAssertTrue(watch.isAwaitingFirstRead)
+        watch.phaseChanged(to: .idle)
+        XCTAssertFalse(watch.isAwaitingFirstRead)
+        for phase: SessionPhase in [.fitnessConsequenceCompleted, .fitnessConsequenceExpired, .idle] {
+            XCTAssertFalse(EarnBackFirstRead.keepsAwaiting(phase: phase))
+        }
+    }
+
+    /// Fix round 1 (payments review): a poll tick with no wait set publishes nothing from the first-read
+    /// signal, so E7's mount is not invalidated every 30 s for a flag that is already false.
+    ///
+    /// *** NAMED MUTANT `pay-noteread-unguarded` (`noteRead()` assigns whatever the flag): dies. ***
+    func testANoteReadWithNoWaitSetChangesNothing() {
+        let watch = EarnBackFirstRead()
+        var changes = 0
+        let sink = watch.objectWillChange.sink { changes += 1 }
+        watch.noteRead()
+        XCTAssertEqual(changes, 0, "no wait, no publish")
+        watch.restoreBegan()
+        changes = 0
+        watch.noteRead()
+        XCTAssertEqual(changes, 1, "the wait ending publishes once")
+        XCTAssertFalse(watch.isAwaitingFirstRead)
+        sink.cancel()
+    }
+
     // MARK: - Carry-Forward Debt Math
     //
     // This math was entirely uncovered until 2026-07-31 — no test constructed a

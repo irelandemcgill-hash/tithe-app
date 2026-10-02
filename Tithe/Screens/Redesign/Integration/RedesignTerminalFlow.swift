@@ -230,7 +230,6 @@ struct RedesignTerminalFlow: View {
             state: state,
             rows: RedesignSessionLoopMapping.carriedRows(components: f.components),
             windowLabel: RedesignSessionLoopMapping.windowLine(daysLeft: daysLeft),
-            passedLine: RedesignSessionLoopMapping.passedLine(components: f.components),
             doneAction: { sessionService.returnToIdle() }
         )
     }

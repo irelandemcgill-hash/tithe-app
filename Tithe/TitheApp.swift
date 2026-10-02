@@ -353,10 +353,14 @@ struct TitheApp: App {
         // Step 3, M2 (founder conversion, register section T addendum 45): carrying forward from
         // earn back stops its polling loop first.
         sessionSvc.stopFitnessEarnBack = { [weak fitnessConsequenceSvc] in fitnessConsequenceSvc?.stopPolling() }
+        // Her handoff (register addendum 56, P-176): E7 says "Reading your steps." until the
+        // poller's first read after a restore. The published progress is read, never edited.
+        EarnBackFirstRead.shared.observe(reads: fitnessConsequenceSvc.$currentProgress)
         // Step 3, M4 (founder conversion, register section T addendum 45): after iOS ends the app,
         // `reconcile()` restores earn back and resumes its poller here, not through
         // `ConsequenceService.trigger` (its dedup key would block it).
         sessionSvc.resumeFitnessEarnBack = { [weak fitnessConsequenceSvc] goal, scheduledEnd in
+            EarnBackFirstRead.shared.restoreBegan()
             Task { @MainActor in
                 await fitnessConsequenceSvc?.resumeGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
             }
@@ -1330,6 +1334,8 @@ struct TitheApp: App {
                     break
                 }
             }
+            // Her handoff (addendum 56): the wait for a first read belongs to one earn back.
+            .onChange(of: sessionService.phase) { _, newPhase in EarnBackFirstRead.shared.phaseChanged(to: newPhase) }
             // U2 (step 3; P-151 "Turn access back on and the shield resumes."; R-U2-3): access back on
             // while an hour runs puts the shield back through the engine's own restore
             // (`reapplyShields()`, called, not edited). If it cannot, the engine ends the hour with

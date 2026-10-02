@@ -239,22 +239,12 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         typealias C = RedesignSessionLoopMapping.FitnessComponent
         let met = [C(type: .steps, target: 8_000, current: 9_000), C(type: .exerciseMinutes, target: 30, current: 30)]
         XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: met), [], "never a met goal's row")
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(components: met), "", "never a met goal's line")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c reads carriedRows; passedLine is retired.
         XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [C(type: .steps, target: 0, current: 0)]), [])
     }
 
 
-    /// Step 3, Task 14 (P-155): E8c's line at the fixture's figures, and unit-aware.
-    ///
-    /// *** NAMED MUTANT `s3t14-passed`: `passedLine` draws the shortfall instead of the delivered figure; dies. ***
-    func test_passedLineStatesWhatWasDelivered() {
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 1_500, current: 1_100, goalType: .steps),
-                       ScreenFixtures.carriedPassedLine)
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 8_000, current: 3_200, goalType: .steps),
-                       "3,200 of 8,000 steps delivered. It stays on the record.")
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 30, current: 12, goalType: .exerciseMinutes),
-                       "12 of 30 min delivered. It stays on the record.")
-    }
+    // RETIRED 2026-10-01 (her handoff, addendum 56): E8c draws the delivered figure as its hero (pinned by test_e8cFollowsHerHandoff), so passedLine and its test are gone. Mutant s3t14-passed's job passes to e8c-no-hero.
 
     /// B1 review minor (2026-09-30): E8's "steps delivered" line is H11 Carried's composition.
     ///
@@ -360,9 +350,7 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
                        ["min delivered"])
         XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [
             C(type: .steps, target: 8_000, current: 3_200), C(type: .exerciseMinutes, target: 30, current: 10)]).count, 2)
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(components: [
-            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)]),
-                       "10 of 30 min delivered. It stays on the record.")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c reads carriedRows; passedLine is retired.
     }
 
     /// B2 fix round (minor): nothing short (no goal on record, or every goal met) draws no lines, so
@@ -446,36 +434,34 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
     /// `RedesignClarityScreen.Copy.unreadableSub` through `EarnBackScreen.Copy.unreadableSub`, not
     /// retyped. Still no new words, and still no broken P-137.
     ///
+    /// DATED CORRECTION 2026-10-01 (her handoff, addendum 56): with no goal readable E7 draws
+    /// her no-goal frame (`EarnBackScreen.noGoalColumn`), so the until-line is nil again and the
+    /// unreadable sub is drawn there as her headline and line. The time-only end line is P-182
+    /// (PROPOSED).
+    ///
     /// *** NAMED MUTANTS `t7b-always-format` (format the until-line whatever the goals) and
-    /// `t7b-empty` (nil again with no goal readable): each dies. ***
+    /// `t7b-end-missing` (`endTimeLine` empty): each dies. ***
     func test_earnBackWithNoGoalReadableDrawsNoUntilLine() throws {
         typealias C = RedesignSessionLoopMapping.FitnessComponent
         let end = try XCTUnwrap(utcCalendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 9, minute: 54)))
         let unread = RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 0, current: 4_500)],
                                                                scheduledEnd: end, timeZone: utc)
-        XCTAssertEqual(unread.untilLine, RedesignClarityScreen.Copy.unreadableSub, "no goal: the unreadable sub, not P-137")
-        XCTAssertEqual(unread.untilLine, "Nothing is lost. It just can't be shown yet.")
+        XCTAssertNil(unread.untilLine, "no goal: no P-137")
+        XCTAssertEqual(unread.endTimeLine, "Apps stay shielded until 9:54 AM.")
         XCTAssertTrue(unread.goals.isEmpty)
-        XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine,
-                       RedesignClarityScreen.Copy.unreadableSub)
-        // One source for the words: E7 names Clarity's constant and does not retype it.
-        let screensRaw = try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
-        XCTAssertTrue(screensRaw.contains("static var unreadableSub: String { RedesignClarityScreen.Copy.unreadableSub }"))
-        XCTAssertFalse(screensRaw.contains("It just can't be shown yet."))
+        XCTAssertNil(RedesignSessionLoopMapping.earnBackLabels(components: [], scheduledEnd: end, timeZone: utc).untilLine)
+        // DATED CORRECTION 2026-10-01 (her handoff, addendum 56): the pin on
+        // `static var unreadableSub` is retired. T4 removes that property by design; the words now
+        // reach E7 through `unreadableHeadline` and `unreadableLine`, split from Clarity's FINAL
+        // constant (pinned in `test_e7WordsComeFromTheirSources`).
         XCTAssertEqual(RedesignSessionLoopMapping.earnBackLabels(components: [C(type: .steps, target: 8_000, current: 3_200)],
                                                                  scheduledEnd: end, timeZone: utc).untilLine,
                        "Apps stay shielded until 8,000 steps, or until 9:54 AM.", "a goal on record keeps P-137")
         // The view: the line is optional and drawn only when present.
         let screens = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
-        let e7 = try XCTUnwrap(screens.range(of: "struct EarnBackScreen: View {").flatMap { start in
-            screens.range(of: "private struct Track: View {", range: start.upperBound..<screens.endIndex)
-                .map { String(screens[start.upperBound..<$0.lowerBound]) }
-        })
-        XCTAssertTrue(e7.contains("let untilLine: String?"))
-        let guardLine = try XCTUnwrap(e7.range(of: "if let untilLine {"))
-        let text = try XCTUnwrap(e7.range(of: "Text(untilLine)"))
-        XCTAssertLessThan(guardLine.lowerBound, text.lowerBound, "the line is drawn inside its nil check")
-        XCTAssertEqual(e7.components(separatedBy: "Text(untilLine)").count - 1, 1)
+        let view = try XCTUnwrap(screens.range(of: "private var untilLineView: some View {").map { String(screens[$0.upperBound...].prefix(400)) })
+        XCTAssertTrue(view.contains("if let untilLine {\n            Text(untilLine)"))
+        XCTAssertEqual(screens.components(separatedBy: "Text(untilLine)").count - 1, 1, "one place draws it")
     }
 
     /// M1 test (c): each E6 choice makes its own engine call.
@@ -485,6 +471,82 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertEqual(RedesignExitChain.fitnessCall(for: .moveNow), .earnBack)
         XCTAssertEqual(RedesignExitChain.fitnessCall(for: .carryForward), .carryForward)
         XCTAssertEqual(RedesignExitChain.fitnessCall(for: .keepReclaiming), .keepReclaiming)
+    }
+
+    /// Her rule (addendum 56): before the first read E7 says "Reading your steps."; two ticks (60 s)
+    /// with no read fall to the no-goal frame; a read at any time brings the figure (R-E7-1); no
+    /// goal on record is the no-goal frame at once.
+    ///
+    /// *** NAMED MUTANTS `e7r-no-timeout` (never `.noGoal` while waiting), `e7r-one-tick` (timeout
+    /// 30) and `e7r-wait-beats-no-goal` (`.reading` with no goal): each dies. ***
+    func test_earnBackFrameReadsThenFallsThroughAfterTwoTicks() {
+        typealias M = RedesignSessionLoopMapping
+        let since = Date(timeIntervalSince1970: 1_000)
+        XCTAssertEqual(M.earnBackFirstReadTimeout, 60)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: false, readingSince: since, now: since), .counting)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: true, readingSince: since, now: since), .reading)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: true, readingSince: since, now: since + 30), .reading, "one tick")
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: true, readingSince: since, now: since + 60), .noGoal, "two ticks")
+        XCTAssertEqual(M.earnBackFrame(hasGoal: true, isAwaitingFirstRead: false, readingSince: since, now: since + 600), .counting, "a late read")
+        XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: true, readingSince: since, now: since), .noGoal)
+        XCTAssertEqual(M.earnBackFrame(hasGoal: false, isAwaitingFirstRead: false, readingSince: since, now: since), .noGoal)
+    }
+
+    /// Fix round 1, I4: coming back to the front restarts the wait only if E7 was still reading when
+    /// the app left; the no-goal frame, once reached, is not wound back, and a counting frame has no
+    /// wait to restart.
+    ///
+    /// *** NAMED MUTANT `i4-reset-always` (the frame is ignored): dies. ***
+    func test_theReadingWaitRestartsOnlyWhileStillReading() {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertTrue(M.restartsReadingWait(isActive: true, frameWhenLeft: .reading))
+        XCTAssertFalse(M.restartsReadingWait(isActive: true, frameWhenLeft: .noGoal), "once reached, not wound back")
+        XCTAssertFalse(M.restartsReadingWait(isActive: true, frameWhenLeft: .counting))
+        XCTAssertFalse(M.restartsReadingWait(isActive: false, frameWhenLeft: .reading), "only on becoming active")
+    }
+
+    /// Fix round 2, N2: the frame the wait restarts from is recorded only when the app LEAVES the
+    /// front (active to anything), never on the inactive step back, which on a long absence would
+    /// overwrite it with the already-fallen-through frame. The full sequence: active, inactive,
+    /// background, (60 s or more), inactive, active, while still reading: the wait restarts and
+    /// E7 does not show a false no-goal frame.
+    ///
+    /// *** NAMED MUTANT `n2-record-on-inactive` (record on every step that is not becoming active): dies. ***
+    func test_theReadingWaitSurvivesTheInactiveStepBackAfterALongAbsence() {
+        typealias M = RedesignSessionLoopMapping
+        var recorded: EarnBackScreen.Frame = .reading
+        var restarts: [Bool] = []
+        // (wasActive, isActive, the frame the clock would draw at that instant)
+        let steps: [(Bool, Bool, EarnBackScreen.Frame)] = [
+            (true, false, .reading),   // active to inactive, 10 s in
+            (false, false, .reading),  // inactive to background
+            (false, false, .noGoal),   // background to inactive, 100 s in: the clock has run past 60
+            (false, true, .noGoal),    // inactive to active
+        ]
+        for (wasActive, isActive, now) in steps {
+            let step = M.readingWaitStep(wasActive: wasActive, isActive: isActive, frameWhenLeft: recorded, frameNow: now)
+            recorded = step.frameWhenLeft
+            restarts.append(step.restartsWait)
+        }
+        XCTAssertEqual(recorded, .reading, "still the frame it was left in")
+        XCTAssertEqual(restarts, [false, false, false, true], "restarts once, on becoming active")
+        // Left already fallen through: not wound back.
+        let late = M.readingWaitStep(wasActive: false, isActive: true, frameWhenLeft: .noGoal, frameNow: .noGoal)
+        XCTAssertFalse(late.restartsWait)
+        // A quick background and back (leaving while reading) restarts too.
+        let leave = M.readingWaitStep(wasActive: true, isActive: false, frameWhenLeft: .reading, frameNow: .reading)
+        XCTAssertEqual(leave.frameWhenLeft, .reading)
+    }
+
+    /// P-142 and the unreadable sub split at their sentence ends, never inside "Every.org".
+    ///
+    /// *** NAMED MUTANT `split-on-dot` (split on "." alone): "Every" and "org." come apart; dies. ***
+    func test_sentencesSplitAtSentenceEndsOnly() {
+        XCTAssertEqual(RedesignSessionLoopMapping.sentences(of: "Nothing is lost. It just can't be shown yet."),
+                       ["Nothing is lost.", "It just can't be shown yet."])
+        XCTAssertEqual(RedesignSessionLoopMapping.sentences(of: "The gift opens on Every.org. Tithe never touches it."),
+                       ["The gift opens on Every.org.", "Tithe never touches it."])
+        XCTAssertEqual(RedesignSessionLoopMapping.sentences(of: "One line."), ["One line."])
     }
 
     // MARK: - Step 3 picture fixes, T3 (her review, addendum 48): S3's refusal without "due", at 16

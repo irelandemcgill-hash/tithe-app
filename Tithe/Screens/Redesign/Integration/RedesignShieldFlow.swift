@@ -1,4 +1,6 @@
 import SwiftUI
+import FamilyControls
+import ManagedSettings
 
 // MARK: - RedesignShieldFlow
 //
@@ -47,6 +49,8 @@ struct RedesignShieldFlow: View {
     var memberDestinationName: String? = nil
     /// Home's shielded-app count (`HomeView.activeAppCount`); nil draws no cell.
     var shieldedCount: Int? = nil
+    /// R-H2 (spike): Home's sole app token (`HomeView.activeSoleAppToken`); nil names no app.
+    var soleAppToken: ApplicationToken? = nil
 
     var body: some View {
         if Self.keepsShippedView(phase: sessionService.phase) {
@@ -75,7 +79,9 @@ struct RedesignShieldFlow: View {
                     pause: paused ? ShieldScreen.Pause(openLine: ShieldScreen.pausedOpenLine(appCount: shieldedCount)) : nil,
                     openSettingsAction: { Self.openSettings() },
                     // M6 (addendum 45; outcome and strike by addendum 51): the hour ends, nothing charged.
-                    endNowAction: { sessionService.endHourAccessRevoked() }
+                    endNowAction: { sessionService.endHourAccessRevoked() },
+                    // R-H2 (spike; P-175): the one app named inline, only once the switch is on.
+                    pausedNamedLine: Self.namedLine(token: soleAppToken, enabled: namesTheOneApp)
                 )
             }
             // U2F, a11y (d) (2026-10-01): VoiceOver's escape is ShieldScreen's, registered only while
@@ -97,6 +103,19 @@ struct RedesignShieldFlow: View {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
         }
+    }
+
+    /// R-H2: the switch, or the DEBUG spike aid `-titheSeedInlineAppName` (her phone's G1 to G4).
+    private var namesTheOneApp: Bool {
+        #if DEBUG
+        if SessionSeed.seedsInlineAppName(arguments: ProcessInfo.processInfo.arguments) { return true }
+        #endif
+        return ShieldScreen.namesTheOneApp
+    }
+
+    static func namedLine(token: ApplicationToken?, enabled: Bool) -> AnyView? {
+        guard ShieldScreen.usesNamedLine(hasSoleApp: token != nil, enabled: enabled), let token else { return nil }
+        return AnyView(ShieldPausedNamedLine(token: token))
     }
 
     /// The stake cell: the member's CURRENT path, its amount or goal, and its destination.
@@ -173,5 +192,37 @@ enum ShieldPause {
     /// Access came back on while the hour runs (R-U2-3).
     static func resumesShield(wasAuthorized: Bool, isAuthorized: Bool, phase: SessionPhase) -> Bool {
         !wasAuthorized && isAuthorized && phase.isRunningFocusSession
+    }
+}
+
+// MARK: - ShieldPausedNamedLine (R-H2 spike; P-175, register addendum 56)
+
+/// "Screen Time access was turned off, so Instagram is open." The name is drawn by the system
+/// (`Label(token)`, title only) in the line's own type, inline; the app never reads it.
+struct ShieldPausedNamedLine: View {
+    let token: ApplicationToken
+
+    var body: some View {
+        let words = ShieldScreen.namedLineWords()
+        TitheSentenceFlow {
+            ForEach(Array(words.lead.enumerated()), id: \.offset) { _, word in wordText(word) }
+            HStack(spacing: 0) {
+                Label(token)
+                    .labelStyle(.titleOnly)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheDark.ink75)
+                    .lineLimit(1)
+                wordText(" ")
+            }
+            ForEach(Array(words.tail.enumerated()), id: \.offset) { _, word in wordText(word) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func wordText(_ word: String) -> some View {
+        Text(word)
+            .font(TitheTypography.bodyMedium)
+            .foregroundStyle(TitheDark.ink75)
+            .fixedSize()
     }
 }
