@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-10-02: ENG-3 LANDED on her word "land ENG-3" (addendum 59): merge `57cc2791`. Lane ship check PASS: iOS 3046 / 4 / 0; backend 173/173; Release build.** NOT DEPLOYED. Hers: the two read-only production checks, then the functions deploy (`backend/functions/PENDING-DEPLOY-ENG3.md`). The agent stamps `DEPLOYED.md` after. Worktree `~/Tithe-staged-eng3` is fully landed. Remaining before build 31: token revocation (her console steps, then "land"; its floor merges with 3046), her new words (non-steps "Reading", the watch line), the phone checks, then the version bump to 31. Not pushed.
+>
 > **2026-10-02: HER HANDOFF EDITS AND PHILANTHROPY "COMING SOON" LANDED on her word "land the handoff, land Philanthropy" (addendum 58).** Merges `c7f4b31b` and `c8f66ba3`. **Lane ship check PASS at `c8f66ba3`: iOS 3046 / 4 / 0; backend 153/153; Release build; floor 3046; flag sites 32.** The copy register now has P-173, P-174, P-176 and P-177 FINAL. P-182 and P-183 are in code, PROPOSED.
 >
 > Still before build 31:

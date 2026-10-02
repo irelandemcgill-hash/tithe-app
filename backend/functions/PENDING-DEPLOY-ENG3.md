@@ -12,7 +12,7 @@ The plan is `.planning/plans/2026-10-01-eng3-backend-fixes.md`.
 | C-3 | `91a7e671` | "Remove linked accounts" calls `itemRemove` per Item, deletes the Items and clears the relink flags |
 | C-4 | `2459a85f` | `users/{uid}/witness` is deleted with the account |
 
-Jest: `Tests: 172 passed, 172 total` (floor was 153). The export set is unchanged: 19 functions, none added or removed.
+Jest: `Tests: 173 passed, 173 total` (floor was 153; 173 on the lane after landing, 2026-10-02). The export set is unchanged: 19 functions, none added or removed.
 
 ## 1. Before the deploy (yours, read only)
 

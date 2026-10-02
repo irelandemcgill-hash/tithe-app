@@ -1079,3 +1079,10 @@ The controller's rulings that she can reverse are listed in each branch's README
 - The token revocation console steps and "land".
 
 Nothing is pushed.
+
+**§T addendum 59, 2026-10-02. Instruction, verbatim:** "land ENG-3". **Ruling: `staged/eng3` @ `e4eaca92` is landed on the lane by merge `57cc2791`** (ENG-3 C-1 to C-4, converted in addendum 52, with the C-2 false-withdrawal fix and the payments engineer's sign-off).
+- **Lane ship check PASS at `57cc2791`:** iOS 3046 / 4 / 0; backend 173/173; Release build.
+- **Deploy-note step 0 holds** (checked by the agent): `git diff 0ae5263d..HEAD -- backend/` shows only the ENG-3 commits, plus the two expected extras (the `firebase.json` emulator line from `7a6f2459`, and the `DEPLOYED.md` stamps).
+- **Not deployed.** The functions deploy is hers: steps 1 and 2 of `backend/functions/PENDING-DEPLOY-ENG3.md` (the read-only purpose census and the orphaned-`witness` count with an Auth cross-check), then `firebase deploy --only functions --project tithe-app-192e5` from `~/Tithe-lane/backend`.
+- The agent stamps `DEPLOYED.md` after she reports the result.
+- Still owed, not in this landing: C-5; the Remove-dialog copy hold; the four ENG-3 proposals (the itemRemove-failure tombstone, clearing the `plaidPendingDisconnect*` fields, `purpose` validation at link, the scanner widening).
