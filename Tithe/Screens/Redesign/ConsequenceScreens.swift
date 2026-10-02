@@ -220,7 +220,7 @@ struct ConsequenceCarriedScreen: View {
         static func passedFurtherLine(_ row: Row) -> String { row.delivered + " " + passedCaption(row) }
         /// P-155's second sentence (FINAL), standing alone as her E8c draws it.
         static let onRecordLine = "It stays on the record."
-        /// P-177 (her words, addendum 56; true: `FitnessConsequenceService.handleExpired` clears the shields).
+        /// P-177 (FINAL, her handoff, addendum 57; true: `FitnessConsequenceService.handleExpired` clears the shields).
         static let appsOpenLine = "Your apps are open."
     }
 
@@ -521,7 +521,7 @@ struct EarnBackScreen: View {
         static let untilFormat = "Apps stay shielded until %@ steps, or until %@."
         /// P-138 (FINAL).
         static let carryForwardInstead = "Carry it forward instead"
-        /// P-176 (her words, addendum 56): E7 restored, before the first Health read.
+        /// P-176 (FINAL, her handoff, addendum 57): E7 restored, before the first Health read.
         static let readingSteps = "Reading your steps."
         /// Her no-goal headline and line: the FINAL unreadable sub (Clarity's L3, the one H9 and
         /// U2F I4 reuse), split one sentence per line as her frame draws it. One source, not retyped.
