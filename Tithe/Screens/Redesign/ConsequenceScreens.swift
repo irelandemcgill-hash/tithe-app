@@ -327,6 +327,8 @@ struct EarnBackScreen: View {
     /// drawn (the figure group, P-176, the no-goal headline). One binding: only one
     /// frame's lead is in the tree at a time.
     @AccessibilityFocusState private var leadFocused: Bool
+    /// The counting frame's until-line when it is not the lead (a figure is): a binding nobody sets.
+    @AccessibilityFocusState private var notLeadFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// C1: a frame change is a screen change, with focus moved to the new lead (no announcement:
@@ -399,8 +401,12 @@ struct EarnBackScreen: View {
             }
             Track(fraction: goal.fraction)
         }
-        // With every goal met there is no figure, so the lead (and VoiceOver's focus) is the until-line.
-        if figure == nil { untilLineView.accessibilityFocused($leadFocused) } else { untilLineView }
+        // With every goal met there is no figure, so the lead (and VoiceOver's focus) is the until-line,
+        // its header too. One until-line (one identity, so the frame does not re-mount it when the
+        // figure goes); the focus binding is `leadFocused` only when it leads, `notLeadFocused` otherwise.
+        untilLineView
+            .accessibilityAddTraits(figure == nil ? .isHeader : [])
+            .accessibilityFocused(figure == nil ? $leadFocused : $notLeadFocused)
         Spacer(minLength: 0)
         carryForwardLink
     }

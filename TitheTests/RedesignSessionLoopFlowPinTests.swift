@@ -584,12 +584,20 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(noGoal.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the headline is the no-goal frame's header")
         // DATED CORRECTION 2026-10-01 (fix round 2, N1): the counting frame's lead (the figure group) is
         // its header too, so each of the three frames has exactly one and E7 has three.
+        // DATED CORRECTION 2026-10-02 (fix round 3): with every goal met the figure group is absent and the
+        // counting lead is the until-line, a header by `.accessibilityAddTraits(figure == nil ? .isHeader : [])`,
+        // so the counting frame has one header whichever lead is drawn (the two are exclusive) and E7 has
+        // three unconditional headers plus that one conditional.
         //
+        // *** NAMED MUTANT `n3-no-figureless-header` (the conditional trait deleted): dies. ***
         // *** NAMED MUTANT `n1-no-count-header` (the trait off the figure group): dies. ***
         let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
         XCTAssertEqual(counting.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the figure group is the counting frame's header")
         XCTAssertTrue(counting.contains("TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)\n                .accessibilityAddTraits(.isHeader)"))
         XCTAssertEqual(e7.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 3, "one header per frame, no other")
+        XCTAssertEqual(counting.components(separatedBy: ".accessibilityAddTraits(figure == nil ? .isHeader : [])").count - 1, 1,
+                       "with every goal met the until-line is the counting frame's header")
+        XCTAssertEqual(e7.components(separatedBy: "isHeader").count - 1, 4, "three frame headers and the one conditional, no other")
         XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
         XCTAssertTrue(screens.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: pause == nil)"),
@@ -1104,14 +1112,19 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
         let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
         let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
-        XCTAssertTrue(counting.contains("if figure == nil { untilLineView.accessibilityFocused($leadFocused) } else { untilLineView }"))
+        // DATED CORRECTION 2026-10-02 (fix round 3): the figureless counting lead is ONE `untilLineView`
+        // (a single identity) whose header trait and focus binding follow `figure == nil`, not an
+        // if/else of two copies. The binding is `leadFocused` only when it leads.
+        //
+        // *** NAMED MUTANT `n3-no-figureless-lead` (the until-line's `leadFocused` binding deleted):
+        // dies; `n3-two-identities` (the if/else of two untilLineView copies back): dies. ***
+        XCTAssertTrue(counting.contains("untilLineView\n            .accessibilityAddTraits(figure == nil ? .isHeader : [])\n            .accessibilityFocused(figure == nil ? $leadFocused : $notLeadFocused)"))
+        XCTAssertEqual(counting.components(separatedBy: "untilLineView").count - 1, 1, "one until-line, one identity")
+        XCTAssertFalse(counting.contains("if figure == nil { untilLineView"))
         for (name, column) in [("counting", counting), ("reading", reading), ("noGoal", noGoal)] {
-            // Fix round 2: with every goal met there is no figure, so the counting lead falls to the
-            // until-line (a second, mutually exclusive binding).
-            //
-            // *** NAMED MUTANT `n3-no-figureless-lead` (the until-line's binding deleted): dies. ***
-            XCTAssertEqual(column.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, name == "counting" ? 2 : 1, "\(name) has one lead")
+            XCTAssertEqual(column.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, 1, "\(name) has one lead")
         }
+        XCTAssertEqual(counting.components(separatedBy: "$leadFocused").count - 1, 2, "the figure's, and the figureless until-line's")
     }
 
     /// Fix round 1, I2 (house law: screen changes dissolve): E7's frames cross-fade, opacity only,
