@@ -81,6 +81,17 @@ function newestPlaidItem(snap) {
   });
 }
 
+// ENG-3 C-1 (register §T addendum 52): the witness watches the DESTINATION —
+// the account the member moves the money INTO. Newest-by-createdAt alone let a
+// later source link (or a Settings "Change" on checking) silently move the
+// witness onto checking. No fallback to any other Item: an empty result is
+// the truthful "noDestination". Legacy items without `purpose` are not
+// watched (her read-only production count precedes the deploy).
+function newestDestinationItem(snap) {
+  const docs = snap.docs.filter((d) => d.get("purpose") === "destination");
+  return newestPlaidItem({ empty: docs.length === 0, docs });
+}
+
 /**
  * getLaunchConfig — read by the iOS app at startup to decide whether the
  * savings path is offered in onboarding. A callable (not a client Firestore
@@ -254,7 +265,7 @@ exports.witnessCheck = onCall(
 
       const itemsSnap = await db
         .collection("users").doc(userId).collection("plaidItems").get();
-      const itemDoc = newestPlaidItem(itemsSnap);
+      const itemDoc = newestDestinationItem(itemsSnap);
       if (!itemDoc) {
         return { outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" };
       }
@@ -323,8 +334,14 @@ exports.witnessCheck = onCall(
         }
       }
 
-      const { candidates, nextCursor } = await syncCandidates(
+      const { candidates, nextCursor, removedIds } = await syncCandidates(
         plaidClient, item.accessToken, item.transactionsCursor ?? null, item.accountId);
+      // ENG-3 C-2: the destination-account transaction ids Plaid REMOVED in
+      // this drain (transactionsSync.js). Read only by the pending branch below.
+      const removedSet = new Set(removedIds ?? []);
+      // P1-1: a row Plaid removed in this same drain is not live money and
+      // must never be matched fresh (pending added then removed in one drain).
+      const live = candidates.filter((c) => !removedSet.has(c.transactionID));
 
       // One transfer settles one obligation — the spent-set is PERSISTED.
       // Read ONCE for the whole list, and kept current inside the loop so a
@@ -384,6 +401,28 @@ exports.witnessCheck = onCall(
             // existing.transactionID, which is the exact condition reconcile()
             // checks before ever returning it.
           }
+          // ENG-3 C-2 (register §T addendum 52): no posted form in this drain,
+          // and Plaid REMOVED the pending row we matched — the transfer was
+          // cancelled or reversed before it posted. Checked only AFTER the
+          // posted-form lookup: Plaid also removes the pending id when it
+          // posts, so a removal alone is not a reversal. Same shape as the
+          // contradiction branch above; §3.3 holds (removes a document, never
+          // adds one).
+          //
+          // P1-1: Plaid's docs say the posted row RARELY lacks
+          // pending_transaction_id. Then the pending id is in `removed`, the
+          // posted row is in `added`, and nothing links them. So the stale
+          // pending doc goes, but the obligation is withdrawn ONLY when no
+          // live row settles it; otherwise it falls through to the fresh
+          // match below, which records the posted row with outcome "match".
+          if (removedSet.has(existing.transactionID)) {
+            await witnessCol.doc(ob.obligationID).delete();
+            if (!firstMatch(live, item.accountId, ob.obligationID, ob.amount,
+                            ob.incurredAt, alreadySpent)) {
+              results[ob.obligationID] = { outcome: "withdrawn" };
+              continue;
+            }
+          }
           // No posted form in this drain: fall through to firstMatch, exactly
           // as the pre-patch code did. Deliberately NOT short-circuited to
           // noMatch — that would be a second, unasked-for behaviour change on
@@ -403,13 +442,13 @@ exports.witnessCheck = onCall(
         }
 
         const match = firstMatch(
-          candidates, item.accountId, ob.obligationID, ob.amount, ob.incurredAt, alreadySpent);
+          live, item.accountId, ob.obligationID, ob.amount, ob.incurredAt, alreadySpent);
         if (!match) {
           results[ob.obligationID] = { outcome: "noMatch" };
           continue;
         }
 
-        const matched = candidates.find((c) => c.transactionID === match.transactionID);
+        const matched = live.find((c) => c.transactionID === match.transactionID);
         await witnessCol.doc(ob.obligationID).set({
           transactionID: match.transactionID,
           pendingTransactionID: matched?.pendingTransactionID ?? null,
@@ -1230,12 +1269,17 @@ exports.recordConsent = onCall(
 );
 
 /**
- * revokeBankAuthorization — full ACH revocation (Nacha: the user can stop debits).
+ * revokeBankAuthorization — "Remove linked accounts" (SettingsView), server half.
  *
- * Removes the user's Dwolla funding sources (POST removed:true) so no further debit
- * can resolve, clears the stored funding URLs, and writes an auditable revocation
- * record. The verified Customer is left intact so the user can re-link later. Does
- * NOT touch already-owed obligations — revocation stops FUTURE debits only.
+ * ENG-3 C-3 (register §T addendum 52): ends Tithe's Plaid access. Calls Plaid
+ * itemRemove for every users/{uid}/plaidItems doc (best-effort, per Item),
+ * deletes every Item doc, clears the plaidNeedsRelink* flags (they name an Item
+ * that no longer exists) and the legacy Dwolla funding URLs, and keeps the
+ * auditable `ach_revocation` record. Does NOT touch already-owed obligations.
+ * The member can re-link at any time; that creates a fresh Item.
+ *
+ * Response: { success: true, removedItems: number } — the client reads
+ * `success` only (BankConnectionService.revokeBankAuthorization).
  */
 exports.revokeBankAuthorization = onCall(
   { region: "us-central1" },
@@ -1246,21 +1290,41 @@ exports.revokeBankAuthorization = onCall(
 
     const uid = request.auth.uid;
     const userRef = db.collection("users").doc(uid);
-    const userDoc = await userRef.get();
-    const data = userDoc.exists ? userDoc.data() : {};
+
+    // ENG-3 C-3: itemRemove per Item is BEST-EFFORT — one Plaid failure is
+    // logged (doc id only, never the token) and blocks neither the other Items
+    // nor the response; the doc is deleted regardless, because the member asked
+    // for the link to be gone and the witness must stop reading it. Same
+    // posture as deleteAccount's step 1. A Firestore failure still fails the
+    // call: the client then keeps its local state and the member can retry (a
+    // second itemRemove on an already-removed Item is caught here).
+    const itemsSnap = await userRef.collection("plaidItems").get();
+    let removedItems = 0;
+    for (const doc of itemsSnap.docs) {
+      const accessToken = doc.get("accessToken");
+      if (accessToken) {
+        try {
+          await plaidClient.itemRemove({ access_token: accessToken });
+        } catch (plaidErr) {
+          console.warn(`[revokeBankAuthorization] itemRemove failed for ${doc.id}:`, plaidErr.message);
+        }
+      }
+      await doc.ref.delete();
+      removedItems += 1;
+    }
 
     // The Dwolla remove-funding-source calls that lived here are gone with the
-    // rest of the integration (founder ruling 2026-08-06 — Dwolla priced out
-    // Jul 21; direction is verified self-transfer, Decisions #23-#27). No funding
-    // source can be created any more, so there is nothing to remove upstream.
-    // The Firestore cleanup below stays: it costs nothing and clears any legacy
-    // document that still carries these fields.
-
-    // Clear the stored funding URLs so no transfer path can resolve them.
+    // rest of the integration (founder ruling 2026-08-06). Clearing the legacy
+    // funding URLs costs nothing and cleans any document that still carries
+    // them. The relink flags go too: they name an Item that no longer exists.
     await userRef.set(
       {
         dwollaSourceFundingUrl: admin.firestore.FieldValue.delete(),
         dwollaDestFundingUrl: admin.firestore.FieldValue.delete(),
+        plaidNeedsRelink: admin.firestore.FieldValue.delete(),
+        plaidRelinkItemId: admin.firestore.FieldValue.delete(),
+        plaidRelinkReason: admin.firestore.FieldValue.delete(),
+        plaidRelinkAt: admin.firestore.FieldValue.delete(),
       },
       { merge: true }
     );
@@ -1276,7 +1340,7 @@ exports.revokeBankAuthorization = onCall(
       acceptedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    return { success: true };
+    return { success: true, removedItems };
   }
 );
 
@@ -1321,10 +1385,13 @@ exports.deleteAccount = onCall(
     // member's data, not most of it. `presence` was defined in firestore.rules
     // under users/{uid} but never listed here, and deleting a parent document does
     // NOT delete its subcollections — so presence data outlived the account. (audit P1)
+    // `witness` holds bank transaction ids (ENG-3 C-4, register §T addendum 52);
+    // the enumeration test in deleteAccount.test.js fails if a new index.js
+    // write site names a users/{uid} subcollection that is not listed here.
     const subcollections = [
       "plaidItems", "transfers", "sessionEvents", "connections",
       "consequences", "consents", "integrations", "counters",
-      "presence",
+      "presence", "witness",
     ];
 
     // ── ACH records retention hold (counsel Q2, Nacha half — eng-ready seam) ──
