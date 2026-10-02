@@ -1045,6 +1045,11 @@ struct SettingsView: View {
             MethodSwitcherSheet()
                 .titheTypeCeiling()
         }
+        #if DEBUG
+        .onAppear {
+            if TabSeed.opensMethodSwitcher(arguments: ProcessInfo.processInfo.arguments) { showMethodSwitcher = true }
+        }
+        #endif
         .sheet(isPresented: $showCharityPicker) {
             Screen9C_CharityPicker(settingsMode: true)
                 .titheTypeCeiling()

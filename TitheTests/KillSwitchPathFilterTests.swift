@@ -531,6 +531,38 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "Begin is not lit for a start the phone will refuse (the audit P0-1 lesson)")
     }
 
+    #if DEBUG
+    /// Capture aids for T10. Parsed and scanned only: running `SessionSeed.applyOnboarding` here
+    /// would write onboarding, charity and fitness keys into the shared App Group.
+    ///
+    /// *** NAMED MUTANTS `t9-seed-ignored` (the override line removed) and `t9-flag-unread`
+    /// (`opensMethodSwitcher` returns false): each dies. `t9-seed-outside-debug` (the Settings
+    /// block unwrapped from `#if DEBUG`) dies on the last row. ***
+    func testTheCaptureAidsParseTheirArguments() throws {
+        XCTAssertTrue(TabSeed.opensMethodSwitcher(arguments: ["-titheSeedMethodSwitcher"]))
+        XCTAssertFalse(TabSeed.opensMethodSwitcher(arguments: []))
+        XCTAssertEqual(TabSeed.profileTabIndex, 4)
+        let seedSource = try RedesignSourceScan.sourceFile("Tithe/Debug/SessionSeed.swift")
+        let seed = RedesignSourceScan.codeOnly(seedSource)
+        let apply = try XCTUnwrap(seed.range(of: "state.selectedMethod = method(for: node)").map { String(seed[$0.upperBound...].prefix(400)) })
+        XCTAssertTrue(apply.contains(#"arguments.value(after: "-titheSeedMethod").flatMap(OnboardingSeed.method(named:))"#),
+                      "S2 can be captured for a member who still holds .cause")
+        // Wholly inside `#if DEBUG`: the two seed files are DEBUG-only, and each reader is
+        // wrapped. Nothing here has a Release behaviour.
+        for path in ["Tithe/Debug/SessionSeed.swift", "Tithe/Debug/TabSeed.swift"] {
+            XCTAssertTrue(try RedesignSourceScan.sourceFile(path).hasPrefix("#if DEBUG"), "\(path) is DEBUG-only")
+        }
+        for path in ["Tithe/TitheApp.swift", "Tithe/Screens/SettingsView.swift"] {
+            let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
+            let use = try XCTUnwrap(code.range(of: "TabSeed.opensMethodSwitcher"), "\(path) reads the flag")
+            let before = code[..<use.lowerBound]
+            let open = try XCTUnwrap(before.range(of: "#if DEBUG", options: .backwards), "\(path): the read sits after a #if DEBUG")
+            XCTAssertNil(before[open.upperBound...].range(of: "#endif"), "\(path): the read is inside that #if DEBUG")
+            XCTAssertEqual(code.components(separatedBy: "TabSeed.opensMethodSwitcher").count - 1, 1, "\(path): one reader")
+        }
+    }
+    #endif
+
     /// Drawn is `offeredPaths` (unchanged, savings only); chosen is `selectablePaths`.
     ///
     /// *** NAMED MUTANTS `lp-offered-drops-cause` (`offeredPaths` also filters Philanthropy, so it

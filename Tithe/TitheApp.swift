@@ -769,6 +769,9 @@ struct TitheApp: App {
                     ?? TabSeed.liveTabNode(arguments: ProcessInfo.processInfo.arguments) {
                     selectedTab = TabSeed.tabIndex(for: node)
                 }
+                if TabSeed.opensMethodSwitcher(arguments: ProcessInfo.processInfo.arguments) {
+                    selectedTab = TabSeed.profileTabIndex
+                }
                 // Worthy Habits plan (2026-09-14), Task 2. `-titheSeedHabits <node>` is the same
                 // jump for the fifteen habits nodes ("fourteen" until 2026-09-16, fix wave ruling
                 // R-4b-9(ii): `habViewShort` joined `HabitsSeed.nodes` on 2026-09-15 under
