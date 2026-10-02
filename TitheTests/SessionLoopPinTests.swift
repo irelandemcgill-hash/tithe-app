@@ -420,7 +420,8 @@ final class SessionLoopPinTests: XCTestCase {
         let exits = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/SessionExitScreens.swift"))
         XCTAssertTrue(exits.contains("if !deliveredLine.isEmpty {\n                Text(deliveredLine)"))
         let consequences = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
-        XCTAssertTrue(consequences.contains("if !passedLine.isEmpty {"), "E8c draws no empty line either")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c draws one figure per goal still short.
+        XCTAssertTrue(consequences.contains("ForEach(Array(rows.enumerated()), id: \\.offset) { index, row in"), "E8c draws only goals still short, never an empty line")
     }
 
     // MARK: - Acceptance 8 — no red in the session loop
@@ -585,11 +586,11 @@ final class SessionLoopPinTests: XCTestCase {
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.headline(for: .expired), "The time passed.")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .open), "2 days remaining")
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.windowLine(for: .expired), "Closed")
-        // 2026-09-30 (step 3, Task 14): P-159 is E8's footnote; E8c's line is P-155 (the shortfall
-        // sentence retired).
+        // 2026-09-30 (step 3, Task 14): P-159 is E8's footnote.
         XCTAssertEqual(ConsequenceCarriedScreen.Copy.footnote,
                        "Tithe reads this from Apple Health. Nothing is settled until the target is reached.")
-        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedFormat, "%@ of %@ steps delivered. It stays on the record.")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c's P-155 first sentence moved into the hero; its second sentence stands alone.
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.onRecordLine, "It stays on the record.")
         XCTAssertEqual(ShieldRestoreFailedSheet.Copy.title, "The shield didn't come back.")
         XCTAssertEqual(ShieldRestoreFailedSheet.Copy.body,
                        "Your apps could not be shielded again, so the time ended. Nothing moved and nothing is carried. Start again whenever you like.")   // P-140

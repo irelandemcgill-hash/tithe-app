@@ -1004,6 +1004,69 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(TitheQuietLink.Metrics.height, 44, "every quiet action has a 44 pt hit area")
     }
 
+    /// Her E8c (addendum 56): the delivered figure at 96 over "of 8,000 steps delivered", a 6pt bar
+    /// at cream 45% on cream 15% (never red or green), then P-139, P-155's second sentence and P-177
+    /// at 19, 8 apart, and "Done". R-E8c-1: a further goal still short is a line over its own bar.
+    /// The bar's 45% fill is her explicit cream (the 55% floor governs text, not this bar).
+    ///
+    /// *** NAMED MUTANTS `e8c-red-bar` (the fill on `TitheDark.red`), `e8c-headline-44` (P-139 on
+    /// `displayHeadline`), `e8c-no-apps-open` (P-177 not drawn) and `e8c-no-hero` (the hero on
+    /// `.standard`): each dies. ***
+    func test_e8cFollowsHerHandoff() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let carried = try XCTUnwrap(Self.balanced(screens, from: "struct ConsequenceCarriedScreen: View {"))
+        let passed = try XCTUnwrap(Self.balanced(carried, from: "private var passed: some View {"))
+        XCTAssertTrue(passed.contains("TitheExitGateFigure(value: row.delivered, label: Copy.passedCaption(row), scale: .large)"))
+        XCTAssertTrue(passed.contains("PassedBar(fraction: row.fraction)"))
+        let lines = try XCTUnwrap(Self.balanced(passed, from: "VStack(alignment: .leading, spacing: Metrics.passedLineGap) {"))
+        let p139 = try XCTUnwrap(lines.range(of: "passedSentence(Copy.headline(for: .expired))"))
+        let record = try XCTUnwrap(lines.range(of: "passedSentence(Copy.onRecordLine)"))
+        let open = try XCTUnwrap(lines.range(of: "passedSentence(Copy.appsOpenLine)"))
+        XCTAssertLessThan(p139.lowerBound, record.lowerBound)
+        XCTAssertLessThan(record.lowerBound, open.lowerBound)
+        XCTAssertFalse(passed.contains("displayHeadline"), "P-139 is a body line now")
+        let bar = try XCTUnwrap(Self.balanced(carried, from: "private struct PassedBar: View {"))
+        XCTAssertTrue(bar.contains("Capsule().fill(TitheDark.passedFill)"))
+        XCTAssertTrue(bar.contains("Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))"))
+        XCTAssertFalse(bar.contains(".red") || bar.contains("green") || bar.contains("skye"))
+        let sentence = try XCTUnwrap(Self.balanced(carried, from: "private func passedSentence(_ text: String) -> some View {"))
+        XCTAssertTrue(sentence.contains(".font(TitheTypography.subLarge)"))
+        XCTAssertTrue(sentence.contains(".titheLineBox(.labelLarge)"))
+        XCTAssertEqual(ConsequenceCarriedScreen.Metrics.passedLineGap, 8)
+        XCTAssertEqual(ConsequenceCarriedScreen.Metrics.passedTrackHeight, 6)
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.appsOpenLine, "Your apps are open.")          // P-177
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.onRecordLine, "It stays on the record.")      // P-155, second sentence
+        let row = ConsequenceCarriedScreen.Row(delivered: "4,500", target: "8,000", deliveredLabel: "steps delivered", fraction: 0.56)
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedCaption(row), "of 8,000 steps delivered")
+        XCTAssertEqual(ConsequenceCarriedScreen.Copy.passedFurtherLine(row), "4,500 of 8,000 steps delivered")
+        let design = Self.codeOnly(try Self.repositoryFile("Tithe/Design/TitheDesignSystem.swift"))
+        XCTAssertTrue(design.contains("static let passedFill = ink.opacity(0.45)"))
+    }
+
+    /// E8c's VoiceOver shape (carried from E7's review): the hero group is the screen's one header
+    /// and the focus lead on appear (with no figure, the three-line group is the lead and header);
+    /// the three body lines are one group; P-139 is not a second header; "Done" is the quiet-tone
+    /// pill (E8's own, 44 pt or more).
+    ///
+    /// *** NAMED MUTANTS `e8c-no-header` (the hero's header trait removed), `e8c-no-focus` (the
+    /// lead never focused) and `e8c-lines-apart` (the three lines not combined): each dies. ***
+    func test_e8cReadsAsOneHeaderAndOneBodyGroup() throws {
+        let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift"))
+        let carried = try XCTUnwrap(Self.balanced(screens, from: "struct ConsequenceCarriedScreen: View {"))
+        let passed = try XCTUnwrap(Self.balanced(carried, from: "private var passed: some View {"))
+        let hero = try XCTUnwrap(Self.balanced(passed, from: "if index == 0 {"))
+        XCTAssertTrue(hero.contains(".accessibilityAddTraits(.isHeader)"), "the hero group is the header")
+        XCTAssertTrue(hero.contains(".accessibilityFocused($lead, equals: .hero)"), "and the focus lead")
+        let lines = try XCTUnwrap(Self.balanced(passed, from: "VStack(alignment: .leading, spacing: Metrics.passedLineGap) {"))
+        XCTAssertFalse(lines.contains(".accessibilityAddTraits"), "P-139 is not a second header")
+        XCTAssertTrue(passed.contains(".accessibilityElement(children: .combine)"), "the three lines read as one group")
+        XCTAssertTrue(passed.contains(".accessibilityAddTraits(rows.isEmpty ? .isHeader : [])"), "with no figure the group is the header")
+        XCTAssertTrue(passed.contains(".accessibilityFocused($lead, equals: .lines)"), "and the lead")
+        XCTAssertTrue(carried.contains("lead = rows.isEmpty ? .lines : .hero"), "focus lands on appear")
+        XCTAssertTrue(passed.contains("TithePillButton(Copy.cta, style: .quietTone, action: doneAction)"))
+        XCTAssertGreaterThanOrEqual(TithePillButton.Metrics.height(for: .quietTone), 44, "Done keeps a 44 pt target")
+    }
+
     /// Fix round 1, C1 (VoiceOver review): a frame change is heard. A frame change posts a screen
     /// change and moves focus to the new lead; a cover that opens reading announces P-176 once, by
     /// announcement and not by a focus move too.

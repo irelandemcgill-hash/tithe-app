@@ -1834,6 +1834,10 @@ enum TitheDark {
     /// Workbench.dc.html`, H7: `color:rgba(245,241,234,0.85)`, and the board's note "Recedes:
     /// figure at 85% cream"). Alpha 0.85.
     static let ink85 = ink.opacity(0.85)
+    /// Her E8c bar (register addendum 56): the delivered fill, cream at 45% on the 15% track.
+    /// Never red or green: a passed window is a fact, not a judgment. The 55% text floor does not
+    /// govern this bar; the 45% is her explicit cream.
+    static let passedFill = ink.opacity(0.45)
 
     /// Step 2, Task 8 (B4): the sheet's top radius, "matching G2e" (`EmailAuthSheet`'s 28).
     static let sheetTopRadius: CGFloat = 28

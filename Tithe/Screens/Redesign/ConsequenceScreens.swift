@@ -30,8 +30,8 @@ import SwiftUI
 /// 75%), and the quiet-tone "Done". A compound goal draws one row per goal still short (B2 fix
 /// round, controller ruling), never a met one.
 ///
-/// `.expired` is E8c: the statement column at 150, P-139 "The time passed." (Bold 44) over P-155
-/// (Roman 19 at 75%), no block and no days-remaining line, and the quiet-tone "Done".
+/// `.expired` is E8c: `DATED CORRECTION 2026-10-01 (her handoff): the delivered figure over its
+/// caption, a 6pt bar, P-139, P-155's second sentence and P-177, then the quiet-tone "Done"; see passed.`
 struct ConsequenceCarriedScreen: View {
 
     enum State: Equatable {
@@ -58,9 +58,12 @@ struct ConsequenceCarriedScreen: View {
     var rows: [Row] = []
     /// The live days line ("1 day remaining", P-160); nil keeps the fixture's by state.
     var windowLabel: String? = nil
-    /// E8c's P-155 sentence, composed by the mapping (`RedesignSessionLoopMapping.passedLine`).
-    var passedLine: String = ""
     var doneAction: () -> Void = {}
+
+    /// E8c's VoiceOver lead (carried from E7's review): the hero group, or with no figure the
+    /// three-line group. One binding, one lead in the tree at a time.
+    private enum Lead { case hero, lines }
+    @AccessibilityFocusState private var lead: Lead?
 
     var body: some View {
         switch state {
@@ -128,25 +131,62 @@ struct ConsequenceCarriedScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Her E8c (2026-10-01, register addendum 56): the delivered figure (Bold 96) over "of 8,000
+    /// steps delivered", a 6pt bar (cream 45% on cream 15%), then her three lines (Roman 19 at 75%,
+    /// 8 apart): P-139, P-155's second sentence, P-177. R-E8c-1: a further goal still short is its
+    /// delivered line over its own bar (derived, for her word). No goal short draws no figure.
     private var passed: some View {
         TitheExitGateFrame(contentTop: Metrics.statementTop, gap: Metrics.gap) {
-            Text(Copy.headline(for: .expired))
-                .font(TitheTypography.displayHeadline)
-                .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
-                .foregroundStyle(TitheDark.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if !passedLine.isEmpty {
-            Text(passedLine)
-                .font(TitheTypography.subLarge)
-                .foregroundStyle(TitheDark.ink75)
-                // The board's 19 / 1.35 line, full column width (no shell measure): the 19pt
-                // box at 1.32, the nearest rung (`labelLarge`; Neue Haas lays every face at 1.0 em).
-                .titheLineBox(.labelLarge)
-                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                if index == 0 {
+                    TitheExitGateFigure(value: row.delivered, label: Copy.passedCaption(row), scale: .large)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($lead, equals: .hero)
+                } else {
+                    Text(Copy.passedFurtherLine(row))
+                        .font(TitheTypography.bodyLarge)
+                        .foregroundStyle(TitheDark.ink75)
+                        .titheLineBox(.homeFigureCaption)
+                }
+                PassedBar(fraction: row.fraction)
             }
+            VStack(alignment: .leading, spacing: Metrics.passedLineGap) {
+                passedSentence(Copy.headline(for: .expired))
+                passedSentence(Copy.onRecordLine)
+                passedSentence(Copy.appsOpenLine)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(rows.isEmpty ? .isHeader : [])
+            .accessibilityFocused($lead, equals: .lines)
         } actions: {
             TithePillButton(Copy.cta, style: .quietTone, action: doneAction)
+        }
+        .onAppear { DispatchQueue.main.async { lead = rows.isEmpty ? .lines : .hero } }
+    }
+
+    /// Her 19 line, full column width: the 19pt box at 1.32 (`labelLarge`), as E8b's.
+    private func passedSentence(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.subLarge)
+            .foregroundStyle(TitheDark.ink75)
+            .titheLineBox(.labelLarge)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Her 6pt bar: cream 45% on cream 15%, never red or green.
+    private struct PassedBar: View {
+        let fraction: Double
+
+        var body: some View {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(TitheDark.ink.opacity(TitheOpacity.light))
+                    Capsule().fill(TitheDark.passedFill)
+                        .frame(width: geo.size.width * min(1, max(0, fraction)))
+                }
+            }
+            .frame(height: Metrics.passedTrackHeight)
+            .accessibilityHidden(true)
         }
     }
 
@@ -174,8 +214,14 @@ struct ConsequenceCarriedScreen: View {
 
         /// P-159 (FINAL, addendum 47).
         static let footnote = "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
-        /// P-155 (FINAL): E8c's line, replacing "N steps were not delivered."
-        static let passedFormat = "%@ of %@ steps delivered. It stays on the record."
+        /// Her E8c caption under the figure: "of 8,000 steps delivered" (E8's own pieces).
+        static func passedCaption(_ row: Row) -> String { ofLine(target: row.target) + " " + row.deliveredLabel }
+        /// R-E8c-1 (derived): a further goal still short, "10 of 30 min delivered".
+        static func passedFurtherLine(_ row: Row) -> String { row.delivered + " " + passedCaption(row) }
+        /// P-155's second sentence (FINAL), standing alone as her E8c draws it.
+        static let onRecordLine = "It stays on the record."
+        /// P-177 (her words, addendum 56; true: `FitnessConsequenceService.handleExpired` clears the shields).
+        static let appsOpenLine = "Your apps are open."
     }
 
     enum Metrics {
@@ -189,6 +235,9 @@ struct ConsequenceCarriedScreen: View {
         static let blockHorizontalPadding: CGFloat = 22
         static let blockGap: CGFloat = 12
         static let trackHeight: CGFloat = 5
+        /// Her E8c: 8 between the three lines, the bar 6 tall.
+        static let passedLineGap: CGFloat = 8
+        static let passedTrackHeight: CGFloat = 6
     }
 }
 
@@ -739,7 +788,7 @@ struct GiftIncompleteScreen: View {
     ConsequenceCarriedScreen(state: .open, rows: ScreenFixtures.carriedRows)
 }
 #Preview("conseqExpired") {
-    ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
+    ConsequenceCarriedScreen(state: .expired, rows: ScreenFixtures.carriedRows)
 }
 #Preview("conseqCompleted") { ConsequenceCompletedScreen(target: ScreenFixtures.fitnessStepTargetLabel) }
 #Preview("shieldRestoreFailed") { ShieldRestoreFailedSheet(onGround: true) }

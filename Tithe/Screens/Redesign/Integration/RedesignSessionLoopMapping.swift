@@ -440,20 +440,7 @@ enum RedesignSessionLoopMapping {
         fitnessExitLabels(components: [FitnessComponent(type: goalType ?? .steps, target: target, current: current)])
     }
 
-    /// E8c's P-155 line over the goals still short: "1,100 of 1,500 steps delivered. It stays on
-    /// the record."; a compound or non-steps goal takes the derived form E6 takes. With no short
-    /// goal (nothing should reach E8c then) it states the goals on record, never "0 of 0".
-    static func passedLine(components: [FitnessComponent]) -> String {
-        // B2 review minor: no goal short draws NOTHING, never a met goal (E8c then has no line).
-        let short = shortComponents(components)
-        guard !short.isEmpty else { return "" }
-        let suffix = ConsequenceCarriedScreen.Copy.passedFormat.components(separatedBy: " delivered.").last ?? ""
-        return short.map(deliveredClause).joined(separator: " and ") + " delivered." + suffix
-    }
-
-    static func passedLine(target: Double, current: Double, goalType: FitnessGoalType?) -> String {
-        passedLine(components: [FitnessComponent(type: goalType ?? .steps, target: target, current: current)])
-    }
+    // RETIRED 2026-10-01 (her handoff, addendum 56): E8c's figure is its hero (carriedRows).
 
     /// E8's block rows: one per goal still short (else every goal on record), each "3,200" /
     /// "of 8,000" / "steps delivered" / its own track, as H11 Carried draws one.

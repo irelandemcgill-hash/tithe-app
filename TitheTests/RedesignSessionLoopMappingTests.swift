@@ -239,22 +239,12 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         typealias C = RedesignSessionLoopMapping.FitnessComponent
         let met = [C(type: .steps, target: 8_000, current: 9_000), C(type: .exerciseMinutes, target: 30, current: 30)]
         XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: met), [], "never a met goal's row")
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(components: met), "", "never a met goal's line")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c reads carriedRows; passedLine is retired.
         XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [C(type: .steps, target: 0, current: 0)]), [])
     }
 
 
-    /// Step 3, Task 14 (P-155): E8c's line at the fixture's figures, and unit-aware.
-    ///
-    /// *** NAMED MUTANT `s3t14-passed`: `passedLine` draws the shortfall instead of the delivered figure; dies. ***
-    func test_passedLineStatesWhatWasDelivered() {
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 1_500, current: 1_100, goalType: .steps),
-                       ScreenFixtures.carriedPassedLine)
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 8_000, current: 3_200, goalType: .steps),
-                       "3,200 of 8,000 steps delivered. It stays on the record.")
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(target: 30, current: 12, goalType: .exerciseMinutes),
-                       "12 of 30 min delivered. It stays on the record.")
-    }
+    // RETIRED 2026-10-01 (her handoff, addendum 56): E8c draws the delivered figure as its hero (pinned by test_e8cFollowsHerHandoff), so passedLine and its test are gone. Mutant s3t14-passed's job passes to e8c-no-hero.
 
     /// B1 review minor (2026-09-30): E8's "steps delivered" line is H11 Carried's composition.
     ///
@@ -360,9 +350,7 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
                        ["min delivered"])
         XCTAssertEqual(RedesignSessionLoopMapping.carriedRows(components: [
             C(type: .steps, target: 8_000, current: 3_200), C(type: .exerciseMinutes, target: 30, current: 10)]).count, 2)
-        XCTAssertEqual(RedesignSessionLoopMapping.passedLine(components: [
-            C(type: .steps, target: 8_000, current: 8_000), C(type: .exerciseMinutes, target: 30, current: 10)]),
-                       "10 of 30 min delivered. It stays on the record.")
+        // DATED CORRECTION 2026-10-01 (her handoff): E8c reads carriedRows; passedLine is retired.
     }
 
     /// B2 fix round (minor): nothing short (no goal on record, or every goal met) draws no lines, so

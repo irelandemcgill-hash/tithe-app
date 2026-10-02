@@ -780,7 +780,13 @@ struct DebugScreenRouter: View {
             ConsequenceCompletedScreen(target: seed == "nofigure" ? nil : ScreenFixtures.fitnessStepTargetLabel)
                 .titheShieldRestoreFailedSheet(isPresented: .constant(seed == "shieldRestoreFailed"), onContinue: {})
         case .conseqExpired:
-            ConsequenceCarriedScreen(state: .expired, passedLine: ScreenFixtures.carriedPassedLine)
+            // Her E8c (addendum 56): `-titheSeedFitnessExit compoundBothShort` draws R-E8c-1's derived form.
+            ConsequenceCarriedScreen(
+                state: .expired,
+                rows: ProcessInfo.processInfo.arguments.value(after: "-titheSeedFitnessExit") == "compoundBothShort"
+                    ? RedesignSessionLoopMapping.carriedRows(components: ScreenFixtures.fitnessCompound(stepsMet: false))
+                    : ScreenFixtures.carriedRows
+            )
         case .conseqConfirm:
             // Pre-release fixes Task 4 (hunt #17), 2026-09-20. `-titheCauseVariant` draws the
             // PHILANTHROPY state of this same node — a completed gift — through the live resolver,
