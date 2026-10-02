@@ -322,7 +322,9 @@ final class EarnBackFirstRead: ObservableObject {
 
     func restoreBegan() { isAwaitingFirstRead = true }
 
-    func noteRead() { isAwaitingFirstRead = false }
+    /// Only assigns when a wait is set: `@Published` publishes on every assignment, so an unguarded
+    /// write would invalidate E7's mount on every poll tick for a flag that is already false.
+    func noteRead() { if isAwaitingFirstRead { isAwaitingFirstRead = false } }
 
     func phaseChanged(to phase: SessionPhase) {
         if !Self.keepsAwaiting(phase: phase) { isAwaitingFirstRead = false }

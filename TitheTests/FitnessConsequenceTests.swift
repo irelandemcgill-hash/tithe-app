@@ -828,6 +828,24 @@ final class FitnessConsequenceTests: XCTestCase {
         }
     }
 
+    /// Fix round 1 (payments review): a poll tick with no wait set publishes nothing from the first-read
+    /// signal, so E7's mount is not invalidated every 30 s for a flag that is already false.
+    ///
+    /// *** NAMED MUTANT `pay-noteread-unguarded` (`noteRead()` assigns whatever the flag): dies. ***
+    func testANoteReadWithNoWaitSetChangesNothing() {
+        let watch = EarnBackFirstRead()
+        var changes = 0
+        let sink = watch.objectWillChange.sink { changes += 1 }
+        watch.noteRead()
+        XCTAssertEqual(changes, 0, "no wait, no publish")
+        watch.restoreBegan()
+        changes = 0
+        watch.noteRead()
+        XCTAssertEqual(changes, 1, "the wait ending publishes once")
+        XCTAssertFalse(watch.isAwaitingFirstRead)
+        sink.cancel()
+    }
+
     // MARK: - Carry-Forward Debt Math
     //
     // This math was entirely uncovered until 2026-07-31 — no test constructed a
