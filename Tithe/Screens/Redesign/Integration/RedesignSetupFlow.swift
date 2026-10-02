@@ -207,7 +207,13 @@ struct RedesignSetupFlow: View {
             // the cover as before; a refused one keeps it up and states why, read from the reason
             // `SessionService` published (`lastStartRefusal`; read, the engine is not edited).
             let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)
-            refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: sessionService.lastStartRefusal)
+            // Fix round (2026-10-02): the backstop in `commitAndStartSession` refuses before the
+            // engine runs, so a stored coming-soon path must not borrow an earlier refusal's reason.
+            let refusal = RedesignSessionLoopMapping.commitRefusal(
+                published: sessionService.lastStartRefusal,
+                storedMethodMayStart: LaunchAvailability.storedMethodMayStartAnHour()
+            )
+            refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: refusal)
             if started {
                 dismiss()
             } else if let refusalNotice {

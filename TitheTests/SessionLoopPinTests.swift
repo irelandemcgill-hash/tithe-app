@@ -1126,9 +1126,11 @@ extension SessionLoopPinTests {
             }
         }
         let flow = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift"))
-        let begin = try XCTUnwrap(flow.range(of: "case .begin:").map { String(flow[$0.upperBound...].prefix(700)) })
+        let begin = try XCTUnwrap(flow.range(of: "case .begin:").map { String(flow[$0.upperBound...].prefix(1_100)) })
         XCTAssertTrue(begin.contains("let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)"))
-        XCTAssertTrue(begin.contains("refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: sessionService.lastStartRefusal)"))
+        XCTAssertTrue(begin.contains("refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: refusal)"))
+        XCTAssertTrue(begin.contains("published: sessionService.lastStartRefusal,\n                storedMethodMayStart: LaunchAvailability.storedMethodMayStartAnHour()"),
+                      "the flow hands the backstop's own question to the mapping")
         XCTAssertTrue(begin.contains("if started {\n                dismiss()\n            }"), "only a start that went ahead closes the cover")
         XCTAssertEqual(begin.components(separatedBy: "dismiss()").count - 1, 1)
         let screen = try Self.reviewScreenSource()
@@ -1137,6 +1139,23 @@ extension SessionLoopPinTests {
         XCTAssertLessThan(notice.lowerBound, slider.lowerBound, "the line sits above the slider")
         let setup = Self.codeOnly(try Self.sourceFile("Tithe/Screens/SetupFlowView.swift"))
         XCTAssertTrue(setup.contains("return sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)"))
+    }
+
+    /// Register section T addendum 55, fix round (2026-10-02). When the `SetupFlowView` backstop
+    /// refuses a stored coming-soon path it returns before `startSession`, so
+    /// `lastStartRefusal` keeps whatever an EARLIER refused start published (it clears only on a
+    /// successful start). S3 must not state that stale reason: it states P-124c.
+    ///
+    /// *** NAMED MUTANT `stale-refusal` (`commitRefusal` returns `published` whatever the stored
+    /// method says): dies on the first row. ***
+    func test_s3BackstopRefusalNeverStatesAStaleReason() throws {
+        typealias M = RedesignSessionLoopMapping
+        XCTAssertNil(M.commitRefusal(published: .obligationOutstanding, storedMethodMayStart: false))
+        XCTAssertNil(M.commitRefusal(published: .lifecycleInProgress, storedMethodMayStart: false))
+        XCTAssertEqual(M.commitRefusal(published: .obligationOutstanding, storedMethodMayStart: true), .obligationOutstanding,
+                       "the engine's own refusal still reads through when the backstop did not refuse")
+        XCTAssertEqual(M.startRefusalNotice(started: false, refusal: M.commitRefusal(published: .obligationOutstanding, storedMethodMayStart: false)),
+                       M.Copy.refusalUnspecified, "S3 shows the existing P-124c line")
     }
 
     /// The board's S3 geometry: flat ground (no photograph, no grain), `padding:110px 28px 28px;

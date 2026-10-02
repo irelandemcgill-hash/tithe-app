@@ -146,6 +146,16 @@ enum RedesignSessionLoopMapping {
         return cells
     }
 
+    /// Register section T addendum 55, fix round (2026-10-02). The reason S3 may state after a
+    /// refused start. The `SetupFlowView` backstop refuses a stored coming-soon path BEFORE
+    /// `startSession`, so `SessionService.lastStartRefusal` (which clears only on a successful
+    /// start) would still hold an earlier refusal's reason. When the backstop refused
+    /// (`storedMethodMayStart` false) no engine reason applies: nil, so S3 shows P-124c.
+    static func commitRefusal(published: SessionService.StartRefusal?,
+                              storedMethodMayStart: Bool) -> SessionService.StartRefusal? {
+        storedMethodMayStart ? published : nil
+    }
+
     /// S3's refusal notice (Q5): nil when the start went ahead; otherwise one P-124 line for the
     /// reason `SessionService.lastStartRefusal` published, read after the refused call.
     static func startRefusalNotice(started: Bool, refusal: SessionService.StartRefusal?) -> String? {
