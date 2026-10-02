@@ -341,6 +341,7 @@ struct EarnBackScreen: View {
     private var countingColumn: some View {
         if let figure {
             TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)
+                .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($leadFocused)
         }
         ForEach(Array(goals.enumerated()), id: \.offset) { _, goal in

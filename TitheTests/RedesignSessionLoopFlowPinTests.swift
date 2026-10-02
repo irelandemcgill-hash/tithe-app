@@ -582,7 +582,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
         XCTAssertEqual(reading.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "P-176 is the reading frame's header")
         XCTAssertEqual(noGoal.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the headline is the no-goal frame's header")
-        XCTAssertEqual(e7.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 2, "no other header in E7")
+        // DATED CORRECTION 2026-10-01 (fix round 2, N1): the counting frame's lead (the figure group) is
+        // its header too, so each of the three frames has exactly one and E7 has three.
+        //
+        // *** NAMED MUTANT `n1-no-count-header` (the trait off the figure group): dies. ***
+        let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
+        XCTAssertEqual(counting.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 1, "the figure group is the counting frame's header")
+        XCTAssertTrue(counting.contains("TitheExitGateFigure(value: figure, label: figureLabel, scale: .large)\n                .accessibilityAddTraits(.isHeader)"))
+        XCTAssertEqual(e7.components(separatedBy: ".accessibilityAddTraits(.isHeader)").count - 1, 3, "one header per frame, no other")
         XCTAssertEqual(TitheAnimation.durationSlow, 0.4)
         let screens = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/CommitFlowSessionScreens.swift"))
         XCTAssertTrue(screens.contains(".animation(reduceMotion ? TitheAnimation.dissolve : TitheAnimation.dissolve, value: pause == nil)"),
