@@ -958,7 +958,15 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         //
         // *** NAMED MUTANT `pay-no-carry-with-goal` (the link deleted from `noGoalColumn`): dies. ***
         XCTAssertTrue(noGoal.contains("if !goals.isEmpty { carryForwardLink }"), "a goal on record: its gap can be carried")
-        XCTAssertFalse(noGoal.contains("untilLineView"))
+        // DATED CORRECTION 2026-10-02 (fix round 3, controller ruling): the old pin that the no-goal
+        // frame never draws `untilLineView` is retired. On the 60 s timeout a goal IS on record, and the
+        // true line is P-137 (the goal and the end), not P-182 (PROPOSED, addendum 57), which names no
+        // goal and so would drop it. P-182 is drawn only with no goal on record.
+        //
+        // *** NAMED MUTANT `p182-with-goal` (P-182 drawn whatever is on record): dies. ***
+        XCTAssertTrue(noGoal.contains("if goals.isEmpty {\n                if let endTimeLine { bodyLine(endTimeLine) }\n            } else {\n                untilLineView\n            }"),
+                      "P-182 only with no goal on record; with one, P-137")
+        XCTAssertEqual(noGoal.components(separatedBy: "untilLineView").count - 1, 1, "P-137 drawn once, in the goal-on-record branch")
         XCTAssertEqual(EarnBackScreen.Metrics.lineGap, 8)
         let chain = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
         let mount = try XCTUnwrap(Self.balanced(chain, from: "struct EarnBackMount: View {"))
@@ -1146,7 +1154,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let body = try XCTUnwrap(Self.balanced(noGoal, from: "VStack(alignment: .leading, spacing: Metrics.lineGap) {"))
         XCTAssertTrue(body.contains("bodyLine(Copy.healthUnreadable)"))
         XCTAssertTrue(body.contains("if let endTimeLine { bodyLine(endTimeLine) }"))
-        let afterBody = try XCTUnwrap(noGoal.range(of: "if let endTimeLine { bodyLine(endTimeLine) }"))
+        // DATED CORRECTION 2026-10-02 (fix round 3): the group now ends with the `else { untilLineView }`
+        // branch (P-137 with a goal on record), so the combined element closes after it.
+        let afterBody = try XCTUnwrap(noGoal.range(of: "untilLineView\n            }"))
         XCTAssertTrue(noGoal[afterBody.upperBound...].hasPrefix("\n        }\n        .accessibilityElement(children: .combine)"))
     }
 

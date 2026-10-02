@@ -314,9 +314,10 @@ struct EarnBackScreen: View {
     let figureLabel: String
     /// Each goal's line (nil for the hero) over its own track (picture fixes T6).
     var goals: [RedesignSessionLoopMapping.EarnBackGoal] = []
-    /// P-137 on `.counting` and `.reading`; nil draws no line.
+    /// P-137 on `.counting` and `.reading`, and on `.noGoal` when a goal is on record (the 60 s
+    /// timeout); nil draws no line.
     let untilLine: String?
-    /// P-182 (PROPOSED, addendum 57; R-H4) on `.noGoal`; nil draws no line.
+    /// P-182 (PROPOSED, addendum 57; R-H4) on `.noGoal` with no goal on record; nil draws no line.
     var endTimeLine: String? = nil
     var carryForwardAction: () -> Void = {}
     /// R-H3: the no-goal frame's quiet action, Tithe's page in Settings.
@@ -449,7 +450,14 @@ struct EarnBackScreen: View {
         .accessibilityFocused($leadFocused)
         VStack(alignment: .leading, spacing: Metrics.lineGap) {
             bodyLine(Copy.healthUnreadable)
-            if let endTimeLine { bodyLine(endTimeLine) }
+            // Fix round 3 (controller ruling): with a goal on record (the 60 s timeout) the true line is
+            // P-137, which names the goal and the end; P-182 (PROPOSED, addendum 57) names no goal, so it
+            // is drawn only when none is on record.
+            if goals.isEmpty {
+                if let endTimeLine { bodyLine(endTimeLine) }
+            } else {
+                untilLineView
+            }
         }
         .accessibilityElement(children: .combine)
         Spacer(minLength: 0)
