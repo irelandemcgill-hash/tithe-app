@@ -1,5 +1,16 @@
 # Tithe — STATUS
 
+> **2026-10-02: HER HANDOFF EDITS AND PHILANTHROPY "COMING SOON" LANDED on her word "land the handoff, land Philanthropy" (addendum 58).** Merges `c7f4b31b` and `c8f66ba3`. **Lane ship check PASS at `c8f66ba3`: iOS 3046 / 4 / 0; backend 153/153; Release build; floor 3046; flag sites 32.** The copy register now has P-173, P-174, P-176 and P-177 FINAL. P-182 and P-183 are in code, PROPOSED.
+>
+> Still before build 31:
+> - ENG-3: "land ENG-3", then her counts and the deploy.
+> - Token revocation: the console steps and "land". Its floor merges at landing.
+> - Her new words: non-steps "Reading", and the watch line.
+> - The phone checks.
+> - Then the version bump to 31, the ship check and the archive.
+>
+> Worktrees `~/Tithe-staged-u2m4`, `~/Tithe-staged-u2m4h` and `~/Tithe-staged-phil` are fully landed; they can be removed on her word. Not pushed.
+>
 > **2026-10-02: her U2/M4 handoff edits BUILT and STAGED on `staged/u2m4-handoff` @ `61dcb2b0` (addenda 56, 57). Ship check PASS at `8d82465d`: iOS 3024 / 4 / 0; backend 153/153; Release build; floor 3024. No gated file.** Built:
 > - U2 as she drew it: "paused", three lines, "Open Settings" (her Screen Time link is a private URL).
 > - E7: "Reading your steps.", the no-goal and timeout frames, VoiceOver focus and dissolves.

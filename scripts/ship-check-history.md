@@ -2708,3 +2708,12 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Philanthropy drawn "Coming soon" and not selectable at launch: the launch constant, the resolver, the fork, S2, the Settings switcher, the recommendation card, S1 routing, the schedule/watch/calendar guards, the setup backstop, DEBUG capture aids, and the accessibility fixes. `8c6ff00b..5494a6bf` on `staged/philanthropy-soon` | `5494a6bf` | +22 | KillSwitchPathFilterTests, CalendarServiceTests, RedesignSessionLoopFlowPinTests and others |
 
 3004 +22 = **3026**, the count the suite executed (`Executed 3026 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `5494a6bf`: backend 153/153, Release build. Flag sites 32; no gated file.
+
+
+## 2026-10-02 — floor 3026 → 3046 (lane: her U2/M4 handoff and Philanthropy coming soon, both landed; register T addendum 58)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Merge `c7f4b31b` (her handoff, +20 over 3004) and merge `c8f66ba3` (Philanthropy coming soon, +22 over 3004) on `redesign-2026-09` | `c8f66ba3` | +20 over the higher branch floor 3026 | both branches' suites, combined |
+
+3004 + 20 + 22 = **3046**, the count the lane suite executed (`Executed 3046 tests, with 4 tests skipped and 0 failures`). Lane ship check PASS at `c8f66ba3`: backend 153/153, Release build. Flag sites 32.

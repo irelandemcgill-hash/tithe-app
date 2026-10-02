@@ -1055,3 +1055,27 @@ Nothing lands before her word on the pictures.
 - **P-183** is "Coming soon", from the Philanthropy plan.
 
 That numbering matches the code on both branches.
+
+**§T addendum 58, 2026-10-02. Instruction, verbatim:** "land the handoff, land Philanthropy". **Rulings:**
+- `staged/u2m4-handoff` @ `61dcb2b0` is landed on the lane by merge `c7f4b31b`.
+- `staged/philanthropy-soon` @ `faf7cdd4` is landed by merge `c8f66ba3`. The only conflicts were the test floor and its history file; both history entries were kept.
+- **Lane ship check PASS at `c8f66ba3`:** iOS 3046 executed, 4 skipped, 0 failed; backend 153/153; Release build; flag sites 32. The floor moves to 3046, with a combined history entry.
+
+The copy register gains P-173, P-174, P-176 and P-177 as FINAL (her handoff words, made FINAL by addendum 57).
+
+Read narrowly, as addendum 38 was:
+- P-182 ("Apps stay shielded until %@.") and P-183 ("Coming soon") land in code still marked PROPOSED. They stay out of the register until her word.
+- P-175, P-180 and P-181 stay held behind their switches.
+- T6 (the gift sheet) stays deferred until Philanthropy turns on.
+
+The controller's rulings that she can reverse are listed in each branch's README.
+
+**Still hers:**
+- New words for "Reading your steps." when the goal is not steps.
+- The watch's disabled line for a coming-soon path.
+- P-182 and P-183.
+- The phone checks (VoiceOver, the R-H2 spike's G1 to G4, the scene-phase sequence, Health on Tithe's Settings page).
+- ENG-3 ("land ENG-3", then her counts and the deploy).
+- The token revocation console steps and "land".
+
+Nothing is pushed.
