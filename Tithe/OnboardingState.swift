@@ -88,7 +88,16 @@ enum TitheMethod: String, CaseIterable, Identifiable, Codable {
 /// or clears a stored method: a device that already holds `.cause` keeps it, is never offered it,
 /// and starts no hour on it until the member picks a live path.
 enum LaunchAvailability {
-    /// Philanthropy (`.cause`) at launch. Turning it on is this one line and an app update.
+    /// Philanthropy (`.cause`) at launch. Turning it on is this one line, plus re-baselining the
+    /// launch-state pins that read the constant's default (measured by flipping it, 2026-10-02):
+    ///   - `CalendarServiceTests`: `testACalendarTriggerOnAComingSoonPathStartsNothing`,
+    ///     `testTheCommitBodyRefusesAStoredComingSoonPathAndStartsNothing`
+    ///   - `KillSwitchPathFilterTests`: `testPhilanthropyIsComingSoonAtLaunch`,
+    ///     `testPhilanthropyIsDrawnButNotSelectable`, `testTheOptionStateTable`,
+    ///     `testTheForkCannotCommitPhilanthropy`, `testAStoredCauseIsNeitherPreselectedNorStartable`,
+    ///     `testOneConstantAndTheWholeAppReadsIt`
+    ///   - `SessionLoopPinTests`: `test_storedCauseRoutesThroughS2WhilePhilanthropyIsComingSoon`
+    /// It also needs an app update, and its own App Review look (Guideline 3.2.1(vi)).
     static let philanthropy = false
 
     /// True for `.cause` while Philanthropy is off: drawn, dimmed, "Coming soon", not a button.
