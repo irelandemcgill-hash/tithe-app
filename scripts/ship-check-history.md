@@ -2692,3 +2692,12 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | M4 earn-back restore (T1 to T3, T3b, M4F); U2 paused shield and End now (T4 to T6, U2F); the P-165 gift headline (T7); E7 unreadable (T7b, U2F); the whole-branch review fixes (FR). `02181ae6..465bb5ed` on `staged/u2-m4` | `465bb5ed` | +53 | SessionServiceTests, FitnessConsequenceTests, SessionLoopPinTests, RedesignSessionLoopFlowPinTests, RedesignSessionLoopMappingTests and others |
 
 2951 +53 = **3004**, the count the suite executed (`Executed 3004 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `465bb5ed`: backend 153/153, Release build. Flag sites 32. Gated edits only in `SessionService` and `FitnessConsequenceService`, each named by the plan and covered by addenda 45, 51, 53 and 54.
+
+
+## 2026-10-02 — floor 3004 → 3024 (her U2/M4 handoff: U2, E7, E8c; register T addenda 56, 57)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| U2 as her handoff draws it, the inline-app-name spike (off), E7's first-read signal and its reading / no-goal / timeout frames, E8c redrawn, accessibility and payments fixes, the SE photo give-way. `8ebdd856..8d82465d` on `staged/u2m4-handoff` | `8d82465d` | +20 | RedesignSessionLoopFlowPinTests, RedesignSessionLoopMappingTests, SessionLoopPinTests, FitnessConsequenceTests and others |
+
+3004 +20 = **3024**, the count the suite executed (`Executed 3024 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `8d82465d`: backend 153/153, Release build. Flag sites 32; no gated file.

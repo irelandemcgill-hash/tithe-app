@@ -2,7 +2,7 @@
 
 Built from her handoff of 2026-10-01 (`HER-HANDOFF.md`, verbatim; register section T addendum 56, her rulings addendum 57). Nothing lands before her word. Pictures were taken at `8b0a68f7`, the last code commit; the README, script, sheet and captures come after it.
 
-Ship check: SHIPCHECK_LINE
+Ship check: PASS at `8d82465d` (2026-10-02): iOS 3024 executed / 4 skipped / 0 failed; backend 153/153; Release build. Floor 3004 → 3024 with its history entry. Flag sites 32; no gated file; `MoneyPathDigestPinTests` unchanged.
 
 TitheTests at the head, run once in full: `Executed 3024 tests, with 4 tests skipped and 0 failures (0 unexpected) in 53.686 (54.417) seconds`. `#if REDESIGN_ENABLED` sites: 32. No gated file changed (`git diff f63f5cb2..HEAD` on the gated list is empty).
 
@@ -23,6 +23,7 @@ Pictures: `final/app/` (18 PNGs: iPhone 17 and iPhone SE, text size 100%, dark, 
 - **R-H1, the U2 button (P-180).** Kept "Open Settings" (`UIApplication.openSettingsURLString`). `App-Prefs:root=SCREEN_TIME` is not a public scheme (App Review Guideline 2.5.1, asserted, not re-fetched), and the public link opens Tithe's own page, not Screen Time, so "Open Screen Time settings" would promise a page it does not open. P-180 is held.
 - **R-H2, "so Instagram is open." (P-175).** Built as a spike behind `ShieldScreen.namesTheOneApp = false`; one app reads P-172 meanwhile. The name can only be drawn by the system's `Label(applicationToken)`; tokens cannot be made on the simulator, so the go/no-go is on her phone (G1 to G4, below).
 - **R-H3, "Open Health settings" (P-181).** Shown on every no-goal frame, because HealthKit hides read denial and the app cannot tell permission from a transient failure. The label is "Open Settings" until her phone shows Health on Tithe's own page (`EarnBackScreen.Copy.tithePageListsHealth`).
+  - **Correction 2026-10-02 (final re-review).** "Reading your steps." clears on an *attempted* Health read, not a successful one. HealthKit reports a denied read as 0, and the resume floors it at the earlier baseline. So a member who denied Health permission sees the counting frame, not the no-goal frame, and never reaches this settings action there. In practice the no-goal frame (with its action) shows only on a read that hangs for 60 s, or with no goal on record. That weakens R-H3's premise. The related gated proposal C-4 (floor the resumed read at the last saved progress too) is hers to convert.
 - **R-H4, "Apps stay shielded until 5:30 PM." (P-182).** PROPOSED (below).
 - **R-H5, B4 Philanthropy "I already gave it" (P-179).** Not built. It needs `ObligationPolicy.attest` to accept a gift inside its window (today only after: `ObligationPolicy.swift:176-177`), a gated money-path change. Her ruling to confirm: "self-settle on Philanthropy. If struck, delete the quiet action." Flag: retiring "Confirm on my word" also removes the only way after the window to close a gift whose Every.org return never fired.
 
@@ -49,7 +50,7 @@ Also owed on her phone: does Tithe's page in Settings show anything Screen Time 
 **Is "Reading your steps." true for a non-steps goal? No, it is not.** A restored earn back can carry a primary goal other than steps under the single-unit model (OB-2): minutes, calories or a workout.
 - `FitnessGoalType` has four cases: steps, activeCalories, exerciseMinutes, specificWorkout (`Tithe/Models/ConsequenceRecord.swift:20-25`).
 - Onboarding's fitness rail is a single-select over all four ("steps / calories / minutes / workouts", `Tithe/Screens/Screen11_FitnessConfig.swift:15-17`), and its one write path stores the chosen unit as the primary type (`OnboardingStore.saveSingleUnitFitnessGoal(type:target:)`, `OnboardingStore.swift:325-333`, `savePrimaryGoalType` at :273).
-- E7 reads the primary type from the same key (`RedesignExitChain.swift:217`) and the reading frame is chosen by `earnBackFrame` (`RedesignSessionLoopMapping.swift:527`) from goal and first-read only, not from the unit. The words are unconditional (`ConsequenceScreens.swift:423`, `:530`).
+- Onboarding writes `fitnessPrimaryType` (`OnboardingStore.swift:274`); `CompoundFitnessGoal` reads it (`ConsequenceRecord.swift:85`) and persists `primary.type` to `fitnessGoalType` (`:122`); E7 reads `fitnessGoalType` (`RedesignExitChain.swift:217`), so a non-steps primary reaches E7 (corrected 2026-10-02) and the reading frame is chosen by `earnBackFrame` (`RedesignSessionLoopMapping.swift:527`) from goal and first-read only, not from the unit. The words are unconditional (`ConsequenceScreens.swift:423`, `:530`).
 So a member whose goal is exercise minutes sees "Reading your steps." while the app reads minutes. The words are hers (P-176, FINAL) and are unchanged. Her options: a unit-aware form (new words), or "Reading Health." style neutral words for non-steps goals, or leave it (steps is the default and the launch goal). The same unit logic already exists in the counting frame ("min to go").
 
 **T6 (B4 Philanthropy) is deferred** until Philanthropy turns on (addendum 55: "coming soon" at launch). No B4 file is touched on this branch.
