@@ -652,9 +652,10 @@ final class KillSwitchPathFilterTests: XCTestCase {
     ]
 
     /// Every consumer of the launch constant. Each later task appends its file in its own commit;
-    /// T10 checks the final list is exactly these seven.
-    /// DATED 2026-10-02 (register section T addendum 55, backstop): eight now, the shared commit
-    /// body in `SetupFlowView` reads the same guard.
+    /// T10 checks the final list is exactly these nine.
+    /// DATED 2026-10-02 (register section T addendum 55, backstop and final fix round): nine now.
+    /// The shared commit body in `SetupFlowView` reads the same guard, and `ForkScreen` reads the
+    /// constant for `canContinue` (a resumed `.cause` seed commits nothing).
     private static let availabilityReaders: [String] = [
         "Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift",   // T2
         "Tithe/Screens/Screen6_Redirect.swift",   // T5
@@ -664,6 +665,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
         "Tithe/Services/CalendarService.swift",   // T8
         "Tithe/Services/WatchSessionBridge.swift",   // T8
         "Tithe/Screens/SetupFlowView.swift",   // backstop, 2026-10-02
+        "Tithe/Screens/Redesign/ForkScreen.swift",   // canContinue, final fix round 2026-10-02
     ]
 
     private static let filteredForEach =
