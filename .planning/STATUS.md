@@ -1,5 +1,17 @@
 # Tithe — STATUS
 
+> **2026-10-02: her U2/M4 handoff edits BUILT and STAGED on `staged/u2m4-handoff` @ `61dcb2b0` (addenda 56, 57). Ship check PASS at `8d82465d`: iOS 3024 / 4 / 0; backend 153/153; Release build; floor 3024. No gated file.** Built:
+> - U2 as she drew it: "paused", three lines, "Open Settings" (her Screen Time link is a private URL).
+> - E7: "Reading your steps.", the no-goal and timeout frames, VoiceOver focus and dissolves.
+> - E8c as she drew it.
+> - The SE photo give-way.
+>
+> The inline app name is a spike, switched off. T6 (gift sheet) is deferred. Pictures sent.
+>
+> Hers: "land the handoff"; P-182; the two controller rulings on the timeout frame; "Reading your steps." is wrong for a minutes, calories or workout goal (new words); the held P-175, P-180, P-181; the G1 to G4 checks on her phone.
+>
+> **Three branches await her word:** `staged/eng3`, `staged/apple-revoke`, `staged/philanthropy-soon` (PASS 3026). Plus this one. Floors combine at landing. Not pushed.
+>
 > **2026-10-02: Philanthropy "Coming soon" BUILT and STAGED on `staged/philanthropy-soon` @ `faf7cdd4` (addenda 55, 57). Ship check PASS at `5494a6bf`: iOS 3026 / 4 / 0; backend 153/153; Release build; floor 3026. No gated file.** Nine surfaces draw Philanthropy as "Coming soon" (P-183, PROPOSED) and none can choose it. Schedule, watch and calendar starts refuse a stored `.cause`, plus a setup backstop. Owed `.cause` gifts still settle. Reviewed per task, with accessibility and payments reads and a final whole-branch review. Pictures sent (before/after PDF). Hers: "land Philanthropy", P-183, D-1 to D-8, the watch's untrue disabled line, the Future-dark dim change, legal on legacy gifts. **Her U2/M4 handoff edits (T1 to T5)** are built on `staged/u2m4-handoff` @ `ea90d576` and in final review; T6 (gift sheet) is deferred. Not pushed.
 >
 > **2026-10-01: U2 AND M4 LANDED on her word "land u2 and m4" (addendum 56): merge `08e08fb9`. Lane ship check PASS at `622221eb`: iOS 3004 / 4 / 0; backend 153/153; Release build; floor 3004.** Her handoff "U2, M4 and the gift sheet" is reviewed (addendum 56). Its screen edits are the next change, plan first. P-173 to P-181 are from her doc. Open for her: the Screen Time link (a private URL, rejection risk), app names (system view only), the Health permission action, the time-only E7 line, B4 same-day self-settle (gated), the CLAUDE.md rule, and the board file not on disk. Still staged: ENG-3 (`e4eaca92`, "land ENG-3"), revocation (`7454750b`, console steps), the Philanthropy plan (being written). Worktree `~/Tithe-staged-u2m4` is fully landed and can be removed on her word. Not pushed.
