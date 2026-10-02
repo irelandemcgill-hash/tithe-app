@@ -329,12 +329,6 @@ struct EarnBackScreen: View {
     @AccessibilityFocusState private var leadFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// C1: a cover that opens in the reading frame says so once, by announcement (no focus move,
-    /// so the same words are not spoken twice); the other frames' arrival is the cover's own.
-    static func announcesOnAppear(frame: Frame) -> Bool {
-        frame == .reading
-    }
-
     /// C1: a frame change is a screen change, with focus moved to the new lead (no announcement:
     /// the focus move speaks the lead).
     static func movesFocus(from old: Frame, to new: Frame) -> Bool {
@@ -376,7 +370,9 @@ struct EarnBackScreen: View {
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear {
-            if Self.announcesOnAppear(frame: frame) { AccessibilityNotification.Announcement(Copy.readingSteps).post() }
+            // Fix round 3: every frame's lead is focused when the cover opens (U2 and E8c do the same);
+            // focus on the lead speaks it, so no announcement.
+            DispatchQueue.main.async { leadFocused = true }
         }
         .onChange(of: frame) { old, new in
             if Self.movesFocus(from: old, to: new) {

@@ -1076,16 +1076,16 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     }
 
     /// Fix round 1, C1 (VoiceOver review): a frame change is heard. A frame change posts a screen
-    /// change and moves focus to the new lead; a cover that opens reading announces P-176 once, by
-    /// announcement and not by a focus move too.
+    /// change and moves focus to the new lead.
     ///
-    /// *** NAMED MUTANT `c1-silent` (the frame change handler deleted, or the helpers returning
-    /// false): dies. ***
+    /// DATED CORRECTION 2026-10-02 (fix round 3): a cover that opens now focuses its lead in every
+    /// frame, the way U2 and E8c do, and the reading-only `Announcement` is gone (focus on the P-176
+    /// header speaks it), so `announcesOnAppear` is retired.
+    ///
+    /// *** NAMED MUTANTS `c1-silent` (the frame change handler deleted, or `movesFocus` returning
+    /// false) and `e7-no-appear-focus` (the appear focus deleted): each dies. ***
     func test_e7FrameChangesAreAnnouncedToVoiceOver() throws {
         typealias E = EarnBackScreen
-        XCTAssertTrue(E.announcesOnAppear(frame: .reading))
-        XCTAssertFalse(E.announcesOnAppear(frame: .counting))
-        XCTAssertFalse(E.announcesOnAppear(frame: .noGoal))
         XCTAssertTrue(E.movesFocus(from: .reading, to: .noGoal))
         XCTAssertTrue(E.movesFocus(from: .reading, to: .counting))
         XCTAssertFalse(E.movesFocus(from: .counting, to: .counting))
@@ -1093,8 +1093,9 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let e7 = try XCTUnwrap(Self.balanced(screens, from: "struct EarnBackScreen: View {"))
         XCTAssertTrue(e7.contains("@AccessibilityFocusState private var leadFocused: Bool"))
         let appear = try XCTUnwrap(Self.balanced(e7, from: ".onAppear {"))
-        XCTAssertTrue(appear.contains("if Self.announcesOnAppear(frame: frame) { AccessibilityNotification.Announcement(Copy.readingSteps).post() }"))
-        XCTAssertFalse(appear.contains("leadFocused"), "an announcement and a focus move never speak the same words")
+        XCTAssertTrue(appear.contains("DispatchQueue.main.async { leadFocused = true }"), "every frame's lead is focused on appear")
+        XCTAssertFalse(appear.contains("Announcement"), "the focus move speaks the lead; an announcement would say it twice")
+        XCTAssertFalse(e7.contains("announcesOnAppear"))
         let change = try XCTUnwrap(Self.balanced(e7, from: ".onChange(of: frame) { old, new in"))
         XCTAssertTrue(change.contains("if Self.movesFocus(from: old, to: new) {"))
         XCTAssertTrue(change.contains("AccessibilityNotification.ScreenChanged().post()"))
