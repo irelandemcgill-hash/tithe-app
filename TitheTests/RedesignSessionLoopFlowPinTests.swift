@@ -506,16 +506,18 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let start = try XCTUnwrap(screens.range(of: "struct ShieldScreen: View {"))
         let end = try XCTUnwrap(screens.range(of: "struct CommitUnlockScreen: View {", range: start.upperBound..<screens.endIndex))
         let shield = String(screens[start.upperBound..<end.lowerBound])
-        XCTAssertTrue(shield.contains("@AccessibilityFocusState private var eyebrowFocused: Bool"))
+        XCTAssertTrue(shield.contains("@AccessibilityFocusState private var leadFocused: Bool"))
         // DATED NOTE 2026-10-01 (her handoff, R-U2-5): U2's landing is its time group, not an eyebrow.
-        XCTAssertEqual(shield.components(separatedBy: ".accessibilityFocused($eyebrowFocused)").count - 1, 2,
+        // DATED NOTE 2026-10-02 (fix round 3): `eyebrowFocused` is renamed `leadFocused` (S5's eyebrow
+        // and U2's time group are each the lead of their own frame); the pins below read the new name.
+        XCTAssertEqual(shield.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, 2,
                        "S5's eyebrow and U2's time group")
         XCTAssertTrue(shield.contains(".onChange(of: pause != nil) { wasPaused, isPaused in"))
         XCTAssertTrue(shield.contains("if Self.announcesSwitch(wasPaused: wasPaused, isPaused: isPaused) { announceSwitch() }"))
         XCTAssertTrue(shield.contains("if Self.announcesOnAppear(isPaused: pause != nil) { announceSwitch() }"))
         let announce = try XCTUnwrap(Self.balanced(shield, from: "private func announceSwitch() {"))
         XCTAssertTrue(announce.contains("AccessibilityNotification.ScreenChanged().post()"))
-        XCTAssertTrue(announce.contains("eyebrowFocused = true"))
+        XCTAssertTrue(announce.contains("leadFocused = true"))
     }
 
     /// U2F, a11y (b) (2026-10-01): the figure group speaks its duration in words, with the

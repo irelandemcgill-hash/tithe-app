@@ -440,8 +440,8 @@ struct ShieldScreen: View {
     /// Where U3's notice sits (`offlineNoticeInFoot`): the foot at 100% text, the column's end at
     /// an accessibility size.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// U2F, a11y (a): VoiceOver's place after S5 and U2 swap, the eyebrow of whichever is drawn.
-    @AccessibilityFocusState private var eyebrowFocused: Bool
+    /// U2F, a11y (a): VoiceOver's place after S5 and U2 swap, the lead of whichever is drawn (S5's eyebrow, U2's time group).
+    @AccessibilityFocusState private var leadFocused: Bool
     /// U2F, a11y (e): asked by the swap's animation.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -520,7 +520,7 @@ struct ShieldScreen: View {
     /// turn of the main queue, once the swapped-in eyebrow is in the tree.
     private func announceSwitch() {
         AccessibilityNotification.ScreenChanged().post()
-        DispatchQueue.main.async { eyebrowFocused = true }
+        DispatchQueue.main.async { leadFocused = true }
     }
 
     /// U2F, a11y (d): the escape action, S5's step aside, and none while paused.
@@ -580,7 +580,7 @@ struct ShieldScreen: View {
                 .foregroundStyle(TitheDark.ink85)
                 .titheLineBox(.microValue)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($eyebrowFocused)
+                .accessibilityFocused($leadFocused)
 
             Spacer().frame(height: Metrics.columnGap)
 
@@ -683,7 +683,7 @@ struct ShieldScreen: View {
             timeLeftGroup(caption: Copy.pausedCaption, figure: TitheTypography.exitGateFigureLarge,
                           tracking: TitheTypography.RedesignTracking.exitGateFigureLarge)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($eyebrowFocused)
+                .accessibilityFocused($leadFocused)
             Spacer().frame(height: Metrics.columnGap)
             VStack(alignment: .leading, spacing: Metrics.pausedLineGap) {
                 pausedOpenLineView(pause)
