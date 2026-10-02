@@ -142,9 +142,12 @@ enum RedesignExitChain {
                     openSettingsAction: { RedesignShieldFlow.openSettings() }
                 )
             }
-            .onChange(of: scenePhase) { _, phase in
-                if phase != .active { frameWhenLeft = frame(hasGoal: hasGoalNow, now: Date()) }
-                if RedesignSessionLoopMapping.restartsReadingWait(isActive: phase == .active, frameWhenLeft: frameWhenLeft) { readingSince = Date() }
+            .onChange(of: scenePhase) { old, new in
+                let step = RedesignSessionLoopMapping.readingWaitStep(
+                    wasActive: old == .active, isActive: new == .active, frameWhenLeft: frameWhenLeft,
+                    frameNow: frame(hasGoal: hasGoalNow, now: Date()))
+                frameWhenLeft = step.frameWhenLeft
+                if step.restartsWait { readingSince = Date() }
             }
         }
     }

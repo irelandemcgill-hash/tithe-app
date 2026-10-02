@@ -971,8 +971,14 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(mount.contains("isAwaitingFirstRead: firstRead.isAwaitingFirstRead"))
         XCTAssertTrue(mount.contains("readingSince: readingSince, now: now"))
         XCTAssertTrue(mount.contains("frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date)"))
-        XCTAssertTrue(mount.contains("if phase != .active { frameWhenLeft = frame(hasGoal: hasGoalNow, now: Date()) }"))
-        XCTAssertTrue(mount.contains("if RedesignSessionLoopMapping.restartsReadingWait(isActive: phase == .active, frameWhenLeft: frameWhenLeft) { readingSince = Date() }"), "R-E7-2")
+        // DATED CORRECTION 2026-10-01 (fix round 2, N2): the transition rule is the pure
+        // `readingWaitStep`, so the inactive step back cannot overwrite the frame as left.
+        //
+        // *** NAMED MUTANT `n2-record-on-inactive` (see `test_theReadingWaitSurvivesTheInactiveStepBackAfterALongAbsence`). ***
+        XCTAssertTrue(mount.contains(".onChange(of: scenePhase) { old, new in"))
+        XCTAssertTrue(mount.contains("wasActive: old == .active, isActive: new == .active, frameWhenLeft: frameWhenLeft,"))
+        XCTAssertTrue(mount.contains("frameNow: frame(hasGoal: hasGoalNow, now: Date()))"))
+        XCTAssertTrue(mount.contains("if step.restartsWait { readingSince = Date() }"), "R-E7-2")
         XCTAssertTrue(mount.contains("openSettingsAction: { RedesignShieldFlow.openSettings() }"))
     }
 

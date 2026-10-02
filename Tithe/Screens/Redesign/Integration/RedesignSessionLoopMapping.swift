@@ -549,6 +549,16 @@ enum RedesignSessionLoopMapping {
         isActive && frameWhenLeft == .reading
     }
 
+    /// Fix round 2, N2: one scene-phase step of the reading wait. The frame as left is recorded only
+    /// when the app LEAVES the front (it was active), never on the inactive step back, which after a
+    /// long absence would overwrite it with a frame the clock has already run past. Returns the
+    /// frame to keep and whether the wait restarts now.
+    static func readingWaitStep(wasActive: Bool, isActive: Bool, frameWhenLeft: EarnBackScreen.Frame,
+                                frameNow: EarnBackScreen.Frame) -> (frameWhenLeft: EarnBackScreen.Frame, restartsWait: Bool) {
+        let kept = wasActive ? frameNow : frameWhenLeft
+        return (kept, restartsReadingWait(isActive: isActive, frameWhenLeft: kept))
+    }
+
     /// A FINAL string's sentences, each with its full stop, split only where a sentence ends
     /// (". "), so "Every.org" stays whole. Her handoff draws two FINAL strings one sentence per line.
     static func sentences(of text: String) -> [String] {

@@ -517,6 +517,39 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertFalse(M.restartsReadingWait(isActive: false, frameWhenLeft: .reading), "only on becoming active")
     }
 
+    /// Fix round 2, N2: the frame the wait restarts from is recorded only when the app LEAVES the
+    /// front (active to anything), never on the inactive step back, which on a long absence would
+    /// overwrite it with the already-fallen-through frame. The full sequence: active, inactive,
+    /// background, (60 s or more), inactive, active, while still reading: the wait restarts and
+    /// E7 does not show a false no-goal frame.
+    ///
+    /// *** NAMED MUTANT `n2-record-on-inactive` (record on every step that is not becoming active): dies. ***
+    func test_theReadingWaitSurvivesTheInactiveStepBackAfterALongAbsence() {
+        typealias M = RedesignSessionLoopMapping
+        var recorded: EarnBackScreen.Frame = .reading
+        var restarts: [Bool] = []
+        // (wasActive, isActive, the frame the clock would draw at that instant)
+        let steps: [(Bool, Bool, EarnBackScreen.Frame)] = [
+            (true, false, .reading),   // active to inactive, 10 s in
+            (false, false, .reading),  // inactive to background
+            (false, false, .noGoal),   // background to inactive, 100 s in: the clock has run past 60
+            (false, true, .noGoal),    // inactive to active
+        ]
+        for (wasActive, isActive, now) in steps {
+            let step = M.readingWaitStep(wasActive: wasActive, isActive: isActive, frameWhenLeft: recorded, frameNow: now)
+            recorded = step.frameWhenLeft
+            restarts.append(step.restartsWait)
+        }
+        XCTAssertEqual(recorded, .reading, "still the frame it was left in")
+        XCTAssertEqual(restarts, [false, false, false, true], "restarts once, on becoming active")
+        // Left already fallen through: not wound back.
+        let late = M.readingWaitStep(wasActive: false, isActive: true, frameWhenLeft: .noGoal, frameNow: .noGoal)
+        XCTAssertFalse(late.restartsWait)
+        // A quick background and back (leaving while reading) restarts too.
+        let leave = M.readingWaitStep(wasActive: true, isActive: false, frameWhenLeft: .reading, frameNow: .reading)
+        XCTAssertEqual(leave.frameWhenLeft, .reading)
+    }
+
     /// P-142 and the unreadable sub split at their sentence ends, never inside "Every.org".
     ///
     /// *** NAMED MUTANT `split-on-dot` (split on "." alone): "Every" and "org." come apart; dies. ***
