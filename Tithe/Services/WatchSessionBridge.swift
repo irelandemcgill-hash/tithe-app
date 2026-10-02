@@ -67,8 +67,11 @@ final class WatchSessionBridge: NSObject {
     /// is unavailable) — a launch-scoped local, not App Group state, so this
     /// predicate has no way to see it and deliberately does not try to. Begin can
     /// still light up in that state; the handler alone is the backstop.
+    ///
+    /// Also false when the stored path is coming soon (register section T addendum 55): the
+    /// handler refuses that start, so Begin is not lit for it.
     static var canStartRemotely: Bool {
-        BlockedApps.persistedSelection != nil
+        BlockedApps.persistedSelection != nil && LaunchAvailability.storedMethodMayStartAnHour()
     }
 }
 

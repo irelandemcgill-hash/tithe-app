@@ -197,41 +197,59 @@ struct TithePathCell: View {
     let name: String
     let line: String
     let isSelected: Bool
+    /// Register section T addendum 55. False draws the "Coming soon" variant: the name dimmed to
+    /// `TitheOpacity.heavy` (controller ruling: nothing below 55%), the line as passed (P-183) at
+    /// its authored ink, never selected. FIX ROUND 1 (I1): not a button AT ALL. `.disabled` on a
+    /// plain-style button makes the system dim the whole label on top of ours, so an unavailable
+    /// cell is a combined, labelled, non-button element and the only dim is the name's.
+    var isAvailable: Bool = true
     let action: () -> Void
 
     var body: some View {
-        // Fix plan A, Task 1 (A2, ruling A-3). `selection` is `TitheHaptics.Feel.selection` —
-        // "moving between options in a set", a `UISelectionFeedbackGenerator` tick. Picking a
-        // path is the first real choice in onboarding and it was silent (ecosystem pass 1,
-        // `S1-onboarding.md` F2). It lands in the primitive, not in `ForkScreen`, so every
-        // future list of path cells is acknowledged without remembering to wire it.
-        Button(action: { TitheHaptics.selection(); action() }) {
+        if isAvailable {
+            // Fix plan A, Task 1 (A2, ruling A-3). `selection` is `TitheHaptics.Feel.selection` —
+            // "moving between options in a set", a `UISelectionFeedbackGenerator` tick. Picking a
+            // path is the first real choice in onboarding and it was silent (ecosystem pass 1,
+            // `S1-onboarding.md` F2). It lands in the primitive, not in `ForkScreen`, so every
+            // future list of path cells is acknowledged without remembering to wire it.
+            Button(action: { TitheHaptics.selection(); action() }) { content }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        } else {
+            // Register section T addendum 55 + fix round 1 (I1): not a button (no haptic, no
+            // selection, no system dim); VoiceOver reads "<name>, Coming soon" as plain text.
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(name), \(line)")
+                .accessibilityRemoveTraits(.isButton)
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 6) {
             // `Tithe Prototype.dc.html:300/305`: the cell is `gap:6px`. Was 4 — a
             // measured nudge from the same family as `padding`, reverted with it
             // 2026-09-03 now that `.titheLineBox(_:)` supplies the line boxes.
-            VStack(alignment: .leading, spacing: 6) {
-                Text(name)
-                    .font(TitheTypography.blockTitle)
-                    .tracking(TitheTypography.RedesignTracking.blockTitle)
-                    .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.statementInk)
-                    .titheLineBox(.blockTitle)
-                Text(line)
-                    .font(isSelected ? TitheTypography.subtitleSmall : TitheTypography.bodySmall)
-                    .foregroundStyle(lineColor)
-                    // The two branches are two different §3 rungs, exactly as the
-                    // markup has them: selected `font-size:14px;line-height:1.4`
-                    // (`:301`), unselected `font-size:16px;line-height:1.45`
-                    // (`:307`). The font ternary above already splits them; the box
-                    // has to split with it.
-                    .titheLineBox(isSelected ? .subtitleSmall : .bodySmall)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(Metrics.padding)
-            .background(fill)
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            Text(name)
+                .font(TitheTypography.blockTitle)
+                .tracking(TitheTypography.RedesignTracking.blockTitle)
+                .foregroundStyle((isSelected ? TitheColors.espressoDeep : TitheColors.statementInk)
+                    .opacity(isAvailable ? 1 : TitheOpacity.heavy))
+                .titheLineBox(.blockTitle)
+            Text(line)
+                .font(isSelected ? TitheTypography.subtitleSmall : TitheTypography.bodySmall)
+                .foregroundStyle(lineColor)
+                // The two branches are two different §3 rungs, exactly as the
+                // markup has them: selected `font-size:14px;line-height:1.4`
+                // (`:301`), unselected `font-size:16px;line-height:1.45`
+                // (`:307`). The font ternary above already splits them; the box
+                // has to split with it.
+                .titheLineBox(isSelected ? .subtitleSmall : .bodySmall)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Metrics.padding)
+        .background(fill)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
     }
 
     private var fill: Color {

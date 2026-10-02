@@ -504,51 +504,67 @@ struct TithePathPanel: View {
     let photo: String
     var photoAnchor: UnitPoint = .center
     var isSelected: Bool = false
+    /// Register section T addendum 55. False: the photograph dims (`TitheOpacity.heavy`, controller
+    /// ruling: nothing below 55%), the caller passes P-183 as the destination line, no border.
+    /// FIX ROUND 1 (I1): not a button AT ALL (`.disabled` on a plain-style button makes the system
+    /// dim the whole label on top of ours), and ONLY the photograph is dimmed: the name, "Coming
+    /// soon" and the scrim keep full strength.
+    var isAvailable: Bool = true
     var action: () -> Void = {}
 
     var body: some View {
-        Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                TitheCoverPhoto(name: photo, anchor: photoAnchor)
-                LinearGradient(
-                    stops: [
-                        .init(color: TitheDark.ground.opacity(0), location: Metrics.scrimStart),
-                        .init(color: TitheDark.ground.opacity(Metrics.scrimEnd), location: 1.0),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                VStack(alignment: .leading, spacing: Metrics.nameToDestGap) {
-                    Text(name)
-                        .font(TitheTypography.priceFigure)
-                        .tracking(Metrics.nameTracking)
-                        .foregroundStyle(TitheDark.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(Metrics.minimumScale)
-                    Text(destination)
-                        .font(TitheTypography.Handoff.body)
-                        .foregroundStyle(TitheDark.ink80)
-                        .lineLimit(2)
-                }
-                .padding(.horizontal, Metrics.contentInset)
-                .padding(.bottom, Metrics.contentBottom)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(TitheColors.skye.opacity(Metrics.borderOpacity), lineWidth: Metrics.borderWidth)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        if isAvailable {
+            Button(action: action) { content }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(name), \(destination)")
+                // U-7 (UX audit 2026-09-20): the label named the path and its destination but never
+                // said which one is CURRENTLY selected. The visible micro-label the audit also floats
+                // needs a new string and is out of this plan; the trait needs none.
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        } else {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(name), \(destination)")
+                .accessibilityRemoveTraits(.isButton)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(name), \(destination)")
-        // U-7 (UX audit 2026-09-20): the label named the path and its destination but never
-        // said which one is CURRENTLY selected. The visible micro-label the audit also floats
-        // needs a new string and is out of this plan; the trait needs none.
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var content: some View {
+        ZStack(alignment: .bottomLeading) {
+            TitheCoverPhoto(name: photo, anchor: photoAnchor)
+                .opacity(isAvailable ? 1 : TitheOpacity.heavy)
+            LinearGradient(
+                stops: [
+                    .init(color: TitheDark.ground.opacity(0), location: Metrics.scrimStart),
+                    .init(color: TitheDark.ground.opacity(Metrics.scrimEnd), location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(alignment: .leading, spacing: Metrics.nameToDestGap) {
+                Text(name)
+                    .font(TitheTypography.priceFigure)
+                    .tracking(Metrics.nameTracking)
+                    .foregroundStyle(TitheDark.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Metrics.minimumScale)
+                Text(destination)
+                    .font(TitheTypography.Handoff.body)
+                    .foregroundStyle(TitheDark.ink80)
+                    .lineLimit(2)
+            }
+            .padding(.horizontal, Metrics.contentInset)
+            .padding(.bottom, Metrics.contentBottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay {
+            if isSelected {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(TitheColors.skye.opacity(Metrics.borderOpacity), lineWidth: Metrics.borderWidth)
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
     }
 
     enum Metrics {

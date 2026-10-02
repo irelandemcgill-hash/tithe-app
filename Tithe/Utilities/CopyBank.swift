@@ -1685,6 +1685,11 @@ enum CopyBank {
 
             static let screen7CTA = "Continue"
 
+            /// P-183, PROPOSED, addendum 57 (register section T addendum 55; not FINAL until her word).
+            /// The second line of the Philanthropy option on the fork, S2 and the Settings switcher
+            /// while Philanthropy is off (`LaunchAvailability.philanthropy`).
+            static let pathComingSoon = "Coming soon"
+
             // Screen 8 — path-specific setup
             static let screen8RateHeading = "Set your rate."
             static let screen8FutureBody = "Every session holds at this rate. Step away, and it moves."

@@ -216,6 +216,9 @@ final class ReleaseFixtureBoundaryPinTests: XCTestCase {
         "Tithe/Services/FocusAuthorizationService.swift",
         "Tithe/Services/ModelContainerLoader.swift",
         "Tithe/Services/SessionService.swift",
+        // Philanthropy coming soon plan (2026-10-01), T9: `TabSeed.opensMethodSwitcher`, read inside
+        // a plain `#if DEBUG` on the method switcher's presentation. Swept, not exempted.
+        "Tithe/Screens/SettingsView.swift",
     ]
 
     func test_noDebugOnlySeedIsNamedOutsideADebugFenceAnywhereTheFlagReaches() throws {

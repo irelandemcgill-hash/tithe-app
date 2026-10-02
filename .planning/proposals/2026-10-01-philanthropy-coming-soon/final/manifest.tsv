@@ -1,0 +1,19 @@
+name	before/after	device	route
+10 fork	before	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (lane build, tithe-lane-gate)	-titheSeedOnboarding redirect -launchConfig.savingsEnabled YES
+10 fork	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	-titheSeedOnboarding redirect -launchConfig.savingsEnabled YES
+10 fork Fitness chosen	before	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (lane build, tithe-lane-gate)	-titheSeedOnboarding redirect -titheSeedMethod wellbeing -launchConfig.savingsEnabled YES
+10 fork Fitness chosen	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	-titheSeedOnboarding redirect -titheSeedMethod wellbeing -launchConfig.savingsEnabled YES
+10 fork holding cause	before	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (lane build, tithe-lane-gate)	-titheSeedOnboarding redirect -titheSeedMethod cause -launchConfig.savingsEnabled YES
+10 fork holding cause	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	-titheSeedOnboarding redirect -titheSeedMethod cause -launchConfig.savingsEnabled YES
+10 fork savings off	before	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (lane build, tithe-lane-gate)	-titheSeedOnboarding redirect -launchConfig.savingsEnabled NO
+10 fork savings off	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	-titheSeedOnboarding redirect -launchConfig.savingsEnabled NO
+S2	before	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (lane build, tithe-lane-gate)	TITHE_SESSION_PHASE=setup -titheSeedSession commitPaths -launchConfig.savingsEnabled YES
+S2	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	TITHE_SESSION_PHASE=setup -titheSeedSession commitPaths -launchConfig.savingsEnabled YES
+S2 holding cause	before	not captured	not captured: -titheSeedMethod after -titheSeedSession is a T9 addition, absent from the pre-change build
+S2 holding cause	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	TITHE_SESSION_PHASE=setup -titheSeedSession commitPaths -titheSeedMethod cause -launchConfig.savingsEnabled YES
+S2 savings off	before	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (lane build, tithe-lane-gate)	TITHE_SESSION_PHASE=setup -titheSeedSession commitPaths -launchConfig.savingsEnabled NO
+S2 savings off	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	TITHE_SESSION_PHASE=setup -titheSeedSession commitPaths -launchConfig.savingsEnabled NO
+Settings switcher	before	not captured	not captured: -titheSeedMethodSwitcher is a T9 addition, absent from the pre-change build
+Settings switcher	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	TITHE_SESSION_PHASE=idle TITHE_START_METHOD=future -titheSeedMethodSwitcher -launchConfig.savingsEnabled YES
+Settings switcher holding cause	before	not captured	not captured: -titheSeedMethodSwitcher is a T9 addition, absent from the pre-change build
+Settings switcher holding cause	after	iPhone 17 (84F742DF-733A-4D40-ABFF-718C89FB3DE4), iOS 26.2 (branch head 54d4846b, tithe-phil)	TITHE_SESSION_PHASE=idle TITHE_START_METHOD=cause -titheSeedMethodSwitcher -launchConfig.savingsEnabled YES

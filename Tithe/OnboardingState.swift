@@ -73,6 +73,56 @@ enum TitheMethod: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+// MARK: - Launch availability
+
+/// What a member may CHOOSE at launch. Register section T addendum 55 (2026-10-01), her words:
+/// "plan Philanthropy coming soon"; item 5, delegated: an in-app launch constant, not a server
+/// switch (no edit to the gated `LaunchConfigService`, no network, no accidental flip, and turning
+/// Philanthropy on warrants its own App Review look, Guideline 3.2.1(vi)).
+///
+/// THE ONE SOURCE OF TRUTH. Every chooser and every door into an hour reads `philanthropy` through
+/// this enum; pure functions take it as a defaulted parameter (`= LaunchAvailability.philanthropy`,
+/// never a literal) so tests can pass both values. Pinned by `KillSwitchPathFilterTests`.
+///
+/// Philanthropy stays DRAWN (shown as "Coming soon") and is not SELECTABLE. Nothing here writes
+/// or clears a stored method: a device that already holds `.cause` keeps it, is never offered it,
+/// and starts no hour on it until the member picks a live path.
+enum LaunchAvailability {
+    /// Philanthropy (`.cause`) at launch. Turning it on is this one line, plus re-baselining the
+    /// launch-state pins that read the constant's default (measured by flipping it, 2026-10-02):
+    ///   - `CalendarServiceTests`: `testACalendarTriggerOnAComingSoonPathStartsNothing`,
+    ///     `testTheCommitBodyRefusesAStoredComingSoonPathAndStartsNothing`
+    ///   - `KillSwitchPathFilterTests`: `testPhilanthropyIsComingSoonAtLaunch`,
+    ///     `testPhilanthropyIsDrawnButNotSelectable`, `testTheOptionStateTable`,
+    ///     `testTheForkCannotCommitPhilanthropy`, `testAStoredCauseIsNeitherPreselectedNorStartable`,
+    ///     `testOneConstantAndTheWholeAppReadsIt`
+    ///   - `SessionLoopPinTests`: `test_storedCauseRoutesThroughS2WhilePhilanthropyIsComingSoon`
+    /// It also needs an app update, and its own App Review look (Guideline 3.2.1(vi)).
+    static let philanthropy = false
+
+    /// True for `.cause` while Philanthropy is off: drawn, dimmed, "Coming soon", not a button.
+    static func isComingSoon(_ method: TitheMethod?,
+                             philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> Bool {
+        method == .cause && !philanthropyAvailable
+    }
+
+    /// The method a chooser may preselect: the stored one, unless it is coming soon. A stored
+    /// Future while savings is dark still stands (the shipped Settings switcher's precedent).
+    static func preselection(_ stored: TitheMethod?,
+                             philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> TitheMethod? {
+        isComingSoon(stored, philanthropyAvailable: philanthropyAvailable) ? nil : stored
+    }
+
+    /// The doors into an hour that have no chooser (a scheduled block, the watch, a calendar
+    /// event) ask this before `startSession`. False only when the STORED method is coming soon;
+    /// every other refusal stays the engine's own (`SessionService.canStartSession`).
+    static func storedMethodMayStartAnHour(defaults: UserDefaults = AppGroup.defaults,
+                                           philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> Bool {
+        let stored = defaults.string(forKey: AppGroup.Keys.selectedMethod).flatMap(TitheMethod.init(rawValue:))
+        return !isComingSoon(stored, philanthropyAvailable: philanthropyAvailable)
+    }
+}
+
 enum OnboardingScreen: Int, CaseIterable {
     case thesis = 0
     case problem

@@ -186,6 +186,11 @@ enum SessionSeed {
         guard let node = node(arguments: arguments) else { return false }
         state.isOnboardingComplete = true
         state.selectedMethod = method(for: node)
+        // Philanthropy coming soon plan (2026-10-01), T9: `-titheSeedMethod <name>` overrides the
+        // node's method, so S2 can be captured for a member who still holds `.cause`.
+        if let m = arguments.value(after: "-titheSeedMethod").flatMap(OnboardingSeed.method(named:)) {
+            state.selectedMethod = m
+        }
         state.titheAmount = 25
         if let charity = charity(for: node) {
             state.selectedCharity = charity

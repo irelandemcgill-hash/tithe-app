@@ -52,6 +52,13 @@ enum TabSeed {
     static let scheduleTabIndex = 1
     static let clarityTabIndex = 2
     static let communityTabIndex = 3
+    static let profileTabIndex = 4
+
+    /// Philanthropy coming soon plan (2026-10-01), T9: `-titheSeedMethodSwitcher` opens the Settings
+    /// tab and presents the method switcher on appear, so it can be captured without a tap.
+    static func opensMethodSwitcher(arguments: [String]) -> Bool {
+        arguments.contains("-titheSeedMethodSwitcher")
+    }
 
     /// Every name `node(arguments:)` accepts maps to one of the three non-Home tabs this plan
     /// owns; the `default` arm is unreachable through that guard and returns Home's own index

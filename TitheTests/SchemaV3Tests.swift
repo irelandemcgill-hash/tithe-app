@@ -421,7 +421,16 @@ final class AuditPersonalizationV4Tests: XCTestCase {
         )
         let recommendation = engine.recommendation()
 
-        XCTAssertEqual(recommendation?.method, .cause)
-        XCTAssertEqual(recommendation?.rationale, "Your attention is worth more than what this gives you.")
+        // DATED CORRECTION 2026-10-01 (register section T addendum 55): the shell now feeds
+        // `LaunchAvailability.philanthropy` into the engine, so while Philanthropy is coming soon
+        // the inspiration/emptier rule proposes nothing. The rule itself (verbatim rationale) is
+        // pinned on the pure engine in `RedirectRecommendationEngineTests`; this test keeps the
+        // end-to-end path honest in both states of the constant.
+        if LaunchAvailability.philanthropy {
+            XCTAssertEqual(recommendation?.method, .cause)
+            XCTAssertEqual(recommendation?.rationale, "Your attention is worth more than what this gives you.")
+        } else {
+            XCTAssertNil(recommendation, "Philanthropy is coming soon: the card must not propose it")
+        }
     }
 }

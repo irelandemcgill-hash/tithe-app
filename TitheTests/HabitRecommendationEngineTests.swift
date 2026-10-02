@@ -194,6 +194,10 @@ final class RedirectRecommendationEngineTests: XCTestCase {
     private typealias Engine = RedirectRecommendationEngine
     private typealias Response = AuditQuestionBank.UniversalQuestion.Response
 
+    /// DATED 2026-10-01 (register section T addendum 55): `philanthropyAvailable` defaults to true
+    /// HERE (a test fixture, outside the app scan), so these tests keep reading "while
+    /// Philanthropy is live"; the app default is the launch constant (false) and is pinned in
+    /// `KillSwitchPathFilterTests`.
     private func signals(
         intent: String? = nil,
         pattern: String? = nil,
@@ -202,7 +206,8 @@ final class RedirectRecommendationEngineTests: XCTestCase {
         current: TitheMethod? = nil,
         configured: Set<TitheMethod> = [],
         calendarTitle: String? = nil,
-        hour: Int = 10
+        hour: Int = 10,
+        philanthropyAvailable: Bool = true
     ) -> Engine.Signals {
         Engine.Signals(
             primaryUseIntent: intent,
@@ -212,7 +217,8 @@ final class RedirectRecommendationEngineTests: XCTestCase {
             currentMethod: current,
             configuredMethods: configured,
             calendarEventTitle: calendarTitle,
-            hourOfDay: hour
+            hourOfDay: hour,
+            philanthropyAvailable: philanthropyAvailable
         )
     }
 

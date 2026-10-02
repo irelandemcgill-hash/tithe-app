@@ -277,7 +277,9 @@ struct MethodSwitcherSheet: View {
     static let methods: [TitheMethod] = TitheMethod.allCases
 
     private func isSelectable(_ m: TitheMethod) -> Bool {
-        m != .future || LaunchConfigService.shared.savingsEnabled
+        // DATED 2026-10-01 (register section T addendum 55): Philanthropy is shown, dimmed, as
+        // "Coming soon", and is not selectable. The savings rule is unchanged.
+        (m != .future || LaunchConfigService.shared.savingsEnabled) && !LaunchAvailability.isComingSoon(m)
     }
 
     private var needsCharity: Bool { method == .cause && charity == nil }
@@ -320,18 +322,26 @@ struct MethodSwitcherSheet: View {
                         ForEach(Self.methods) { m in
                             SilverCard(
                                 name: CopyBank.Redesign.Onboarding.redirectLabel(for: m),
-                                subtitle: isSelectable(m)
-                                    ? CopyBank.Redesign.Onboarding.redirectSublabel(for: m)
-                                    // CMO-flagged inline copy (dual-track policy).
-                                    : "Opens when savings activates.",
-                                isSelected: method == m
+                                subtitle: LaunchAvailability.isComingSoon(m)
+                                    ? CopyBank.Redesign.Onboarding.pathComingSoon   // P-183, PROPOSED
+                                    : isSelectable(m)
+                                        ? CopyBank.Redesign.Onboarding.redirectSublabel(for: m)
+                                        // CMO-flagged inline copy (dual-track policy).
+                                        : "Opens when savings activates.",
+                                isSelected: method == m,
+                                isAvailable: isSelectable(m)
                             ) {
                                 guard !sessionActive, isSelectable(m) else { return }
                                 TitheHaptics.selection()
                                 method = m
                             }
-                            .opacity(isSelectable(m) ? 1 : 0.45)
-                            .accessibilityHint(isSelectable(m) ? "" : "Not yet available")
+                            // Controller ruling 2026-10-01: the dim is `TitheOpacity.heavy` (0.6), not
+                            // the literal 0.45 (nothing below 55%); fix round 1 (I2) moved it inside
+                            // `SilverCard` (fill and name only, so the subtitle keeps full ink).
+                            // Fix round 1 (C1): an unavailable card is a disabled control (the trait
+                            // carries the state, so no hint); the unregistered "Not yet available"
+                            // hint is no longer used here.
+                            .accessibilityHint("")
                         }
 
                         if method == .cause {
@@ -388,7 +398,9 @@ struct MethodSwitcherSheet: View {
             }
         }
         .onAppear {
-            method = state.selectedMethod
+            // Register section T addendum 55: a stored `.cause` is not preselected, so Save waits
+            // for a live pick and closing the sheet writes nothing.
+            method = LaunchAvailability.preselection(state.selectedMethod)
             charity = state.selectedCharity
         }
     }

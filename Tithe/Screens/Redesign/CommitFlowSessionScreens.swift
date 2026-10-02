@@ -89,12 +89,16 @@ struct CommitPathsScreen: View {
                     // marked current (the shipped Settings switcher's posture,
                     // `Screen6_Redirect.swift:279`). The onboarding fork filters by the same rule.
                     ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
+                        // Register section T addendum 55: Philanthropy is drawn as "Coming soon", is
+                        // never current and never picked.
+                        let option = RedesignPathMapping.optionState(path, availableLine: destination(for: path), selected: selected)
                         TithePathPanel(
                             name: path.name,
-                            destination: destination(for: path),
+                            destination: option.line,
                             photo: Metrics.photoAsset(for: path),
-                            isSelected: path == selected,
-                            action: { pickAction(path) }
+                            isSelected: option.isSelected,
+                            isAvailable: option.isAvailable,
+                            action: { if option.isAvailable { pickAction(path) } }
                         )
                         .frame(maxHeight: .infinity)
                     }

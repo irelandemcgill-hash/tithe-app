@@ -133,6 +133,7 @@ final class CalendarServiceTests: XCTestCase {
             // The chokepoint gate reads this. Cleared on both sides so a
             // neighbour suite inherits the honest default (absent == false).
             AppGroup.Keys.isOnboardingComplete,
+            AppGroup.Keys.selectedMethod,
         ]
         for key in keys {
             AppGroup.defaults.removeObject(forKey: key)
@@ -291,6 +292,50 @@ final class CalendarServiceTests: XCTestCase {
         )
         // A successful start clears the staged event so stale metadata never lingers.
         XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent))
+    }
+
+    /// Register section T addendum 55. A calendar event that begins while the stored path is coming
+    /// soon starts nothing, and the staged event stays for the next rescan.
+    ///
+    /// *** NAMED MUTANT `start-guard-calendar` (drop the guard in `triggerIfAllowed`): dies here. ***
+    func testACalendarTriggerOnAComingSoonPathStartsNothing() async throws {
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        XCTAssertEqual(sessionService.phase, .idle)
+        try stageBlockedApps()
+        AppGroup.defaults.set(Data([0x7B, 0x7D]), forKey: AppGroup.Keys.calendarPendingEvent)
+        AppGroup.defaults.set(TitheMethod.cause.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        let service = makeService(sessionService: sessionService)
+        let started = await service.triggerIfAllowed(proxy: makeProxy(startingIn: -1, endingIn: 1800))
+
+        XCTAssertFalse(started)
+        XCTAssertEqual(sessionService.phase, .idle, "no hour begins on a coming-soon path")
+        XCTAssertNotNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent), "the next rescan retries")
+    }
+
+    /// Register section T addendum 55, backstop (defense in depth). Routing is the primary gate; the
+    /// shared commit body behind S3 refuses a stored coming-soon path on its own. Onboarding is
+    /// complete (setUp), so only the guard separates this from a real start.
+    ///
+    /// *** NAMED MUTANT `backstop-removed` (the guard deleted from `SetupFlowView.commitAndStartSession`):
+    /// dies here. ***
+    func testTheCommitBodyRefusesAStoredComingSoonPathAndStartsNothing() throws {
+        XCTAssertFalse(LaunchAvailability.philanthropy, "the launch constant is false: .cause is coming soon")
+        try stageBlockedApps()
+        AppGroup.defaults.set(TitheMethod.cause.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        XCTAssertEqual(sessionService.phase, .idle)
+
+        let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)
+
+        XCTAssertFalse(started)
+        XCTAssertEqual(sessionService.phase, .idle, "nothing starts on a coming-soon path")
+        XCTAssertEqual(sessionStore.recordedSessions.count, 0)
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource), "no source recorded")
+        XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod), TitheMethod.cause.rawValue,
+                       "the stored value is never rewritten")
     }
 
     // MARK: - Test 3c: The third door — a calendar trigger before onboarding

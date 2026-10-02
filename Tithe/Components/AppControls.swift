@@ -21,9 +21,11 @@ import SwiftUI
 /// already-shipped pills until they migrate to `AppPressStyle`.
 struct PressOpacityStyle: ButtonStyle {
     var pressedOpacity: Double = 0.85
+    /// Fix round 1 (C1, 2026-10-01): a disabled control draws no pressed state.
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? pressedOpacity : 1)
+            .opacity(configuration.isPressed && isEnabled ? pressedOpacity : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
@@ -505,9 +507,16 @@ struct SilverCard: View {
     let name: String
     let subtitle: String
     let isSelected: Bool
+    /// Fix round 1 (C1/M1, 2026-10-01). False: a disabled control (VoiceOver hears it as dimmed),
+    /// no arrow glyph, no hint. The default leaves every other card unchanged.
+    var isAvailable: Bool = true
     let action: () -> Void
 
     private let cardHeight: CGFloat = 156
+
+    /// Fix round 1 (I2): an unavailable card dims its fill and its name (>= 55%), never its
+    /// subtitle, so "Coming soon" keeps full ink on the dimmed fill.
+    private var dim: Double { isAvailable ? 1 : TitheOpacity.heavy }
 
     var body: some View {
         Button(action: action) {
@@ -520,16 +529,18 @@ struct SilverCard: View {
                 Text(name)
                     .font(.custom(AppFont.blackFace, size: 26))
                     .tracking(AppFont.Track.displaySection)
-                    .foregroundColor(AppColor.ink)        // card is now light → ink title
+                    .foregroundColor(AppColor.ink.opacity(dim))        // card is now light → ink title
                 Text(subtitle)
                     .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)      // light card → ink body
+                    // Fix round 1 (I2): an unavailable card is dimmed by its caller, and ink62 under
+                    // that dim read 2.4:1; its subtitle is full ink so it clears 4.5:1 after the dim.
+                    .foregroundColor(isAvailable ? AppColor.ink62 : AppColor.ink)      // light card → ink body
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(Space.md)
             .padding(.top, 34 + Space.md) // stay clear of the badge/affordance row
             .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .bottomLeading)
-            .background(AppGradient.silverCard)
+            .background(AppGradient.silverCard.opacity(dim))
             // Top row — CHOSEN badge (left) + glass affordance (right).
             .overlay(alignment: .top) {
                 HStack(alignment: .top) {
@@ -544,7 +555,7 @@ struct SilverCard: View {
                             .clipShape(Capsule())
                     }
                     Spacer(minLength: 0)
-                    affordance
+                    if isAvailable { affordance }
                 }
                 .padding(Space.md)
             }
@@ -557,10 +568,11 @@ struct SilverCard: View {
             .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         }
         .buttonStyle(PressOpacityStyle(pressedOpacity: 0.92))
+        .disabled(!isAvailable)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name). \(subtitle)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("Double tap to choose")
+        .accessibilityHint(isAvailable ? "Double tap to choose" : "")
     }
 
     private var affordance: some View {

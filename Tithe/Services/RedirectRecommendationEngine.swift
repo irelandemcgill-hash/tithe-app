@@ -92,6 +92,9 @@ final class RedirectRecommendationEngine {
         /// 2026-09-19. Defaulted `true` so every existing construction reads as today's
         /// behaviour and only the shell, which knows the live flag, can withdraw savings.
         var savingsEnabled: Bool = true
+        /// Register section T addendum 55: Philanthropy at launch. The shell passes the constant;
+        /// the default IS the constant, never a literal.
+        var philanthropyAvailable: Bool = LaunchAvailability.philanthropy
     }
 
     // MARK: - Dependencies
@@ -167,11 +170,15 @@ final class RedirectRecommendationEngine {
     /// (`SessionSetupPeripherals.swift:244`), which is the App Group key `SessionService`
     /// reads to route a consequence, so an ungated card is a way onto the savings rail while
     /// it is dark. The same mirror as the two choosers: `!= .future || savingsEnabled`.
+    /// And Philanthropy while it is coming soon (register section T addendum 55): the card's CTA
+    /// writes the same stored method, so a proposed `.cause` would put a member on a path no
+    /// chooser lets them pick.
     private static func validated(
         _ candidate: RedirectRecommendation,
         _ signals: Signals
     ) -> RedirectRecommendation? {
         guard candidate.method != .future || signals.savingsEnabled,
+              candidate.method != .cause || signals.philanthropyAvailable,
               signals.configuredMethods.contains(candidate.method),
               candidate.method != signals.currentMethod else { return nil }
         return candidate
@@ -225,7 +232,8 @@ final class RedirectRecommendationEngine {
             configuredMethods: configuredMethods(),
             calendarEventTitle: stagedCalendarEventTitle(now: now),
             hourOfDay: Calendar.current.component(.hour, from: now),
-            savingsEnabled: LaunchConfigService.shared.savingsEnabled
+            savingsEnabled: LaunchConfigService.shared.savingsEnabled,
+            philanthropyAvailable: LaunchAvailability.philanthropy
         )
     }
 

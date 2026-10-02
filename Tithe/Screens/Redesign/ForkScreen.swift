@@ -132,9 +132,13 @@ struct ForkScreen: View {
     /// this screen actually drew. It is also not the Settings switcher's case — that sheet
     /// keeps Future VISIBLE while dark (`Screen6_Redirect.swift:266-281`), so its preselected
     /// Future is something the member can see and re-save. Here it is not drawn at all.
-    static func canContinue(selection: RedesignOnboardingPath?, savingsEnabled: Bool) -> Bool {
+    static func canContinue(selection: RedesignOnboardingPath?, savingsEnabled: Bool,
+                            philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> Bool {
         guard let selection else { return false }
-        return RedesignPathMapping.offeredPaths(savingsEnabled: savingsEnabled).contains(selection)
+        // DATED 2026-10-01 (register section T addendum 55): the SELECTABLE list, not the drawn
+        // one, so a resumed `.cause` seed (drawn, coming soon) commits nothing.
+        return RedesignPathMapping.selectablePaths(savingsEnabled: savingsEnabled,
+                                                   philanthropyAvailable: philanthropyAvailable).contains(selection)
     }
 
     // MARK: - pathCells — "in this order and never another": Future, Fitness, Philanthropy.
@@ -143,13 +147,16 @@ struct ForkScreen: View {
     // is unchanged — `offeredPaths` filters and never reorders — and with savings dark the
     // member sees Fitness and Philanthropy as equal peers, with no placeholder cell and no
     // line explaining the absence.
+    // Register section T addendum 55: Philanthropy is drawn as "Coming soon" and is not a button.
     private var pathCells: some View {
         VStack(spacing: TithePathCell.Metrics.gap) {
             ForEach(RedesignPathMapping.offeredPaths(savingsEnabled: launchConfig.savingsEnabled), id: \.self) { path in
+                let option = RedesignPathMapping.optionState(path, availableLine: path.line, selected: selection)
                 TithePathCell(
                     name: path.name,
-                    line: path.line,
-                    isSelected: selection == path
+                    line: option.line,
+                    isSelected: option.isSelected,
+                    isAvailable: option.isAvailable
                 ) {
                     selection = path
                 }

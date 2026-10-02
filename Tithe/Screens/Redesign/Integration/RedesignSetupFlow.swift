@@ -172,8 +172,12 @@ struct RedesignSetupFlow: View {
     }
 
     /// Item 3's rule. A nil method is drawn as Future (`?? .future`), so it counts as Future.
-    static func mustChoosePathFirst(method: TitheMethod?, savingsEnabled: Bool) -> Bool {
-        !savingsEnabled && (method ?? .future) == .future
+    /// DATED 2026-10-01 (register section T addendum 55): a stored `.cause` while Philanthropy is
+    /// coming soon also goes through S2 first, so no hour begins on it.
+    static func mustChoosePathFirst(method: TitheMethod?, savingsEnabled: Bool,
+                                    philanthropyAvailable: Bool = LaunchAvailability.philanthropy) -> Bool {
+        (!savingsEnabled && (method ?? .future) == .future)
+            || LaunchAvailability.isComingSoon(method, philanthropyAvailable: philanthropyAvailable)
     }
 
     /// F5 (fix round 2): resets the request-scoped fields on dismiss — see
@@ -203,7 +207,13 @@ struct RedesignSetupFlow: View {
             // the cover as before; a refused one keeps it up and states why, read from the reason
             // `SessionService` published (`lastStartRefusal`; read, the engine is not edited).
             let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)
-            refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: sessionService.lastStartRefusal)
+            // Fix round (2026-10-02): the backstop in `commitAndStartSession` refuses before the
+            // engine runs, so a stored coming-soon path must not borrow an earlier refusal's reason.
+            let refusal = RedesignSessionLoopMapping.commitRefusal(
+                published: sessionService.lastStartRefusal,
+                storedMethodMayStart: LaunchAvailability.storedMethodMayStartAnHour()
+            )
+            refusalNotice = RedesignSessionLoopMapping.startRefusalNotice(started: started, refusal: refusal)
             if started {
                 dismiss()
             } else if let refusalNotice {
