@@ -442,7 +442,7 @@ enum RedesignSessionLoopMapping {
 
     // RETIRED 2026-10-01 (her handoff, addendum 56): E8c's figure is its hero (carriedRows).
 
-    /// E8's block rows: one per goal still short (else every goal on record), each "3,200" /
+    /// E8's block rows: one per goal still short (none when every goal is met; never a met goal), each "3,200" /
     /// "of 8,000" / "steps delivered" / its own track, as H11 Carried draws one.
     static func carriedRows(components: [FitnessComponent]) -> [ConsequenceCarriedScreen.Row] {
         // B2 review minor: no goal short draws no row, never a met goal.
