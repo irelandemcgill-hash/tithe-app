@@ -1032,8 +1032,13 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         let counting = try XCTUnwrap(Self.balanced(e7, from: "private var countingColumn: some View {"))
         let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
         let noGoal = try XCTUnwrap(Self.balanced(e7, from: "private var noGoalColumn: some View {"))
+        XCTAssertTrue(counting.contains("if figure == nil { untilLineView.accessibilityFocused($leadFocused) } else { untilLineView }"))
         for (name, column) in [("counting", counting), ("reading", reading), ("noGoal", noGoal)] {
-            XCTAssertEqual(column.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, 1, "\(name) has one lead")
+            // Fix round 2: with every goal met there is no figure, so the counting lead falls to the
+            // until-line (a second, mutually exclusive binding).
+            //
+            // *** NAMED MUTANT `n3-no-figureless-lead` (the until-line's binding deleted): dies. ***
+            XCTAssertEqual(column.components(separatedBy: ".accessibilityFocused($leadFocused)").count - 1, name == "counting" ? 2 : 1, "\(name) has one lead")
         }
     }
 

@@ -353,7 +353,8 @@ struct EarnBackScreen: View {
             }
             Track(fraction: goal.fraction)
         }
-        untilLineView
+        // With every goal met there is no figure, so the lead (and VoiceOver's focus) is the until-line.
+        if figure == nil { untilLineView.accessibilityFocused($leadFocused) } else { untilLineView }
         Spacer(minLength: 0)
         carryForwardLink
     }
