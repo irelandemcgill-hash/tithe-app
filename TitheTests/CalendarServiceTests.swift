@@ -314,6 +314,30 @@ final class CalendarServiceTests: XCTestCase {
         XCTAssertNotNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent), "the next rescan retries")
     }
 
+    /// Register section T addendum 55, backstop (defense in depth). Routing is the primary gate; the
+    /// shared commit body behind S3 refuses a stored coming-soon path on its own. Onboarding is
+    /// complete (setUp), so only the guard separates this from a real start.
+    ///
+    /// *** NAMED MUTANT `backstop-removed` (the guard deleted from `SetupFlowView.commitAndStartSession`):
+    /// dies here. ***
+    func testTheCommitBodyRefusesAStoredComingSoonPathAndStartsNothing() throws {
+        XCTAssertFalse(LaunchAvailability.philanthropy, "the launch constant is false: .cause is coming soon")
+        try stageBlockedApps()
+        AppGroup.defaults.set(TitheMethod.cause.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        XCTAssertEqual(sessionService.phase, .idle)
+
+        let started = SetupFlowView.commitAndStartSession(sessionService: sessionService)
+
+        XCTAssertFalse(started)
+        XCTAssertEqual(sessionService.phase, .idle, "nothing starts on a coming-soon path")
+        XCTAssertEqual(sessionStore.recordedSessions.count, 0)
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource), "no source recorded")
+        XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod), TitheMethod.cause.rawValue,
+                       "the stored value is never rewritten")
+    }
+
     // MARK: - Test 3c: The third door — a calendar trigger before onboarding
 
     /// The entry point the build-28 invariant did not reach on its first pass.

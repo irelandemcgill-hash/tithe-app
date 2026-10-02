@@ -531,6 +531,26 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "Begin is not lit for a start the phone will refuse (the audit P0-1 lesson)")
     }
 
+    /// Defense in depth (register section T addendum 55, backstop). The behaviour pin lives in
+    /// `CalendarServiceTests.testTheCommitBodyRefusesAStoredComingSoonPathAndStartsNothing` (it owns the
+    /// onboarding fixture a real start needs); this is its source-order half.
+    ///
+    /// *** NAMED MUTANT `backstop-removed` (the guard deleted from `commitAndStartSession`): dies in
+    /// both. ***
+    func testTheCommitBodyBackstopIsItsFirstStatement() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SetupFlowView.swift"))
+        let signature = "static func commitAndStartSession(sessionService: SessionService) -> Bool {"
+        let body = try XCTUnwrap(code.range(of: signature).map { String(code[$0.upperBound...]) })
+        let first = body.drop { $0.isWhitespace }
+        XCTAssertTrue(first.hasPrefix("guard LaunchAvailability.storedMethodMayStartAnHour() else {"),
+                      "the backstop is the first statement of the shared commit body")
+        let guardEnd = try XCTUnwrap(body.range(of: "return false\n"))
+        let rest = body[guardEnd.upperBound...]
+        let read = try XCTUnwrap(rest.range(of: "SessionPreferencesStore()"), "the body's own reads follow the guard")
+        XCTAssertLessThan(body.distance(from: body.startIndex, to: guardEnd.lowerBound),
+                          body.distance(from: body.startIndex, to: read.lowerBound))
+    }
+
     #if DEBUG
     /// Capture aids for T10. Parsed and scanned only: running `SessionSeed.applyOnboarding` here
     /// would write onboarding, charity and fitness keys into the shared App Group.
@@ -633,6 +653,8 @@ final class KillSwitchPathFilterTests: XCTestCase {
 
     /// Every consumer of the launch constant. Each later task appends its file in its own commit;
     /// T10 checks the final list is exactly these seven.
+    /// DATED 2026-10-02 (register section T addendum 55, backstop): eight now, the shared commit
+    /// body in `SetupFlowView` reads the same guard.
     private static let availabilityReaders: [String] = [
         "Tithe/Screens/Redesign/Integration/RedesignPathMapping.swift",   // T2
         "Tithe/Screens/Screen6_Redirect.swift",   // T5
@@ -641,6 +663,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
         "Tithe/TitheApp.swift",   // T8
         "Tithe/Services/CalendarService.swift",   // T8
         "Tithe/Services/WatchSessionBridge.swift",   // T8
+        "Tithe/Screens/SetupFlowView.swift",   // backstop, 2026-10-02
     ]
 
     private static let filteredForEach =

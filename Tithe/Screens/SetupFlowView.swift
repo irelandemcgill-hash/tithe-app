@@ -249,6 +249,11 @@ struct SetupFlowView: View {
     /// shipped caller (`commitAndStartSession()` below) is unchanged.
     @discardableResult
     static func commitAndStartSession(sessionService: SessionService) -> Bool {
+        // Register section T addendum 55, backstop: routing (mustChoosePathFirst) is the primary gate.
+        guard LaunchAvailability.storedMethodMayStartAnHour() else {
+            TitheLog.session.error("Setup commit refused: the stored path is coming soon")
+            return false
+        }
         let duration = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
         var activitySelection = FamilyActivitySelection()
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
