@@ -478,6 +478,13 @@ final class CalendarService: ObservableObject {
             return false
         }
 
+        // Register section T addendum 55: no hour begins on a stored path that is coming soon. The
+        // staged event is left in place, as for any refused start, so the next rescan retries.
+        guard LaunchAvailability.storedMethodMayStartAnHour() else {
+            TitheLog.calendar.notice("Calendar start refused: the stored path is coming soon")
+            return false
+        }
+
         let started = sessionService?.startSession(
             durationMinutes: durationMinutes,
             activitySelection: selection,

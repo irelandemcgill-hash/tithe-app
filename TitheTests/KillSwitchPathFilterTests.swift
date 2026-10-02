@@ -513,6 +513,24 @@ final class KillSwitchPathFilterTests: XCTestCase {
                       "an unreadable value is not a coming-soon path; the engine's nil handling applies, unchanged")
     }
 
+    /// The three doors into an hour that have no chooser. Each asks the one guard BEFORE the engine.
+    ///
+    /// *** NAMED MUTANTS `start-guard-schedule`, `start-guard-watch` (drop either guard) and
+    /// `watch-begin-lit` (drop the clause from `canStartRemotely`): each dies. ***
+    func testHoursStartedOutsideTheAppCarryNoComingSoonPath() throws {
+        let app = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/TitheApp.swift"))
+        let guardCall = "guard LaunchAvailability.storedMethodMayStartAnHour() else"
+        let schedule = try XCTUnwrap(app.range(of: "scheduleSvc.startScheduledSession = {").map { String(app[$0.upperBound...].prefix(1_200)) })
+        let sGuard = try XCTUnwrap(schedule.range(of: guardCall)), sStart = try XCTUnwrap(schedule.range(of: "sessionSvc?.startSession("))
+        XCTAssertLessThan(sGuard.lowerBound, sStart.lowerBound, "the schedule door asks before the engine")
+        let watch = try XCTUnwrap(app.range(of: "WatchSessionBridge.shared.onStartRequest = {").map { String(app[$0.upperBound...].prefix(2_400)) })
+        let wGuard = try XCTUnwrap(watch.range(of: guardCall)), wStart = try XCTUnwrap(watch.range(of: "sessionSvc.startSession(durationMinutes: minutes"))
+        XCTAssertLessThan(wGuard.lowerBound, wStart.lowerBound, "the watch door asks before the engine")
+        let bridge = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/WatchSessionBridge.swift"))
+        XCTAssertTrue(bridge.contains("BlockedApps.persistedSelection != nil && LaunchAvailability.storedMethodMayStartAnHour()"),
+                      "Begin is not lit for a start the phone will refuse (the audit P0-1 lesson)")
+    }
+
     /// Drawn is `offeredPaths` (unchanged, savings only); chosen is `selectablePaths`.
     ///
     /// *** NAMED MUTANTS `lp-offered-drops-cause` (`offeredPaths` also filters Philanthropy, so it
@@ -588,7 +606,9 @@ final class KillSwitchPathFilterTests: XCTestCase {
         "Tithe/Screens/Screen6_Redirect.swift",   // T5
         "Tithe/Services/RedirectRecommendationEngine.swift",   // T6
         "Tithe/Screens/Redesign/Integration/RedesignSetupFlow.swift",   // T7
-        // T8: "Tithe/TitheApp.swift", "Tithe/Services/CalendarService.swift", "Tithe/Services/WatchSessionBridge.swift",
+        "Tithe/TitheApp.swift",   // T8
+        "Tithe/Services/CalendarService.swift",   // T8
+        "Tithe/Services/WatchSessionBridge.swift",   // T8
     ]
 
     private static let filteredForEach =

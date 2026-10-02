@@ -255,7 +255,8 @@ struct TitheApp: App {
         // calendar all funnel through, whose own `canStartSession` refuses while any session
         // lifecycle is in progress and while an obligation is outstanding (ruling B-10 (1), (3)).
         // `TitheApp` adds no gate of its own; a second gate here would be a copy of that judgement
-        // that could drift from it.
+        // that could drift from it. DATED 2026-10-01: one gate, for a stored path that is coming
+        // soon (register section T addendum 55); see the closure.
         //
         // It passes a duration and a selection and NOTHING ELSE: the engine writes the member's
         // standing method and amount itself, so adoption never decides what an early exit costs.
@@ -267,9 +268,18 @@ struct TitheApp: App {
         // actor — but the stored closure's type cannot say so.
         scheduleSvc.startScheduledSession = { [weak sessionSvc] minutes, selection in
             MainActor.assumeIsolated {
-                sessionSvc?.startSession(durationMinutes: minutes,
-                                         activitySelection: selection,
-                                         source: .scheduled) ?? false
+                // DATED 2026-10-01 (register section T addendum 55): the one gate TitheApp adds here,
+                // and it is not the engine's judgement copied: a block adopted on a stored path that
+                // is coming soon would run the gift path at an early exit. It starts nothing, and the
+                // block is not marked consumed (`ScheduleService.ingest`'s refusal arm), so it is
+                // offered again once the member has chosen a live path in the app.
+                guard LaunchAvailability.storedMethodMayStartAnHour() else {
+                    TitheLog.schedule.notice("Scheduled start refused: the stored path is coming soon")
+                    return false
+                }
+                return sessionSvc?.startSession(durationMinutes: minutes,
+                                                activitySelection: selection,
+                                                source: .scheduled) ?? false
             }
         }
         _scheduleService = StateObject(wrappedValue: scheduleSvc)
@@ -334,6 +344,13 @@ struct TitheApp: App {
             }
             guard let selection = BlockedApps.persistedSelection else {
                 TitheLog.session.error("Watch start refused — no persisted app selection; a session without shields must never carry a consequence")
+                return
+            }
+            // Register section T addendum 55: no hour begins on a stored path that is coming soon.
+            // `canStartRemotely` dims Begin for the same reason; this is the backstop for a stale
+            // watch context.
+            guard LaunchAvailability.storedMethodMayStartAnHour() else {
+                TitheLog.session.error("Watch start refused: the stored path is coming soon")
                 return
             }
             sessionSvc.startSession(durationMinutes: minutes, activitySelection: selection)
