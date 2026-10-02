@@ -1049,3 +1049,9 @@ Strings, read narrowly:
 - **PROPOSED, built PROPOSED and not FINAL until her word:** P-182 and P-183.
 
 Nothing lands before her word on the pictures.
+
+**§T addendum 57, CLARIFIED 2026-10-02 (controller, from the final review of `staged/u2m4-handoff`).** Of the two strings addendum 57 marks PROPOSED:
+- **P-182** is E7's time-only line, "Apps stay shielded until %@.", from the U2/M4 handoff plan.
+- **P-183** is "Coming soon", from the Philanthropy plan.
+
+That numbering matches the code on both branches.
