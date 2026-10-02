@@ -526,7 +526,10 @@ struct EarnBackScreen: View {
         /// Her no-goal headline and line: the FINAL unreadable sub (Clarity's L3, the one H9 and
         /// U2F I4 reuse), split one sentence per line as her frame draws it. One source, not retyped.
         static var unreadableHeadline: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[0] }
-        static var unreadableLine: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[1] }
+        /// Everything after the first sentence, so a one-sentence source cannot trap on `[1]` (fix round 3).
+        static var unreadableLine: String {
+            RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub).dropFirst().joined(separator: " ")
+        }
         /// P-163 (FINAL, addendum 51), E9's Health title.
         static var healthUnreadable: String { ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle }
         /// PROPOSED, addendum 57 (R-H4; her word before landing): P-182, the time-only form of P-137.

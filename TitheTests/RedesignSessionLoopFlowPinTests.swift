@@ -1025,6 +1025,12 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertFalse(EarnBackScreen.Copy.tithePageListsHealth, "off until her phone check (R-H3)")
         XCTAssertEqual(EarnBackScreen.Copy.settingsAction, "Open Settings")
         let raw = try Self.repositoryFile("Tithe/Screens/Redesign/ConsequenceScreens.swift")
+        // 2026-10-02 (fix round 3): the line is everything after the first sentence, not `[1]` (which
+        // traps on a one-sentence source).
+        //
+        // *** NAMED MUTANT `e7c-index-1` (`[1]` back): dies. ***
+        XCTAssertTrue(raw.contains(".dropFirst().joined(separator: \" \")"))
+        XCTAssertFalse(raw.contains("unreadableSub)[1]"))
         XCTAssertFalse(raw.contains("\"Nothing is lost.\""))
         XCTAssertFalse(raw.contains("It just can't be shown yet."))
         XCTAssertEqual(raw.components(separatedBy: "Apple Health couldn't be read.").count - 1, 1, "P-163 typed once, in E9's sheet")
