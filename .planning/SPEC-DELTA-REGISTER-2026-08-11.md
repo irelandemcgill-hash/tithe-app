@@ -1086,3 +1086,10 @@ Nothing is pushed.
 - **Not deployed.** The functions deploy is hers: steps 1 and 2 of `backend/functions/PENDING-DEPLOY-ENG3.md` (the read-only purpose census and the orphaned-`witness` count with an Auth cross-check), then `firebase deploy --only functions --project tithe-app-192e5` from `~/Tithe-lane/backend`.
 - The agent stamps `DEPLOYED.md` after she reports the result.
 - Still owed, not in this landing: C-5; the Remove-dialog copy hold; the four ENG-3 proposals (the itemRemove-failure tombstone, clearing the `plaidPendingDisconnect*` fields, `purpose` validation at link, the scanner widening).
+
+**§T addendum 60, 2026-10-03. Instruction, verbatim:** "approve the C-5 plan" (given as `/superpowers:executing-plans approve the C-5 plan`). **Ruling: C-5 is converted as written in `.planning/plans/2026-10-03-c5-witness-results.md` (`f99bfb75`), with D1 and D2 as recommended**, since she named no other answer:
+- **D1 yes:** an answer about a different obligation applies matches as well as withdrawals, through `ObligationPolicy.applyOther`.
+- **D2 yes:** `Tithe/Services/WitnessCheckService.swift` joins `MoneyPathDigestPinTests` as the twelfth file.
+- Gated files changed on these words: `ObligationPolicy.swift`, `SettlementService.swift` (digests move in the same commits).
+- Built on `staged/c5` in `~/Tithe-staged-c5`, cut from the lane at `f99bfb75`. App-only; no backend change; no deploy. Lands only on "land C-5".
+- **Carried, not converted:** S-1 (server: a pending-held match with no posted form and no removal falls through to `firstMatch` and can take a newer obligation's same-amount credit, `backend/functions/index.js:426-431`). Needs her words, a backend plan and her deploy.
