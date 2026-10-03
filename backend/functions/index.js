@@ -426,12 +426,17 @@ exports.witnessCheck = onCall(
           // S-1 (founder conversion, register §T addendum 62): neither posted
           // nor removed in this drain, so the transfer we matched is still
           // pending. Keep the stored match and answer noMatch. A fresh
-          // firstMatch here could only find a DIFFERENT credit (our own
-          // pending id is spent), and the list is resolved oldest first, so it
+          // firstMatch here could only find another row than our pending one
+          // (its id is spent), and the list is resolved oldest first, so it
           // would take the payment of a newer obligation the member just made.
-          // The posted form (above) or the removal (C-2) still resolves it on
-          // a later drain. Reached with the pending id removed only when a
-          // live row settles it (P1-1): that falls through to the match below.
+          // The posted form (above) or the removal (C-2) resolves it on a
+          // later drain that carries this obligation. Known limit (plan G5,
+          // corrected): if Plaid delivers an UNLINKED posted row in one update
+          // and the pending removal in a later one, P1-1 cannot see the posted
+          // row (it reads this drain only), and C-2 withdraws. Plaid documents
+          // the pair "within the same overall update". Reached with the
+          // pending id removed only when a live row settles it (P1-1): that
+          // falls through to the match below.
           if (!removedSet.has(existing.transactionID)) {
             results[ob.obligationID] = { outcome: "noMatch" };
             continue;

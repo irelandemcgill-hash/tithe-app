@@ -848,6 +848,9 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
   });
 
   test("S-1: alone, a held pending match answers noMatch and keeps its doc", async () => {
+    // `other-25` is an unlinked POSTED same-amount row with the pending id NOT removed: the
+    // plan's G5 shape. S-1 keeps the pending match; Plaid documents the removal arriving in
+    // the same update as its posted row, which P1-1 then resolves.
     await storePendingMatch();
     drain({ added: [settlingTxn({ transaction_id: "other-25", pending: false })] });
     const res = await call({ refresh: false });
@@ -856,6 +859,7 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
     const doc = db.__getDoc(`users/${UID}/witness/ob-1`);
     expect(doc.transactionID).toBe("pend-1");
     expect(doc.wasPending).toBe(true);
+    expect(db.__getDoc(ITEM_PATH).transactionsCursor).toBe("c-after");   // the cursor still advances
   });
 
   test("S-1: after a kept noMatch, the posted form still reconciles the match", async () => {
