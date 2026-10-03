@@ -87,6 +87,52 @@ final class WitnessCheckServiceTests: XCTestCase {
         XCTAssertEqual(decode(["outcome": "updated", "match": ["amount": "x"]]).outcome, .unknown("updated"))
     }
 
+    // MARK: - C-5: the answer for every obligation the check carried (register §T addendum 60)
+
+    func testC5_resultsDecodeOnePerObligation() {
+        let response = decode([
+            "outcome": "noMatch",
+            "results": [
+                "ob-B": ["outcome": "noMatch"],
+                "ob-A": ["outcome": "withdrawn"],
+                "ob-C": ["outcome": "match",
+                         "match": ["obligationID": "ob-C", "transactionID": "txn-C",
+                                   "amount": 25.0, "wasPending": false]],
+            ],
+        ])
+        XCTAssertEqual(response.outcome, .noMatch, "the head is still the primary's answer")
+        XCTAssertEqual(response.results["ob-B"], .noMatch)
+        XCTAssertEqual(response.results["ob-A"], .withdrawn)
+        XCTAssertEqual(response.results["ob-C"],
+                       .match(WitnessMatch(obligationID: "ob-C", transactionID: "txn-C",
+                                           amount: 25.0, wasPending: false)))
+    }
+
+    /// *** NAMED MUTANT (c5-results-trusting) — decode an entry's "match" without the head
+    ///     decoder's payload check: the partial entry becomes a match. Dies on `ob-D`. ***
+    func testC5_aMalformedEntryIsUnknownNeverAMatch() {
+        let response = decode([
+            "outcome": "noMatch",
+            "results": [
+                "ob-A": ["outcome": "match"],      // no payload
+                "ob-B": "garbage",
+                "ob-C": ["outcome": "settled-by-magic"],
+                "ob-D": ["outcome": "match", "match": ["transactionID": "t"]],   // partial payload
+            ],
+        ])
+        XCTAssertEqual(response.results["ob-A"], .unknown("match"))
+        XCTAssertEqual(response.results["ob-B"], .unknown(""))
+        XCTAssertEqual(response.results["ob-C"], .unknown("settled-by-magic"))
+        XCTAssertEqual(response.results["ob-D"], .unknown("match"))
+    }
+
+    /// *** NAMED MUTANT (c5-results-dropped) — `decode` returns the head without `results`:
+    ///     dies on the first test above; this one pins the absent case. ***
+    func testC5_noResultsKeyMeansNoOtherAnswers() {
+        XCTAssertEqual(decode(["outcome": "noMatch"]).results, [:])
+        XCTAssertEqual(decode(["outcome": "noMatch", "results": "nope"]).results, [:])
+    }
+
     func testTheRequestPayloadCarriesTheObligationAndTheFlag() {
         let record = ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_800_000_000),
                                        method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed)

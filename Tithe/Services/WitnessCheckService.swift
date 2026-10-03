@@ -43,6 +43,12 @@ struct WitnessCheckResponse: Equatable {
     /// here would be the mistake that leaks attestation to members whose
     /// bank can still be witnessed normally.
     let capability: WitnessCapability
+    /// C-5 (ENG-3 C-2's client half, register §T addendum 60). The server's answer for EVERY
+    /// obligation the call carried, keyed by obligation id (`index.js` `results`). Plaid reports
+    /// a bank change once, so the answer for an obligation this check was not about is the only
+    /// time the app hears it. Each entry is decoded by the same head decoder, so the safety floor
+    /// above holds per entry: anything unreadable is `.unknown`, never a match. `[:]` when absent.
+    var results: [String: Outcome] = [:]
 
     /// Hunt #5(a) (2026-09-20). An undecodable answer is the one place this service can be wrong
     /// without anyone knowing: the cursor has already advanced, the billed refresh is spent, and
@@ -57,6 +63,23 @@ struct WitnessCheckResponse: Equatable {
 
     /// Decode the callable's raw result (`HTTPSCallableResult.data`).
     static func decode(_ raw: Any?) -> WitnessCheckResponse {
+        var response = decodeHead(raw)
+        response.results = decodeResults((raw as? [String: Any])?["results"])
+        return response
+    }
+
+    /// C-5. One head decode per entry: an entry is `{outcome, match?}`, the head's own shape.
+    private static func decodeResults(_ raw: Any?) -> [String: Outcome] {
+        guard let entries = raw as? [String: Any] else { return [:] }
+        var results: [String: Outcome] = [:]
+        for (obligationID, entry) in entries {
+            results[obligationID] = decodeHead(entry).outcome
+        }
+        return results
+    }
+
+    /// The head: the PRIMARY obligation's answer, and the shape of every `results` entry.
+    private static func decodeHead(_ raw: Any?) -> WitnessCheckResponse {
         guard let dict = raw as? [String: Any],
               let outcomeString = dict["outcome"] as? String else {
             logUnknown("", at: "decode.malformedTopLevel")
