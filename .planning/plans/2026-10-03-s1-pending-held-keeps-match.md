@@ -31,6 +31,7 @@ Scope: one branch of the witness callable (a stored match on a pending row; this
 | G3 | A's posted form arrives later | reconcile by `pending_transaction_id` (`index.js:375-399`) | must still work after a `noMatch` answer: the kept doc is what it reconciles against | pinned by T1 | this plan, T1 |
 | G4 | A's pending row is removed later | C-2 withdraw (`index.js:418-425`) | must still withdraw after a `noMatch` answer | pinned by T1 | this plan, T1 |
 | G5 | A's posted row arrives WITHOUT `pending_transaction_id` (Plaid: rare) and the pending id is NOT in this drain's `removed` | today: `firstMatch` finds the unlinked posted row and moves A to it | after the fix: `noMatch`, A stays on its pending row until the removal arrives (C-2 then P1-1 moves it to the posted row, `index.js:418-425`). Plaid sends the posted row and the removal in the same sync update in practice; not verified at the vendor | polish (delay only) | carried, stated |
+| G5 CORRECTED 2026-10-03 (payments review of the build, confirmed in code by the agent) | as above | **Wrong above: not a delay.** P1-1's rescue reads only THIS drain's rows (`index.js:344`, `:420`); the cursor has already moved past the posted row (`:473-475`). If the unlinked posted row arrives in one check and the pending removal in a later one, S-1 answers `noMatch` first and then **withdraws an obligation the member paid** (or, with a newer same-amount obligation in the call, that obligation takes the posted row). Before S-1 this resolved correctly. Plaid's docs: the removal and the posted row "should happen within the same overall update" (not guaranteed); one check reads every page of an update (`transactionsSync.js:84-109`). So it needs Plaid to split one update | degrades (rare; wrong "owed") | **her decision: R1 or R2, see the delivery** |
 | G6 | An app that lost a pending match's response (device open, doc pending) | fall-through could re-match a new credit and answer `match` (heals the device by accident) | after the fix: `noMatch` until posting, then `updated` heals it (`index.js:385-398`). D1's alternative heals sooner | polish | D1 |
 | G7 | Member-facing surfaces | Home and the claim sheet render from the store | no change: no new state, no string | none | — |
 
@@ -307,7 +308,7 @@ Expected: iOS at the lane floor (no app change); backend `Tests: 177 passed, 177
 
 ## Carried, not settled
 
-- **G5:** a posted row without `pending_transaction_id` whose removal arrives in a later sync update: the match waits on the pending row until that update. Plaid documents the pair in one update; not verified at the vendor.
+- **G5:** a posted row without `pending_transaction_id` whose removal arrives in a later sync update: the match waits on the pending row until that update. Plaid documents the pair in one update; not verified at the vendor. **CORRECTED 2026-10-03: not a wait. In that split, S-1 withdraws an obligation the member paid (see the corrected G5 row). Plaid documents the pair "within the same overall update", not guaranteed.**
 - **G6 / D1's alternative:** healing an app that lost a pending match's response before posting needs the app's primary path guarded (C-5 P2-3), a later build.
 - C-5 P2-2 (serialize witness checks) and P2-3 (guard the primary path) stay proposals for her words.
 
