@@ -378,4 +378,101 @@ final class SettlementLiveAttestTests: XCTestCase {
         await s.runWitnessMaintenance()                      // the foreground boundary
         XCTAssertFalse(s.hasRecentBilledCheck(r), "maintenance clears the stamps")
     }
+
+    // MARK: - C-5: the answers for the obligations a check was not about (register §T addendum 60)
+
+    private func stored(_ id: UUID) -> ConsequenceRecord { store.loadAll().first { $0.id == id }! }
+
+    private func heldOnPending(at offset: TimeInterval = 0) -> ConsequenceRecord {
+        let r = ConsequenceRecord(id: UUID(), triggeredAt: t0.addingTimeInterval(offset), method: .future,
+                                  amountOrGoal: 20, goalType: nil, outcome: .completed,
+                                  settledAt: t0.addingTimeInterval(offset + 600),
+                                  claimedAt: t0.addingTimeInterval(offset + 300),
+                                  witnessedTransactionID: "pend-A", witnessWasPending: true)
+        store.append(r)
+        return r
+    }
+
+    /// The C-5 case itself: B's check drained the removal of A's pending transfer.
+    /// *** NAMED MUTANT (c5-seam-skips-others) — `checkWitness` returns without
+    ///     `applyOtherResults`: A stays settled. Dies here. ***
+    func testC5_aWithdrawalReportedForAnotherObligationRevertsIt() async {
+        let a = heldOnPending()
+        let b = owed()
+        let s = service { record, _ in
+            XCTAssertEqual(record.id, b.id)
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available,
+                                        results: [b.id.uuidString: .noMatch, a.id.uuidString: .withdrawn])
+        }
+        let result = await s.settle(record: b, userId: "u1")
+        XCTAssertEqual(result, .pendingWitness, "the primary's own answer is unchanged")
+        let at = t0.addingTimeInterval(3_600)
+        XCTAssertEqual(ObligationPolicy.state(of: stored(a.id), now: at), .outstanding)
+        XCTAssertNil(stored(a.id).witnessedTransactionID)
+        XCTAssertTrue(ObligationPolicy.gatesNextSession(records: store.loadAll(), now: at),
+                      "the re-surfaced obligation gates the next session, as a maintenance withdrawal does")
+    }
+
+    func testC5_aMatchReportedForAnotherObligationSettlesIt() async {
+        let b = owed()
+        let c = owed()
+        let m = WitnessMatch(obligationID: c.id.uuidString, transactionID: "txn-C", amount: 25, wasPending: false)
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available,
+                                 results: [c.id.uuidString: .match(m)])
+        }
+        _ = await s.settle(record: b, userId: "u1")
+        XCTAssertEqual(stored(c.id).witnessedTransactionID, "txn-C")
+        XCTAssertEqual(ObligationPolicy.state(of: stored(c.id), now: t0.addingTimeInterval(3_600)), .verified)
+    }
+
+    /// *** NAMED MUTANT (c5-primary-twice) — drop `id != primaryID`: the primary's `results`
+    ///     entry overrides its own head answer. Dies here. ***
+    func testC5_thePrimarysOwnEntryInResultsIsNeverApplied() async {
+        let b = owed()
+        let m = WitnessMatch(obligationID: b.id.uuidString, transactionID: "txn-X", amount: 25, wasPending: false)
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available,
+                                 results: [b.id.uuidString: .match(m)])
+        }
+        let result = await s.settle(record: b, userId: "u1")
+        XCTAssertEqual(result, .pendingWitness)
+        XCTAssertNil(stored(b.id).settledAt, "the head is the primary's answer; results never overrides it")
+    }
+
+    func testC5_theAttestPreCheckAppliesTheOthersToo() async {
+        let a = heldOnPending()
+        let b = owed()
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .notConsented,
+                                 results: [a.id.uuidString: .withdrawn])
+        }
+        _ = await s.attestWithLiveCapability(record: b, userId: "u1")
+        XCTAssertNil(stored(a.id).settledAt)
+    }
+
+    /// *** NAMED MUTANT (c5-maintenance-snapshot) — iterate the snapshot without the fresh read:
+    ///     A, already reverted by B's check, is checked again. Dies on the call list. ***
+    func testC5_maintenanceDecidesEachRecordFromTheStoreAsItIsNow() async {
+        let b = ConsequenceRecord(id: UUID(), triggeredAt: t0, method: .future, amountOrGoal: 25,
+                                  goalType: nil, outcome: .owed, claimedAt: t0.addingTimeInterval(60))
+        store.append(b)                                   // pending witness, first in the store
+        let a = heldOnPending(at: 120)                    // held on pending, second
+        var calls: [UUID] = []
+        let s = service { record, _ in
+            calls.append(record.id)
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available,
+                                        results: record.id == b.id ? [a.id.uuidString: .withdrawn] : [:])
+        }
+        await s.runWitnessMaintenance()
+        XCTAssertEqual(calls, [b.id], "A was reverted by B's check; it is not re-checked as held on pending")
+        XCTAssertNil(stored(a.id).settledAt)
+    }
+
+    /// *** NAMED MUTANT (c5-bypass) — call `onWitnessCheck(` directly at any site: count 2. ***
+    func testC5_everyWitnessCallGoesThroughTheOneSeam() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/SettlementService.swift"))
+        XCTAssertEqual(code.components(separatedBy: "await onWitnessCheck(").count - 1, 1,
+                       "one call to the witness, inside checkWitness, so no check can skip the others' answers")
+    }
 }
