@@ -87,6 +87,52 @@ final class WitnessCheckServiceTests: XCTestCase {
         XCTAssertEqual(decode(["outcome": "updated", "match": ["amount": "x"]]).outcome, .unknown("updated"))
     }
 
+    // MARK: - C-5: the answer for every obligation the check carried (register §T addendum 60)
+
+    func testC5_resultsDecodeOnePerObligation() {
+        let response = decode([
+            "outcome": "noMatch",
+            "results": [
+                "ob-B": ["outcome": "noMatch"],
+                "ob-A": ["outcome": "withdrawn"],
+                "ob-C": ["outcome": "match",
+                         "match": ["obligationID": "ob-C", "transactionID": "txn-C",
+                                   "amount": 25.0, "wasPending": false]],
+            ],
+        ])
+        XCTAssertEqual(response.outcome, .noMatch, "the head is still the primary's answer")
+        XCTAssertEqual(response.results["ob-B"], .noMatch)
+        XCTAssertEqual(response.results["ob-A"], .withdrawn)
+        XCTAssertEqual(response.results["ob-C"],
+                       .match(WitnessMatch(obligationID: "ob-C", transactionID: "txn-C",
+                                           amount: 25.0, wasPending: false)))
+    }
+
+    /// *** NAMED MUTANT (c5-results-trusting) — decode an entry's "match" without the head
+    ///     decoder's payload check: the partial entry becomes a match. Dies on `ob-D`. ***
+    func testC5_aMalformedEntryIsUnknownNeverAMatch() {
+        let response = decode([
+            "outcome": "noMatch",
+            "results": [
+                "ob-A": ["outcome": "match"],      // no payload
+                "ob-B": "garbage",
+                "ob-C": ["outcome": "settled-by-magic"],
+                "ob-D": ["outcome": "match", "match": ["transactionID": "t"]],   // partial payload
+            ],
+        ])
+        XCTAssertEqual(response.results["ob-A"], .unknown("match"))
+        XCTAssertEqual(response.results["ob-B"], .unknown(""))
+        XCTAssertEqual(response.results["ob-C"], .unknown("settled-by-magic"))
+        XCTAssertEqual(response.results["ob-D"], .unknown("match"))
+    }
+
+    /// *** NAMED MUTANT (c5-results-dropped) — `decode` returns the head without `results`:
+    ///     dies on the first test above; this one pins the absent case. ***
+    func testC5_noResultsKeyMeansNoOtherAnswers() {
+        XCTAssertEqual(decode(["outcome": "noMatch"]).results, [:])
+        XCTAssertEqual(decode(["outcome": "noMatch", "results": "nope"]).results, [:])
+    }
+
     func testTheRequestPayloadCarriesTheObligationAndTheFlag() {
         let record = ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_800_000_000),
                                        method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed)
@@ -165,6 +211,54 @@ final class WitnessCheckServiceTests: XCTestCase {
 
         XCTAssertEqual(others.map(\.id), [older.id, newer.id],
                        "oldest first, money only, unsettled only, never the primary itself")
+    }
+
+    // MARK: C-5: the records held on a pending transfer ride every check (register §T addendum 60)
+
+    private func heldOnPending(at seconds: TimeInterval, txn: String = "pend-1") -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: seconds),
+                          method: .future, amountOrGoal: 25, goalType: nil, outcome: .completed,
+                          settledAt: Date(timeIntervalSince1970: seconds + 600),
+                          claimedAt: Date(timeIntervalSince1970: seconds + 300),
+                          witnessedTransactionID: txn, witnessWasPending: true)
+    }
+
+    /// *** NAMED MUTANT (c5-list-omits-pending-held) — restore `.verified` to the excluded
+    ///     arm: the pending-held record is missing. Dies on the ids. ***
+    func testC5_aRecordHeldOnAPendingTransferRidesEveryCheckAfterTheLiveOnes() {
+        let now = Date(timeIntervalSince1970: base + 10 * 86_400)
+        let primary = record(at: base + 5 * 86_400)
+        let live = record(at: base + 3 * 86_400)
+        let heldOld = heldOnPending(at: base + 86_400)
+        let posted = ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: base + 2 * 86_400),
+                                       method: .future, amountOrGoal: 25, goalType: nil, outcome: .completed,
+                                       settledAt: Date(timeIntervalSince1970: base + 2 * 86_400 + 600),
+                                       witnessedTransactionID: "txn-posted", witnessWasPending: false)
+        let attested = ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: base + 2 * 86_400),
+                                         method: .future, amountOrGoal: 25, goalType: nil, outcome: .completed,
+                                         settledAt: Date(timeIntervalSince1970: base + 9 * 86_400),
+                                         attestedAt: Date(timeIntervalSince1970: base + 9 * 86_400))
+
+        let others = WitnessCheckService.others(besides: primary,
+                                                in: [primary, heldOld, posted, attested, live],
+                                                now: now)
+
+        XCTAssertEqual(others.map(\.id), [live.id, heldOld.id],
+                       "live first; then the record the server can still take back; never a posted or attested one")
+    }
+
+    /// *** NAMED MUTANT (c5-cap-order) — one oldest-first sort for everything: thirty older
+    ///     pending-held records fill the capped list and the live one is cut. Dies here. ***
+    func testC5_theCapKeepsLiveObligationsBeforePendingHeldOnes() {
+        let now = Date(timeIntervalSince1970: base + 10 * 86_400)
+        let primary = record(at: base + 5 * 86_400)
+        let held = (0..<30).map { heldOnPending(at: base + Double($0) * 60, txn: "pend-\($0)") }
+        let live = record(at: base + 4 * 86_400)
+        let others = WitnessCheckService.others(besides: primary, in: [primary] + held + [live], now: now)
+        let sent = WitnessCheckService.payload(for: primary, refresh: false, others: others)["obligations"] as? [[String: Any]]
+        XCTAssertEqual(sent?.count, WitnessCheckService.maxObligationsPerCall)
+        XCTAssertTrue(sent?.contains { ($0["obligationID"] as? String) == live.id.uuidString } ?? false,
+                      "a live obligation is never cut for a pending-held one")
     }
 
     func testTheListIsBoundedSoOneCallCannotGrowWithoutLimit() {

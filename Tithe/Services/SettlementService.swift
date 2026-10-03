@@ -204,7 +204,7 @@ final class SettlementService: ObservableObject {
 
         let response: WitnessCheckResponse
         do {
-            response = try await onWitnessCheck(claimed, !alreadyPending)
+            response = try await checkWitness(claimed, refresh: !alreadyPending)
         } catch {
             return .failed(error.localizedDescription)
         }
@@ -243,6 +243,32 @@ final class SettlementService: ObservableObject {
         }
     }
 
+    // MARK: - C-5: one witness seam (ENG-3 C-2's client half, register §T addendum 60)
+
+    /// The ONE way this service calls the witness. A check drains the bank's changes once for
+    /// EVERY obligation it carries, and Plaid reports each change once, so the answer for an
+    /// obligation this check was not about is the only time the app hears it. Applied here,
+    /// before the caller handles the primary's own answer.
+    private func checkWitness(_ record: ConsequenceRecord, refresh: Bool) async throws -> WitnessCheckResponse {
+        let response = try await onWitnessCheck(record, refresh)
+        applyOtherResults(response, besides: record.id)
+        return response
+    }
+
+    /// Fresh-transform per record, through `ObligationPolicy.applyOther`; the primary's own
+    /// entry is skipped (its head answer is the caller's to apply).
+    private func applyOtherResults(_ response: WitnessCheckResponse, besides primaryID: UUID) {
+        let stamp = now()
+        for (key, outcome) in response.results {
+            guard let id = UUID(uuidString: key), id != primaryID,
+                  let current = consequenceStore.loadAll().first(where: { $0.id == id }),
+                  ObligationPolicy.applyOther(outcome, to: current, now: stamp) != nil else { continue }
+            consequenceStore.update(id: id) { fresh in
+                ObligationPolicy.applyOther(outcome, to: fresh, now: stamp) ?? fresh
+            }
+        }
+    }
+
     /// Ruling C. Refused where the witness can operate.
     // MARK: Slice 5 — the billed-check stamp and the live-capability attest
 
@@ -272,7 +298,7 @@ final class SettlementService: ObservableObject {
     /// and if it finds the transfer, the witness wins over the word.
     func attestWithLiveCapability(record: ConsequenceRecord, userId: String) async -> SettleResult {
         do {
-            let response = try await onWitnessCheck(record, false)
+            let response = try await checkWitness(record, refresh: false)
             lastWitnessCapability = response.capability
             if case .match = response.outcome {
                 return await settle(record: record, userId: userId)
@@ -309,16 +335,19 @@ final class SettlementService: ObservableObject {
     func runWitnessMaintenance() async {
         let stamp = now()
         clearBilledCheckStamps()   // the foreground boundary for the one-billed-check rule
-        for record in consequenceStore.loadAll() where record.method == .future {
+        for snapshot in consequenceStore.loadAll() where snapshot.method == .future {
+            // C-5: an earlier check in this loop may have changed this record through its
+            // answers for the others, so decide from the store as it is now.
+            guard let record = consequenceStore.loadAll().first(where: { $0.id == snapshot.id }) else { continue }
             switch ObligationPolicy.state(of: record, now: stamp) {
             case .lapsed:
                 consequenceStore.update(id: record.id) { ObligationPolicy.lapse($0, now: stamp) }
             case .pendingWitness:
-                if let response = try? await onWitnessCheck(record, false) {
+                if let response = try? await checkWitness(record, refresh: false) {
                     _ = apply(response, to: record, now: stamp)
                 }
             case .verified where record.witnessWasPending == true:
-                if let response = try? await onWitnessCheck(record, false) {
+                if let response = try? await checkWitness(record, refresh: false) {
                     _ = apply(response, to: record, now: stamp)
                 }
             case .notAnObligation, .outstanding, .verified, .attested:

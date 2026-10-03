@@ -6,9 +6,9 @@ import CryptoKit
 //
 // Plan 7 Task 0 (must-fix 23, carried from plan 6's final review). The Engineering Method's
 // money-path gate ("Dwolla / Plaid / StoreKit / settlement / consequence-execution logic is
-// NEVER changed autonomously") had no tripwire — nothing failed the suite when one of these eleven (nine until 2026-09-18, ten until 2026-09-19)
+// NEVER changed autonomously") had no tripwire — nothing failed the suite when one of these twelve (nine until 2026-09-18, ten until 2026-09-19, eleven until 2026-10-03)
 // files changed. This test pins each file's SHA-256 digest at the lane head that last changed it
-// with the founder's word; any later edit to any of the eleven — intentional or not — fails this
+// with the founder's word; any later edit to any of the twelve — intentional or not — fails this
 // test until the pin is updated in the SAME commit, which forces the diff to carry its own
 // justification rather than sliding through unnoticed inside an unrelated batch.
 //
@@ -19,15 +19,18 @@ final class MoneyPathDigestPinTests: XCTestCase {
     /// SHA-256 of each money-path file at the lane head that last changed it with the founder's
     /// word. Updated only in a commit whose message says why (the Engineering Method's tripwire).
     static let pinned: [String: String] = [
-        // Moved 2026-09-30 on the founder's word (register section T addendum 45, "M8, the
-        // linked-account check: convert"): the `hasLinkedAccount` init parameter's default reads
-        // `LinkedAccountStore().loadDestination()` (`hasLinkedDestination` reads that closure), and
-        // its doc says so. Nothing else changed. (Comment corrected 2026-09-30, final fix wave: it
-        // named `hasLinkedDestination` as the default; the digest is unchanged.)
-        "Tithe/Services/SettlementService.swift": "caa4c9b261a45de16edc29ade68d877842436f7a639fb2f5d91df71b86438d26",
+        // Moved 2026-10-03 on the founder's word ("approve the C-5 plan", register section T
+        // addendum 60): every witness call goes through `checkWitness`, which applies the server's
+        // answers for the other obligations the check carried; maintenance decides each record
+        // from the store as it is now. Nothing else changed. (Before: moved 2026-09-30, addendum
+        // 45, M8: the `hasLinkedAccount` default reads the destination account.)
+        "Tithe/Services/SettlementService.swift": "65d580fb57c80ea7257a1327d25b186a7ca2315ccd28ac659941319d595bc029",
         "Tithe/Services/ConsequenceService.swift": "311c2befd1f9530441b4d6a5807bee1980106ebba9a606c246e84c112a4f72b3",
         "Tithe/Services/ConsequenceStore.swift": "d5c8898d48f9671e5d20f827543ccbc9779734dd242c5fba12a1cae052d8e8ec",
-        "Tithe/Services/ObligationPolicy.swift": "813b5edae928fc2487874c9d60e95c0182a702acac7e34df10480d054a0a5ab0",
+        // Moved 2026-10-03 on the founder's word ("approve the C-5 plan", register section T
+        // addendum 60): `applyOther`, the rule for a witness answer about an obligation the check
+        // was not about. Nothing else changed.
+        "Tithe/Services/ObligationPolicy.swift": "48f920b65f011deee8e9422b9358feb882c2f4c7fb54e10723270d2ed1caf41d",
         "Tithe/Services/ObligationSurface.swift": "fb35f76b37f63d2617d19cba408f419eb5d82e145504c09750b22738e8bc2ff9",
         "Tithe/Services/DonationService.swift": "f67ef71e6d377a28d4d00352d7b4d724d22a1cb942eef9f6696c8a66d7912e14",
         "Tithe/Services/LinkedAccountStore.swift": "59c1e3eae09d169d38e6ce80e3df8874fd37ad0251783bddcb1163ab62cfb6e1",
@@ -39,6 +42,10 @@ final class MoneyPathDigestPinTests: XCTestCase {
         // Added 2026-09-19 on the founder's word ("WitnessRule digest pin yes"): the rule that decides
         // whether a bank credit settles an obligation had no tripwire (FD-123).
         "Tithe/Services/WitnessRule.swift": "1faee8cd2dfc5b6cd08e05ba698b5ebbd89585a030cb068f07b561e9e7d622d2",
+        // Added 2026-10-03 on the founder's word ("approve the C-5 plan", D2; register section T
+        // addendum 60): the decoder that turns the server's answer into the value that settles an
+        // obligation had no tripwire.
+        "Tithe/Services/WitnessCheckService.swift": "0bb965ed226fb697616e5eae57d6f7860c56df24557fb8db2d0f945549023723",
     ]
 
     func test_everyMoneyPathFileMatchesItsPinnedDigest() throws {

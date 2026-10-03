@@ -2717,3 +2717,11 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Merge `c7f4b31b` (her handoff, +20 over 3004) and merge `c8f66ba3` (Philanthropy coming soon, +22 over 3004) on `redesign-2026-09` | `c8f66ba3` | +20 over the higher branch floor 3026 | both branches' suites, combined |
 
 3004 + 20 + 22 = **3046**, the count the lane suite executed (`Executed 3046 tests, with 4 tests skipped and 0 failures`). Lane ship check PASS at `c8f66ba3`: backend 153/153, Release build. Flag sites 32.
+
+## 2026-10-03 — floor 3046 → 3064 (C-5: the app hears the witness's answer for every obligation a check carried; register T addendum 60)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| C-5 T1 to T4 and the review round, `a18941a8..c41fbb49` on `staged/c5` | `c41fbb49` | +18 | WitnessCheckServiceTests (+5), ObligationPolicyApplyOtherTests (+6), SettlementLiveAttestTests (+7) |
+
+3046 + 18 = **3064**, the count the suite executed (`Executed 3064 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `c41fbb49`: backend 173/173, Release build. Flag sites 32. Gated files changed on her words "approve the C-5 plan": ObligationPolicy, SettlementService (digests moved in the same commits); WitnessCheckService joined the digest pin (D2).
