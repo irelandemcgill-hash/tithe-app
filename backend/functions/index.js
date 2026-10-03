@@ -423,10 +423,19 @@ exports.witnessCheck = onCall(
               continue;
             }
           }
-          // No posted form in this drain: fall through to firstMatch, exactly
-          // as the pre-patch code did. Deliberately NOT short-circuited to
-          // noMatch — that would be a second, unasked-for behaviour change on
-          // a money path, and this proposal carries one change only.
+          // S-1 (founder conversion, register §T addendum 62): neither posted
+          // nor removed in this drain, so the transfer we matched is still
+          // pending. Keep the stored match and answer noMatch. A fresh
+          // firstMatch here could only find a DIFFERENT credit (our own
+          // pending id is spent), and the list is resolved oldest first, so it
+          // would take the payment of a newer obligation the member just made.
+          // The posted form (above) or the removal (C-2) still resolves it on
+          // a later drain. Reached with the pending id removed only when a
+          // live row settles it (P1-1): that falls through to the match below.
+          if (!removedSet.has(existing.transactionID)) {
+            results[ob.obligationID] = { outcome: "noMatch" };
+            continue;
+          }
         } else if (existing && existing.transactionID) {
           // The stored match REPLAY. Without it FD-123(c) is only half closed:
           // a match recorded for an obligation the client did not ask about is
