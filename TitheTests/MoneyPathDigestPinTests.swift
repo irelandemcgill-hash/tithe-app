@@ -45,7 +45,7 @@ final class MoneyPathDigestPinTests: XCTestCase {
         // Added 2026-10-03 on the founder's word ("approve the C-5 plan", D2; register section T
         // addendum 60): the decoder that turns the server's answer into the value that settles an
         // obligation had no tripwire.
-        "Tithe/Services/WitnessCheckService.swift": "d0125f51c30712895dae08671c4c6a73e478cd7f381f68d3b9c7f73b0de1617d",
+        "Tithe/Services/WitnessCheckService.swift": "0bb965ed226fb697616e5eae57d6f7860c56df24557fb8db2d0f945549023723",
     ]
 
     func test_everyMoneyPathFileMatchesItsPinnedDigest() throws {

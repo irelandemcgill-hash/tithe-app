@@ -324,6 +324,9 @@ final class ObligationPolicyApplyOtherTests: XCTestCase {
             let next = ObligationPolicy.applyOther(.match(match(r, "txn-C")), to: r, now: at)
             XCTAssertEqual(next?.witnessedTransactionID, "txn-C")
             XCTAssertEqual(next.map { ObligationPolicy.state(of: $0, now: at) }, .verified)
+            // `updated` (a pending match whose answer was lost, now posted) settles an open record too.
+            XCTAssertEqual(ObligationPolicy.applyOther(.updated(match(r, "txn-U")), to: r, now: at)?
+                .witnessedTransactionID, "txn-U")
         }
     }
 

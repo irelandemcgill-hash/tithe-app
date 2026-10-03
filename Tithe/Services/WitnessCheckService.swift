@@ -73,16 +73,19 @@ struct WitnessCheckResponse: Equatable {
         guard let entries = raw as? [String: Any] else { return [:] }
         var results: [String: Outcome] = [:]
         for (obligationID, entry) in entries {
-            results[obligationID] = decodeHead(entry).outcome
+            results[obligationID] = decodeHead(entry, malformedSite: "decode.resultsEntry").outcome
         }
         return results
     }
 
     /// The head: the PRIMARY obligation's answer, and the shape of every `results` entry.
-    private static func decodeHead(_ raw: Any?) -> WitnessCheckResponse {
+    /// `malformedSite` names where an undecodable shape came from, so a bad `results` entry is
+    /// not logged as a bad top level (C-5 fix round, payments review nit).
+    private static func decodeHead(_ raw: Any?,
+                                   malformedSite: StaticString = "decode.malformedTopLevel") -> WitnessCheckResponse {
         guard let dict = raw as? [String: Any],
               let outcomeString = dict["outcome"] as? String else {
-            logUnknown("", at: "decode.malformedTopLevel")
+            logUnknown("", at: malformedSite)
             return WitnessCheckResponse(outcome: .unknown(""), refreshUnsupported: false, capability: .available)
         }
         let refreshUnsupported = dict["refreshUnsupported"] as? Bool ?? false
@@ -188,7 +191,7 @@ struct WitnessCheckService {
         }
         // Live first, then pending-held, each oldest first: the cap (`payload`) cuts from the end,
         // so it never drops a live obligation for one already settled. The server re-sorts.
-        let isHeld = { (r: ConsequenceRecord) in r.settledAt != nil }
+        let isHeld = { (r: ConsequenceRecord) in r.witnessWasPending == true }
         return eligible.filter { !isHeld($0) }.sorted { $0.triggeredAt < $1.triggeredAt }
              + eligible.filter(isHeld).sorted { $0.triggeredAt < $1.triggeredAt }
     }

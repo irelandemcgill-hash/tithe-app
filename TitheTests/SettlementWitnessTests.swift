@@ -469,6 +469,30 @@ final class SettlementLiveAttestTests: XCTestCase {
         XCTAssertNil(stored(a.id).settledAt)
     }
 
+    /// The second stale-snapshot hazard (Swift review, C-5 fix round): B's check settles A, which
+    /// the loop's snapshot still holds as lapsed. Lapsing it would write `claimedAt: nil` and
+    /// `lapsedAt` onto a settled record.
+    /// *** NAMED MUTANT (c5-maintenance-snapshot) dies here too: A is lapsed after settling. ***
+    func testC5_maintenanceNeverLapsesARecordASiblingsAnswerJustSettled() async {
+        let b = ConsequenceRecord(id: UUID(), triggeredAt: t0, method: .future, amountOrGoal: 25,
+                                  goalType: nil, outcome: .owed, claimedAt: t0.addingTimeInterval(60))
+        store.append(b)                                   // pending witness, first in the store
+        let pastWindow = Double(WitnessRule.windowDays + 1) * 86_400
+        let a = ConsequenceRecord(id: UUID(), triggeredAt: t0.addingTimeInterval(-pastWindow), method: .future,
+                                  amountOrGoal: 25, goalType: nil, outcome: .owed,
+                                  claimedAt: t0.addingTimeInterval(-pastWindow + 60))
+        store.append(a)                                   // lapsed, second
+        let m = WitnessMatch(obligationID: a.id.uuidString, transactionID: "txn-A", amount: 25, wasPending: false)
+        let s = service { record, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available,
+                                 results: record.id == b.id ? [a.id.uuidString: .match(m)] : [:])
+        }
+        await s.runWitnessMaintenance()
+        XCTAssertEqual(stored(a.id).witnessedTransactionID, "txn-A")
+        XCTAssertNil(stored(a.id).lapsedAt, "a record a sibling's answer settled is never lapsed")
+        XCTAssertNotNil(stored(a.id).claimedAt)
+    }
+
     /// *** NAMED MUTANT (c5-bypass) — call `onWitnessCheck(` directly at any site: count 2. ***
     func testC5_everyWitnessCallGoesThroughTheOneSeam() throws {
         let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/SettlementService.swift"))
