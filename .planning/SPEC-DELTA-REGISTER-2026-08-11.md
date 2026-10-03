@@ -1101,3 +1101,7 @@ Nothing is pushed.
 - **Lane ship check PASS at `a321f930`:** iOS 3064 / 4 / 0; backend 173/173; Release build; flag sites 32; floor 3064.
 - App-only; no deploy. Worktree `~/Tithe-staged-c5` is fully landed and can be removed on her word.
 - "plan S-1" is a request for a plan, not a conversion: `.planning/plans/2026-10-03-s1-pending-held-keeps-match.md` (+ PDF). Converts on "approve the S-1 plan" (D1 `noMatch` recommended). Backend only; her deploy after landing.
+
+**§T addendum 62, 2026-10-03. Instruction, verbatim:** "approve the S-1 plan". **Ruling: S-1 is converted as written in `.planning/plans/2026-10-03-s1-pending-held-keeps-match.md` (`c5a52598`), with D1 as recommended** (she named no other answer): a witness match held on a still-pending row, neither posted nor removed in this drain, answers `noMatch` and keeps its doc; never a fresh `firstMatch`.
+- Money path (`backend/functions/index.js`, the witness callable). Backend only; no app change.
+- Built on `staged/s1` in `~/Tithe-staged-s1`, cut from the lane at this commit. Lands only on "land S-1"; the deploy is hers after landing.
