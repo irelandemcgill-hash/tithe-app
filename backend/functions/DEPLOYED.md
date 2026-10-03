@@ -186,3 +186,21 @@ Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NO
 ## 2026-09-22 — `config/launch.savingsEnabled = true`, set by the FOUNDER in the Firestore console
 
 - Founder, verbatim: "set flag for config". Set by hand in the console (Firestore → `config` → `launch`, boolean field `savingsEnabled`), not by any command. **Verified 2026-09-22 11:10 UTC by the controller:** the deployed public callable `getLaunchConfig` (unauthenticated by design, `index.js:87-92`) answered `{"savingsEnabled":true}`, which requires a boolean `true` (`index.js:56`). The flag is live and the new functions are serving.
+
+## 2026-10-03 ~14:05 UTC — functions, ENG-3 C-1 to C-4, deployed by the FOUNDER from `~/Tithe-lane/backend`
+
+- **Commit deployed:** `ab7f4c7c` (`redesign-2026-09`). ENG-3 landed by merge `57cc2791` on her word "land ENG-3" (register §T addendum 59); `ab7f4c7c` adds only the read-only check script `eng3-precheck.js`, which is not an export and is never called.
+- **Command:** `firebase deploy --only functions --project tithe-app-192e5`, run by the founder in her own terminal. The agent ran nothing against production and saw no secret. The time is the stamp's, written minutes after "Deploy complete!".
+- **Env:** "Loaded environment variables from .env". Checked by variable NAME only before the deploy: the same seven names as `.env.example` (`GOOGLE_OAUTH_IOS_CLIENT_ID`, `GOOGLE_OAUTH_REDIRECT_URI`, `PLAID_CLIENT_ID`, `PLAID_ENV`, `PLAID_REDIRECT_URI`, `PLAID_SECRET`, `PLAID_WEBHOOK_URL`).
+- **Result:** "Deploy complete!": all 19 functions "Successful update operation" (`getLaunchConfig` … `plaidWebhook`), none created, no deletions offered, no errors. The CLI repeated the outdated `firebase-functions` warning (not for launch).
+- **Checks before the deploy (from `PENDING-DEPLOY-ENG3.md`):**
+  - Step 0, the tree: `git diff 0ae5263d..HEAD -- backend/` showed only the ENG-3 commits, the two expected extras (`DEPLOYED.md` stamps, `7a6f2459`'s emulator line in `firebase.json`), the pending note and the check script. Lane status clean but for one untracked brand-voice file at the lane root, outside `backend/`.
+  - Step 1, the census, run by the founder (`node eng3-precheck.js`, read only, with her own Google sign-in): 0 bank links read across 0 members; A1 members with links but no `destination` link: 0; A2 links with a missing or unknown purpose: 0.
+  - Step 2, orphaned `witness` docs: 0 records across 0 members; 0 without a user document. Nothing to cross-check in Auth and nothing to decide about deleting.
+  - A zero read was checked against an empty read: the same sign-in counted 11 `users` documents, so the reads reached the production database. Production has no bank links yet.
+- **Carries to production for the first time:** C-1 the witness watches the newest `destination` Item, never the source, else `noDestination` (`5ef53f37`, pin `11ab63bc`); C-2 a pending match that Plaid removes before it posts is withdrawn, unless an unlinked posted row in the same drain settles it (`42751653`, `16a47cd5`, pin `e4eaca92`); C-3 "Remove linked accounts" calls `itemRemove` per Item, deletes the Items and clears the relink flags (`91a7e671`); C-4 `users/{uid}/witness` is deleted with the account (`2459a85f`). Jest 173/173.
+- **Still owed:**
+  - C-5: a removal drained by a check that leaves the verified-pending record out of its list is lost, so C-2 is complete only with it. C-5 needs the client to read `results` for every obligation it sent, not only the `others()` change. Money path; a proposal for her words.
+  - The "Remove" dialog copy hold.
+  - The hardware walk: after "Remove", the bank's connected-apps list no longer shows Tithe.
+- **This closes `PENDING-DEPLOY-ENG3.md`, deleted in this commit.**
