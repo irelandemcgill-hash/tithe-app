@@ -167,20 +167,30 @@ struct WitnessCheckService {
     /// Pure. The grandfather filter is `ObligationSurface`'s own
     /// (`triggeredAt >= witnessLaunchDate`): a record that never gates is not
     /// worth a server loop either.
+    ///
+    /// C-5: also a record verified on a pending transfer (`witnessWasPending`), after every live
+    /// one, because the server can still withdraw it and the app hears that only in `results`.
     static func others(besides record: ConsequenceRecord,
                        in records: [ConsequenceRecord],
                        now: Date) -> [ConsequenceRecord] {
-        records
-            .filter { other in
-                guard other.id != record.id,
-                      other.method == .future,
-                      other.triggeredAt >= ObligationPolicy.witnessLaunchDate else { return false }
-                switch ObligationPolicy.state(of: other, now: now) {
-                case .outstanding, .pendingWitness, .lapsed: return true
-                case .notAnObligation, .verified, .attested: return false
-                }
+        let eligible = records.filter { other in
+            guard other.id != record.id,
+                  other.method == .future,
+                  other.triggeredAt >= ObligationPolicy.witnessLaunchDate else { return false }
+            switch ObligationPolicy.state(of: other, now: now) {
+            case .outstanding, .pendingWitness, .lapsed: return true
+            // C-5 (register §T addendum 60): settled on a PENDING sighting, so the server can
+            // still take it back (ENG-3 C-2), and Plaid reports that removal once, to whichever
+            // check drains it. Never a posted or attested settlement.
+            case .verified: return other.witnessWasPending == true
+            case .notAnObligation, .attested: return false
             }
-            .sorted { $0.triggeredAt < $1.triggeredAt }
+        }
+        // Live first, then pending-held, each oldest first: the cap (`payload`) cuts from the end,
+        // so it never drops a live obligation for one already settled. The server re-sorts.
+        let isHeld = { (r: ConsequenceRecord) in r.settledAt != nil }
+        return eligible.filter { !isHeld($0) }.sorted { $0.triggeredAt < $1.triggeredAt }
+             + eligible.filter(isHeld).sorted { $0.triggeredAt < $1.triggeredAt }
     }
 
     private static func entry(_ record: ConsequenceRecord) -> [String: Any] {
