@@ -269,3 +269,92 @@ final class ObligationPolicyTransitionTests: XCTestCase {
         XCTAssertTrue(ObligationPolicy.canAttest(.itemDisconnected))
     }
 }
+
+// MARK: - C-5: an answer about an obligation the check was NOT about (register §T addendum 60)
+
+final class ObligationPolicyApplyOtherTests: XCTestCase {
+
+    static let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    private var now: Date { Self.t0.addingTimeInterval(3_600) }
+
+    private func record(settledAt: Date? = nil, claimedAt: Date? = nil, txn: String? = nil,
+                        wasPending: Bool? = nil, attestedAt: Date? = nil,
+                        method: TitheMethod = .future) -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: Self.t0, method: method, amountOrGoal: 25, goalType: nil,
+                          outcome: settledAt == nil ? .owed : .completed,
+                          settledAt: settledAt, claimedAt: claimedAt,
+                          witnessedTransactionID: txn, witnessWasPending: wasPending, attestedAt: attestedAt)
+    }
+    private func heldOnPending() -> ConsequenceRecord {
+        record(settledAt: Self.t0.addingTimeInterval(600), claimedAt: Self.t0.addingTimeInterval(300),
+               txn: "pend-A", wasPending: true)
+    }
+    private func match(_ r: ConsequenceRecord, _ txn: String, pending: Bool = false) -> WitnessMatch {
+        WitnessMatch(obligationID: r.id.uuidString, transactionID: txn, amount: 25, wasPending: pending)
+    }
+
+    func testAWithdrawalRevertsARecordHeldOnAPendingTransfer() {
+        let next = ObligationPolicy.applyOther(.withdrawn, to: heldOnPending(), now: now)
+        XCTAssertNotNil(next)
+        XCTAssertEqual(next.map { ObligationPolicy.state(of: $0, now: now) }, .outstanding)
+        XCTAssertNil(next?.witnessedTransactionID)
+    }
+
+    /// *** NAMED MUTANT (c5-withdraw-any) — return `withdraw(record)` for every `.withdrawn`:
+    ///     the posted, attested and open records are reverted. Dies on the first nil. ***
+    func testAWithdrawalTouchesNothingElse() {
+        let posted = record(settledAt: Self.t0.addingTimeInterval(600), txn: "txn-1", wasPending: false)
+        let attested = record(settledAt: Self.t0.addingTimeInterval(600), attestedAt: Self.t0.addingTimeInterval(600))
+        let pendingWitness = record(claimedAt: Self.t0.addingTimeInterval(60))
+        let outstanding = record()
+        for r in [posted, attested, pendingWitness, outstanding] {
+            XCTAssertNil(ObligationPolicy.applyOther(.withdrawn, to: r, now: now),
+                         "\(ObligationPolicy.state(of: r, now: now)) is never reverted by another check")
+        }
+    }
+
+    func testAMatchSettlesAnOpenRecord() {
+        let lapsedNow = Self.t0.addingTimeInterval(Double(WitnessRule.windowDays + 1) * 86_400)
+        let cases: [(ConsequenceRecord, Date)] = [
+            (record(), now),                                                // outstanding
+            (record(claimedAt: Self.t0.addingTimeInterval(60)), now),       // pending witness
+            (record(claimedAt: Self.t0.addingTimeInterval(60)), lapsedNow), // lapsed
+        ]
+        for (r, at) in cases {
+            let next = ObligationPolicy.applyOther(.match(match(r, "txn-C")), to: r, now: at)
+            XCTAssertEqual(next?.witnessedTransactionID, "txn-C")
+            XCTAssertEqual(next.map { ObligationPolicy.state(of: $0, now: at) }, .verified)
+        }
+    }
+
+    /// *** NAMED MUTANT (c5-id-unchecked) — drop the obligationID guard: another obligation's
+    ///     match settles this one. Dies here. ***
+    func testAMatchNamingADifferentObligationIsIgnored() {
+        let r = record()
+        let other = WitnessMatch(obligationID: UUID().uuidString, transactionID: "txn-C", amount: 25, wasPending: false)
+        XCTAssertNil(ObligationPolicy.applyOther(.match(other), to: r, now: now))
+        XCTAssertNil(ObligationPolicy.applyOther(.updated(other), to: r, now: now))
+    }
+
+    /// *** NAMED MUTANT (c5-rematch-same) — drop the `!= witnessedTransactionID` guard: the
+    ///     same transaction rewrites `settledAt`. Dies on the first nil. ***
+    func testAHeldOnPendingRecordMovesOnlyToADifferentTransaction() {
+        let held = heldOnPending()
+        XCTAssertNil(ObligationPolicy.applyOther(.match(match(held, "pend-A", pending: true)), to: held, now: now))
+        let moved = ObligationPolicy.applyOther(.updated(match(held, "txn-posted")), to: held, now: now)
+        XCTAssertEqual(moved?.witnessedTransactionID, "txn-posted")
+        XCTAssertEqual(moved?.witnessWasPending, false)
+        let posted = record(settledAt: Self.t0.addingTimeInterval(600), txn: "txn-1", wasPending: false)
+        XCTAssertNil(ObligationPolicy.applyOther(.match(match(posted, "txn-2")), to: posted, now: now),
+                     "a posted settlement is never moved by another check")
+    }
+
+    func testOtherOutcomesAndNonSavingsRecordsChangeNothing() {
+        for outcome: WitnessCheckResponse.Outcome in [.noMatch, .notConsented, .unknown("x")] {
+            XCTAssertNil(ObligationPolicy.applyOther(outcome, to: heldOnPending(), now: now))
+            XCTAssertNil(ObligationPolicy.applyOther(outcome, to: record(), now: now))
+        }
+        let cause = record(method: .cause)
+        XCTAssertNil(ObligationPolicy.applyOther(.match(match(cause, "txn-C")), to: cause, now: now))
+    }
+}

@@ -162,6 +162,38 @@ enum ObligationPolicy {
              witnessedTransactionID: .some(nil), witnessWasPending: .some(nil))
     }
 
+    /// C-5 (ENG-3 C-2's client half; founder conversion, register §T addendum 60). What the
+    /// witness's answer for an obligation the check was NOT about does to that obligation.
+    /// nil leaves the record alone.
+    ///
+    /// Narrower than the primary's handling on purpose. A withdrawal reverts only a record
+    /// settled on a PENDING sighting: the only kind the server can take back. A match settles
+    /// only an open record, or moves a pending-held one to a DIFFERENT transaction (its posted
+    /// form, `index.js` P1-1). A posted or attested settlement is never touched.
+    static func applyOther(_ outcome: WitnessCheckResponse.Outcome,
+                           to record: ConsequenceRecord, now: Date) -> ConsequenceRecord? {
+        guard record.method == .future else { return nil }
+        let current = state(of: record, now: now)
+        let heldOnPending = current == .verified && record.witnessWasPending == true
+        switch outcome {
+        case .withdrawn:
+            return heldOnPending ? withdraw(record) : nil
+        case .match(let match), .updated(let match):
+            guard match.obligationID == record.id.uuidString else { return nil }
+            switch current {
+            case .outstanding, .pendingWitness, .lapsed:
+                return apply(match, to: record, now: now)
+            case .verified:
+                guard heldOnPending, match.transactionID != record.witnessedTransactionID else { return nil }
+                return apply(match, to: record, now: now)
+            case .notAnObligation, .attested:
+                return nil
+            }
+        case .noMatch, .notConsented, .unknown:
+            return nil
+        }
+    }
+
     /// Ruling C. Returns nil — refused — where the witness can operate AND can
     /// still see a transfer.
     ///

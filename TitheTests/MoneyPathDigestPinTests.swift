@@ -27,7 +27,10 @@ final class MoneyPathDigestPinTests: XCTestCase {
         "Tithe/Services/SettlementService.swift": "caa4c9b261a45de16edc29ade68d877842436f7a639fb2f5d91df71b86438d26",
         "Tithe/Services/ConsequenceService.swift": "311c2befd1f9530441b4d6a5807bee1980106ebba9a606c246e84c112a4f72b3",
         "Tithe/Services/ConsequenceStore.swift": "d5c8898d48f9671e5d20f827543ccbc9779734dd242c5fba12a1cae052d8e8ec",
-        "Tithe/Services/ObligationPolicy.swift": "813b5edae928fc2487874c9d60e95c0182a702acac7e34df10480d054a0a5ab0",
+        // Moved 2026-10-03 on the founder's word ("approve the C-5 plan", register section T
+        // addendum 60): `applyOther`, the rule for a witness answer about an obligation the check
+        // was not about. Nothing else changed.
+        "Tithe/Services/ObligationPolicy.swift": "48f920b65f011deee8e9422b9358feb882c2f4c7fb54e10723270d2ed1caf41d",
         "Tithe/Services/ObligationSurface.swift": "fb35f76b37f63d2617d19cba408f419eb5d82e145504c09750b22738e8bc2ff9",
         "Tithe/Services/DonationService.swift": "f67ef71e6d377a28d4d00352d7b4d724d22a1cb942eef9f6696c8a66d7912e14",
         "Tithe/Services/LinkedAccountStore.swift": "59c1e3eae09d169d38e6ce80e3df8874fd37ad0251783bddcb1163ab62cfb6e1",
