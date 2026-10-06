@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-10-06: S-1 LANDED on "R1, land S-1" (addendum 63): merge `fc7dc7ec`; the known limit is pinned (`198b4a91`, jest 178). AGENT ERROR in the same landing: a committed `node_modules` link replaced the lane's backend packages (details in addendum 63; forward fix `2d2ff74b`). Waiting on her OK to reinstall (`npm ci`, a download); then the lane ship check; then her S-1 deploy per `backend/functions/PENDING-DEPLOY-S1.md`. Not pushed.**
+
 > **2026-10-03, late: S-1 BUILT and STAGED on "approve the S-1 plan" (addendum 62): `staged/s1` @ `b28576f0`, PASS (iOS 3064/4/0, backend 177/177). Payments review found a P1 my plan mislabelled (G5, corrected `35b12b84`): a Plaid update split across two checks would withdraw a paid obligation. Waiting on her R1 (land with the limit pinned) or R2 (code covers it). Not landed, not deployed, not pushed.**
 
 > **2026-10-03, night: C-5 LANDED on her word "land C-5" (addendum 61): merge `a321f930`, lane ship check PASS: iOS 3064 / 4 / 0; backend 173/173; Release; floor 3064. S-1 PLANNED (`.planning/plans/2026-10-03-s1-pending-held-keeps-match.md` + PDF): server-only, converts on "approve the S-1 plan", her deploy after landing; does not block build 31. Remaining before build 31: token revocation (her console steps, then "land"; floor merges 3064 with its +27 by measurement), her new words (non-steps "Reading", the watch line), the phone checks, then the version bump to 31. `~/Tithe-staged-c5` removable on her word. Not pushed.**
