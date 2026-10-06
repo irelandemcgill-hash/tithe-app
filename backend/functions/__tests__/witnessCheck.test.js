@@ -872,6 +872,22 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
     expect(db.__getDoc(`users/${UID}/witness/ob-1`).transactionID).toBe("post-1");
   });
 
+  // S-1 KNOWN LIMIT (plan G5, corrected 2026-10-03; her ruling R1, register §T addendum 63).
+  // If Plaid delivered an UNLINKED posted row in one update and the pending removal in a
+  // LATER one, P1-1 cannot see the posted row (it reads this drain only), and C-2 withdraws a
+  // paid obligation. Plaid documents the pair "within the same overall update". This pins the
+  // accepted behaviour so any change to it is deliberate; R2 in the plan is the fix if the split
+  // is ever seen.
+  test("S-1 known limit (R1): a split update withdraws; this is pinned, not endorsed", async () => {
+    await storePendingMatch();
+    drain({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: null, pending: false })] });
+    expect((await call({ refresh: false })).outcome).toBe("noMatch");   // update 1: posted row, no removal
+    drain({ removed: [{ transaction_id: "pend-1", account_id: DEST }] });
+    const res = await call({ refresh: false });                         // update 2: the removal alone
+    expect(res.outcome).toBe("withdrawn");
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+  });
+
   test("S-1: after a kept noMatch, a later removal still withdraws", async () => {
     await storePendingMatch();
     drain();
