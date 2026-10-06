@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-10-06, evening: S-1 DEPLOYED by her (19 functions updated, none deleted; her pre-check 0 links, 0 match records). Stamped in `DEPLOYED.md`; `PENDING-DEPLOY-S1.md` deleted in the same commit. Remaining before build 31: token revocation (her console steps, then "land"), her words ("Reading", the watch line), the phone checks, then the version bump to 31. Not pushed.**
+
 > **2026-10-06, later: backend packages restored by her `npm ci`; lane ship check PASS at `3ee65414` (iOS 3064/4/0, backend 178/178, Release, flags 32). S-1 landed. Hers next: the S-1 deploy (`backend/functions/PENDING-DEPLOY-S1.md`), token revocation console steps + "land", her words ("Reading", the watch line), the phone checks; then the version bump to 31. New board item: review `npm audit`'s 24 findings (not acted on). Not pushed.**
 
 > **2026-10-06: S-1 LANDED on "R1, land S-1" (addendum 63): merge `fc7dc7ec`; the known limit is pinned (`198b4a91`, jest 178). AGENT ERROR in the same landing: a committed `node_modules` link replaced the lane's backend packages (details in addendum 63; forward fix `2d2ff74b`). Waiting on her OK to reinstall (`npm ci`, a download); then the lane ship check; then her S-1 deploy per `backend/functions/PENDING-DEPLOY-S1.md`. Not pushed.**

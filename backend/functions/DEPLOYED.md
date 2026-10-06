@@ -204,3 +204,16 @@ Ships with `backend/firestore-rules-tests/users.rules.test.js`, written but **NO
   - The "Remove" dialog copy hold.
   - The hardware walk: after "Remove", the bank's connected-apps list no longer shows Tithe.
 - **This closes `PENDING-DEPLOY-ENG3.md`, deleted in this commit.**
+
+## 2026-10-06 ~18:50 UTC — functions, S-1, deployed by the FOUNDER from `~/Tithe-lane/backend`
+
+- **Commit deployed:** `84fa89cd` (`redesign-2026-09`). S-1 landed by merge `fc7dc7ec` on her words "R1, land S-1" (register §T addendum 63); converted on "approve the S-1 plan" (addendum 62). The backend source since the 2026-10-03 stamp (`d0b7a141`) is only S-1: `index.js` (the guard), `witnessCheck.test.js`, and the pending note.
+- **Command:** `firebase deploy --only functions --project tithe-app-192e5`, run by the founder in her own terminal. The agent ran nothing against production and saw no secret. The time is the stamp's, written minutes after "Deploy complete!".
+- **Env:** "Loaded environment variables from .env". Checked by variable NAME only, after the deploy (on 2026-10-03 before the previous one): the same seven names as `.env.example`.
+- **Result:** "Deploy complete!": all 19 functions "Successful update operation", none created, no deletions offered, no errors. The CLI repeated the outdated `firebase-functions` warning and offered firebase-tools 15.32.1 (not for launch).
+- **Checks before the deploy:** the tree (above); her read-only `eng3-precheck.js`: 0 bank links, 0 match records, 0 orphaned (same credentials that counted 11 `users` documents on 2026-10-03). No member's witness doc was affected.
+- **Lane ship check before the deploy:** PASS at `3ee65414`: iOS 3064 / 4 / 0; backend 178/178; Release build. The backend packages were reinstalled by her `npm ci` on 2026-10-06 after the agent's committed `node_modules` link deleted them (addendum 63).
+- **Carries to production for the first time:** S-1, a witness match held on a still-pending transfer keeps that transfer until it posts or is removed, and never takes a newer obligation's same-amount credit (`5de71576`, review round `b28576f0`).
+- **Known limit, accepted (R1):** if Plaid ever delivers an unlinked posted row and its pending removal in different updates, the paid obligation is withdrawn; pinned by `S-1 known limit (R1)` (`198b4a91`). R2 in the plan is the fix if it is seen.
+- **Still owed:** C-5 P2-2 (serialize witness checks) and P2-3 (guard the app's primary witness path), proposals for her words; the `npm audit` triage (board).
+- **This closes `PENDING-DEPLOY-S1.md`, deleted in this commit.**
