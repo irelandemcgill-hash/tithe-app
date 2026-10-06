@@ -754,7 +754,7 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
     await storePendingMatch();
     drain({ removed: [{ transaction_id: "someone-else", account_id: DEST }] });
     const res = await call({ refresh: false });
-    expect(res.outcome).not.toBe("withdrawn");
+    expect(res.outcome).toBe("noMatch");
     expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(true);
   });
 
@@ -819,6 +819,82 @@ describe("ENG-3 C-2 — Plaid's `removed` withdraws a pending match", () => {
     const res = await call({ refresh: false });
     expect(res.outcome).toBe("withdrawn");
     expect(res.results["ob-1"]).toEqual({ outcome: "withdrawn" });
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+  });
+
+  // S-1 (register §T addendum 62): a match held on a still-pending row keeps that row. Neither
+  // posted nor removed in this drain → noMatch, doc kept; never a fresh firstMatch, which could
+  // only find ANOTHER obligation's credit (its own pending id is spent).
+  function callAll(primary, obligations, extra = {}) {
+    return fns.witnessCheck.run({
+      data: { ...primary, obligations, ...extra },
+      auth: { uid: UID },
+      rawRequest: {},
+    });
+  }
+  const OB1 = { obligationID: "ob-1", amount: 25, incurredAt: INCURRED };
+  const OB2 = { obligationID: "ob-2", amount: 25, incurredAt: INCURRED + 3_600 };
+
+  test("S-1: a held pending match does not take a newer obligation's same-amount credit", async () => {
+    // *** NAMED MUTANT M-S1a — delete the S-1 guard (fall through to firstMatch). Dies here.
+    await storePendingMatch();                                  // ob-1 held on pend-1
+    drain({ added: [settlingTxn({ transaction_id: "pend-2", pending: true })] });
+    const res = await callAll(OB2, [OB2, OB1], { refresh: false });  // the member's check for ob-2
+    expect(res.results["ob-1"]).toEqual({ outcome: "noMatch" });
+    expect(res.outcome).toBe("match");                          // ob-2, the primary, gets its own payment
+    expect(res.match).toEqual(expect.objectContaining({ obligationID: "ob-2", transactionID: "pend-2" }));
+    expect(db.__getDoc(`users/${UID}/witness/ob-1`).transactionID).toBe("pend-1");
+    expect(db.__getDoc(`users/${UID}/witness/ob-2`).transactionID).toBe("pend-2");
+  });
+
+  test("S-1: alone, a held pending match answers noMatch and keeps its doc", async () => {
+    // `other-25` is an unlinked POSTED same-amount row with the pending id NOT removed: the
+    // plan's G5 shape. S-1 keeps the pending match; Plaid documents the removal arriving in
+    // the same update as its posted row, which P1-1 then resolves.
+    await storePendingMatch();
+    drain({ added: [settlingTxn({ transaction_id: "other-25", pending: false })] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("noMatch");
+    expect(res.match).toBeUndefined();
+    const doc = db.__getDoc(`users/${UID}/witness/ob-1`);
+    expect(doc.transactionID).toBe("pend-1");
+    expect(doc.wasPending).toBe(true);
+    expect(db.__getDoc(ITEM_PATH).transactionsCursor).toBe("c-after");   // the cursor still advances
+  });
+
+  test("S-1: after a kept noMatch, the posted form still reconciles the match", async () => {
+    await storePendingMatch();
+    drain();                                                    // nothing new: kept
+    expect((await call({ refresh: false })).outcome).toBe("noMatch");
+    drain({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1", pending: false })] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("updated");
+    expect(db.__getDoc(`users/${UID}/witness/ob-1`).transactionID).toBe("post-1");
+  });
+
+  // S-1 KNOWN LIMIT (plan G5, corrected 2026-10-03; her ruling R1, register §T addendum 63).
+  // If Plaid delivered an UNLINKED posted row in one update and the pending removal in a
+  // LATER one, P1-1 cannot see the posted row (it reads this drain only), and C-2 withdraws a
+  // paid obligation. Plaid documents the pair "within the same overall update". This pins the
+  // accepted behaviour so any change to it is deliberate; R2 in the plan is the fix if the split
+  // is ever seen.
+  test("S-1 known limit (R1): a split update withdraws; this is pinned, not endorsed", async () => {
+    await storePendingMatch();
+    drain({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: null, pending: false })] });
+    expect((await call({ refresh: false })).outcome).toBe("noMatch");   // update 1: posted row, no removal
+    drain({ removed: [{ transaction_id: "pend-1", account_id: DEST }] });
+    const res = await call({ refresh: false });                         // update 2: the removal alone
+    expect(res.outcome).toBe("withdrawn");
+    expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
+  });
+
+  test("S-1: after a kept noMatch, a later removal still withdraws", async () => {
+    await storePendingMatch();
+    drain();
+    expect((await call({ refresh: false })).outcome).toBe("noMatch");
+    drain({ removed: [{ transaction_id: "pend-1", account_id: DEST }] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("withdrawn");
     expect(db.__hasDoc(`users/${UID}/witness/ob-1`)).toBe(false);
   });
 });
