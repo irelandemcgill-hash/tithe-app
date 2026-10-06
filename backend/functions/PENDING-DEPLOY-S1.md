@@ -7,7 +7,7 @@ Plan: `.planning/plans/2026-10-03-s1-pending-held-keeps-match.md`.
 |---|---|---|
 | S-1 | `5de71576` | A witness match held on a still-pending transfer keeps that transfer until it posts or is removed; it never takes a newer obligation's same-amount credit |
 
-Jest: `Tests: 177 passed, 177 total`. The export set is unchanged: 19 functions.
+Jest: `Tests: 178 passed, 178 total`. The export set is unchanged: 19 functions.
 
 ## 1. Before the deploy (yours, read only)
 **Only after "land S-1".** The deploy runs from the lane; until S-1 is merged there, the lane does not contain it. Check: `git -C ~/Tithe-lane branch --contains 5de71576` lists `redesign-2026-09`.
