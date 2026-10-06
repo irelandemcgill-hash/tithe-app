@@ -17,6 +17,9 @@ backend/functions/.env
 backend/functions/.env.*
 !backend/functions/.env.example
 backend/functions/node_modules/
+# The staged worktrees link this folder to the lane's packages; a link is not a directory, so
+# the pattern above does not match it. Added 2026-10-06 after one was committed by mistake.
+backend/functions/node_modules
 backend/node_modules/
 backend/firestore-rules-tests/node_modules/
 backend/.firebase/
