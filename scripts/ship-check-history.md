@@ -2733,3 +2733,11 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Apple re-confirms at deletion, the same-account check, the token revoke before the `deleteAccount` callable, the pure alert seam, one deletion at a time, the DEBUG `SettingsSeed` (`17ae7de2..f09842d0` on `staged/apple-revoke`) | `f09842d0` | +27 | `AppleTokenRevocationTests` and additions in `SettingsPinTests` |
 
 2876 +27 = **2903**, the count the suite executed (`Executed 2903 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `f09842d0`: backend 153/153, Release build. No gated file, no `backend/` change, flag sites 32.
+
+## 2026-10-07 — floor 3064 → 3091 (lane: Apple token revocation landed onto C-5 and S-1; register T addendum 64)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Merge `8044be9d` (Apple token revocation, +27 over its base 2876) on `redesign-2026-09` at floor 3064 | `8044be9d` | +27 | SettingsPinTests (AppleTokenRevocationTests and others) |
+
+3064 + 27 = **3091**, the count the lane suite executed (`Executed 3091 tests, with 4 tests skipped and 0 failures`). Lane ship check PASS at `8044be9d`: backend 178/178, Release build. Flag sites 32. No gated file.
