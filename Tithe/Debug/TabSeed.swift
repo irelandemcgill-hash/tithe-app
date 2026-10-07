@@ -52,6 +52,7 @@ enum TabSeed {
     static let scheduleTabIndex = 1
     static let clarityTabIndex = 2
     static let communityTabIndex = 3
+    /// Apple token revocation fix round (2026-09-30): `SettingsSeed` opens on Profile.
     static let profileTabIndex = 4
 
     /// Philanthropy coming soon plan (2026-10-01), T9: `-titheSeedMethodSwitcher` opens the Settings

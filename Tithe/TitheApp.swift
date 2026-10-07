@@ -604,6 +604,9 @@ struct TitheApp: App {
         return ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
             || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
             || ObligationSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil
+            // Apple token revocation fix round (2026-09-30): `-titheSeedSettingsDelete` captures
+            // Settings' deletion states with no signed-in user, so it needs the same bypass.
+            || SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil
         #else
         return false
         #endif
@@ -784,6 +787,11 @@ struct TitheApp: App {
                 // named once here rather than three times in the capture script.
                 if HabitsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
                     selectedTab = TabSeed.clarityTabIndex
+                }
+                // Apple token revocation fix round (2026-09-30): the deletion states live on
+                // the Profile tab's Settings.
+                if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {
+                    selectedTab = TabSeed.profileTabIndex
                 }
                 // Final review (Minor 6): `clarUnread`'s corrupt-blob teardown is LAUNCH-scoped,
                 // not Clarity-tab-scoped — a run that never visits Clarity used to leave the

@@ -2725,3 +2725,11 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | C-5 T1 to T4 and the review round, `a18941a8..c41fbb49` on `staged/c5` | `c41fbb49` | +18 | WitnessCheckServiceTests (+5), ObligationPolicyApplyOtherTests (+6), SettlementLiveAttestTests (+7) |
 
 3046 + 18 = **3064**, the count the suite executed (`Executed 3064 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `c41fbb49`: backend 173/173, Release build. Flag sites 32. Gated files changed on her words "approve the C-5 plan": ObligationPolicy, SettlementService (digests moved in the same commits); WitnessCheckService joined the digest pin (D2).
+
+## 2026-09-30 — floor 2876 → 2903 (Apple token revocation; register T addendum 49)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Apple re-confirms at deletion, the same-account check, the token revoke before the `deleteAccount` callable, the pure alert seam, one deletion at a time, the DEBUG `SettingsSeed` (`17ae7de2..f09842d0` on `staged/apple-revoke`) | `f09842d0` | +27 | `AppleTokenRevocationTests` and additions in `SettingsPinTests` |
+
+2876 +27 = **2903**, the count the suite executed (`Executed 2903 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `f09842d0`: backend 153/153, Release build. No gated file, no `backend/` change, flag sites 32.

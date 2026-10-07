@@ -2,6 +2,8 @@ import XCTest
 @testable import Tithe
 import SwiftUI
 import UIKit
+import AuthenticationServices
+import FirebaseAuth
 
 // MARK: - SettingsPinTests
 //
@@ -493,11 +495,496 @@ final class AccountDeletionFailureAlertTests: XCTestCase {
     /// THE pin: every deletion failure shows the alert. The three-question
     /// test only requires the member's current state ("not deleted"), never
     /// the error's cause, so there is no error-type branching to test around.
+    /// Amended by plan 2026-09-30-apple-token-revocation: the one exception is an
+    /// Apple-step failure (a cancelled Apple sheet is silent; an Apple refusal gets
+    /// P-167), pinned in `AppleTokenRevocationTests`. A non-Apple error, like this
+    /// stub, still shows P-57.
     /// *** NAMED MUTANT (deletion-failure-alert-suppressed) — make
     ///     `shouldShowDeletionFailedAlert` return `false` unconditionally:
     ///     dies here. ***
     func test_deletionFailureAlwaysShowsTheFailureAlert() {
         XCTAssertTrue(SettingsView.shouldShowDeletionFailedAlert(afterCatching: StubError()),
                      "a member on bad Wi-Fi must be told the account was not deleted, not left assuming it was")
+    }
+}
+
+// MARK: - AppleTokenRevocationTests
+
+/// Guideline 5.1.1(v): an Apple member's tokens are revoked before the account is deleted
+/// (plan 2026-09-30-apple-token-revocation). Pins the pure register that decides who carries
+/// Apple and what each Apple-step failure means to the member. P-167 to P-170 FINAL
+/// 2026-10-01 (addendum 51).
+final class AppleTokenRevocationTests: XCTestCase {
+
+    private struct StubError: Error {}
+
+    private func failure(_ step: AppleRevocationFailure.Step, _ underlying: Error) -> AppleRevocationFailure {
+        AppleRevocationFailure(step: step, underlying: underlying)
+    }
+
+    /// *** NAMED MUTANT (revoke-provider-id) — set `appleProviderID = "apple"`: dies here. ***
+    func test_onlyAnAccountCarryingAppleIsRevoked() {
+        XCTAssertEqual(AppleRevocationRegister.appleProviderID, AuthProviderID.apple.rawValue,
+                       "the register's id is the SDK's own, never a guess")
+        XCTAssertTrue(AppleRevocationRegister.carriesApple(providerIDs: ["apple.com"]))
+        XCTAssertTrue(AppleRevocationRegister.carriesApple(providerIDs: ["password", "apple.com"]),
+                      "an Apple account that later set a password still carries Apple")
+        XCTAssertFalse(AppleRevocationRegister.carriesApple(providerIDs: ["password"]),
+                       "an email-only member has no Apple token to revoke")
+        XCTAssertFalse(AppleRevocationRegister.carriesApple(providerIDs: []))
+    }
+
+    func test_anEmptyOrMissingAuthorizationCodeIsNoCode() {
+        XCTAssertNil(AppleRevocationRegister.authorizationCodeString(nil))
+        XCTAssertNil(AppleRevocationRegister.authorizationCodeString(Data()))
+        XCTAssertEqual(AppleRevocationRegister.authorizationCodeString(Data("c0de".utf8)), "c0de")
+    }
+
+    /// *** NAMED MUTANT (revoke-cancel-speaks) — return `.offerDeleteWithoutApple` for
+    ///     `.canceled`: dies here. ***
+    func test_aCancelledAppleSheetIsSilent() {
+        XCTAssertEqual(AppleRevocationRegister.response(
+            to: failure(.reauthorization, ASAuthorizationError(.canceled))), .silent)
+    }
+
+    /// *** NAMED MUTANT (revoke-offline-offers-delete) — drop the `NSURLErrorDomain` branch:
+    ///     dies here. ***
+    func test_aNetworkFailureIsNotDeletedTryAgain() {
+        XCTAssertEqual(AppleRevocationRegister.response(to: failure(.revoke,
+            NSError(domain: AuthErrorDomain, code: AuthErrorCode.networkError.rawValue))), .notDeleted)
+        XCTAssertEqual(AppleRevocationRegister.response(to: failure(.sameAccountCheck,
+            NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))), .notDeleted)
+    }
+
+    func test_whenAppleCannotConfirmTheMemberMayStillDelete() {
+        for f in [failure(.reauthorization, ASAuthorizationError(.unknown)),
+                  failure(.incompleteCredential, ASAuthorizationError(.invalidResponse)),
+                  failure(.sameAccountCheck, NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue)),
+                  failure(.revoke, NSError(domain: AuthErrorDomain, code: AuthErrorCode.invalidCredential.rawValue))] {
+            XCTAssertEqual(AppleRevocationRegister.response(to: f), .offerDeleteWithoutApple,
+                           "\(f.step): deletion is never held hostage to Apple (TN3194)")
+        }
+    }
+
+    func test_anyOtherDeletionErrorKeepsTodaysAlert() {
+        XCTAssertEqual(AppleRevocationRegister.response(to: StubError()), .notDeleted,
+                       "the callable's own failures still read P-57 (FD-132)")
+    }
+
+    func test_theDeletionCopyIsPinned() {
+        XCTAssertEqual(CopyBank.AccountDeletion.appleNotConfirmedTitle, "Apple did not confirm.")
+        XCTAssertEqual(CopyBank.AccountDeletion.appleNotConfirmedMessage,
+                       "Your account can still be deleted. Afterwards, remove Tithe from Sign in with Apple in your Apple Account settings.")
+        XCTAssertEqual(CopyBank.AccountDeletion.deleteWithoutApple, "Delete anyway")
+        XCTAssertEqual(CopyBank.AccountDeletion.appleWillConfirm, "Apple will ask you to confirm it is you.")
+        for s in [CopyBank.AccountDeletion.appleNotConfirmedTitle, CopyBank.AccountDeletion.appleNotConfirmedMessage,
+                  CopyBank.AccountDeletion.deleteWithoutApple, CopyBank.AccountDeletion.appleWillConfirm] {
+            XCTAssertFalse(s.contains("\u{2014}") || s.contains("!"), "brand voice: no em dash, no exclamation")
+        }
+    }
+
+    private func authCode() throws -> String {
+        RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/AuthService.swift"))
+    }
+
+    /// Revoke needs the live user's ID token; the callable deletes that user
+    /// (`backend/functions/index.js:1469-1474`). So the revoke must come first.
+    /// *** NAMED MUTANT (revoke-after-delete) — move the revoke call below
+    ///     `httpsCallable("deleteAccount")`: dies here. ***
+    func test_theAppleTokenIsRevokedBeforeTheAccountIsDeleted() throws {
+        let code = try authCode()
+        guard let deletion = code.range(of: "func deleteAccount(revokingApple: Bool = true) async throws {"),
+              let revoke = code.range(of: "try await revokeAppleTokenForDeletion()", range: deletion.upperBound..<code.endIndex),
+              let callable = code.range(of: "httpsCallable(\"deleteAccount\")", range: deletion.upperBound..<code.endIndex) else {
+            return XCTFail("deleteAccount must call revokeAppleTokenForDeletion and then the callable")
+        }
+        XCTAssertLessThan(revoke.lowerBound, callable.lowerBound)
+        XCTAssertTrue(code.contains("if revokingApple && signedInWithApple {"),
+                      "an email-only member, and Delete anyway, skip Apple")
+    }
+
+    /// FirebaseAuth 11.0.0 `Auth.swift:1437`: `revokeToken` never calls back without a current
+    /// user, so the await would hang and "Deleting..." would never clear.
+    /// *** NAMED MUTANT (revoke-without-user) — delete the `guard let user = Auth.auth().currentUser`
+    ///     line: dies here. ***
+    /// *** NAMED MUTANT (revoke-any-apple-id) — delete the `user.reauthenticate(with:` call:
+    ///     dies here. ***
+    func test_revokeRunsOnlyForTheSignedInSameAppleAccount() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let guardUser = code.range(of: "guard let user = Auth.auth().currentUser", range: fn.upperBound..<code.endIndex),
+              let reauth = code.range(of: "try await user.reauthenticate(with:", range: fn.upperBound..<code.endIndex),
+              let revoke = code.range(of: "try await Auth.auth().revokeToken(withAuthorizationCode: authorizationCode)", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("revokeAppleTokenForDeletion must guard the user, re-authenticate, then revoke")
+        }
+        XCTAssertLessThan(guardUser.lowerBound, reauth.lowerBound)
+        XCTAssertLessThan(reauth.lowerBound, revoke.lowerBound)
+        // Added 2026-09-30 (implementation deviation): the user is re-checked at the revoke
+        // itself, after Apple's sheet, because the same hang applies if the session ended
+        // while the sheet was up.
+        // *** NAMED MUTANT (revoke-without-user-at-call) — delete the re-check: dies here. ***
+        guard let recheck = code.range(of: "guard Auth.auth().currentUser != nil else",
+                                       range: reauth.upperBound..<code.endIndex) else {
+            return XCTFail("the user must be re-checked between the same-account check and the revoke")
+        }
+        XCTAssertLessThan(recheck.lowerBound, revoke.lowerBound)
+    }
+
+    /// Fix round 2026-09-30 (security review HIGH 1). FirebaseAuth 11.0.0 `User.swift:369-376`
+    /// answers a uid mismatch with BOTH the result and `userMismatchError()`, and the async
+    /// wrapper (`:436-438`) resumes with the result first, so the error never throws. The
+    /// comparison is therefore the app's own, and this table holds it.
+    func test_theReauthorizedAccountMustBeThisAccount() {
+        let table: [(result: String, current: String, matches: Bool)] = [
+            ("uid-a", "uid-a", true),
+            ("uid-b", "uid-a", false),
+            ("", "uid-a", false),
+            ("uid-a", "", false),
+            ("", "", false),
+            ("UID-A", "uid-a", false),
+        ]
+        for row in table {
+            XCTAssertEqual(AppleRevocationRegister.reauthMatchesCurrentUser(resultUID: row.result, currentUID: row.current),
+                           row.matches, "\(row.result) against \(row.current)")
+        }
+    }
+
+    /// *** NAMED MUTANT (revoke-ignores-mismatch) — delete the `reauthMatchesCurrentUser` guard:
+    ///     dies here. ***
+    func test_aDifferentAppleIDIsRefusedBeforeTheRevoke() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let reauth = code.range(of: "reauthResult = try await user.reauthenticate(with:", range: fn.upperBound..<code.endIndex),
+              let check = code.range(of: "guard AppleRevocationRegister.reauthMatchesCurrentUser(resultUID: reauthResult.user.uid, currentUID: user.uid) else {",
+                                     range: reauth.upperBound..<code.endIndex),
+              let mismatch = code.range(of: "throw AppleRevocationFailure(step: .sameAccountCheck,\n                                         underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue))",
+                                        range: check.upperBound..<code.endIndex),
+              let revoke = code.range(of: "try await Auth.auth().revokeToken(withAuthorizationCode: authorizationCode)", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("the re-authenticated uid must be compared, and a mismatch thrown, before the revoke")
+        }
+        XCTAssertLessThan(check.lowerBound, mismatch.lowerBound)
+        XCTAssertLessThan(mismatch.lowerBound, revoke.lowerBound)
+        XCTAssertEqual(AppleRevocationRegister.response(to: AppleRevocationFailure(step: .sameAccountCheck,
+            underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue))), .offerDeleteWithoutApple,
+                       "a different Apple ID still maps to P-167, as the approved plan says")
+    }
+
+    /// Security review MEDIUM 4 (fix round 2026-09-30): Apple receives the SHA-256 of the nonce
+    /// and Firebase receives the raw nonce it hashes to check Apple's token. Swapped, the
+    /// same-account check would fail for every member, or a replayed token would pass.
+    /// *** NAMED MUTANT (revoke-raw-nonce-to-apple) — pass `nonceHash: nonce`: dies here. ***
+    func test_appleGetsTheNonceHashAndFirebaseTheRawNonce() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let make = code.range(of: "let nonce = randomNonceString()", range: fn.upperBound..<code.endIndex),
+              let apple = code.range(of: "try await reauthorizer.authorize(nonceHash: sha256(nonce))", range: make.upperBound..<code.endIndex),
+              let firebase = code.range(of: "OAuthProvider.appleCredential(\n                withIDToken: idToken, rawNonce: nonce, fullName: nil)",
+                                        range: apple.upperBound..<code.endIndex) else {
+            return XCTFail("one nonce: its hash to Apple, the raw value to Firebase")
+        }
+        XCTAssertLessThan(apple.lowerBound, firebase.lowerBound)
+        XCTAssertFalse(code.contains("authorize(nonceHash: nonce)"), "Apple never receives the raw nonce")
+        XCTAssertFalse(code.contains("rawNonce: sha256("), "Firebase hashes the raw nonce itself")
+    }
+
+    /// Security review MEDIUM 5 (fix round 2026-09-30): no Apple step can fall through to the
+    /// callable. Every refusal throws `AppleRevocationFailure`, so a swallowed error can never
+    /// delete the account with the Apple grant still live. Seven throw sites: no user, the sheet,
+    /// an incomplete credential, the same-account catch, the uid mismatch, no user at the revoke,
+    /// the revoke. Adding a step means moving this count on purpose.
+    /// *** NAMED MUTANT (revoke-catch-returns) — turn the revoke catch's throw into `return`:
+    ///     dies here. ***
+    func test_everyAppleStepFailureThrowsTheRevocationFailure() throws {
+        let code = try authCode()
+        guard let fn = code.range(of: "func revokeAppleTokenForDeletion() async throws {"),
+              let end = code.range(of: "func deleteAccount(revokingApple: Bool = true) async throws {", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("revokeAppleTokenForDeletion must sit directly above deleteAccount")
+        }
+        let body = String(code[fn.upperBound..<end.lowerBound])
+        XCTAssertEqual(body.components(separatedBy: "throw AppleRevocationFailure(step:").count - 1, 7,
+                       "every Apple-step failure throws AppleRevocationFailure")
+        XCTAssertFalse(body.contains("return"), "no Apple step returns early; the only way out is a throw or the revoke")
+        let catches = body.components(separatedBy: "} catch {").dropFirst()
+        XCTAssertEqual(catches.count, 3, "the sheet, the same-account check and the revoke each catch")
+        for (i, tail) in catches.enumerated() {
+            let block = tail.components(separatedBy: "\n        }").first ?? ""
+            XCTAssertTrue(block.contains("throw AppleRevocationFailure(step:"), "catch \(i) rethrows as AppleRevocationFailure")
+        }
+        XCTAssertTrue(body.contains("throw AppleRevocationFailure(step: .incompleteCredential, underlying: ASAuthorizationError(.invalidResponse))"),
+                      "an Apple credential without its token or code is refused")
+        XCTAssertTrue(body.contains("guard let identityData = credential.identityToken,"))
+    }
+
+    /// *** NAMED MUTANT (revoke-logs-the-code) — add `\(authorizationCode, privacy: .public)` to
+    ///     a log line: dies here. ***
+    /// Fix round 2026-09-30 (security review LOW 6): `\(error`, `\(identityData`, `\(user.email`
+    /// and `print(` joined the denylist, and the deletion screen joined the scan. A whole error
+    /// can carry an email or a token in its userInfo; the house form is domain and code.
+    /// *** NAMED MUTANT (revoke-logs-the-error) — log the revoke catch's whole `\(error)`:
+    ///     dies here. ***
+    ///
+    /// Five log lines predate this plan and interpolate a whole error with no privacy argument.
+    /// os.Logger's default for an error or a string is `.auto`, which redacts a dynamic value in
+    /// a release log, and none of the five runs on the Apple path. They are allowed by their EXACT
+    /// text, so any change to one (a `privacy: .public`, say) puts it back under the denylist.
+    /// The two SettingsView lines are the deletion and sign-out catches; the three AuthService
+    /// lines are the SwiftData cleanup and the profile writes.
+    private static let preExistingRedactedErrorLogs: Set<String> = [
+        #"TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")"#,
+        #"TitheLog.auth.error("Sign out failed: \(error.localizedDescription)")"#,
+        #"TitheLog.auth.error("AuthService: SwiftData cleanup failed — \(error)")"#,
+        #"TitheLog.auth.error("AuthService: SwiftData UserProfile upsert failed — \(error)")"#,
+        #"TitheLog.auth.error("AuthService: Firestore profile write failed — \(error)")"#,
+    ]
+
+    func test_noAppleSecretOrPersonalValueIsEverLogged() throws {
+        let scanned = try authCode() + RedesignSourceScan.codeOnly(
+            try RedesignSourceScan.sourceFile("Tithe/Services/AppleTokenRevocation.swift"))
+            + RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        let code = scanned.components(separatedBy: "\n")
+            .filter { !Self.preExistingRedactedErrorLogs.contains($0.trimmingCharacters(in: .whitespaces)) }
+            .joined(separator: "\n")
+        for forbidden in ["\\(authorizationCode", "\\(idToken", "\\(nonce", "\\(credential", "\\(user.uid",
+                          "\\(error", "\\(identityData", "\\(user.email", "print("] {
+            XCTAssertFalse(code.contains(forbidden), "\(forbidden) must never reach a log line")
+        }
+        XCTAssertTrue(code.contains("request.nonce = nonceHash"), "Apple receives the hash, never the raw nonce")
+    }
+
+    /// The member who cancels Apple's sheet changed their mind: no "not deleted" alert.
+    /// *** NAMED MUTANT (deletion-cancel-alerts) — make `shouldShowDeletionFailedAlert` return
+    ///     `true` unconditionally again: dies here. ***
+    func test_aCancelledAppleSheetDoesNotShowTheNotDeletedAlert() {
+        XCTAssertFalse(SettingsView.shouldShowDeletionFailedAlert(afterCatching:
+            AppleRevocationFailure(step: .reauthorization, underlying: ASAuthorizationError(.canceled))))
+        XCTAssertTrue(SettingsView.shouldShowDeletionFailedAlert(afterCatching:
+            AppleRevocationFailure(step: .revoke, underlying: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))))
+    }
+
+    /// Security review MEDIUM 3 (fix round 2026-09-30): the catch's choice of alert is one pure
+    /// seam, so each failure class is held by value, not by reading the catch.
+    /// *** NAMED MUTANT (deletion-alert-bare-else) — turn the `else if` into a bare `else`:
+    ///     dies here (a cancel would show P-167). ***
+    func test_eachDeletionFailureChoosesItsOwnAlert() {
+        XCTAssertNil(SettingsView.alertAfterDeletionFailure(
+            AppleRevocationFailure(step: .reauthorization, underlying: ASAuthorizationError(.canceled))),
+                     "a cancelled Apple sheet shows nothing")
+        XCTAssertEqual(SettingsView.alertAfterDeletionFailure(
+            AppleRevocationFailure(step: .revoke, underlying: NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))),
+                       .notDeleted)
+        XCTAssertEqual(SettingsView.alertAfterDeletionFailure(
+            AppleRevocationFailure(step: .sameAccountCheck, underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.networkError.rawValue))),
+                       .notDeleted)
+        for f in [AppleRevocationFailure(step: .reauthorization, underlying: ASAuthorizationError(.failed)),
+                  AppleRevocationFailure(step: .incompleteCredential, underlying: ASAuthorizationError(.invalidResponse)),
+                  AppleRevocationFailure(step: .sameAccountCheck, underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.userMismatch.rawValue)),
+                  AppleRevocationFailure(step: .revoke, underlying: NSError(domain: AuthErrorDomain, code: AuthErrorCode.invalidCredential.rawValue))] {
+            XCTAssertEqual(SettingsView.alertAfterDeletionFailure(f), .appleNotConfirmed, "\(f.step)")
+        }
+        XCTAssertEqual(SettingsView.alertAfterDeletionFailure(StubError()), .notDeleted,
+                       "the callable's own failure still reads P-57")
+    }
+
+    func test_theDeletionCatchShowsTheAlertTheSeamChose() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(code.contains("switch Self.alertAfterDeletionFailure(error) {"))
+        XCTAssertTrue(code.contains("case .notDeleted: showDeletionFailedAlert = true"))
+        XCTAssertTrue(code.contains("case .appleNotConfirmed: showAppleNotConfirmedAlert = true"))
+        XCTAssertTrue(code.contains("case nil: break"))
+    }
+
+    /// Security review LOW 7 (fix round 2026-09-30): one deletion at a time. The screen marks
+    /// itself busy before the Task starts, so a second tap in the same frame is refused, and the
+    /// service refuses a second caller before any Apple sheet can open.
+    /// *** NAMED MUTANT (deletion-double-tap) — delete the screen's `guard !isDeletingAccount`:
+    ///     dies here. ***
+    /// *** NAMED MUTANT (deletion-second-sheet) — delete the service's in-flight guard: dies here. ***
+    func test_oneDeletionRunsAtATime() throws {
+        let settings = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(settings.contains("""
+            private func performAccountDeletion(revokingApple: Bool = true) {
+                    guard !isDeletingAccount else { return }
+                    isDeletingAccount = true
+                    Task {
+            """), "the screen is marked busy synchronously, before the Task, behind a guard")
+        guard let task = settings.range(of: "guard !isDeletingAccount else { return }\n        isDeletingAccount = true\n        Task {"),
+              let taskEnd = settings.range(of: "isDeletingAccount = false", range: task.upperBound..<settings.endIndex) else {
+            return XCTFail("the Task clears the busy flag when it ends")
+        }
+        XCTAssertFalse(settings[task.upperBound..<taskEnd.lowerBound].contains("isDeletingAccount = true"),
+                       "the busy flag is not set again inside the Task")
+
+        let auth = try authCode()
+        guard let fn = auth.range(of: "func deleteAccount(revokingApple: Bool = true) async throws {"),
+              let inFlight = auth.range(of: "guard !isDeletionInFlight else { throw DeletionInFlight() }\n        isDeletionInFlight = true\n        defer { isDeletionInFlight = false }",
+                                        range: fn.upperBound..<auth.endIndex),
+              let revoke = auth.range(of: "try await revokeAppleTokenForDeletion()", range: fn.upperBound..<auth.endIndex) else {
+            return XCTFail("deleteAccount refuses a second caller before Apple is asked")
+        }
+        XCTAssertLessThan(inFlight.lowerBound, revoke.lowerBound)
+        XCTAssertNil(SettingsView.alertAfterDeletionFailure(AuthService.DeletionInFlight()),
+                     "a refused second request never says the account was not deleted while the first may succeed")
+    }
+
+    /// Security review LOW 10 (fix round 2026-09-30): a second `authorize` on the same instance
+    /// is refused before it touches the request, the controller or the first call's
+    /// continuation, which would otherwise be overwritten and never resumed. A source scan,
+    /// because calling `authorize` in a test would present Apple's real sheet.
+    /// *** NAMED MUTANT (reauthorizer-overwrites) — delete the `continuation == nil` guard:
+    ///     dies here. ***
+    func test_aSecondAuthorizeNeverOverwritesTheFirst() throws {
+        let raw = try RedesignSourceScan.sourceFile("Tithe/Services/AppleTokenRevocation.swift")
+        let code = RedesignSourceScan.codeOnly(raw)
+        guard let fn = code.range(of: "func authorize(nonceHash: String) async throws -> ASAuthorizationAppleIDCredential {"),
+              let refuse = code.range(of: "guard continuation == nil else { throw AlreadyAuthorizing() }", range: fn.upperBound..<code.endIndex),
+              let request = code.range(of: "ASAuthorizationAppleIDProvider().createRequest()", range: fn.upperBound..<code.endIndex),
+              let store = code.range(of: "self.continuation = continuation", range: fn.upperBound..<code.endIndex) else {
+            return XCTFail("authorize refuses a second call before building a request")
+        }
+        XCTAssertLessThan(refuse.lowerBound, request.lowerBound)
+        XCTAssertLessThan(refuse.lowerBound, store.lowerBound)
+        XCTAssertFalse(raw.contains("holds itself"),
+                       "the caller's local keeps the reauthorizer alive; the controller's delegate is weak")
+    }
+
+    /// *** NAMED MUTANT (confirm-drops-apple-line) — return the base message for Apple members:
+    ///     dies here. ***
+    func test_theConfirmationTellsAnAppleMemberAppleWillAsk() {
+        let base = "This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone."
+        XCTAssertEqual(SettingsView.deletionConfirmationMessage(signedInWithApple: false), base,
+                       "the existing FINAL message is unchanged for an email-only member")
+        XCTAssertEqual(SettingsView.deletionConfirmationMessage(signedInWithApple: true),
+                       base + " " + CopyBank.AccountDeletion.appleWillConfirm)
+    }
+
+    /// *** NAMED MUTANT (delete-anyway-reprompts) — make Delete anyway call
+    ///     `performAccountDeletion()` with no argument: dies here. ***
+    func test_deleteAnywayDeletesWithoutAskingAppleAgain() throws {
+        let code = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/SettingsView.swift"))
+        XCTAssertTrue(code.contains("Button(CopyBank.AccountDeletion.deleteWithoutApple, role: .destructive) {\n                        performAccountDeletion(revokingApple: false)"))
+        XCTAssertTrue(code.contains(".alert(\n                    CopyBank.AccountDeletion.appleNotConfirmedTitle,"))
+        XCTAssertTrue(code.contains("Text(CopyBank.AccountDeletion.appleNotConfirmedMessage)"))
+    }
+}
+
+// MARK: - SettingsSeedPinTests
+
+/// Apple token revocation fix round (2026-09-30). `-titheSeedSettingsDelete <node>` opens Settings
+/// with the deletion dialog or P-167 already up, so the two states can be captured with no
+/// signed-in user and no tap. Everything about it is DEBUG-only; these pins hold that, and hold
+/// that the Release deletion path reads exactly what it read before.
+final class SettingsSeedPinTests: XCTestCase {
+
+    private func code(_ path: String) throws -> String {
+        RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile(path))
+    }
+
+    func test_theSeedNamesOnlyItsTwoNodes() {
+        XCTAssertEqual(SettingsSeed.nodes, ["deleteDialog", "deleteAppleAlert"])
+        XCTAssertEqual(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete", "deleteDialog"]), "deleteDialog")
+        XCTAssertEqual(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete", "deleteAppleAlert"]), "deleteAppleAlert")
+        XCTAssertNil(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete", "nope"]))
+        XCTAssertNil(SettingsSeed.node(arguments: ["-titheSeedSettingsDelete"]))
+        XCTAssertNil(SettingsSeed.node(arguments: []))
+        XCTAssertTrue(SettingsSeed.forcesAppleMember(arguments: ["-titheSeedSettingsDelete", "deleteDialog"]))
+        XCTAssertFalse(SettingsSeed.forcesAppleMember(arguments: []))
+        XCTAssertEqual(TabSeed.profileTabIndex, 4, "TitheTabShell's fifth position")
+    }
+
+    func test_theSeedFileIsEntirelyDebugFenced() throws {
+        let lines = try RedesignSourceScan.sourceFile("Tithe/Debug/SettingsSeed.swift")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("//") && !$0.hasPrefix("import ") }
+        XCTAssertEqual(lines.first, "#if DEBUG")
+        XCTAssertEqual(lines.last, "#endif")
+    }
+
+    /// The directive wraps the MODIFIER, never its body, so Release compiles no empty
+    /// `.onAppear { }` (the house rule from `RedesignTabsFlowPinTests.test_theSeedHookIsCompiledOnlyInDebug`).
+    /// *** NAMED MUTANT (settings-seed-in-release) — delete the `#if DEBUG` / `#endif` around the
+    ///     SettingsView hook: dies here. ***
+    func test_theSettingsHookIsADebugOnlyModifier() throws {
+        let settings = try code("Tithe/Screens/SettingsView.swift")
+        guard let body = settings.range(of: "switch SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) {") else {
+            return XCTFail("the Settings hook was not found")
+        }
+        let before = settings[..<body.lowerBound]
+        guard let hook = before.range(of: ".onAppear {", options: .backwards),
+              let open = before[..<hook.lowerBound].range(of: "#if DEBUG", options: .backwards) else {
+            return XCTFail("the Settings hook is not an onAppear under #if DEBUG")
+        }
+        XCTAssertFalse(before[open.upperBound..<hook.lowerBound].contains("#endif"),
+                       "the #if DEBUG above the hook is already closed; the modifier compiles in Release")
+        XCTAssertFalse(settings[hook.upperBound..<body.lowerBound].contains("#if"),
+                       "the directive wraps the modifier, not its body")
+        let tail = settings[body.upperBound...]
+        XCTAssertTrue(tail.contains("case \"deleteDialog\"?: showDeleteConfirmation = true"))
+        XCTAssertTrue(tail.contains("case \"deleteAppleAlert\"?: showAppleNotConfirmedAlert = true"))
+    }
+
+    /// Release reads `authService.signedInWithApple` for the dialog, exactly as before; the
+    /// forced Apple member exists only in DEBUG, and only under the seed.
+    func test_theReleaseDialogReadsTheRealAccount() throws {
+        let settings = try code("Tithe/Screens/SettingsView.swift")
+        XCTAssertTrue(settings.contains("Text(Self.deletionConfirmationMessage(signedInWithApple: showsAppleConfirmationLine))"))
+        XCTAssertTrue(settings.contains("""
+            private var showsAppleConfirmationLine: Bool {
+                    #if DEBUG
+                    if SettingsSeed.forcesAppleMember(arguments: ProcessInfo.processInfo.arguments) { return true }
+                    #endif
+                    return authService.signedInWithApple
+                }
+            """))
+    }
+
+    /// The seed never sends the Calendar status callable: Functions is not emulator-routed, and a
+    /// capture must touch no network it does not need.
+    func test_aSeededSettingsLaunchSkipsTheCalendarStatusCall() throws {
+        let settings = try code("Tithe/Screens/SettingsView.swift")
+        guard let task = settings.range(of: ".task {"),
+              let skip = settings.range(of: "#if DEBUG\n"
+                + "            if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil { return }\n"
+                + "            #endif\n"
+                + "            await googleCalendar.refreshStatus()", range: task.upperBound..<settings.endIndex) else {
+            return XCTFail("the Calendar status task skips the call under the seed, DEBUG only")
+        }
+        XCTAssertTrue(settings[task.upperBound..<skip.lowerBound].allSatisfy(\.isWhitespace),
+                      "the skip is the task's first statement")
+        XCTAssertEqual(settings.components(separatedBy: "googleCalendar.refreshStatus()").count - 1, 1)
+    }
+
+    /// The seed reaches Settings by the same three bypasses `-titheSeedObligation` uses (the
+    /// onboarding, sign-in and Screen Time gates) and selects the Profile tab. Every reference to
+    /// `SettingsSeed` anywhere in the app sits in a DEBUG-only arm.
+    func test_everySettingsSeedReferenceIsDebugOnly() throws {
+        let app = try code("Tithe/TitheApp.swift")
+        XCTAssertTrue(app.contains("|| SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil"),
+                      "the sign-in and paywall gates are bypassed under the seed")
+        XCTAssertTrue(app.contains("if SettingsSeed.node(arguments: ProcessInfo.processInfo.arguments) != nil {\n                    selectedTab = TabSeed.profileTabIndex"))
+        let files = ["Tithe/TitheApp.swift", "Tithe/OnboardingState.swift",
+                     "Tithe/Services/FocusAuthorizationService.swift", "Tithe/Screens/SettingsView.swift"]
+        var offenders: [String] = []
+        for path in files {
+            let lines = try RedesignSourceScan.sourceFile(path).components(separatedBy: "\n")
+            var stack: [(isDebug: Bool, inDebugArm: Bool)] = []
+            var references = 0
+            for (i, raw) in lines.enumerated() {
+                let l = raw.trimmingCharacters(in: .whitespaces)
+                if l.hasPrefix("#if ") {
+                    let isDebug = l == "#if DEBUG"
+                    stack.append((isDebug, isDebug))
+                } else if l.hasPrefix("#else"), let top = stack.last {
+                    stack[stack.count - 1] = (top.isDebug, false)
+                } else if l.hasPrefix("#endif") {
+                    _ = stack.popLast()
+                } else if !l.hasPrefix("//"), l.contains("SettingsSeed") {
+                    references += 1
+                    if !stack.contains(where: { $0.inDebugArm }) { offenders.append("\(path):\(i + 1)") }
+                }
+            }
+            XCTAssertGreaterThan(references, 0, "sweep guard: \(path) reads the seed")
+        }
+        XCTAssertEqual(offenders, [], "SettingsSeed reached outside #if DEBUG")
     }
 }
