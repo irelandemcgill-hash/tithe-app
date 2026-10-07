@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-10-07: revocation console steps reported DONE by her (asserted by her; agent cannot see consoles): App ID `com.takeyourtithe.tithe` already had Sign in with Apple as primary; Services ID `com.takeyourtithe.tithe.signin` registered and configured (domain `tithe-app-192e5.firebaseapp.com`, return URL `/__/auth/handler`); a Sign in with Apple key created (.p8 kept by her); Firebase Apple provider given the Services ID, Team ID `L3H8JK34PA`, Key ID and private key. Waiting on her word "land revocation"; proof is her TestFlight walk on build 31 (Tithe gone from iOS Sign in with Apple after deletion). Not pushed.**
+
 > **2026-10-06, evening: S-1 DEPLOYED by her (19 functions updated, none deleted; her pre-check 0 links, 0 match records). Stamped in `DEPLOYED.md`; `PENDING-DEPLOY-S1.md` deleted in the same commit. Remaining before build 31: token revocation (her console steps, then "land"), her words ("Reading", the watch line), the phone checks, then the version bump to 31. Not pushed.**
 
 > **2026-10-06, later: backend packages restored by her `npm ci`; lane ship check PASS at `3ee65414` (iOS 3064/4/0, backend 178/178, Release, flags 32). S-1 landed. Hers next: the S-1 deploy (`backend/functions/PENDING-DEPLOY-S1.md`), token revocation console steps + "land", her words ("Reading", the watch line), the phone checks; then the version bump to 31. New board item: review `npm audit`'s 24 findings (not acted on). Not pushed.**
