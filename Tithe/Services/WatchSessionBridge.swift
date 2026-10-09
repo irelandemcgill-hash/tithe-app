@@ -12,7 +12,7 @@ import WatchConnectivity
 ///
 /// Context contract (read by TitheWatch/TitheWatchApp.swift):
 ///   isInSession · startedAt · scheduledEnd · consequenceLine ·
-///   canStartRemotely
+///   canStartRemotely · beginBlockedReason (absent when Begin can start)
 @MainActor
 final class WatchSessionBridge: NSObject {
 
@@ -45,6 +45,9 @@ final class WatchSessionBridge: NSObject {
             "consequenceLine": consequenceLine,
             "canStartRemotely": canStartRemotely,
         ]
+        // P-185 (addendum 65). Never an optional in the literal: the context takes property-list
+        // values only, a boxed nil makes the push throw, and the `try?` below would drop it whole.
+        if let reason = currentBeginBlockedReason { context["beginBlockedReason"] = reason }
         if let startedAt { context["startedAt"] = startedAt.timeIntervalSince1970 }
         if let scheduledEnd { context["scheduledEnd"] = scheduledEnd.timeIntervalSince1970 }
 
@@ -72,6 +75,19 @@ final class WatchSessionBridge: NSObject {
     /// handler refuses that start, so Begin is not lit for it.
     static var canStartRemotely: Bool {
         BlockedApps.persistedSelection != nil && LaunchAvailability.storedMethodMayStartAnHour()
+    }
+
+    /// P-185 (FINAL, addendum 65): why Begin is dimmed, for the watch's line. Apps not set up wins:
+    /// setup comes first either way. nil when Begin can start.
+    nonisolated static func beginBlockedReason(hasSelection: Bool, mayStart: Bool) -> String? {
+        if !hasSelection { return "appsNotSetUp" }
+        if !mayStart { return "pathComingSoon" }
+        return nil
+    }
+
+    static var currentBeginBlockedReason: String? {
+        beginBlockedReason(hasSelection: BlockedApps.persistedSelection != nil,
+                           mayStart: LaunchAvailability.storedMethodMayStartAnHour())
     }
 }
 

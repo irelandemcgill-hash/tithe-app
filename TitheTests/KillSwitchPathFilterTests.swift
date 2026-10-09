@@ -695,4 +695,28 @@ final class KillSwitchPathFilterTests: XCTestCase {
             philanthropyAvailable: philanthropyAvailable
         )
     }
+
+    // MARK: P-185 (FINAL, addendum 65): the watch says why Begin is dimmed
+
+    /// *** NAMED MUTANT `p185-order` (coming soon checked first): no selection + coming soon names
+    /// the path. Dies. ***
+    func testP185_thePhoneNamesWhyBeginIsDimmed() {
+        XCTAssertEqual(WatchSessionBridge.beginBlockedReason(hasSelection: false, mayStart: false), "appsNotSetUp")
+        XCTAssertEqual(WatchSessionBridge.beginBlockedReason(hasSelection: false, mayStart: true), "appsNotSetUp")
+        XCTAssertEqual(WatchSessionBridge.beginBlockedReason(hasSelection: true, mayStart: false), "pathComingSoon")
+        XCTAssertNil(WatchSessionBridge.beginBlockedReason(hasSelection: true, mayStart: true))
+    }
+
+    /// *** NAMED MUTANTS `p185-unpushed` (the key left out of the context) and `p185-caption-fixed`
+    /// (the caption keeps `appsNotSetUpLine`): each dies. ***
+    func testP185_theWatchDrawsTheReasonsLine() throws {
+        let phone = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Services/WatchSessionBridge.swift"))
+        XCTAssertTrue(phone.contains("if let reason = currentBeginBlockedReason { context[\"beginBlockedReason\"] = reason }"))
+        let watch = try RedesignSourceScan.sourceFile("TitheWatch/TitheWatchApp.swift")
+        XCTAssertTrue(watch.contains("\"Philanthropy opens soon. Choose another path on the phone.\""))
+        XCTAssertTrue(watch.contains("context[\"beginBlockedReason\"] as? String"))
+        XCTAssertTrue(watch.contains("Text(dimmedLine)"))
+        XCTAssertTrue(watch.contains(".accessibilityHint(bridge.canStartRemotely ? \"\" : dimmedLine)"))
+        XCTAssertFalse(watch.contains("Text(appsNotSetUpLine)"))
+    }
 }
