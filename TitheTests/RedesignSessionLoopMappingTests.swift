@@ -575,4 +575,33 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         XCTAssertTrue(notice.contains(".titheLineBox(.bodySmall)"))
         XCTAssertFalse(notice.contains("subtitleSmall"))
     }
+
+    // MARK: P-184 (FINAL, addendum 65): E7 names steps only when every goal is steps
+
+    private func c184(_ type: FitnessGoalType, _ target: Double = 10) -> RedesignSessionLoopMapping.FitnessComponent {
+        .init(type: type, target: target, current: 0)
+    }
+
+    func testP184_aStepsOnlyGoalReadsSteps() {
+        XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: [c184(.steps, 8_000)]), "Reading your steps.")
+    }
+
+    /// *** NAMED MUTANT `p184-any-steps` (`contains` for `allSatisfy`): the compound reads steps. Dies. ***
+    func testP184_anyOtherGoalReadsMovement() {
+        for goal in [[c184(.activeCalories)], [c184(.exerciseMinutes)], [c184(.specificWorkout)],
+                     [c184(.steps, 8_000), c184(.exerciseMinutes, 30)]] {
+            XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: goal), "Reading your movement.")
+        }
+    }
+
+    func testP184_noGoalAtAllReadsMovement() {
+        // Unreachable in the app (no goal draws the no-goal frame); pinned so it is a decision (review).
+        XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: []), "Reading your movement.")
+        XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: [c184(.steps, 0)]), "Reading your movement.")
+    }
+
+    func testP184_aZeroTargetComponentDoesNotCount() {
+        XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: [c184(.steps, 8_000), c184(.exerciseMinutes, 0)]),
+                       "Reading your steps.")
+    }
 }

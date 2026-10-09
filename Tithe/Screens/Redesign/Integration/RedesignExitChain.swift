@@ -127,16 +127,18 @@ enum RedesignExitChain {
 
         var body: some View {
             TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
+                let components = RedesignExitChain.earnBackComponents()
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
-                    components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
+                    components: components, scheduledEnd: scheduledEnd)
                 EarnBackScreen(
                     frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date),
+                    readingLine: RedesignSessionLoopMapping.readingLine(for: components),
                     eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
                     figure: labels.figure,
                     figureLabel: labels.figureLabel,
                     goals: labels.goals,
                     untilLine: labels.untilLine,
-                    // R-H4: P-182 is PROPOSED, addendum 57; if she strikes it this becomes `nil` and the frame draws nothing there.
+                    // R-H4: P-182, FINAL, addendum 65: the time-only line on the no-goal frame.
                     endTimeLine: labels.endTimeLine,
                     carryForwardAction: { sessionService.chooseFitnessDebt() },
                     openSettingsAction: { RedesignShieldFlow.openSettings() }

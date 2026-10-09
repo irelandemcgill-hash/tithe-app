@@ -483,7 +483,7 @@ enum RedesignSessionLoopMapping {
         /// DATED CORRECTION 2026-10-01 (her handoff): nil with no goal; the no-goal frame draws her
         /// words. Optional so a fixture can draw no line.
         let untilLine: String?
-        /// P-182 (PROPOSED, addendum 57; R-H4): the time-only form of P-137, for the no-goal frame. The end is
+        /// P-182 (FINAL, addendum 65; R-H4): the time-only form of P-137, for the no-goal frame. The end is
         /// always known, so it is always composed.
         let endTimeLine: String
     }
@@ -533,11 +533,21 @@ enum RedesignSessionLoopMapping {
     static let earnBackFirstReadTimeout: TimeInterval = 2 * RedesignExitChain.earnBackRefreshSeconds
 
     /// E7's frame. No drawable goal is the no-goal frame; a read (or no wait) counts; a wait shows
-    /// "Reading your steps." until the timeout. R-E7-1: a late read brings the figure back.
+    /// the reading line (`readingLine(for:)`: P-176 or P-184) until the timeout. R-E7-1: a late read brings the figure back.
     static func earnBackFrame(hasGoal: Bool, isAwaitingFirstRead: Bool, readingSince: Date, now: Date) -> EarnBackScreen.Frame {
         guard hasGoal else { return .noGoal }
         guard isAwaitingFirstRead else { return .counting }
         return now.timeIntervalSince(readingSince) >= earnBackFirstReadTimeout ? .noGoal : .reading
+    }
+
+    /// P-184 (FINAL, addendum 65): E7's reading line names steps only when every goal on record is
+    /// steps; any calories, minutes or workout goal, alone or in a compound, reads "movement". It reads
+    /// every goal on record, met or not, so the line does not change under the member mid-wait. No goal
+    /// at all reads "movement"; unreachable (no goal is the no-goal frame), pinned so it is a decision.
+    static func readingLine(for components: [FitnessComponent]) -> String {
+        let types = components.filter { $0.target > 0 }.map(\.type)
+        return !types.isEmpty && types.allSatisfy { $0 == .steps }
+            ? EarnBackScreen.Copy.readingSteps : EarnBackScreen.Copy.readingMovement
     }
 
     /// Fix round 1, I4: coming back to the front restarts the reading wait (R-E7-2) only if E7 was

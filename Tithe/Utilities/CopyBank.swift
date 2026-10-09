@@ -1700,7 +1700,7 @@ enum CopyBank {
 
             static let screen7CTA = "Continue"
 
-            /// P-183, PROPOSED, addendum 57 (register section T addendum 55; not FINAL until her word).
+            /// P-183, FINAL by addendum 65 (register section T addendum 55).
             /// The second line of the Philanthropy option on the fork, S2 and the Settings switcher
             /// while Philanthropy is off (`LaunchAvailability.philanthropy`).
             static let pathComingSoon = "Coming soon"

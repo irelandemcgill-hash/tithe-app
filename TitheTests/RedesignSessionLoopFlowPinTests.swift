@@ -960,7 +960,11 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(body.contains("case .reading: readingColumn"))
         XCTAssertTrue(body.contains("case .noGoal: noGoalColumn"))
         let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
-        XCTAssertTrue(reading.contains("Text(Copy.readingSteps)"))
+        XCTAssertTrue(reading.contains("Text(readingLine)"))
+        // P-184 (addendum 65): the mount passes the mapping's line. *** NAMED MUTANT `p184-unwired`
+        // (the mount omits `readingLine:`): dies. ***
+        let p184Mount = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(p184Mount.contains("readingLine: RedesignSessionLoopMapping.readingLine(for: components)"))
         XCTAssertTrue(reading.contains(".font(TitheTypography.displayHeadline)"))
         XCTAssertFalse(reading.contains("TitheExitGateFigure("))
         XCTAssertFalse(reading.contains("Track("))
@@ -981,7 +985,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(noGoal.contains("if !goals.isEmpty { carryForwardLink }"), "a goal on record: its gap can be carried")
         // DATED CORRECTION 2026-10-02 (fix round 3, controller ruling): the old pin that the no-goal
         // frame never draws `untilLineView` is retired. On the 60 s timeout a goal IS on record, and the
-        // true line is P-137 (the goal and the end), not P-182 (PROPOSED, addendum 57), which names no
+        // true line is P-137 (the goal and the end), not P-182 (FINAL, addendum 65), which names no
         // goal and so would drop it. P-182 is drawn only with no goal on record.
         //
         // *** NAMED MUTANT `p182-with-goal` (P-182 drawn whatever is on record): dies. ***
@@ -1012,7 +1016,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
     }
 
     /// Her E7 words, each from its one source: P-176; the FINAL unreadable sub split in her two
-    /// places; P-163 by reference; P-182 PROPOSED; R-H3's label "Open Settings" until her phone
+    /// places; P-163 by reference; P-182 FINAL (addendum 65); R-H3's label "Open Settings" until her phone
     /// finds Health on Tithe's page, then P-181.
     ///
     /// *** NAMED MUTANTS `e7c-retyped` (the halves typed out in `ConsequenceScreens.swift`) and
@@ -1022,7 +1026,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertEqual(EarnBackScreen.Copy.unreadableHeadline, "Nothing is lost.")
         XCTAssertEqual(EarnBackScreen.Copy.unreadableLine, "It just can't be shown yet.")
         XCTAssertEqual(EarnBackScreen.Copy.healthUnreadable, "Apple Health couldn't be read.")  // P-163
-        XCTAssertEqual(EarnBackScreen.Copy.untilTimeFormat, "Apps stay shielded until %@.")   // P-182 PROPOSED
+        XCTAssertEqual(EarnBackScreen.Copy.untilTimeFormat, "Apps stay shielded until %@.")   // P-182 FINAL, addendum 65
         XCTAssertEqual(EarnBackScreen.Copy.openHealthSettings, "Open Health settings")        // P-181
         XCTAssertFalse(EarnBackScreen.Copy.tithePageListsHealth, "off until her phone check (R-H3)")
         XCTAssertEqual(EarnBackScreen.Copy.settingsAction, "Open Settings")
@@ -1193,12 +1197,13 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(noGoal[afterBody.upperBound...].hasPrefix("\n        }\n        .accessibilityElement(children: .combine)"))
     }
 
-    /// Fix round 1, tidy-ups: P-182 is PROPOSED, so every place that names it says so, and E7's
+    /// Fix round 1, tidy-ups: every place that names P-182 states its status (FINAL by addendum 65,
+    /// her word 2026-10-08; it was PROPOSED, addendum 57), and E7's
     /// comments describe the code as it is now (the quiet link's 66%, the restore's first read).
     ///
-    /// *** NAMED MUTANTS `t8-p182-uncited` (a P-182 comment without "PROPOSED, addendum 57") and
+    /// *** NAMED MUTANTS `t8-p182-uncited` (a P-182 comment without "FINAL, addendum 65") and
     /// `t8-stale-comment` (the old zero-current sentence or the old 70%): each dies. ***
-    func test_e7CommentsCitePROPOSEDAndMatchTheCode() throws {
+    func test_e7CommentsCiteTheirStatusAndMatchTheCode() throws {
         var named = 0
         for path in ["Tithe/Screens/Redesign/ConsequenceScreens.swift",
                      "Tithe/Screens/Redesign/Integration/RedesignExitChain.swift",
@@ -1206,7 +1211,7 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
                      "Tithe/Debug/DebugScreenRouter.swift"] {
             for (index, line) in try Self.repositoryFile(path).components(separatedBy: "\n").enumerated() where line.contains("P-182") {
                 named += 1
-                XCTAssertTrue(line.contains("PROPOSED, addendum 57"), "\(path):\(index + 1) names P-182 without its status")
+                XCTAssertTrue(line.contains("FINAL, addendum 65"), "\(path):\(index + 1) names P-182 without its status")
             }
         }
         XCTAssertGreaterThanOrEqual(named, 5, "the sweep found the P-182 sites")

@@ -309,6 +309,9 @@ struct EarnBackScreen: View {
     enum Frame: Equatable { case counting, reading, noGoal }
 
     var frame: Frame = .counting
+    /// The `.reading` frame's line: P-176 for a steps-only goal, P-184 otherwise
+    /// (`RedesignSessionLoopMapping.readingLine(for:)`, addendum 65).
+    var readingLine: String = Copy.readingSteps
     let eyebrow: String
     let figure: String?
     let figureLabel: String
@@ -317,7 +320,7 @@ struct EarnBackScreen: View {
     /// P-137 on `.counting` and `.reading`, and on `.noGoal` when a goal is on record (the 60 s
     /// timeout); nil draws no line.
     let untilLine: String?
-    /// P-182 (PROPOSED, addendum 57; R-H4) on `.noGoal` with no goal on record; nil draws no line.
+    /// P-182 (FINAL, addendum 65; R-H4) on `.noGoal` with no goal on record; nil draws no line.
     var endTimeLine: String? = nil
     var carryForwardAction: () -> Void = {}
     /// R-H3: the no-goal frame's quiet action, Tithe's page in Settings.
@@ -420,7 +423,7 @@ struct EarnBackScreen: View {
     /// has been read once. P-137 and the carry link stay.
     @ViewBuilder
     private var readingColumn: some View {
-        Text(Copy.readingSteps)
+        Text(readingLine)
             .font(TitheTypography.displayHeadline)
             .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
             .foregroundStyle(TitheDark.ink)
@@ -432,7 +435,7 @@ struct EarnBackScreen: View {
         carryForwardLink
     }
 
-    /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182 (PROPOSED, addendum 57), and
+    /// Her no-goal frame: the FINAL unreadable sub as her headline and line, P-163, P-182 (FINAL, addendum 65), and
     /// Tithe's Settings (R-H3). The carry link only when a goal is on record (the 60 s timeout while
     /// earn back is still deciding; controller ruling, fix round 1): with no goal there is no
     /// readable gap to carry.
@@ -458,7 +461,7 @@ struct EarnBackScreen: View {
         VStack(alignment: .leading, spacing: Metrics.lineGap) {
             bodyLine(Copy.healthUnreadable)
             // Fix round 3 (controller ruling): with a goal on record (the 60 s timeout) the true line is
-            // P-137, which names the goal and the end; P-182 (PROPOSED, addendum 57) names no goal, so it
+            // P-137, which names the goal and the end; P-182 (FINAL, addendum 65) names no goal, so it
             // is drawn only when none is on record.
             if goals.isEmpty {
                 if let endTimeLine { bodyLine(endTimeLine) }
@@ -490,7 +493,7 @@ struct EarnBackScreen: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// Her 17 at 75% (P-163; P-182, PROPOSED, addendum 57).
+    /// Her 17 at 75% (P-163; P-182, FINAL, addendum 65).
     private func bodyLine(_ text: String) -> some View {
         Text(text)
             .font(TitheTypography.bodyMedium)
@@ -528,6 +531,8 @@ struct EarnBackScreen: View {
         static let carryForwardInstead = "Carry it forward instead"
         /// P-176 (FINAL, her handoff, addendum 57): E7 restored, before the first Health read.
         static let readingSteps = "Reading your steps."
+        /// P-184, FINAL by addendum 65: the reading line when the goal is not steps alone.
+        static let readingMovement = "Reading your movement."
         /// Her no-goal headline and line: the FINAL unreadable sub (Clarity's L3, the one H9 and
         /// U2F I4 reuse), split one sentence per line as her frame draws it. One source, not retyped.
         static var unreadableHeadline: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[0] }
@@ -537,7 +542,7 @@ struct EarnBackScreen: View {
         }
         /// P-163 (FINAL, addendum 51), E9's Health title.
         static var healthUnreadable: String { ShieldRestoreFailedSheet.Copy.healthUnverifiedTitle }
-        /// PROPOSED, addendum 57 (R-H4; her word before landing): P-182, the time-only form of P-137.
+        /// FINAL, addendum 65 (R-H4): P-182, the time-only form of P-137.
         static let untilTimeFormat = "Apps stay shielded until %@."
         /// P-181 (her words, addendum 56). Drawn only once her phone shows Health on Tithe's own
         /// page in Settings (R-H3); until then the FINAL "Open Settings".

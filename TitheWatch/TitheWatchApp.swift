@@ -50,9 +50,21 @@ final class WatchBridge: NSObject, ObservableObject, WCSessionDelegate {
     @Published var scheduledEnd: Date?
     @Published var consequenceLine = ""
     @Published var canStartRemotely = false
+    /// P-185 (addendum 65): the phone's reason Begin is dimmed; nil from an older phone.
+    @Published var beginBlockedReason: String?
 
     private override init() {
         super.init()
+        #if DEBUG
+        // Copy plan T3 capture aid: `-titheSeedBeginBlocked pathComingSoon` draws the dimmed Begin
+        // with the phone's coming-soon reason, without a phone. Absent in release.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-titheSeedBeginBlocked"), i + 1 < args.count {
+            canStartRemotely = false
+            beginBlockedReason = args[i + 1]
+            return
+        }
+        #endif
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -86,6 +98,7 @@ final class WatchBridge: NSObject, ObservableObject, WCSessionDelegate {
             self.isInSession = context["isInSession"] as? Bool ?? false
             self.consequenceLine = context["consequenceLine"] as? String ?? ""
             self.canStartRemotely = context["canStartRemotely"] as? Bool ?? false
+            self.beginBlockedReason = context["beginBlockedReason"] as? String
             self.startedAt = (context["startedAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:))
             self.scheduledEnd = (context["scheduledEnd"] as? TimeInterval).map(Date.init(timeIntervalSince1970:))
 
@@ -138,9 +151,17 @@ struct WatchSessionView: View {
 
     private let durations = [15, 25, 45]
 
-    /// One string, two surfaces: the visible empty-state line and the disabled
-    /// Begin button's VoiceOver hint (item 14). CMO-blessed 2026-07-07 wording.
+    /// The apps reason under a dimmed Begin (CMO-blessed 2026-07-07 wording). `dimmedLine` picks
+    /// it or P-185; the chosen line is both the caption and Begin's VoiceOver hint (item 14).
     private let appsNotSetUpLine = "Your apps aren't set up yet. That happens on the phone."
+    /// P-185, FINAL by addendum 65: Begin is dimmed because the stored path is coming soon. It
+    /// names Philanthropy, the only path that can be coming soon (`LaunchAvailability.isComingSoon`);
+    /// a second one would need its own words.
+    private let comingSoonLine = "Philanthropy opens soon. Choose another path on the phone."
+    /// The line under a dimmed Begin, and its VoiceOver hint: the phone's reason picks it.
+    private var dimmedLine: String {
+        bridge.beginBlockedReason == "pathComingSoon" ? comingSoonLine : appsNotSetUpLine
+    }
 
     /// HIG minimum tap target. The shared token layer (TitheLayout) can't
     /// compile on watchOS — UIKit import — so the value is mirrored here the
@@ -253,15 +274,18 @@ struct WatchSessionView: View {
             .opacity(bridge.canStartRemotely ? 1 : 0.4)
             // A VoiceOver member landing on the dimmed Begin hears WHY it is
             // disabled without hunting for the caption below (item 14).
-            .accessibilityHint(bridge.canStartRemotely ? "" : appsNotSetUpLine)
+            .accessibilityHint(bridge.canStartRemotely ? "" : dimmedLine)
 
             if !bridge.canStartRemotely {
-                // CMO-blessed 2026-07-07: member's state as subject, witness
-                // register — Tithe reports, never instructs.
-                Text(appsNotSetUpLine)
+                // Member's state as subject, witness register: Tithe reports, never instructs.
+                // The apps line was CMO-blessed 2026-07-07; P-185 is FINAL by her word (addendum 65).
+                Text(dimmedLine)
                     .font(.footnote)
                     .foregroundColor(WatchPalette.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
+                    // Copy plan T4 (2026-10-09): the line wraps. Without this it was cut to one
+                    // line ("Your apps aren't set up yet...."), so members never read the reason.
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 4)
