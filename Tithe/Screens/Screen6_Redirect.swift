@@ -323,7 +323,7 @@ struct MethodSwitcherSheet: View {
                             SilverCard(
                                 name: CopyBank.Redesign.Onboarding.redirectLabel(for: m),
                                 subtitle: LaunchAvailability.isComingSoon(m)
-                                    ? CopyBank.Redesign.Onboarding.pathComingSoon   // P-183, PROPOSED
+                                    ? CopyBank.Redesign.Onboarding.pathComingSoon   // P-183, FINAL by addendum 65
                                     : isSelectable(m)
                                         ? CopyBank.Redesign.Onboarding.redirectSublabel(for: m)
                                         // CMO-flagged inline copy (dual-track policy).

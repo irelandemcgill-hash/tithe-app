@@ -136,7 +136,7 @@ enum RedesignExitChain {
                     figureLabel: labels.figureLabel,
                     goals: labels.goals,
                     untilLine: labels.untilLine,
-                    // R-H4: P-182 is PROPOSED, addendum 57; if she strikes it this becomes `nil` and the frame draws nothing there.
+                    // R-H4: P-182, FINAL, addendum 65: the time-only line on the no-goal frame.
                     endTimeLine: labels.endTimeLine,
                     carryForwardAction: { sessionService.chooseFitnessDebt() },
                     openSettingsAction: { RedesignShieldFlow.openSettings() }

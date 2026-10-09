@@ -607,7 +607,7 @@ final class KillSwitchPathFilterTests: XCTestCase {
     /// (a coming-soon option can be marked current) and `opt-live` (`isAvailable` true): each dies. ***
     func testTheOptionStateTable() {
         typealias O = RedesignPathMapping.OptionState
-        XCTAssertEqual(CopyBank.Redesign.Onboarding.pathComingSoon, "Coming soon")   // P-183, PROPOSED
+        XCTAssertEqual(CopyBank.Redesign.Onboarding.pathComingSoon, "Coming soon")   // P-183, FINAL by addendum 65
         XCTAssertEqual(RedesignPathMapping.optionState(.philanthropy, availableLine: "Feeding America", selected: .philanthropy),
                        O(line: "Coming soon", isSelected: false, isAvailable: false))
         XCTAssertEqual(RedesignPathMapping.optionState(.philanthropy, availableLine: "Feeding America", selected: nil),
