@@ -301,7 +301,7 @@ final class BackGlyphPinTests: XCTestCase {
     private static let chevronSites: [(path: String, count: Int, size: String, stroke: String, cite: String)] = [
         ("Tithe/Screens/Redesign/ManifestoScreen.swift", 1,
          "static let backGlyphSize: CGFloat = 19",
-         "static let backGlyphStrokeWidth: CGFloat = 1.6", "Tithe Manifesto.dc.html:49"),
+         "static let backGlyphStrokeWidth: CGFloat = 1.6", "Onboarding Workbench 02–05 Beat (her board; addendum 68)"),
         ("Tithe/Screens/Redesign/ShieldPhaseScreens.swift", 1,
          "static let backGlyphSize: CGFloat = 20",
          "static let backGlyphStrokeWidth: CGFloat = 1.6", "Tithe Shield.dc.html:110"),

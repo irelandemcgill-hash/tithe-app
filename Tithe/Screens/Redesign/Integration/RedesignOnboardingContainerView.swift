@@ -56,7 +56,9 @@ struct RedesignOnboardingContainerView: View {
         Group {
             switch state.currentScreen {
             case .manifesto:
-                ManifestoScreen(onComplete: { state.advance() })
+                // A back from How it works re-enters at beat 5, where the member left (addendum 67).
+                ManifestoScreen(onComplete: { state.advance() },
+                                initialBeat: state.lastNavigationWasBack ? ManifestoScreen.beatCount - 1 : 0)
             case .thesis:
                 ThesisScreen(primaryAction: { state.advance() }, backAction: { state.goBack() })
             case .problem:

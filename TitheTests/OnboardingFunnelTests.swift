@@ -44,7 +44,7 @@ final class OnboardingFunnelTests: XCTestCase {
         }
 
         let spine: [OnboardingScreen] = [
-            .manifesto, .thesis, .problem, .tagline, .howItWorks, .redirect,
+            .manifesto, .howItWorks, .redirect,
             .pathConcrete, .theDeal, .algorithmAudit, .signIn,
             .familyControls, .appSelection, .amount, .linkAccounts,
             .paywall, .startingSchedule, .celebration,

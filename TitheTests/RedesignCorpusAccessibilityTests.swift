@@ -233,12 +233,9 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         XCTAssertEqual(ManifestoScreen.A11y.previousLabel, "Previous")
     }
 
-    /// FD-124 minor, 2026-09-20: `Tithe Manifesto.dc.html:121` is `prevOpacity: i === 0 ? 0 : 0.72`
-    /// and `:48` is `disabled="{{ atStart }}"` — on the first beat the control is invisible AND
-    /// inert (`ManifestoScreen.swift:157` guards the action, `:326-327` zeroes the ink). A control
-    /// that cannot be seen and cannot be used must not be announced.
-    /// *** NAMED MUTANT (manifesto-previous-announced) — delete the `.accessibilityHidden` line:
-    ///     dies here. ***
+    /// Her board (register §T addenda 30, 67, 68) draws no chevron on beat 1, so nothing is there to
+    /// announce. (Was FD-124 minor's hidden-at-zero-ink control; the opening no longer draws one.)
+    /// *** NAMED MUTANT (opening-back-on-first) — `showsBack` true at beat 0: dies here. ***
     func testTheManifestoBackControlIsNotAnnouncedOnTheFirstBeatWhereItIsNotDrawn() {
         host(ManifestoScreen())
         XCTAssertFalse(labels().contains(ManifestoScreen.A11y.previousLabel),
@@ -252,9 +249,9 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         _ = try element(labelled: ManifestoScreen.A11y.previousLabel)
     }
 
-    /// The progress row: the container's own name is the LABEL, the current
-    /// beat is the VALUE, both byte-identical to the source, and the row
-    /// announces as a tab bar for the source's `role="tablist"`.
+    /// The progress row: the container's own name is the LABEL, the current beat is the VALUE.
+    /// D2 (addendum 68): the dots are indicators, not tappable, so the row is NOT a tab bar (the
+    /// prototype's `role="tablist"` pin retired 2026-10-09).
     func testTheManifestoProgressRowCarriesTheSourcesLabelAndTheCurrentBeatAsItsValue() throws {
         host(ManifestoScreen())
 
@@ -266,8 +263,17 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         // agree with itself. (Measured: it did, until this line was a literal.)
         XCTAssertEqual(row.accessibilityValue, "Beat 1 of \(ManifestoScreen.beatCount)",
                        "the row's value must be the current dot's own `aria-label` (`:131`)")
-        XCTAssertTrue(row.accessibilityTraits.contains(.tabBar),
-                      "`Tithe Manifesto.dc.html:67` is `role=\"tablist\"`")
+        XCTAssertFalse(row.accessibilityTraits.contains(.tabBar),
+                       "D2: indicators, not tabs; a tab bar promises a tap that does nothing")
+    }
+
+    /// The opening (plan 2026-10-09): the headline is the header and takes focus on each beat.
+    /// *** NAMED MUTANT `opening-focus-dropped` (the `.onChange` focus line removed): dies. ***
+    func testTheOpeningHeadlineIsTheHeaderAndTakesFocus() throws {
+        let src = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift"))
+        XCTAssertTrue(src.contains(".accessibilityAddTraits(.isHeader)"))
+        XCTAssertTrue(src.contains(".accessibilityFocused($headlineFocused)"))
+        XCTAssertTrue(src.contains(".onChange(of: beatIndex) { _, _ in headlineFocused = true }"))
     }
 
     /// `:131` is `'Beat ' + (n + 1) + ' of ' + BEATS.length` — one-based, and

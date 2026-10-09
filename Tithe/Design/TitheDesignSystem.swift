@@ -969,6 +969,11 @@ struct TitheTypography {
     /// (`TitheLineBoxModifier`), which a wrapping statement at a larger text size would overflow.
     /// Drawn at its natural 1.0 line, 0.9pt per line taller than the markup.
     static let homeStatementHeadline = Font.custom(Face.bold, size: 46, relativeTo: .largeTitle)
+    /// The opening (plan 2026-10-09; her board 01–05, register §T addenda 30, 67, 68): beat 1's
+    /// headline, Bold 52, line 1.03.
+    static let openingHeadlineFirst = Font.custom(Face.bold, size: 52, relativeTo: .largeTitle)
+    /// The opening, beats 2–5: Bold 46, line 1.03.
+    static let openingHeadline = Font.custom(Face.bold, size: 46, relativeTo: .largeTitle)
     /// Step 2, Task 7 — the body line under that statement, H1's P-96 (`Home Workbench.dc.html:56`:
     /// `font-size:20px;line-height:1.35`; README "Body / sub line: 20px ... Roman, line-height 1.35").
     static let homeStatementBody = Font.custom(Face.roman, size: 20, relativeTo: .body)
@@ -1104,6 +1109,10 @@ struct TitheTypography {
         static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
         /// Step 2, Task 7 — see `homeStatementHeadline`'s own doc comment.
         static let homeStatementHeadline: CGFloat = -1.38   // 46 × -0.03
+        /// The opening (plan 2026-10-09): her board's −0.035em headlines and −0.01em sub line.
+        static let openingHeadlineFirst: CGFloat = -1.82   // 52 × -0.035
+        static let openingHeadline: CGFloat = -1.61        // 46 × -0.035
+        static let openingSub: CGFloat = -0.19             // 19 × -0.01
         /// Step 2, Task 8 — see `homeHeroFigure`'s own doc comment.
         static let homeHeroFigure: CGFloat = -2.56   // 64 × -0.04
         /// Step 2, Task 9 — see `homeActiveFigure`'s own doc comment.

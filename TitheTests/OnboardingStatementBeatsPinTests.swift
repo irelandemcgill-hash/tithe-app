@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import Tithe
 
 // MARK: - OnboardingStatementBeatsPinTests
@@ -203,38 +204,61 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
         XCTAssertTrue(source.contains(#".init(key: "You deliver it", value: "On your own word", style: .sentence)"#))
     }
 
-    // MARK: - 8 · manifesto — beat copy (pin one representative line per beat + the CTA swap)
+    // MARK: - 8 · the opening — her board 01–05 (register §T addenda 30, 67, 68)
+    //
+    // Replaces the prototype opening's pins (old copy, Skip, segmented weights), retired 2026-10-09:
+    // her board supersedes the prototype node they pinned (addendum 30). Plan
+    // `.planning/plans/2026-10-09-the-opening-01-05.md`.
 
-    /// Retargeted 2026-09-02 (`batch1-residual-diagnosis.md` Part 2): beat 1 was the one beat (of
-    /// 5) still holding its headline as a single un-split string, relying on `Text`'s greedy
-    /// wrap. Now carries embedded `\n` at the reference's own measured break points (T6's
-    /// `heroLine` precedent — a 3-`Segment` split was tried first and measurably overshot the
-    /// reference's line spacing, see the file's own dated comment) — same words, same order,
-    /// same punctuation, only the wrap is now pinned literally. Named mutant: stripping either
-    /// embedded `\n` fails this pin.
-    func testManifestoBeatOneIsByteVerbatimAndBold() throws {
-        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
-        XCTAssertTrue(source.contains(#"text: "For those who know\nwhat their attention\nis worth.", weight: .bold700"#))
+    func testTheOpeningIsHerHandoffWordsVerbatim() {
+        XCTAssertEqual(ManifestoScreen.Copy.beats.map(\.headline), [
+            "Your attention has a price.",
+            "The world profits from your attention every day.",
+            "Tithe puts the power back in your pocket.",
+            "Where your attention goes, its value follows.",
+            "Now, you decide.",
+        ])
+        XCTAssertEqual(ManifestoScreen.Copy.beats.map(\.sub), [
+            "For once, you get to set it.",
+            "The longer you stay, the more valuable it becomes.",
+            "Your attention is one of the most valuable assets you own. Put more of it toward what makes your life richer.",
+            "What you give it to gets more of you.",
+            "What your time is for, and where the value goes if you step away.",
+        ])
+        XCTAssertEqual(ManifestoScreen.Copy.continueCTA, "Continue")
+        XCTAssertEqual(ManifestoScreen.Copy.finalCTA, "Set the terms")
     }
 
-    func testManifestoBeatFiveLinesAreByteVerbatim() throws {
-        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
-        XCTAssertTrue(source.contains(#"text: "Your future.", weight: .medium500"#))
-        XCTAssertTrue(source.contains(#"text: "Your fitness.", weight: .roman400"#))
-        XCTAssertTrue(source.contains(#"text: "A cause you believe in.", weight: .roman400"#))
+    func testTheOpeningHasHerFivePhotos() {
+        XCTAssertEqual(ManifestoScreen.Copy.beats.map(\.photo), (1...5).map { "onboardingBeat\($0)" })
+        for name in ManifestoScreen.Copy.beats.map(\.photo) {
+            XCTAssertNotNil(UIImage(named: name), "\(name) is in the asset catalog")
+        }
     }
 
-    /// Beats 1-4 say "Continue"; beat 5 (the last) says "Set the terms" — the founder-reviewed
-    /// CTA swap on the final beat.
-    func testManifestoCTALabelsAreByteVerbatim() throws {
-        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
-        XCTAssertTrue(source.contains(#"static let continueCTA = "Continue""#))
-        XCTAssertTrue(source.contains(#"static let finalCTA = "Set the terms""#))
+    /// *** NAMED MUTANT `opening-old-chrome` (the wordmark, Skip or grain drawn again): dies. ***
+    func testTheOldOpeningIsGone() throws {
+        let src = RedesignSourceScan.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift"))
+        for gone in ["For those who know", "Skip", "TitheWordmark(", "GrainLayer(", "entryRise", ".offset(y:"] {
+            XCTAssertFalse(src.contains(gone), "\(gone) left the opening (her ruling, addendum 30)")
+        }
     }
 
-    func testManifestoSkipLabelIsByteVerbatim() throws {
-        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
-        XCTAssertTrue(source.contains(#"static let skip = "Skip""#))
+    /// *** NAMED MUTANT `opening-cta-style` (beat 5 quiet, or 1–4 glass): dies. ***
+    func testTheOpeningsPillsAreTheBoards() throws {
+        let src = RedesignSourceScan.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift"))
+        XCTAssertTrue(src.contains("style: isLastBeat ? .glass : .quietTone"))
+    }
+
+    func testTheOpeningsLayoutIsTheBoards() {
+        typealias M = ManifestoScreen.Metrics
+        XCTAssertEqual(M.textInset, 28); XCTAssertEqual(M.textBottom, 170); XCTAssertEqual(M.subGap, 18)
+        XCTAssertEqual(M.ctaInset, 24); XCTAssertEqual(M.ctaBottom, 34); XCTAssertEqual(M.ctaDotsGap, 14)
+        XCTAssertEqual(M.dotActiveWidth, 20); XCTAssertEqual(M.dotSize, 6); XCTAssertEqual(M.dotGap, 8)
+        XCTAssertEqual(M.dotInactiveOpacity, 0.34); XCTAssertEqual(M.dotRowHeight, 20)
+        XCTAssertEqual(M.topScrimHeight, 140)
+        XCTAssertEqual(M.bottomScrimStops.map(\.opacity), [0.92, 0.72, 0])
+        XCTAssertEqual(M.bottomScrimStops.map(\.location), [0, 0.38, 0.70])
     }
 
     // MARK: - 9 · Router-only boundary — none of these 8 files may touch OnboardingState

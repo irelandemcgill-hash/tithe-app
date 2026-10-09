@@ -418,11 +418,11 @@ final class ResequenceRoutingTests: XCTestCase {
     /// forward skip; algorithmAudit's is its Continue.) The walk stops at
     /// .celebration, whose exit is completeOnboarding(), not advance().
     func testForwardWalkFollowsTheD14SpineForEveryPath() {
-        // D15 (founder ruling, 2026-08-29): the manifesto is the COLD OPEN —
-        // Splash → Manifesto → thesis spine; sign-in advances straight into
-        // the permissions sequence.
+        // D15 (founder ruling, 2026-08-29): the opening is the COLD OPEN; her ruling (addendum 67)
+        // cuts Thesis, Problem and Tagline, so the opening hands off to How it works. Sign-in
+        // advances straight into the permissions sequence.
         let shared: [OnboardingScreen] = [
-            .manifesto, .thesis, .problem, .tagline, .howItWorks, .redirect,
+            .manifesto, .howItWorks, .redirect,
             .pathConcrete, .theDeal, .algorithmAudit, .signIn,
             .familyControls, .appSelection,
         ]
@@ -454,11 +454,11 @@ final class ResequenceRoutingTests: XCTestCase {
     /// calls goBack()), so its manifesto → signIn row is exercised here
     /// only programmatically.
     func testBackWalkMirrorsTheD14SpineForEveryPath() {
-        // D15: the manifesto is a one-way gate at the very top — Back stops
-        // at .thesis and never re-enters it.
+        // Addendum 67: Back from How it works returns to the opening, which is the entry; Back there
+        // is a no-op. Thesis, Problem and Tagline are not on the path.
         let sharedTail: [OnboardingScreen] = [
             .appSelection, .familyControls, .signIn, .theDeal,
-            .pathConcrete, .redirect, .howItWorks, .tagline, .problem, .thesis,
+            .pathConcrete, .redirect, .howItWorks, .manifesto,
         ]
         let table: [(TitheMethod, [OnboardingScreen])] = [
             (.future,    [.paywall, .linkAccounts, .amount] + sharedTail),
@@ -470,15 +470,15 @@ final class ResequenceRoutingTests: XCTestCase {
             state.selectedMethod = method
             state.currentScreen = .paywall
             var walked: [OnboardingScreen] = [state.currentScreen]
-            while state.currentScreen != .thesis && walked.count <= expected.count {
+            while state.currentScreen != .manifesto && walked.count <= expected.count {
                 state.goBack()
                 walked.append(state.currentScreen)
             }
             XCTAssertEqual(walked, expected,
                            "\(method): the Back spine must mirror the D14 board order")
             state.goBack()
-            XCTAssertEqual(state.currentScreen, .thesis,
-                           "\(method): .thesis is the entry — goBack() there is a no-op")
+            XCTAssertEqual(state.currentScreen, .manifesto,
+                           "\(method): the opening is the entry — goBack() there is a no-op")
         }
     }
 
@@ -498,22 +498,21 @@ final class ResequenceRoutingTests: XCTestCase {
         }
     }
 
-    /// D15: the manifesto is the cold open — advance() lands on the thesis
-    /// (never holds in place, never the pre-D15 .familyControls), and Back
-    /// is a no-op (nothing precedes the open).
-    func testManifestoAdvancesToTheThesisAndBackIsANoOp() {
+    /// Her ruling (addendum 67): the opening hands off to How it works; Thesis, Problem and Tagline
+    /// are not on the path. Back from How it works returns to the opening; nothing precedes it.
+    /// *** NAMED MUTANT `opening-to-thesis` (the old `.thesis` edge): dies. ***
+    func testTheOpeningAdvancesToHowItWorksAndBackReturnsToIt() {
         let state = OnboardingState()
         state.currentScreen = .manifesto
         state.advance()
-        XCTAssertEqual(state.currentScreen, .thesis,
-                       "the manifesto opens the app and hands off to the thesis (D15)")
-        XCTAssertNotEqual(state.currentScreen, .familyControls,
-                          "the pre-D15 manifesto → permissions edge is the mutant now")
+        XCTAssertEqual(state.currentScreen, .howItWorks)
+        state.goBack()
+        XCTAssertEqual(state.currentScreen, .manifesto)
+        XCTAssertTrue(state.lastNavigationWasBack, "the container opens the opening at beat 5 on a back")
         let atOpen = OnboardingState()
         atOpen.currentScreen = .manifesto
         atOpen.goBack()
-        XCTAssertEqual(atOpen.currentScreen, .manifesto,
-                       "nothing precedes the cold open — goBack() is a no-op")
+        XCTAssertEqual(atOpen.currentScreen, .manifesto, "nothing precedes the opening")
     }
 
     func testBackFromThePermissionsSlotLandsOnTheThreshold() {

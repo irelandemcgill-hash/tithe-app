@@ -481,7 +481,9 @@ struct DebugScreenRouter: View {
         case .gateScreenTime:
             GateScreenTimeScreen()
         case .manifesto:
-            ManifestoScreen()
+            // Opening plan T4 capture seed: `-titheSeedOpeningBeat N` (1-based) opens the opening at beat N.
+            ManifestoScreen(initialBeat: (ProcessInfo.processInfo.arguments.value(after: "-titheSeedOpeningBeat")
+                .flatMap(Int.init) ?? 1) - 1)
         case .thesis:
             ThesisScreen()
         case .problem:
