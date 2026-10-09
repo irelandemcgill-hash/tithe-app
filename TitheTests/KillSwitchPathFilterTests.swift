@@ -718,5 +718,9 @@ final class KillSwitchPathFilterTests: XCTestCase {
         XCTAssertTrue(watch.contains("Text(dimmedLine)"))
         XCTAssertTrue(watch.contains(".accessibilityHint(bridge.canStartRemotely ? \"\" : dimmedLine)"))
         XCTAssertFalse(watch.contains("Text(appsNotSetUpLine)"))
+        // T4: the line wraps rather than being cut to one line. *** NAMED MUTANT `p185-truncated`
+        // (the fixedSize line removed): dies. ***
+        let caption = try XCTUnwrap(watch.range(of: "Text(dimmedLine)"))
+        XCTAssertTrue(watch[caption.upperBound...].prefix(500).contains(".fixedSize(horizontal: false, vertical: true)"))
     }
 }

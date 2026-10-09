@@ -281,6 +281,9 @@ struct WatchSessionView: View {
                     .font(.footnote)
                     .foregroundColor(WatchPalette.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
+                    // Copy plan T4 (2026-10-09): the line wraps. Without this it was cut to one
+                    // line ("Your apps aren't set up yet...."), so members never read the reason.
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 4)
