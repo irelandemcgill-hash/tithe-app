@@ -1140,3 +1140,5 @@ Nothing is pushed.
 - **The opening's VoiceOver value reads "2 of 5"** (was "Beat 2 of 5"); the label stays "Progress".
 - **The inactive dots stay at 0.34** (her board).
 - The review's in-scope fixes (rows 1 to 15) proceed under the approved plan.
+
+**§T addendum 70, 2026-10-09. Instruction, verbatim:** "land the opening". **Ruling: `staged/opening` @ `16774d92` is landed on the lane by merge** (the opening 01–05, 06–08 cut, 09 rebuilt; addenda 67–69; holistic review resolved). Then build 33 (`CURRENT_PROJECT_VERSION = 33`), as the agent's handover stated as the next step; one lane ship check covers both.
