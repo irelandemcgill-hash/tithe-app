@@ -1,5 +1,7 @@
 # Tithe — STATUS
 
+> **2026-10-09, night: THE OPENING LANDED (addendum 70, merge `96409e75`) and BUILD 33 READY (`8318bd3c`). Lane ship check PASS: iOS 3099 / 4 / 0; backend 178/178; Release; flags 32; floor 3099. Hers: archive and upload build 33 from `~/Tithe-lane` (check Organizer shows 2.0 (33)); then the TestFlight walks (the opening, the revocation proof, the phone checks); the original photos (opening and 09) before App Review; App Store Connect items; the site fixes. Not pushed.**
+
 > **2026-10-09, late: THE OPENING BUILT AND STAGED (addenda 67-69): `staged/opening` @ `16774d92`, worktree `~/Tithe-staged-opening`. Her 01-05 (P-186 to P-195), Thesis/Problem/Tagline cut, 09 How it works rebuilt to her board (P-196 to P-202, A1), VoiceOver "2 of 5", dots 0.34. Holistic review (4 reviewers, `.planning/proposals/2026-10-09-opening/REVIEW.md`): REQUEST CHANGES, all 15 rows fixed. Ship check PASS at `46eb42f3`: iOS 3099 / 4 / 0, backend 178/178, Release, flags 32, floor 3099 on the branch. Pictures beside her board sent. Waiting on "land the opening"; then build 33. Photos are the board files (D1): originals wanted before App Review. Not pushed.**
 
 > **2026-10-09, later: OPTION 1 RULED (addendum 67): the new 01-05, then 09 How it works; 06 Thesis, 07 Problem, 08 Tagline leave the flow. Plan revised (Task 2b). Waiting on "approve the opening plan" with D1 (photos) and D2 (dots).**

@@ -1142,3 +1142,4 @@ Nothing is pushed.
 - The review's in-scope fixes (rows 1 to 15) proceed under the approved plan.
 
 **§T addendum 70, 2026-10-09. Instruction, verbatim:** "land the opening". **Ruling: `staged/opening` @ `16774d92` is landed on the lane by merge** (the opening 01–05, 06–08 cut, 09 rebuilt; addenda 67–69; holistic review resolved). Then build 33 (`CURRENT_PROJECT_VERSION = 33`), as the agent's handover stated as the next step; one lane ship check covers both.
+- **Lane ship check PASS at `8318bd3c` (merge `96409e75` + build 33):** iOS 3099 / 4 / 0; backend 178/178; Release build; flag sites 32; floor 3099. Worktree `~/Tithe-staged-opening` is fully landed and can be removed on her word. Build 33 is ready for her archive and upload from `~/Tithe-lane`.
