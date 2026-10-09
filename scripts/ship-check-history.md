@@ -2741,3 +2741,11 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Merge `8044be9d` (Apple token revocation, +27 over its base 2876) on `redesign-2026-09` at floor 3064 | `8044be9d` | +27 | SettingsPinTests (AppleTokenRevocationTests and others) |
 
 3064 + 27 = **3091**, the count the lane suite executed (`Executed 3091 tests, with 4 tests skipped and 0 failures`). Lane ship check PASS at `8044be9d`: backend 178/178, Release build. Flag sites 32. No gated file.
+
+## 2026-10-09 — floor 3091 → 3097 (P-182 to P-185 in the app, and build 32; register T addenda 65, 66)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| Merge `39f9e2dc` (`staged/copy-p184`: P-184 E7 reading line, P-185 watch dimmed line, the watch caption wraps, P-182/P-183 marked FINAL) and `eb5ab52c` (build 32, no test change) | `eb5ab52c` | +6 | RedesignSessionLoopMappingTests (+4), KillSwitchPathFilterTests (+2) |
+
+3091 + 6 = **3097**, the count the lane suite executed (`Executed 3097 tests, with 4 tests skipped and 0 failures`). Lane ship check PASS at `eb5ab52c`: backend 178/178, Release build. Flag sites 32. No gated file.
