@@ -680,6 +680,7 @@ class OnboardingState: ObservableObject {
     /// Each property's didSet persists the cleared value to App Group automatically.
     func reset() {
         currentScreen = .manifesto   // D15: the cold open
+        lastNavigationWasBack = false   // the opening re-enters at beat 1, not 5 (review row 6)
         selectedMethod = nil
         titheAmount = TitheAmountPolicy.floor
         stepsBenchmark = FitnessGoalPolicy.stepsFloor
@@ -712,6 +713,17 @@ class OnboardingState: ObservableObject {
     // This comment is the document of record for the whole flow; the two
     // functions below implement it. rawValues are FROZEN — order lives HERE,
     // never in renumbering.
+    //
+    // CORRECTED 2026-10-09 (register §T addenda 67, 69; the table below is the older record and is
+    // kept for history, it was already stale before this date: it still places the manifesto after
+    // sign-in). The flow today, forward:
+    //
+    //   manifesto (the opening, 01–05) → howItWorks → redirect → pathConcrete → theDeal
+    //     → algorithmAudit → signIn → familyControls → appSelection → [method setup] → paywall
+    //     → startingSchedule → celebration → complete
+    //
+    // thesis, problem and tagline are cut (addendum 67): their cases stay, orphaned via routing.
+    // Back: howItWorks → manifesto (re-entered at beat 5); manifesto → nil (the entry).
     //
     // Forward, all three method paths (selectedMethod is set on .redirect,
     // which is why the permissions sequence — whose Health step gates on
@@ -816,9 +828,10 @@ class OnboardingState: ObservableObject {
             // permissions sequence (mounted at the .familyControls slot).
             return .familyControls
         case .manifesto:
-            // D15: the manifesto is the COLD OPEN — the first thing a new
-            // member sees after the splash. "Begin" hands off to the thesis.
-            return .thesis
+            // Her ruling (register §T addendum 67): the opening (01–05) hands off to How it works.
+            // Thesis, Problem and Tagline are cut from the flow; their cases stay (rawValues
+            // frozen), orphaned via routing, as `.intent` is.
+            return .howItWorks
         case .appSelection:
             // Apps chosen; the permissions sequence and manifesto are behind
             // us. Branch into the path-specific setup (selectedMethod was set
@@ -872,8 +885,9 @@ class OnboardingState: ObservableObject {
         case .thesis:
             return nil
         case .howItWorks:
-            // Skip the cut "Reclaiming" (intent) screen on the way back.
-            return .tagline
+            // Back from How it works returns to the opening (addendum 67), at beat 5 (the
+            // container reads `lastNavigationWasBack`). Thesis, Problem and Tagline are cut.
+            return .manifesto
         case .linkAccounts:
             // Going back from account linking → amount (KYC deleted post-pivot;
             // Screen 9A is no longer in the forward flow, so back-nav skips it too).

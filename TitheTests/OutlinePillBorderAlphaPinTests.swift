@@ -179,18 +179,9 @@ final class OutlinePillBorderAlphaPinTests: XCTestCase {
         XCTAssertTrue(code.contains("TithePillButton(Copy.doneCTA, style: .quietTone, action: done)"))
     }
 
-    /// `Tithe Manifesto.dc.html:128` — `last ? '0' : '1px solid
-    /// rgba(237,231,211,0.55)'`. The FINAL beat is a filled primary and must
-    /// keep passing `nil`; only beats 1-4 carry the override.
-    func testManifestoBeatOutlinePassesZeroPointFiveFiveAndOnlyOnTheNonFinalBeats() throws {
-        let raw = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
-        let code = Self.codeOnly(raw)
-        XCTAssertTrue(code.contains("static let beatOutlineBorderAlpha: Double = 0.55"))
-        XCTAssertTrue(
-            code.contains("borderAlpha: isLastBeat ? nil : Metrics.beatOutlineBorderAlpha"),
-            "the final beat is a filled primary — it must not carry a border alpha"
-        )
-    }
+    // Retired 2026-10-09: the opening's "Continue" is her board's quiet-tone pill now, with no
+    // outline and no border alpha (register §T addenda 30, 67, 68; pinned in
+    // `OnboardingStatementBeatsPinTests.testTheOpeningsPillsAreTheBoards`).
 
     /// The one family that keeps 02-TOKENS §5's own 0.15, because its markup
     /// agrees: `:353`/`:450` draw `{{ hairline }}`, `:1023` resolves it to

@@ -80,52 +80,22 @@ final class NavChromeGeometryPinTests: XCTestCase {
 
     private static let manifesto = "Tithe/Screens/Redesign/ManifestoScreen.swift"
 
-    /// `:48` is `left:14px;top:88px;width:48px;height:48px` and `:52` is
-    /// `right:14px;top:88px;height:48px` — one row, one origin. The build
-    /// carried 64, out of `02-onboarding.md`'s own row, which gives the back
-    /// control and Skip TWO different origins and neither of them the node's.
-    /// The node wins (`07-DECISIONS.md` §1).
-    func testManifestoChromeSitsAtTheSourcesOwnEightyEightPointTop() throws {
+    /// The opening (her board 01–05; register §T addenda 30, 67, 68). Replaces the prototype
+    /// node's 88pt chrome row, 14pt gutter and beat-0 ink-opacity pins, retired 2026-10-09: her
+    /// board draws the chevron at `left:14px;top:47px` (48×48, glyph 19, stroke 1.6) on beats 2–5
+    /// and not at all on beat 1, with no Skip opposite it.
+    /// *** NAMED MUTANT `opening-back-on-first` (`beat >= 0`): dies. ***
+    func testTheOpeningDrawsItsBackChevronFromBeatTwoAtTheBoardsPlace() throws {
+        XCTAssertFalse(ManifestoScreen.showsBack(atBeat: 0))
+        for beat in 1..<ManifestoScreen.beatCount { XCTAssertTrue(ManifestoScreen.showsBack(atBeat: beat)) }
+        XCTAssertEqual(ManifestoScreen.Metrics.backLeft, 14)
+        XCTAssertEqual(ManifestoScreen.Metrics.backTop, 47)
+        XCTAssertEqual(ManifestoScreen.Metrics.backTapTarget, 48)
+        XCTAssertEqual(ManifestoScreen.Metrics.backGlyphSize, 19)
+        XCTAssertEqual(ManifestoScreen.Metrics.backGlyphStrokeWidth, 1.6)
         let source = try code(Self.manifesto)
-        XCTAssertTrue(source.contains("static let chromeTop: CGFloat = 88"),
-                      "`Tithe Manifesto.dc.html:48`/`:52` both say `top:88px`. 64 is "
-                      + "`02-onboarding.md`'s number, and the node outranks the section doc.")
-        XCTAssertFalse(source.contains("static let chromeTop: CGFloat = 64"),
-                       "the 64 the nav-geometry round removed is back")
-    }
-
-    /// The horizontal half of the same two lines: `left:14px` / `right:14px`.
-    func testManifestoChromeUsesTheSourcesOwnFourteenPointGutter() throws {
-        let source = try code(Self.manifesto)
-        XCTAssertTrue(source.contains("static let chromeHorizontal: CGFloat = 14"),
-                      "`Tithe Manifesto.dc.html:48` is `left:14px` and `:52` is `right:14px`")
-        XCTAssertFalse(source.contains("static let chromeHorizontal: CGFloat = 16"),
-                       "the 16 the nav-geometry round removed is back")
-    }
-
-    /// `:121` — `prevOpacity: i === 0 ? 0 : 0.72`. The reference PNG captures
-    /// beat 0 and carries NO ink in the control's region (measured at
-    /// luminance 60 over `x 25..52, y 100..126`: none, in the reference and in
-    /// the fixed build alike); the build drew an 11.00pt chevron there.
-    ///
-    /// Pinned through the type, not by scanning for a literal — a behaviour pin
-    /// outranks a text scan — with a scan for the CALL SITE so the function
-    /// cannot be left correct and orphaned.
-    func testManifestoHidesItsBackControlOnTheFirstBeatOnly() throws {
-        XCTAssertEqual(ManifestoScreen.backInkOpacity(atBeat: 0), 0, accuracy: 0.0001,
-                       "`Tithe Manifesto.dc.html:121` is `prevOpacity: i === 0 ? 0 : 0.72` — the "
-                       + "control is invisible on the first beat, which is the beat "
-                       + "`reference/manifesto.png` captures")
-        for beat in 1..<ManifestoScreen.beatCount {
-            XCTAssertEqual(ManifestoScreen.backInkOpacity(atBeat: beat), 0.72, accuracy: 0.0001,
-                           "`:121`'s non-first value is 0.72; beat \(beat) is not the first")
-        }
-        XCTAssertGreaterThan(ManifestoScreen.beatCount, 1,
-                             "a one-beat manifesto would make the rule above vacuous")
-        let source = try code(Self.manifesto)
-        XCTAssertTrue(source.contains("Self.backInkOpacity(atBeat: beatIndex)"),
-                      "the chrome row no longer asks `backInkOpacity(atBeat:)` for its ink — the "
-                      + "beat-0 rule is correct and unused")
+        XCTAssertTrue(source.contains("if Self.showsBack(atBeat: beatIndex)"),
+                      "the chevron is drawn through `showsBack(atBeat:)`, not beside it")
     }
 
     // MARK: - 3 · The four commit/shield back controls — the defect that was NOT one

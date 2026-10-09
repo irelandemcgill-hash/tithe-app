@@ -233,12 +233,9 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         XCTAssertEqual(ManifestoScreen.A11y.previousLabel, "Previous")
     }
 
-    /// FD-124 minor, 2026-09-20: `Tithe Manifesto.dc.html:121` is `prevOpacity: i === 0 ? 0 : 0.72`
-    /// and `:48` is `disabled="{{ atStart }}"` — on the first beat the control is invisible AND
-    /// inert (`ManifestoScreen.swift:157` guards the action, `:326-327` zeroes the ink). A control
-    /// that cannot be seen and cannot be used must not be announced.
-    /// *** NAMED MUTANT (manifesto-previous-announced) — delete the `.accessibilityHidden` line:
-    ///     dies here. ***
+    /// Her board (register §T addenda 30, 67, 68) draws no chevron on beat 1, so nothing is there to
+    /// announce. (Was FD-124 minor's hidden-at-zero-ink control; the opening no longer draws one.)
+    /// *** NAMED MUTANT (opening-back-on-first) — `showsBack` true at beat 0: dies here. ***
     func testTheManifestoBackControlIsNotAnnouncedOnTheFirstBeatWhereItIsNotDrawn() {
         host(ManifestoScreen())
         XCTAssertFalse(labels().contains(ManifestoScreen.A11y.previousLabel),
@@ -252,9 +249,9 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         _ = try element(labelled: ManifestoScreen.A11y.previousLabel)
     }
 
-    /// The progress row: the container's own name is the LABEL, the current
-    /// beat is the VALUE, both byte-identical to the source, and the row
-    /// announces as a tab bar for the source's `role="tablist"`.
+    /// The progress row: the container's own name is the LABEL, the current beat is the VALUE.
+    /// D2 (addendum 68): the dots are indicators, not tappable, so the row is NOT a tab bar (the
+    /// prototype's `role="tablist"` pin retired 2026-10-09).
     func testTheManifestoProgressRowCarriesTheSourcesLabelAndTheCurrentBeatAsItsValue() throws {
         host(ManifestoScreen())
 
@@ -264,17 +261,40 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         // The literal, NOT `A11y.beatLabel(0, of:)` — computing the expectation
         // from the function under test would let an off-by-one in that function
         // agree with itself. (Measured: it did, until this line was a literal.)
-        XCTAssertEqual(row.accessibilityValue, "Beat 1 of \(ManifestoScreen.beatCount)",
+        XCTAssertEqual(row.accessibilityValue, "1 of \(ManifestoScreen.beatCount)",
                        "the row's value must be the current dot's own `aria-label` (`:131`)")
-        XCTAssertTrue(row.accessibilityTraits.contains(.tabBar),
-                      "`Tithe Manifesto.dc.html:67` is `role=\"tablist\"`")
+        XCTAssertFalse(row.accessibilityTraits.contains(.tabBar),
+                       "D2: indicators, not tabs; a tab bar promises a tap that does nothing")
+    }
+
+    /// The opening (plan 2026-10-09; review rows 2, 12): the hosted headline is a header, and focus is
+    /// keyed by beat so only the incoming headline can take it during the dissolve.
+    /// *** NAMED MUTANTS `opening-header-dropped` (the `.isHeader` trait removed) and
+    /// `opening-focus-unkeyed` (a shared Bool binding): each dies. ***
+    func testTheOpeningHeadlineIsTheHeaderAndTakesFocus() throws {
+        host(ManifestoScreen(initialBeat: 2))
+        let headline = try element(labelled: ManifestoScreen.Copy.beats[2].headline)
+        XCTAssertTrue(headline.accessibilityTraits.contains(.header), "the beat's headline is its header")
+        let src = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift"))
+        XCTAssertTrue(src.contains("accessibilityFocused($focusedBeat, equals: beatIndex)"))
+        XCTAssertTrue(src.contains("@AccessibilityFocusState private var focusedBeat: Int?"))
+    }
+
+    /// Review row 8: Voice Control also answers to "Back" on the chevron, whose label stays "Previous".
+    func testTheOpeningChevronAnswersToBackForVoiceControl() throws {
+        host(ManifestoScreen(initialBeat: 1))
+        let chevron = try element(labelled: ManifestoScreen.A11y.previousLabel)
+        XCTAssertEqual(chevron.accessibilityLabel, "Previous")
+        XCTAssertTrue((chevron.accessibilityUserInputLabels ?? []).contains("Back"))
     }
 
     /// `:131` is `'Beat ' + (n + 1) + ' of ' + BEATS.length` — one-based, and
     /// the count is the beat array's own length.
     func testTheBeatLabelIsTheSourcesOwnOneBasedFormat() {
-        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(0, of: 5), "Beat 1 of 5")
-        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(4, of: 5), "Beat 5 of 5")
+        // Her ruling (addendum 69): "2 of 5", the native page phrasing. *** NAMED MUTANT
+        // `opening-beat-word` ("Beat " restored): dies. ***
+        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(0, of: 5), "1 of 5")
+        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(4, of: 5), "5 of 5")
         XCTAssertGreaterThan(ManifestoScreen.beatCount, 1,
                              "the beat count must come from the copy table, not a literal")
     }
