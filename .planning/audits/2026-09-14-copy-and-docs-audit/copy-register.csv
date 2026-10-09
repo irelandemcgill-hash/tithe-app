@@ -425,7 +425,7 @@ I'll do this later,Tithe/Screens/Redesign/LinkConsentScreen.swift:350,LinkConsen
 Progress,Tithe/Screens/Redesign/ManifestoScreen.swift:309,ManifestoScreen.A11y.progressLabel,Tithe Manifesto.dc.html:67,Tithe/ShieldCopy.swift:52,final,pass,doc cites Tithe Manifesto.dc.html:67
 Previous,Tithe/Screens/Redesign/ManifestoScreen.swift:313,ManifestoScreen.A11y.previousLabel,Tithe Manifesto.dc.html:48,Tithe/Screens/ManifestoView.swift:516,final,pass,doc cites Tithe Manifesto.dc.html:48
 Beat (index + 1) of (count),Tithe/Screens/Redesign/ManifestoScreen.swift:317,ManifestoScreen.A11y.beatLabel,none,none,derived,pass,
-Skip,Tithe/Screens/Redesign/ManifestoScreen.swift:339,ManifestoScreen.Copy.skip,Tithe Manifesto.dc.html:52,Tithe/Design/TitheDesignSystem.swift:1437,final,pass,
+Skip,Tithe/Screens/Redesign/ManifestoScreen.swift:339,ManifestoScreen.Copy.skip,Tithe Manifesto.dc.html:52,Tithe/Design/TitheDesignSystem.swift:1437,final,pass, [retired 2026-10-09, addendum 68: the opening has no Skip]
 Continue,Tithe/Screens/Redesign/ManifestoScreen.swift:340,ManifestoScreen.Copy.continueCTA,Tithe Manifesto.dc.html:125,Tithe/Screens/Screen11_FitnessConfig.swift:267,final,pass,
 Set the terms,Tithe/Screens/Redesign/ManifestoScreen.swift:341,ManifestoScreen.Copy.finalCTA,Tithe Manifesto.dc.html:125,Tithe/Utilities/CopyBank.swift:978,final,pass,
 For those who know\nwhat their attention\nis worth.,Tithe/Screens/Redesign/ManifestoScreen.swift:369,ManifestoScreen.Copy,Tithe Manifesto.dc.html:81,Tithe/Utilities/CopyBank.swift:42,final,pass, [retired 2026-10-09, addenda 68/69: replaced by her board words]
