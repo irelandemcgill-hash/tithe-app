@@ -127,10 +127,12 @@ enum RedesignExitChain {
 
         var body: some View {
             TimelineView(.periodic(from: readingSince, by: RedesignExitChain.earnBackRefreshSeconds)) { context in
+                let components = RedesignExitChain.earnBackComponents()
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
-                    components: RedesignExitChain.earnBackComponents(), scheduledEnd: scheduledEnd)
+                    components: components, scheduledEnd: scheduledEnd)
                 EarnBackScreen(
                     frame: frame(hasGoal: !labels.goals.isEmpty, now: context.date),
+                    readingLine: RedesignSessionLoopMapping.readingLine(for: components),
                     eyebrow: RedesignSessionLoopMapping.sessionName(scheduleLabel: nil, now: context.date),
                     figure: labels.figure,
                     figureLabel: labels.figureLabel,

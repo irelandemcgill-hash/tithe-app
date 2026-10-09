@@ -309,6 +309,9 @@ struct EarnBackScreen: View {
     enum Frame: Equatable { case counting, reading, noGoal }
 
     var frame: Frame = .counting
+    /// The `.reading` frame's line: P-176 for a steps-only goal, P-184 otherwise
+    /// (`RedesignSessionLoopMapping.readingLine(for:)`, addendum 65).
+    var readingLine: String = Copy.readingSteps
     let eyebrow: String
     let figure: String?
     let figureLabel: String
@@ -420,7 +423,7 @@ struct EarnBackScreen: View {
     /// has been read once. P-137 and the carry link stay.
     @ViewBuilder
     private var readingColumn: some View {
-        Text(Copy.readingSteps)
+        Text(readingLine)
             .font(TitheTypography.displayHeadline)
             .tracking(TitheTypography.RedesignTracking.homeSoonHeadline)
             .foregroundStyle(TitheDark.ink)
@@ -528,6 +531,8 @@ struct EarnBackScreen: View {
         static let carryForwardInstead = "Carry it forward instead"
         /// P-176 (FINAL, her handoff, addendum 57): E7 restored, before the first Health read.
         static let readingSteps = "Reading your steps."
+        /// P-184, FINAL by addendum 65: the reading line when the goal is not steps alone.
+        static let readingMovement = "Reading your movement."
         /// Her no-goal headline and line: the FINAL unreadable sub (Clarity's L3, the one H9 and
         /// U2F I4 reuse), split one sentence per line as her frame draws it. One source, not retyped.
         static var unreadableHeadline: String { RedesignSessionLoopMapping.sentences(of: RedesignClarityScreen.Copy.unreadableSub)[0] }

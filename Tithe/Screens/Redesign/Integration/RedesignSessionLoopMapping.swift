@@ -540,6 +540,14 @@ enum RedesignSessionLoopMapping {
         return now.timeIntervalSince(readingSince) >= earnBackFirstReadTimeout ? .noGoal : .reading
     }
 
+    /// P-184 (FINAL, addendum 65): E7's reading line names steps only when every goal on record is
+    /// steps; any calories, minutes or workout goal, alone or in a compound, reads "movement".
+    static func readingLine(for components: [FitnessComponent]) -> String {
+        let types = components.filter { $0.target > 0 }.map(\.type)
+        return !types.isEmpty && types.allSatisfy { $0 == .steps }
+            ? EarnBackScreen.Copy.readingSteps : EarnBackScreen.Copy.readingMovement
+    }
+
     /// Fix round 1, I4: coming back to the front restarts the reading wait (R-E7-2) only if E7 was
     /// still reading when the app left. Once the no-goal frame has been reached it is not wound back.
     static func restartsReadingWait(isActive: Bool, frameWhenLeft: EarnBackScreen.Frame) -> Bool {

@@ -757,10 +757,13 @@ struct DebugScreenRouter: View {
                 // Her handoff (addendum 56): `reading` draws the restored frame before its first read
                 // (P-176); `none` draws the no-goal frame with no goal on record; `timeout` draws it with a
                 // goal on record (the 60 s fall-through, fix round 1).
+                // P-184 (addendum 65): `readingCompound` draws the reading frame over the compound goal.
+                let components = earnBack == "none" ? [] : ScreenFixtures.earnBackComponents(
+                    compound: earnBack == "compound" || earnBack == "readingCompound")
                 let labels = RedesignSessionLoopMapping.earnBackLabels(
-                    components: earnBack == "none" ? [] : ScreenFixtures.earnBackComponents(compound: earnBack == "compound"),
-                    scheduledEnd: ScreenFixtures.earnBackEnd)
-                EarnBackScreen(frame: earnBack == "reading" ? .reading : (["none", "timeout"].contains(earnBack) ? .noGoal : .counting),
+                    components: components, scheduledEnd: ScreenFixtures.earnBackEnd)
+                EarnBackScreen(frame: earnBack.hasPrefix("reading") ? .reading : (["none", "timeout"].contains(earnBack) ? .noGoal : .counting),
+                               readingLine: RedesignSessionLoopMapping.readingLine(for: components),
                                eyebrow: ScreenFixtures.earnBackEyebrow, figure: labels.figure, figureLabel: labels.figureLabel,
                                goals: labels.goals, untilLine: labels.untilLine, endTimeLine: labels.endTimeLine)
             } else {

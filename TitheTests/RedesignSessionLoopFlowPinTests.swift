@@ -960,7 +960,11 @@ final class RedesignSessionLoopFlowPinTests: XCTestCase {
         XCTAssertTrue(body.contains("case .reading: readingColumn"))
         XCTAssertTrue(body.contains("case .noGoal: noGoalColumn"))
         let reading = try XCTUnwrap(Self.balanced(e7, from: "private var readingColumn: some View {"))
-        XCTAssertTrue(reading.contains("Text(Copy.readingSteps)"))
+        XCTAssertTrue(reading.contains("Text(readingLine)"))
+        // P-184 (addendum 65): the mount passes the mapping's line. *** NAMED MUTANT `p184-unwired`
+        // (the mount omits `readingLine:`): dies. ***
+        let p184Mount = Self.codeOnly(try Self.repositoryFile("Tithe/Screens/Redesign/Integration/RedesignExitChain.swift"))
+        XCTAssertTrue(p184Mount.contains("readingLine: RedesignSessionLoopMapping.readingLine(for: components)"))
         XCTAssertTrue(reading.contains(".font(TitheTypography.displayHeadline)"))
         XCTAssertFalse(reading.contains("TitheExitGateFigure("))
         XCTAssertFalse(reading.contains("Track("))
