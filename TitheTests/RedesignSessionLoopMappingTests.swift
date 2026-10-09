@@ -594,6 +594,12 @@ final class RedesignSessionLoopMappingTests: XCTestCase {
         }
     }
 
+    func testP184_noGoalAtAllReadsMovement() {
+        // Unreachable in the app (no goal draws the no-goal frame); pinned so it is a decision (review).
+        XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: []), "Reading your movement.")
+        XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: [c184(.steps, 0)]), "Reading your movement.")
+    }
+
     func testP184_aZeroTargetComponentDoesNotCount() {
         XCTAssertEqual(RedesignSessionLoopMapping.readingLine(for: [c184(.steps, 8_000), c184(.exerciseMinutes, 0)]),
                        "Reading your steps.")

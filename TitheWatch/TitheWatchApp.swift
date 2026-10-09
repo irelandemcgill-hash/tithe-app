@@ -151,10 +151,12 @@ struct WatchSessionView: View {
 
     private let durations = [15, 25, 45]
 
-    /// One string, two surfaces: the visible empty-state line and the disabled
-    /// Begin button's VoiceOver hint (item 14). CMO-blessed 2026-07-07 wording.
+    /// The apps reason under a dimmed Begin (CMO-blessed 2026-07-07 wording). `dimmedLine` picks
+    /// it or P-185; the chosen line is both the caption and Begin's VoiceOver hint (item 14).
     private let appsNotSetUpLine = "Your apps aren't set up yet. That happens on the phone."
-    /// P-185, FINAL by addendum 65: Begin is dimmed because the stored path is coming soon.
+    /// P-185, FINAL by addendum 65: Begin is dimmed because the stored path is coming soon. It
+    /// names Philanthropy, the only path that can be coming soon (`LaunchAvailability.isComingSoon`);
+    /// a second one would need its own words.
     private let comingSoonLine = "Philanthropy opens soon. Choose another path on the phone."
     /// The line under a dimmed Begin, and its VoiceOver hint: the phone's reason picks it.
     private var dimmedLine: String {
@@ -275,8 +277,8 @@ struct WatchSessionView: View {
             .accessibilityHint(bridge.canStartRemotely ? "" : dimmedLine)
 
             if !bridge.canStartRemotely {
-                // CMO-blessed 2026-07-07: member's state as subject, witness
-                // register — Tithe reports, never instructs.
+                // Member's state as subject, witness register: Tithe reports, never instructs.
+                // The apps line was CMO-blessed 2026-07-07; P-185 is FINAL by her word (addendum 65).
                 Text(dimmedLine)
                     .font(.footnote)
                     .foregroundColor(WatchPalette.cream.opacity(0.6))

@@ -17,3 +17,10 @@ vertical: true)`), pinned by `p185-truncated`.
 
 **Still hers (not changed):** the dimmed Begin pill is drawn at 40% opacity, below "nothing under 55%";
 P-185 wraps to three lines with "phone." alone on the last.
+
+**Reviews (2026-10-09):** Swift review no blockers; accessibility review approves both. Both asked whether
+the wrapped watch line clips on the smallest watch: `Watch 42mm, Philanthropy stored (P-185)` shows it
+whole at standard text size. **Carried for her:** at larger watch text sizes the idle screen (a
+non-scrolling stack) can clip; letting it scroll changes the layout, so it waits for her word. Also
+carried: the dimmed Begin at 40% opacity (her 55% rule); the review's suggestion to build the watch
+context through one pure function and test it as a property list.
