@@ -680,6 +680,7 @@ class OnboardingState: ObservableObject {
     /// Each property's didSet persists the cleared value to App Group automatically.
     func reset() {
         currentScreen = .manifesto   // D15: the cold open
+        lastNavigationWasBack = false   // the opening re-enters at beat 1, not 5 (review row 6)
         selectedMethod = nil
         titheAmount = TitheAmountPolicy.floor
         stepsBenchmark = FitnessGoalPolicy.stepsFloor
@@ -712,6 +713,17 @@ class OnboardingState: ObservableObject {
     // This comment is the document of record for the whole flow; the two
     // functions below implement it. rawValues are FROZEN — order lives HERE,
     // never in renumbering.
+    //
+    // CORRECTED 2026-10-09 (register §T addenda 67, 69; the table below is the older record and is
+    // kept for history, it was already stale before this date: it still places the manifesto after
+    // sign-in). The flow today, forward:
+    //
+    //   manifesto (the opening, 01–05) → howItWorks → redirect → pathConcrete → theDeal
+    //     → algorithmAudit → signIn → familyControls → appSelection → [method setup] → paywall
+    //     → startingSchedule → celebration → complete
+    //
+    // thesis, problem and tagline are cut (addendum 67): their cases stay, orphaned via routing.
+    // Back: howItWorks → manifesto (re-entered at beat 5); manifesto → nil (the entry).
     //
     // Forward, all three method paths (selectedMethod is set on .redirect,
     // which is why the permissions sequence — whose Health step gates on

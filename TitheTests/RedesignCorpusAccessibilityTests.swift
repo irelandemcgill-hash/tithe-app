@@ -261,26 +261,40 @@ final class RedesignCorpusAccessibilityTests: XCTestCase {
         // The literal, NOT `A11y.beatLabel(0, of:)` — computing the expectation
         // from the function under test would let an off-by-one in that function
         // agree with itself. (Measured: it did, until this line was a literal.)
-        XCTAssertEqual(row.accessibilityValue, "Beat 1 of \(ManifestoScreen.beatCount)",
+        XCTAssertEqual(row.accessibilityValue, "1 of \(ManifestoScreen.beatCount)",
                        "the row's value must be the current dot's own `aria-label` (`:131`)")
         XCTAssertFalse(row.accessibilityTraits.contains(.tabBar),
                        "D2: indicators, not tabs; a tab bar promises a tap that does nothing")
     }
 
-    /// The opening (plan 2026-10-09): the headline is the header and takes focus on each beat.
-    /// *** NAMED MUTANT `opening-focus-dropped` (the `.onChange` focus line removed): dies. ***
+    /// The opening (plan 2026-10-09; review rows 2, 12): the hosted headline is a header, and focus is
+    /// keyed by beat so only the incoming headline can take it during the dissolve.
+    /// *** NAMED MUTANTS `opening-header-dropped` (the `.isHeader` trait removed) and
+    /// `opening-focus-unkeyed` (a shared Bool binding): each dies. ***
     func testTheOpeningHeadlineIsTheHeaderAndTakesFocus() throws {
+        host(ManifestoScreen(initialBeat: 2))
+        let headline = try element(labelled: ManifestoScreen.Copy.beats[2].headline)
+        XCTAssertTrue(headline.accessibilityTraits.contains(.header), "the beat's headline is its header")
         let src = RedesignSourceScan.codeOnly(try RedesignSourceScan.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift"))
-        XCTAssertTrue(src.contains(".accessibilityAddTraits(.isHeader)"))
-        XCTAssertTrue(src.contains(".accessibilityFocused($headlineFocused)"))
-        XCTAssertTrue(src.contains(".onChange(of: beatIndex) { _, _ in headlineFocused = true }"))
+        XCTAssertTrue(src.contains("accessibilityFocused($focusedBeat, equals: beatIndex)"))
+        XCTAssertTrue(src.contains("@AccessibilityFocusState private var focusedBeat: Int?"))
+    }
+
+    /// Review row 8: Voice Control also answers to "Back" on the chevron, whose label stays "Previous".
+    func testTheOpeningChevronAnswersToBackForVoiceControl() throws {
+        host(ManifestoScreen(initialBeat: 1))
+        let chevron = try element(labelled: ManifestoScreen.A11y.previousLabel)
+        XCTAssertEqual(chevron.accessibilityLabel, "Previous")
+        XCTAssertTrue((chevron.accessibilityUserInputLabels ?? []).contains("Back"))
     }
 
     /// `:131` is `'Beat ' + (n + 1) + ' of ' + BEATS.length` — one-based, and
     /// the count is the beat array's own length.
     func testTheBeatLabelIsTheSourcesOwnOneBasedFormat() {
-        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(0, of: 5), "Beat 1 of 5")
-        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(4, of: 5), "Beat 5 of 5")
+        // Her ruling (addendum 69): "2 of 5", the native page phrasing. *** NAMED MUTANT
+        // `opening-beat-word` ("Beat " restored): dies. ***
+        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(0, of: 5), "1 of 5")
+        XCTAssertEqual(ManifestoScreen.A11y.beatLabel(4, of: 5), "5 of 5")
         XCTAssertGreaterThan(ManifestoScreen.beatCount, 1,
                              "the beat count must come from the copy table, not a literal")
     }

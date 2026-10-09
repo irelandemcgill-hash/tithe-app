@@ -974,6 +974,14 @@ struct TitheTypography {
     static let openingHeadlineFirst = Font.custom(Face.bold, size: 52, relativeTo: .largeTitle)
     /// The opening, beats 2–5: Bold 46, line 1.03.
     static let openingHeadline = Font.custom(Face.bold, size: 46, relativeTo: .largeTitle)
+    /// 09 How it works (her board; register §T addendum 69): headline Bold 44, line 1.03.
+    static let howItWorksHeadline = Font.custom(Face.bold, size: 44, relativeTo: .largeTitle)
+    /// 09's step label (SET / PROTECT / REDIRECT): Bold 20.
+    static let howItWorksStepLabel = Font.custom(Face.bold, size: 20, relativeTo: .title3)
+    /// 09's step line: Roman 16, line 1.4.
+    static let howItWorksStepLine = Font.custom(Face.roman, size: 16, relativeTo: .body)
+    /// 09's step numeral: Futura 12, tracked 0.16em, skye.
+    static let howItWorksNumeral = Font.custom(Face.accent, size: 12, relativeTo: .caption2)
     /// Step 2, Task 7 — the body line under that statement, H1's P-96 (`Home Workbench.dc.html:56`:
     /// `font-size:20px;line-height:1.35`; README "Body / sub line: 20px ... Roman, line-height 1.35").
     static let homeStatementBody = Font.custom(Face.roman, size: 20, relativeTo: .body)
@@ -1113,6 +1121,10 @@ struct TitheTypography {
         static let openingHeadlineFirst: CGFloat = -1.82   // 52 × -0.035
         static let openingHeadline: CGFloat = -1.61        // 46 × -0.035
         static let openingSub: CGFloat = -0.19             // 19 × -0.01
+        /// 09 How it works (addendum 69).
+        static let howItWorksHeadline: CGFloat = -1.54     // 44 × -0.035
+        static let howItWorksStepLabel: CGFloat = -0.30    // 20 × -0.015
+        static let howItWorksNumeral: CGFloat = 1.92       // 12 × 0.16
         /// Step 2, Task 8 — see `homeHeroFigure`'s own doc comment.
         static let homeHeroFigure: CGFloat = -2.56   // 64 × -0.04
         /// Step 2, Task 9 — see `homeActiveFigure`'s own doc comment.

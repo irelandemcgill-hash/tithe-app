@@ -515,6 +515,19 @@ final class ResequenceRoutingTests: XCTestCase {
         XCTAssertEqual(atOpen.currentScreen, .manifesto, "nothing precedes the opening")
     }
 
+    /// Review row 6: a reset after a back must not reopen the opening at beat 5.
+    /// *** NAMED MUTANT `opening-reset-stale` (the flag left as it was): dies. ***
+    func testResetClearsTheBackFlagSoTheOpeningStartsAtBeatOne() {
+        let state = OnboardingState()
+        state.currentScreen = .howItWorks
+        state.goBack()
+        XCTAssertTrue(state.lastNavigationWasBack)
+        state.reset()
+        XCTAssertEqual(state.currentScreen, .manifesto)
+        XCTAssertFalse(state.lastNavigationWasBack)
+        XCTAssertEqual(ManifestoScreen.entryBeat(afterBack: state.lastNavigationWasBack), 0)
+    }
+
     func testBackFromThePermissionsSlotLandsOnTheThreshold() {
         let state = OnboardingState()
         state.currentScreen = .familyControls

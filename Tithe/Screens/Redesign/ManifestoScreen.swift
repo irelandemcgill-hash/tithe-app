@@ -1,69 +1,91 @@
 import SwiftUI
+import UIKit
 
 // MARK: - ManifestoScreen, "the opening"
 //
 // Her board 01–05 (`design_handoff_tithe_launch/boards/Onboarding Workbench.dc.html`, "0N Beat N";
-// screenshots `screenshots/onboarding/0N Beat N.png`), ruled in register §T addenda 30, 67 and 68,
+// screenshots `screenshots/onboarding/0N Beat N.png`), ruled in register §T addenda 30, 67, 68 and 69,
 // built by `.planning/plans/2026-10-09-the-opening-01-05.md`. It replaces the prototype opening
 // (old copy, wordmark, Skip, grain, segmented 34pt type); the history lives in git and the plan.
 struct ManifestoScreen: View {
     var onComplete: () -> Void
 
     @State private var beatIndex: Int
+    /// Review round (REVIEW.md row 9): a step is taken only once the previous dissolve has finished,
+    /// so a fast double tap cannot skip a beat's words, or skip beat 5 under the finger.
+    @State private var lastStepAt = Date.distantPast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AccessibilityFocusState private var headlineFocused: Bool
+    /// Review round (row 2): keyed by beat, so only the incoming headline can take VoiceOver focus
+    /// while the outgoing one is still dissolving.
+    @AccessibilityFocusState private var focusedBeat: Int?
 
-    /// `initialBeat` is the back-entry and capture seam: the container passes beat 5 when the member
-    /// comes back from How it works (addendum 67); everything else starts at beat 1.
+    /// `initialBeat` is the back-entry and capture seam (`entryBeat(afterBack:)`, the debug seed).
     init(onComplete: @escaping () -> Void = {}, initialBeat: Int = 0) {
         self.onComplete = onComplete
-        _beatIndex = State(initialValue: max(0, min(Copy.beats.count - 1, initialBeat)))
+        _beatIndex = State(initialValue: Self.clampedBeat(initialBeat))
     }
 
     var body: some View {
-        ZStack {
-            photoLayer
-            scrimLayer
-            textBlock
-                .id(beatIndex)
-                .transition(.opacity)
-                .padding(.horizontal, Metrics.textInset)
-                .padding(.bottom, Metrics.textBottom)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-            bottomBlock
-                .padding(.horizontal, Metrics.ctaInset)
-                .padding(.bottom, Metrics.ctaBottom)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            if Self.showsBack(atBeat: beatIndex) {
-                backButton
-                    .padding(.leading, Metrics.backLeft)
-                    .padding(.top, Metrics.backTop)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        GeometryReader { geo in
+            ZStack {
+                photoLayer(size: geo.size)
+                scrimLayer
+                // First in the stack: VoiceOver reads the chevron before the beat (review row 8).
+                if Self.showsBack(atBeat: beatIndex) {
+                    backButton
+                        .padding(.leading, Metrics.backLeft)
+                        .padding(.top, Metrics.backTop)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .transition(.opacity)
+                }
+                textBlock(measure: geo.size.width - 2 * Metrics.textInset)
+                    .id(beatIndex)
                     .transition(.opacity)
+                    .padding(.horizontal, Metrics.textInset)
+                    .padding(.bottom, Metrics.textBottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                bottomBlock
+                    .padding(.horizontal, Metrics.ctaInset)
+                    .padding(.bottom, Metrics.ctaBottom)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .animation(reduceMotion ? nil : .easeInOut(duration: Metrics.dissolve), value: beatIndex)
-        .onChange(of: beatIndex) { _, _ in headlineFocused = true }
+        .onChange(of: beatIndex) { _, new in focusedBeat = new }
     }
 
     // MARK: Photo, dissolving between beats
 
-    private var photoLayer: some View {
-        GeometryReader { geo in
-            ZStack {
-                ForEach(Array(Copy.beats.enumerated()), id: \.offset) { index, beat in
-                    Image(beat.photo)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .opacity(index == beatIndex ? 1 : 0)
-                }
+    /// Review round (row 5): beats at or below the current one stay opaque and only the top one
+    /// fades, so the dissolve never shows the ground through two half-transparent photos.
+    /// Row 3: beat 1 is panned by her board's `view.x` (`Copy.Beat.focusX`).
+    private func photoLayer(size: CGSize) -> some View {
+        ZStack {
+            ForEach(Copy.beats.indices, id: \.self) { index in
+                let beat = Copy.beats[index]
+                Image(beat.photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size.width, height: size.height)
+                    .offset(x: Self.cropOffset(focusX: beat.focusX, frame: size,
+                                               imageSize: UIImage(named: beat.photo)?.size ?? size))
+                    .opacity(index <= beatIndex ? 1 : 0)
             }
-            .clipped()
         }
+        .frame(width: size.width, height: size.height)
+        .clipped()
         .accessibilityHidden(true)
+    }
+
+    /// Her board's `image-slot.js` pan (`_applyView`, `_clampView`): the photo's centre sits at
+    /// `(50 + focusX)%` of the frame width, clamped so no edge of the photo enters the frame.
+    static func cropOffset(focusX: CGFloat, frame: CGSize, imageSize: CGSize) -> CGFloat {
+        guard imageSize.width > 0, imageSize.height > 0 else { return 0 }
+        let scale = max(frame.width / imageSize.width, frame.height / imageSize.height)
+        let limit = max(0, (imageSize.width * scale - frame.width) / 2)
+        return min(limit, max(-limit, focusX / 100 * frame.width))
     }
 
     /// Board: `linear-gradient(0deg, ground 0.92 0%, 0.72 38%, 0 70%)`, and a 140pt top gradient
@@ -83,28 +105,81 @@ struct ManifestoScreen: View {
 
     // MARK: Text
 
-    private var textBlock: some View {
+    private func textBlock(measure: CGFloat) -> some View {
         let beat = Copy.beats[beatIndex]
         let first = beatIndex == 0
+        let headlineKern = first ? TitheTypography.RedesignTracking.openingHeadlineFirst
+                                 : TitheTypography.RedesignTracking.openingHeadline
+        let subMeasure = min(measure, Metrics.subMaxWidth)
         return VStack(alignment: .leading, spacing: Metrics.subGap) {
             Text(beat.headline)
                 .font(first ? TitheTypography.openingHeadlineFirst : TitheTypography.openingHeadline)
-                .tracking(first ? TitheTypography.RedesignTracking.openingHeadlineFirst
-                                : TitheTypography.RedesignTracking.openingHeadline)
+                .tracking(headlineKern)
                 .lineSpacing(first ? Metrics.headlineLeadingFirst : Metrics.headlineLeading)
                 .foregroundStyle(TitheDark.ink)
+                .frame(maxWidth: Wrap.prettyWidth(beat.headline, font: Wrap.headlineFont(first: first),
+                                                   kern: headlineKern, measure: measure),
+                       alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($headlineFocused)
+                .accessibilityFocused($focusedBeat, equals: beatIndex)
             Text(beat.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.openingSub)
                 .lineSpacing(Metrics.subLeading)
                 .foregroundStyle(TitheDark.ink)
-                .frame(maxWidth: Metrics.subMaxWidth, alignment: .leading)
+                .frame(maxWidth: Wrap.prettyWidth(beat.sub, font: Wrap.subFont,
+                                                   kern: TitheTypography.RedesignTracking.openingSub,
+                                                   measure: subMeasure),
+                       alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Her board's `text-wrap: pretty` (review row 4), measured with TextKit in the same face, size
+    /// and tracking SwiftUI draws (the app's text-size cap keeps the drawn size at the board's).
+    enum Wrap {
+        static func headlineFont(first: Bool) -> UIFont {
+            UIFont(name: TitheTypography.Face.bold, size: first ? 52 : 46) ?? .boldSystemFont(ofSize: first ? 52 : 46)
+        }
+        static var subFont: UIFont {
+            UIFont(name: TitheTypography.Face.roman, size: 19) ?? .systemFont(ofSize: 19)
+        }
+
+        /// The lines TextKit lays out for `text` at `width`.
+        static func lines(_ text: String, font: UIFont, kern: CGFloat, width: CGFloat) -> [String] {
+            let storage = NSTextStorage(string: text, attributes: [.font: font, .kern: kern])
+            let manager = NSLayoutManager()
+            let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
+            container.lineFragmentPadding = 0
+            manager.addTextContainer(container)
+            storage.addLayoutManager(manager)
+            let ns = text as NSString
+            var result: [String] = []
+            manager.enumerateLineFragments(forGlyphRange: manager.glyphRange(for: container)) { _, _, _, glyphs, _ in
+                let chars = manager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+                result.append(ns.substring(with: chars).trimmingCharacters(in: .whitespaces))
+            }
+            return result
+        }
+
+        /// Greedy at the full measure; if that leaves one word alone on the last line, the measure
+        /// narrows (2pt at a time, never below 70%) until the same number of lines ends on two or
+        /// more words. Never balances, never inserts a break: the words are hers, verbatim.
+        static func prettyWidth(_ text: String, font: UIFont, kern: CGFloat, measure: CGFloat) -> CGFloat {
+            let greedy = lines(text, font: font, kern: kern, width: measure)
+            guard greedy.count > 1, wordCount(greedy.last ?? "") < 2 else { return measure }
+            var width = measure
+            while width - Metrics.prettyStep >= measure * Metrics.prettyFloor {
+                width -= Metrics.prettyStep
+                let trial = lines(text, font: font, kern: kern, width: width)
+                if trial.count == greedy.count, wordCount(trial.last ?? "") >= 2 { return width }
+            }
+            return measure
+        }
+
+        static func wordCount(_ line: String) -> Int { line.split(separator: " ").count }
     }
 
     // MARK: CTA and dots
@@ -120,12 +195,23 @@ struct ManifestoScreen: View {
         }
     }
 
+    private var dissolveFinished: Bool { Date().timeIntervalSince(lastStepAt) >= Metrics.dissolve }
+
     private func advance() {
+        guard dissolveFinished else { return }
+        lastStepAt = Date()
         if isLastBeat { onComplete() } else { beatIndex += 1 }
     }
 
+    private func back() {
+        guard dissolveFinished else { return }
+        lastStepAt = Date()
+        beatIndex = max(0, beatIndex - 1)
+    }
+
     /// D2 (addendum 68): indicators, as the board draws them; Continue and the chevron move between
-    /// beats. Not a tab bar: a tab bar promises a tap.
+    /// beats. Not a tab bar: a tab bar promises a tap. No animation: the active dot's width would
+    /// otherwise grow, which is movement (house rule: dissolve only).
     private var dots: some View {
         HStack(spacing: Metrics.dotGap) {
             ForEach(Copy.beats.indices, id: \.self) { i in
@@ -135,6 +221,7 @@ struct ManifestoScreen: View {
             }
         }
         .frame(height: Metrics.dotRowHeight)
+        .transaction { $0.animation = nil }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(A11y.progressLabel)
         .accessibilityValue(A11y.beatLabel(beatIndex, of: Copy.beats.count))
@@ -143,7 +230,7 @@ struct ManifestoScreen: View {
     // MARK: Back
 
     private var backButton: some View {
-        Button { beatIndex -= 1 } label: {
+        Button(action: back) {
             TitheChevronBackGlyph(size: Metrics.backGlyphSize,
                                   strokeWidthInViewBox: Metrics.backGlyphStrokeWidth,
                                   ink: TitheDark.ink)
@@ -152,6 +239,7 @@ struct ManifestoScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(A11y.previousLabel)
+        .accessibilityInputLabels([A11y.previousLabel, A11y.backAlias])
     }
 
     /// Board: no chevron on beat 1, a chevron on beats 2–5.
@@ -159,12 +247,21 @@ struct ManifestoScreen: View {
 
     static var beatCount: Int { Copy.beats.count }
 
+    /// Any requested beat, held inside the five.
+    static func clampedBeat(_ beat: Int) -> Int { max(0, min(beatCount - 1, beat)) }
+
+    /// Where the opening starts: beat 5 when the member comes back from How it works (addendum 67),
+    /// beat 1 otherwise.
+    static func entryBeat(afterBack: Bool) -> Int { afterBack ? beatCount - 1 : 0 }
+
     /// The screen's accessibility strings: "Previous" because the chevron steps between beats, not
-    /// out of the screen; the dots read as "Progress", "Beat n of 5".
+    /// out of the screen (Voice Control also answers to "Back"); the dots read as "Progress",
+    /// "2 of 5" (her ruling, addendum 69).
     enum A11y {
         static let progressLabel = "Progress"
         static let previousLabel = "Previous"
-        static func beatLabel(_ index: Int, of count: Int) -> String { "Beat \(index + 1) of \(count)" }
+        static let backAlias = "Back"
+        static func beatLabel(_ index: Int, of count: Int) -> String { "\(index + 1) of \(count)" }
     }
 
     // MARK: Copy, her words (P-186 to P-195, FINAL by addendum 68)
@@ -173,12 +270,14 @@ struct ManifestoScreen: View {
         static let continueCTA = "Continue"
         static let finalCTA = "Set the terms"
 
-        struct Beat { let headline: String; let sub: String; let photo: String }
+        /// `focusX` is her board's pan for the photo (`user-map.json` `view.x`, percent of the frame
+        /// width). If an original photo replaces a board file with a different aspect, re-derive it.
+        struct Beat { let headline: String; let sub: String; let photo: String; var focusX: CGFloat = 0 }
 
         static let beats: [Beat] = [
             Beat(headline: "Your attention has a price.",                                   // P-186
                  sub: "For once, you get to set it.",                                        // P-187
-                 photo: "onboardingBeat1"),
+                 photo: "onboardingBeat1", focusX: 52.62),
             Beat(headline: "The world profits from your attention every day.",              // P-188
                  sub: "The longer you stay, the more valuable it becomes.",                  // P-189
                  photo: "onboardingBeat2"),
@@ -198,14 +297,22 @@ struct ManifestoScreen: View {
 
     enum Metrics {
         static let textInset: CGFloat = 28
-        static let textBottom: CGFloat = 170
-        static let subGap: CGFloat = 18
-        /// `max-width: 30ch` at 19pt (a "0" is ~0.55em): 313pt.
-        static let subMaxWidth: CGFloat = 313
+        /// Review round (row 15): CSS `line-height: 1.38` puts half its leading (19 × 0.38 / 2) above
+        /// the sub's first line and below its last; SwiftUI's `lineSpacing` adds only between lines.
+        static let subHalfLeading: CGFloat = 3.61
+        static let textBottom: CGFloat = 170 + subHalfLeading
+        static let subGap: CGFloat = 18 + subHalfLeading
+        /// `max-width: 30ch` at 19pt: thirty advances of "0" in the sub's own face (review row 10).
+        static var subMaxWidth: CGFloat {
+            30 * ("0" as NSString).size(withAttributes: [.font: Wrap.subFont]).width
+        }
         /// Line 1.03 over Neue Haas's natural 1.0em line; line 1.38 for the sub.
         static let headlineLeadingFirst: CGFloat = 1.56     // 52 × 0.03
         static let headlineLeading: CGFloat = 1.38          // 46 × 0.03
         static let subLeading: CGFloat = 7.22               // 19 × 0.38
+        /// `text-wrap: pretty`'s emulation: the narrowing step and floor.
+        static let prettyStep: CGFloat = 2
+        static let prettyFloor: CGFloat = 0.7
 
         static let ctaInset: CGFloat = 24
         static let ctaBottom: CGFloat = 34

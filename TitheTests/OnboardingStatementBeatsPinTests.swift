@@ -93,19 +93,36 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
                        "the break is a wrap decision; the sentence itself must not drift")
     }
 
-    // MARK: - 4 · howItWorks (headline + steps table)
+    // MARK: - 4 · 09 How it works, her board (register §T addendum 69)
+    //
+    // Replaces the prototype 09's pin ("How it works." and the three numbered sentences), retired
+    // 2026-10-09 by her ruling A1: her board's 09 words, FINAL as P-196 to P-202.
 
-    func testHowItWorksCopyIsByteVerbatim() throws {
-        let source = try Self.sourceFile("Tithe/Screens/Redesign/HowItWorksScreen.swift")
-        XCTAssertTrue(source.contains(#"static let headline = "How it works.""#))
-        XCTAssertTrue(source.contains(#"text: "You choose the time you want back, and which apps it shields.""#))
-        XCTAssertTrue(source.contains(#"text: "Step away early and your Tithe moves.""#))
-        XCTAssertTrue(source.contains(#"text: "It goes where you decided, not back to the feed.""#))
-        // Numbers are literal "01"/"02"/"03", not a computed `String(format:)` — a numbering
-        // scheme change would be silently wrong without this.
-        XCTAssertTrue(source.contains(#"number: "01""#))
-        XCTAssertTrue(source.contains(#"number: "02""#))
-        XCTAssertTrue(source.contains(#"number: "03""#))
+    /// *** NAMED MUTANT `howitworks-old-copy` (the old headline back): dies. ***
+    func testHowItWorksIsHerBoardsWordsVerbatim() {
+        typealias C = HowItWorksScreen.Copy
+        XCTAssertEqual(C.headline, "How Tithe works.")
+        XCTAssertEqual(C.steps.map(\.number), ["01", "02", "03"])
+        XCTAssertEqual(C.steps.map(\.label), ["SET", "PROTECT", "REDIRECT"])
+        XCTAssertEqual(C.steps.map(\.line), [
+            "Choose what to protect and what stepping away is worth.",
+            "Tithe protects that time from the apps you chose.",
+            "Step away early, and your Tithe moves toward what you value.",
+        ])
+        XCTAssertEqual(C.cta, "Continue")
+        XCTAssertNotNil(UIImage(named: C.photo), "her board's 09 photo (t3-09-v2) is in the catalog")
+        XCTAssertNotEqual(C.photo, ManifestoScreen.Copy.beats[1].photo, "09 never repeats beat 2's photo")
+    }
+
+    /// *** NAMED MUTANTS `howitworks-solid-pill` (style `.primary`) and `howitworks-spine-chrome`
+    /// (`TitheOnboardingSpineChrome` back, with its monogram): each dies. ***
+    func testHowItWorksDrawsHerBoardsChromeAndPill() throws {
+        let src = RedesignSourceScan.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HowItWorksScreen.swift"))
+        XCTAssertTrue(src.contains("TithePillButton(Copy.cta, style: .glass, action: primaryAction)"))
+        XCTAssertFalse(src.contains("TitheOnboardingSpineChrome("), "her board's 09 draws no monogram")
+        XCTAssertFalse(src.contains("TitheStatementScreen("), "the opening's frame, not the flat statement scrim")
+        XCTAssertEqual(HowItWorksScreen.progressFraction, 5.0 / 16.0, accuracy: 0.0001,
+                       "the spine's own (index + 1) / 16 at index 4: her board's 31%")
     }
 
     // MARK: - 5 · fork — headline/sub copy AND the path ORDER pin (Future → Fitness → Philanthropy)
@@ -252,13 +269,74 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
 
     func testTheOpeningsLayoutIsTheBoards() {
         typealias M = ManifestoScreen.Metrics
-        XCTAssertEqual(M.textInset, 28); XCTAssertEqual(M.textBottom, 170); XCTAssertEqual(M.subGap, 18)
+        // Board 170 and 18, plus the sub's CSS half-leading (19 × 0.38 / 2), review row 15.
+        XCTAssertEqual(M.textInset, 28); XCTAssertEqual(M.subHalfLeading, 3.61)
+        XCTAssertEqual(M.textBottom, 170 + 3.61, accuracy: 0.001); XCTAssertEqual(M.subGap, 18 + 3.61, accuracy: 0.001)
+        // 30ch at 19pt, from the face's own "0" (review row 10). Neue Haas's "0" makes it ~353pt, wider
+        // than the 346pt column, so on a 402pt screen the column sets the sub's measure, as on her board.
+        let zero = ("0" as NSString).size(withAttributes: [.font: ManifestoScreen.Wrap.subFont]).width
+        XCTAssertEqual(M.subMaxWidth, 30 * zero, accuracy: 0.001)
+        XCTAssertGreaterThan(M.subMaxWidth, 313)
         XCTAssertEqual(M.ctaInset, 24); XCTAssertEqual(M.ctaBottom, 34); XCTAssertEqual(M.ctaDotsGap, 14)
         XCTAssertEqual(M.dotActiveWidth, 20); XCTAssertEqual(M.dotSize, 6); XCTAssertEqual(M.dotGap, 8)
         XCTAssertEqual(M.dotInactiveOpacity, 0.34); XCTAssertEqual(M.dotRowHeight, 20)
         XCTAssertEqual(M.topScrimHeight, 140)
         XCTAssertEqual(M.bottomScrimStops.map(\.opacity), [0.92, 0.72, 0])
         XCTAssertEqual(M.bottomScrimStops.map(\.location), [0, 0.38, 0.70])
+    }
+
+    // MARK: - 8b · the opening's review round (REVIEW.md rows 3, 4, 6, 9, 13; addendum 69)
+
+    /// *** NAMED MUTANT `opening-entry-beat` (`beatCount - 2`): dies. ***
+    func testTheOpeningEntersAtBeatFiveOnlyOnABackAndClampsAnyBeat() throws {
+        XCTAssertEqual(ManifestoScreen.entryBeat(afterBack: true), 4)
+        XCTAssertEqual(ManifestoScreen.entryBeat(afterBack: false), 0)
+        XCTAssertEqual(ManifestoScreen.clampedBeat(-3), 0)
+        XCTAssertEqual(ManifestoScreen.clampedBeat(2), 2)
+        XCTAssertEqual(ManifestoScreen.clampedBeat(9), 4)
+        let container = RedesignSourceScan.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/Integration/RedesignOnboardingContainerView.swift"))
+        XCTAssertTrue(container.contains("initialBeat: ManifestoScreen.entryBeat(afterBack: state.lastNavigationWasBack)"))
+    }
+
+    /// Her board pans beat 1 by `view.x = 52.62` (`user-map.json`, `image-slot.js`'s rule).
+    /// *** NAMED MUTANT `opening-crop-centred` (beat 1's `focusX` back to 0): dies. ***
+    func testBeatOneIsPannedAsHerBoardPansIt() {
+        let photo = CGSize(width: 804, height: 536)
+        XCTAssertEqual(ManifestoScreen.Copy.beats[0].focusX, 52.62)
+        for beat in ManifestoScreen.Copy.beats.dropFirst() { XCTAssertEqual(beat.focusX, 0) }
+        XCTAssertEqual(ManifestoScreen.cropOffset(focusX: 52.62, frame: CGSize(width: 402, height: 874), imageSize: photo),
+                       211.53, accuracy: 0.1)
+        // The board's clamp: never past the photo's edge.
+        let se = CGSize(width: 375, height: 667)
+        let limit = (photo.width * (se.height / photo.height) - se.width) / 2
+        XCTAssertLessThanOrEqual(ManifestoScreen.cropOffset(focusX: 52.62, frame: se, imageSize: photo), limit)
+        XCTAssertEqual(ManifestoScreen.cropOffset(focusX: 500, frame: se, imageSize: photo), limit, accuracy: 0.001)
+    }
+
+    /// Her board's `text-wrap: pretty`: beat 2 never ends on "day." alone; beat 4 keeps its greedy wrap.
+    /// *** NAMED MUTANT `opening-wrap-greedy` (`prettyWidth` returns the measure): dies. ***
+    func testTheOpeningWrapsAsHerBoardDoes() {
+        typealias W = ManifestoScreen.Wrap
+        let measure: CGFloat = 402 - 2 * 28
+        let kern = TitheTypography.RedesignTracking.openingHeadline
+        let beat2 = ManifestoScreen.Copy.beats[1].headline
+        let pretty = W.lines(beat2, font: W.headlineFont(first: false), kern: kern,
+                             width: W.prettyWidth(beat2, font: W.headlineFont(first: false), kern: kern, measure: measure))
+        XCTAssertGreaterThanOrEqual(W.wordCount(pretty.last ?? ""), 2, "beat 2 ends on \(pretty)")
+        XCTAssertEqual(pretty.joined(separator: " "), beat2, "the words are hers, verbatim")
+        let beat4 = ManifestoScreen.Copy.beats[3].headline
+        XCTAssertEqual(W.prettyWidth(beat4, font: W.headlineFont(first: false), kern: kern, measure: measure), measure,
+                       "a wrap that already ends on two words is left alone (pretty, not balance)")
+    }
+
+    /// Review rows 9 and 13: taps during the dissolve are ignored; the dots do not animate.
+    /// *** NAMED MUTANTS `opening-double-tap` (the guard removed from `advance()`) and
+    /// `opening-dots-move` (the `.transaction` removed): each dies. ***
+    func testTheOpeningIgnoresTapsMidDissolveAndItsDotsDoNotMove() throws {
+        let src = RedesignSourceScan.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift"))
+        let advance = try XCTUnwrap(src.range(of: "private func advance() {"))
+        XCTAssertTrue(src[advance.upperBound...].prefix(80).contains("guard dissolveFinished else { return }"))
+        XCTAssertTrue(src.contains(".transaction { $0.animation = nil }"))
     }
 
     // MARK: - 9 · Router-only boundary — none of these 8 files may touch OnboardingState
