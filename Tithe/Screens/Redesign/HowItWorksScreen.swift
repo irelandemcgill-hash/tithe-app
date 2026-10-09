@@ -153,14 +153,19 @@ struct HowItWorksScreen: View {
     // MARK: Metrics, her board's numbers (402 × 874 frame)
 
     enum Metrics {
-        static let textBottom: CGFloat = 150
+        /// CSS line boxes SwiftUI does not draw (as the opening's sub, review row 15): the step line's
+        /// `line-height: 1.4` puts 16 × 0.4 / 2 = 3.2 above and below it; the label's `normal` line
+        /// (~1.2) puts 20 × 0.2 / 2 = 2 above and below it.
+        static let lineHalfLeading: CGFloat = 3.2
+        static let labelHalfLeading: CGFloat = 2
+        static let textBottom: CGFloat = 150 + lineHalfLeading
         static let headlineLeading: CGFloat = 1.32          // 44 × 0.03
-        static let headlineToSteps: CGFloat = 26
-        static let stepGap: CGFloat = 18
+        static let headlineToSteps: CGFloat = 26 + labelHalfLeading
+        static let stepGap: CGFloat = 18 + lineHalfLeading + labelHalfLeading
         static let numeralColumn: CGFloat = 36
         static let numeralGap: CGFloat = 8
-        static let numeralTop: CGFloat = 5
-        static let labelToLine: CGFloat = 3
+        static let numeralTop: CGFloat = 5 - labelHalfLeading
+        static let labelToLine: CGFloat = 3 + labelHalfLeading + lineHalfLeading
         static let lineLeading: CGFloat = 6.4               // 16 × 0.4
         static let progressLeft: CGFloat = 78
         static let progressRight: CGFloat = 28

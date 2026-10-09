@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import SwiftUI
 @testable import Tithe
 
 // MARK: - OnboardingStatementBeatsPinTests
@@ -274,7 +275,7 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
         XCTAssertEqual(M.textBottom, 170 + 3.61, accuracy: 0.001); XCTAssertEqual(M.subGap, 18 + 3.61, accuracy: 0.001)
         // 30ch at 19pt, from the face's own "0" (review row 10). Neue Haas's "0" makes it ~353pt, wider
         // than the 346pt column, so on a 402pt screen the column sets the sub's measure, as on her board.
-        let zero = ("0" as NSString).size(withAttributes: [.font: ManifestoScreen.Wrap.subFont]).width
+        let zero = ("0" as NSString).size(withAttributes: [.font: ManifestoScreen.subFont]).width
         XCTAssertEqual(M.subMaxWidth, 30 * zero, accuracy: 0.001)
         XCTAssertGreaterThan(M.subMaxWidth, 313)
         XCTAssertEqual(M.ctaInset, 24); XCTAssertEqual(M.ctaBottom, 34); XCTAssertEqual(M.ctaDotsGap, 14)
@@ -313,19 +314,26 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
         XCTAssertEqual(ManifestoScreen.cropOffset(focusX: 500, frame: se, imageSize: photo), limit, accuracy: 0.001)
     }
 
-    /// Her board's `text-wrap: pretty`: beat 2 never ends on "day." alone; beat 4 keeps its greedy wrap.
+    /// Her board's `text-wrap: pretty`, measured by SwiftUI (the engine that draws it): beat 2 never ends
+    /// on "day." alone and keeps its line count; beat 4 already ends on two words and is left alone.
     /// *** NAMED MUTANT `opening-wrap-greedy` (`prettyWidth` returns the measure): dies. ***
+    @MainActor
     func testTheOpeningWrapsAsHerBoardDoes() {
-        typealias W = ManifestoScreen.Wrap
         let measure: CGFloat = 402 - 2 * 28
-        let kern = TitheTypography.RedesignTracking.openingHeadline
-        let beat2 = ManifestoScreen.Copy.beats[1].headline
-        let pretty = W.lines(beat2, font: W.headlineFont(first: false), kern: kern,
-                             width: W.prettyWidth(beat2, font: W.headlineFont(first: false), kern: kern, measure: measure))
-        XCTAssertGreaterThanOrEqual(W.wordCount(pretty.last ?? ""), 2, "beat 2 ends on \(pretty)")
-        XCTAssertEqual(pretty.joined(separator: " "), beat2, "the words are hers, verbatim")
-        let beat4 = ManifestoScreen.Copy.beats[3].headline
-        XCTAssertEqual(W.prettyWidth(beat4, font: W.headlineFont(first: false), kern: kern, measure: measure), measure,
+        func heights(_ text: String) -> (Int, CGFloat) -> CGFloat {
+            { index, width in
+                let shown = index == 0 ? text : PrettyWrap.withoutLastWord(text)
+                return UIHostingController(rootView: ManifestoScreen.headline(shown, first: false))
+                    .sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+            }
+        }
+        let beat2 = heights(ManifestoScreen.Copy.beats[1].headline)
+        let width2 = PrettyWrap.prettyWidth(measure: measure, height: beat2)
+        XCTAssertLessThan(width2, measure, "greedy leaves \"day.\" alone at 346pt, so the measure narrows")
+        XCTAssertEqual(beat2(0, width2), beat2(0, measure), accuracy: 0.5, "the same number of lines")
+        XCTAssertEqual(beat2(0, width2), beat2(1, width2), accuracy: 0.5, "no word alone on the last line")
+        let beat4 = heights(ManifestoScreen.Copy.beats[3].headline)
+        XCTAssertEqual(PrettyWrap.prettyWidth(measure: measure, height: beat4), measure,
                        "a wrap that already ends on two words is left alone (pretty, not balance)")
     }
 

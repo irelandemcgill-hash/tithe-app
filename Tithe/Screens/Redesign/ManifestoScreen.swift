@@ -108,79 +108,45 @@ struct ManifestoScreen: View {
     private func textBlock(measure: CGFloat) -> some View {
         let beat = Copy.beats[beatIndex]
         let first = beatIndex == 0
-        let headlineKern = first ? TitheTypography.RedesignTracking.openingHeadlineFirst
-                                 : TitheTypography.RedesignTracking.openingHeadline
         let subMeasure = min(measure, Metrics.subMaxWidth)
         return VStack(alignment: .leading, spacing: Metrics.subGap) {
-            Text(beat.headline)
-                .font(first ? TitheTypography.openingHeadlineFirst : TitheTypography.openingHeadline)
-                .tracking(headlineKern)
-                .lineSpacing(first ? Metrics.headlineLeadingFirst : Metrics.headlineLeading)
-                .foregroundStyle(TitheDark.ink)
-                .frame(maxWidth: Wrap.prettyWidth(beat.headline, font: Wrap.headlineFont(first: first),
-                                                   kern: headlineKern, measure: measure),
-                       alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($focusedBeat, equals: beatIndex)
-            Text(beat.sub)
-                .font(TitheTypography.subLarge)
-                .tracking(TitheTypography.RedesignTracking.openingSub)
-                .lineSpacing(Metrics.subLeading)
-                .foregroundStyle(TitheDark.ink)
-                .frame(maxWidth: Wrap.prettyWidth(beat.sub, font: Wrap.subFont,
-                                                   kern: TitheTypography.RedesignTracking.openingSub,
-                                                   measure: subMeasure),
-                       alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            PrettyWrap {
+                Self.headline(beat.headline, first: first)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($focusedBeat, equals: beatIndex)
+                Self.headline(PrettyWrap.withoutLastWord(beat.headline), first: first).probe()
+            }
+            .frame(maxWidth: measure, alignment: .leading)
+            PrettyWrap {
+                Self.sub(beat.sub)
+                Self.sub(PrettyWrap.withoutLastWord(beat.sub)).probe()
+            }
+            .frame(maxWidth: subMeasure, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Her board's `text-wrap: pretty` (review row 4), measured with TextKit in the same face, size
-    /// and tracking SwiftUI draws (the app's text-size cap keeps the drawn size at the board's).
-    enum Wrap {
-        static func headlineFont(first: Bool) -> UIFont {
-            UIFont(name: TitheTypography.Face.bold, size: first ? 52 : 46) ?? .boldSystemFont(ofSize: first ? 52 : 46)
-        }
-        static var subFont: UIFont {
-            UIFont(name: TitheTypography.Face.roman, size: 19) ?? .systemFont(ofSize: 19)
-        }
-
-        /// The lines TextKit lays out for `text` at `width`.
-        static func lines(_ text: String, font: UIFont, kern: CGFloat, width: CGFloat) -> [String] {
-            let storage = NSTextStorage(string: text, attributes: [.font: font, .kern: kern])
-            let manager = NSLayoutManager()
-            let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
-            container.lineFragmentPadding = 0
-            manager.addTextContainer(container)
-            storage.addLayoutManager(manager)
-            let ns = text as NSString
-            var result: [String] = []
-            manager.enumerateLineFragments(forGlyphRange: manager.glyphRange(for: container)) { _, _, _, glyphs, _ in
-                let chars = manager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-                result.append(ns.substring(with: chars).trimmingCharacters(in: .whitespaces))
-            }
-            return result
-        }
-
-        /// Greedy at the full measure; if that leaves one word alone on the last line, the measure
-        /// narrows (2pt at a time, never below 70%) until the same number of lines ends on two or
-        /// more words. Never balances, never inserts a break: the words are hers, verbatim.
-        static func prettyWidth(_ text: String, font: UIFont, kern: CGFloat, measure: CGFloat) -> CGFloat {
-            let greedy = lines(text, font: font, kern: kern, width: measure)
-            guard greedy.count > 1, wordCount(greedy.last ?? "") < 2 else { return measure }
-            var width = measure
-            while width - Metrics.prettyStep >= measure * Metrics.prettyFloor {
-                width -= Metrics.prettyStep
-                let trial = lines(text, font: font, kern: kern, width: width)
-                if trial.count == greedy.count, wordCount(trial.last ?? "") >= 2 { return width }
-            }
-            return measure
-        }
-
-        static func wordCount(_ line: String) -> Int { line.split(separator: " ").count }
+    static func headline(_ text: String, first: Bool) -> some View {
+        Text(text)
+            .font(first ? TitheTypography.openingHeadlineFirst : TitheTypography.openingHeadline)
+            .tracking(first ? TitheTypography.RedesignTracking.openingHeadlineFirst
+                            : TitheTypography.RedesignTracking.openingHeadline)
+            .lineSpacing(first ? Metrics.headlineLeadingFirst : Metrics.headlineLeading)
+            .foregroundStyle(TitheDark.ink)
+            .fixedSize(horizontal: false, vertical: true)
     }
+
+    static func sub(_ text: String) -> some View {
+        Text(text)
+            .font(TitheTypography.subLarge)
+            .tracking(TitheTypography.RedesignTracking.openingSub)
+            .lineSpacing(Metrics.subLeading)
+            .foregroundStyle(TitheDark.ink)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The sub's typeface, for the 30ch measure.
+    static var subFont: UIFont { UIFont(name: TitheTypography.Face.roman, size: 19) ?? .systemFont(ofSize: 19) }
 
     // MARK: CTA and dots
 
@@ -304,15 +270,12 @@ struct ManifestoScreen: View {
         static let subGap: CGFloat = 18 + subHalfLeading
         /// `max-width: 30ch` at 19pt: thirty advances of "0" in the sub's own face (review row 10).
         static var subMaxWidth: CGFloat {
-            30 * ("0" as NSString).size(withAttributes: [.font: Wrap.subFont]).width
+            30 * ("0" as NSString).size(withAttributes: [.font: ManifestoScreen.subFont]).width
         }
         /// Line 1.03 over Neue Haas's natural 1.0em line; line 1.38 for the sub.
         static let headlineLeadingFirst: CGFloat = 1.56     // 52 × 0.03
         static let headlineLeading: CGFloat = 1.38          // 46 × 0.03
         static let subLeading: CGFloat = 7.22               // 19 × 0.38
-        /// `text-wrap: pretty`'s emulation: the narrowing step and floor.
-        static let prettyStep: CGFloat = 2
-        static let prettyFloor: CGFloat = 0.7
 
         static let ctaInset: CGFloat = 24
         static let ctaBottom: CGFloat = 34
@@ -340,6 +303,59 @@ struct ManifestoScreen: View {
         /// House rule: dissolve, ~400ms ease-in-out.
         static let dissolve: Double = 0.4
     }
+}
+
+/// Her board's `text-wrap: pretty` (review row 4), measured by SwiftUI itself so the measure and the
+/// drawing can never disagree. Two children: the text, and a hidden probe of the same text without its
+/// last word. If dropping that word drops a line, the word sat alone on the last line; the width then
+/// narrows (2pt at a time, never below 70%) until the line count holds and the last line carries two
+/// or more words. It never balances and never inserts a break: the words are hers, verbatim.
+struct PrettyWrap: Layout {
+    static let step: CGFloat = 2
+    static let floor: CGFloat = 0.7
+
+    static func withoutLastWord(_ text: String) -> String {
+        var words = text.split(separator: " ")
+        if words.count > 1 { words.removeLast() }
+        return words.joined(separator: " ")
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = chosenWidth(proposal.width ?? .infinity, subviews)
+        return subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = chosenWidth(bounds.width, subviews)
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: nil)) }
+    }
+
+    private func chosenWidth(_ measure: CGFloat, _ subviews: Subviews) -> CGFloat {
+        guard subviews.count == 2 else { return measure }
+        return Self.prettyWidth(measure: measure) { index, width in
+            subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        }
+    }
+
+    /// The rule itself, over any height measurement (`0` = the text, `1` = the probe), so a test can
+    /// drive it with SwiftUI's own measuring.
+    static func prettyWidth(measure: CGFloat, height: (Int, CGFloat) -> CGFloat) -> CGFloat {
+        guard measure.isFinite, measure > 0 else { return measure }
+        let full = height(0, measure)
+        guard full > height(1, measure) + 0.5 else { return measure }   // no word alone at the end
+        var width = measure
+        while width - step >= measure * floor {
+            width -= step
+            let trial = height(0, width)
+            if abs(trial - full) < 0.5, trial <= height(1, width) + 0.5 { return width }
+        }
+        return measure
+    }
+}
+
+private extension View {
+    /// The probe: laid out for measuring, never seen or read.
+    func probe() -> some View { hidden().accessibilityHidden(true) }
 }
 
 #Preview("the opening") { ManifestoScreen() }

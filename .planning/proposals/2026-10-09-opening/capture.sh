@@ -16,8 +16,9 @@ shot() { local u="$1" name="$2"; shift 2
   xcrun simctl io "$u" screenshot "$OUT/$name.png" >/dev/null 2>&1 && echo "captured $name"; }
 prep $I17
 for n in 1 2 3 4 5; do shot $I17 "iPhone 17 - 0$n Beat $n - sim, Debug, 100%, board photo" -titheScreen manifesto -titheSeedOpeningBeat $n; done
-shot $I17 "iPhone 17 - 09 How it works (after Set the terms) - sim, Debug, 100%" -titheScreen howItWorks
+shot $I17 "iPhone 17 - 09 How it works (after Set the terms) - sim, Debug, 100%, board photo" -titheScreen howItWorks
 xcrun simctl status_bar $I17 clear
 prep $SE
-for n in 1 3 5; do shot $SE "iPhone SE - 0$n Beat $n - sim, Debug, 100%, board photo" -titheScreen manifesto -titheSeedOpeningBeat $n; done
+for n in 1 2 3 4 5; do shot $SE "iPhone SE - 0$n Beat $n - sim, Debug, 100%, board photo" -titheScreen manifesto -titheSeedOpeningBeat $n; done
+shot $SE "iPhone SE - 09 How it works - sim, Debug, 100%" -titheScreen howItWorks
 xcrun simctl status_bar $SE clear
