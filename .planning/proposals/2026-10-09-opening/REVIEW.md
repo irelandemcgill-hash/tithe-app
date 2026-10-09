@@ -59,3 +59,14 @@ check fails on the test floor, and four fixes should land before "land the openi
 - Larger text: fine under the app's 100% cap; would need the house size fallback if the cap is ever lifted.
 - Memory: five full-size originals would hold ~60 MB; render neighbours only when they arrive.
 - The lamb (fidelity reviewer's note): checked, not a rule in her handoff (`Playbook.md`, `Design Rules.md`, `README.md` have no "lamb once" line; it came from the reviewer's own brief). Four app photos already carry a lamb (`communityLamb`, `forkGround`, `pathConcreteGround`, `signInGround`). Dropped.
+
+## Resolution (2026-10-09, after her ruling "A1, voiceover: 2 of 5, keep the inactive dots as recommended", addendum 69)
+
+All fifteen rows fixed on `staged/opening` (`619e9cc1`, `46eb42f3`); 09 rebuilt to her board (A1); VoiceOver reads
+"2 of 5"; the dots stay at 0.34. Ship check **PASS** at `46eb42f3`: iOS 3099 / 4 / 0 (floor 3097 → 3099, measured),
+backend 178/178, Release build, flag sites 32. Thirteen new named mutants each die (two needed a second attempt: one
+was mis-designed and added a declaration rather than a swap; recorded in the ledger). **A correction to my own work:**
+the first `text-wrap: pretty` fix measured lines with TextKit, which breaks differently from SwiftUI; its test passed
+while the picture still showed "day." alone. Now measured by SwiftUI itself; beat 2 breaks as her board does on
+iPhone 17 and SE (pictures retaken). Remaining visible difference: 09's PROTECT line breaks before "you chose." where
+her board breaks before "chose." (her board's 09 does not use `text-wrap: pretty`; left as SwiftUI wraps it).

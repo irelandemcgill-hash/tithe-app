@@ -2749,3 +2749,11 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | Merge `39f9e2dc` (`staged/copy-p184`: P-184 E7 reading line, P-185 watch dimmed line, the watch caption wraps, P-182/P-183 marked FINAL) and `eb5ab52c` (build 32, no test change) | `eb5ab52c` | +6 | RedesignSessionLoopMappingTests (+4), KillSwitchPathFilterTests (+2) |
 
 3091 + 6 = **3097**, the count the lane suite executed (`Executed 3097 tests, with 4 tests skipped and 0 failures`). Lane ship check PASS at `eb5ab52c`: backend 178/178, Release build. Flag sites 32. No gated file.
+
+## 2026-10-09 — floor 3097 → 3099 (the opening 01–05 and 09 How it works, her board; register T addenda 67–69)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| `staged/opening` `895678ee..46eb42f3`: the opening rebuilt, 06–08 cut, 09 rebuilt, the holistic review's fixes | `46eb42f3` | +2 net | 12 prototype-opening pins and 1 prototype-09 pin retired with reasons; 15 added (OnboardingStatementBeatsPinTests, NavChromeGeometryPinTests, RedesignCorpusAccessibilityTests, ResequenceRoutingTests) |
+
+3097 + 2 = **3099**, the count the suite executed (`Executed 3099 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `46eb42f3`: backend 178/178, Release build. Flag sites 32. No gated file. The first ship check on this branch (at `895678ee`) FAILED the floor (3092 < 3097) and was not answered by lowering it.
