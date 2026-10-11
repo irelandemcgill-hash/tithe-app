@@ -157,6 +157,7 @@ repo. Sources were read on 2026-10-10; file:line citations are as of `ef5a3ae8`.
 | DEC-123 | 2026-10-11 | product | The Schedule tab is the handoff's week board. The spec's list of Schedule parts (month calendar, generated blocks, calendar sync) is retired, and the freezes already ruled stand. | Spec rules S-167 and S-170 | ACTIVE. The freezes are in DEC-092. The month view brief is still owed (DEC-082) | Founder 2026-10-11, August spec cards, U-23: B |
 | DEC-124 | 2026-10-11 | product | The spec's test for any new or changed surface stays a rule, with "unlock" and "light and dark" taken out. Ask whether the surface is deciding or reflecting: a decision surface may use consequence language; a reflective surface uses reclamation and redirection language. Every relevant screen is designed and tested against its states (empty, unreadable, permission denied, carried, settled); a design that works only with perfect data is incomplete. | none | ACTIVE. Spec rules S-199 and S-218. A different test from DEC-022, which judges copy | Founder 2026-10-11, August spec cards, U-25: A |
 | DEC-125 | 2026-10-11 | architecture | Briefs asked for from the August spec cards, with nothing locked: how a Future transfer is confirmed, folded into the "Confirm on my word" brief (U-02); the HealthKit law, and what a Fitness member meets today on the scheduled, Watch and calendar routes (U-04); ending early on Fitness, settled with the exit variants and their frames (U-05); Home's order of states, including whether a carried obligation hides the start button (U-06); the Screen Time gate, and where a real exit would lead (U-07); the gates before the tab bar, against the kill switch wording (U-08); no stake before onboarding is complete, and the two gaps found (U-09); the running session, folded into the "settle survives a kill" brief (U-11); Fitness floors for calories and workouts (U-13); the companion surfaces (U-21). The spec's account of Clarity and the Audit goes to the audit and intake session as input (U-24). | none | ACTIVE. These join the briefs owed under DEC-082; a brief approves nothing | Founder 2026-10-11, August spec cards, U-02, U-04 to U-09, U-11, U-13, U-21, U-24 |
+| DEC-126 | 2026-10-11 | architecture | Hardening the preflight and the scope guard (the known limits in `docs/tasks/TOS-001.md`) waits until after submission. Until then the scope guard stays warning only. The Launch Readiness Docket is built in a fresh session. | none | ACTIVE | Founder 2026-10-11: "Lets do a fresh session", "after" |
 
 ## Implementation state
 
@@ -267,6 +268,7 @@ Rules of practice, with nothing to build: DEC-007, DEC-009, DEC-016, DEC-021, DE
 | DEC-121 | approved | DEC-071 | Settings is still the pre-redesign view | — |
 | DEC-123 | implemented | — | The week board is live (frame map) | — |
 | DEC-125 | approved | DEC-082 | No brief delivered yet | — |
+| DEC-126 | deferred | DEC-073 | After submission; the limits are listed in `docs/tasks/TOS-001.md` | — |
 
 ## Open conflicts found while seeding (not decisions yet)
 

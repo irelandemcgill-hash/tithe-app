@@ -13,7 +13,7 @@ Last updated: 2026-10-11 (branch `mods/setup`; the launch lane is `redesign-2026
 - **Launch Readiness Docket** (DEC-093, DEC-099): one artifact that is also the task ledger for
   launch, in P0, P1, P2, each line with a state (approved, implemented, verified, deferred,
   blocked). Built from the Next items below and from the open founder items listed in
-  `docs/audits/stale-sources-2026-10-10.md`. Not started: waits on her go, in a fresh session.
+  `docs/audits/stale-sources-2026-10-10.md`. Not started: she has said go, in a fresh session (DEC-126).
   Done when every open launch item has one line, an owner and a state, and she has read it.
 
 ## Next
@@ -64,7 +64,7 @@ Last updated: 2026-10-11 (branch `mods/setup`; the launch lane is `redesign-2026
     the $10 Future record; the hardware walk and screenshots; email sign-in on the real
     project; the original photographs.
 13. **Harden the preflight and the scope guard** (TOS-001's known limits, in
-    `docs/tasks/TOS-001.md`). Not approved; the scope guard stays warning only until it is.
+    `docs/tasks/TOS-001.md`). After submission (DEC-126); the scope guard stays warning only until then.
 
 ## Parked
 
