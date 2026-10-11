@@ -58,8 +58,8 @@ Last updated: 2026-10-11 (branch `mods/setup`; the launch lane is `redesign-2026
 11. **Operating system, after submission** (DEC-095, DEC-097, DEC-098): the agent mapping with
     a context guardian and a release manager; a design QA reviewer; the visual harness; CI
     gates; the Control Center Mods.
-12. **Hers**: push the lane, 485 commits ahead of origin, then `mods/setup` (the two staged
-    branches holding unlanded work are on origin, DEC-110); the $200 note to
+12. **Hers**: (the lane, `mods/setup` and the two staged branches are on origin as of 2026-10-11,
+    DEC-110 and DEC-127); the $200 note to
     counsel; the revocation walk and phone checks; the walk that separates the two causes of
     the $10 Future record; the hardware walk and screenshots; email sign-in on the real
     project; the original photographs.
