@@ -12,8 +12,11 @@ Last updated: 2026-10-11 (branch `mods/setup`; the launch lane is `redesign-2026
 
 - **Launch Readiness Docket** (DEC-093, DEC-099): one artifact that is also the task ledger for
   launch, in P0, P1, P2, each line with a state (approved, implemented, verified, deferred,
-  blocked). Built from the Next items below and from the open founder items listed in
-  `docs/audits/stale-sources-2026-10-10.md`. Not started: she has said go, in a fresh session (DEC-126).
+  blocked). Written 2026-10-11 at `docs/LAUNCH-DOCKET.md` (task contract `docs/tasks/TOS-002.md`):
+  122 lines, P0 57, P1 50, P2 15, built from the Next items below, the implementation-state
+  table, the fidelity plan, the status log and `docs/audits/stale-sources-2026-10-10.md`. Its
+  Coverage table maps every Next item to its lines. Waiting on her read: priorities and owners
+  are the agent's first reading and hers to correct.
   Done when every open launch item has one line, an owner and a state, and she has read it.
 
 ## Next
@@ -32,7 +35,14 @@ Last updated: 2026-10-11 (branch `mods/setup`; the launch lane is `redesign-2026
    charity link nonce; the in-app money terminal; month view; essential apps (DEC-080); her
    money questions M1, M3, M4, M6; and the ten asked for from the August spec cards (DEC-125). Her provisional money answers stay pending until these are
    in (DEC-083).
-4. **Audit and intake session** (DEC-076): its own session and branch; decisions merge back.
+4. **Merged onboarding flow** (DEC-129, DEC-130, DEC-132 to DEC-136, DEC-138 to DEC-145; her Consolidated UX Direction of 2026-10-11,
+   the outcome of DEC-076): one journey from app selection to the schedule reveal, then
+   Clarity's three sections. In order: the engineering trace she asked for (screen 19's
+   consumers, daypart time defaults, authorization constraints, measurable history; done
+   2026-10-11, `docs/audits/merged-intake-trace-2026-10-11.md`, task contract
+   `docs/tasks/TOS-003.md`); her rulings on the points still open in DEC-137; the draw, since no frame exists; P-numbers
+   for her strings; then a plan with a Gap Audit. The schema changes were approved by name on 2026-10-11 (DEC-141); a migration plan comes
+   next, and any money-path schema change needs its own reviewed plan. Screens 17 to 21, 37 and 38 are no longer built to the board under item 1.
 5. **Fix-before-launch rulings** (DEC-092): ten items. First check which the rebuilds already
    overtook, then plan each; several need her draw.
 6. **App Review package** (DEC-084, DEC-085, DEC-107): the four Settings rows; the review notes
