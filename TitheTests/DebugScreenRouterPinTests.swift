@@ -463,7 +463,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
     // without being put in one. The readable copy, with what each seam does, is in the fidelity
     // plan (`.planning/plans/2026-10-09-launch-fidelity-program.md`, "Debug seams and what a
     // picture taken with each one is"); `capture-live.sh` labels its pictures from the same
-    // three classes. A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable.
+    // three classes, and `testTheCaptureScriptLabelsFromTheSameClasses` holds it to them. A seam is
+    // a `-tithe…` launch argument or a `TITHE_…` environment variable, in any of the app's targets.
 
     /// Chooses where the launch lands, or what is open. Everything drawn still comes from the
     /// sources a member's build reads. Two cautions: a step reached without the answers before
@@ -506,6 +507,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
         "-titheSeedInlineAppName", "-titheSeedTab", "-titheSeedHabits", "-titheSeedSettingsDelete",
         "-titheSeedScheduleBlockNow", "-titheSeedRevokedScreenTime", "-titheSeedReachability",
         "-titheDebugDeliveredTotal",
+        // The watch app: a forced Begin state (`TitheWatch/TitheWatchApp.swift`).
+        "-titheSeedBeginBlocked",
         // The picture itself, or what the app talks to.
         "-titheShowThirds", "-titheEmulators",
         // Environment: forced phases and states, demo data, and seams only the pre-redesign views read.
@@ -521,8 +524,30 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(found.subtracting(classified).sorted(), [],
                        "a debug seam was added without saying what a picture taken with it is: put it in one of the three sets above, in the fidelity plan's list, and in capture-live.sh")
         XCTAssertEqual(classified.subtracting(found).sorted(), [],
-                       "these seams are classified here and read nowhere under Tithe/: remove them from the sets, the plan's list and capture-live.sh")
+                       "these seams are classified here and read by none of the app's targets: remove them from the sets, the plan's list and capture-live.sh")
         XCTAssertEqual(classes.map(\.count).reduce(0, +), classified.count, "a seam is in more than one class")
+    }
+
+    /// `capture-live.sh` cannot import these sets, so it carries the launch arguments of the first
+    /// two as `case` patterns and labels everything else as seeded. This holds the two copies
+    /// together: a seam moved out of `positionSeams` here and left in the script's position list
+    /// would be a seeded picture labelled live.
+    func testTheCaptureScriptLabelsFromTheSameClasses() throws {
+        let script = try Self.sourceFile(".planning/proposals/2026-10-09-onboarding-11-21/capture-live.sh")
+        let start = try XCTUnwrap(script.range(of: "classify() {"), "capture-live.sh no longer has a classify function")
+        let end = try XCTUnwrap(script.range(of: "\n}\n", range: start.upperBound..<script.endIndex))
+        // Each `case` arm that names seams: a line of `-tithe…` patterns ending in `)`.
+        let arms: [Set<String>] = script[start.upperBound..<end.lowerBound].split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.hasPrefix("-tithe") && $0.hasSuffix(")") }
+            .map { Set($0.dropLast().split(separator: "|").map(String.init)) }
+        let launchArguments: (Set<String>) -> Set<String> = { $0.filter { $0.hasPrefix("-") } }
+        XCTAssertEqual(arms.count, 4, "expected four arms: the router, position, answers, everything else")
+        guard arms.count == 4 else { return }
+        XCTAssertEqual(arms[0], ["-titheScreen"], "the script must refuse the router")
+        XCTAssertEqual(arms[1], launchArguments(Self.positionSeams), "the script's position list has drifted from `positionSeams`")
+        XCTAssertEqual(arms[2], launchArguments(Self.answerSeams), "the script's answers list has drifted from `answerSeams`")
+        XCTAssertEqual(arms[3], ["-tithe*"], "every seam the script does not name must be labelled seeded")
     }
 
     // MARK: Source-scan helpers for sections 6 and 7
@@ -543,22 +568,30 @@ final class DebugScreenRouterPinTests: XCTestCase {
         return String(code[construction].dropLast())
     }
 
-    /// Every quoted `-tithe…` launch argument and `TITHE_…` environment name in the app's code,
-    /// `Tithe/Debug/` included, comments excluded.
+    /// The source folders of every target that ships: the app, the watch app, the widgets and the
+    /// three Screen Time extensions.
+    private static let appTargetFolders = ["Tithe", "TitheWatch", "TitheWidgets", "DeviceActivityMonitorExtension",
+                                           "ShieldActionExtension", "ShieldConfigExtension"]
+
+    /// Every quoted `-tithe…` launch argument and `TITHE_…` environment name in the code of the
+    /// app's targets, `Tithe/Debug/` included, comments excluded.
     private static func debugSeamsTheAppReads(from filePath: String = #filePath) throws -> Set<String> {
         var root = URL(fileURLWithPath: filePath).deletingLastPathComponent()
         while root.path != "/", !FileManager.default.fileExists(atPath: root.appendingPathComponent("Tithe.xcodeproj").path) {
             root = root.deletingLastPathComponent()
         }
-        guard root.path != "/", let files = FileManager.default.enumerator(at: root.appendingPathComponent("Tithe"), includingPropertiesForKeys: nil) else {
-            throw SourceScanError.rootNotFound(filePath)
-        }
-        let seam = try NSRegularExpression(pattern: #""(-tithe[A-Za-z]+|TITHE_[A-Z_]+)""#)
+        guard root.path != "/" else { throw SourceScanError.rootNotFound(filePath) }
+        let seam = try NSRegularExpression(pattern: #""(-tithe[A-Za-z0-9]+|TITHE_[A-Z0-9_]+)""#)
         var found: Set<String> = []
-        for case let file as URL in files where file.pathExtension == "swift" {
-            let code = withoutLineComments(try String(contentsOf: file, encoding: .utf8))
-            for match in seam.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
-                if let name = Range(match.range(at: 1), in: code) { found.insert(String(code[name])) }
+        for folder in appTargetFolders {
+            guard let files = FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil) else {
+                throw SourceScanError.rootNotFound(root.appendingPathComponent(folder).path)
+            }
+            for case let file as URL in files where file.pathExtension == "swift" {
+                let code = withoutLineComments(try String(contentsOf: file, encoding: .utf8))
+                for match in seam.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
+                    if let name = Range(match.range(at: 1), in: code) { found.insert(String(code[name])) }
+                }
             }
         }
         return found

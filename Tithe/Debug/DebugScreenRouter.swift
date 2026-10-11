@@ -1010,9 +1010,11 @@ private struct NotYetRebuiltPlaceholder: View {
 /// Fidelity program Wave 2, Task 2.1 (gap D3). Screen 37 through the flow type the live
 /// container's `.startingSchedule` arm renders (`RedesignOnboardingContainerView.swift:237`), so
 /// this node follows that arm when 37 is rebuilt; `DebugScreenRouterPinTests` reads the type out
-/// of the arm and fails if the two part. Nothing here can write: the writer and both handoffs do
-/// nothing. The two environment objects are the ones the shipped intake reads when "Build it" is
-/// tapped (`StartingScheduleFlowView.swift:199-201`), which the router's call site does not carry.
+/// of the arm and fails if the two part. Nothing here can write a schedule: the writer and both
+/// handoffs do nothing. The two environment objects are the ones the shipped intake reads when
+/// "Build it" is tapped (`StartingScheduleFlowView.swift:199-201`), which the router's call site
+/// does not carry. `state` is a second `OnboardingState`, so its DEBUG `init` applies again any
+/// launch seed passed beside `-titheScreen`; pass none with this node.
 private struct DebugLiveIntakeNode: View {
     @StateObject private var state = OnboardingState()
     @StateObject private var auditService = AuditService()

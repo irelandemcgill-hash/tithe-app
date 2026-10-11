@@ -508,7 +508,7 @@ Notes. (1) No asynchronous surface other than those in the table calls `advance(
 
 ### Debug seams and what a picture taken with each one is
 
-A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable. All 79 are DEBUG only (the 11 environment reads each sit inside `#if DEBUG`, checked). `DebugScreenRouterPinTests.testEveryDebugSeamIsClassified` fails when one is added without a class. `capture-live.sh` labels each picture from these classes.
+A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable, in any of the app's six targets. There are 80: 79 in the iPhone app and one in the watch app. All are DEBUG only (the 11 environment reads each sit inside `#if DEBUG`, as does the watch's, checked). `DebugScreenRouterPinTests.testEveryDebugSeamIsClassified` fails when one is added without a class. `capture-live.sh` labels each picture from these classes, and `testTheCaptureScriptLabelsFromTheSameClasses` holds the script's two lists to them.
 
 **1. Position: where the launch lands. The picture is the live flow.** (9)
 
@@ -534,7 +534,7 @@ A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable. A
 | `-titheSeedFitnessUnit` | the unit picked on 33 | `OnboardingSeed.swift:151` |
 | `TITHE_START_METHOD` | the older path seam | `OnboardingState.swift:407` |
 
-**3. Changes what is drawn. A picture taken with one of these is NOT the live flow.** (65)
+**3. Changes what is drawn. A picture taken with one of these is NOT the live flow.** (66)
 
 | Where | Seams | What is replaced | Cite |
 |---|---|---|---|
@@ -551,6 +551,7 @@ A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable. A
 | Session loop | `-titheSeedSession`, `-titheSeedSessionShieldedCount`, `-titheSeedStartRefusal`, `-titheSeedHealthGate`, `-titheSeedTerminal`, `-titheSeedShieldPaused`, `-titheSeedInlineAppName` | seeded engine and store values, forced gates and refusals | `SessionSeed.swift:31-81` |
 | Tabs, habits, settings, schedule | `-titheSeedTab`, `-titheSeedHabits`, `-titheSeedSettingsDelete`, `-titheSeedScheduleBlockNow` | written schedules, sessions, habits; a forced dialog; a written block | `TabSeed.swift:35`; `HabitsSeed.swift:57`; `SettingsSeed.swift:21`; `ScheduleSeed.swift:79` |
 | Services | `-titheSeedRevokedScreenTime`, `-titheSeedReachability`, `-titheDebugDeliveredTotal` | a forced Screen Time fact, a forced network state, a forced Health total | `OnboardingSeed.swift:83`; `ReachabilityMonitor.swift:58`; `HealthKitService.swift:591` |
+| The watch app | `-titheSeedBeginBlocked` | a forced Begin state on the watch | `TitheWatch/TitheWatchApp.swift:62` |
 | The picture or the backend | `-titheShowThirds`, `-titheEmulators` | an overlay grid; the Firebase emulators | `TitheDesignSystem.swift:2451`; `EmailAuthSheet.swift:48` |
 | The router | `-titheScreen` and the 17 seams only it reads: `-titheCauseVariant`, `-titheSeedConsequence`, `-titheSeedEarnBack`, `-titheSeedExitPath`, `-titheSeedFitnessExit`, `-titheSeedHomeExitGift`, `-titheSeedHomeScrolledToEnd`, `-titheSeedLedgerUnreadable`, `-titheSeedLinkChecking`, `-titheSeedNoRecentSession`, `-titheSeedOpeningBeat`, `-titheSeedPaywallPurchasing`, `-titheSeedPaywallStore`, `-titheSeedPaywallTrial`, `-titheSeedSignInError`, `-titheSeedSignInWorking`, `-titheWindowLabel` | the whole screen: fixtures, no gates (DEC-045) | `DebugScreenRouter.swift`; `ScreenFixtures.swift` |
 | Environment | `TITHE_SESSION_PHASE`, `TITHE_OBLIGATION_STATE`, `TITHE_DEMO_DATA`, `TITHE_DONATION_MODE`, `TITHE_DONATION_PHASE`, `TITHE_WITNESS_LAUNCH_EPOCH` | forced phases and states (and the gate bypasses that go with them), demo data | `OnboardingState.swift:423`, `:445`; `HomeView.swift:1979`; `DonationService.swift:40`, `:60`; `ObligationPolicy.swift:53` |
@@ -565,3 +566,22 @@ A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable. A
 | W3 | **A Debug simulator picture can still differ from her phone** at the 8 `#if targetEnvironment(simulator)` sites and wherever a `#if DEBUG` branch is on the path (116 sites in the app). The device walk remains the proof (gap D5) | `git grep -hoE '^\s*#(if\|elseif)\s.*' -- 'Tithe/*.swift'` | by design of this wave |
 | W4 | **`scripts/capture-sweep.sh` already refuses to run**: it expects 104 router nodes and the router has had 105 since 2026-09-29 (106 on this branch) | `scripts/capture-sweep.sh:29`; `DebugScreenRouterPinTests.swift` | not in this task's files; a one-line fix |
 | W5 | **Two old sheets have no view type**, so the tripwire counts them by property name: "Save as Preset" and the calendar notice | `HomeView.swift:2274`; `SettingsView.swift:332-335` | counted, not fixed (Wave 5 owns C1 and C3) |
+| W6 | **The tripwire leaves out the whole file that declares a view**, so a file that declares several listed views hides one of them building another. `Screen6_Redirect.swift` declares four (`MethodSwitcherSheet`, `FitnessGoalEditorSheet`, `MonthlyStandardEditorSheet`, `Screen9C_CharityPicker`); none builds another today | reviewer, by listing every occurrence | scoping the exclusion to a type's own body needs a parser; the limit is stated in the test |
+| W7 | **`capture-live.sh` cannot reset a signed-in account** in the simulator's Keychain, so 22 moves on when one is there. It does clear linked accounts first: the first run drew 31 under 29's name because one was left on the shared simulator | measured 2026-10-11; `RedesignLinkFlowModel.swift:190-194` | no seed signs a member out, and adding one is outside this task's files |
+
+### Review (required by TOS-005)
+
+`swift-reviewer`, 2026-10-11, read-only, over `ef5a3ae8..6e82b4a8`: **no critical or high finding.** It ported the preprocessor and the counter to Python, ran them over all 330 non-Debug sources, and reproduced the 33 allowlist numbers exactly (its claim, not re-run by me).
+
+| Finding | Disposition |
+|---|---|
+| Medium: a `TITHE_` seam exported as `SIMCTL_CHILD_TITHE_…` would reach the app and the picture would still be labelled live | fixed: the script refuses to run |
+| Medium: the script's reset claim was wider than what it did, and a failed reset still took the picture | fixed: the claim says exactly what is reset; a failed reset takes no picture |
+| Medium: the staleness check could pass for a build made from another tree | fixed: the script reads the build folder's recorded project path, and checks with the lock held |
+| Medium: the script uses the shared simulator, against the August rule that capture work uses a private one | kept, and said in the script: the October capture scripts use the shared iPhone 17 the same way, under the lock. `TITHE_SIM` points it elsewhere. The status bar is now cleared on every exit |
+| Low: the seam scan missed the watch app's one seam, and a name with a digit | fixed: all six targets are scanned; digits are matched |
+| Low: nothing held the script's two lists to the test's sets | fixed: `testTheCaptureScriptLabelsFromTheSameClasses` |
+| Low: constructions written `Name.init`, with the opener on the next line, or after a tab were not counted (none exist today) | fixed, with assertions |
+| Low: a directive written another way (`#if(DEBUG)`), or a new condition, would be handled silently | fixed: `testTheScanKnowsEveryCompilationConditionTheAppUses` fails on any shape or condition the scan does not know |
+| Low: the whole-file exclusion (W6); an unknown row id ended with no pictures and no error; lock edge cases on interrupt | W6 written up; the other two fixed |
+| Low: the router node's comment said "nothing here can write"; a second `OnboardingState` re-applies launch seeds | fixed: the comment says what is true |

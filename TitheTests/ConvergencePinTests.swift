@@ -356,13 +356,15 @@ final class ConvergencePinTests: XCTestCase {
         for line in code.split(separator: "\n", omittingEmptySubsequences: false) {
             let directive = line.trimmingCharacters(in: .whitespaces)
             if directive.hasPrefix("#if ") {
+                // Not known: this arm compiles, and no arm is recorded as taken, so the others do too.
                 let verdict = releaseVerdict(for: directive.dropFirst(4).trimmingCharacters(in: .whitespaces))
-                frames.append((verdict ?? true, verdict ?? false))
+                frames.append((compiles: verdict ?? true, earlierArmCompiled: verdict ?? false))
             } else if directive.hasPrefix("#elseif "), let frame = frames.popLast() {
                 let verdict = releaseVerdict(for: directive.dropFirst(8).trimmingCharacters(in: .whitespaces))
-                frames.append((!frame.earlierArmCompiled && (verdict ?? true), frame.earlierArmCompiled || (verdict ?? false)))
+                frames.append((compiles: !frame.earlierArmCompiled && (verdict ?? true),
+                               earlierArmCompiled: frame.earlierArmCompiled || (verdict ?? false)))
             } else if directive.hasPrefix("#else"), let frame = frames.popLast() {
-                frames.append((!frame.earlierArmCompiled, true))
+                frames.append((compiles: !frame.earlierArmCompiled, earlierArmCompiled: true))
             } else if directive.hasPrefix("#endif") {
                 _ = frames.popLast()
             } else if frames.allSatisfy({ $0.compiles }) {
@@ -377,7 +379,8 @@ final class ConvergencePinTests: XCTestCase {
     }
 
     /// How many times `name` appears in `code` as a whole identifier. With `asConstruction`, only
-    /// where a view is built: `Name(`, or `Name {` with a trailing closure.
+    /// where a view is built: `Name(`, `Name {` with a trailing closure (the opener may follow on
+    /// the next line), or `Name.init`, called or passed as a function.
     static func occurrences(of name: String, in code: String, asConstruction: Bool) -> Int {
         var count = 0
         var cursor = code.startIndex
@@ -387,8 +390,9 @@ final class ConvergencePinTests: XCTestCase {
             let after = code[found.upperBound...]
             if let next = after.first, isIdentifierCharacter(next) { continue }
             if asConstruction {
-                let opener = after.drop(while: { $0 == " " }).first
-                guard opener == "(" || opener == "{" else { continue }
+                let isInit = after.hasPrefix(".init") && !(after.dropFirst(5).first.map(isIdentifierCharacter) ?? false)
+                let opener = after.drop(while: { $0.isWhitespace }).first
+                guard isInit || opener == "(" || opener == "{" else { continue }
             }
             count += 1
         }
@@ -420,7 +424,9 @@ final class ConvergencePinTests: XCTestCase {
     }
 
     /// For each surface, the number of places a Release build builds it: outside the file that
-    /// declares it, and outside `Tithe/Debug/`.
+    /// declares it, and outside `Tithe/Debug/`. The exclusion is the whole declaring file, so a
+    /// file that declares several listed views hides a construction of one by another:
+    /// `Screen6_Redirect.swift` declares four of them. None builds another today (2026-10-11).
     static func releaseSurfaceCounts() throws -> [String: Int] {
         let release = try appCode().map { (path: $0.path, code: releaseOnly($0.code)) }
         var counts: [String: Int] = [:]
@@ -508,6 +514,33 @@ final class ConvergencePinTests: XCTestCase {
         XCTAssertEqual(Self.occurrences(of: "DonationOpenFailedView", in: code, asConstruction: true), 1,
                        "a trailing-closure construction is a construction (`TitheApp.swift` builds this view only that way)")
         XCTAssertEqual(Self.occurrences(of: "PaywallView", in: code, asConstruction: false), 4)
+
+        let lessCommon = "a.map(SplashView.init) SplashView.init(x) SplashView\n{ } SplashView\t() SplashView.initial SplashView.self"
+        XCTAssertEqual(Self.occurrences(of: "SplashView", in: lessCommon, asConstruction: true), 4,
+                       "`.init` passed or called, an opener on the next line and a tab before it are all constructions; `.initial` and `.self` are not")
+    }
+
+    /// The scan is exact only for conditions it knows. A condition it does not know keeps both
+    /// arms, which is safe but silent, and a directive written another way (`#if(DEBUG)`) would
+    /// not be read as a directive at all. So a new shape fails here until the scan is taught it.
+    func testTheScanKnowsEveryCompilationConditionTheAppUses() throws {
+        var unknown: [String] = []
+        for file in try Self.appCode() {
+            for line in file.code.split(separator: "\n") {
+                let directive = line.trimmingCharacters(in: .whitespaces)
+                guard directive.hasPrefix("#if") || directive.hasPrefix("#else") || directive.hasPrefix("#endif") else { continue }
+                let known: Bool
+                if directive.hasPrefix("#if ") {
+                    known = Self.releaseVerdict(for: directive.dropFirst(4).trimmingCharacters(in: .whitespaces)) != nil
+                } else if directive.hasPrefix("#elseif ") {
+                    known = Self.releaseVerdict(for: directive.dropFirst(8).trimmingCharacters(in: .whitespaces)) != nil
+                } else {
+                    known = directive == "#else" || directive == "#endif"
+                }
+                if !known { unknown.append("\(file.path): \(directive)") }
+            }
+        }
+        XCTAssertEqual(unknown, [], "teach `releaseVerdict(for:)` these before trusting the tripwire's counts")
     }
 
     /// A renamed or deleted surface must leave the lists. Left in, its count would read zero and
