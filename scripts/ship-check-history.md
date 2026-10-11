@@ -2757,3 +2757,13 @@ Ship check PASS at `1ff8c6c5`: iOS 2783 executed / 4 skipped / 0 failed, backend
 | `staged/opening` `895678ee..46eb42f3`: the opening rebuilt, 06–08 cut, 09 rebuilt, the holistic review's fixes | `46eb42f3` | +2 net | 12 prototype-opening pins and 1 prototype-09 pin retired with reasons; 15 added (OnboardingStatementBeatsPinTests, NavChromeGeometryPinTests, RedesignCorpusAccessibilityTests, ResequenceRoutingTests) |
 
 3097 + 2 = **3099**, the count the suite executed (`Executed 3099 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `46eb42f3`: backend 178/178, Release build. Flag sites 32. No gated file. The first ship check on this branch (at `895678ee`) FAILED the floor (3092 < 3097) and was not answered by lowering it.
+
+## 2026-10-11 — floor 3099 → 3109 (fidelity program Wave 2 on `staged/capture-and-tripwire`; STAGED, unlanded)
+
+| Contributor | Branch | Δ | Tests |
+|---|---|---|---|
+| `staged/capture-and-tripwire` `ef5a3ae8..447348c5`: the router's node for the live intake, every debug seam classified, `capture-live.sh` held to those classes, the Release-reachability tripwire | `447348c5` | +10 | DebugScreenRouterPinTests 18 → 22 (+4), ConvergencePinTests 19 → 25 (+6); none retired |
+
+3099 + 10 = **3109**, the count the suite executed (`Executed 3109 tests, with 4 tests skipped and 0 failures`). Ship check PASS at `447348c5`: backend 178/178, Release build. Flag sites 32. No gated file. The number was set to the arithmetic figure before the run and the run executed exactly it; each of the ten new tests is named as passed in the gate's own log. Each was also seen to fail first, before the implementation or on a swap mutant (the fidelity plan, "Mutants"). Correction to a commit message on this branch: `f259955f` says ConvergencePinTests gained 6 in that commit; it gained 5 there and 1 in `447348c5`.
+
+**Re-measure when this lands.** Session A (`staged/entitlement`, TOS-004) lands first and adds tests to `ConvergencePinTests` too, so the lane's number after both is higher than either branch's. If its P3 has landed, the tripwire will also name one allowlist entry to lower (`PaywallView`, 1 → 0): lower it in the landing commit, never raise the others.

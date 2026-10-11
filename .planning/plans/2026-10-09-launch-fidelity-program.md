@@ -585,3 +585,24 @@ A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable, i
 | Low: a directive written another way (`#if(DEBUG)`), or a new condition, would be handled silently | fixed: `testTheScanKnowsEveryCompilationConditionTheAppUses` fails on any shape or condition the scan does not know |
 | Low: the whole-file exclusion (W6); an unknown row id ended with no pictures and no error; lock edge cases on interrupt | W6 written up; the other two fixed |
 | Low: the router node's comment said "nothing here can write"; a second `OnboardingState` re-applies launch seeds | fixed: the comment says what is true |
+
+### Mutants (final code at `447348c5`; each a swap, never an addition; run by class name)
+
+Each batch was applied to a tree byte-identical to the commit, run against `DebugScreenRouterPinTests` and `ConvergencePinTests` (47 tests), and reverted by the inverse swap; the tree was checked byte-identical again after each. Every one of the ten new tests was seen to fail on a mutant aimed at it, and no test failed that a mutant was not aimed at.
+
+| Batch | Mutant (swap) | Test it killed, and the message |
+|---|---|---|
+| A | a pass-through onboarding arm draws `HabitsView()` instead of `Color.clear` | the tripwire: "HabitsView is built in 3 places a Release build compiles; the allowlist says 2. An old screen gained a way to reach a member" |
+| A | the `.intent` arm draws `EmptyView()` instead of `Screen5_Intent()` | the tripwire: "Screen5_Intent is built in 1 places … Lower its number to 1 in this commit" |
+| A | the intake node resolves to the reveal | `testTheLiveIntakeHasItsOwnRouterNode` |
+| A | the intake node draws `StartingScheduleFlowView` instead of the live arm's type | `testTheIntakeNodeRendersTheFlowTheLiveArmRenders` |
+| A | `-titheSeedEmailSheet` renamed in the app | `testEveryDebugSeamIsClassified`, both directions |
+| A | two seams trade lists in `capture-live.sh` | `testTheCaptureScriptLabelsFromTheSameClasses` |
+| A | `#if DEBUG` becomes `#if os(iOS)` in `OnboardingState.swift` | `testTheScanKnowsEveryCompilationConditionTheAppUses`: "Tithe/OnboardingState.swift: #if os(iOS)" |
+| B | a listed view's name no longer exists in the app | `testEveryTripwireSurfaceIsStillDeclaredInTheApp` |
+| B | the whole-identifier check before a name never fires | `testOccurrencesCountsWholeNamesAndOnlyWhereAViewIsBuilt` |
+| B | `DEBUG` is treated as not known instead of off | both `testReleaseOnly…` tests |
+| C | a condition the scan does not know drops its `#else` arm | `testReleaseOnlyFollowsNestingChainsAndKeepsBothArmsOfAConditionItDoesNotKnow` |
+| C | `Name.init` is no longer a construction | `testOccurrencesCountsWholeNamesAndOnlyWhereAViewIsBuilt` |
+
+Before any implementation the same tests were run first and failed for the reason each names: the two count pins read 105 against 106, the node did not exist, and the tripwire, run against an empty allowlist, reported the 33 numbers that became the allowlist.
