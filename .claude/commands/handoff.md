@@ -16,8 +16,8 @@ Close this session so the next one starts from the truth.
      is appended with the `/lock` procedure (mark what it supersedes, never delete).
    - Not confirmed: the row stays `PENDING` (or is not added) and is listed under Open
      questions in the handoff.
-   - Rejected: the PENDING row's Status becomes `SUPERSEDED by <the row that replaces it>`,
-     or `WITHDRAWN <date>` if nothing replaces it. The row stays in the file.
+   - Rejected: append a new row that records the rejection in her words, and set the PENDING
+     row's Status to `SUPERSEDED by` that row. There is no fifth status. The row stays in the file.
 4. Update `docs/PLAN.md`: the Now item's real state; anything finished moves to Done with
    today's date; anything stopped moves to Parked with a one-line note; keep exactly one Now
    item; trim Done to the last 10; update "Last updated". UI work whose side-by-sides she has
@@ -34,5 +34,6 @@ Close this session so the next one starts from the truth.
    - **Decisions locked**: the `DEC-nnn` rows added, confirmed or superseded.
    - **Open questions**: what waits on the founder, including PENDING and OPEN rows.
    - **Next session starts with**: the Now item, one line.
-6. Edit only `docs/PLAN.md`, `docs/DECISIONS.md` and the handoff file. Show
+6. Run `python3 scripts/os-preflight.py` and fix anything it reports before finishing.
+7. Edit only `docs/PLAN.md`, `docs/DECISIONS.md` and the handoff file. Show
    `git diff -- docs/` and stop. Do not commit unless asked.

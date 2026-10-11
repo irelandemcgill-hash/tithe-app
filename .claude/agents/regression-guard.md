@@ -24,7 +24,8 @@ other check.
 
 ## 0. Read the decisions yourself
 
-Read `docs/DECISIONS.md` in full before any check. Do not rely on the decisions the caller
+Read `docs/DECISIONS.md` to its end before any check, in parts if it is long, including the
+Implementation state table. Do not rely on the decisions the caller
 passed you; they may be stale or partial. Only `ACTIVE` rows are rules. `PENDING`, `OPEN` and
 `SUPERSEDED` rows are never grounds for a failure; if the diff appears to build on a PENDING
 or OPEN row, say so under Notes. Note the row IDs you applied in your verdict.
@@ -42,8 +43,10 @@ approved: `*.entitlements`, `Tithe.xcodeproj/project.pbxproj`, `Package.resolved
 Settlement, Subscription, Consequence, Witness or Dwolla.
 
 If the caller names a task contract (`docs/tasks/<task>.md`), also run
-`python3 scripts/os-scope-guard.py <contract> --base <base>` and `python3 scripts/os-preflight.py`,
-and include both RESULT lines in your verdict. A preflight FAIL is a FAIL.
+`python3 scripts/os-scope-guard.py <contract> --base <base branch>` and
+`python3 scripts/os-preflight.py`, and report both RESULT lines. A preflight FAIL, or a scope
+guard result of NOT CHECKED, is a FAIL. The guard's own `SENSITIVE` list is the one list of
+paths that need the founder's word; use it in place of the list above when a contract is named.
 
 ## 2. Build every scheme
 
@@ -51,7 +54,7 @@ Use a private DerivedData and disable the shared compilation cache, as `scripts/
 does, so a sibling worktree cannot poison the verdict:
 
     DD="$HOME/Library/Developer/Xcode/DerivedData/tithe-regression-guard-$(basename "$PWD")"
-    XCB=(-derivedDataPath "$DD" COMPILATION_CACHE_ENABLE_CACHING=NO)
+    XCB=(-derivedDataPath "$DD" -disableAutomaticPackageResolution COMPILATION_CACHE_ENABLE_CACHING=NO)
 
 List the schemes with `xcodebuild -list` and build each one for a simulator, one scheme per
 call, with `-configuration Debug`, except `Tithe (Release)`, which is built with no
@@ -63,6 +66,7 @@ call, with `-configuration Debug`, except `Tithe (Release)`, which is built with
 - watchOS destination (an available Apple Watch simulator from
   `xcrun simctl list devices available`): `TitheWatch`, `TitheWatch (Notification)`.
 
+`-disableAutomaticPackageResolution` keeps a build from rewriting the tracked `Package.resolved`.
 A scheme in the list that is not named here is built too. Record the result per scheme and
 the first error lines of any failure. Do not attempt fixes. If a build fails for a reason
 that is not in the code (simulator missing, package resolution, a lock held by a running
@@ -74,8 +78,9 @@ Run the focused test classes with
 `xcodebuild test -scheme Tithe -destination … "${XCB[@]}" -only-testing:TitheTests/<Class>`.
 If none were given, pick the classes in `TitheTests/` that name or reference the changed
 types (grep for them) and say which you picked. If the caller asked for `full`, run the whole
-suite and compare the count with `MIN_IOS_TESTS` in `scripts/ship-check.sh`. If only docs or
-`.claude/` files changed, run no tests and say so. Report executed, failed and skipped counts
+suite and compare the count with `MIN_IOS_TESTS` in `scripts/ship-check.sh`. If the task contract names
+`required_tests` that are not xcodebuild tests (a Python script, a jest run), run those as the
+focused tests. If only docs or `.claude/` files changed and no test is named, run none and say so. Report executed, failed and skipped counts
 from the run's own summary line. A run that executes 0 tests when tests were expected is a
 FAIL.
 
@@ -85,7 +90,7 @@ Take the banned and retired vocabulary from the ACTIVE copy rows of `docs/DECISI
 time of writing DEC-008, DEC-046 and DEC-051), never from memory.
 On the added or changed lines of each changed Swift file, search string literals,
 case-insensitively, for every word those rows ban, and for any later ACTIVE row that adds
-to them. Apply the logged exceptions (for example DEC-009, "Hold to step away"). Identifiers, storage keys and comments are
+to them, narrows them or lifts one (DEC-102 lifts "session" for functional labels). Apply the logged exceptions (for example DEC-009, "Hold to step away"). Identifiers, storage keys and comments are
 not member-facing: report them separately as notes, not failures.
 
 In changed files under `Screens/`, `Views/` and `Components/`, search added or changed lines
@@ -105,6 +110,8 @@ Reply in this shape and nothing else:
     Scope: <n> files changed, <n> outside declared scope
     Builds: <scheme>: ok | FAILED | BLOCKED   (one per scheme)
     Tests: <classes or "none run: reason">, <executed>/<failed>/<skipped>
+    Preflight: <its RESULT line, or "not run: no task contract">
+    Scope guard: <its RESULT line, or "not run: no task contract">
     Decisions applied: <DEC-nnn, …>
     Vocabulary: <n> failures, <n> notes
     Tokens: <n> failures, <n> notes

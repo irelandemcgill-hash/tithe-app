@@ -28,4 +28,7 @@ If no decision was given, ask for it and stop.
 6. Edit only `docs/DECISIONS.md` and, if needed, `docs/PLAN.md`. Change no code, no copy
    register row and no other document, even where they now disagree; list those under
    "Now out of step" in your reply so they can be planned.
-7. Show `git diff -- docs/DECISIONS.md docs/PLAN.md` and stop. Do not commit unless asked.
+7. Add the row to the Implementation state table (or to the rules of practice line), then run
+   `python3 scripts/os-preflight.py` and fix anything it reports. A replaced row's Status must
+   name the new row, and any row the new one lists under Supersedes must mention it.
+8. Show `git diff -- docs/DECISIONS.md docs/PLAN.md` and stop. Do not commit unless asked.
