@@ -8,7 +8,8 @@ TitheWatch, TitheTests.
 ## Authoritative, in this order
 
 1. **`docs/DECISIONS.md`** — every decision. Only `ACTIVE` rows are rules. `PENDING` and
-   `OPEN` rows are not locked: never build on one; ask.
+   `OPEN` rows are not locked: never build on one; ask. Its Implementation state table says
+   how far each decision has got; "approved" is not "built".
 2. **`docs/PLAN.md`** — the one living plan: Now (exactly one item), Next, Parked, Done.
 3. `TITHE.md` — what the app does, with file:line citations. The code outranks it.
 4. `docs/CLAUDE-REFERENCE.md` — detailed implementation rules (design system, voice, motion,
@@ -66,4 +67,6 @@ Start every session with `/start`. End every session with `/handoff`.
 | screen-fix | `/screen-fix <frame or screen>` | One screen against one frame; edits that view only; builds; regression-guard; saves a side-by-side for approval. |
 | ui-sweep | `/ui-sweep [board or screens]` | Audits many screens against frames and decisions, with side-by-sides, into `docs/audits/`. Fixes nothing. |
 | consolidate | `/consolidate [folder]` | Classifies old plans, specs, briefs and prompts; shows the table; merges and archives only what is approved. |
+| preflight | `python3 scripts/os-preflight.py` | Checks the decisions log and the plan for contradictions and prints the starting state. `/start` runs it. |
+| scope guard | `python3 scripts/os-scope-guard.py docs/tasks/<task>.md` | Compares changed files with a task contract's allowed paths. Warning only. |
 | regression-guard | "Run the regression-guard agent on <file scope>" | Fresh-context, read-only: builds every scheme, focused tests, vocabulary and token greps, scope check. PASS or FAIL. |

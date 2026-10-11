@@ -41,6 +41,10 @@ approved: `*.entitlements`, `Tithe.xcodeproj/project.pbxproj`, `Package.resolved
 `backend/`, `firestore.rules`, and Swift files whose name contains Plaid, Donation,
 Settlement, Subscription, Consequence, Witness or Dwolla.
 
+If the caller names a task contract (`docs/tasks/<task>.md`), also run
+`python3 scripts/os-scope-guard.py <contract> --base <base>` and `python3 scripts/os-preflight.py`,
+and include both RESULT lines in your verdict. A preflight FAIL is a FAIL.
+
 ## 2. Build every scheme
 
 Use a private DerivedData and disable the shared compilation cache, as `scripts/ship-check.sh`
