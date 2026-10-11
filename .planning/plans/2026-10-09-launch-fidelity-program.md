@@ -336,6 +336,15 @@ func test_paywallScreenHasNoConditionalCompilation() throws {
 
 ### Task 2.1: live-flow capture seed and the router's intake node
 
+> **Correction, 2026-10-11 (Session B, Step 0; visible).** The seed this task proposes already ships, so it is NOT built. `-titheSeedOnboarding <screen>` has the same parse (`Tithe/Debug/OnboardingSeed.swift:12-14`), is applied at the same place (`Tithe/OnboardingState.swift:394`, DEBUG only), also clears `isOnboardingComplete` so Gate 1 draws the live container (`Tithe/TitheApp.swift:631-635`), and is already pinned (`TitheTests/OnboardingSeedTests.swift:19-21`). `OnboardingScreen` is already `CaseIterable` (`Tithe/OnboardingState.swift:126`). There is a second position seam as well, the `TITHE_START_SCREEN` environment variable (`Tithe/OnboardingState.swift:405-413`). Steps 1 and 3 below are therefore struck where they concern `-titheSeedOnboardingStep`, and `Tithe/OnboardingState.swift` and `Tithe/Debug/OnboardingSeed.swift` are not edited. All verified-in-code.
+>
+> What this task still adds, and what was built:
+> 1. **The router's intake node** (`startingScheduleIntake`, gap D3). It renders `RedesignStartingScheduleFlow`, the type the live container's `.startingSchedule` arm renders (`RedesignOnboardingContainerView.swift:237`), not a second `StartingScheduleFlowView(onSuede: true)` as sketched below: the node then follows the live arm when 37 is rebuilt, and nothing in it can write a schedule.
+> 2. **The live-capture script**, `.planning/proposals/2026-10-09-onboarding-11-21/capture-live.sh`, over the existing seed.
+> 3. **A classification of every debug seam**, pinned by `DebugScreenRouterPinTests`, so a picture taken with a seed that changes what a screen draws cannot be labelled the live flow. The list is "Debug seams and what a picture taken with each one is" at the end of this plan. This pin is an addition to the plan.
+>
+> Two gaps the proposed seed would not have closed either, written up at the end of this plan and not fixed: screen 36 cannot be pictured from the live flow in a Debug build, and screens 24 to 26, 30 to 32 and 38 have no position-only route.
+
 **Files:** `Tithe/Debug/OnboardingSeed.swift` (DEBUG only), `Tithe/OnboardingState.swift` (DEBUG-only init hook if needed, read first), `Tithe/Debug/DebugScreenRouter.swift` (`case startingScheduleIntake`), `TitheTests/DebugScreenRouterPinTests.swift`.
 
 - [ ] **Step 1: Failing tests**
@@ -369,6 +378,14 @@ Applied once where `OnboardingState` is created in DEBUG: `if let s = Onboarding
 - [ ] **Step 4:** PASS; add the live-capture loop to `.planning/proposals/2026-10-09-onboarding-11-21/capture-live.sh` (`-titheSeedOnboardingStep <screen>`, dark, `content_size large`, labelled). **Step 5:** commit `test(onboarding): live-flow capture seed and the intake router node`.
 
 ### Task 2.2: Release-reachability tripwire
+
+> **Corrections, 2026-10-11 (Session B; visible).** Built as below with four changes, each checked against the code:
+> 1. **The list is wider than the sketch.** The sketch omits surfaces the Gap Audit's own C table names: `ReAuthorizationModalView`, `ConsequenceConfirmationView`, `DonationOpenFailedView`, `StoreUnavailableView` (C8), `SplashView` (C9), `LedgerView` (A4), and the two sheets that have no view type of their own, `savePresetSheet` (C1, `HomeView.swift:2274`) and `calendarDeniedSheet` (C3, `SettingsView.swift:332-335`). All are in the list; the two sheets are counted by their property name.
+> 2. **Screens 17 to 21 and 38 are listed too** (`AuditIntroScreen`, `AuditPlatformsScreen`, `AuditRatingsScreen`, `AuditCommitmentsScreen`, `AuditNotedScreen`, `StartingScheduleScreen`), beside 37's `StartingScheduleFlowView`, in their own group. The merged onboarding flow (DEC-129) replaces them; they stay listed until it lands (founder, 2026-10-11).
+> 3. **The count must EQUAL the allowlist, not sit at or under it.** With "at or under", a wave that retires a surface and forgets to lower its number leaves slack that a later old reference can use without failing. Equality makes the lowering part of the same commit by force. Consequence for landing: if Wave 1's P3 lands first, `PaywallView` drops by one and this test names the line to lower.
+> 4. **The scan's preprocessor is exact for the four conditions the app uses** (`DEBUG`, `!DEBUG`, `REDESIGN_ENABLED`, `targetEnvironment(simulator)`; measured with `git grep -hoE '^\s*#(if|elseif)\s.*' -- 'Tithe/*.swift'`), and keeps BOTH arms of any condition it does not know, so it can over-count but cannot miss a line. A construction is `Name(` or the trailing-closure form `Name {` (`DonationOpenFailedView` is only ever built the second way, `TitheApp.swift:999`).
+>
+> What the tripwire cannot see: reachability itself. It counts constructions a Release build compiles, so a view built only by another unreachable view still counts. That errs toward a failing test.
 
 **Files:** `TitheTests/ConvergencePinTests.swift` (new test methods and two helpers in the existing class).
 
@@ -444,3 +461,107 @@ Read-only: list every `state.advance()` call site in the redesign container and 
 - TestFlight trial and renewal timing (could fire the Home upsell early): not-yet-checked; A5 retires the old design regardless.
 - Thesis, Problem, Tagline, `.intent` and the legacy container arms: dead code; a cleanup pass after Wave 6.
 - 10's "Where should your Tithe go?" next to 29's "Where does your Tithe go?": a copywriter call inside the 4b P-batch.
+
+---
+
+## Wave 2 results (Session B, 2026-10-11, branch `staged/capture-and-tripwire`; STAGED, unlanded)
+
+Labels: **checked** = I read the cited lines myself. **reviewer** = a read-only review agent's reading, not re-read by me; treat as asserted-by-others.
+
+### Task 2.3 result: the `advance()` stale-call audit (read-only)
+
+**Verdict.** No late fire was found: no asynchronous completion reaches `advance()` by a path that can outlive its screen. One class is **not determined** and needs a device check (below). Nothing was changed.
+
+What a late or second call does (checked): `advance()` takes no argument and moves from whatever `currentScreen` is when it fires (`Tithe/OnboardingState.swift:613-626`). `nextScreen(after:)` falls to raw value + 1 for any screen it does not name (`:875-878`), so a second call from 39 `celebration` lands on 35 `charityPicker`.
+
+| Site (`RedesignOnboardingContainerView.swift`) | Screen | Trigger | Guard against a late or second fire | Verdict | Read by |
+|---|---|---|---|---|---|
+| `:60` | 01 to 05 Manifesto | pill on the last beat, synchronous | `dissolveFinished` gate (`ManifestoScreen.swift:164-167`) | safe, guarded | checked |
+| `:63`, `:65`, `:67` | Thesis, Problem, Tagline | pill, synchronous | none; no route reaches these screens (`OnboardingState.swift:811-880`) | safe, unreachable | checked (routing), reviewer (pills) |
+| `:71` | 09 How it works | pill, synchronous | none | Class A | reviewer |
+| `:77` | 10 Fork | pill, synchronous | enabled only with a path chosen (`ForkScreen.swift:135`) | Class A | reviewer |
+| `:81`, `:84` | 11 to 16 | pill, synchronous | none | Class A | reviewer |
+| `:86` complete | 21 Noted | pill, synchronous | none | Class A | reviewer |
+| `:86` skip | 17, 18 | pill, synchronous | absolute: always sets `.signIn` (`OnboardingState.swift:668-673`) | safe, idempotent | checked |
+| `:95` | 23 to 26 Permissions | `Task { if await model.tapPrimary() { onComplete() } }` (`RedesignPermissionsFlow.swift:29`) | true only on Done, decided before any await, behind the `hasCompleted` latch (`RedesignPermissionsFlowModel.swift:35-42`); a stale permission outcome is discarded | safe, guarded | checked |
+| `:98` | 27 App selection | pill, synchronous; a simulator-only hook on picker dismissal | none on the pill | Class A | reviewer |
+| `:124` | 22 Sign in (already signed in) | pill, synchronous | disabled while working (`SignInScreen.swift:381`) | Class A | reviewer |
+| `:136` | 22 Sign in | `.onAppear` | `currentUser != nil && !lastNavigationWasBack` (`:135`) | safe, guarded | checked |
+| `:147` | 22 Sign in | `.onChange(of: authService.currentUser)`, after the sign-in completes | no step check; the modifier sits on the `.signIn` arm's own view (`:122-153`), which the `switch` removes when the screen changes | safe by structure; see note 2 | checked |
+| `:164` | 28 Amount | pill, synchronous | none | Class A | reviewer |
+| `:167`, `:199`, `:206` | kyc, healthKitPriming, notifications | `Color.clear.onAppear` | no route reaches these screens in Release; only a DEBUG seed can land on them | safe, unreachable | checked (routing) |
+| `:190`, `:333` skip | 29 to 31 Link, "Later" | pill, synchronous | `!isRequesting`, `!isVerifyingDestination` (`RedesignLinkFlowModel.swift:142-145`) | safe, guarded | checked |
+| `:190`, `:333` complete | 32 Link complete | `Task { await model.complete() }` (`RedesignLinkFlow.swift:144`) | `!isRequesting` and a stale-step check (`RedesignLinkFlowModel.swift:154-162`) | safe, guarded | checked |
+| `:205` | 33, 34 Fitness | pill, synchronous | none | Class A | reviewer |
+| `:219`, `:307` | 36 Paywall | **facts only (paywall).** `onAdvance` is called only from `advanceOnce()`, which latches `hasAdvanced` (`RedesignPaywallFlowModel.swift:218-221`). The three awaited paths and `entitlementChanged` each check `!hasLeft` first (`:125`, `:147`, `:173`, `:188`); `hasLeft` is set only by `back()` (`:210-211`). Nothing compares against `currentScreen`. | as stated | facts only | checked |
+| `:261` accept, start from nothing | 38 Your schedule | pill, synchronous | `hasCompleted` latch (`RedesignStartingScheduleFlowModel.swift:70-85`) | safe, guarded | checked |
+| `:261` "Not now" | 37 A few questions | quiet action, synchronous (`StartingScheduleFlowView.swift:239-242`) | **none: it calls `onComplete()` directly and bypasses the model's latch** (`RedesignStartingScheduleFlow.swift:41`) | Class A | checked |
+| `:270` | 39 Enter | `completeOnboarding()`, synchronous | idempotent | safe | reviewer |
+| `:290` | 35 Charity | pill, synchronous | none | Class A | reviewer |
+
+**Class A, not determined.** Eleven synchronous sites have no latch, the pill itself has none (`TithePillButton.swift:271-282`, checked), and `advance()` has no guard on which screen called it. If a second tap can still reach the pill of the screen that is dissolving out (0.4 s), the stale closure advances again from the new screen and one screen is skipped. The code's own comment treats two taps before the container moves as possible (`RedesignPermissionsFlowModel.swift:38-39`), which is a claim, not evidence. Whether a view in its removal transition still takes touches was not established by reading, and I did not drive taps.
+- The worst case by reading: a double "Continue" on 09 would skip 10, so no path is chosen; the later screens fall back to Future (`RedesignOnboardingContainerView.swift:80`, `:83`) and `amount` routes a member with no path to the charity picker (`OnboardingState.swift:847-857`). A double "Not now" on 37 would skip 39 and land on 35.
+- **The check that settles it** (one minute on a phone): on 09 How it works, double-tap the pill as fast as possible. Screen 10's pill is disabled until a path is chosen, so a legitimate second tap cannot move. If the phone lands on 11, the outgoing pill fired and the hazard is real.
+- **If it is real**, it becomes its own small plan, not a fix here: `advance(from:)`, where each arm passes its own screen and the call returns without moving when `currentScreen` differs. It touches `OnboardingState.swift` and the container. The two paywall arms are already latched and would be a proposal, not part of that plan.
+
+Notes. (1) No asynchronous surface other than those in the table calls `advance()`: the permission requests, the Plaid link and the purchase each end in a model method that is guarded (reviewer for the search, checked for the three guards). (2) `:147`: Back stays tappable while the sign-in is in flight (reviewer, `SignInScreen.swift:396-409`). If the account arrived inside the 0.4 s dissolve after Back and the outgoing view still ran `.onChange`, `advance()` from 14 to 16 would land on 17. Inferred, not verified; same open question as Class A.
+
+### Debug seams and what a picture taken with each one is
+
+A seam is a `-tithe…` launch argument or a `TITHE_…` environment variable. All 79 are DEBUG only (the 11 environment reads each sit inside `#if DEBUG`, checked). `DebugScreenRouterPinTests.testEveryDebugSeamIsClassified` fails when one is added without a class. `capture-live.sh` labels each picture from these classes.
+
+**1. Position: where the launch lands. The picture is the live flow.** (9)
+
+| Seam | What it does | Cite |
+|---|---|---|
+| `-titheSeedOnboarding <screen>` | starts the live container on that screen. **Exception: `amount` also sets the figure to the fixture's**, so 28 is a seeded picture | `OnboardingSeed.swift:28-47`, `:38` |
+| `-titheSeedAuditStep` | the audit's step (17 to 21). Past `platforms` with no seeded platforms it draws with nothing answered | `OnboardingSeed.swift:58-60`; `RedesignAuditFlow.swift:74-81` |
+| `-titheSeedSchedule intake\|reveal` | 37 or 38. `reveal` alone is an empty reveal no member reaches | `OnboardingSeed.swift:253-264`; `RedesignStartingScheduleFlow.swift:86-101` |
+| `-titheSeedFitness fitGoal\|fitTarget` | 33 or 34; the target is the live policy's default | `OnboardingSeed.swift:142-154`; `RedesignFitnessFlow.swift:102-106` |
+| `-titheSeedEmailSheet` | opens the email sheet on 22 | `OnboardingSeed.swift:22-24` |
+| `-titheTab <node>` | selects a tab in the live shell, writes nothing | `TabSeed.swift:39-46` |
+| `-titheSeedMethodSwitcher` | opens Settings with the method switcher up | `TabSeed.swift:58-62` |
+| `-titheSeedHomeCoverHidden` | dismisses the active cover, as a member can | `HomeSeed.swift:72-77`; `HomeView.swift:1026` |
+| `TITHE_START_SCREEN` | the older position seam, by raw value | `OnboardingState.swift:413` |
+
+**2. Answers: a choice the member would have made earlier. The picture is the live flow with a named answer.** (5)
+
+| Seam | The answer | Cite |
+|---|---|---|
+| `-titheSeedMethod future\|wellbeing\|cause` | the path chosen on 10 | `OnboardingSeed.swift:31` |
+| `-titheSeedAuditPlatforms` | the platforms picked on 18 | `OnboardingSeed.swift:65-68` |
+| `-titheSeedScheduleAnswers` | the three answers on 37. The reveal is built by the real builder, through a construction path only the seed uses | `OnboardingSeed.swift:253-275`; `RedesignStartingScheduleFlow.swift:92-96` |
+| `-titheSeedFitnessUnit` | the unit picked on 33 | `OnboardingSeed.swift:151` |
+| `TITHE_START_METHOD` | the older path seam | `OnboardingState.swift:407` |
+
+**3. Changes what is drawn. A picture taken with one of these is NOT the live flow.** (65)
+
+| Where | Seams | What is replaced | Cite |
+|---|---|---|---|
+| Onboarding, live container | `-titheSeedLink`, `-titheSeedLinkOutcome` | the link bridge and the account (30 to 32) | `RedesignOnboardingContainerView.swift:177-195` |
+| | `-titheSeedPaywall`, `-titheSeedPaywallOutcome` | the paywall bridge (36) | `RedesignOnboardingContainerView.swift:213-224` |
+| | `-titheSeedPermissions`, `-titheSeedPermissionsDenied`, `-titheSeedPermissionsGrants` | the permissions bridge and the facts the Done rows read (24 to 26) | `RedesignPermissionsFlow.swift:55-74` |
+| | `-titheSeedAppSelectionSet` | the counts 27 shows | `OnboardingSeed.swift:96-101` |
+| | `-titheSeedCharityCatalogue` | the cause list on 35 | `OnboardingSeed.swift:173-175` |
+| | `-titheSeedFitnessDial` | the dial's range and value on 34 | `OnboardingSeed.swift:152` |
+| | `-titheSeedScheduleRows` | 38's rows, with three fixture rows | `OnboardingSeed.swift:261` |
+| | `-titheSeedCelebrationHour` | the hour on 39 | `OnboardingSeed.swift:283-286` |
+| Home and the ledger, live shell | `-titheSeedHome`, `-titheSeedHomeAttested`, `-titheSeedHomeDebtDays`, `-titheSeedHomeNoRedirects`, `-titheSeedHomeNotice`, `-titheSeedHomeUpcoming`, `-titheSeedLedgerEmpty` | fixture values, a stored debt, a forced notice | `HomeSeed.swift:20-95` |
+| Obligation | `-titheSeedObligation`, `-titheSeedSheetChecking`, `-titheSeedSheetRefused` | written records and accounts; forced sheet states | `ObligationSeed.swift:34-47` |
+| Session loop | `-titheSeedSession`, `-titheSeedSessionShieldedCount`, `-titheSeedStartRefusal`, `-titheSeedHealthGate`, `-titheSeedTerminal`, `-titheSeedShieldPaused`, `-titheSeedInlineAppName` | seeded engine and store values, forced gates and refusals | `SessionSeed.swift:31-81` |
+| Tabs, habits, settings, schedule | `-titheSeedTab`, `-titheSeedHabits`, `-titheSeedSettingsDelete`, `-titheSeedScheduleBlockNow` | written schedules, sessions, habits; a forced dialog; a written block | `TabSeed.swift:35`; `HabitsSeed.swift:57`; `SettingsSeed.swift:21`; `ScheduleSeed.swift:79` |
+| Services | `-titheSeedRevokedScreenTime`, `-titheSeedReachability`, `-titheDebugDeliveredTotal` | a forced Screen Time fact, a forced network state, a forced Health total | `OnboardingSeed.swift:83`; `ReachabilityMonitor.swift:58`; `HealthKitService.swift:591` |
+| The picture or the backend | `-titheShowThirds`, `-titheEmulators` | an overlay grid; the Firebase emulators | `TitheDesignSystem.swift:2451`; `EmailAuthSheet.swift:48` |
+| The router | `-titheScreen` and the 17 seams only it reads: `-titheCauseVariant`, `-titheSeedConsequence`, `-titheSeedEarnBack`, `-titheSeedExitPath`, `-titheSeedFitnessExit`, `-titheSeedHomeExitGift`, `-titheSeedHomeScrolledToEnd`, `-titheSeedLedgerUnreadable`, `-titheSeedLinkChecking`, `-titheSeedNoRecentSession`, `-titheSeedOpeningBeat`, `-titheSeedPaywallPurchasing`, `-titheSeedPaywallStore`, `-titheSeedPaywallTrial`, `-titheSeedSignInError`, `-titheSeedSignInWorking`, `-titheWindowLabel` | the whole screen: fixtures, no gates (DEC-045) | `DebugScreenRouter.swift`; `ScreenFixtures.swift` |
+| Environment | `TITHE_SESSION_PHASE`, `TITHE_OBLIGATION_STATE`, `TITHE_DEMO_DATA`, `TITHE_DONATION_MODE`, `TITHE_DONATION_PHASE`, `TITHE_WITNESS_LAUNCH_EPOCH` | forced phases and states (and the gate bypasses that go with them), demo data | `OnboardingState.swift:423`, `:445`; `HomeView.swift:1979`; `DonationService.swift:40`, `:60`; `ObligationPolicy.swift:53` |
+| | `TITHE_AUDIT_STEP`, `TITHE_MANIFESTO_START_BEAT`, `TITHE_SIGNIN_PANE` | read only by pre-redesign views the live container does not draw | `AuditFlowView.swift:313`; `ManifestoView.swift:305`; `Screen3_SignIn.swift:232` |
+
+### Gaps written up, not fixed
+
+| # | Gap | Evidence | Why it stops here |
+|---|---|---|---|
+| W1 | **Screen 36 cannot be pictured from the live flow in a Debug build.** A seeded launch is a forward arrival, the live bridge answers "entitled" in Debug, and the flow moves on to 37. The only picture of 36 is with `-titheSeedPaywall`, which swaps the bridge | `PaywallLiveBridge.swift:28-34` (checked) | touching it is the paywall. Options for her: accept device pictures for 36, or a proposal for a seed that skips the Debug bypass |
+| W2 | **No position-only route to 24 to 26, 30 to 32 or 38.** Their step seeds swap a bridge (24 to 26, 30 to 32) or need seeded answers (38). `capture-live.sh` labels them so | rows above | a position-only seed for these would add DEBUG branches inside flows under `Tithe/Screens/`, outside this task's files |
+| W3 | **A Debug simulator picture can still differ from her phone** at the 8 `#if targetEnvironment(simulator)` sites and wherever a `#if DEBUG` branch is on the path (116 sites in the app). The device walk remains the proof (gap D5) | `git grep -hoE '^\s*#(if\|elseif)\s.*' -- 'Tithe/*.swift'` | by design of this wave |
+| W4 | **`scripts/capture-sweep.sh` already refuses to run**: it expects 104 router nodes and the router has had 105 since 2026-09-29 (106 on this branch) | `scripts/capture-sweep.sh:29`; `DebugScreenRouterPinTests.swift` | not in this task's files; a one-line fix |
+| W5 | **Two old sheets have no view type**, so the tripwire counts them by property name: "Save as Preset" and the calendar notice | `HomeView.swift:2274`; `SettingsView.swift:332-335` | counted, not fixed (Wave 5 owns C1 and C3) |
