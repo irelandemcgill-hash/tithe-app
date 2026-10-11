@@ -29,13 +29,15 @@ struct DebugScreenRouter: View {
     /// Generated 2026-09-02 from `screen-index.json`; regenerate this list by hand if the
     /// handoff's screen-index.json ever changes its id set or count; nothing here re-parses
     /// the JSON at build or run time.
+    /// 2026-10-11 (fidelity program Wave 2, gap D3): `startingScheduleIntake`, screen 37, sits
+    /// before `startingSchedule`, its reveal. It is not in `screen-index.json`.
     enum ScreenNode: String, CaseIterable {
         case splash, gateScreenTime, manifesto, thesis, problem, tagline, howItWorks, fork,
              pathConcrete, theDeal, auditIntro, auditPlatforms, auditRatings, auditCommitments,
              auditNoted, signIn, permissions, permissionsNotifications, permissionsHealth,
              permissionsDone, permissionsDenied, appSelection, appSelectionSet, amountFuture, linkChoose,
              linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
-             charityPicker, paywall, startingSchedule, celebration, homeFailure, obOutstanding,
+             charityPicker, paywall, startingScheduleIntake, startingSchedule, celebration, homeFailure, obOutstanding,
              obDayTen, homeActive, homeSoon, homeReclaimed, obPending, obVerified, homeIdle,
              homeEmpty, homeUnreadable, homeUpcoming, sessionSetup, commitPaths, commitReview,
              sessionSetupDark, sessionActive, shield, shieldConfirm, shieldEnded, commitUnlock,
@@ -110,6 +112,9 @@ struct DebugScreenRouter: View {
         /// own header note. None of the 3 are on `ONBOARD_SPINE` (confirmed by reading the
         /// array, not assumed — same check Phase 3's own comment already ran for its 9 nodes).
         case paywall, startingSchedule, celebration
+        /// Fidelity program Wave 2 (gap D3): screen 37, the intake the live flow shows before
+        /// `startingSchedule`'s reveal. See `DebugLiveIntakeNode` at the foot of this file.
+        case startingScheduleIntake
         /// Phase 5 (Home, 11 states) — `_claude_code/screens/05-home.md`. The
         /// remaining ten node ids of the eleven; `homeIdle` was already a
         /// case above (Phase 0 Task 6). Seven render from `RedesignHomeScreen`
@@ -294,6 +299,8 @@ struct DebugScreenRouter: View {
             return .charityPicker
         case .paywall:
             return .paywall
+        case .startingScheduleIntake:
+            return .startingScheduleIntake
         case .startingSchedule:
             return .startingSchedule
         case .celebration:
@@ -596,6 +603,8 @@ struct DebugScreenRouter: View {
                 // capture is unaffected.
                 isPurchasing: ScreenFixtures.paywallPurchasing(from: paywallArgs)
             )
+        case .startingScheduleIntake:
+            DebugLiveIntakeNode()
         case .startingSchedule:
             StartingScheduleScreen()
         case .celebration:
@@ -995,6 +1004,28 @@ private struct NotYetRebuiltPlaceholder: View {
             }
             .padding(.horizontal, 34)
         }
+    }
+}
+
+/// Fidelity program Wave 2, Task 2.1 (gap D3). Screen 37 through the flow type the live
+/// container's `.startingSchedule` arm renders (`RedesignOnboardingContainerView.swift:237`), so
+/// this node follows that arm when 37 is rebuilt; `DebugScreenRouterPinTests` reads the type out
+/// of the arm and fails if the two part. Nothing here can write: the writer and both handoffs do
+/// nothing. The two environment objects are the ones the shipped intake reads when "Build it" is
+/// tapped (`StartingScheduleFlowView.swift:199-201`), which the router's call site does not carry.
+private struct DebugLiveIntakeNode: View {
+    @StateObject private var state = OnboardingState()
+    @StateObject private var auditService = AuditService()
+
+    var body: some View {
+        RedesignStartingScheduleFlow(
+            writer: ScheduleWriter { _ in },
+            makeSignal: { AuditSignal() },
+            setEarliestHour: { _ in },
+            onComplete: {}
+        )
+        .environmentObject(state)
+        .environmentObject(auditService)
     }
 }
 
