@@ -278,4 +278,263 @@ final class ConvergencePinTests: XCTestCase {
         XCTAssertFalse(code.contains("StartingScheduleBuilder"))
         XCTAssertFalse(code.contains("HabitsService"))
     }
+
+    // MARK: - 6 · Release-reachability tripwire (fidelity program Wave 2, Task 2.2; gap D1)
+    //
+    // Build 33 (2026-10-09) put pre-redesign screens on her phone while every test passed: no test
+    // failed when an old view was reachable in Release. This reads the app the way a Release build
+    // compiles it, counts every place an old surface is built, and holds each count to a measured
+    // number. A new reference fails. A wave that retires a surface lowers its number in the same
+    // commit, and Wave 6 ends with every number at zero except the surfaces she rules stay.
+    //
+    // It counts constructions, not reachability: a view built only by another unreachable view
+    // still counts. That errs toward a failing test.
+    //
+    // Appended at the END of this class on purpose: Session A (TOS-004) adds its tests higher up.
+
+    /// Pre-redesign views a Release build can still draw: Gap Audit rows A3 to A5 and C1 to C10
+    /// of `.planning/plans/2026-10-09-launch-fidelity-program.md`.
+    static let legacyViews = [
+        "PaywallView", "UpsellModalView", "LedgerView",                                    // A3, A5, A4
+        "SettingsView", "ScheduleListView", "StartingScheduleFlowView", "MethodSwitcherSheet",
+        "FitnessGoalEditorSheet", "MonthlyStandardEditorSheet", "HabitsView", "ValuesQuizContainerView",
+        "AuditHistoryView", "AuditRetakeView", "PresetsManagementView", "SessionHistoryView",   // C2, C3, C4
+        "AuditCheckInView", "SignInView", "Screen9C_CharityPicker",                        // C5, C6, C7
+        "ReAuthorizationModalView", "ConsequenceConfirmationView", "DonationOpenFailedView",
+        "StoreUnavailableView", "SplashView", "Screen5_Intent",                            // C8, C9, C10
+        "TitheOnboardingSpineChrome",                                                      // B, the old chrome on 10 to 39
+    ]
+
+    /// Screens 17 to 21 and 38: redesign views in the older grammar. The merged onboarding flow
+    /// (DEC-129) replaces them, together with 37's `StartingScheduleFlowView` above. They stay
+    /// listed until it lands (founder, 2026-10-11).
+    static let viewsTheMergedFlowReplaces = [
+        "AuditIntroScreen", "AuditPlatformsScreen", "AuditRatingsScreen", "AuditCommitmentsScreen",
+        "AuditNotedScreen", "StartingScheduleScreen",
+    ]
+
+    /// Old sheets that are a property of their host view, with no type of their own to count:
+    /// "Save as Preset" (C1, `HomeView.swift`) and the calendar notice (C3, `SettingsView.swift`).
+    /// Counted by name, so the declaration is one of the references.
+    static let legacyInlineSheets = ["savePresetSheet", "calendarDeniedSheet"]
+
+    /// MEASURED 2026-10-11 at `ef5a3ae8` (build 33's code), by `releaseSurfaceCounts()` below: the
+    /// test was run against an empty allowlist and reported these 33 numbers.
+    /// Never raise a number. Lower one in the commit that retires the surface.
+    static let releaseSurfaceAllowlist: [String: Int] = [
+        "PaywallView": 1, "UpsellModalView": 1, "LedgerView": 1,
+        "SettingsView": 1, "ScheduleListView": 1, "StartingScheduleFlowView": 3, "MethodSwitcherSheet": 1,
+        "FitnessGoalEditorSheet": 1, "MonthlyStandardEditorSheet": 1, "HabitsView": 2, "ValuesQuizContainerView": 1,
+        "AuditHistoryView": 1, "AuditRetakeView": 4, "PresetsManagementView": 1, "SessionHistoryView": 1,
+        "AuditCheckInView": 1, "SignInView": 1, "Screen9C_CharityPicker": 4,
+        "ReAuthorizationModalView": 1, "ConsequenceConfirmationView": 1, "DonationOpenFailedView": 1,
+        "StoreUnavailableView": 1, "SplashView": 1, "Screen5_Intent": 2,
+        "TitheOnboardingSpineChrome": 22,
+        "AuditIntroScreen": 1, "AuditPlatformsScreen": 1, "AuditRatingsScreen": 2, "AuditCommitmentsScreen": 1,
+        "AuditNotedScreen": 1, "StartingScheduleScreen": 1,
+        "savePresetSheet": 2, "calendarDeniedSheet": 2,
+    ]
+
+    /// What a Release build compiles on a member's phone: `REDESIGN_ENABLED` is set and `DEBUG`
+    /// is not (`Tithe.xcodeproj/project.pbxproj:3298,3354`), and a phone is not a simulator.
+    /// These are the only conditions the app uses (measured 2026-10-11). nil: not known.
+    static func releaseVerdict(for condition: String) -> Bool? {
+        switch condition {
+        case "DEBUG", "!REDESIGN_ENABLED", "targetEnvironment(simulator)": return false
+        case "!DEBUG", "REDESIGN_ENABLED", "!targetEnvironment(simulator)": return true
+        default: return nil
+        }
+    }
+
+    /// The lines of `code` a Release build compiles. A condition this does not know keeps BOTH
+    /// its arms, so the scan can over-count but cannot miss a line. Takes code with its comments
+    /// already stripped (`codeOnly`).
+    static func releaseOnly(_ code: String) -> String {
+        // One frame per open `#if`: does its current arm compile, and did an earlier arm already?
+        var frames: [(compiles: Bool, earlierArmCompiled: Bool)] = []
+        var kept: [Substring] = []
+        for line in code.split(separator: "\n", omittingEmptySubsequences: false) {
+            let directive = line.trimmingCharacters(in: .whitespaces)
+            if directive.hasPrefix("#if ") {
+                let verdict = releaseVerdict(for: directive.dropFirst(4).trimmingCharacters(in: .whitespaces))
+                frames.append((verdict ?? true, verdict ?? false))
+            } else if directive.hasPrefix("#elseif "), let frame = frames.popLast() {
+                let verdict = releaseVerdict(for: directive.dropFirst(8).trimmingCharacters(in: .whitespaces))
+                frames.append((!frame.earlierArmCompiled && (verdict ?? true), frame.earlierArmCompiled || (verdict ?? false)))
+            } else if directive.hasPrefix("#else"), let frame = frames.popLast() {
+                frames.append((!frame.earlierArmCompiled, true))
+            } else if directive.hasPrefix("#endif") {
+                _ = frames.popLast()
+            } else if frames.allSatisfy({ $0.compiles }) {
+                kept.append(line)
+            }
+        }
+        return kept.joined(separator: "\n")
+    }
+
+    private static func isIdentifierCharacter(_ character: Character) -> Bool {
+        character == "_" || character.isLetter || character.isNumber
+    }
+
+    /// How many times `name` appears in `code` as a whole identifier. With `asConstruction`, only
+    /// where a view is built: `Name(`, or `Name {` with a trailing closure.
+    static func occurrences(of name: String, in code: String, asConstruction: Bool) -> Int {
+        var count = 0
+        var cursor = code.startIndex
+        while let found = code.range(of: name, range: cursor..<code.endIndex) {
+            cursor = found.upperBound
+            if found.lowerBound > code.startIndex, isIdentifierCharacter(code[code.index(before: found.lowerBound)]) { continue }
+            let after = code[found.upperBound...]
+            if let next = after.first, isIdentifierCharacter(next) { continue }
+            if asConstruction {
+                let opener = after.drop(while: { $0 == " " }).first
+                guard opener == "(" || opener == "{" else { continue }
+            }
+            count += 1
+        }
+        return count
+    }
+
+    private static func declaresType(_ name: String, in code: String) -> Bool {
+        occurrences(of: "struct \(name)", in: code, asConstruction: false) > 0
+            || occurrences(of: "class \(name)", in: code, asConstruction: false) > 0
+    }
+
+    /// Every Swift file under `Tithe/` outside `Tithe/Debug/` (DEBUG-fenced whole, pinned by
+    /// `DebugScreenRouterPinTests` and `ReleaseFixtureBoundaryPinTests`), comments stripped.
+    private static func appCode(from filePath: String = #filePath) throws -> [(path: String, code: String)] {
+        var root = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while root.path != "/", !FileManager.default.fileExists(atPath: root.appendingPathComponent("Tithe.xcodeproj").path) {
+            root = root.deletingLastPathComponent()
+        }
+        guard root.path != "/", let files = FileManager.default.enumerator(at: root.appendingPathComponent("Tithe"), includingPropertiesForKeys: nil) else {
+            throw SourceScanError.rootNotFound(filePath)
+        }
+        var sources: [(path: String, code: String)] = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let path = String(file.standardizedFileURL.path.dropFirst(root.standardizedFileURL.path.count + 1))
+            if path.hasPrefix("Tithe/Debug/") { continue }
+            sources.append((path, codeOnly(try String(contentsOf: file, encoding: .utf8))))
+        }
+        return sources.sorted { $0.path < $1.path }
+    }
+
+    /// For each surface, the number of places a Release build builds it: outside the file that
+    /// declares it, and outside `Tithe/Debug/`.
+    static func releaseSurfaceCounts() throws -> [String: Int] {
+        let release = try appCode().map { (path: $0.path, code: releaseOnly($0.code)) }
+        var counts: [String: Int] = [:]
+        for view in legacyViews + viewsTheMergedFlowReplaces {
+            counts[view] = release.reduce(0) { total, file in
+                declaresType(view, in: file.code) ? total : total + occurrences(of: view, in: file.code, asConstruction: true)
+            }
+        }
+        for sheet in legacyInlineSheets {
+            counts[sheet] = release.reduce(0) { $0 + occurrences(of: sheet, in: $1.code, asConstruction: false) }
+        }
+        return counts
+    }
+
+    func testReleaseOnlyKeepsWhatAReleaseBuildCompiles() {
+        let code = """
+        always
+        #if DEBUG
+        debugOnly
+        #else
+        insteadOfDebug
+        #endif
+        #if REDESIGN_ENABLED
+        redesign
+        #else
+        preRedesign
+        #endif
+        #if !DEBUG
+        notDebug
+        #endif
+          #if targetEnvironment(simulator)
+          simulatorOnly
+          #else
+          onAPhone
+          #endif
+        """
+        XCTAssertEqual(Self.releaseOnly(code).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) },
+                       ["always", "insteadOfDebug", "redesign", "notDebug", "onAPhone"])
+    }
+
+    func testReleaseOnlyFollowsNestingChainsAndKeepsBothArmsOfAConditionItDoesNotKnow() {
+        let nested = """
+        #if REDESIGN_ENABLED
+        a
+        #if DEBUG
+        b
+        #else
+        c
+        #endif
+        d
+        #else
+        e
+        #if !DEBUG
+        f
+        #endif
+        #endif
+        """
+        XCTAssertEqual(Self.releaseOnly(nested).split(separator: "\n").map(String.init), ["a", "c", "d"])
+
+        let unknown = """
+        #if canImport(ActivityKit)
+        x
+        #else
+        y
+        #endif
+        """
+        XCTAssertEqual(Self.releaseOnly(unknown).split(separator: "\n").map(String.init), ["x", "y"],
+                       "a condition the scan does not know must keep both arms, never drop a line")
+
+        let chain = """
+        #if DEBUG
+        p
+        #elseif REDESIGN_ENABLED
+        q
+        #else
+        r
+        #endif
+        """
+        XCTAssertEqual(Self.releaseOnly(chain).split(separator: "\n").map(String.init), ["q"])
+    }
+
+    func testOccurrencesCountsWholeNamesAndOnlyWhereAViewIsBuilt() {
+        let code = "PaywallView() RedesignPaywallView() PaywallViewModel() PaywallView.self x: PaywallView DonationOpenFailedView { } PaywallView(showsBack: false)"
+        XCTAssertEqual(Self.occurrences(of: "PaywallView", in: code, asConstruction: true), 2)
+        XCTAssertEqual(Self.occurrences(of: "DonationOpenFailedView", in: code, asConstruction: true), 1,
+                       "a trailing-closure construction is a construction (`TitheApp.swift` builds this view only that way)")
+        XCTAssertEqual(Self.occurrences(of: "PaywallView", in: code, asConstruction: false), 4)
+    }
+
+    /// A renamed or deleted surface must leave the lists. Left in, its count would read zero and
+    /// the tripwire would say nothing about the view that replaced it.
+    func testEveryTripwireSurfaceIsStillDeclaredInTheApp() throws {
+        let app = try Self.appCode()
+        for view in Self.legacyViews + Self.viewsTheMergedFlowReplaces {
+            XCTAssertTrue(app.contains { Self.declaresType(view, in: $0.code) },
+                          "\(view) is no longer declared under Tithe/: remove it from the tripwire's lists and its allowlist entry")
+        }
+        for sheet in Self.legacyInlineSheets {
+            XCTAssertTrue(app.contains { Self.occurrences(of: "var \(sheet)", in: $0.code, asConstruction: false) > 0 },
+                          "\(sheet) is no longer declared under Tithe/: remove it from the tripwire's lists and its allowlist entry")
+        }
+    }
+
+    func testNoOldSurfaceGainsOrSilentlyLosesAReleaseReference() throws {
+        let counts = try Self.releaseSurfaceCounts()
+        XCTAssertEqual(counts.keys.sorted(), Self.releaseSurfaceAllowlist.keys.sorted(),
+                       "the allowlist and the tripwire's lists name different surfaces")
+        for (surface, count) in counts.sorted(by: { $0.key < $1.key }) {
+            let allowed = Self.releaseSurfaceAllowlist[surface] ?? 0
+            if count > allowed {
+                XCTFail("\(surface) is built in \(count) places a Release build compiles; the allowlist says \(allowed). An old screen gained a way to reach a member: draw the board's screen instead.")
+            } else if count < allowed {
+                XCTFail("\(surface) is built in \(count) places a Release build compiles; the allowlist says \(allowed). Lower its number to \(count) in this commit, so the slack cannot hide a new reference.")
+            }
+        }
+    }
 }
